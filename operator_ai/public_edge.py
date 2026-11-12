@@ -5,13 +5,50 @@ the same edge rules the proxy gave the old tunnel set-up:
   - a branded HTML 404 for browser visits to unknown pages, and friendly redirects for the obvious ones (/login, /signup, /pricing)
 """
 import os
-from starlette.responses import HTMLResponse, RedirectResponse
+from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 DOCS = ("/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json")
 REDIRECTS = {"/login": "/#/signin", "/signin": "/#/signin", "/sign-in": "/#/signin", "/signup": "/#/signup", "/sign-up": "/#/signup",
              "/register": "/#/signup", "/reset": "/#/reset", "/forgot-password": "/#/reset", "/terms": "/#/terms", "/privacy": "/#/privacy"}
 API_PREFIX = ("/api/", "/s/", "/t/", "/w/", "/mcp", "/preview/", "/media/", "/assets/")
 HSTS = "max-age=31536000"
+
+
+HEALTH = ("/health", "/healthz", "/ready", "/readyz", "/api/health")
+
+
+def _user(request):
+    try:
+        from . import auth
+        return auth.current(request)
+    except Exception:
+        return None
+
+
+def _signed_in(request):
+    t = request.cookies.get("opai_session") or request.headers.get("x-session") or ""
+    if isinstance(t, str) and t.startswith("T."): return True   # a member workspace session (bound and checked by the app itself)
+    return bool(_user(request))
+
+
+def _platform_owner(request):
+    u = _user(request)
+    return bool(u) and u.get("role") == "owner" and not u.get("demo")
+
+
+def _short(path, resp):
+    """Load-balancer probe body: up/ready and the deployed commit (so a deploy can be verified). No model, ledger, budget,
+    chunk counts, env, flags, secret names or scorecard."""
+    import json as _j
+    try: body = _j.loads(bytes(resp.body)) if hasattr(resp, "body") else {}
+    except Exception: body = {}
+    ok = 200 <= resp.status_code < 300
+    if path in ("/health", "/healthz"):
+        out = {"ok": ok}
+        sha = str(body.get("sha") or body.get("commit") or "")[:40] if isinstance(body, dict) else ""
+        if sha: out["sha"] = sha
+        return out
+    return {"ready": ok} if path != "/api/health" else {"ok": ok}
 
 
 def public_host():
@@ -35,6 +72,16 @@ def install(app, brand=""):
         pub = public_host()
         if pub and path in DOCS and os.environ.get("OPERATOR_PUBLIC_DOCS") != "1":
             resp = HTMLResponse(_html_404(brand), status_code=404)
+        elif path == "/api/config" and not _signed_in(request):   # launch v2 L5: rubrics/brand/ads mode are member data
+            resp = JSONResponse({"detail": "Sign in first"}, status_code=401)
+        elif pub and path in HEALTH and not _platform_owner(request):   # launch v2 L6: probes get a short body, detail is owner-only
+            inner = await call_next(request)
+            raw = b""
+            try:
+                async for chunk in inner.body_iterator: raw += chunk if isinstance(chunk, bytes) else str(chunk).encode()
+            except AttributeError: raw = getattr(inner, "body", b"") or b""
+            inner.body = raw
+            resp = JSONResponse(_short(path, inner), status_code=inner.status_code, headers={"Cache-Control": "no-store"})
         else:
             resp = await call_next(request)
             if resp.status_code == 404 and request.method in ("GET", "HEAD") and path.rstrip("/") in REDIRECTS:   # only where no real route answered

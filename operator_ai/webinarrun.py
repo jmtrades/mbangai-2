@@ -1290,6 +1290,7 @@ def _xm(slug, request):
     if m.get("archived"): raise HTTPException(404, "not found")
     qp = request.query_params; k = qp.get("k") or ""
     host = bool(k) and secrets.compare_digest(k, m.get("host_key") or "-")
+    if not host: sites.draft_gate(sites._meta(slug), request)   # launch v2 CP-01: draft rooms are the owner's (or the host key holder's)
     return m, qp, host
 
 @router.get("/s/{slug}/x/state")

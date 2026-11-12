@@ -162,5 +162,5 @@ def test_profile_and_prefill_come_from_live_files(env):
 def test_signin_opens_on_the_owner_login():
     s = (ROOT / "web/src/App.tsx").read_text()
     sign = s[s.index("function SignIn("):s.index("function OwnerSignIn(")]
-    assert sign.index("<OwnerSignIn") < sign.index("Pitch demo") and "Open the demo workspace" not in sign
+    assert "<OwnerSignIn" in sign and "Pitch demo" not in s and "Open the demo workspace" not in sign   # launch v2 CP-01: role switcher deleted
     assert "Demo workspace</button>" not in s                       # no demo switcher inside the real owner's workspace

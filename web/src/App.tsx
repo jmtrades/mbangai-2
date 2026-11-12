@@ -2,10 +2,9 @@ import * as React from "react";
 import { setOwnerVoice } from "@/lib/brand";
 import { api, ApiError, sessionSignal, type Me } from "@/lib/api";
 import { OWNER_DOOR, ASK_FEATURE } from "@/lib/brand";
-import { BrandMark, Button, Demo, DemoContext, ErrorBox, NEUTRAL_BRAND, OWNER_BRAND, WorkspaceContext, NeutralContext } from "@/components/ui";
+import { BrandMark, Button, DemoContext, ErrorBox, NEUTRAL_BRAND, OWNER_BRAND, WorkspaceContext, NeutralContext } from "@/components/ui";
 import { OnboardGate } from "@/components/Welcome";
-import { cn } from "@/lib/utils";
-import { CheckCircle2, ChevronDown } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { StatusBanner, SupportDock, showsSupport } from "@/components/support";
 import { Finder, MobileUser, Sidebar, ThemeSwitch, TopBar, UserBlock, useFinderHotkey, useTheme } from "@/components/shell";
 // After a new build is deployed, an open tab still points at the old chunk names: reload once (instead of a blank screen) to pick up the new build.
@@ -197,7 +196,6 @@ const OWNER_WS: Screen[] = [
   { key: "client-credits", label: "Client credits", feature: "usage_admin", group: "Control", el: OwnerCredits },
   { key: "members", label: "Members", feature: "settings", group: "Control", el: Members },
 ];
-const ROLES = [["owner", "Owner"], ["coach", "Coach"], ["setter", "Setter"], ["closer", "Closer"], ["student", "Student"]] as const;
 
 function useHash() {
   const [h, set] = React.useState(() => location.hash.replace(/^#\/?/, "").split("?")[0]);
@@ -225,12 +223,11 @@ function SignedOut({ onDone }: { onDone: () => void }) {
   return local ? <SignIn onDone={onDone} /> : <div className="h-dvh bg-background" />;
 }
 function SignIn({ onDone }: { onDone: () => void }) {
-  const [err, setErr] = React.useState<unknown>(); const [pitch, setPitch] = React.useState(false);
+  const [err] = React.useState<unknown>();   // launch v2 CP-01: the role switcher and its sign-in route are deleted
   // Public front door (operator_ai/public_proxy.py answers /api/door): the pitch demo and the classic UI are not reachable there, so
   // their controls are hidden. Hidden until the check returns, so the public page never flashes them.
   const [door, setDoor] = React.useState<"public" | "local" | undefined>(undefined);
   React.useEffect(() => { fetch("/api/door", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => setDoor(j && j.public ? "public" : "local"), () => setDoor("local")); }, []);
-  const pick = async (role: string) => { try { await api("/api/auth/demo", { role }); onDone(); } catch (e) { setErr(e); } };
   React.useEffect(() => { if (door) document.title = `Sign in · ${OWNER_BRAND}`; }, [door]);
   const hash = useHash();
   const DOOR_TABS: DoorTab[] = ["signin", "signup", "join", "request", "sample", "reset"];
@@ -253,16 +250,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
               <li key={t} className="grid grid-cols-[18px_1fr] gap-x-3"><CheckCircle2 size={15} strokeWidth={1.8} className="mt-0.5 text-signal" aria-hidden /><div><p className="text-[13px] font-medium">{t}</p><p className="mt-0.5 text-[12.5px] leading-[1.5] text-muted-foreground">{b}</p></div></li>
             ))}
           </ul>
-          {door === "local" && <div className="mt-8 border-t border-rule pt-5">
-            <button type="button" aria-expanded={pitch} onClick={() => setPitch((v) => !v)} className="flex w-full items-center justify-between text-left text-[13px] font-medium text-muted-foreground hover:text-foreground">
-              <span className="flex items-center gap-2">Pitch demo <Demo className="align-middle" /></span><ChevronDown size={15} aria-hidden className={cn("transition-transform", pitch && "rotate-180")} />
-            </button>
-            {pitch && <>
-              <p className="mt-2 text-[12.5px] text-muted-foreground">A separate workspace with fictional students, leads and numbers, used for the pitch and screenshots. Nothing in it touches your real data.</p>
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{ROLES.map(([k, l]) => <Button key={k} size="sm" onClick={() => pick(k)} className="justify-start">{l}</Button>)}</div>
-            </>}
-            {err !== undefined && <div className="mt-4"><ErrorBox error={err} /></div>}
-          </div>}
+          {err !== undefined && <div className="mt-4"><ErrorBox error={err} /></div>}
           <div className="mt-6 flex items-center justify-between text-[12px] text-muted-foreground">{door === "local" ? <a className="underline-offset-2 hover:text-foreground hover:underline" href="/classic/">Use the classic interface</a> : <span className="flex gap-3"><a className="underline-offset-2 hover:text-foreground hover:underline" href="#/help">Help</a><a className="underline-offset-2 hover:text-foreground hover:underline" href="/terms">Terms</a><a className="underline-offset-2 hover:text-foreground hover:underline" href="/privacy">Privacy</a><a className="underline-offset-2 hover:text-foreground hover:underline" href="/ai-disclaimer">AI disclaimer</a></span>}<ThemeSwitch /></div>
           {door === "public" && <p className="mt-4 text-[11.5px] leading-[1.5] text-muted-foreground">{AI_DISCLOSURE}</p>}
         </div>

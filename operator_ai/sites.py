@@ -844,9 +844,25 @@ def fx_font(name: str):
 def site_root(slug: str, request: Request):
     m = _meta(slug); qs = request.url.query if m.get("kind") in ("vslf", "webr") else ""   # vslfn: ad UTMs survive the short link
     return RedirectResponse(f"/s/{slug}/{m['pages'][0]}" + (f"?{qs}" if qs else ""))
+def draft_gate(m, request):
+    """Launch v2 CP-01 (Junior, 12 Nov): the ONE place that decides who may see a hosted page. Public only when the member has
+    published it (the publish path is the QA-approved one) and not taken it offline. A draft is the owner's: their own login
+    (owner/coach of that workspace, or the member who built it) sees it; anyone else gets 404, so drafts can't be enumerated.
+    A "PREVIEW" banner is not access control. OPERATOR_DRAFT_PREVIEW_OPEN=1 exists only for the offline test suite."""
+    if not m or m.get("archived"): raise HTTPException(404, "not found")
+    if m.get("published"): return "public"
+    if __import__("os").environ.get("OPERATOR_DRAFT_PREVIEW_OPEN") == "1": return "test-open"
+    u = None
+    try:
+        from . import auth; u = auth.current(request)
+    except Exception: u = None
+    if u and m.get("tenant") == _tid() and (u.get("role") in ("owner", "coach") or m.get("username") == u.get("username")): return "owner"
+    raise HTTPException(404, "not found")
+
 @router.get("/s/{slug}/{page}", include_in_schema=False)
 def site_page(slug: str, page: str, request: Request, e: str = ""):
     """Stress test 12 Nov: a public page that still carries template leftovers or unfilled slots is held, not served."""
+    draft_gate(_meta(slug), request)
     resp = _site_page(slug, page, request, e)
     try:
         if isinstance(resp, HTMLResponse) and resp.status_code == 200:
@@ -891,13 +907,14 @@ def _site_page(slug, page, request, e=""):
     return HTMLResponse(h, headers=hd)
 @router.post("/s/{slug}/tracking-consent", include_in_schema=False)
 async def site_tracking_consent(slug: str, request: Request):
-    m = _meta(slug)
+    m = _meta(slug); draft_gate(m, request)
     if not m or m.get("kind") not in ("vslf", "webr") or m.get("archived"): raise HTTPException(404, "not found")
     from . import vslfunnel
     return await vslfunnel.tracking_choice(m, request)
 
 @router.post("/s/{slug}/engine-register", include_in_schema=False)
 async def site_engine_register(slug: str, request: Request):
+    draft_gate(_meta(slug), request)
     """Funnel-engine registration (JSON). The page fires Lead/CompleteRegistration only after this returns ok, so visiting the
     thank-you page never counts as a conversion."""
     from fastapi.responses import JSONResponse
@@ -924,7 +941,7 @@ async def site_engine_register(slug: str, request: Request):
 
 @router.post("/s/{slug}/submit", include_in_schema=False)
 async def site_submit(slug: str, request: Request):
-    m = _meta(slug)
+    m = _meta(slug); draft_gate(m, request)   # launch v2 CP-01: a draft's form never works for a stranger
     if m.get("kind") == "vslf":
         from . import vslfunnel
         return await vslfunnel.submit(m, request)

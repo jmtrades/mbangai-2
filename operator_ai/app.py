@@ -28,7 +28,7 @@ def _start():
     from . import leader as _leader0, live_ops as _lo0
     with db.use(db.DEMO_DB):
         db.init()
-        if _lo0.production(): pass   # section 17: production never seeds the fictional pitch demo (seed, story cache, 2,000-student load cohort)
+        if _lo0.production() or __import__("operator_ai.public_edge", fromlist=["x"]).public_host(): pass   # launch v2 CP-01: no pitch demo on the public host either; section 17: production never seeds the fictional pitch demo (seed, story cache, 2,000-student load cohort)
         elif _leader0.try_acquire() or __import__("os").environ.get("OPERATOR_LEADER", "auto") == "off":   # demo seeding: leader only
             seed.seed()
             if settings.get("demo_story"):
@@ -70,7 +70,6 @@ def _db_for(request):
     uses the demo database; everything else (owner login, webhooks, public pages) defaults to the real one."""
     if not db.split(): return db.DB
     path = request.url.path
-    if path == "/api/auth/demo": return db.DEMO_DB
     if path == "/api/auth/login": return db.DB
     t = request.cookies.get("opai_session") or request.headers.get("x-session")
     if t:
@@ -669,13 +668,6 @@ def login(request: Request, resp: Response, p: dict = Body(...)):
     if not t:
         auth.note_failure(ip, username); raise HTTPException(401, "Wrong username or password")
     auth.clear_failures(ip, username); _set_session_cookie(resp, t, remember); return {"ok": True}
-@app.post("/api/auth/demo")
-def demo_login(resp: Response, p: dict = Body(...)):
-    role = p.get("role", "owner")
-    if not isinstance(role, str) or role not in auth.ROLES: raise HTTPException(400, "role must be one of " + ", ".join(auth.ROLES))
-    t = auth.demo_login(role)
-    if not t: raise HTTPException(403, "Demo mode off or no demo user for that role")
-    _set_session_cookie(resp, t); return {"ok": True}
 @app.post("/api/auth/logout")
 def logout(request: Request, resp: Response):
     auth.end_session(request.cookies.get("opai_session") or request.headers.get("x-session")); resp.delete_cookie("opai_session"); return {"ok": True}
@@ -691,10 +683,10 @@ def me(request: Request):
     u = auth.current(request)
     if not u: return {"user": None, "features": []}   # stress test 12 Nov: a signed-out visitor learns nothing (no role list, no demo flag)
     feats = sorted(f for f in auth.ACCESS if auth.allowed(u, f))   # Live: real owner only; pitch-demo features: demo accounts only
-    out = {"user": u, "features": feats, "demo_mode": auth.DEMO_MODE, "roles": auth.ROLES}
+    out = {"user": u, "features": feats, "roles": auth.ROLES, "demo_mode": False}   # launch v2 CP-01: no demo sign-in exists
     from . import tenancy
     if tenancy.is_client():
-        ten = tenancy.current(); out["demo_mode"] = False
+        ten = tenancy.current()
         out["tenant"] = {"id": ten["id"], "name": ten["name"], "sample": bool(settings.get("sample_workspace", False)), "programme": tenancy.is_programme()}
     return out
 
@@ -1304,6 +1296,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 app.add_middleware(_domain_routes.HostRouter)   # registered funnel domain in Host -> that funnel at /
 from . import live_ops as _live_ops_guard
 _live_ops_guard.install_production_guard(app)   # section 17: seed/reset/sample/simulate routes answer 403 in production (outermost)
+from . import public_edge as _public_edge; _public_edge.install(app, config.BRAND)   # inside the request log (added before it), so edge refusals are logged too
 from . import request_log as _request_log; app.add_middleware(_request_log.RequestLogMiddleware)   # one redacted JSON line per API request; added last so it wraps the guard too
 @app.on_event("startup")
 async def _threads():
@@ -1321,6 +1314,3 @@ def capacity(u=Depends(auth.require("console"))):
     from . import global_cap
     return {"llm": llm.inflight(), "threads": int(__import__("os").environ.get("OPERATOR_THREADS", "120")), "ai_daily_members": global_cap.status()}
 
-# stress test 12 Nov (C5/C6): docs hidden, HSTS, branded 404s on the public host. Registered last, so it runs outermost.
-from . import public_edge as _public_edge
-_public_edge.install(app, config.BRAND)

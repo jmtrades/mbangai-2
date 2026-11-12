@@ -554,13 +554,25 @@ def _client_no_cover(question):
     offer the build that fits (rules routing, no AI), so the next tap does real work."""
     from .. import mbang
     ks, _ = mbang.route_rules(question)
+    try:
+        from .. import member_method
+        biz = member_method.is_business(question) and bool(member_method._BIZ.search(question or "") or ks or re.search(
+            r"\b(?:overwhelm|procrastinat|prioriti|productiv|focus|stuck|motivat|consisten|week|month|time management)\w*", question or "", re.I))
+    except Exception:
+        biz = True
+    if not biz:   # launch v2 AA-12: an off-topic question never gets a canned business card
+        return ("_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ "
+                "That one's outside your business, so your programme material doesn't cover it. For anything on your offer, leads, "
+                "content, calls or delivery I'll answer in full from your material (for example 'how do I get more calls booked?'), or tell me "
+                "what to build ('build my offer'). To teach me a new topic, add a doc on it under Your knowledge.")
     card = _method_card(question)
     if card:   # fix3: no AI available -> the built-in method for this topic (rules, our own wording, no names), not one stock line
         title, steps = card
         tail = ""
         if ks and ks[0] in mbang.BY: tail = f"\n\nWant it done for you? Say 'build my {mbang.BY[ks[0]]['title'].lower()}' and I'll make it from your profile."
-        return f"**{title}**\n" + "\n".join(f"{i}. {x}" for i, x in enumerate(steps, 1)) + tail
-    head = "I couldn't find this in your workspace docs, and I won't guess at an answer."
+        return (f"_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**{title}**\n"
+                + "\n".join(f"{i}. {x}" for i, x in enumerate(steps, 1)) + tail)
+    head = "Your workspace docs don't cover this yet, so here's where to start rather than a guess."
     if ks and ks[0] in mbang.BY:
         s = mbang.BY[ks[0]]
         return (f"{head} What I can do right now is build your **{s['title'].lower()}** ({s['makes'][:120].rstrip('.')}). "

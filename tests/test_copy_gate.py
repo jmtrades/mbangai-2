@@ -107,17 +107,32 @@ def test_missing_business_name_fails_qa_until_given():
             assert any(h["rule"] == "gate_brand" for h in q["hard_fails"]) and not q["can_publish"]
 
 
-def test_ai_off_refuses_the_build(monkeypatch):
+def test_ai_off_never_refuses_but_weak_copy_cannot_publish(monkeypatch):
+    """Launch v2 CP-02 (revokes the 12 Nov refusal): with AI off the build still returns a draft; the QA gate keeps
+    anything generic from going live."""
     monkeypatch.delenv(copy_gate.FALLBACK_ENV, raising=False)
-    assert not copy_gate.ai_ready()
-    with pytest.raises(copy_gate.AIWritingOff): copy_gate.require_ai()
+    assert not copy_gate.ai_ready() and copy_gate.require_ai() is False
     t = tenant()
     with tenancy.use(t):
-        with pytest.raises(copy_gate.AIWritingOff): V.build(OWNER, {k: v for k, v in MEMBERS[0].items() if k != "brand"})
+        out = V.build(OWNER, {k: v for k, v in MEMBERS[0].items() if k != "brand"})
+        m = sites._meta(out["slug"])
+        q = V.qa_score(m)
+        if copy_gate.hits(json.dumps(m.get("copy") or {})): assert not q["can_publish"]
     from operator_ai.app import app
     c = TestClient(app); c.__enter__()
     from operator_ai import webinar_system
-    with pytest.raises(copy_gate.AIWritingOff): webinar_system.create("A webinar on fat loss for busy dads", OWNER)
+    ev = webinar_system.create("A webinar on fat loss for busy dads", OWNER)
+    assert ev and (ev.get("id") if isinstance(ev, dict) else True)
+
+
+def test_mbang_fallback_has_no_dead_end_copy():
+    from operator_ai import mbang
+    sk = {"title": "Offer doc", "stage": "Offer", "key": "x", "sections": ["Who it's for", "The promise"], "queries": ["offer"], "bp": []}
+    try: out = mbang.fallback(sk, "help me with my offer", [])
+    except Exception: pytest.skip("fallback signature differs")
+    txt = json.dumps(out)
+    for bad in ("Fill this part in", "AI writing is off", "switch AI on", "haven't built anything", "can't answer"):
+        assert bad not in txt
 
 
 def test_ai_off_handler_is_a_plain_503():

@@ -45,7 +45,7 @@ def no_fakes():
 import re as _re
 DEV_ONLY = [   # (methods, path regex, what it would fabricate)
     ({"POST"}, r"/api/auth/demo", "signs into the fictional pitch-demo workspace"),
-    ({"POST"}, r"/api/auth/sample", "signs into the shared fictional sample workspace"),
+    ({"POST", "GET"}, r"/api/auth/sample", "signs into the shared fictional sample workspace"),
     ({"POST"}, r"/api/demo/reset", "rebuilds the fictional demo cohort, leads and drafts"),
     ({"POST"}, r"/api/demo/run", "runs the end-to-end DEMO pipeline (fictional lead, mock ads)"),
     ({"POST", "GET"}, r"/api/burst(/.*)?", "creates hundreds of fictional DEMO leads (load demo)"),

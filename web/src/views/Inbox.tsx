@@ -62,7 +62,7 @@ function Thread({ conv, owner, onBack }: { conv: Conv; owner: boolean; onBack: (
   const decide = async (qid: number, decision: "approved" | "rejected") => { setErr(undefined); try { await api(`/api/queue/${qid}/decide`, { decision }); t.reload(); } catch (e) { setErr(e); } };
   return (
     <Card className="min-h-[480px]">
-      <CardHeader title={`${conv.label} · ${conv.who}`} subtitle={conv.lang !== "en" ? `Member writes in ${conv.language}; drafts answer in ${conv.language}.` : "Approve a draft to deliver it (simulated in the demo)."} actions={<Button size="sm" variant="ghost" onClick={onBack}>Back</Button>} />
+      <CardHeader title={`${conv.label} · ${conv.who}`} subtitle={conv.lang !== "en" ? `Member writes in ${conv.language}; drafts answer in ${conv.language}.` : "Approve a draft to deliver it (practice: stays in your workspace)."} actions={<Button size="sm" variant="ghost" onClick={onBack}>Back</Button>} />
       <ol className="grid content-start gap-2">
         {(t.data ?? []).map((x) => (
           <li key={x.id} className={cn("min-w-0 max-w-[70ch] rounded-[14px] px-3.5 py-2.5 text-[13px]", x.direction === "in" ? "justify-self-end bg-[var(--color-bg-secondary)]" : "bg-card")}>
@@ -81,7 +81,7 @@ function Thread({ conv, owner, onBack }: { conv: Conv; owner: boolean; onBack: (
 }
 
 const SIMS: Record<string, { label: string; url: string; body: (t: string) => Record<string, unknown>; sample: string }> = {
-  telegram: { label: "Telegram", url: "/api/channels/telegram/simulate", body: (t) => ({ text: t, chat_id: 1001, from_id: 5001, first_name: "DEMO member" }), sample: "/ask How do I handle the price objection?" },
+  telegram: { label: "Telegram", url: "/api/channels/telegram/simulate", body: (t) => ({ text: t, chat_id: 1001, from_id: 5001, first_name: "Practice contact" }), sample: "/ask How do I handle the price objection?" },
   sms: { label: "SMS", url: "/api/channels/sms/simulate", body: (t) => ({ from: "+447700900123", text: t }), sample: "How do I follow up with a cold lead?" },
   slack: { label: "Slack", url: "/api/channels/slack/simulate", body: (t) => ({ text: t, user: "U0MEMBER1", channel_type: "im" }), sample: "Comment gérer l'objection du prix ?" },
 };
@@ -103,7 +103,7 @@ function ChannelSim({ onSent }: { onSent: () => void }) {
       <div className="grid gap-2">
         <Select aria-label="Channel" value={ch} onChange={(e) => pick(e.target.value)} className="h-8 w-auto">{Object.entries(SIMS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select>
         <Field label="Message"><TextArea rows={2} value={text} onChange={(e) => setText(e.target.value)} /></Field>
-        <div><Button size="sm" variant="primary" onClick={send}><Send size={13} />Send as a DEMO member</Button></div>
+        <div><Button size="sm" variant="primary" onClick={send}><Send size={13} />Practice: send a test message (stays in your workspace)</Button></div>
         {ok && <p className="text-[12px] text-muted-foreground">{ok}</p>}{err !== undefined && <ErrorBox error={err} />}
       </div>
     </Card>

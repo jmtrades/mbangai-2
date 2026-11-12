@@ -796,9 +796,9 @@ def write(skill, request, ev, ctx_line, r=None, pbx=""):
         except llm.LLMError as e:
             if r is not None: r.note(llm.friendly(e))
             from . import copy_gate
-            if not copy_gate.fallback_allowed(): raise copy_gate.AIWritingOff(skill.get("title") or "this", failed=True)
+            # launch v2 CP-02: a failed model call degrades to the cited programme draft below, never a refusal
     from . import copy_gate
-    copy_gate.require_ai(skill.get("title") or "this")   # stress test 12 Nov: no "Fill this part in" deliverable when AI is off
+    copy_gate.require_ai(skill.get("title") or "this")   # launch v2 CP-02: returns False -> labelled programme draft (no refusal)
     return fallback(skill, request, ev), False
 
 JUNK = re.compile(r"_{3,}|\bpart \d|coming up next|stay tuned|end of part|this sop|your sop so far|\?\s*$|\b(\w+) \1\b|\b(?:you know|like,|um|uh|right\?|gonna|kinda)\b|^(?:and|but|so|because|or)\b|\b(?:I|my|me|we|our)\b|\$\d|£\d|€\d", re.I)
@@ -821,9 +821,9 @@ def fallback(skill, request, ev):
             if s in used: continue
             used.add(s); lines.append(f"- {s[0].upper() + s[1:]} [{ref}]")
             if len(lines) >= 3: break
-        secs.append({"heading": h, "body": "\n".join(lines) or "- Fill this part in from the extra plays below."})
-    return {"title": skill["title"], "summary": f"Built from the programme's own lines for {skill['stage'].lower()}. AI writing is off, so this is the material itself, organised and cited; switch AI on for a finished draft.",
-            "sections": secs, "best_practice": "\n".join(f"- {b}" for b in skill["bp"]), "next_steps": [f"Fill in the {h.lower()} for your business" for h in skill["sections"][:3]]}
+        secs.append({"heading": h, "body": "\n".join(lines) or ("- General guidance (no programme line matched this part): " + (skill["bp"][0] if skill.get("bp") else "start from your offer, who it's for and the result, then make one clear next step.") + " Assumption: your saved business profile.")})
+    return {"title": skill["title"], "summary": f"Built from the programme's own lines for {skill['stage'].lower()}, organised under your headings and cited. Where no line matched, it's labelled general guidance with the assumption stated.",
+            "sections": secs, "best_practice": "\n".join(f"- {b}" for b in skill["bp"]), "next_steps": [f"Check the {h.lower()} against your business and tell me what to change" for h in skill["sections"][:3]]}
 
 # addendum s.1: the deliverable byline names the product and the method it works from, never a named teacher's ownership or voice
 BYLINE = "built by MBang AI on the programme's method"

@@ -1,12 +1,12 @@
 """Login + role-based access. Roles: owner, coach, setter, closer, student. DEMO users are seeded with a shared demo password
-(documented in README; demo only). A demo role-switcher (OPERATOR_DEMO_MODE=1, default) signs in as a seeded demo user of a role."""
+(documented in README; local pitch database only). Launch v2 CP-01 (Junior, 12 Nov): there is no demo sign-in any more, and on the
+public host a demo=1 account can never sign in, whatever its password."""
 import hashlib, hmac, os, secrets, time
 from fastapi import Request, HTTPException
 from . import db
 
 ROLES = ["owner", "coach", "setter", "closer", "student"]
 from .config import _env
-DEMO_MODE = _env("OPERATOR_DEMO_MODE", "1") == "1"
 SESSION_TTL = float(_env("OPERATOR_SESSION_DAYS", "30")) * 86400   # a session older than this signs out
 COOKIE_SECURE = _env("OPERATOR_COOKIE_SECURE", "0") == "1"           # set to 1 when served over HTTPS (hosted deploy)
 DEMO_PASSWORD = "demo-only"   # fictional demo accounts only
@@ -29,18 +29,20 @@ def create_user(username, role, display, pw=DEMO_PASSWORD, student_id=None, demo
     assert role in ROLES
     return db.x("INSERT OR IGNORE INTO users(username,role,display,pw,student_id,demo) VALUES(?,?,?,?,?,?)", (username, role, display, hashpw(pw), student_id, int(demo)))
 
+def _public_host():
+    try:
+        from .public_edge import public_host; return public_host()
+    except Exception: return True   # fail closed
+
 def login(username, pw, prefix=""):
     u = db.q("SELECT * FROM users WHERE username=?", (username,), one=True)
+    if u and u["demo"] and _public_host(): return None   # no demo back door on mbangai.com
     if not u or not checkpw(pw, u["pw"]): return None
     return _session(u, prefix)
 
 def _session(u, prefix=""):
     t = prefix + secrets.token_urlsafe(24); db.x("INSERT INTO sessions VALUES(?,?,?)", (t, u["id"], time.time())); db.audit(u["username"], "login", f"user:{u['id']}", u["role"]); return t
 
-def demo_login(role):
-    if not DEMO_MODE: return None
-    u = db.q("SELECT * FROM users WHERE role=? AND demo=1 ORDER BY id LIMIT 1", (role,), one=True)
-    return _session(u) if u else None
 
 # ---- sign-in throttling: 8 failed attempts per username, or OPERATOR_LOGIN_FAILS_PER_IP (default 20) per IP, in 15 minutes -> wait.
 # The IP limit is higher because a whole workshop room shares one public IP on the venue wifi. Shared across every uvicorn worker

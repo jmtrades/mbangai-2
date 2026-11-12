@@ -6,6 +6,7 @@ os.environ.setdefault("OPERATOR_AGENTPC_BASE", os.path.join(_tmp, "agentpc-off")
 os.environ["OPERATOR_AD_CAPS_DEFAULT"] = '{"max_daily_budget": 1000000, "max_increase_pct": 1000000, "max_changes_per_day": 200}'   # legacy tests; test_spend_guard sets strict caps
 os.environ["OPERATOR_DISABLE_LLM"] = "1"          # offline + deterministic: exercises the fallback paths
 os.environ.setdefault("OPERATOR_TEMPLATE_FALLBACK", "1")   # stress test 12 Nov: builds refuse when AI is off; the offline suite keeps template mode (tests/test_copy_gate.py unsets it)
+os.environ.setdefault("OPERATOR_DRAFT_PREVIEW_OPEN", "1")   # launch v2 CP-01: older tests preview drafts anonymously; tests/test_lockdown.py unsets it
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 import atexit, shutil as _shutil
@@ -112,3 +113,29 @@ def _file_isolation():
     if oc is not None: oc._MEMO.update(ver=-1, at=0.0, out=None)   # its 5-second answer memo would otherwise carry over from the previous file
     yield
     _iso_stop_workers()
+
+
+# Launch v2 CP-01: POST /api/auth/demo is deleted from the app. Older tests signed in a seeded pitch user through it; this TEST-ONLY
+# shim keeps them working by minting that session directly (exactly what the route used to do). It never exists in the product,
+# and tests/test_lockdown.py proves the real app answers 404 for the old path.
+def _install_demo_signin_shim():
+    import httpx
+    from starlette.testclient import TestClient as _TC
+    _orig = _TC.post
+    def post(self, url, *a, **kw):
+        if str(url).split("?")[0] != "/api/auth/demo" or getattr(self, "real_demo_route", False):
+            return _orig(self, url, *a, **kw)
+        from operator_ai import auth, db
+        body = kw.get("json") or {}
+        role = body.get("role", "owner") if isinstance(body, dict) else None
+        req = httpx.Request("POST", "http://testserver/api/auth/demo")
+        if not isinstance(role, str) or role not in auth.ROLES: return httpx.Response(400, json={"detail": "bad role"}, request=req)
+        with db.use(db.DEMO_DB if db.split() else db.DB):
+            db.init()
+            u = db.q("SELECT * FROM users WHERE role=? AND demo=1 ORDER BY id LIMIT 1", (role,), one=True)
+            if not u: return httpx.Response(403, json={"detail": "no seeded user for that role"}, request=req)
+            t = auth._session(u)
+        self.cookies.set("opai_session", t)
+        return httpx.Response(200, json={"ok": True}, request=req, headers={"set-cookie": f"opai_session={t}; Path=/"})
+    _TC.post = post
+_install_demo_signin_shim()

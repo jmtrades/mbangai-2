@@ -2328,9 +2328,9 @@ def _wrap(turn, results, locked=None):
                 try:
                     from . import credits as _cr; _out = _cr.empty()
                 except Exception: _out = False
-                _whyai = ("You're out of AI credits" if _out else "AI writing is off on this workspace" if llm.budget_zero() else "The AI writer was unavailable for a moment")
+                _whyai = ("You're out of AI credits" if _out else "I drafted this from the programme material and your profile" if llm.budget_zero() else "The AI writer was busy for a moment")
                 _fix = ("top up under Credits (or wait for your monthly allowance) and ask again for the full draft" if _out
-                        else "switch AI on for a full draft" if llm.budget_zero() else "ask me again in a minute for the full draft")
+                        else "ask me to polish it any time" if llm.budget_zero() else "ask me again in a minute for the full draft")
                 fb.append(f"{_whyai}, so {', '.join(d['title'] for d in r['deliverables'])} is an outline: the programme's own lines, "
                           f"organised by section and cited. It is not a finished draft yet. Fill the gaps marked in it, or {_fix}.")
                 if r.get("site"):   # build1: the AI-off / sample path still ends in real pages + a download pack; say so plainly

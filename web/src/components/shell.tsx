@@ -166,7 +166,7 @@ export function UserBlock({ name, demo, onLogout }: { name: string; demo: boolea
         <div className="min-w-0 text-[13px]">
           <p className="truncate font-medium tracking-[-0.01em] text-sidebar-foreground">{name}</p>
           <p className="mt-0.5 flex items-center gap-1.5 text-sidebar-muted">
-            {demo ? <Demo>Pitch demo</Demo> : "Your workspace · real data"}
+            {demo ? <Demo>Practice workspace</Demo> : "Your workspace · real data"}
           </p>
         </div>
       </div>

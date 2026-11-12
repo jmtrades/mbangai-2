@@ -103,6 +103,7 @@ def test_every_route_closed_to_anonymous_visitors(built):
                 r = await c.request(m, url, headers={"accept": "application/json"}, **kw)
                 if r.status_code >= 500: bad.append((m, url, r.status_code, r.text[:80]))
                 elif 200 <= r.status_code < 300 and not OK_2XX.match(url): bad.append((m, url, r.status_code, r.text[:80]))
+        pp._hits.clear()   # the probe sends more than OPERATOR_PUBLIC_RPM in a minute; the 429 is the limiter working, not a leak
         assert (await c.get("/api/me")).json() == pp.ANON_ME
         n = sum(len(set(m) - {"HEAD", "OPTIONS"}) or 1 for m in routes.values()); print("probed", n)
         return bad

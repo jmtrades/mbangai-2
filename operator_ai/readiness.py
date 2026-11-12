@@ -291,10 +291,6 @@ def configuration(include_secret_names=False):
     """What this process runs with. Values only for non-secret switches. Secret-looking variables: a count on /readyz (public
     probe); their NAMES (never values) only for the operator tools (scripts/deploy_prereqs.py)."""
     from . import config, db, live_ops
-    try:
-        from . import auth; demo_mode = bool(auth.DEMO_MODE)
-    except Exception:
-        demo_mode = None
     secret_names = sorted(k for k in _os.environ if k.startswith(("OPERATOR_", "XAI_", "OPENAI_", "META_", "STRIPE_", "GHL_", "GOOGLE_"))
                           and any(h in k.upper() for h in SECRET_ENV_HINTS))
     data = _P(config.DATA_DIR); writable = False
@@ -304,7 +300,7 @@ def configuration(include_secret_names=False):
         pass
     return {"env": (_os.environ.get("OPERATOR_ENV") or "").strip().lower() or "development", "production": live_ops.production(),
             "db_layout": "split" if db.split() else "single-file", "data_dir_writable": writable, "process_role": (_os.environ.get("OPERATOR_ROLE") or "all"),
-            "demo_login_enabled": demo_mode, "llm_disabled": bool(getattr(config, "DISABLE_LLM", False)), "brand": getattr(config, "BRAND", None),
+            "demo_login_enabled": False, "llm_disabled": bool(getattr(config, "DISABLE_LLM", False)), "brand": getattr(config, "BRAND", None),
             "knowledge_store_present": (_P(config.KNOWLEDGE_STORE) / "ledger" / "ledger.jsonl").is_file(),
             "secret_reference_count": len(secret_names), **({"secret_references": secret_names} if include_secret_names else {}),
             "secret_values": "never reported"}

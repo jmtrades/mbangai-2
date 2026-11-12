@@ -476,11 +476,15 @@ def reset_password(request: Request, resp: Response, p: dict = Body(...)):
 @router.get("/api/auth/sample")
 def sample_available():
     """Public: is the sample workspace set up here? The sign-in screen hides "Explore sample" when it isn't (stress test 12 Nov 2026: 404 for every role)."""
+    from .public_edge import public_host
+    if public_host(): return {"available": False}   # launch v2 CP-01 L1: no shared sample/demo sign-in on the public site
     t = tenancy.get(SAMPLE_TID)
     return {"available": bool(t and t.get("status") == "active")}
 
 @router.post("/api/auth/sample")
 def sample_login(request: Request, resp: Response, p: dict = Body(...)):
+    from .public_edge import public_host
+    if public_host(): raise HTTPException(404, "Not Found")   # launch v2 CP-01 L1
     _limit(request, "sample", 60)
     role = p.get("role", "owner")
     if role not in SAMPLE_ROLES: raise HTTPException(400, "role must be one of " + ", ".join(SAMPLE_ROLES))

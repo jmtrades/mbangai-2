@@ -962,21 +962,33 @@ def _base(request: Request):
     except Exception: pass
     return str(request.base_url).rstrip("/")
 
+def _room_gate(ev, request, r=""):
+    """Launch v2 CP-01: a webinar room is public only when its pages are published, or to a registrant holding their own token.
+    Drafts: the owner's login only (sites.draft_gate)."""
+    if r and by_token(ev["id"], r): return
+    from . import sites
+    site = ev.get("site") if isinstance(ev.get("site"), dict) else {}
+    slug = site.get("slug") or ""
+    try: m = sites._meta(slug) if slug else {}
+    except Exception: m = {}
+    sites.draft_gate(m or {"tenant": None}, request)
+
 @router.get("/w/{eid}/room", include_in_schema=False)
-def w_room(eid: str, r: str = "", replay: int = 0):
-    ev = load(eid); return HTMLResponse(room_html(ev, r[:40], bool(replay)), headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+def w_room(eid: str, request: Request, r: str = "", replay: int = 0):
+    ev = load(eid); _room_gate(ev, request, r[:40]); return HTMLResponse(room_html(ev, r[:40], bool(replay)), headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 @router.get("/w/{eid}/event.ics", include_in_schema=False)
 def w_ics(eid: str, request: Request):
+    _room_gate(load(eid), request, request.query_params.get("r", "")[:40])
     return Response(ics(load(eid), _base(request)), media_type="text/calendar", headers={"Content-Disposition": f'attachment; filename="webinar-{eid}.ics"'})
 @router.get("/w/{eid}/chat", include_in_schema=False)
-def w_chat_get(eid: str):
-    _d(eid); out = []
+def w_chat_get(eid: str, request: Request):
+    _d(eid); _room_gate(load(eid), request, request.query_params.get("r", "")[:40]); out = []
     try: out = [json.loads(l) for l in (root() / eid / "chat.jsonl").read_text().splitlines()[-80:]]
     except (OSError, ValueError): pass
     return {"messages": [{"name": m["name"], "text": m["text"], "at": m["at"]} for m in out]}
 @router.post("/w/{eid}/chat", include_in_schema=False)
-def w_chat(eid: str, b: dict = Body(...)):
-    ev = load(eid); text = re.sub(r"\s+", " ", str(b.get("text") or "")).strip()[:300]
+def w_chat(eid: str, request: Request, b: dict = Body(...)):
+    ev = load(eid); _room_gate(ev, request, str(b.get("r") or "")[:40]); text = re.sub(r"\s+", " ", str(b.get("text") or "")).strip()[:300]
     if not text: raise HTTPException(400, "empty")
     who = next((x for x in people(eid).values() if x["token"] == str(b.get("r") or "")), None)
     if who: mark(eid, who["token"], watch=1)

@@ -47,9 +47,10 @@ def ai_ready():
 
 
 def require_ai(what="this"):
-    """Call at the top of a build. Raises AIWritingOff unless AI can write it (or the test-only template switch is on)."""
-    if ai_ready() or fallback_allowed(): return True
-    raise AIWritingOff(what)
+    """Launch v2 CP-02 (Junior, 12 Nov 16:15) REVOKES the 12 Nov refusal: a build never dead-ends. Returns True when the live
+    model can write it; False means the degradation chain's last step runs (a draft from the member's own answers and the
+    programme material, labelled, assumptions marked). Publishing weak copy is still blocked by hard_fails()/held()."""
+    return bool(ai_ready())
 
 
 def hits(text, rules=None):

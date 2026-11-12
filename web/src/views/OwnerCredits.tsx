@@ -15,7 +15,7 @@ export default function OwnerCredits(_: { me: Me; go: (k: string) => void }) {
     <div className="grid gap-6">
       <PageHeader eyebrow="Control" title="Client credits"
         subtitle="Every client plan includes a monthly credit allowance; clients buy packs when they run out, so usage costs are prepaid. Your own workspace is never charged."
-        actions={<><Demo title="Pitch demo: example workspaces" /><Badge tone={o.data.payments === "live" ? "ok" : "warn"}>Payments: {o.data.payments}</Badge></>} />
+        actions={<><Demo title="Example workspaces (practice data)" /><Badge tone={o.data.payments === "live" ? "ok" : "warn"}>Payments: {o.data.payments}</Badge></>} />
       <Workspaces data={o.data} reload={o.reload} />
       <Metrics />
       <RevShare />

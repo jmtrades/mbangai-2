@@ -216,5 +216,5 @@ def test_app_py_installs_the_guard_and_skips_demo_seeding_in_production():
     """Wiring (app.py is owned by the integrator): fails until the section-17 app.py patch is applied."""
     src = (ROOT / "operator_ai" / "app.py").read_text(encoding="utf-8")
     assert "install_production_guard(app)" in src
-    assert re.search(r"if _lo0\.production\(\): pass", src)
+    assert re.search(r"if _lo0\.production\(\)(?: or [^:]*public_host\(\))?: pass", src)
     assert "ready_report(" in src and "health_report(" in src

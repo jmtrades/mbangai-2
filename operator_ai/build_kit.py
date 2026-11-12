@@ -360,7 +360,7 @@ def _live_meta(slug):
 async def serve(tok, rel, request: Request):
     """/p/k<slug>/<file>: the kit's pages, live. Only the kit's own page files and assets; forms post to ./submit."""
     slug = TOK_RX.match(tok).group(1)
-    m = _live_meta(slug)
+    m = _live_meta(slug); sites.draft_gate(m, request)   # launch v2 CP-01: kit previews of a draft need the owner's login
     if m.get("kind") == "tool":
         from . import app_logins
         if app_logins.on(m): return RedirectResponse(f"/s/{slug}/", status_code=303)   # a sign-in app is only ever served behind its login
