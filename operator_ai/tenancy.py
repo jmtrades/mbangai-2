@@ -60,11 +60,38 @@ def is_programme():
     if not t: return False
     if t.get("kind") == "owner": return True
     tid = t.get("id")
+    mark = programme_mark(tid)   # launch v2: the owner's switch wins either way (scripts/tenant_programme.py, POST /api/owner/workspaces/{tid}/programme)
+    if mark is not None: return mark
     if tid in _PROG: return True
     try: v = bool(reg_exec("SELECT 1 AS x FROM signups WHERE tid=? AND via='community' LIMIT 1", (tid,), one=True))
     except Exception: v = False
     if v: _PROG.add(tid)
     return v
+def programme_mark(tid):
+    """The owner's explicit programme-member switch for a client workspace: True / False, or None when never set (sign-up path decides)."""
+    try: r = reg_exec("SELECT on_ FROM programme_marks WHERE tid=?", (tid,), one=True)
+    except Exception: return None
+    return None if r is None else bool(r["on_"])
+
+def set_programme(tid, on, by="owner"):
+    """Owner only (callers check): mark a CLIENT workspace as a programme member (on=True: MBang AI voice, programme lessons applied and
+    cited by lesson name) or as neutral (on=False); on=None removes the mark so the sign-up path decides again. Audited in the workspace."""
+    t = get(tid)
+    if not t or t.get("kind") != "client": raise TenantError("no such client workspace")
+    if on is None: reg_exec("DELETE FROM programme_marks WHERE tid=?", (tid,), write=True)
+    else: reg_exec("INSERT OR REPLACE INTO programme_marks(tid, on_, by, at) VALUES(?,?,?,?)", (tid, int(bool(on)), by, time.time()), write=True)
+    _PROG.discard(tid)
+    try:
+        from . import db
+        with use(t): db.audit(by, "programme_member_set", f"tenant:{tid}", "cleared" if on is None else ("on" if on else "off"))
+    except Exception: pass
+    return {"id": tid, "programme": on, "effective": _effective_programme(t)}
+
+def _effective_programme(t):
+    tok = _CUR.set(t)
+    try: return is_programme()
+    finally: _CUR.reset(tok)
+
 def is_neutral():
     """Buyer / white-label workspace: neutral brand ('Operator'), never names MBang."""
     return is_client() and not is_programme()
@@ -161,6 +188,7 @@ def _reg_buyers(c):
     # password recovery without email: a personal recovery code shown once at sign-up (kind='personal') and owner-issued one-time reset codes (kind='owner')
     c.execute("CREATE TABLE IF NOT EXISTS recovery(username TEXT, kind TEXT, code_hash TEXT, created REAL, expires REAL, PRIMARY KEY(username, kind))")
     c.execute("CREATE TABLE IF NOT EXISTS signups(username TEXT PRIMARY KEY, tid TEXT, via TEXT, code_hint TEXT, created REAL)")
+    c.execute("CREATE TABLE IF NOT EXISTS programme_marks(tid TEXT PRIMARY KEY, on_ INTEGER, by TEXT, at REAL)")   # owner's programme-member switch
     # P18: invitation-free sign-up and password reset by email. One row per (email, kind); kind 'signup' or 'reset'. Only the sha256 of
     # the single-use token is stored (never the token); attempts counts re-requests in the window; consumed_at is set exactly once by an
     # atomic conditional UPDATE; revoked=1 (owner) kills the token. tid is filled when a signup token provisioned a workspace.

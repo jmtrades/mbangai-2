@@ -56,8 +56,18 @@ def set_limits(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
 @router.get("/api/owner/workspaces")
 def workspaces(u=Depends(R("usage_admin"))):
     _owner_only()
-    return {"workspaces": [{"id": t["id"], "name": t.get("name") or t["id"], "kind": t.get("kind"), "status": t.get("status"), "created": t.get("created")}
+    return {"workspaces": [{"id": t["id"], "name": t.get("name") or t["id"], "kind": t.get("kind"), "status": t.get("status"), "created": t.get("created"),
+                            "programme": tenancy._effective_programme(t), "programme_mark": tenancy.programme_mark(t["id"])}
                            for t in tenancy.all_tenants() if t.get("kind") == "client"]}
+
+@router.post("/api/owner/workspaces/{tid}/programme")
+def set_programme(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
+    """Owner only. Body {"on": true | false | null}. true: this member workspace is treated as a programme member (MBang AI voice, programme
+    lessons applied and cited by lesson name); false: neutral; null: clear the mark so the sign-up path (community code) decides again."""
+    _owner_only()
+    if "on" not in p or p["on"] not in (True, False, None): raise HTTPException(400, 'Body: {"on": true | false | null}')
+    try: return tenancy.set_programme(tid, p["on"], by=u["username"])
+    except tenancy.TenantError: raise HTTPException(404, "no such client workspace")
 
 @router.post("/api/owner/workspaces/{tid}/suspend")
 def suspend_workspace(tid: str, u=Depends(R("usage_admin"))):
