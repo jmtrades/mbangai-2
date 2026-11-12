@@ -44,6 +44,28 @@ def _probe_bg():
         finally: _probe["running"] = False
     threading.Thread(target=go, daemon=True).start()
 
+SUPPLIER_RECHECK = float(os.environ.get("OPERATOR_SUPPLIER_RECHECK_S", "30"))   # min seconds between on-demand key checks after a failure
+_sup = {"at": 0.0}; _sup_lock = threading.Lock()
+def _ensure_supplier():
+    """Launch v2 (12 Nov): the spend ledger refuses every paid call until a real call has succeeded since the last failure (supplier
+    verified). That check only ran from the status line, which never probes on a workspace whose own budget is 0 (the DEMO
+    database), and every deploy starts a new process with no check done, so chat stayed rules-only. Now the first real call
+    runs the 1-token key check itself (purpose 'probe', inside the cap), at most once per SUPPLIER_RECHECK seconds; a
+    concurrent caller waits for it. Called before taking a concurrency slot, never inside one."""
+    try:
+        from . import ai_ledger
+        sup = ai_ledger.supplier()
+        if sup["verified"] or sup["source"] == "none": return
+    except Exception:
+        return
+    with _sup_lock:
+        try:
+            if ai_ledger.supplier()["verified"] or time.time() - _sup["at"] < SUPPLIER_RECHECK: return
+        except Exception: return
+        _sup["at"] = time.time()
+        try: chat("Reply with OK.", "OK", max_tokens=1, _probe=True)
+        except Exception as e: print(f"[llm] key check failed: {redact(e)[:160]}", flush=True)
+
 def status(probe=True):
     """Live AI status for the header: checking | connected | degraded | out_of_credits | disabled.
     Never says 'connected' until a real call has succeeded more recently than the last failure.
@@ -333,6 +355,7 @@ def _chat_one(system, user, json_mode, temperature, max_tokens, _probe, model):
     if json_mode: body["response_format"] = {"type": "json_object"}
     t = time.time()
     purpose = "probe" if _probe else "chat"
+    if not _probe: _ensure_supplier()
     with _slot():
       for attempt in range(2):  # one retry, and ONLY after an unbilled outcome (never sent, or 429): never after an unknown one
         _rid = _ledger_begin(body, purpose)   # mandatory gate: SpendBlocked before any I/O
@@ -384,6 +407,7 @@ def stream(system, user, temperature=0.4, max_tokens=900, model=None):
     from .media_providers import guard_model; guard_model(model or config.LLM_MODEL)
     key = _load_key()
     if not key: raise LLMError("XAI_API_KEY not set")
+    _ensure_supplier()
     body = {"model": model or config.LLM_MODEL, "temperature": temperature, "max_tokens": max_tokens, "stream": True,
             "stream_options": {"include_usage": True},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
@@ -450,6 +474,7 @@ def vision(system, prompt, images, max_tokens=900, temperature=0.2):
     content.append({"type": "text", "text": prompt})
     body = {"model": os.environ.get("OPERATOR_VISION_MODEL", config.LLM_MODEL), "temperature": temperature, "max_tokens": max_tokens,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}]}
+    _ensure_supplier()
     with _slot():
         _rid = _ledger_begin(body, "vision", images=len(images[:4]))   # mandatory gate: SpendBlocked before any I/O
         try: r = httpx.post(BASE + "/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}, timeout=max(60, config.LLM_TIMEOUT))

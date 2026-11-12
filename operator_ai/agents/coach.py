@@ -173,6 +173,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             raw = answer
         except llm.LLMError as _llm_e:
             if isinstance(_llm_e, llm.SpendBlocked): r.note(llm.friendly(_llm_e))   # Package 42: say why, plainly; not an AI answer
+            elif not note: r.note("AI call failed, so this is not an AI answer: " + llm.friendly(_llm_e)[:200])   # launch v2: the run says why (scripts/ai_why.py shows it)
             from ..runtime import replay, _norm
             # Package 20: an answer generated with one member's memory in the prompt is replayed only to that member
             rep = replay("coach", "answer", lambda inp: _norm(inp.get("question")) == _norm(question) and (not inp.get("memory") or (inp.get("student") or None) == (student or None)))

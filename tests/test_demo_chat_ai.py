@@ -58,3 +58,62 @@ def test_chat_turn_takes_the_demo_pass_only_on_the_demo_db(monkeypatch):
         if not db.is_demo_db(): assert agent._demo_ai_pass() is False
     monkeypatch.setattr(demo_ai, "on", lambda: False)
     with db.use(db.DEMO_DB): assert agent._demo_ai_pass() is False
+
+
+# ---- 12 Nov 14:00 live report: DEMO chat still rules-only in 1.5s. Cause: the spend ledger refuses every paid call until the xAI key
+# has answered since the last failure, and that key check only ran from the status line, which never probes when the request's own
+# database has budget 0 (the DEMO database) - so after each deploy nothing ever verified the key. Now the first real call runs it.
+import httpx
+from operator_ai import config, settings
+from tests import _spend_fixture as SF
+
+ANS = {"answer": "Fix the reminder sequence first [S1].", "covered": "yes", "parts": [], "citations": ["S1"]}
+
+def _fake_xai(monkeypatch):
+    calls = []
+    def post(url, json=None, **k):
+        calls.append((json or {}).get("max_tokens"))
+        content = __import__("json").dumps(ANS) if (json or {}).get("response_format") else "OK"
+        return httpx.Response(200, json={"choices": [{"message": {"content": content}}], "usage": {"prompt_tokens": 10, "completion_tokens": 10, "total_tokens": 20}},
+                              request=httpx.Request("POST", url))
+    monkeypatch.setattr(llm.httpx, "post", post)
+    return calls
+
+def test_first_real_call_verifies_the_key_itself(tmp_path, monkeypatch):
+    client("owner")
+    SF.setup(tmp_path, monkeypatch); SF.llm_reachable(monkeypatch); monkeypatch.setitem(llm._sup, "at", 0.0)
+    from operator_ai import ai_ledger
+    assert not ai_ledger.supplier()["verified"]
+    calls = _fake_xai(monkeypatch)
+    out, _ = llm.chat("s", "u", max_tokens=50)
+    assert out == "OK" and calls == [1, 50] and ai_ledger.supplier()["verified"]   # 1-token key check, then the real call
+    llm.chat("s", "u", max_tokens=50); assert calls == [1, 50, 50]                # verified: no second check
+
+def test_failed_key_check_is_throttled_and_the_call_is_refused_not_sent(tmp_path, monkeypatch):
+    client("owner")
+    SF.setup(tmp_path, monkeypatch); SF.llm_reachable(monkeypatch); monkeypatch.setitem(llm._sup, "at", 0.0)
+    calls = []
+    monkeypatch.setattr(llm.httpx, "post", lambda url, json=None, **k: calls.append(1) or httpx.Response(401, json={"error": "bad key"}, request=httpx.Request("POST", url)))
+    for _ in range(3):
+        with pytest.raises(llm.LLMError): llm.chat("s", "u", max_tokens=50)
+    assert len(calls) == 1   # one key check; the real calls were refused before any I/O, and the re-check waits SUPPLIER_RECHECK seconds
+
+def test_demo_database_coach_answers_with_ai_on_the_owner_budget(tmp_path, monkeypatch):
+    client("owner")
+    SF.setup(tmp_path, monkeypatch); SF.llm_reachable(monkeypatch); monkeypatch.setitem(llm._sup, "at", 0.0)
+    monkeypatch.setattr(llm, "budget_zero", lambda: int(settings.get("ai_token_budget", 0) or 0) <= 0)   # the real per-database gate
+    monkeypatch.setenv("OPERATOR_VOICE_DEMO_AI", "force")
+    with db.use(db.DB): settings.put("ai_token_budget", 500000, by="test")
+    demo = tmp_path / "demo.db"; monkeypatch.setattr(db, "DEMO_DB", demo)
+    with db.use(demo):
+        db.init(); settings._init()
+        assert db.is_demo_db() and settings.get("ai_token_budget") is None and llm.budget_zero() and agent._demo_ai_pass()   # None counts as 0
+    calls = _fake_xai(monkeypatch)
+    from operator_ai.agents import coach
+    box = {}
+    def go():
+        with db.use(demo), llm.demo_pass(30):
+            box["r"] = coach.run("Coach me: my webinar show-up rate is 22%. What should I fix first?", no_budget=llm.budget_zero())
+    th = threading.Thread(target=contextvars.copy_context().run, args=(go,)); th.start(); th.join()
+    assert calls and calls[0] == 1, calls
+    assert "Pulled straight from the lessons" not in str(box["r"].get("answer")) and "DEMO workspace" in box["r"].get("budget_note", "")
