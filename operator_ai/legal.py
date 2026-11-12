@@ -3,6 +3,7 @@
   POST /meta/data-deletion                       Meta "Data Deletion Request Callback" (signed_request, HMAC-SHA256 with the app secret)
   GET  /data-deletion/status?code=...            the status page Meta's callback response points people to
   GET  /refunds, /acceptable-use, /cookies       launch package C (Refunds and credits, Acceptable use, Cookies)
+  GET  /ai-disclaimer                            Phase 4: what AI output is and isn't (not advice, can be wrong, review before use)
   GET  /api/legal/readiness                      which business details are still missing before review (owner check list)
 
 DRAFT: needs solicitor review. Every page here is draft wording written to match what the code does; it is not legal advice.
@@ -10,9 +11,11 @@ DRAFT: needs solicitor review. Every page here is draft wording written to match
 Business details come from the server environment, never invented:
   OPERATOR_LEGAL_ENTITY (registered company or sole-trader name), OPERATOR_LEGAL_ADDRESS, OPERATOR_SUPPORT_EMAIL,
   OPERATOR_PUBLIC_URL (https origin the pages live on), OPERATOR_LEGAL_COUNTRY (governing law, default England and Wales),
-  OPERATOR_LEGAL_COMPANY_NO (optional). Until they're set every page shows a clear DRAFT banner naming what's missing."""
+  OPERATOR_LEGAL_COMPANY_NO and OPERATOR_LEGAL_VAT_NO (set the number, or "none" when not incorporated / not VAT-registered).
+Until they're set every page shows the visible placeholder ({COMPANY_LEGAL_NAME}, {REGISTERED_ADDRESS}, {COMPANY_NUMBER}, {VAT_NUMBER})
+and a DRAFT banner, and readiness() fails while any placeholder remains."""
 from __future__ import annotations
-import base64, hashlib, hmac, html, json, os, secrets, time, urllib.parse
+import base64, hashlib, hmac, html, json, os, re, secrets, time, urllib.parse
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from . import auth, db
@@ -23,11 +26,13 @@ VERSION = "2026-11-11"   # bump on any wording change; the hash of each page bod
 SUPPORT_EMAIL_DEFAULT = "davidmbangelemva@gmail.com"   # the one hard-coded fallback; OPERATOR_SUPPORT_EMAIL wins. A RECEIVING address: never mailed by the app.
 FIELDS = [("OPERATOR_LEGAL_ENTITY", "Legal entity (company or sole-trader name)"), ("OPERATOR_LEGAL_ADDRESS", "Registered or trading address"),
           ("OPERATOR_SUPPORT_EMAIL", "Support / privacy email"), ("OPERATOR_PUBLIC_URL", "Public https address of the app")]
-OPTIONAL = [("OPERATOR_LEGAL_COMPANY_NO", "Company number (if incorporated)"), ("OPERATOR_LEGAL_VAT_NO", "VAT number (if registered)")]
-PLACEHOLDER = {"OPERATOR_LEGAL_ENTITY": "[[LEGAL_ENTITY_NAME — REQUIRED BEFORE LAUNCH]]", "OPERATOR_LEGAL_ADDRESS": "[[REGISTERED_ADDRESS — REQUIRED BEFORE LAUNCH]]",
-               "OPERATOR_LEGAL_COMPANY_NO": "[[COMPANY_NUMBER — IF INCORPORATED]]", "OPERATOR_LEGAL_VAT_NO": "[[VAT_NUMBER — IF REGISTERED]]"}
+OPTIONAL = [("OPERATOR_LEGAL_COMPANY_NO", "Company number (or \"none\" if not incorporated)"), ("OPERATOR_LEGAL_VAT_NO", "VAT number (or \"none\" if not registered)")]
+PLACEHOLDER = {"OPERATOR_LEGAL_ENTITY": "{COMPANY_LEGAL_NAME}", "OPERATOR_LEGAL_ADDRESS": "{REGISTERED_ADDRESS}",
+               "OPERATOR_LEGAL_COMPANY_NO": "{COMPANY_NUMBER}", "OPERATOR_LEGAL_VAT_NO": "{VAT_NUMBER}"}
+PLACEHOLDER_RX = re.compile(r"\{[A-Z][A-Z_]{2,}\}|\[\[[^\]]*\]\]")   # any {COMPANY_LEGAL_NAME}-style (or old [[...]]) token
+NOT_APPLICABLE = {"none", "n/a", "na", "not applicable"}
 PAGES = {"terms": "Terms of Service", "privacy": "Privacy Policy", "refunds": "Refunds and Credits", "acceptable-use": "Acceptable Use Policy",
-         "cookies": "Cookie Policy", "data-deletion": "Data Deletion", "support": "Support"}
+         "cookies": "Cookie Policy", "ai-disclaimer": "AI Disclaimer", "data-deletion": "Data Deletion", "support": "Support"}
 DRAFT_TEXT = "Draft: pending legal review. Business details to be confirmed."
 
 def _env(k, d=""):
@@ -50,19 +55,22 @@ def _reviewed():
     except Exception: at, note = None, ""
     return {"solicitor_reviewed": bool(at), "reviewed_at": at, "reviewer_note": note}
 
-def _is_placeholder(v): return (not v) or v.startswith("[[")
+def _is_placeholder(v): return (not v) or bool(PLACEHOLDER_RX.search(v))
+def _na(v): return (v or "").strip().lower() in NOT_APPLICABLE
 
 def readiness():
     d = details(); missing = [label for k, label in FIELDS if _is_placeholder(d[k])]
+    missing += [label for k, label in OPTIONAL if _is_placeholder(d[k])]   # Phase 4: a number, or "none"; never a placeholder left on a page
     if d["OPERATOR_PUBLIC_URL"] and not d["OPERATOR_PUBLIC_URL"].startswith("https://"): missing.append("Public address must be https:// (Meta and Google reject http)")
     base = d["OPERATOR_PUBLIC_URL"].rstrip("/") or "<public https address>"
     rv = _reviewed()
-    return {"ready": not missing, "missing": missing, "missing_env": [k for k, _ in FIELDS if _is_placeholder(d[k])],
-            "optional_missing": [label for k, label in OPTIONAL if not d[k]], **rv,
+    return {"ready": not missing, "missing": missing, "missing_env": [k for k, _ in FIELDS + OPTIONAL if _is_placeholder(d[k])],
+            "placeholders": [PLACEHOLDER[k] for k in PLACEHOLDER if _is_placeholder(d[k])],
+            "optional_missing": [label for k, label in OPTIONAL if _is_placeholder(d[k])], **rv,
             "launch_ready": not missing and rv["solicitor_reviewed"],
             "pages": {k: f"{base}/{k}" for k in PAGES}, "version": VERSION, "updated": UPDATED,
             "urls": {"privacy": f"{base}/privacy", "terms": f"{base}/terms", "data_deletion": f"{base}/data-deletion", "support": f"{base}/support",
-                     "refunds": f"{base}/refunds", "acceptable_use": f"{base}/acceptable-use", "cookies": f"{base}/cookies",
+                     "refunds": f"{base}/refunds", "acceptable_use": f"{base}/acceptable-use", "cookies": f"{base}/cookies", "ai_disclaimer": f"{base}/ai-disclaimer",
                      "meta_data_deletion_callback": f"{base}/meta/data-deletion"},
             "meta_app_secret_set": bool(_env("OPERATOR_META_APP_SECRET"))}
 
@@ -95,7 +103,7 @@ _NAV = "".join(f"<a href='/{k}'>{v.replace(' Policy', '').replace(' of Service',
 def _v(k):
     """A business detail for display: the env value, or the visible placeholder. Never invented."""
     d = details(); e = html.escape; val = d.get(k) or ""
-    return e(val) if val and not val.startswith("[[") else f"<span class='ph'>{e(PLACEHOLDER.get(k, '[[NOT SET]]'))}</span>"
+    return e(val) if not _is_placeholder(val) else f"<span class='ph'>{e(PLACEHOLDER.get(k, '{NOT_SET}'))}</span>"
 
 def _page(title, body, slug=""):
     d = details(); r = readiness(); e = html.escape
@@ -117,8 +125,10 @@ def _page(title, body, slug=""):
 def _contact():
     d = details(); e = html.escape
     em = d["OPERATOR_SUPPORT_EMAIL"]; no = d["OPERATOR_LEGAL_COMPANY_NO"]; vat = d["OPERATOR_LEGAL_VAT_NO"]
-    return (f"email <a href='mailto:{e(em)}'>{e(em)}</a>; post: {_v('OPERATOR_LEGAL_ADDRESS')}" + (f"; company number {e(no)}" if no else "")
-            + (f"; VAT number {e(vat)}" if vat else "") + ".")
+    # Phase 4: company and VAT number show their placeholder until set; "none" (not incorporated / not registered) hides the line
+    return (f"email <a href='mailto:{e(em)}'>{e(em)}</a>; post: {_v('OPERATOR_LEGAL_ADDRESS')}"
+            + ("" if _na(no) else f"; company number {_v('OPERATOR_LEGAL_COMPANY_NO')}")
+            + ("" if _na(vat) else f"; VAT number {_v('OPERATOR_LEGAL_VAT_NO')}") + ".")
 
 def _processors():
     """Sub-processors the code actually calls (see SYSTEM_INVENTORY.md external hosts). Optional ones only when that feature is used."""
@@ -174,7 +184,7 @@ def terms():
 <h2>The service</h2><p>MBang AI drafts content, analyses results and, when you connect your own accounts and approve, takes actions in them (for example launching or pausing ads). You stay responsible for your accounts, your ad spend, your content and compliance with each platform's policies.</p>
 <h2>Accounts and eligibility</h2><p>You must be 18 or over and using MBang AI for a business. Keep your login safe; you are responsible for what happens in your workspace.</p>
 <h2>Your content</h2><p>You own what you put in and what the app makes for you. You give us permission to store and process it only to run the service for you.</p>
-<h2>AI output</h2><p>AI output can be wrong. Review everything before you publish, send or rely on it. Coaching answers cite programme material where it exists and say so when they have no source; they are not the words of any real person.</p>
+<h2>AI output</h2><p>AI output can be wrong. Review everything before you publish, send or rely on it. Coaching answers cite programme material where it exists and say so when they have no source; they are not the words of any real person. See the <a href='/ai-disclaimer'>AI Disclaimer</a>.</p>
 <h2>Approvals and spend</h2><p>Actions that send messages, publish, or spend money wait for your approval, unless you turn on a standing permission with a cap you set. You are responsible for what you approve. You can switch any connection off or disconnect it at any time.</p>
 <h2>No guarantees of results</h2><p>We make no income claims. We don't promise any income, sales, leads or advertising results.</p>
 <h2>Acceptable use</h2><p>Follow the <a href='/acceptable-use'>Acceptable Use Policy</a>. Don't use the service to send spam, impersonate anyone, mislead people, break the law or breach any connected platform's terms.</p>
@@ -235,6 +245,18 @@ def cookies():
 <p>MBang AI itself uses only strictly necessary cookies and storage, so the app doesn't need to ask for consent. Pages that members publish with MBang AI may use a Meta pixel or Google Tag Manager to measure their ads: those load <b>only after the visitor chooses Allow</b>, and saying no is just as easy. The choice can be changed later from the page.</p>
 <table><tr><th>Name</th><th>Type</th><th>What it does</th><th>Category</th><th>How long</th></tr>{rows}</table>
 <p>Contact: {_contact()}</p>""", "cookies")
+
+@router.get("/ai-disclaimer", include_in_schema=False)
+def ai_disclaimer():
+    return _page("AI Disclaimer", f"""
+<p>MBang AI uses artificial intelligence to draft answers, copy, scripts, funnels, webinars, images, video and reports. Please read this before relying on anything it makes.</p>
+<h2>AI output can be wrong</h2><p>AI can make mistakes, miss context or state things confidently that aren't true. Check facts, figures, names, prices and dates before you publish, send or rely on them.</p>
+<h2>Not professional advice</h2><p>Nothing MBang AI produces is legal, financial, tax, medical or other professional advice. For decisions that matter, speak to a qualified professional.</p>
+<h2>No promised results</h2><p>We make no income claims. Suggestions about ads, offers, funnels or sales are ideas to test, not a promise of income, leads or results.</p>
+<h2>You review before anything goes out</h2><p>Messages, posts, published pages and ad spend wait for your approval unless you turn on a standing permission with a cap you set. You are responsible for what you approve and publish, and for following the rules of each platform you use.</p>
+<h2>Not a real person</h2><p>Coaching answers, voices and avatars are generated. They are not the words or likeness of any real person, and the app doesn't impersonate anyone. Answers cite programme material where it exists and say so when they have no source.</p>
+<h2>Your data</h2><p>What you type and upload is sent to the AI providers listed in the <a href='/privacy'>Privacy Policy</a> only to produce your results. It isn't used to advertise to you.</p>
+<p>Questions: {_contact()}</p>""", "ai-disclaimer")
 
 @router.get("/support", include_in_schema=False)
 def support():

@@ -111,6 +111,26 @@ def launch_state(cid, v=None):
     if p == "netlify" and s == "setup_required" and miss: mt = "Netlify publishing isn't available yet. Use built-in hosting."   # launch B2.7
     return {"state": s, "reason": why, "missing_env": miss, "last_read": last, "member_text": mt}
 
+COMING_SOON = "Coming soon"
+_SOON = ("provider_rejected", "redirect_not_registered", "pending_provider_review", "unsupported")
+
+def member_view(cid, v=None, connected=None):
+    """Phase 4: the ONE status a member sees for a connector: connected | available | coming_soon, plus plain text.
+    coming_soon = the platform side isn't finished (no app keys on the server, the provider rejects our app, the redirect isn't
+    registered, waiting on provider review). Env names and redirect URIs are never part of this."""
+    ls = launch_state(cid, v); s = ls["state"]
+    if s == "connected" or connected:   # connected = the area's own "ready" flag (what the card shows), when the caller has it
+        return {"status": "connected", "label": "Connected", "text": ""}
+    if s in _SOON or (s == "setup_required" and ls["missing_env"]):
+        return {"status": "coming_soon", "label": COMING_SOON, "text": "We're finishing setup with this provider. It will appear here as soon as it's ready."}
+    return {"status": "available", "label": "Not connected", "text": ls.get("member_text") or ""}
+
+def member_summary():
+    """Every connector with its member status (names only): the Phase 4 status list."""
+    from . import connections as C
+    v = C._load()
+    return [{"id": cid, "label": c["label"], **member_view(cid, v), "launch_state": launch_state(cid, v)["state"]} for cid, c in list(C.CONN.items())]
+
 def summary():
     """Owner view: every connector in this workspace with its launch state (no values)."""
     from . import connections as C

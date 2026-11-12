@@ -25,7 +25,7 @@ export function CostConfirmCard({ c }: { c: Card }) {
     let alive = true;
     const tick = async () => {
       try {
-        const r = await api<Row>(`/api/mbang/builds/${c.id}`);
+        const r = await api<Row>(`/api/assistant/builds/${c.id}`);
         if (!alive) return;
         setRow(r);
         if (r.status === "done" || r.status === "failed" || r.status === "paused_for_credits" || r.status === "cancelled") { setSt(r.status); return; }
@@ -39,7 +39,7 @@ export function CostConfirmCard({ c }: { c: Card }) {
   const act = async (what: "confirm" | "cancel") => {
     if (busy.current) return; busy.current = true; setErr("");
     try {
-      const r = await api<Row>(`/api/mbang/builds/${c.id}/${what}`, {});
+      const r = await api<Row>(`/api/assistant/builds/${c.id}/${what}`, {});
       setRow(r);
       setSt(what === "cancel" ? "cancelled" : r.status === "awaiting_confirm" ? "ask" : r.status === "paused_for_credits" ? "paused_for_credits" : r.status === "done" ? "done" : "running");
     } catch (e) { setErr(e instanceof Error ? e.message : "That didn't go through. Try again."); }

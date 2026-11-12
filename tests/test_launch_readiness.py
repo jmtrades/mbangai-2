@@ -25,7 +25,20 @@ def test_everything_signed_off_and_set_can_be_ready(monkeypatch):
     monkeypatch.setattr(LR, "_latest_backup", lambda: ("b.tgz", 2.0))
     monkeypatch.setattr(LR, "_open_errors", lambda: ([], ["E-008"]))
     monkeypatch.setattr(LR, "_e2e", lambda: {"all_green": True, "passed": 16})
+    monkeypatch.setenv("OPERATOR_SIGNUP_MAIL", "provider"); monkeypatch.setenv("OPERATOR_SIGNUP_MAIL_PROVIDER", "smtp")
+    monkeypatch.setenv("OPERATOR_SIGNUP_MAIL_SMTP_HOST", "smtp.example.test"); monkeypatch.setenv("OPERATOR_SIGNUP_MAIL_FROM", "no-reply@example.test")
     r = LR.report(); assert r["ready"], r["blockers"]
+
+
+def test_signup_mail_off_blocks_launch(monkeypatch):
+    """Phase 4: email verification and password reset only work with a mail provider; "off" (the default) is a blocker, by name only."""
+    monkeypatch.delenv("OPERATOR_SIGNUP_MAIL", raising=False)
+    i = {x["key"]: x for x in LR.report()["items"]}["signup_mail"]
+    assert i["ok"] is False and i["blocking"] and "transport off" in i["detail"]
+    monkeypatch.setenv("OPERATOR_SIGNUP_MAIL", "provider"); monkeypatch.setenv("OPERATOR_SIGNUP_MAIL_PROVIDER", "sendgrid")
+    for k in ("OPERATOR_SIGNUP_MAIL_SENDGRID_KEY", "OPERATOR_SIGNUP_MAIL_FROM"): monkeypatch.delenv(k, raising=False)
+    i = {x["key"]: x for x in LR.report()["items"]}["signup_mail"]
+    assert not i["ok"] and "OPERATOR_SIGNUP_MAIL_SENDGRID_KEY" in i["detail"]
 
 
 def test_values_never_appear(monkeypatch):

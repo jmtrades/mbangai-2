@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 from operator_ai import app as A, db, legal
 
-PAGES = ("/terms", "/privacy", "/refunds", "/acceptable-use", "/cookies", "/data-deletion")
+PAGES = ("/terms", "/privacy", "/refunds", "/acceptable-use", "/cookies", "/ai-disclaimer", "/data-deletion")
 KEYS = ("OPERATOR_LEGAL_ENTITY", "OPERATOR_LEGAL_ADDRESS", "OPERATOR_SUPPORT_EMAIL", "OPERATOR_PUBLIC_URL", "OPERATOR_LEGAL_COMPANY_NO", "OPERATOR_LEGAL_VAT_NO")
 
 
@@ -22,8 +22,8 @@ def test_all_pages_public_with_support_email_placeholders_and_draft(c):
         r = c.get(p)
         assert r.status_code == 200, p
         assert legal.SUPPORT_EMAIL_DEFAULT in r.text, p
-        assert legal.DRAFT_TEXT in r.text and "[[LEGAL_ENTITY_NAME — REQUIRED BEFORE LAUNCH]]" in r.text, p
-        assert "[[REGISTERED_ADDRESS — REQUIRED BEFORE LAUNCH]]" in r.text, p
+        assert legal.DRAFT_TEXT in r.text and "{COMPANY_LEGAL_NAME}" in r.text, p
+        for ph in ("{REGISTERED_ADDRESS}", "{COMPANY_NUMBER}", "{VAT_NUMBER}"): assert ph in r.text, (p, ph)
         for q in PAGES: assert f"href='{q}'" in r.text, (p, q)   # every page links every other page (footer + nav)
         assert f"Version {legal.VERSION}" in r.text
 
@@ -31,10 +31,36 @@ def test_all_pages_public_with_support_email_placeholders_and_draft(c):
 def test_set_details_replace_placeholders_and_nothing_is_invented(c, monkeypatch):
     monkeypatch.setenv("OPERATOR_LEGAL_ENTITY", "Example Trading Ltd"); monkeypatch.setenv("OPERATOR_LEGAL_ADDRESS", "1 Test Street, Testtown")
     monkeypatch.setenv("OPERATOR_PUBLIC_URL", "https://app.example.test")
+    monkeypatch.setenv("OPERATOR_LEGAL_COMPANY_NO", "none"); monkeypatch.setenv("OPERATOR_LEGAL_VAT_NO", "none")
     for p in PAGES:
         t = c.get(p).text
-        assert legal.DRAFT_TEXT not in t and "[[LEGAL_ENTITY_NAME" not in t and "Example Trading Ltd" in t and "1 Test Street, Testtown" in t
-        assert "[[COMPANY_NUMBER" not in t and "company number" not in t   # optional and unset: not shown, not invented
+        assert legal.DRAFT_TEXT not in t and "{COMPANY_LEGAL_NAME}" not in t and "Example Trading Ltd" in t and "1 Test Street, Testtown" in t
+        assert not legal.PLACEHOLDER_RX.search(t), (p, legal.PLACEHOLDER_RX.search(t))
+        assert "company number" not in t and "VAT number" not in t   # declared "none": not shown, not invented
+    monkeypatch.setenv("OPERATOR_LEGAL_COMPANY_NO", "12345678"); monkeypatch.setenv("OPERATOR_LEGAL_VAT_NO", "GB123456789")
+    t = c.get("/terms").text; assert "company number 12345678" in t and "VAT number GB123456789" in t
+
+
+def test_readiness_fails_while_any_page_shows_a_placeholder(c, monkeypatch):
+    """Phase 4: the readiness check fails on ANY placeholder still visible on a legal page, and passes only when none is left."""
+    full = {"OPERATOR_LEGAL_ENTITY": "E Ltd", "OPERATOR_LEGAL_ADDRESS": "A street", "OPERATOR_PUBLIC_URL": "https://x.test",
+            "OPERATOR_LEGAL_COMPANY_NO": "none", "OPERATOR_LEGAL_VAT_NO": "GB1"}
+    for drop in [None] + list(full):
+        for k, v in full.items():
+            if k == drop: monkeypatch.delenv(k, raising=False)
+            else: monkeypatch.setenv(k, v)
+        shown = any(legal.PLACEHOLDER_RX.search(c.get(p).text) for p in PAGES)
+        r = legal.readiness()
+        assert r["ready"] is (drop is None), (drop, r["missing"])
+        if drop != "OPERATOR_PUBLIC_URL": assert shown is (drop is not None), drop   # every missing business detail is visible on a page
+    monkeypatch.setenv("OPERATOR_LEGAL_ENTITY", "{COMPANY_LEGAL_NAME}")   # pasting the placeholder itself isn't setting it
+    assert not legal.readiness()["ready"]
+
+
+def test_ai_disclaimer_page_and_support_email(c):
+    t = c.get("/ai-disclaimer").text
+    for w in ("AI output can be wrong", "Not professional advice", "no income claims", "Not a real person", "davidmbangelemva@gmail.com"): assert w.lower() in t.lower(), w
+    assert "href='/ai-disclaimer'" in c.get("/terms").text and "ai-disclaimer" in legal.readiness()["pages"]
 
 
 def test_unset_pages_show_no_business_names_other_than_env_or_placeholder(c):
@@ -44,11 +70,13 @@ def test_unset_pages_show_no_business_names_other_than_env_or_placeholder(c):
 
 def test_readiness_lists_exactly_what_junior_must_supply(c, monkeypatch):
     r = legal.readiness()
-    assert set(r["missing_env"]) == {"OPERATOR_LEGAL_ENTITY", "OPERATOR_LEGAL_ADDRESS", "OPERATOR_PUBLIC_URL"}
+    assert {"OPERATOR_LEGAL_ENTITY", "OPERATOR_LEGAL_ADDRESS", "OPERATOR_PUBLIC_URL"} <= set(r["missing_env"]) and r["ready"] is False
     assert "OPERATOR_SUPPORT_EMAIL" not in r["missing_env"]   # the support address has a configured fallback
     assert r["solicitor_reviewed"] is False and r["launch_ready"] is False
-    assert {"refunds", "acceptable-use", "cookies"} <= set(r["pages"]) and len(r["optional_missing"]) == 2
-    for k, v in (("OPERATOR_LEGAL_ENTITY", "E Ltd"), ("OPERATOR_LEGAL_ADDRESS", "A"), ("OPERATOR_PUBLIC_URL", "https://x.test")): monkeypatch.setenv(k, v)
+    assert {"refunds", "acceptable-use", "cookies", "ai-disclaimer"} <= set(r["pages"]) and len(r["optional_missing"]) == 2
+    assert set(r["placeholders"]) == {"{COMPANY_LEGAL_NAME}", "{REGISTERED_ADDRESS}", "{COMPANY_NUMBER}", "{VAT_NUMBER}"}
+    for k, v in (("OPERATOR_LEGAL_ENTITY", "E Ltd"), ("OPERATOR_LEGAL_ADDRESS", "A"), ("OPERATOR_PUBLIC_URL", "https://x.test"),
+                 ("OPERATOR_LEGAL_COMPANY_NO", "none"), ("OPERATOR_LEGAL_VAT_NO", "none")): monkeypatch.setenv(k, v)
     r = legal.readiness(); assert r["ready"] and not r["launch_ready"]   # still blocked on the solicitor sign-off
     monkeypatch.setattr(legal, "_reviewed", lambda: {"solicitor_reviewed": True, "reviewed_at": 1, "reviewer_note": "x"})
     assert legal.readiness()["launch_ready"]

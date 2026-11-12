@@ -82,7 +82,7 @@ def test_buyer_workspace_sessions_and_public_buyer_doors():
         for p in ("/t/acme-1a2b/api/me", "/docs", "/mcp"):
             assert (await c.get(p, headers={"x-session": "T.acme-1a2b.r1"})).status_code == 404
         pp.BUYER_PER_HOUR = 3; pp._buyer.clear()
-        codes = [(await c.post("/api/join", json={}, headers={"x-forwarded-for": "8.8.4.4"})).status_code for _ in range(4)]
+        codes = [(await c.post("/api/join", json={"accept_terms": True, }, headers={"x-forwarded-for": "8.8.4.4"})).status_code for _ in range(4)]
         assert codes == [200, 200, 200, 429]
         pp.BUYER_PER_HOUR = 60
     run(go())

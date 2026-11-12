@@ -123,7 +123,7 @@ export function BuyerDoor({ onDone, tab, setTab }: { onDone: () => void; tab: Do
     history.replaceState(null, "", location.pathname);   // the single-use token leaves the address bar
     keep(r, isReset ? "" : "/setup");
   });
-  const join = (e: React.FormEvent) => run(e, async () => { keep(await api<RC>("/api/join", { code: v.code, display: v.display, username: v.username, password: v.password }), ""); });
+  const join = (e: React.FormEvent) => run(e, async () => { keep(await api<RC>("/api/join", { code: v.code, display: v.display, username: v.username, password: v.password, accept_terms: terms }), ""); });
   const reset = (e: React.FormEvent) => run(e, async () => { keep(await api<RC>("/api/auth/reset", { username: v.username?.trim(), code: v.rcode?.trim(), password: v.password }), ""); });
   if (rc) return (
     <div className="mt-6 grid gap-3" role="dialog" aria-label="Save your recovery code">
@@ -137,7 +137,7 @@ export function BuyerDoor({ onDone, tab, setTab }: { onDone: () => void; tab: Do
     </div>);
   const request = (e: React.FormEvent) => run(e, async () => { const r = await api<{ message: string }>("/api/signup/request", { name: v.rname, email: v.email, business: v.rbusiness, message: v.message }); setMsg(r.message); });
   const sample = async (role: string) => { setErr(undefined); try { await api("/api/auth/sample", { role }); location.hash = ""; onDone(); } catch (x) { setErr(x); } };
-  const terms_ = <label className="flex items-start gap-2 text-[12.5px] text-muted-foreground"><input type="checkbox" className="mt-0.5" checked={terms} onChange={(e) => setTerms(e.target.checked)} /><span>I've read the <a className="underline" href="#/terms">draft terms</a> and <a className="underline" href="#/privacy">draft privacy notice</a>.</span></label>;
+  const terms_ = <label className="flex items-start gap-2 text-[12.5px] text-muted-foreground"><input type="checkbox" className="mt-0.5" checked={terms} onChange={(e) => setTerms(e.target.checked)} /><span>I agree to the <a className="underline" href="/terms" target="_blank" rel="noopener">terms</a> and <a className="underline" href="/privacy" target="_blank" rel="noopener">privacy policy</a>, and I've read the <a className="underline" href="/ai-disclaimer" target="_blank" rel="noopener">AI disclaimer</a>.</span></label>;
   const linkBtn = "text-left text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline";
   /* the link from the email: one password field, the token never shows */
   if (token) {
@@ -213,8 +213,8 @@ export function BuyerDoor({ onDone, tab, setTab }: { onDone: () => void; tab: Do
       {tab === "join" && <form onSubmit={join} className="mt-4 grid gap-2.5" aria-label="Join a workspace">
         <p className="text-[13px] text-muted-foreground">Your coach or programme owner gives you a one-time code. Use it to set up your own login.</p>
         <input aria-label="Join code" className={ctl} value={v.code ?? ""} onChange={(e) => set("code", e.target.value.trim())} placeholder="Join code" autoComplete="off" />
-        <Account v={v} set={set} />
-        <Button type="submit" variant="primary" className="h-11 text-[15px]" disabled={busy}>{busy ? "Joining…" : "Join workspace"}</Button>
+        <Account v={v} set={set} />{terms_}
+        <Button type="submit" variant="primary" className="h-11 text-[15px]" disabled={busy || !terms}>{busy ? "Joining…" : "Join workspace"}</Button>
       </form>}
       {tab === "request" && <form onSubmit={request} className="mt-4 grid gap-2.5" aria-label="Request access">
         <p className="text-[13px] text-muted-foreground">Tell us about your business. If approved you'll receive an invite code. Nothing is charged.</p>

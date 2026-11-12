@@ -13,7 +13,8 @@ def _sr(payload, secret=SECRET):
 
 @pytest.fixture
 def c(monkeypatch):
-    for k in ("OPERATOR_LEGAL_ENTITY", "OPERATOR_LEGAL_ADDRESS", "OPERATOR_SUPPORT_EMAIL", "OPERATOR_PUBLIC_URL", "OPERATOR_META_APP_SECRET"):
+    for k in ("OPERATOR_LEGAL_ENTITY", "OPERATOR_LEGAL_ADDRESS", "OPERATOR_SUPPORT_EMAIL", "OPERATOR_PUBLIC_URL", "OPERATOR_META_APP_SECRET",
+              "OPERATOR_LEGAL_COMPANY_NO", "OPERATOR_LEGAL_VAT_NO"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(legal, "_env", lambda k, d="": __import__("os").environ.get(k, d))
     with db.use(db.DB): db.init()
@@ -26,6 +27,7 @@ def test_pages_public_and_draft_until_details_set(c, monkeypatch):
     assert "Disconnect" in c.get("/support").text and "/support" in c.get("/privacy").text and legal.readiness()["urls"]["support"].endswith("/support")
     monkeypatch.setenv("OPERATOR_LEGAL_ENTITY", "Acme Ltd"); monkeypatch.setenv("OPERATOR_LEGAL_ADDRESS", "1 High St, London")
     monkeypatch.setenv("OPERATOR_SUPPORT_EMAIL", "help@acme.test"); monkeypatch.setenv("OPERATOR_PUBLIC_URL", "https://app.acme.test")
+    monkeypatch.setenv("OPERATOR_LEGAL_COMPANY_NO", "none"); monkeypatch.setenv("OPERATOR_LEGAL_VAT_NO", "none")   # Phase 4: declared, not left as a placeholder
     r = c.get("/privacy"); assert "Draft" not in r.text and "Acme Ltd" in r.text and "help@acme.test" in r.text
     assert legal.readiness()["ready"] and legal.readiness()["urls"]["meta_data_deletion_callback"] == "https://app.acme.test/meta/data-deletion"
 

@@ -63,6 +63,12 @@ def report():
                        "record with: scripts/tenant_admin.py signoff legal_reviewed_at \"<note>\" --juniors-yes \"...\""))
     items.append(_item("support_email", "OPERATOR_SUPPORT_EMAIL set in the environment", bool((os.environ.get("OPERATOR_SUPPORT_EMAIL") or "").strip()),
                        f"pages currently use the configured fallback address", blocking=False))
+    from . import signup_mail as _sm   # Phase 4: sign-up email verification and password-reset links need a real mail provider
+    _ms = _sm.provider_status(); _tr = _sm.transport()
+    items.append(_item("signup_mail", "Sign-up verification and password-reset emails can be sent (OPERATOR_SIGNUP_MAIL=provider)",
+                       _tr == "provider" and _ms["configured"],
+                       "transport " + _tr + ("" if _tr == "provider" else ": no verification or reset email leaves the server")
+                       + (("; missing: " + ", ".join(_ms["missing"])) if _tr == "provider" and _ms["missing"] else "")))
     items.append(_item("optional_legal", "Company / VAT number (only if incorporated / registered)", not lr["optional_missing"],
                        ", ".join(lr["optional_missing"]) or "set", blocking=False))
     acct = _setting("stripe_account_verified_at")

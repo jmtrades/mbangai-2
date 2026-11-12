@@ -4,7 +4,14 @@
 import * as React from "react";
 import { AiCoachCall } from "@/components/media";
 import { PRODUCT_BRAND } from "@/lib/brand";   // addendum section 1: the public door names the product exactly "MBang AI"
-import { PRIVACY_DRAFT, TERMS_DRAFT } from "@/lib/docs";
+
+/* Phase 4: the legal pages are the server's real pages (operator_ai/legal.py), never an in-bundle draft. Opened in a new tab from a form so
+   nothing typed is lost. */
+const LEGAL: [string, string][] = [["terms", "Terms"], ["privacy", "Privacy"], ["refunds", "Refunds"], ["acceptable-use", "Acceptable use"],
+  ["cookies", "Cookies"], ["ai-disclaimer", "AI disclaimer"], ["support", "Support"]];
+function LegalLink({ to, children }: { to: string; children: React.ReactNode }) {
+  return <a className="underline underline-offset-4" href={`/${to}`} target="_blank" rel="noopener">{children}</a>;
+}
 
 type View = "home" | "signin" | "signup" | "join" | "reset" | "verify" | "request" | "terms" | "privacy";
 const VIEWS: View[] = ["home", "signin", "signup", "join", "reset", "verify", "request", "terms", "privacy"];
@@ -247,9 +254,8 @@ function Footer({ brand }: { brand: string }) {
     <footer className="border-t border-[var(--rule)]">
       <div className="mx-auto flex max-w-[1120px] flex-col gap-3 px-5 py-8 text-[13px] text-[var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <p>{brand} is an AI assistant, not a person. It can be wrong, and it never sends anything without your approval.</p>
-        <nav aria-label="Legal" className="flex gap-5">
-          <a href="#/terms" className="hover:text-[var(--foreground)]">Terms</a>
-          <a href="#/privacy" className="hover:text-[var(--foreground)]">Privacy</a>
+        <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
+          {LEGAL.map(([k, label]) => <a key={k} href={`/${k}`} className="hover:text-[var(--foreground)]">{label}</a>)}
         </nav>
       </div>
     </footer>
@@ -257,13 +263,11 @@ function Footer({ brand }: { brand: string }) {
 }
 
 function Legal({ page, brand }: { page: "terms" | "privacy"; brand: string }) {
-  const lines = page === "terms" ? TERMS_DRAFT : PRIVACY_DRAFT;
+  // old #/terms and #/privacy links: send them to the real server page
+  React.useEffect(() => { location.replace(`/${page}`); }, [page]);
   return (
     <article className="mx-auto max-w-[680px] px-5 py-12 sm:px-8">
-      <h1 className="font-display text-[40px] leading-tight">{page === "terms" ? "Terms of use" : "Privacy notice"}</h1>
-      <p className="mt-2 text-[13px] text-[var(--muted-foreground)]">Draft for early access · {brand}</p>
-      <ul className="mt-6 grid gap-3 text-[15px] leading-relaxed">{lines.map((l) => <li key={l} className="border-l-2 border-[var(--rule)] pl-4">{l}</li>)}</ul>
-      <Btn kind="ghost" className="mt-8" onClick={() => history.length > 1 ? history.back() : go("home")}>Back</Btn>
+      <p className="text-[15px]">Opening the {brand} <a className="underline underline-offset-4" href={`/${page}`}>{page === "terms" ? "Terms of Service" : "Privacy Policy"}</a>…</p>
     </article>
   );
 }
@@ -444,7 +448,7 @@ function SignUp({ invite }: { invite: string }) {
       <Field id="su-biz" label="Business name (optional)"><TextInput id="su-biz" value={business} onChange={(e) => setBusiness(e.target.value)} autoComplete="organization" maxLength={80} /></Field>
       <div className="grid gap-1">
         <label className="inline-flex items-start gap-2.5 text-[14px] leading-snug"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--ink)]" aria-invalid={!!errs.terms} aria-describedby={errs.terms ? "su-terms-err" : undefined} />
-          <span>I agree to the <a className="underline underline-offset-4" href="#/terms">terms</a> and <a className="underline underline-offset-4" href="#/privacy">privacy notice</a>.</span></label>
+          <span>I agree to the <LegalLink to="terms">terms</LegalLink> and <LegalLink to="privacy">privacy policy</LegalLink>, and I've read the <LegalLink to="ai-disclaimer">AI disclaimer</LegalLink>.</span></label>
         {errs.terms && <p id="su-terms-err" role="alert" className="text-[13px] text-[var(--bad)]">{errs.terms}</p>}
       </div>
       <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Sending…" : "Email me a link"}</Btn>
@@ -469,7 +473,7 @@ function SignUp({ invite }: { invite: string }) {
       <NewAccountFields {...{ name, setName, email, setEmail, pw, setPw, errs }} />
       <div className="grid gap-1">
         <label className="inline-flex items-start gap-2.5 text-[14px] leading-snug"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--ink)]" />
-          <span>I agree to the <a className="underline underline-offset-4" href="#/terms">terms</a> and <a className="underline underline-offset-4" href="#/privacy">privacy notice</a>.</span></label>
+          <span>I agree to the <LegalLink to="terms">terms</LegalLink> and <LegalLink to="privacy">privacy policy</LegalLink>, and I've read the <LegalLink to="ai-disclaimer">AI disclaimer</LegalLink>.</span></label>
         {errs.terms && <p className="text-[13px] text-[var(--bad)]">{errs.terms}</p>}
       </div>
       <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Creating your account…" : "Create account"}</Btn>
@@ -484,17 +488,22 @@ function Join({ code: initial }: { code: string }) {
   const [code, setCode] = React.useState(initial);
   const [name, setName] = React.useState(""); const [email, setEmail] = React.useState(""); const [pw, setPw] = React.useState("");
   const [errs, setErrs] = React.useState<Record<string, string>>({}); const [rc, setRc] = React.useState<RC | null>(null);
+  const [terms, setTerms] = React.useState(false);
   const s = useSubmit();
   if (rc) return <Recovery rc={rc} />;
   return (
     <form className="grid gap-4" aria-label="Join your team" noValidate onSubmit={(e) => { e.preventDefault();
-      const v = validateNew(name, email, pw); if (!code.trim()) v.code = "Enter the join code from your workspace owner.";
+      const v = validateNew(name, email, pw); if (!code.trim()) v.code = "Enter the join code from your workspace owner."; if (!terms) v.terms = "Please accept the terms to continue.";
       setErrs(v); if (Object.keys(v).length) return;
-      s.run(async () => { const r = await post<RC>("/api/join", { code: code.trim(), display: name.trim(), email: email.trim(), password: pw }); if (r.recovery_code) setRc(r); else enter(); }); }}>
+      s.run(async () => { const r = await post<RC>("/api/join", { code: code.trim(), display: name.trim(), email: email.trim(), password: pw, accept_terms: true }); if (r.recovery_code) setRc(r); else enter(); }); }}>
       {s.err && <Alert>{s.err}</Alert>}
       <Field id="jn-code" label="Join code" error={errs.code}><TextInput id="jn-code" value={code} onChange={(e) => setCode(e.target.value)} spellCheck={false} autoComplete="off" required autoFocus={!initial} /></Field>
       <NewAccountFields {...{ name, setName, email, setEmail, pw, setPw, errs }} />
-      <p className="text-[12.5px] text-[var(--muted-foreground)]">By joining you agree to the <a className="underline underline-offset-4" href="#/terms">terms</a> and <a className="underline underline-offset-4" href="#/privacy">privacy notice</a>.</p>
+      <div className="grid gap-1">
+        <label className="inline-flex items-start gap-2.5 text-[14px] leading-snug"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--ink)]" aria-invalid={!!errs.terms} aria-describedby={errs.terms ? "jn-terms-err" : undefined} />
+          <span>I agree to the <LegalLink to="terms">terms</LegalLink> and <LegalLink to="privacy">privacy policy</LegalLink>, and I've read the <LegalLink to="ai-disclaimer">AI disclaimer</LegalLink>.</span></label>
+        {errs.terms && <p id="jn-terms-err" role="alert" className="text-[13px] text-[var(--bad)]">{errs.terms}</p>}
+      </div>
       <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Joining…" : "Join team"}</Btn>
       <p className="text-center text-[14px] text-[var(--muted-foreground)]">Already have an account? <Btn type="button" kind="link" onClick={() => go("signin")}>Sign in</Btn></p>
     </form>

@@ -3,7 +3,7 @@ import { api, type Me } from "@/lib/api";
 import { Button, Demo, Card, CardHeader, PageHeader, useAsync } from "@/components/ui";
 import * as React from "react";
 import { ChevronDown, Search, Sparkles } from "lucide-react";
-import { AI_DISCLOSURE, HELP, PRIVACY_DRAFT, TERMS_DRAFT } from "@/lib/docs";
+import { AI_DISCLOSURE, HELP } from "@/lib/docs";
 import { HOWTO, HOWTO_CATS } from "@/lib/howto";
 import { cn } from "@/lib/utils";
 
@@ -63,8 +63,11 @@ export default function Help({ me, go }: { me: Me; go: (k: string) => void }) {
       <Card><CardHeader title="About the assistant" /><p className="text-[13.5px] leading-[1.55] text-muted-foreground">{AI_DISCLOSURE}</p></Card>
       {tips.length > 0 && <Card><CardHeader title="Next steps" /><ul className="grid gap-2">{tips.map(([a, b, k]) => <li key={k} className="border-t border-rule flex flex-wrap items-center justify-between gap-2 py-3"><span className="text-[13px]"><span className="font-medium">{a}</span> <span className="text-muted-foreground">{b}</span></span><Button size="sm" onClick={() => go(k)}>Open</Button></li>)}</ul></Card>}
       {[...mine, ...rest].map((a) => <Card key={a.id}><CardHeader title={a.title} />{a.body.map((p, i) => <p key={i} className="mt-2 text-[13.5px] leading-[1.55] text-muted-foreground">{p}</p>)}</Card>)}
-      <Card><CardHeader title="Terms of use (draft)" />{TERMS_DRAFT.map((p, i) => <p key={i} className="mt-2 text-[13px] leading-[1.5] text-muted-foreground">{p}</p>)}</Card>
-      <Card><CardHeader title="Privacy notice (draft)" />{PRIVACY_DRAFT.map((p, i) => <p key={i} className="mt-2 text-[13px] leading-[1.5] text-muted-foreground">{p}</p>)}</Card>
+      {/* Phase 4: the real legal pages, served by the app (operator_ai/legal.py) */}
+      <Card><CardHeader title="Legal" /><nav aria-label="Legal pages" className="flex flex-wrap gap-x-5 gap-y-2 text-[13.5px]">
+        {([["terms", "Terms of Service"], ["privacy", "Privacy Policy"], ["refunds", "Refunds and Credits"], ["acceptable-use", "Acceptable Use"], ["cookies", "Cookies"], ["ai-disclaimer", "AI Disclaimer"], ["support", "Support"]] as const)
+          .map(([k, label]) => <a key={k} href={`/${k}`} target="_blank" rel="noopener" className="underline-offset-2 hover:underline">{label}</a>)}
+      </nav></Card>
     </div>
   );
 }

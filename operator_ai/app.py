@@ -529,16 +529,24 @@ def _clean_saved_answer(r):
     return r
 
 def _classic(): return (STATIC / "index.html").read_text(encoding="utf-8").replace("{{BRAND}}", config.brand())   # platform chrome: the product name (addendum s.1), not the editable business-brand setting
+def _anon(request):
+    """Phase 4 (door_gate): no live session on this request (the middleware has already bound the right workspace database)."""
+    if request is None: return False
+    try: return auth.current(request) is None
+    except Exception: return True
+
 @app.get("/", include_in_schema=False)
-def home():
+def home(request: Request = None):
     """The new interface (web/dist) is the default since 21 Oct 12:53 BST; the classic UI stays reachable at /classic/.
-    If the new UI isn't built, / falls back to the classic UI so the app never shows a blank page."""
+    If the new UI isn't built, / falls back to the classic UI so the app never shows a blank page.
+    Phase 4: a visitor without a session gets the public landing page (door.html) only; members get the app."""
     if not (WEB_DIST / "index.html").exists(): return HTMLResponse(_classic())
-    from . import live_ops as _lo_home
+    from . import live_ops as _lo_home, door_gate as _dg
+    page = "door.html" if (_dg.built(WEB_DIST) and _anon(request)) else "index.html"
     if _lo_home.production():   # launch D: the home page is indexable only in production (robots.txt agrees); dev/staging stay noindex
-        h = (WEB_DIST / "index.html").read_text(encoding="utf-8").replace('<meta name="robots" content="noindex" />', '<meta name="robots" content="index,follow" />')
+        h = (WEB_DIST / page).read_text(encoding="utf-8").replace('<meta name="robots" content="noindex" />', '<meta name="robots" content="index,follow" />')
         return HTMLResponse(h, headers={k: v for k, v in _PREVIEW_HEADERS.items() if k != "X-Robots-Tag"})
-    return preview("")
+    return preview(page if page == "door.html" else "", request)
 @app.get("/classic", include_in_schema=False)
 def classic_redirect():
     from fastapi.responses import RedirectResponse
@@ -1252,11 +1260,22 @@ def preview_redirect():
     from fastapi.responses import RedirectResponse
     return RedirectResponse("/preview/")
 @app.get("/preview/{path:path}", include_in_schema=False)
-def preview(path: str = ""):
+def preview(path: str = "", request: Request = None):
     from fastapi.responses import FileResponse
+    from . import door_gate as _dg
     if not (WEB_DIST / "index.html").exists(): raise HTTPException(404, "Preview not built: run `npm run build` in web/")
     f = (WEB_DIST / path).resolve() if path else WEB_DIST / "index.html"
     if not str(f).startswith(str(WEB_DIST.resolve())) or not f.is_file(): f = WEB_DIST / "index.html"   # SPA fallback, no traversal
+    # Phase 4 (door_gate): without a session only the landing page and its own files; the app bundle needs a sign-in
+    if request is not None and _dg.built(WEB_DIST):
+        rel = Path(f).resolve().relative_to(WEB_DIST.resolve()).as_posix()
+        anon = _anon(request)
+        if rel in ("index.html", "door.html"): f = WEB_DIST / ("door.html" if anon else "index.html")
+        elif anon and not _dg.anon_may_load(rel):
+            if "text/html" in (request.headers.get("accept") or "") and not rel.startswith(("assets/", "media/")):
+                from fastapi.responses import RedirectResponse
+                return RedirectResponse("/", 302)
+            raise HTTPException(404, "Not Found")
     h = dict(_PREVIEW_HEADERS)
     if "/assets/" in Path(f).as_posix(): h["Cache-Control"] = "public, max-age=31536000, immutable"
     elif "/media/" in Path(f).as_posix(): h["Cache-Control"] = "public, max-age=604800"   # Higgsfield stills/loops (docs/MEDIA.md)

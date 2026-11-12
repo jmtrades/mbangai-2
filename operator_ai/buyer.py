@@ -392,6 +392,7 @@ def reset_verify(request: Request, resp: Response, p: dict = Body(...)):
 @router.post("/api/join")
 def join(request: Request, resp: Response, p: dict = Body(...)):
     _limit(request, "join", 10)
+    if not p.get("accept_terms"): raise HTTPException(400, "Please confirm you've read the terms and privacy notice")   # Phase 4: every sign-up path
     code = _s(p, "code", 120)
     tid, _, secret = code.partition(".")
     t = tenancy.get(tid) if tid and secret else None
@@ -409,6 +410,7 @@ def join(request: Request, resp: Response, p: dict = Body(...)):
         auth.create_user(username, inv["role"], display, pw=password, student_id=sid, demo=False)
         db.x("UPDATE team_invites SET used_at=?, used_by=? WHERE code_hash=?", (time.time(), username, _h(code)))
         db.audit(username, "team_joined", f"user:{username}", inv["role"])
+        from . import legal; legal.record_acceptance(username, tid, via="join")
         u = db.q("SELECT * FROM users WHERE username=?", (username,), one=True)
     tenancy.add_login(username, tid)
     _set_cookie(resp, _session_in(t, u))

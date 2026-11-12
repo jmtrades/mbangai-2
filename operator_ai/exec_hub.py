@@ -238,13 +238,25 @@ def area_status(aid):
             "spend": a["spend"], "conn": a["conn"], "conn_label": st["label"], "login": st["login"], "how": st["how"],
             "fields": st["fields"], "last_test": st["last_test"], "live_note": a["live_note"],
             "practice_label": "PRACTICE (simulated, nothing sent or spent)", "practice_on": practice_on(aid), "mode_label": mode_label(aid),
-            "gated_ops": sorted(k for k, o in a["ops"].items() if o.get("gate")), "oauth": _oauth_info(aid)}
+            "gated_ops": sorted(k for k, o in a["ops"].items() if o.get("gate")), "oauth": _oauth_info(aid), "connector": _member_view(a["conn"], st["ready"])}
+
+def _member_view(cid, connected=None):
+    try:
+        from . import connector_states
+        return connector_states.member_view(cid, connected=connected)
+    except Exception: return {"status": "available", "label": "Not connected", "text": ""}
+
+def _is_member():
+    """A member's own workspace (a client tenant): platform setup details (env names, redirect URIs, docs paths) are never shown."""
+    from . import tenancy
+    t = tenancy.current(); return bool(t) and t.get("kind") == "client"
 
 def _oauth_info(aid):
     try:
         from . import oauth_connect
         i = oauth_connect.info(aid)
         if i: i["account"] = (oauth_connect.oauth_meta(AREAS[aid]["conn"]) or {}).get("account")
+        if i and _is_member(): i.update({"missing": [], "redirect_uri": "", "docs": ""})   # Phase 4: members see "Coming soon", not setup steps
         return i
     except Exception: return None
 

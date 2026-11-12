@@ -119,13 +119,13 @@ def test_team_join_and_roles(env, two):
     inv = a.post("/api/tenant/team/invite", json={"role": "student", "email": "s@example.invalid"}).json()
     code = inv["code"]
     s = TestClient(env["app"]); s.__enter__()
-    r = s.post("/api/join", json={"code": code, "display": "Sky Student", "username": "sky-student", "password": PW})
+    r = s.post("/api/join", json={"accept_terms": True, "code": code, "display": "Sky Student", "username": "sky-student", "password": PW})
     assert r.status_code == 200 and r.json()["role"] == "student"
     me = s.get("/api/me").json(); assert me["user"]["role"] == "student" and me["tenant"]["id"] == two["ta"]
     assert s.get("/api/tenant/team").status_code == 403 and s.get("/api/tenant/setup").status_code == 403
     assert s.post("/api/checkin", json={"outreach": 10, "calls_booked": 1, "calls_shown": 1, "clients": 0, "revenue": 0, "blockers": "", "mood": 4}).status_code == 200
     s2 = TestClient(env["app"]); s2.__enter__()
-    assert s2.post("/api/join", json={"code": code, "display": "X", "username": "sky-two", "password": PW}).status_code == 403   # one-time
+    assert s2.post("/api/join", json={"accept_terms": True, "code": code, "display": "X", "username": "sky-two", "password": PW}).status_code == 403   # one-time
     s3 = TestClient(env["app"]); s3.__enter__()
     assert s3.post("/api/auth/login", json={"username": "sky-student", "password": PW}).status_code == 200
     assert s3.get("/api/me").json()["tenant"]["id"] == two["ta"]

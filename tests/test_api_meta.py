@@ -115,6 +115,6 @@ def test_team_member_cannot_touch_meta(app):
     c, _ = owner(app)
     code = c.post("/api/tenant/team/invite", json={"role": "student", "email": "s@example.invalid"}).json()["code"]
     s = TestClient(app); s.__enter__()
-    assert s.post("/api/join", json={"code": code, "display": "S", "username": f"meta-stu-{_n[0]}", "password": PW}).status_code == 200
+    assert s.post("/api/join", json={"accept_terms": True, "code": code, "display": "S", "username": f"meta-stu-{_n[0]}", "password": PW}).status_code == 200
     for m, u in (("get", "/status"), ("post", "/pause"), ("post", "/scale"), ("get", "/perf")):
         assert getattr(s, m)(P + u).status_code == 403

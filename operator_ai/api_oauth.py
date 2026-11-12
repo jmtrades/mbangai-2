@@ -14,8 +14,20 @@ R = auth.require
 def _owner(u):
     if u.get("role") != "owner": raise HTTPException(403, "Only the workspace owner can connect accounts.")
 
+def _soon(provider):
+    """Phase 4: what a member gets when the platform side of a connector isn't ready: no env names, no redirect URIs."""
+    label = (oc.PROV.get(provider) or {}).get("label", provider)
+    return HTTPException(409, {"kind": "coming_soon", "provider": provider, "label": label, "missing": [],
+                               "message": f"{label} is coming soon. We're finishing setup with the provider.", "fix": ""})
+
 def _start(provider, area, request, u):
     _owner(u); hub.load_areas()
+    try: return _start_inner(provider, area, request, u)
+    except HTTPException as e:
+        if e.status_code == 409 and isinstance(e.detail, dict) and e.detail.get("kind") == "setup" and hub._is_member(): raise _soon(provider)
+        raise
+
+def _start_inner(provider, area, request, u):
     if provider == "meta":
         from . import meta_ads
         try: return meta_ads.oauth_start(oc.public_base(request) + "/api/assistant/meta/oauth/callback", u.get("username") or "owner")

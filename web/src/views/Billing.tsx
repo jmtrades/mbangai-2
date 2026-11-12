@@ -78,8 +78,8 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
       {d.paused_jobs.length > 0 && <Card><CardHeader title="Waiting" />
         <ul className="grid gap-2 text-[13.5px]">{d.paused_jobs.map((j) => j.status === "awaiting_confirm"
           ? <li key={j.id} className="flex flex-wrap items-center justify-between gap-3"><span>Your {j.kind} uses about {fmt(j.need_credits)} credits. Waiting for your OK; nothing used yet.</span>
-              <span className="flex gap-2"><Button size="sm" variant="primary" onClick={() => run("b" + j.id, async () => { await api(`/api/mbang/builds/${j.id}/confirm`, {}); setMsg(`Building your ${j.kind}.`); s.reload(); })}>Go ahead</Button>
-                <Button size="sm" variant="ghost" onClick={() => run("b" + j.id, async () => { await api(`/api/mbang/builds/${j.id}/cancel`, {}); setMsg("Cancelled. Nothing was used."); s.reload(); })}>Cancel</Button></span></li>
+              <span className="flex gap-2"><Button size="sm" variant="primary" onClick={() => run("b" + j.id, async () => { await api(`/api/assistant/builds/${j.id}/confirm`, {}); setMsg(`Building your ${j.kind}.`); s.reload(); })}>Go ahead</Button>
+                <Button size="sm" variant="ghost" onClick={() => run("b" + j.id, async () => { await api(`/api/assistant/builds/${j.id}/cancel`, {}); setMsg("Cancelled. Nothing was used."); s.reload(); })}>Cancel</Button></span></li>
           : <li key={j.id} className="flex items-center justify-between gap-3"><span>{j.kind}: paused, nothing lost</span><Button size="sm" onClick={() => buy("pack_1k")}>Top up & resume</Button></li>)}</ul></Card>}
 
       <div className="grid gap-4 sm:grid-cols-3">

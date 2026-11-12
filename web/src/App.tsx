@@ -263,7 +263,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
             </>}
             {err !== undefined && <div className="mt-4"><ErrorBox error={err} /></div>}
           </div>}
-          <div className="mt-6 flex items-center justify-between text-[12px] text-muted-foreground">{door === "local" ? <a className="underline-offset-2 hover:text-foreground hover:underline" href="/classic/">Use the classic interface</a> : <span className="flex gap-3"><a className="underline-offset-2 hover:text-foreground hover:underline" href="#/help">Help</a><a className="underline-offset-2 hover:text-foreground hover:underline" href="#/terms">Terms</a><a className="underline-offset-2 hover:text-foreground hover:underline" href="#/privacy">Privacy</a></span>}<ThemeSwitch /></div>
+          <div className="mt-6 flex items-center justify-between text-[12px] text-muted-foreground">{door === "local" ? <a className="underline-offset-2 hover:text-foreground hover:underline" href="/classic/">Use the classic interface</a> : <span className="flex gap-3"><a className="underline-offset-2 hover:text-foreground hover:underline" href="#/help">Help</a><a className="underline-offset-2 hover:text-foreground hover:underline" href="/terms">Terms</a><a className="underline-offset-2 hover:text-foreground hover:underline" href="/privacy">Privacy</a><a className="underline-offset-2 hover:text-foreground hover:underline" href="/ai-disclaimer">AI disclaimer</a></span>}<ThemeSwitch /></div>
           {door === "public" && <p className="mt-4 text-[11.5px] leading-[1.5] text-muted-foreground">{AI_DISCLOSURE}</p>}
         </div>
       </div>

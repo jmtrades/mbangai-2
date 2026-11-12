@@ -531,7 +531,7 @@ def w():
         buyer._RL.clear()
         code = out["a"].post("/api/tenant/team/invite", json={"role": role, "display": name}).json()["code"]
         c = TestClient(app, raise_server_exceptions=False); c.__enter__()
-        r = c.post("/api/join", json={"code": code, "username": name, "password": PW, "display": name})
+        r = c.post("/api/join", json={"accept_terms": True, "code": code, "username": name, "password": PW, "display": name})
         assert r.status_code == 200 and r.json()["role"] == role, r.text
         out[name] = c
     out["anon"] = TestClient(app, raise_server_exceptions=False)

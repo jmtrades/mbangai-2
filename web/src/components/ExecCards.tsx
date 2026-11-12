@@ -18,7 +18,8 @@ const errText = (e: unknown) => e instanceof ApiError ? e.message : "Something w
 interface Field { id: string; label: string; secret: boolean; required: boolean; set: boolean }
 interface Area { id: string; label: string; mode: string; connected: boolean; live_on: boolean; standing: { on: boolean; daily_cap?: number | null }; spend: boolean;
   login: string; how: string; fields: Field[]; last_test?: { ok: boolean; message: string } | null; live_note?: string; practice_label: string; practice_on?: boolean; mode_label?: string; gated_ops: string[]; conn_label: string;
-  oauth?: { provider: string; label: string; ready: boolean; missing: string[]; redirect_uri: string; docs: string; account?: string | null } | null }
+  oauth?: { provider: string; label: string; ready: boolean; missing: string[]; redirect_uri: string; docs: string; account?: string | null } | null;
+  connector?: { status: "connected" | "available" | "coming_soon"; label: string; text: string } }
 interface Action { id: string; area: string; op: string; status: string; mode: string; summary: { text: string; money?: number | null; gate?: string | null; area_label: string; mode_label: string };
   result: Any | null; error: { message?: string; fix?: string } | null; calls: { method: string; url: string }[]; auto?: boolean }
 
@@ -42,13 +43,14 @@ export function ExConnectCard({ c }: { c: Any }) {
   if (!a) return null;
   const missing = a.fields.filter((f) => f.required && !f.set);
   const o = a.oauth;
+  const soon = !a.connected && a.connector?.status === "coming_soon";   // Phase 4: platform side not finished; no setup steps for members
   const startOAuth = () => run("oauth", async () => { const r = await api<{ url: string }>(`/api/oauth/${o!.provider}/start`, { area: a.id }); window.location.assign(r.url); });
   const disconnect = () => run("disc", async () => { const r = await api<Area & { revoke?: string }>(`/api/oauth/${o!.provider}/disconnect`, { area: a.id }); setA(r); setMsg(`Disconnected. ${r.revoke ?? ""}`.trim()); });
   return (
     <div className={shell} data-testid="ex-connect">
       <div className="flex items-center justify-between gap-3"><p className={eyebrow}>Connect · {a.label}</p><ModeTag mode={a.mode} /></div>
       <dl className="mt-3 grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px]">
-        <dt className="text-muted-foreground">Status</dt><dd>{a.connected ? (a.live_on ? "Connected · running for real" : "Connected · live switched off") : `Not connected (${missing.length} item${missing.length === 1 ? "" : "s"} needed)`}</dd>
+        <dt className="text-muted-foreground">Status</dt><dd data-testid="ex-status">{a.connected ? (a.live_on ? "Connected · running for real" : "Connected · live switched off") : soon ? "Coming soon" : `Not connected (${missing.length} item${missing.length === 1 ? "" : "s"} needed)`}</dd>
         <dt className="text-muted-foreground">Login needed</dt><dd>{a.login}</dd>
         <dt className="text-muted-foreground">Approval</dt><dd>{a.standing?.on ? `Standing permission ON${a.standing.daily_cap ? ` up to ${a.standing.daily_cap}/day` : ""}` : `Every ${a.gated_ops.join(" / ") || "send"} asks you first (default)`}</dd>
         {a.last_test && <><dt className="text-muted-foreground">Last check</dt><dd className={a.last_test.ok ? "text-ok" : "text-bad"}>{a.last_test.ok ? "OK: " : "Failed: "}{a.last_test.message}</dd></>}
@@ -60,7 +62,12 @@ export function ExConnectCard({ c }: { c: Any }) {
         </p>)}
       {canEdit ? (
         <div className="mt-4 grid gap-3">
-          {o && o.provider !== "meta" && (o.ready ? (
+          {soon && (
+            <div className="grid gap-1 rounded-[12px] border border-border bg-muted/40 px-4 py-3 text-[13px]" data-testid="ex-coming-soon">
+              <span className="font-medium">Coming soon</span>
+              <span className="text-muted-foreground">{a.connector?.text || "We're finishing setup with this provider."}</span>
+            </div>)}
+          {o && o.provider !== "meta" && !soon && (o.ready ? (
             <div className="grid gap-1.5 rounded-[12px] border border-border px-4 py-3 text-[13px]" data-testid="ex-oauth">
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" className={primary} disabled={!!busy} onClick={startOAuth}>{busy === "oauth" ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />} {a.connected ? `Reconnect with ${o.label}` : `Connect with ${o.label}`}</button>
@@ -68,7 +75,7 @@ export function ExConnectCard({ c }: { c: Any }) {
               </div>
               <span className="text-[12px] text-muted-foreground">You sign in on {o.label}'s own page and approve access; I never see your password. {o.account ? `Connected as ${o.account}.` : ""}</span>
             </div>
-          ) : (
+          ) : o.missing.length > 0 && (
             <div className="grid gap-1 rounded-[12px] border border-warn/40 bg-warn/5 px-4 py-3 text-[12.5px]" data-testid="ex-oauth-missing">
               <span className="flex items-center gap-1.5 font-medium"><AlertTriangle size={13} /> {o.label} app credentials missing</span>
               <span className="text-muted-foreground">One-click connect needs the server's {o.label} developer app. Set {o.missing.join(" and ")}, register this redirect URI, then restart:</span>

@@ -41,6 +41,13 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_TIKTOK_SANDBOX_CLIENT_KEY": "ttsbkey", "OPERATOR_TIKTOK_SANDBOX_CLIENT_SECRET": "ttsbsec", "OPERATOR_TIKTOK_CONTENT_CLIENT_KEY": "ttprkey", "OPERATOR_TIKTOK_CONTENT_CLIENT_SECRET": "ttprsec",
        "OPERATOR_FIGMA_CLIENT_ID": "fgid", "OPERATOR_FIGMA_CLIENT_SECRET": "fgsec"}
 
+@pytest.fixture(autouse=True)
+def _platform_view(monkeypatch):
+    """These tests check the platform's setup reporting (env names, redirect URIs). Phase 4 hides those from members' workspaces;
+    that member view ("Coming soon") is tested in tests/test_phase4_connectors.py."""
+    from operator_ai import exec_hub
+    monkeypatch.setattr(exec_hub, "_is_member", lambda: False)
+
 @pytest.fixture
 def creds(monkeypatch):
     monkeypatch.setattr(oc, "_secret_file", lambda: {})

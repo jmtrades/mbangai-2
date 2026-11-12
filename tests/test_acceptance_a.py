@@ -197,7 +197,7 @@ class TestScenario1MemberLifecycle:
         b_owner = _client(door["app"])
         assert b_owner.post("/api/auth/login", json={"username": "bb.acc@shop.example", "password": "Moved-b-only-pw-5"}).status_code == 200
         code = b_owner.post("/api/tenant/team/invite", json={"role": "coach", "display": "Cole"}).json()["code"]
-        k = _client(door["app"]); jr = k.post("/api/join", json={"code": code, "username": "cole-acc", "password": PW, "display": "Cole", "role": "owner"})
+        k = _client(door["app"]); jr = k.post("/api/join", json={"accept_terms": True, "code": code, "username": "cole-acc", "password": PW, "display": "Cole", "role": "owner"})
         assert jr.status_code == 200 and jr.json()["role"] == "coach" and k.get("/api/me").json()["user"]["role"] == "coach"
         assert k.get("/api/buyers").status_code in (401, 403, 404) and k.post("/api/tenant/team/remove", json={"username": "bb.acc@shop.example"}).status_code in (400, 401, 403)
         cookie = k.cookies.get("opai_session")
