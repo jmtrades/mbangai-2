@@ -548,6 +548,8 @@ def plan_rules(text, tid, owner):
     if ck: return {"action": "tools", "calls": [{"tool": "creative", "kind": ck, "prompt": t}]}
     ks, how = mbang.route_rules(t)
     if COACH_Q.search(t) and ks != ["optimise"]: return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
+    from .webinarrun import coaching_question as _coachq   # launch v2: "my show-up rate is 22%, how do I get it to 40%?" is coached, not built
+    if ks and _coachq(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     if ks: return {"action": "tools", "calls": [{"tool": "build", "skill": k, "request": t} for k in ks[:MAX_CALLS]]}
     if QUESTIONY.search(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     try:   # capmap-v1: a request that names a course capability gets built on that playbook instead of the dead-end question
@@ -2727,10 +2729,21 @@ def _run_gated(tid, mid, user, text):
             _RUN_SEM.acquire()
         lease.got_sem(); turn.last_ev = time.time()
         with _LEASE_L: _LEASES[mid] = lease
+        if _demo_ai_pass():   # the pitch DEMO database has no AI budget of its own: the turn runs on the owner's approved budget (capped, deadline)
+            with llm.demo_pass(60.0): return run_turn(tid, mid, user, text)
         return run_turn(tid, mid, user, text)
     finally:
         with _LEASE_L: _LEASES.pop(mid, None)
         lease.release()
+
+def _demo_ai_pass():
+    """True when this chat turn is on the pitch DEMO database, has no AI of its own, and the DEMO AI pass is on (owner budget > 0, ledger
+    not blocked, daily cap left, not production). Same rule the coach and Ask already use (demo_ai.py)."""
+    try:
+        if not db.is_demo_db() or llm.available(): return False
+        from . import demo_ai
+        return demo_ai.on()
+    except Exception: return False
 
 def run_capacity():
     with _RUN_WSL: return {"slots": RUN_SLOTS, "free": _RUN_SEM._value, "per_workspace": RUNS_PER_WS, "workspaces_running": len(_RUN_WS)}

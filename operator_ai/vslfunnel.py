@@ -135,6 +135,8 @@ APPROVE = re.compile(r"^\s*(?:yes[, ]*)?(?:approve(?: it| and go live)?|go live|
 def wants_funnel(text):
     t = text or ""
     if len(t) > 1500 or not INTENT.search(t) or NOT_FUNNEL.search(t): return False
+    from .webinarrun import coaching_question
+    if coaching_question(t): return False   # 'how do I get more people to watch my VSL?' is coached, not a funnel build
     if re.search(r"\b(?:script|outline|hook|copy)\b", t, re.I) and not re.search(r"\b(?:funnel|page|site|landing)\b", t, re.I): return False   # 'write my VSL script' is a document, not a funnel
     return bool(BUILD_VERB.search(t)) or bool(re.search(r"\b(?:vsl|video sales letter)\s+(?:funnel|page|site)\b", t, re.I))
 

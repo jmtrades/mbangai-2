@@ -132,7 +132,16 @@ class demo_proxy:
     def __init__(self, deadline=25.0): self.deadline = deadline
     def __enter__(self): self.prev = getattr(_DEMO, "on", None); _DEMO.on = self.deadline; return self
     def __exit__(self, *a): _DEMO.on = self.prev
-def _proxied(): return bool(getattr(_DEMO, "on", None)) and not config.DISABLE_LLM and not getattr(_OFF, "on", False)
+import contextvars as _cv
+_DEMO_CTX = _cv.ContextVar("llm_demo_pass", default=None)   # chat turns: inherited by worker threads started with copy_context().run
+class demo_pass:
+    """Same as demo_proxy, carried in a context variable so every step of a chat turn (which runs tools on copy_context() threads)
+    gets the DEMO AI pass, not only the thread that set it."""
+    def __init__(self, deadline=60.0): self.deadline = deadline
+    def __enter__(self): self.tok = _DEMO_CTX.set(self.deadline); return self
+    def __exit__(self, *a): _DEMO_CTX.reset(self.tok)
+def _demo_deadline(): return getattr(_DEMO, "on", None) or _DEMO_CTX.get()
+def _proxied(): return bool(_demo_deadline()) and not config.DISABLE_LLM and not getattr(_OFF, "on", False)
 
 def available():
     if _proxied():
@@ -305,7 +314,7 @@ def _chat_one(system, user, json_mode, temperature, max_tokens, _probe, model):
     if _proxied():
         from . import demo_ai
         if not demo_ai.on(): raise LLMError("LLM disabled: DEMO AI pass off or daily cap reached")
-        return demo_ai.call(lambda: _chat_one(system, user, json_mode, temperature, max_tokens, _probe, model), True, deadline=_DEMO.on)
+        return demo_ai.call(lambda: _chat_one(system, user, json_mode, temperature, max_tokens, _probe, model), True, deadline=_demo_deadline())
     if _off(): raise LLMError("LLM disabled by OPERATOR_DISABLE_LLM")
     if _stub_on(): return _stub_chat(json_mode, max_tokens)
     from .media_providers import guard_model; guard_model(model)   # text only; image/video is Higgsfield-only

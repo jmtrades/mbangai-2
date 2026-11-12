@@ -36,7 +36,8 @@ def call(fn, demo, deadline=None):
         try:
             with db.use(db.DB): box["r"] = fn()
         except Exception as e: box["e"] = e
-    th = threading.Thread(target=run, daemon=True); th.start(); th.join(deadline or VOICE_AI_DEADLINE)
+    import contextvars   # a fresh, empty context: the real call never inherits the DEMO pass (llm.demo_pass) and so never loops back here
+    th = threading.Thread(target=contextvars.Context().run, args=(run,), daemon=True); th.start(); th.join(deadline or VOICE_AI_DEADLINE)
     if th.is_alive(): raise TimeoutError("AI deadline")
     if "e" in box: raise box["e"]
     return box["r"]

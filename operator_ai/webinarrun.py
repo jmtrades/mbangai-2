@@ -283,9 +283,22 @@ NOT_RUN = re.compile(r"\b(?:review|critique|score|grade|feedback on|rewrite|edit
 ANSWERS_HDR = re.compile(r"^\s*webinar answers\b", re.I)
 APPROVE = re.compile(r"^\s*(?:yes[, ]*)?(?:approve(?: it| and go live)?|go live|publish(?: it| my webinar)?|make it live|put it live)\s*[.!]*\s*$", re.I)
 
+COACH_ASK = re.compile(r"^\s*(?:so\s+|ok\s+|okay\s+)?(?:how|why|what|what's|whats|should|is|are|when|which|where|does|do i|do we|any tips|tips)\b|\bcoach me\b|\?\s*$|\b\d+(?:\.\d+)?\s*%|\b(?:show[- ]?up|show|attendance|conversion|close|opt-?in|click[- ]through) rate\b", re.I)
+ASKED_TO_DO = re.compile(r"^\s*(?:please\s+)?(?:can|could|will|would) you\b|^\s*(?:please\s+)?(?:build|make|create|set ?up|run|host|launch|plan|schedule|put on|give me|i (?:need|want))\b", re.I)
+BUILD_PHRASE = re.compile(r"\b(?:build|make|create|set ?up|host|launch)\s+(?:me\s+|us\s+)?(?:a|an|my|the|our|new)\s+(?:\w+\s+){0,2}?(?:webinars?|masterclass|workshop|vsl|funnel|page)\b", re.I)
+HOW_TO = re.compile(r"\bhow (?:do|can|should|would) (?:i|we)\b|\bhow to\b", re.I)
+
+def coaching_question(text):
+    """Launch v2: 'My webinar show-up rate is 22%. How do I get it above 40%?' is a coaching question, not a request to build a webinar.
+    True for a question / 'coach me' / a metric, unless the member plainly asks us to build one ('can you run my webinar?', 'build me a VSL funnel')."""
+    t = (text or "").strip()
+    if not COACH_ASK.search(t): return False
+    if ASKED_TO_DO.search(t): return False
+    return not (BUILD_PHRASE.search(t) and not HOW_TO.search(t))
+
 def wants_webinar(text):
     t = text or ""
-    if len(t) > 1500 or not INTENT.search(t) or NOT_RUN.search(t): return False
+    if len(t) > 1500 or not INTENT.search(t) or NOT_RUN.search(t) or coaching_question(t): return False
     return bool(BUILD.search(t))
 
 FIELDS = [
