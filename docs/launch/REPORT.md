@@ -1,4 +1,34 @@
-# MBang AI launch pass: report (11 Nov 2026)
+# MBang AI launch report
+
+## Launch v2 (12 Nov 2026): status after this pass
+
+Live on mbangai.com (master auto-deploys; each commit below was tested before push):
+
+| Commit | What | Live evidence |
+|---|---|---|
+| 58e52513 | **CP-01 lockdown.** Demo sign-in route and flags deleted; seeded demo and sample sign-in closed on the public host; drafts at `/s/`, `/p/k…`, `/w/…/room` need the owner's login; `/api/config` needs sign-in; probe bodies are short. "DEMO" UI wording is now "Practice". | `scripts/live_lockdown_check.py`: 0 GAPs. Leftovers `/s/e67e00667ee5`, `/s/78de02c28b76`, `/p/kb9b9fd762025/`, `/p/k9df3fce2a45d/` and both webinar rooms are 404 to strangers. `/readyz` 30/30 200. |
+| 58e52513 | **CP-02 never refuse.** No "AI is off", "I haven't built anything", "Fill this part in" or "I can't answer". With AI off, builds return a labelled draft from the member's answers and the programme material; the QA gate still blocks publishing weak copy. The canned "Highest revenue-driving action" card is gone from off-topic questions (method cards are business-only and labelled). | Tests `test_always_answer.py`, `test_copy_gate.py`. |
+| 367fa22a, 8f83358f | **AI on, capped at $5.** `scripts/ai_activate.py` writes the activation record bound to ledger `ldg-4ce26e16…`, cap $5 shared by all models, $0.25 per call. **Backup model**: `grok-4` on the same xAI key, tried only after an outcome xAI cannot have billed (never sent, 404, 429). A possibly billed 5xx/timeout and a spend block never fall through. | Tests `test_llm_backup.py`, `test_ai_activate.py`. Live coach answers not yet confirmed (needs Ramsey's signed-in check). |
+| 5cd7727a | **CP-03 first slice.** One-time autonomy setup (monthly ad cap, credits cap, channels, standing approval) on the Approval rules page; `/api/mbang/autonomy`, `/kill`, `/resume`. With standing approval, gated actions run without a tap **in practice mode only**; live accounts and ad writes still wait for the tap (AU-20). Kill switch pauses running goal runs. Per tenant. | Test `test_autonomy.py` (practice auto-runs, live never, unticked channel waits, kill stops, owner-only resume, tenant isolation). |
+| 7713d507, f8a3783d | `/health` shows the deployed commit again. Search model cache follows `HF_HOME`. | `curl https://mbangai.com/health` |
+
+### Ramsey: do these
+1. Re-run the activation so the backup model is approved too (same $5 cap), in the Render shell:
+   `python scripts/ai_activate.py --approver "Junior" --price-verified-by "Ramsey" --cap 5 --expect-ledger ldg-4ce26e16266246f89f466c604d9f3b22 --candidate launch-v2`
+   Env vars (if not already): `OPERATOR_AI_LEDGER_ACTIVATION=/data/ai_activation/activation.json`, `OPERATOR_AI_PRICING_FILE=/data/ai_activation/pricing.json`, `OPERATOR_AI_CANDIDATE_COMMIT=launch-v2`. Then `python -m operator_ai.ai_ledger status` should say ACTIVE.
+2. Add `HF_HOME=/data/.cache` in Render > Environment so the search model stays on the persistent disk (needs a disk mounted at `/data`).
+3. Stripe Dashboard: statement descriptor / account name "MBang AI" (checkout still says the personal name).
+
+### Junior: decide or supply
+- CP-04 legal values: company legal name, registered address, company number, VAT number (or "none"). Pages still show `{COMPANY_LEGAL_NAME}` etc. and "Draft: pending legal review"; launch stays EARLY ACCESS.
+- Second AI provider for the backup chain: none is in the code or the spend ledger. Adding one needs a key, verified pricing in `ai_pricing.json` and an approval in the activation record. Same-provider backup (`grok-4`) is live meanwhile.
+- Support address for the launch host (not a personal Gmail).
+
+### Not done yet (honest)
+- CP-03: account audit (AU-02), 90-day plan from Ad Library research (AU-03), re-plan loop on results (AU-06), daily/weekly reports (AU-10), sandbox battery on live (AU-19).
+- CP-05 to CP-12, waves W2 onward, the 300-question eval, the readiness pack, and stress-test leftovers C1, C6, A2 (see the sections below as they land).
+
+## Earlier: launch pass report (11 Nov 2026)
 
 **Branch:** `windows-local-setup`. Render auto-deploys it. There was no master, no merge and no force-push.
 **Gates:** no gated switch was flipped. `OPERATOR_ENV` is untouched, Stripe stays in TEST, nothing was sent, and no caps were raised.
