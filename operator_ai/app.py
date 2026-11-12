@@ -488,6 +488,8 @@ app.include_router(_growth.router)   # t215u: follow-up systems (sequence, CRM c
 from . import vslfunnel as _vslfunnel
 app.include_router(_vslfunnel.router)   # vslfn: done-for-you VSL funnel (intake, hosted pages, lead inbox, QA gate, publish)
 from . import webinarrun as _webinarrun
+from . import paused_builds as _paused_builds
+app.include_router(_paused_builds.router)   # Phase 2: Go ahead / Cancel on a build's cost card (chat, Start/Ask, goals, Credits page)
 app.include_router(_webinarrun.router)   # webrun: done-for-you webinar (registration, confirmation, room, replay, reminder drafts, attendance, QA gate)
 from . import api_office as _office_api
 app.include_router(_office_api.router)   # Today, pulse, plan my day, suggestions, usage, playbooks, rules, pipeline, finance, exports (office.py)

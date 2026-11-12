@@ -7,6 +7,12 @@ from operator_ai import tenancy, sites, db, journey as J, vslfunnel as V
 from tests.exec_fakes import tenant, OWNER
 from tests.test_vslfunnel import _offline, _build   # noqa: F401  (autouse: offline, no AI, fixed public base)
 
+@pytest.fixture(autouse=True)
+def _preconfirmed(monkeypatch):   # these tests are about the built pages; the cost card / Go ahead step has its own tests (test_phase2_pause_resume)
+    from operator_ai import paused_builds
+    monkeypatch.setattr(paused_builds, "needs_confirm", lambda action: 0.0)
+
+
 PX = "123456789012345"
 
 

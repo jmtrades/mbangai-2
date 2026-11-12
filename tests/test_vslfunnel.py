@@ -8,6 +8,12 @@ from tests.exec_fakes import tenant, OWNER
 from tests.test_agent_exec import T
 
 @pytest.fixture(autouse=True)
+def _preconfirmed(monkeypatch):   # these tests are about the built pages; the cost card / Go ahead step has its own tests (test_phase2_pause_resume)
+    from operator_ai import paused_builds
+    monkeypatch.setattr(paused_builds, "needs_confirm", lambda action: 0.0)
+
+
+@pytest.fixture(autouse=True)
 def _offline(monkeypatch):
     monkeypatch.setattr(llm, "budget_zero", lambda: True)
     monkeypatch.setattr(V.oauth_connect if hasattr(V, "oauth_connect") else __import__("operator_ai.oauth_connect").oauth_connect, "public_base", lambda r=None: "https://pub.example")

@@ -28,6 +28,12 @@ from tests.test_goal_scenarios import physio, pottery, adapter, send, steps, run
 from tests.test_member_computer_lifecycle import FakeBrowser, FakeDesktop, PLAN, _wait
 from tests.test_refund_executor import FakeStripe, KEY, TERMS
 
+@pytest.fixture(autouse=True)
+def _preconfirmed(monkeypatch):   # these tests are about the built pages; the cost card / Go ahead step has its own tests (test_phase2_pause_resume)
+    from operator_ai import paused_builds
+    monkeypatch.setattr(paused_builds, "needs_confirm", lambda action: 0.0)
+
+
 PW = "acceptance-test-password-1"
 ROOT = Path(__file__).resolve().parents[1]
 LON = ZoneInfo("Europe/London")

@@ -88,7 +88,7 @@ def _paused_builds():
     try:
         from . import paused_builds
         return [{"id": b["id"], "kind": b["kind"], "status": b["status"], "need_credits": b["need_credits"], "message": b["message"]}
-                for b in paused_builds.paused()]
+                for b in paused_builds.awaiting() + paused_builds.paused()]
     except Exception: return []
 
 

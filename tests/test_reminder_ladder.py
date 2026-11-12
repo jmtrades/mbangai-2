@@ -10,6 +10,12 @@ from operator_ai import tenancy, sites, db, llm, vslfunnel as V, booking_state a
 from tests.exec_fakes import tenant, OWNER
 from tests.test_vslfunnel import _build
 
+@pytest.fixture(autouse=True)
+def _preconfirmed(monkeypatch):   # these tests are about the built pages; the cost card / Go ahead step has its own tests (test_phase2_pause_resume)
+    from operator_ai import paused_builds
+    monkeypatch.setattr(paused_builds, "needs_confirm", lambda action: 0.0)
+
+
 LON, NY, UTC = ZoneInfo("Europe/London"), ZoneInfo("America/New_York"), dt.timezone.utc
 ACC = dict(account_id="bookings@example.com", generation="gen-a", mode="live")
 START = dt.datetime(2026, 11, 20, 15, 0, tzinfo=NY)          # 20:00 UTC

@@ -70,9 +70,13 @@ def _key(action, user, answers):
 def pause(action, user, answers, thread_id=None, extra=None, need=0.0):
     """Keep the answers as a paused build. The same build asked again while paused (a retried goal step, a double tap) reuses the
     open row, so it can only be built and charged once."""
+    return _park("paused", action, user, answers, thread_id, extra, need)
+
+
+def _park(status, action, user, answers, thread_id=None, extra=None, need=0.0):
     _init(); key = _key(action, user, answers)
     with _LOCK:
-        open_ = db.q("SELECT * FROM paused_builds WHERE dedupe=? AND status IN ('paused','resuming')", (key,), one=True)
+        open_ = db.q("SELECT * FROM paused_builds WHERE dedupe=? AND status IN ('confirm','paused','resuming')", (key,), one=True)
         if open_: return public(open_)
         pid = "pb_" + secrets.token_hex(8)
         if not need:
@@ -81,8 +85,9 @@ def pause(action, user, answers, thread_id=None, extra=None, need=0.0):
             except Exception: need = 0.0
         db.x("INSERT INTO paused_builds(id,action,username,user,answers,extra,thread_id,need,status,created,dedupe) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
              (pid, action, (user or {}).get("username", ""), json.dumps(_user_row(user)), json.dumps(answers, default=str), json.dumps(extra or {}),
-              thread_id, need, "paused", time.time(), key))
-    try: db.audit((user or {}).get("username", "credits"), "build_paused_for_credits", f"{action}:{pid}", f"{need:g} credits")
+              thread_id, need, status, time.time(), key))
+    try: db.audit((user or {}).get("username", "credits"), "build_paused_for_credits" if status == "paused" else "build_awaiting_confirm",
+                  f"{action}:{pid}", f"{need:g} credits")
     except Exception: pass
     return public(get(pid))
 
@@ -91,10 +96,14 @@ def get(pid):
     _init(); return db.q("SELECT * FROM paused_builds WHERE id=?", (pid,), one=True)
 
 
+STATUS = {"paused": "paused_for_credits", "confirm": "awaiting_confirm"}
+
+
 def public(r):
     if not r: return None
-    return {"id": r["id"], "action": r["action"], "kind": LABEL.get(r["action"], r["action"]), "status": "paused_for_credits" if r["status"] == "paused" else r["status"],
-            "need_credits": r["need"], "message": message(r["need"]) if r["status"] == "paused" else None, "slug": r["slug"], "created": r["created"]}
+    msg = message(r["need"]) if r["status"] == "paused" else confirm_message(r["action"], r["need"]) if r["status"] == "confirm" else None
+    return {"id": r["id"], "action": r["action"], "kind": LABEL.get(r["action"], r["action"]), "status": STATUS.get(r["status"], r["status"]),
+            "need_credits": r["need"], "message": msg, "slug": r["slug"], "created": r["created"], "thread_id": r["thread_id"]}
 
 
 def paused(username=None, limit=20):
@@ -102,6 +111,89 @@ def paused(username=None, limit=20):
     rows = db.q("SELECT * FROM paused_builds WHERE status='paused'" + (" AND username=?" if username else "") + " ORDER BY created LIMIT ?",
                 ((username, limit) if username else (limit,)))
     return [public(r) for r in rows or []]
+
+
+# ---------------------------------------------------------------- confirmation for builds started from chat, Start/Ask or a goal
+# Phase 2: a tap on a build API goes through cost_confirm (409 + the CostPreview dialog). A build asked for in words has no request to
+# answer 409 to, so it is parked as 'confirm' with its answers, and the member sees a cost_confirm card (credits, balance after, Go ahead,
+# Cancel) in chat, or the same item on the Credits page. Go ahead runs it once (same exactly-once claim and pause-at-0 as a resume).
+class NeedsConfirm(BuildPaused):
+    """Raised by build_for() in a charged workspace: .row is the public awaiting_confirm row (with its plain message)."""
+
+
+WHAT = {"webinar_build": "Builds your webinar: every page, the slides and the run of show, hosted as a private preview.",
+        "funnel_build": "Builds your VSL funnel: every page, the emails and the follow-ups, hosted as a private preview."}
+
+
+def confirm_message(action, need):
+    return (f"This {LABEL.get(action, 'build')} uses about {need:,.0f} credits. Tap Go ahead on the card (or on your Credits page) "
+            "to build it. Nothing is used until you do.")
+
+
+def needs_confirm(action):
+    """Credits this build costs when it must be confirmed first (charged workspace, 100+ credits), else 0."""
+    from . import credits, cost_confirm
+    try:
+        if not credits._charged() or not credits._v2(): return 0.0
+        c = float(credits.cost(action, 1))
+        return c if c >= cost_confirm.THRESHOLD else 0.0
+    except Exception:
+        return 0.0
+
+
+def request_confirm(action, user, answers, thread_id=None, extra=None):
+    return _park("confirm", action, user, answers, thread_id, extra, needs_confirm(action))
+
+
+def card(row):
+    """The chat card for an awaiting_confirm row: credits, balance now and after, Go ahead / Cancel (web: CostConfirmCard)."""
+    from . import credits
+    try: bal = float((credits.balance() or {}).get("balance") or 0)
+    except Exception: bal = 0.0
+    need = float(row.get("need_credits") or 0)
+    return {"t": "card", "kind": "cost_confirm", "id": row["id"], "action": row["action"], "credits": need, "balance": bal,
+            "balance_after": round(bal - need, 2), "short": bal < need, "what": WHAT.get(row["action"], ""), "status": row["status"],
+            "label": LABEL.get(row["action"], "build")}
+
+
+def awaiting(username=None, limit=20):
+    _init()
+    rows = db.q("SELECT * FROM paused_builds WHERE status='confirm'" + (" AND username=?" if username else "") + " ORDER BY created LIMIT ?",
+                ((username, limit) if username else (limit,)))
+    return [public(r) for r in rows or []]
+
+
+def _mine(pid, user):
+    r = get(pid)
+    if not r or (r["username"] != (user or {}).get("username") and (user or {}).get("role") not in ("owner", "client_owner")): return None
+    return r
+
+
+def confirm(pid, user, background=True):
+    """The member tapped Go ahead: confirm -> paused -> claimed and built once. Short of credits -> it stays paused (resumes after a
+    top-up). Anything not awaiting confirmation is returned as it is (a second tap does nothing)."""
+    r = _mine(pid, user)
+    if not r: return None
+    if r["status"] == "confirm":
+        db.x("UPDATE paused_builds SET status='paused' WHERE id=? AND status='confirm'", (pid,))
+        try: db.audit((user or {}).get("username", ""), "build_confirmed", f"{r['action']}:{pid}", f"{r['need']:g} credits")
+        except Exception: pass
+        if _claim(pid):
+            if background:
+                ctx = contextvars.copy_context()
+                threading.Thread(target=lambda: ctx.run(resume_one, pid), daemon=True, name=f"confirm-{pid}").start()
+            else:
+                resume_one(pid)
+    return public(get(pid))
+
+
+def cancel(pid, user):
+    r = _mine(pid, user)
+    if not r: return None
+    db.x("UPDATE paused_builds SET status='cancelled', finished=? WHERE id=? AND status IN ('confirm','paused')", (time.time(), pid))
+    try: db.audit((user or {}).get("username", ""), "build_cancelled", f"{r['action']}:{pid}", "")
+    except Exception: pass
+    return public(get(pid))
 
 
 def _claim(pid):
@@ -152,4 +244,31 @@ def resume_paused(now=None, background=True):
             threading.Thread(target=lambda pid=r["id"]: ctx.run(resume_one, pid), daemon=True, name=f"resume-{r['id']}").start()
         else:
             resume_one(r["id"])
+    return out
+
+
+# ---------------------------------------------------------------- API (the cost_confirm card and the Credits page)
+from fastapi import APIRouter, Depends, HTTPException
+from . import auth
+router = APIRouter()
+
+
+@router.get("/api/mbang/builds/{pid}")
+def api_get(pid: str, u=Depends(auth.require("mbang"))):
+    r = _mine(pid, u)
+    if not r: raise HTTPException(404, "not found")
+    return public(r)
+
+
+@router.post("/api/mbang/builds/{pid}/confirm")
+def api_confirm(pid: str, u=Depends(auth.require("mbang"))):
+    out = confirm(pid, u)
+    if out is None: raise HTTPException(404, "not found")
+    return out
+
+
+@router.post("/api/mbang/builds/{pid}/cancel")
+def api_cancel(pid: str, u=Depends(auth.require("mbang"))):
+    out = cancel(pid, u)
+    if out is None: raise HTTPException(404, "not found")
     return out

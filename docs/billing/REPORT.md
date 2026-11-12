@@ -21,7 +21,7 @@ Stripe mode during work: **TEST only (confirmed)**. No Stripe call was made at a
 | B11 billing notices | done | fbeb6f11 | test_billing_notices.py (8) | In-app plus an email **draft** through the approval queue; nothing sends |
 | B4 metrics/margin | done | 8e4410e8 | test_billing_metrics.py (7) | In-app alerts only |
 | B13 owner centre + revenue share | done | 8e4410e8 | (in test_billing_metrics.py) | `executed=False`, owner approval required |
-| B12 member billing UI | done (partial) | ad3fd8af | test_billing_ui.py (6), web/scripts/billing.test.mjs (3) | `CostPreview` exists but is not yet wired into every action call site |
+| B12 member billing UI | done (partial) | ad3fd8af | test_billing_ui.py (6), web/scripts/billing.test.mjs (3) | Phase 2 (11 Nov 2026): every member action of 100+ credits now asks first. Taps: 409 `confirm_cost` and the `CostPreview` dialog. Builds asked for in chat, Start/Ask or a goal: a `cost_confirm` card (also on the Credits page). See `tests/test_phase2_pause_resume.py` |
 | B15 docs + replay/secret tests | done | ad3fd8af | test_webhook_replay.py (2) | Gitleaks not run (not installed; needs approval to install) |
 | Acceptance item: pause at 0 credits mid-job with checkpoint/resume | **not done** | — | — | See "Open risks" |
 
@@ -85,7 +85,7 @@ Not run against any real tenant. `scripts/migrate_billing_v2.py` gives a per-ten
 - **End-to-end TEST purchases** with cards 4242…, 4000 0025 0000 3155 (SCA) and 4000 0000 0000 0341. None were done.
 - **Provider prices:** confirm every `ai_pricing.json` entry, including the Kling 3.0 std endpoint assumption and the Higgsfield 4K image price. Then decide on the 8 floor-check actions.
 - **Not implemented:** pausing a job at 0 credits with a checkpoint and resuming it after a top-up (for webinar builds and browser runs). Today a job that runs out stops at its hold or cap, and the unused credits are released.
-- **`CostPreview`** is not wired into every action button yet.
+- **Cost confirmation (Phase 2):** builds and browser runs ask first, from a tap or from chat. Media generation isn't member-facing yet (owner only), so it has no dialog.
 - **Invoice PDFs:** links go through the Stripe Customer Portal.
 - **Gitleaks:** install it and run `gitleaks detect --no-git -s .` (needs approval).
 - **Live, by Junior only:**

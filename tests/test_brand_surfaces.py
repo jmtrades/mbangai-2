@@ -141,7 +141,13 @@ def workspaces(app_client):
     assert r.status_code == 200, r.text
     return {"owner": owner, "member": mem, "app": app}
 
-def test_member_white_label_pages_keep_the_members_brand(workspaces):
+def test_member_white_label_pages_keep_the_members_brand(workspaces, monkeypatch):
+    # About branding, not billing: a Free member (500 credits) can't afford a 1,100/1,650-credit build, so the Phase 2 cost step and the
+    # fixed-price hold are skipped here (both have their own tests in test_phase2_pause_resume).
+    from operator_ai import cost_confirm, paused_builds
+    monkeypatch.setattr(cost_confirm, "require", lambda *a, **k: 0.0)
+    monkeypatch.setattr(paused_builds, "billed_build", lambda action, user, answers, thread_id=None, extra=None, job_id=None:
+                        paused_builds._build_fn(action)(user, answers, thread_id=thread_id, **(extra or {})))
     mem = workspaces["member"]
     v = mem.post("/api/mbang/vslfunnel/build", json={"offer": "12-week strength coaching", "price": "900", "who": "busy parents over 40",
                                                      "result": "get strong without a gym", "brand": "Northside Fitness Coaching"})

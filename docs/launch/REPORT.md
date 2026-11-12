@@ -44,7 +44,7 @@
 
 ## Not done, or blocked (honest list)
 - **B acceptance run (PENDING):** test domain `member.mbangai.com` is set up. The Cloudflare CNAME `member` → `mbang-ai.onrender.com` is DNS-only, Render's custom domain is added, and HTTPS answers 200 with a valid certificate (checked 11 Nov 2026). The app-side run (request → approve → live, with screenshots) is pending: the live site has no owner account yet. Next: create it with `scripts/create_live_owner.py` from the Render Shell, sign in, then run the flow. Proven with mocks only so far.
-- **A, pause/resume for webinar builds and browser runs:** those still stop with a 402 and a top-up message instead of pausing. Media jobs are done. `CostPreview` on every action button is not wired.
+- **A, pause/resume and the cost dialog:** done in Phase 2 (11 Nov 2026). Builds pause at 0 credits and resume once; browser runs reserve what the balance covers. Every 100+ credit build or browser run asks first, from a tap (dialog) or from chat (cost card). Not yet clicked through on the live site.
 - **H, live E2E H1–H16:** blocked. It needs account creation and test purchases on production; that needs a staging copy or your go-ahead.
 - **Linux/Docker suite, Gitleaks, Playwright:** blocked on install approval. The Windows runs used per-file and subset batches (`OPEN_ERRORS.md` E-007, E-008).
 - **L0 `SYSTEM_INVENTORY.md`, E4 provider review pack refresh, F open items:** not done in this pass.

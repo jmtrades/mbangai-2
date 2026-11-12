@@ -198,3 +198,62 @@ def test_customer_tax_id_events_are_routed(monkeypatch):
     for typ in ("customer.tax_id.created", "customer.tax_id.updated", "customer.tax_id.deleted"):
         assert credits._route({"type": typ, "data": {"object": {"id": "txi_1", "customer": "cus_1"}}}) == ("ws-x", "logged")
     assert credits._route({"type": "customer.updated", "data": {"object": {"id": "cus_1"}}}) == ("ws-x", "logged")
+
+
+# ---------------------------------------------------------------- builds asked for in words wait for Go ahead
+class FakeTurn:
+    def __init__(self): self.out = []; self.said = []
+    def emit(self, ev): self.out.append(ev)
+    def say(self, t): self.said.append(t)
+    def step(self, *a, **k): pass
+
+
+def test_chat_build_shows_cost_card_and_builds_nothing_until_go_ahead(ws):
+    from operator_ai import webinarrun as W
+    bal = _bal(); turn = FakeTurn()
+    assert W._build_turn(turn, 4242, U, {"topic": "lose 10 kg", "who": "busy dads"}) is True
+    card = [e for e in turn.out if e.get("kind") == "cost_confirm"][0]
+    assert card["credits"] == 1650 and card["balance"] == bal and card["balance_after"] == bal - 1650 and not card["short"]
+    assert card["status"] == "awaiting_confirm" and card["label"] == "webinar" and "1,650 credits" in turn.said[0]
+    assert BUILT == [] and _bal() == bal and _charges("webinar_build") == 0                      # nothing built, nothing used
+    assert PB.confirm(card["id"], U, background=False)["status"] == "done"
+    assert len(BUILT) == 1 and _bal() == bal - 1650 and _charges("webinar_build") == 1
+    assert PB.confirm(card["id"], U, background=False)["status"] == "done" and len(BUILT) == 1   # a second tap does nothing
+    assert db.q("SELECT 1 FROM audit WHERE action='build_confirmed' AND target=?", (f"webinar_build:{card['id']}",), one=True)
+
+
+def test_build_for_from_start_ask_or_goal_waits_for_confirmation(ws):
+    from operator_ai import vslfunnel as V
+    with pytest.raises(PB.NeedsConfirm) as e: V.build_for(U, "build my VSL funnel for my 3,000 coaching for busy dads")
+    row = e.value.row
+    assert isinstance(e.value, PB.BuildPaused) and row["status"] == "awaiting_confirm" and "Nothing is used until you do" in row["message"]
+    assert BUILT == [] and _charges("funnel_build") == 0
+    from operator_ai import billing_view
+    assert any(j["id"] == row["id"] and j["status"] == "awaiting_confirm" for j in billing_view._paused_jobs())   # on the Credits page too
+    assert PB.resume_paused(background=False) == []                                         # a top-up never builds an unconfirmed one
+
+
+def test_cancel_uses_nothing_and_blocks_a_later_confirm(ws):
+    row = PB.request_confirm("funnel_build", U, {"topic": "c"})
+    assert PB.cancel(row["id"], U)["status"] == "cancelled"
+    assert PB.confirm(row["id"], U, background=False)["status"] == "cancelled" and BUILT == [] and _charges("funnel_build") == 0
+
+
+def test_go_ahead_when_short_waits_for_a_top_up(ws):
+    _drain(leave=100)
+    row = PB.request_confirm("webinar_build", U, {"topic": "short"})
+    assert PB.card(row)["short"] and PB.card(row)["balance_after"] == 100 - 1650
+    assert PB.confirm(row["id"], U, background=False)["status"] == "paused_for_credits" and BUILT == []
+    credits.grant(2000, why="test top-up")
+    assert PB.resume_paused(background=False) == [row["id"]] and len(BUILT) == 1 and _charges("webinar_build") == 1
+
+
+def test_someone_elses_build_cant_be_confirmed(ws):
+    row = PB.request_confirm("funnel_build", U, {"topic": "mine"})
+    assert PB.confirm(row["id"], {"username": "setter2", "role": "setter"}) is None
+    assert PB.get(row["id"])["status"] == "confirm"
+
+
+def test_owner_workspace_builds_without_asking():
+    with db.use(db.DB): db.init()
+    assert PB.needs_confirm("webinar_build") == 0.0

@@ -26,6 +26,7 @@ import { TaskProgressFeed, useTaskProgress } from "@/components/TaskProgress";
 import { useDialog } from "@/lib/a11y";
 import { VslFunnelCard, VslIntakeCard } from "@/components/VslFunnelCard";
 import { WebinarIntakeCard, WebinarRunCard } from "@/components/WebinarRunCard";
+import { CostConfirmCard } from "@/components/CostConfirmCard";
 import { SiteCard, DomainCard, PageThumb, type Site, type DomainRow } from "@/components/SiteCard";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
 
@@ -790,6 +791,7 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "vsl_intake") return <VslIntakeCard c={c} onReply={onReply} />;
   if (c.kind === "vsl_funnel" && c.funnel) return <VslFunnelCard key={String((c.funnel as { slug?: string }).slug)} c={c} />;
   if (c.kind === "webinar_intake") return <WebinarIntakeCard c={c} onReply={onReply} />;
+  if (c.kind === "cost_confirm") return <CostConfirmCard c={c as unknown as Parameters<typeof CostConfirmCard>[0]["c"]} />;
   if (c.kind === "webinar_run" && c.webinar) return <WebinarRunCard key={String((c.webinar as { slug?: string }).slug)} c={c} />;
   if (c.kind === "scaling_plan") return <ScalingPlanCard c={c} />;
   if (c.kind === "schedule") return <ScheduleCard c={c} />;

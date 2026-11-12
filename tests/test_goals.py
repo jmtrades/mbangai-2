@@ -1,9 +1,16 @@
+import pytest
 """E goal runner + G swarm: plan DAG, parallel roles under a per-workspace cap, blackboard, approval-gated outward steps,
 retries, resume after restart, budgets, one consolidated report, tenant isolation. Network is mocked; nothing sends."""
 import json, threading, time, pytest
 from operator_ai import tenancy, db, goals, prospect_scan, threads
 from tests.exec_fakes import tenant as _tenant, OWNER
 def tenant(**k): return _tenant(fund=True, **k)   # builds are billed at their fixed price (Phase 2)
+
+@pytest.fixture(autouse=True)
+def _preconfirmed(monkeypatch):   # these tests are about the build itself; the Go ahead step has its own tests
+    from operator_ai import paused_builds
+    monkeypatch.setattr(paused_builds, "needs_confirm", lambda action: 0.0)
+
 
 ROWS = [{"name": f"Coach {i}", "platform": "instagram", "url": f"https://instagram.com/coach{i}", "niche": "fitness", "followers": "12k",
          "offer": "12-week programme", "fit": f"runs a free challenge #{i}"} for i in range(3)]

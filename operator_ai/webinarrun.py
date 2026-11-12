@@ -1892,6 +1892,10 @@ def chat_turn(turn, tid, user, text):
         import traceback; traceback.print_exc(); return False
 
 def _build_turn(turn, tid, user, a):
+    from . import paused_builds as PB
+    if PB.needs_confirm("webinar_build"):   # Phase 2: a webinar asked for in chat waits for Go ahead on the cost card (nothing used yet)
+        row = PB.request_confirm("webinar_build", user, a, thread_id=tid); _clear_pending(tid)
+        turn.emit(PB.card(row)); turn.say(row["message"]); return True
     turn.emit({"t": "plan", "how": "rules", "tools": ["Write", "Build", "Check", "Host", "Schedule"]})
     turn.step("w1", label="Writing the registration page, run of show and slides", tool="webinar_run", status="running")
     m = build(user, a, thread_id=tid); _clear_pending(tid)
@@ -1914,6 +1918,8 @@ def build_for(user, text, thread_id=None):
     if not a.get("topic"): a["topic"] = V._plain(re.sub(r"(?i)\b(?:please|can you|could you|run|host|build|make|create|set ?up|launch|a|an|my|me|for|webinars?)\b", " ", text or ""), 120) or "how it works, step by step"
     if not a.get("who"): a["who"] = a.get("who") or "people like you"
     from . import paused_builds   # billed at webinar_build; raises paused_builds.BuildPaused at 0 credits (answers kept)
+    if paused_builds.needs_confirm("webinar_build"):   # charged workspace: waits for Go ahead (NeedsConfirm is a BuildPaused)
+        raise paused_builds.NeedsConfirm(paused_builds.request_confirm("webinar_build", user, a, thread_id=thread_id))
     return paused_builds.billed_build("webinar_build", user, a, thread_id=thread_id)
 
 # ------------------------------------------------------------- API ---------------------------------------------------------------------------------

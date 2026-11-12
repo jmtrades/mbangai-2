@@ -8,6 +8,12 @@ import pytest
 from operator_ai import tenancy, db, webinarrun as W, webinar_system as WS
 from tests.exec_fakes import tenant as _tenant, OWNER
 def tenant(**k): return _tenant(fund=True, **k)   # builds are billed at their fixed price (Phase 2)
+
+@pytest.fixture(autouse=True)
+def _preconfirmed(monkeypatch):   # these tests are about the build itself; the Go ahead step has its own tests
+    from operator_ai import paused_builds
+    monkeypatch.setattr(paused_builds, "needs_confirm", lambda action: 0.0)
+
 from tests.test_webinar_states import _offline, _build   # noqa: F401  (autouse offline fixture)
 
 LIVE_WORD = re.compile(r"\blive\b", re.I)

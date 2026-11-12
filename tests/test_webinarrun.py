@@ -1,3 +1,4 @@
+import pytest
 """webrun: the done-for-you webinar MBang AI builds, hosts and RUNS. Intake card -> registration, confirmation, room, replay, slides,
 reminder drafts (never sent), attendance -> QA gate -> approval -> the lifecycle tick runs it. Driven through the real routes. No network, no AI."""
 import json, re, time, pytest
@@ -5,6 +6,12 @@ from fastapi.testclient import TestClient
 from operator_ai import tenancy, sites, db, webinarrun as W, vslfunnel as V, llm
 from tests.exec_fakes import tenant as _tenant, OWNER
 def tenant(**k): return _tenant(fund=True, **k)   # builds are billed at their fixed price (Phase 2)
+
+@pytest.fixture(autouse=True)
+def _preconfirmed(monkeypatch):   # these tests are about the build itself; the Go ahead step has its own tests
+    from operator_ai import paused_builds
+    monkeypatch.setattr(paused_builds, "needs_confirm", lambda action: 0.0)
+
 from tests.test_agent_exec import T
 
 @pytest.fixture(autouse=True)

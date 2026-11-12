@@ -2,7 +2,7 @@
 record, and audits the repeat (no second notification / no second go-live)."""
 from operator_ai import tenancy, sites, db, vslfunnel as V
 from tests.exec_fakes import tenant, OWNER
-from tests.test_vslfunnel import _offline, _build   # noqa: F401  (autouse fixture: offline, no AI)
+from tests.test_vslfunnel import _offline, _preconfirmed, _build   # noqa: F401  (autouse fixtures: offline, no AI, builds pre-confirmed)
 
 def test_vsl_double_go_live_publishes_once():
     t = tenant()

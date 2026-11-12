@@ -511,6 +511,8 @@ def build_for(user, text, thread_id=None, fallback_offer=""):
     a = merge_answers(text or "", prefill(user, text or ""))
     if not a.get("offer"): a["offer"] = _plain(fallback_offer or "your coaching programme", 160)
     from . import paused_builds   # billed at funnel_build; raises paused_builds.BuildPaused at 0 credits (answers kept)
+    if paused_builds.needs_confirm("funnel_build"):   # charged workspace: waits for Go ahead (NeedsConfirm is a BuildPaused)
+        raise paused_builds.NeedsConfirm(paused_builds.request_confirm("funnel_build", user, a, thread_id=thread_id))
     return paused_builds.billed_build("funnel_build", user, a, thread_id=thread_id)
 
 def _rep_name(user):
@@ -1935,6 +1937,10 @@ def chat_turn(turn, tid, user, text):
         return False
 
 def _build_turn(turn, tid, user, a):
+    from . import paused_builds as PB
+    if PB.needs_confirm("funnel_build"):   # Phase 2: a funnel asked for in chat waits for Go ahead on the cost card (nothing used yet)
+        row = PB.request_confirm("funnel_build", user, a, thread_id=tid); _clear_pending(tid)
+        turn.emit(PB.card(row)); turn.say(row["message"]); return True
     turn.emit({"t": "plan", "how": "rules", "tools": ["Write", "Build", "Check", "Host"]})
     turn.step("v1", label="Writing your headline, 9-part VSL script and every page", tool="vsl_funnel", status="running")
     m = build(user, a, thread_id=tid)
