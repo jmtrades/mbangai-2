@@ -307,7 +307,7 @@ export default function App() {
   // still showing the asked-for screen. Now: known aliases forward to the real screen; anything else goes to the AI chat, which does the job.
   const has = (k: string) => allowed.some((s) => s.key === k.split("?")[0]);
   // t210u: no dead end. An unknown hash with no clear alias opens the AI chat with the request filled in and run ("do it for me here").
-  const alias = hash && !has(hash) ? (aliasFor(hash, has) ?? (has("agent") ? askFor(hash) : undefined)) : undefined;
+  const alias = hash && !has(hash) ? aliasFor(hash, has) : undefined;   // launch v2 CP-10: an unknown link never starts a chat thread ("I tried to open X")
   const missing = !!hash && !has(hash) && !alias;
   const cur = allowed.find((s) => s.key === hash) ?? (missing ? notHere(hash) : undefined) ?? first ?? allowed[0];
   const go = (k: string) => { location.hash = `/${k}`; };
@@ -334,6 +334,8 @@ export default function App() {
 
 /** Old, guessed or chat-made hashes that mean a real screen. Tried in order; the first one this role can open wins. */
 const ALIASES: Record<string, string[]> = {
+  connectors: ["channels", "office", "setup"], connect: ["channels", "office", "setup"],   // launch v2 C1
+  creatives: ["studio", "ads"], creative: ["studio", "ads"], billing: ["credits"], wallet: ["credits"],
   funnels: ["agent?lib"], funnel: ["agent?lib"], "my-funnels": ["agent?lib"], pages: ["agent?lib"], "landing-pages": ["agent?lib"], landing: ["agent?lib"],
   sites: ["agent?lib"], site: ["agent?lib"], library: ["agent?lib"], builds: ["agent?lib"],
   emails: ["deliverables"], email: ["deliverables"], scripts: ["deliverables"], vsl: ["deliverables"], docs: ["deliverables"], documents: ["deliverables"],

@@ -235,10 +235,13 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   }, [last?.id, last?.meta.status]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (!handsFree) return; setSpeakOn(true); }, [handsFree]);   // eslint-disable-line react-hooks/exhaustive-deps
   const busyAll = sending || th.running;
+  // launch v2 C6 / UX-04: no mic when speech-to-text isn't available on this server; chat still answers in text
+  const [sttOk, setSttOk] = React.useState(false);
+  React.useEffect(() => { api<{ stt?: { installed?: boolean } }>("/api/voice/agent").then((r) => setSttOk(!!r.stt?.installed), () => setSttOk(false)); }, []);
   const tools = (
     <>
       <AttachButton att={att} disabled={busyAll} />
-      <MicButton mic={mic} handsFree={handsFree} setHandsFree={setHandsFree} disabled={busyAll} />
+      {sttOk && <MicButton mic={mic} handsFree={handsFree} setHandsFree={setHandsFree} disabled={busyAll} />}
     </>
   );
   const composerFor = (big?: boolean) => (
