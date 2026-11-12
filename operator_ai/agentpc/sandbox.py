@@ -38,8 +38,21 @@ class QuotaHit(ComputerError): pass
 class Cancelled(ComputerError): pass
 class Unsupported(ComputerError): pass
 
+_BASE_FALLBACK = {}
 def base() -> str:
-    return os.environ.get("OPERATOR_AGENTPC_BASE") or "/var/lib/mbang-agentpc"
+    """Stress test 12 Nov 2026: on Render /var/lib is read-only for the app user, so /api/studio/ads, /api/agentpc/status and
+    /api/agentpc/files 500'd with PermissionError. When the default can't be created or written, use the app's own data dir."""
+    env = os.environ.get("OPERATOR_AGENTPC_BASE")
+    if env: return env
+    d = "/var/lib/mbang-agentpc"
+    if d in _BASE_FALLBACK: return _BASE_FALLBACK[d]
+    try:
+        os.makedirs(d, exist_ok=True); ok = os.access(d, os.W_OK)
+    except OSError: ok = False
+    if not ok:
+        from ..config import DATA_DIR
+        alt = os.path.join(str(DATA_DIR), "agentpc"); os.makedirs(alt, exist_ok=True); _BASE_FALLBACK[d] = alt; return alt
+    _BASE_FALLBACK[d] = d; return d
 
 # ---------------- platform + capability flags (honest, per host)
 def platform_name() -> str:

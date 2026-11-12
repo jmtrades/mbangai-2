@@ -23,6 +23,12 @@ def cd_list(u=Depends(R("mbang"))):
 @router.post("/api/mbang/custom-domains")
 def cd_request(p: dict = Body(...), u=Depends(R("mbang"))):
     slug = str(p.get("slug") or "")
+    if not slug:   # stress test 12 Nov (C2): a domain alone 404'd. One page in the workspace -> use it; several -> ask which.
+        live = [s for s in (sites.mine(u) or []) if not s.get("archived")]
+        if len(live) == 1: slug = live[0]["slug"]
+        elif not live: raise HTTPException(400, "Build a page or funnel first, then connect your domain to it.")
+        else: raise HTTPException(400, {"message": "Which page should this domain show? Pick one and try again.",
+                                        "choices": [{"slug": s["slug"], "title": s.get("title") or s["slug"]} for s in live[:20]]})
     try: m = sites._meta(slug)
     except Exception: m = None
     if not m or m.get("tenant") != sites._tid(): raise HTTPException(404, "I can't find that funnel in this workspace.")

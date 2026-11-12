@@ -74,3 +74,28 @@
 - **Full one-process suite (Windows, on Phase 4 `b86a46dc`, 1 h 41 min):** 5,199 passed, 29 failed, 1 error, 25 skipped; it stopped at the 30-failure cap, so the rest of the suite did not run. Rerun file by file: 6 files passed on their own (tests interfering in one process). 9 fail only on Windows: POSIX file modes, symlinks need admin rights, SQLite file locks, `.sh` scripts, and `pdftoppm` not installed. One was real: since Phase 4 the signed-out landing page didn't link the app manifest. Fixed in `bc1b5141`. A full Linux run is still needed (blocked on install approval). Earlier: Verified instead: the C/D subset (640 passed; the one failure was a leak-regex false positive, now fixed), every new test file, and every test that crawls the whole source tree or all routes. Details and counts are in the commit messages.
 
 See `OPEN_ERRORS.md` E-013 … E-020 and `PROGRESS_LAUNCH.md`.
+
+## Stress test fix list (12 Nov 2026, against b86a46dc)
+
+Code fixed in this push. "Live" means checked on mbangai.com after deploy; everything else is local tests only.
+
+| Item | State | Evidence |
+|---|---|---|
+| A1 mail honesty | Fixed in code | With mail off, sign-up and reset now answer 503 "Email isn't set up on this server yet" and issue no token; the forms say so up front (`GET /api/signup/mail`). tests/test_signup_nocode.py. **Side effect: nobody can sign up on the live site until a mail provider is set.** |
+| A1 3-member E2E (verify, email reset, recovery reset) | Not done | Needs a mail provider and TEST inboxes, and account creation on production, which my standing rules forbid. Needs a staging host or Ramsey's go-ahead. |
+| A2 ledger init, embeddings, citations | Not done | Ledger init needs the Render shell. Embeddings RuntimeError not investigated yet. With AI off, builds now refuse (B1). |
+| A3 sample workspace | Partly | The "Explore sample" tab only shows when a sample exists (`GET /api/auth/sample`). Provisioning needs the Render shell. Stripe TEST path not run (needs account + test cards on a test host). |
+| A4 /readyz under load | Fixed | Unique probe file per call. tests/test_readyz_concurrency.py (200 probes on 20 threads; 40 requests at concurrency 10). |
+| B1 no template fallback | Fixed | `copy_gate.require_ai`: VSL funnel, webinar (both builders) and assistant deliverables refuse with 503 `ai_writing_off` when AI is off or fails. No template copy. **On live today AI is off, so every build will show that error until the ledger and budget are set.** |
+| B2 member's own business only | Fixed in code | One gate (operator_ai/copy_gate.py) for leftovers ("Fill this part in", "template copy"), filler ("people like you", "the result you want", "a predictable way to win clients", "your core offer", "your ideal client", bare "Free workshop", Ecom Academy), machine slots and income claims. QA hard-fails on any hit and on a missing business name. Public /s/ pages with leftovers are held ("This page isn't ready yet"); that covers the Apex page. Webinar asks now read the audience ("for busy dads over 35") instead of filling "people like you". |
+| B3 ad creatives | Partly | Shared demo pack never shown to members or client workspaces. A generate with no brief builds from the member's own ad copy, or asks. agentpc base falls back to the data dir when /var/lib isn't writable (the /api/studio/ads, /api/agentpc/status and /api/agentpc/files 500s). Ads adapter is still "mock": a real path needs Meta keys and Junior's sign-off. |
+| B4 tests | Done (offline) | tests/test_copy_gate.py: 3 TEST members (TEST Iron Dad Fitness, TEST Ledgerline Advisory, TEST Brushwork Studio) in 3 workspaces. Each names its own brand, offer and audience and none of the others'. Pages differ (similarity under 0.85). No gate hits on go-live pages. All 12 banned phrases rejected. QA fails on injected leftovers. AI off gives a 503 and no build. Template pages are held on the public route. These ran on the offline template path, not real AI output. |
+| C1 member pages #/credits #/connectors #/creatives, OAuth | Not done | |
+| C2 custom domain, domain alone | Fixed | One page: it uses that page. None: 400 "Build a page first". Several: 400 with the choices. |
+| C3 login rate limit | Fixed | Behind Render the real client IP is used (last X-Forwarded-For hop). The per-IP limit is now 20, so the 21st wrong password gets 429. Test included. |
+| C4 legal and cookies | Partly | /ai-disclaimer is in the sitemap. "Data deletion" and "AI disclaimer" are in the landing footer. UK cookie notice added (essential cookie only, so information, not consent). Legal placeholders untouched; the readiness check still fails until they are set. |
+| C5 docs gate | Fixed | /docs, /redoc and /openapi.json are 404 on the public host. demo_login and OPERATOR_ENV not touched. |
+| C6 smaller fixes | Mostly | CSP font-src 'self' on /s/ pages. HSTS on every answer. Branded HTML 404, plus /login and /signup redirect to the sign-in and sign-up forms. Signed-out /api/me is now just `{"user": null, "features": []}`. Members can take a page offline and back ("Take offline" on the site card; `/sites/{slug}/unpublish` and `/republish`). /ready "tenants: 0" is accurate: no member workspaces are registered yet. Not done: the Ads ops layout and the mic shown when voice is off. |
+| D live re-test as TEST members | Not done | Blocked on account creation, mail and AI, as above. |
+
+Test artefacts from the stress test (webinar ce38a37eb58c1f, VSL e67e00667ee5, the "TEST only, 12 Nov" chat, job hf1794448259012501, the waitlist row, the test-*-20261112@example.invalid sign-ups) are **not deleted yet**. The owner can now take the two pages offline from their site cards. The rest needs an owner session on live.

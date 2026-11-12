@@ -42,13 +42,13 @@ def demo_login(role):
     u = db.q("SELECT * FROM users WHERE role=? AND demo=1 ORDER BY id LIMIT 1", (role,), one=True)
     return _session(u) if u else None
 
-# ---- sign-in throttling: 8 failed attempts per username, or OPERATOR_LOGIN_FAILS_PER_IP (default 40) per IP, in 15 minutes -> wait.
+# ---- sign-in throttling: 8 failed attempts per username, or OPERATOR_LOGIN_FAILS_PER_IP (default 20) per IP, in 15 minutes -> wait.
 # The IP limit is higher because a whole workshop room shares one public IP on the venue wifi. Shared across every uvicorn worker
 # (audit fix): failures live in a small SQLite file DATA_DIR/run/login_fails.db, so 3 workers no longer give 3x the attempts. Any
 # error with that file falls back to the old per-process memory store (fail-safe for sign-in, never fail-open to zero). ----
 import threading as _th, os as _os, sqlite3 as _sq
 _FLOCK, FAIL_WINDOW, FAIL_LIMIT = _th.Lock(), 900, 8
-FAIL_LIMIT_IP = max(FAIL_LIMIT, int(_os.environ.get("OPERATOR_LOGIN_FAILS_PER_IP", "40") or 40))
+FAIL_LIMIT_IP = max(FAIL_LIMIT, int(_os.environ.get("OPERATOR_LOGIN_FAILS_PER_IP", "20") or 20))   # stress test 12 Nov 2026: 25 wrong passwords got no 429 at 40
 _MEM = {}
 def _fdb():
     from . import config as _cfg

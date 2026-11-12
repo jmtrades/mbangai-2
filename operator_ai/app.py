@@ -265,6 +265,9 @@ def _credits_body(e):
             "topup": {"action": "POST /api/credits/topup", "page": "/credits", "button": "Top up credits"}}
 @app.exception_handler(_OutOfCredits)
 async def _out_of_credits(request, exc): return JSONResponse(_credits_body(exc), status_code=402)
+from .copy_gate import AIWritingOff as _AIWritingOff
+@app.exception_handler(_AIWritingOff)   # stress test 12 Nov: AI off or failed -> a plain error, never template copy
+async def _ai_writing_off(request, exc): return JSONResponse({"detail": str(exc), "code": "ai_writing_off"}, status_code=503)
 from . import cost_confirm as _CC
 @app.exception_handler(_CC.ConfirmCost)   # Phase 2: 100+ credit actions wait for the member's "Go ahead" (CostPreview in the web app)
 async def _confirm_cost(request, exc): return JSONResponse(exc.body(), status_code=409)
@@ -686,6 +689,7 @@ def revoke_other_sessions(request: Request):
 @app.get("/api/me")
 def me(request: Request):
     u = auth.current(request)
+    if not u: return {"user": None, "features": []}   # stress test 12 Nov: a signed-out visitor learns nothing (no role list, no demo flag)
     feats = sorted(f for f in auth.ACCESS if auth.allowed(u, f))   # Live: real owner only; pitch-demo features: demo accounts only
     out = {"user": u, "features": feats, "demo_mode": auth.DEMO_MODE, "roles": auth.ROLES}
     from . import tenancy
@@ -1316,3 +1320,7 @@ def capacity(u=Depends(auth.require("console"))):
     import anyio
     from . import global_cap
     return {"llm": llm.inflight(), "threads": int(__import__("os").environ.get("OPERATOR_THREADS", "120")), "ai_daily_members": global_cap.status()}
+
+# stress test 12 Nov (C5/C6): docs hidden, HSTS, branded 404s on the public host. Registered last, so it runs outermost.
+from . import public_edge as _public_edge
+_public_edge.install(app, config.BRAND)

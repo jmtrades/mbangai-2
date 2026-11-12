@@ -299,7 +299,7 @@ def configuration(include_secret_names=False):
                           and any(h in k.upper() for h in SECRET_ENV_HINTS))
     data = _P(config.DATA_DIR); writable = False
     try:
-        t = data / "run" / f".ready_probe_{_os.getpid()}"; t.parent.mkdir(parents=True, exist_ok=True); t.write_text("x"); t.unlink(); writable = True
+        t = data / "run" / f".ready_probe_{_os.getpid()}_{_os.urandom(6).hex()}"; t.parent.mkdir(parents=True, exist_ok=True); t.write_text("x"); t.unlink(missing_ok=True); writable = True   # unique per call: concurrent probes never race
     except OSError:
         pass
     return {"env": (_os.environ.get("OPERATOR_ENV") or "").strip().lower() or "development", "production": live_ops.production(),

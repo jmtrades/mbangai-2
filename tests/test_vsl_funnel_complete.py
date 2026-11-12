@@ -68,10 +68,10 @@ def test_generic_page_fails_the_ledger_and_cannot_publish():
         ma = _mk(ANS_A)
         generic = _mk("VSL funnel answers\nOffer: \nVideo: Launch text-only first, add the video later")   # no offer / price / who / result
         g = V.fidelity(generic)
-        assert not g["ok"] and g["ledger"]["generic"] and any("generic" in i for i in g["issues"]) and any("price not supplied" in i for i in g["issues"])
-        # the same generic page judged against a real member's facts is still generic
-        assert sop_ledger.check("mastering_vsls", V.vsl_payload(generic), V.member_facts(ma))["generic"]
-        qa = V.qa_score(generic); assert not qa["can_publish"] and any(h["rule"] == "generic" for h in qa["hard_fails"])
+        # stress test 12 Nov: the brand now comes from the workspace name the member signed up under, so the page names ONE real fact;
+        # it is still not publishable: no offer/price/who/result, and the copy gate hard-fails its filler ("people like you", "the result you want")
+        assert not g["ok"] and any("price not supplied" in i for i in g["issues"])
+        qa = V.qa_score(generic); assert not qa["can_publish"] and any(h["rule"] in ("generic", "gate_filler") for h in qa["hard_fails"])
         with pytest.raises(HTTPException) as ex: V.request_publish(generic["slug"], OWNER)
         assert ex.value.status_code == 400 and not sites._meta(generic["slug"]).get("published")
         assert V.qa_score(ma)["can_publish"] and V.qa_score(ma)["fidelity"]["ok"]

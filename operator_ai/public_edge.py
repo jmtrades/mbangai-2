@@ -1,0 +1,48 @@
+"""Stress test 12 Nov 2026 (C5/C6): the public host (Render serves the app directly, not through public_proxy.py) now gets
+the same edge rules the proxy gave the old tunnel set-up:
+  - /docs, /redoc and /openapi.json are 404 on the public host (OPERATOR_PUBLIC_DOCS=1 re-opens them; local dev keeps them)
+  - HSTS on every HTTPS answer, nosniff by default
+  - a branded HTML 404 for browser visits to unknown pages, and friendly redirects for the obvious ones (/login, /signup, /pricing)
+"""
+import os
+from starlette.responses import HTMLResponse, RedirectResponse
+
+DOCS = ("/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json")
+REDIRECTS = {"/login": "/#/signin", "/signin": "/#/signin", "/sign-in": "/#/signin", "/signup": "/#/signup", "/sign-up": "/#/signup",
+             "/register": "/#/signup", "/reset": "/#/reset", "/forgot-password": "/#/reset", "/terms": "/#/terms", "/privacy": "/#/privacy"}
+API_PREFIX = ("/api/", "/s/", "/t/", "/w/", "/mcp", "/preview/", "/media/", "/assets/")
+HSTS = "max-age=31536000"
+
+
+def public_host():
+    return bool(os.environ.get("RENDER")) or os.environ.get("OPERATOR_PUBLIC_EDGE") == "1"
+
+
+def _html_404(brand):
+    b = (brand or "").replace("<", "").replace(">", "")
+    return ("<!doctype html><html lang=\"en-GB\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+            f"<meta name=\"robots\" content=\"noindex\"><title>Page not found · {b}</title></head>"
+            "<body style=\"font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:560px;margin:14vh auto;padding:0 20px;color:#1d1c19;background:#fbfaf7\">"
+            f"<p style=\"font-weight:700;letter-spacing:.02em\">{b}</p><h1 style=\"font-weight:600;font-size:28px\">We couldn't find that page</h1>"
+            "<p>The link may be old or mistyped.</p><p><a href=\"/\" style=\"color:#2f5bff\">Go to the home page</a> &nbsp;·&nbsp; "
+            "<a href=\"/#/signin\" style=\"color:#2f5bff\">Sign in</a></p></body></html>")
+
+
+def install(app, brand=""):
+    @app.middleware("http")
+    async def _public_edge(request, call_next):
+        path = request.url.path
+        pub = public_host()
+        if pub and path in DOCS and os.environ.get("OPERATOR_PUBLIC_DOCS") != "1":
+            resp = HTMLResponse(_html_404(brand), status_code=404)
+        else:
+            resp = await call_next(request)
+            if resp.status_code == 404 and request.method in ("GET", "HEAD") and path.rstrip("/") in REDIRECTS:   # only where no real route answered
+                resp = RedirectResponse(REDIRECTS[path.rstrip("/")], status_code=302)
+            elif (resp.status_code == 404 and request.method in ("GET", "HEAD") and not path.startswith(API_PREFIX)
+                    and "text/html" in (request.headers.get("accept") or "") and "json" in (resp.headers.get("content-type") or "")):
+                resp = HTMLResponse(_html_404(brand), status_code=404)
+        https = request.url.scheme == "https" or (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip() == "https"
+        if https or pub: resp.headers.setdefault("Strict-Transport-Security", HSTS)
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        return resp

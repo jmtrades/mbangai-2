@@ -466,9 +466,13 @@ def _brand(user, a):
     b = sites._signup_name() if hasattr(sites, "_signup_name") else ""
     p = _profile(user)
     if not b: b = _plain(p.get("business_name") or "", 48)
-    return b or _plain(a.get("brand") or "", 48) or _plain(p.get("brand") or "", 48) or "Your business"
+    b = b or _plain(a.get("brand") or "", 48) or _plain(p.get("brand") or "", 48)
+    if not b and tenancy.is_client():   # the workspace was opened under the member's business name: still their own onboarding, never invented
+        b = _plain(str((tenancy.current() or {}).get("name") or ""), 48)
+    return b or "Your business"   # placeholder: QA hard-fails (gate_brand) and the intake card asks for the name
 
 def build(user, a, thread_id=None):
+    from . import copy_gate; copy_gate.require_ai("VSL funnel")   # no template funnel when AI is off
     owner = _is_owner(user)
     brand = _brand(user, a)
     if not a.get("not_for"): a["not_for"] = "people looking for a quick fix or a done-for-you shortcut"
@@ -1541,6 +1545,9 @@ def qa_score(m, owner=None):
     for rule, mt in bad_text(txt):
         if rule == "fake_proof" and re.search(r"\[[^\]]*" + re.escape(mt[:20]), txt): continue
         hard.append({"rule": rule, "label": HARD.get(rule, rule), "match": mt[:80]})
+    from . import copy_gate
+    if (c.get("brand") or "Your business") == "Your business": hard.append({"rule": "gate_brand", "label": "No business name yet: the pages say 'Your business'", "match": "add your business name"})
+    hard += copy_gate.hard_fails(txt)   # stress test 12 Nov: leftovers, filler, unfilled slots and income claims used to score 81-90
     if c.get("proof") and not c.get("proof_confirmed"): hard.append({"rule": "fake_proof", "label": HARD["fake_proof"], "match": "proof added but not confirmed as real (tick 'these are real results, shared with permission')"})
     sc = (c.get("script") or {}).get(c.get("length") or "short") or []
     got = {}
@@ -2051,7 +2058,8 @@ def api_list(u=Depends(R("mbang"))):
 def api_build(p: dict = Body(...), u=Depends(R("mbang"))):
     a = merge_answers("VSL funnel answers\n" + "\n".join(f"{k}: {v}" for k, v in (p or {}).items() if isinstance(v, str)), prefill(u))
     if missing(a): raise HTTPException(400, "Tell me what you sell, the price, who it's for and the result first.")
-    from . import paused_builds, cost_confirm
+    from . import paused_builds, cost_confirm, copy_gate
+    copy_gate.require_ai("VSL funnel")   # before any charge or cost prompt
     cost_confirm.require("funnel_build", what="Builds your VSL funnel: every page, the emails and the follow-ups.")
     try: m = paused_builds.billed_build("funnel_build", u, a, thread_id=p.get("thread_id"))
     except paused_builds.BuildPaused as e: return JSONResponse({"paused": True, **e.row}, status_code=202)

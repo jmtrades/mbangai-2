@@ -96,7 +96,10 @@ def prospects(q: str = "", u=Depends(R("mbang"))):
 @router.get("/api/mbang/creatives")
 def creatives_list(u=Depends(R("mbang"))):
     from . import creatives
-    return {"label": "Demo creatives for an example offer; not uploaded to any ad account", "done": creatives.done(), "queued": creatives.pending()}
+    demo = not tenancy.is_client() and u.get("role") == "owner"
+    if tenancy.is_client() or u.get("role") not in ("owner", "coach"): return {"label": "Your ad creatives", "done": [], "queued": []}
+    return {"label": "Demo creatives for an example offer; not uploaded to any ad account" if demo else "Your ad creatives",
+            "done": creatives.done(demo=demo), "queued": creatives.pending()}
 
 @router.get("/api/mbang/creatives/live")
 def creatives_live(u=Depends(R("mbang"))):
@@ -115,7 +118,8 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
     kind = str(body.get("kind", "image"))
     if kind not in ("image", "video"): raise HTTPException(400, "kind must be image or video")
     cp = body.get("copy") if isinstance(body.get("copy"), dict) else None
-    return creative_jobs.start(kind, body.get("aspect"), str(body.get("prompt") or "")[:900], user=u["username"], copy=cp, fallback=body.get("fallback", True) is not False)
+    try: return creative_jobs.start(kind, body.get("aspect"), str(body.get("prompt") or "")[:900], user=u["username"], copy=cp, fallback=body.get("fallback", True) is not False)
+    except creative_jobs.NeedBrief as e: raise HTTPException(400, str(e))
 
 @router.get("/api/mbang/higgsfield/panel")
 def higgsfield_panel(u=Depends(R("mbang"))):

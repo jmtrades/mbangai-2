@@ -103,9 +103,11 @@ def queue(briefs, kind="image", run_id=None, aspect=None):
 
 def pending(): return [j for j in _load(QUEUE, []) if j.get("status") == "queued"]
 
-def done():
+def done(demo=False):
+    """demo=True (owner's own workspace only): fall back to the shared example pack. Members and client workspaces never get it
+    (stress test 12 Nov: members saw a '$50k-$100k/month' pack that wasn't theirs)."""
     live = [j for j in _load(QUEUE, []) if j.get("status") == "done" and j.get("file")]
-    return live or _load(SNAP, [])
+    return live or (_load(SNAP, []) if demo else [])
 
 def mark(jid, **kw):
     q = _load(QUEUE, [])

@@ -33,7 +33,7 @@ def _scratch(prefix):
 def boot(datadir):
     if os.path.realpath(datadir).startswith(os.path.realpath(LIVE)): sys.exit("evals: never the live data dir")
     os.environ["OPERATOR_DATA_DIR"] = datadir; os.environ["OPERATOR_DEMO_DB"] = os.path.join(datadir, "operator.db")
-    os.environ["OPERATOR_DISABLE_LLM"] = "1"; os.environ["OPERATOR_AGENTPC_BASE"] = os.path.join(datadir, "agentpc-off")
+    os.environ["OPERATOR_DISABLE_LLM"] = "1"; os.environ.setdefault("OPERATOR_TEMPLATE_FALLBACK", "1"); os.environ["OPERATOR_AGENTPC_BASE"] = os.path.join(datadir, "agentpc-off")
     for k in list(os.environ):
         if k.startswith("OPERATOR_META_") or k in ("XAI_API_KEY", "OPENAI_API_KEY"): os.environ.pop(k, None)
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))

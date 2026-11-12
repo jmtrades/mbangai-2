@@ -44,6 +44,11 @@ def client_ip(request):
     """The connecting IP. X-Forwarded-For is only believed from loopback (the public proxy, which strips any client-sent value and adds
     the real one); a direct caller can't pick its own rate-limit bucket by sending the header."""
     ip = request.client.host if request.client else "?"
+    if __import__("os").environ.get("RENDER"):
+        # Render's own edge proxy appends the real visitor as the LAST X-Forwarded-For entry (a client can only forge earlier ones).
+        # Without this every visitor shares Render's proxy address: one bucket for all rate limits.
+        fwd = (request.headers.get("x-forwarded-for") or "").split(",")[-1].strip()
+        if fwd: return fwd[:64]
     if ip in ("127.0.0.1", "::1", "testclient"):
         fwd = (request.headers.get("x-forwarded-for") or "").split(",")[-1].strip()
         if fwd: return fwd[:64]
@@ -271,6 +276,12 @@ def _record_mail(kind, email, r):
             db.audit("signup_mail", f"signup_mail_{state}", f"address:{_th(email)[:16]}", f"{kind} via {r.get('provider') or 'provider'}; message {r.get('message_id') or 'no id'}; delivery not known")
     except Exception: pass
 
+def _mail_off(kind):
+    """No transport can deliver a link: tell the owner, and tell the visitor plainly (503). No token is issued."""
+    from . import signup_mail
+    _owner_notice("Sign-up mail is not configured", f"A visitor asked for a {kind} link but no mail transport is set (OPERATOR_SIGNUP_MAIL). They were told email isn't set up.")
+    raise HTTPException(503, signup_mail.MAIL_OFF)
+
 def _hand_to_mail(request, kind, email, token, hint):
     """Give the token to the mail boundary. Returns the dev echo (token + link) only when signup_mail.dev_tokens_visible()."""
     from . import signup_mail
@@ -289,6 +300,13 @@ def _hand_to_mail(request, kind, email, token, hint):
                 "dev_token": token, "dev_link": link}
     return {}
 
+@router.get("/api/signup/mail")
+def signup_mail_state():
+    """Public: whether sign-up / reset email can be sent, so the forms can say so up front. No provider names or settings."""
+    from . import signup_mail
+    ok = signup_mail.ready()
+    return {"ready": ok, "message": None if ok else signup_mail.MAIL_OFF}
+
 @router.post("/api/signup/start")
 def signup_start(request: Request, p: dict = Body(...)):
     """Step 1 of the no-code path: name + email (+ optional business, terms). Always the same neutral 200 unless the input is malformed."""
@@ -298,6 +316,8 @@ def signup_start(request: Request, p: dict = Body(...)):
     if not display: raise HTTPException(400, "Enter your name")
     if not EMAIL_RX.match(email): raise HTTPException(400, "Enter a valid email address, like you@yourbusiness.com")
     if not p.get("accept_terms"): raise HTTPException(400, "Please confirm you've read the terms and privacy notice")
+    from . import signup_mail
+    if not signup_mail.ready(): _mail_off("sign-up")   # honest: never "we've sent a link" when nothing can be sent
     if not business: business = (display.split(" ")[0] or "My") + "'s business"
     out = {"ok": True, "message": NEUTRAL_START, "expires_minutes": TOKEN_TTL_MIN()}
     if not _email_can_start(email, "signup"): return out            # existing account, reserved or never-contact: same answer, no token
@@ -357,6 +377,8 @@ def reset_start(request: Request, p: dict = Body(...)):
     _limit(request, "reset_start", 20)
     email = _s(p, "email", 120).lower()
     if not EMAIL_RX.match(email): raise HTTPException(400, "Enter the email address you sign in with")
+    from . import signup_mail
+    if not signup_mail.ready(): _mail_off("password reset")
     out = {"ok": True, "message": NEUTRAL_RESET, "expires_minutes": TOKEN_TTL_MIN()}
     if not _email_can_start(email, "reset"): return out
     token = _issue_pending(request, email, "reset")
@@ -450,6 +472,12 @@ def reset_password(request: Request, resp: Response, p: dict = Body(...)):
     _set_cookie(resp, tok)
     return {"ok": True, "recovery_code": _new_recovery(username),
             "recovery_note": "Your password is changed and other devices are signed out. Here's a NEW recovery code (the old one no longer works). Save it; it's shown only now."}
+
+@router.get("/api/auth/sample")
+def sample_available():
+    """Public: is the sample workspace set up here? The sign-in screen hides "Explore sample" when it isn't (stress test 12 Nov 2026: 404 for every role)."""
+    t = tenancy.get(SAMPLE_TID)
+    return {"available": bool(t and t.get("status") == "active")}
 
 @router.post("/api/auth/sample")
 def sample_login(request: Request, resp: Response, p: dict = Body(...)):

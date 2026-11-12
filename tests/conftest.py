@@ -5,6 +5,7 @@ os.environ.setdefault("OPERATOR_DEMO_DB", os.path.join(_tmp, "operator.db"))   #
 os.environ.setdefault("OPERATOR_AGENTPC_BASE", os.path.join(_tmp, "agentpc-off"))   # agentpc-v1: suite never touches a real member-computer base
 os.environ["OPERATOR_AD_CAPS_DEFAULT"] = '{"max_daily_budget": 1000000, "max_increase_pct": 1000000, "max_changes_per_day": 200}'   # legacy tests; test_spend_guard sets strict caps
 os.environ["OPERATOR_DISABLE_LLM"] = "1"          # offline + deterministic: exercises the fallback paths
+os.environ.setdefault("OPERATOR_TEMPLATE_FALLBACK", "1")   # stress test 12 Nov: builds refuse when AI is off; the offline suite keeps template mode (tests/test_copy_gate.py unsets it)
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 import atexit, shutil as _shutil

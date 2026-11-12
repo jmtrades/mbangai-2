@@ -486,6 +486,7 @@ def own(slug, u):
 
 def build(user, a, thread_id=None, demo=False):
     """Writes every page, the slides and the run of show, and hosts it (private preview until the member approves)."""
+    from . import copy_gate; copy_gate.require_ai("webinar")
     brand = V._brand(user, a)
     try: pub, priv = persona(user)
     except Exception as ex: print("webinarrun persona failed:", type(ex).__name__); pub, priv = {"voice": "plain"}, {"used": [], "held": []}
@@ -1363,6 +1364,8 @@ def qa_score(m, owner=None):
     hard = [{"rule": r_, "label": V.HARD.get(r_, r_), "match": mt[:80]} for r_, mt in V.bad_text(txt)]
     if COUNTER_RX.search(txt):
         hard.append({"rule": "fake_counter", "label": "Fake attendee counter or seat count", "match": ""})
+    from . import copy_gate
+    hard += copy_gate.hard_fails(txt)
     def chk(n, ok, fix):
         pts = next(p for i, _, p, _ in QA if i == n); v = pts if ok is True else (0 if ok is False else int(ok)); got[n] = v
         if v < pts: fails.append({"n": n, "lost": pts - v, "fix": fix})
@@ -1916,7 +1919,11 @@ def build_for(user, text, thread_id=None):
     """Start/Ask and goals entry point: one call, the full done-for-you webinar (private preview until approved)."""
     a = merge(text or "", prefill(user, text or ""))
     if not a.get("topic"): a["topic"] = V._plain(re.sub(r"(?i)\b(?:please|can you|could you|run|host|build|make|create|set ?up|launch|a|an|my|me|for|webinars?)\b", " ", text or ""), 120) or "how it works, step by step"
-    if not a.get("who"): a["who"] = a.get("who") or "people like you"
+    if not a.get("who"):   # stress test 12 Nov: read the audience from the ask ("... for busy dads over 35 on ...") before any filler
+        mw = re.search(r"\bfor\s+(?!(?:my|our|the|a|an)\s+(?:offer|programme|program|course|coaching|business)\b)([a-z0-9][^.:;,!?]{2,80}?)(?=\s+(?:on|about|to|who|that|for)\b|[.:;,!?]|$)", text or "", re.I)
+        if mw: a["who"] = V._plain(mw.group(1), 80)
+    if not a.get("who"): a["who"] = "people like you"   # placeholder only: the copy gate fails QA on it, and the card asks who it's for
+    if a.get("who") and a.get("topic") and a["who"] in a["topic"]: a["topic"] = V._plain(re.sub(r"\s+for\s+" + re.escape(a["who"]) + r"\b", "", a["topic"]), 120) or a["topic"]
     from . import paused_builds   # billed at webinar_build; raises paused_builds.BuildPaused at 0 credits (answers kept)
     if paused_builds.needs_confirm("webinar_build"):   # charged workspace: waits for Go ahead (NeedsConfirm is a BuildPaused)
         raise paused_builds.NeedsConfirm(paused_builds.request_confirm("webinar_build", user, a, thread_id=thread_id))
@@ -1936,7 +1943,8 @@ def api_list(u=Depends(R("mbang"))):
 def api_build(p: dict = Body(...), u=Depends(R("mbang"))):
     a = merge("Webinar answers\n" + "\n".join(f"{k}: {v}" for k, v in (p or {}).items() if isinstance(v, str)), prefill(u))
     if missing(a): raise HTTPException(400, "Tell me what people will learn and who it's for first.")
-    from . import paused_builds, cost_confirm
+    from . import paused_builds, cost_confirm, copy_gate
+    copy_gate.require_ai("webinar")
     cost_confirm.require("webinar_build", what="Builds your webinar: every page, the slides and the run of show.")
     try: m = paused_builds.billed_build("webinar_build", u, a, thread_id=p.get("thread_id"), extra={"demo": bool(p.get("demo"))})
     except paused_builds.BuildPaused as e: return JSONResponse({"paused": True, **e.row}, status_code=202)

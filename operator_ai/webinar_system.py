@@ -623,6 +623,7 @@ def create(text, user, site=None, tz="Europe/London", starts=None, recording_url
     (VARIANTS: what the copy may promise). Both go through plan() (the one place that branches on them) and are stored on the event."""
     if template not in TEMPLATES: raise ValueError("template must be one of: " + ", ".join(TEMPLATES))
     if variant is not None and variant not in VARIANTS: raise ValueError("variant must be one of: " + ", ".join(VARIANTS))
+    from . import copy_gate; copy_gate.require_ai("webinar")   # stress test 12 Nov: no "your core offer" / "your ideal client" template webinar
     eid = secrets.token_hex(7); p = plan(text, user, prof=prof, template=template, variant=variant)
     st, picked = (starts, True) if starts else parse_start(text, tz)
     ev = {"id": eid, "tenant": _tid(), "username": user["username"], "created": time.time(), "plan": p, "when": {**when_obj(st, tz), "picked": picked},

@@ -50,6 +50,21 @@ export function KitPanel({ kit }: { kit: SiteKit; kind?: string }) {
   );
 }
 
+/** Stress test 12 Nov (C6): take a page, funnel or webinar offline (visitors get "not found"), and put it back. Asks once before going offline. */
+function OfflineToggle({ slug }: { slug: string }) {
+  const [off, setOff] = React.useState(false); const [ask, setAsk] = React.useState(false); const [busy, setBusy] = React.useState(false);
+  const [err, setErr] = React.useState("");
+  const run = async (url: "unpublish" | "republish") => {
+    setBusy(true); setErr("");
+    try { await api(`${ASK_API}/sites/${slug}/${url}`, {}); setOff(url === "unpublish"); setAsk(false); }
+    catch (e) { setErr(e instanceof Error && e.message ? e.message : "That didn't work, so nothing changed."); }
+    setBusy(false);
+  };
+  if (off) return <span className="inline-flex items-center gap-2 text-[12px]"><b className="text-muted-foreground">Offline</b><button disabled={busy} onClick={() => run("republish")} className="underline underline-offset-2 hover:text-signal">Put it back online</button>{err && <span role="alert" className="text-destructive">{err}</span>}</span>;
+  if (ask) return <span className="inline-flex items-center gap-2 text-[12px]">Take every page offline?<button disabled={busy} onClick={() => run("unpublish")} className="font-medium text-destructive underline underline-offset-2">Yes, take offline</button><button onClick={() => setAsk(false)} className="text-muted-foreground hover:text-foreground">Cancel</button>{err && <span role="alert" className="text-destructive">{err}</span>}</span>;
+  return <button onClick={() => setAsk(true)} className="text-muted-foreground hover:text-destructive">Take offline</button>;
+}
+
 /** Customise with AI for built pages (t208u): rewrite the copy from an instruction, from scratch or on the method; earlier copy kept. */
 function SiteCustomise({ slug, versions, onSaved }: { slug: string; versions: NonNullable<Site["versions"]>; onSaved: (s: Site) => void }) {
   const [open, setOpen] = React.useState(false); const [text, setText] = React.useState(""); const [busy, setBusy] = React.useState(false);
@@ -172,6 +187,7 @@ export function SiteCard({ site: site0, label }: { site: Site; label?: string })
         {site.domain && <span className="text-[11.5px]">{site.domain.name}: <b className={site.domain.status === "live" ? "text-ok" : "text-muted-foreground"}>{site.domain.status === "live" ? "connected" : "waiting for DNS"}</b></span>}
         <button onClick={loadSubs} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"><Inbox size={12} /> Form entries{count !== null ? ` (${count})` : ""}</button>
         {site.kind !== "tool" && <SiteCustomise slug={site.slug} versions={site.versions ?? []} onSaved={(s2) => { setSite(s2); setVer((v) => v + 1); }} />}
+        <OfflineToggle slug={site.slug} />
         <span className="text-[11.5px] text-muted-foreground">{label ?? (site.published?.url ? "Live on your public link. Entries land in your workspace; nothing is emailed." : "Entries stay in your workspace; nothing is emailed.")}</span>
       </div>
       {site.kit ? <KitPanel kit={site.kit} kind={site.kind} /> : <details className="border-t border-border/70 px-5 py-2.5 text-[12px] text-muted-foreground"><summary className="cursor-pointer"><Download size={12} className="inline" aria-hidden /> Download a copy (optional)</summary><a href={site.zip} download className="mt-1 inline-block font-medium underline">HTML (.zip)</a></details>}

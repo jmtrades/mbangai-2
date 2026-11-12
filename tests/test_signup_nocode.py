@@ -132,20 +132,21 @@ def test_mail_off_and_provider_never_claim_delivery(env, monkeypatch):
     monkeypatch.setenv("OPERATOR_SIGNUP_MAIL", "off")
     assert signup_mail.send("signup", "x@shop.example", "SU-x", "") == {"transport": "off", "delivered": False, "reason": "mail not configured"}
     _, r = _start(env, "fay@shop.example")
-    assert r.status_code == 200 and "sent a link" in r.json()["message"] and "dev_token" not in r.json() and len(_outbox()) == n0
+    # stress test 12 Nov 2026: mail off must say so (503, plain words), never "we've sent a link"; no token is issued
+    assert r.status_code == 503 and "isn't set up" in r.json()["detail"] and "sent a link" not in r.text and len(_outbox()) == n0
     with db.use(db.DB):
         assert db.q("SELECT 1 FROM audit WHERE action='mail_not_configured' AND actor='signup_mail'", one=True)   # the owner is told
     from operator_ai import tenancy
-    row = tenancy.reg_exec("SELECT token_hash FROM pending_signups WHERE email_lower='fay@shop.example'", one=True)
-    assert row and row["token_hash"]                               # a token exists server-side; it just could not be delivered
+    assert not tenancy.reg_exec("SELECT token_hash FROM pending_signups WHERE email_lower='fay@shop.example'", one=True)
+    assert _c(env).get("/api/signup/mail").json() == {"ready": False, "message": signup_mail.MAIL_OFF}
     monkeypatch.setenv("OPERATOR_SIGNUP_MAIL", "provider")
     signup_mail.set_provider(None)
     with pytest.raises(signup_mail.NotConfigured): signup_mail.send("signup", "x@shop.example", "SU-x", "")
     signup_mail.set_provider(lambda *a: {"accepted": True})      # a provider that forgets to say whether it delivered is not trusted
     with pytest.raises(signup_mail.NotConfigured): signup_mail.send("reset", "x@shop.example", "PR-x", "")
     signup_mail.set_provider(None)
-    _, r = _start(env, "gus@shop.example")                           # provider configured but not wired: still the neutral 200, no token
-    assert r.status_code == 200 and "dev_token" not in r.json()
+    _, r = _start(env, "gus@shop.example")                           # provider chosen but its settings missing: honest 503, no token
+    assert r.status_code == 503 and "dev_token" not in r.text
     monkeypatch.setenv("OPERATOR_SIGNUP_MAIL", "bogus")
     assert signup_mail.transport() == "off"
 
@@ -155,7 +156,7 @@ def test_no_token_or_secret_in_response_or_logs_outside_dev(env, monkeypatch):
     assert not signup_mail.dev_tokens_visible()
     n0 = len(_outbox())
     _, r = _start(env, "hal@shop.example")
-    assert r.status_code == 200 and not TOKEN_RX.search(r.text) and "dev" not in r.text.lower() and len(_outbox()) == n0
+    assert r.status_code == 503 and not TOKEN_RX.search(r.text) and "dev" not in r.text.lower() and len(_outbox()) == n0   # dev refused in production = no mail
     # nothing stored or logged in clear: the registry row has only a hash; no audit line anywhere carries a token
     rows = tenancy.reg_exec("SELECT * FROM pending_signups")
     assert all(not TOKEN_RX.search(json.dumps(x)) for x in rows)

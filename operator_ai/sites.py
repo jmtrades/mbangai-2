@@ -828,7 +828,7 @@ def zip_bytes(m):
 
 # ---------------- routes ----------------
 _HDR = {"X-Robots-Tag": "noindex", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
-        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'self'; base-uri 'none'"}
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'self'; base-uri 'none'"}
 # funnelpro: self-hosted OFL fonts for the design engine (no third-party requests on member pages)
 @router.get("/fx/fonts/{name}.woff2", include_in_schema=False)
 def fx_font(name: str):
@@ -846,6 +846,16 @@ def site_root(slug: str, request: Request):
     return RedirectResponse(f"/s/{slug}/{m['pages'][0]}" + (f"?{qs}" if qs else ""))
 @router.get("/s/{slug}/{page}", include_in_schema=False)
 def site_page(slug: str, page: str, request: Request, e: str = ""):
+    """Stress test 12 Nov: a public page that still carries template leftovers or unfilled slots is held, not served."""
+    resp = _site_page(slug, page, request, e)
+    try:
+        if isinstance(resp, HTMLResponse) and resp.status_code == 200:
+            from . import copy_gate
+            if copy_gate.held(resp.body.decode("utf-8", "ignore")) and not copy_gate.fallback_allowed():   # offline suite: template pages by design
+                return HTMLResponse(copy_gate.PAGE_HELD, status_code=503, headers=_HDR)
+    except Exception: pass
+    return resp
+def _site_page(slug, page, request, e=""):
     m = _meta(slug)
     from . import billing_state   # billing v2 B8: 30 days after an unpaid downgrade, live pages show a neutral "paused" page
     if billing_state.funnels_paused(): return HTMLResponse(billing_state.PAUSED_HTML, status_code=503, headers=_HDR)
@@ -969,6 +979,22 @@ async def site_submit(slug: str, request: Request):
 
 @router.get("/api/mbang/sites")
 def list_sites(u=Depends(R("mbang"))): return {"sites": mine(u)}
+@router.post("/api/mbang/sites/{slug}/unpublish")
+def site_unpublish(slug: str, u=Depends(R("mbang"))):
+    """Stress test 12 Nov (C6): a member takes a funnel, webinar or page offline. Every /s/ page then 404s; the files stay so
+    /republish brings it back. Owner/coach for any page in the workspace, a member for their own (sites._own)."""
+    m = archive(slug, u, True)
+    try:
+        from . import db as _db; _db.audit(u["username"], "site_unpublished", slug, m.get("kind") or "")
+    except Exception: pass
+    return {"ok": True, "slug": slug, "archived": True, "message": "Taken offline. Visitors now see 'not found'. You can restore it any time."}
+@router.post("/api/mbang/sites/{slug}/republish")
+def site_republish(slug: str, u=Depends(R("mbang"))):
+    m = archive(slug, u, False)
+    try:
+        from . import db as _db; _db.audit(u["username"], "site_restored", slug, m.get("kind") or "")
+    except Exception: pass
+    return {"ok": True, "slug": slug, "archived": False}
 @router.get("/api/mbang/sites/{slug}/submissions")
 def site_subs(slug: str, u=Depends(R("mbang"))):
     m = _own(slug, u); rows = []

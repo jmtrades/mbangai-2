@@ -32,6 +32,17 @@ def is_production():
     env = (os.environ.get("OPERATOR_ENV") or "").strip().lower()
     return env in ("production", "prod", "live") or (os.environ.get("OPERATOR_COOKIE_SECURE") or "0").strip() == "1"
 
+MAIL_OFF = ("Email isn't set up on this server yet, so I can't send you a link. Ask the programme team for an invite code, "
+            "or use your recovery code to reset a password.")
+
+def ready():
+    """Can a sign-up / reset link actually leave this server? (Stress test 12 Nov 2026: with mail off the API said "we've sent a link".)
+    The answer is the same for every address, so saying no leaks nothing about which accounts exist."""
+    t = transport()
+    if t == "dev": return not is_production()
+    if t == "provider": return bool(_PROVIDER["fn"]) or bool(provider_status()["configured"])
+    return False
+
 def dev_tokens_visible():
     """Only a non-production process with the dev transport may echo a token in an API response (labelled dev)."""
     return transport() == "dev" and not is_production()

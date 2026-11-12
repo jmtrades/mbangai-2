@@ -136,6 +136,8 @@ export function BuyerDoor({ onDone, tab, setTab }: { onDone: () => void; tab: Do
       </div>
     </div>);
   const request = (e: React.FormEvent) => run(e, async () => { const r = await api<{ message: string }>("/api/signup/request", { name: v.rname, email: v.email, business: v.rbusiness, message: v.message }); setMsg(r.message); });
+  const [sampleOk, setSampleOk] = React.useState(false);   // shown only when the sample workspace exists on this server
+  React.useEffect(() => { fetch("/api/auth/sample", { credentials: "same-origin" }).then((r) => r.json()).then((j) => setSampleOk(!!j?.available)).catch(() => null); }, []);
   const sample = async (role: string) => { setErr(undefined); try { await api("/api/auth/sample", { role }); location.hash = ""; onDone(); } catch (x) { setErr(x); } };
   const terms_ = <label className="flex items-start gap-2 text-[12.5px] text-muted-foreground"><input type="checkbox" className="mt-0.5" checked={terms} onChange={(e) => setTerms(e.target.checked)} /><span>I agree to the <a className="underline" href="/terms" target="_blank" rel="noopener">terms</a> and <a className="underline" href="/privacy" target="_blank" rel="noopener">privacy policy</a>, and I've read the <a className="underline" href="/ai-disclaimer" target="_blank" rel="noopener">AI disclaimer</a>.</span></label>;
   const linkBtn = "text-left text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline";
@@ -164,7 +166,7 @@ export function BuyerDoor({ onDone, tab, setTab }: { onDone: () => void; tab: Do
     </div>);
   return (
     <div className="mt-6">
-      <Tabs value={tab} onChange={setTab} items={[["signin", "Sign in"], ["signup", "Create workspace"], ["join", "Join with a code"], ["sample", "Explore sample"]]} />
+      <Tabs value={tab} onChange={setTab} items={[["signin", "Sign in"], ["signup", "Create workspace"], ["join", "Join with a code"], ...(sampleOk ? [["sample", "Explore sample"] as [DoorTab, string]] : [])]} />
       {tab === "signup" && (checkMail || (!useInvite ? <form onSubmit={start} className="mt-4 grid gap-2.5" aria-label="Create your workspace" aria-busy={busy}>
         <p className="text-[13px] text-muted-foreground">Enter your email and we'll send you a link to finish. You get your own private workspace: your data and knowledge stay separate from every other customer. No card needed; nothing is charged.</p>
         <label htmlFor="su-name" className="sr-only">Your name</label>

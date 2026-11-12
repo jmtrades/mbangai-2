@@ -27,7 +27,18 @@ FRIENDLY = {
     "no_credits": "The Higgsfield account behind ad generation is out of credits, so nothing was rendered. The script and brief are saved: once an admin tops up Higgsfield, press Generate another.",
     "cap": "Today's generation limit is reached. Try again tomorrow, or ask an admin to raise HIGGSFIELD_DAILY_MAX.",
 }
-DEFAULT = {
+class NeedBrief(ValueError): pass
+NEED_BRIEF = "Tell me what this ad is for (your offer and who it's for), or build it from one of your own ad copies."
+
+def _brief_from_copy(cp, kind):
+    """A brief built only from the member's own ad copy. Empty when there's nothing of theirs to go on."""
+    if not isinstance(cp, dict): return ""
+    bits = [str(cp.get(k) or "").strip() for k in ("headline", "hook", "offer", "primary")]
+    bits = [b for b in bits if b][:3]
+    if not bits: return ""
+    return (("Ad image" if kind == "image" else "Five-second vertical ad") + " for this offer, premium and clean, space for the headline: " + " | ".join(bits))[:850]
+
+DEFAULT = {   # kept for the owner's own demo tooling only; never used as a member's brief
     "image": ["Scroll-stopping ad image for an online coaching programme: a calm, confident home office at golden hour, laptop showing a simple growth chart, bold headline space at top, premium editorial photography, high contrast.",
               "Bold typographic ad image: 'Build a $50k–$100k/month coaching business' in clean modern type on a rich gradient background with subtle geometric shapes, premium and minimal.",
               "Ad image for a free training webinar: a bright, modern desk set-up with notebook and coffee, warm light, clear empty space for a headline, magazine-quality photo."],
@@ -93,7 +104,8 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     if kind not in ("image", "video"): raise ValueError("kind must be image or video")
     q = C.HIGGSFIELD_QUALITY[kind]
     aspect = aspect if aspect in M.API_ASPECTS[kind] and aspect in q["aspects"] else ("1:1" if kind == "image" else "9:16")
-    brief = (prompt or "").strip() or random.choice(DEFAULT[kind])
+    brief = (prompt or "").strip() or _brief_from_copy(copy, kind)
+    if not brief: raise NeedBrief(NEED_BRIEF)   # stress test 12 Nov: never a random shared demo brief ("$50k-$100k/month") for a member
     jid = f"hf{int(time.time()*1000)}{random.randint(100, 999)}"
     want = aspect
     profile = C.pick_video_profile(quality or ("4k" if re.search(r"\b(?:4k|2160p|uhd)\b", f"{ask or ''} {prompt or ''}", re.I) else None)) \

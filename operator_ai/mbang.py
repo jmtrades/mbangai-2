@@ -795,6 +795,10 @@ def write(skill, request, ev, ctx_line, r=None, pbx=""):
             return out, True
         except llm.LLMError as e:
             if r is not None: r.note(llm.friendly(e))
+            from . import copy_gate
+            if not copy_gate.fallback_allowed(): raise copy_gate.AIWritingOff(skill.get("title") or "this", failed=True)
+    from . import copy_gate
+    copy_gate.require_ai(skill.get("title") or "this")   # stress test 12 Nov: no "Fill this part in" deliverable when AI is off
     return fallback(skill, request, ev), False
 
 JUNK = re.compile(r"_{3,}|\bpart \d|coming up next|stay tuned|end of part|this sop|your sop so far|\?\s*$|\b(\w+) \1\b|\b(?:you know|like,|um|uh|right\?|gonna|kinda)\b|^(?:and|but|so|because|or)\b|\b(?:I|my|me|we|our)\b|\$\d|£\d|€\d", re.I)

@@ -8,7 +8,7 @@ import { PRODUCT_BRAND } from "@/lib/brand";   // addendum section 1: the public
 /* Phase 4: the legal pages are the server's real pages (operator_ai/legal.py), never an in-bundle draft. Opened in a new tab from a form so
    nothing typed is lost. */
 const LEGAL: [string, string][] = [["terms", "Terms"], ["privacy", "Privacy"], ["refunds", "Refunds"], ["acceptable-use", "Acceptable use"],
-  ["cookies", "Cookies"], ["ai-disclaimer", "AI disclaimer"], ["support", "Support"]];
+  ["cookies", "Cookies"], ["ai-disclaimer", "AI disclaimer"], ["data-deletion", "Data deletion"], ["support", "Support"]];
 function LegalLink({ to, children }: { to: string; children: React.ReactNode }) {
   return <a className="underline underline-offset-4" href={`/${to}`} target="_blank" rel="noopener">{children}</a>;
 }
@@ -146,6 +146,21 @@ export function Door() {
         )}
       </main>
       <Footer brand={brand} />
+      <CookieNotice />
+    </div>
+  );
+}
+
+/* Stress test 12 Nov (C4): UK cookie notice. The public site sets only the strictly necessary sign-in cookie (no analytics, no ads),
+   so PECR needs information, not consent; the notice says so plainly and links the cookie policy. Dismissal is remembered on this device. */
+function CookieNotice() {
+  const [open, setOpen] = React.useState(() => { try { return localStorage.getItem("cookie_notice_ok") !== "1"; } catch { return true; } });
+  if (!open) return null;
+  const ok = () => { try { localStorage.setItem("cookie_notice_ok", "1"); } catch { /* private mode: just hide */ } setOpen(false); };
+  return (
+    <div role="region" aria-label="Cookies" className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-[640px] rounded-xl border border-[var(--rule)] bg-[var(--background)] p-4 text-[14px] shadow-lg sm:inset-x-6">
+      <p>We only use one essential cookie, to keep you signed in. No analytics or advertising cookies. <a href="/cookies" target="_blank" rel="noopener" className="underline">Cookie policy</a></p>
+      <div className="mt-3 flex justify-end"><Btn className="h-9 px-3.5 text-[14px]" onClick={ok}>OK</Btn></div>
     </div>
   );
 }
@@ -283,10 +298,16 @@ const HEAD: Record<string, [string, string]> = {
 };
 function AuthShell({ view, children }: { view: View; brand: string; children: React.ReactNode }) {
   const [t, s] = HEAD[view] ?? ["", ""];
+  const [mailOff, setMailOff] = React.useState<string | null>(null);
+  React.useEffect(() => {   // say up front when no email can be sent, instead of "we'll send you a link"
+    if (view !== "signup" && view !== "reset") { setMailOff(null); return; }
+    fetch("/api/signup/mail", { credentials: "same-origin" }).then((r) => r.json()).then((j) => setMailOff(j && j.ready === false ? String(j.message || "Email isn't set up yet.") : null)).catch(() => null);
+  }, [view]);
   return (
     <section className="mx-auto max-w-[440px] px-5 pb-16 pt-8 sm:pt-14">
       <h1 className="font-display text-[38px] leading-tight tracking-[-0.01em]">{t}</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-[#4a483f]">{s}</p>
+      <p className="mt-2 text-[15px] leading-relaxed text-[#4a483f]">{mailOff ? (view === "signup" ? "You get your own private workspace; no card needed, nothing is charged." : "Choose a new password for your account.") : s}</p>
+      {mailOff && <p role="status" className="mt-3 rounded-[10px] border border-[#e4521b]/40 bg-[#e4521b]/[0.06] px-3.5 py-2.5 text-[14px] leading-relaxed">{mailOff}</p>}
       <div className="mt-7">{children}</div>
     </section>
   );
