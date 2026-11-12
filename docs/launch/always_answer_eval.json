@@ -1,0 +1,2408 @@
+{
+ "questions": 300,
+ "refusals_or_dead_ends": 0,
+ "mode": "rules-only (no AI spend)",
+ "fails": [],
+ "results": [
+  {
+   "i": 0,
+   "q": "How do I get more leads for my fitness coaching for busy dads?",
+   "ok": true,
+   "chars": 656,
+   "ms": 2812,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 1,
+   "q": "What's the first step to get more leads? I run fitness coaching for busy dads.",
+   "ok": true,
+   "chars": 656,
+   "ms": 30,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 2,
+   "q": "I'm stuck trying to get more leads (fitness coaching for busy dads). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 3,
+   "q": "How do I get more leads for my B2B operations consulting?",
+   "ok": true,
+   "chars": 614,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Content retargeting of warm leads (Hammer Them)**"
+  },
+  {
+   "i": 4,
+   "q": "What's the first step to get more leads? I run B2B operations consulting.",
+   "ok": true,
+   "chars": 578,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Speed to lead**\n1. Text the lead your name, then "
+  },
+  {
+   "i": 5,
+   "q": "I'm stuck trying to get more leads (B2B operations consulting). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 6,
+   "q": "How do I get more leads for my physio clinic in Leeds?",
+   "ok": true,
+   "chars": 525,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**How to get more conversations booked**\n1. Do the "
+  },
+  {
+   "i": 7,
+   "q": "What's the first step to get more leads? I run physio clinic in Leeds.",
+   "ok": true,
+   "chars": 590,
+   "ms": 33,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Speed to lead**\n1. Text the lead your name, then "
+  },
+  {
+   "i": 8,
+   "q": "I'm stuck trying to get more leads (physio clinic in Leeds). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 31,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 9,
+   "q": "How do I get more leads for my online piano lessons?",
+   "ok": true,
+   "chars": 525,
+   "ms": 23,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**How to get more conversations booked**\n1. Do the "
+  },
+  {
+   "i": 10,
+   "q": "What's the first step to get more leads? I run online piano lessons.",
+   "ok": true,
+   "chars": 782,
+   "ms": 28,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 11,
+   "q": "I'm stuck trying to get more leads (online piano lessons). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 36,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 12,
+   "q": "How do I get more leads for my career coaching for nurses?",
+   "ok": true,
+   "chars": 782,
+   "ms": 25,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 13,
+   "q": "What's the first step to get more leads? I run career coaching for nurses.",
+   "ok": true,
+   "chars": 782,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 14,
+   "q": "I'm stuck trying to get more leads (career coaching for nurses). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 35,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 15,
+   "q": "How do I book more sales calls for my fitness coaching for busy dads?",
+   "ok": true,
+   "chars": 552,
+   "ms": 28,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 16,
+   "q": "What's the first step to book more sales calls? I run fitness coaching for busy dads.",
+   "ok": true,
+   "chars": 552,
+   "ms": 30,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 17,
+   "q": "I'm stuck trying to book more sales calls (fitness coaching for busy dads). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 34,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 18,
+   "q": "How do I book more sales calls for my B2B operations consulting?",
+   "ok": true,
+   "chars": 522,
+   "ms": 23,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Sales-capacity planning**\n1. Calls per month plan"
+  },
+  {
+   "i": 19,
+   "q": "What's the first step to book more sales calls? I run B2B operations consulting.",
+   "ok": true,
+   "chars": 804,
+   "ms": 33,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Closing-call structure**\n1. Open with why they ar"
+  },
+  {
+   "i": 20,
+   "q": "I'm stuck trying to book more sales calls (B2B operations consulting). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 36,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 21,
+   "q": "How do I book more sales calls for my physio clinic in Leeds?",
+   "ok": true,
+   "chars": 887,
+   "ms": 28,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Pre-call nurture and show-rate stack**\n1. Contact"
+  },
+  {
+   "i": 22,
+   "q": "What's the first step to book more sales calls? I run physio clinic in Leeds.",
+   "ok": true,
+   "chars": 712,
+   "ms": 36,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Closing-call structure**\n1. Open with why they ar"
+  },
+  {
+   "i": 23,
+   "q": "I'm stuck trying to book more sales calls (physio clinic in Leeds). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 38,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 24,
+   "q": "How do I book more sales calls for my online piano lessons?",
+   "ok": true,
+   "chars": 678,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 25,
+   "q": "What's the first step to book more sales calls? I run online piano lessons.",
+   "ok": true,
+   "chars": 712,
+   "ms": 25,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Closing-call structure**\n1. Open with why they ar"
+  },
+  {
+   "i": 26,
+   "q": "I'm stuck trying to book more sales calls (online piano lessons). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 27,
+   "q": "How do I book more sales calls for my career coaching for nurses?",
+   "ok": true,
+   "chars": 430,
+   "ms": 19,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Sales-capacity planning**\n1. Calls per month plan"
+  },
+  {
+   "i": 28,
+   "q": "What's the first step to book more sales calls? I run career coaching for nurses.",
+   "ok": true,
+   "chars": 678,
+   "ms": 24,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 29,
+   "q": "I'm stuck trying to book more sales calls (career coaching for nurses). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 25,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 30,
+   "q": "How do I improve my show rate for my fitness coaching for busy dads?",
+   "ok": true,
+   "chars": 992,
+   "ms": 23,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Pre-call nurture and show-rate stack**\n1. Contact"
+  },
+  {
+   "i": 31,
+   "q": "What's the first step to improve my show rate? I run fitness coaching for busy dads.",
+   "ok": true,
+   "chars": 992,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Pre-call nurture and show-rate stack**\n1. Contact"
+  },
+  {
+   "i": 32,
+   "q": "I'm stuck trying to improve my show rate (fitness coaching for busy dads). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 41,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 33,
+   "q": "How do I improve my show rate for my B2B operations consulting?",
+   "ok": true,
+   "chars": 992,
+   "ms": 25,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Pre-call nurture and show-rate stack**\n1. Contact"
+  },
+  {
+   "i": 34,
+   "q": "What's the first step to improve my show rate? I run B2B operations consulting.",
+   "ok": true,
+   "chars": 992,
+   "ms": 28,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Pre-call nurture and show-rate stack**\n1. Contact"
+  },
+  {
+   "i": 35,
+   "q": "I'm stuck trying to improve my show rate (B2B operations consulting). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 36,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 36,
+   "q": "How do I improve my show rate for my physio clinic in Leeds?",
+   "ok": true,
+   "chars": 992,
+   "ms": 25,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Pre-call nurture and show-rate stack**\n1. Contact"
+  },
+  {
+   "i": 37,
+   "q": "What's the first step to improve my show rate? I run physio clinic in Leeds.",
+   "ok": true,
+   "chars": 992,
+   "ms": 35,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Pre-call nurture and show-rate stack**\n1. Contact"
+  },
+  {
+   "i": 38,
+   "q": "I'm stuck trying to improve my show rate (physio clinic in Leeds). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 34,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 39,
+   "q": "How do I improve my show rate for my online piano lessons?",
+   "ok": true,
+   "chars": 992,
+   "ms": 26,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Pre-call nurture and show-rate stack**\n1. Contact"
+  },
+  {
+   "i": 40,
+   "q": "What's the first step to improve my show rate? I run online piano lessons.",
+   "ok": true,
+   "chars": 992,
+   "ms": 33,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Pre-call nurture and show-rate stack**\n1. Contact"
+  },
+  {
+   "i": 41,
+   "q": "I'm stuck trying to improve my show rate (online piano lessons). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 31,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 42,
+   "q": "How do I improve my show rate for my career coaching for nurses?",
+   "ok": true,
+   "chars": 992,
+   "ms": 28,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Pre-call nurture and show-rate stack**\n1. Contact"
+  },
+  {
+   "i": 43,
+   "q": "What's the first step to improve my show rate? I run career coaching for nurses.",
+   "ok": true,
+   "chars": 992,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Pre-call nurture and show-rate stack**\n1. Contact"
+  },
+  {
+   "i": 44,
+   "q": "I'm stuck trying to improve my show rate (career coaching for nurses). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 35,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 45,
+   "q": "How do I close more calls for my fitness coaching for busy dads?",
+   "ok": true,
+   "chars": 804,
+   "ms": 20,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Closing-call structure**\n1. Open with why they ar"
+  },
+  {
+   "i": 46,
+   "q": "What's the first step to close more calls? I run fitness coaching for busy dads.",
+   "ok": true,
+   "chars": 804,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Closing-call structure**\n1. Open with why they ar"
+  },
+  {
+   "i": 47,
+   "q": "I'm stuck trying to close more calls (fitness coaching for busy dads). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 34,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 48,
+   "q": "How do I close more calls for my B2B operations consulting?",
+   "ok": true,
+   "chars": 804,
+   "ms": 25,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Closing-call structure**\n1. Open with why they ar"
+  },
+  {
+   "i": 49,
+   "q": "What's the first step to close more calls? I run B2B operations consulting.",
+   "ok": true,
+   "chars": 804,
+   "ms": 20,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Closing-call structure**\n1. Open with why they ar"
+  },
+  {
+   "i": 50,
+   "q": "I'm stuck trying to close more calls (B2B operations consulting). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 31,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 51,
+   "q": "How do I close more calls for my physio clinic in Leeds?",
+   "ok": true,
+   "chars": 804,
+   "ms": 26,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Closing-call structure**\n1. Open with why they ar"
+  },
+  {
+   "i": 52,
+   "q": "What's the first step to close more calls? I run physio clinic in Leeds.",
+   "ok": true,
+   "chars": 804,
+   "ms": 30,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Closing-call structure**\n1. Open with why they ar"
+  },
+  {
+   "i": 53,
+   "q": "I'm stuck trying to close more calls (physio clinic in Leeds). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 30,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 54,
+   "q": "How do I close more calls for my online piano lessons?",
+   "ok": true,
+   "chars": 804,
+   "ms": 22,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Closing-call structure**\n1. Open with why they ar"
+  },
+  {
+   "i": 55,
+   "q": "What's the first step to close more calls? I run online piano lessons.",
+   "ok": true,
+   "chars": 804,
+   "ms": 25,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Closing-call structure**\n1. Open with why they ar"
+  },
+  {
+   "i": 56,
+   "q": "I'm stuck trying to close more calls (online piano lessons). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 57,
+   "q": "How do I close more calls for my career coaching for nurses?",
+   "ok": true,
+   "chars": 804,
+   "ms": 24,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Closing-call structure**\n1. Open with why they ar"
+  },
+  {
+   "i": 58,
+   "q": "What's the first step to close more calls? I run career coaching for nurses.",
+   "ok": true,
+   "chars": 804,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Closing-call structure**\n1. Open with why they ar"
+  },
+  {
+   "i": 59,
+   "q": "I'm stuck trying to close more calls (career coaching for nurses). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 31,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 60,
+   "q": "How do I price my offer for my fitness coaching for busy dads?",
+   "ok": true,
+   "chars": 707,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Outcome-based offer and price**\n1. Divide the goa"
+  },
+  {
+   "i": 61,
+   "q": "What's the first step to price my offer? I run fitness coaching for busy dads.",
+   "ok": true,
+   "chars": 707,
+   "ms": 26,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Outcome-based offer and price**\n1. Divide the goa"
+  },
+  {
+   "i": 62,
+   "q": "I'm stuck trying to price my offer (fitness coaching for busy dads). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 32,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 63,
+   "q": "How do I price my offer for my B2B operations consulting?",
+   "ok": true,
+   "chars": 707,
+   "ms": 23,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Outcome-based offer and price**\n1. Divide the goa"
+  },
+  {
+   "i": 64,
+   "q": "What's the first step to price my offer? I run B2B operations consulting.",
+   "ok": true,
+   "chars": 707,
+   "ms": 25,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Outcome-based offer and price**\n1. Divide the goa"
+  },
+  {
+   "i": 65,
+   "q": "I'm stuck trying to price my offer (B2B operations consulting). What should I do this week?",
+   "ok": true,
+   "chars": 713,
+   "ms": 28,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Outcome-based offer and price**\n1. Divide the goa"
+  },
+  {
+   "i": 66,
+   "q": "How do I price my offer for my physio clinic in Leeds?",
+   "ok": true,
+   "chars": 707,
+   "ms": 25,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Outcome-based offer and price**\n1. Divide the goa"
+  },
+  {
+   "i": 67,
+   "q": "What's the first step to price my offer? I run physio clinic in Leeds.",
+   "ok": true,
+   "chars": 707,
+   "ms": 30,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Outcome-based offer and price**\n1. Divide the goa"
+  },
+  {
+   "i": 68,
+   "q": "I'm stuck trying to price my offer (physio clinic in Leeds). What should I do this week?",
+   "ok": true,
+   "chars": 713,
+   "ms": 31,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Outcome-based offer and price**\n1. Divide the goa"
+  },
+  {
+   "i": 69,
+   "q": "How do I price my offer for my online piano lessons?",
+   "ok": true,
+   "chars": 707,
+   "ms": 24,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Outcome-based offer and price**\n1. Divide the goa"
+  },
+  {
+   "i": 70,
+   "q": "What's the first step to price my offer? I run online piano lessons.",
+   "ok": true,
+   "chars": 707,
+   "ms": 23,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Outcome-based offer and price**\n1. Divide the goa"
+  },
+  {
+   "i": 71,
+   "q": "I'm stuck trying to price my offer (online piano lessons). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 72,
+   "q": "How do I price my offer for my career coaching for nurses?",
+   "ok": true,
+   "chars": 707,
+   "ms": 24,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Outcome-based offer and price**\n1. Divide the goa"
+  },
+  {
+   "i": 73,
+   "q": "What's the first step to price my offer? I run career coaching for nurses.",
+   "ok": true,
+   "chars": 707,
+   "ms": 28,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Outcome-based offer and price**\n1. Divide the goa"
+  },
+  {
+   "i": 74,
+   "q": "I'm stuck trying to price my offer (career coaching for nurses). What should I do this week?",
+   "ok": true,
+   "chars": 713,
+   "ms": 33,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Outcome-based offer and price**\n1. Divide the goa"
+  },
+  {
+   "i": 75,
+   "q": "How do I write ad hooks for my fitness coaching for busy dads?",
+   "ok": true,
+   "chars": 658,
+   "ms": 22,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Direct-response ad structure**\n1. Decide the one "
+  },
+  {
+   "i": 76,
+   "q": "What's the first step to write ad hooks? I run fitness coaching for busy dads.",
+   "ok": true,
+   "chars": 658,
+   "ms": 33,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Direct-response ad structure**\n1. Decide the one "
+  },
+  {
+   "i": 77,
+   "q": "I'm stuck trying to write ad hooks (fitness coaching for busy dads). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 34,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 78,
+   "q": "How do I write ad hooks for my B2B operations consulting?",
+   "ok": true,
+   "chars": 658,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Direct-response ad structure**\n1. Decide the one "
+  },
+  {
+   "i": 79,
+   "q": "What's the first step to write ad hooks? I run B2B operations consulting.",
+   "ok": true,
+   "chars": 658,
+   "ms": 32,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Direct-response ad structure**\n1. Decide the one "
+  },
+  {
+   "i": 80,
+   "q": "I'm stuck trying to write ad hooks (B2B operations consulting). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 28,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 81,
+   "q": "How do I write ad hooks for my physio clinic in Leeds?",
+   "ok": true,
+   "chars": 658,
+   "ms": 30,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Direct-response ad structure**\n1. Decide the one "
+  },
+  {
+   "i": 82,
+   "q": "What's the first step to write ad hooks? I run physio clinic in Leeds.",
+   "ok": true,
+   "chars": 658,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Direct-response ad structure**\n1. Decide the one "
+  },
+  {
+   "i": 83,
+   "q": "I'm stuck trying to write ad hooks (physio clinic in Leeds). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 35,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 84,
+   "q": "How do I write ad hooks for my online piano lessons?",
+   "ok": true,
+   "chars": 658,
+   "ms": 23,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Direct-response ad structure**\n1. Decide the one "
+  },
+  {
+   "i": 85,
+   "q": "What's the first step to write ad hooks? I run online piano lessons.",
+   "ok": true,
+   "chars": 658,
+   "ms": 33,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Direct-response ad structure**\n1. Decide the one "
+  },
+  {
+   "i": 86,
+   "q": "I'm stuck trying to write ad hooks (online piano lessons). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 38,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 87,
+   "q": "How do I write ad hooks for my career coaching for nurses?",
+   "ok": true,
+   "chars": 658,
+   "ms": 21,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Direct-response ad structure**\n1. Decide the one "
+  },
+  {
+   "i": 88,
+   "q": "What's the first step to write ad hooks? I run career coaching for nurses.",
+   "ok": true,
+   "chars": 658,
+   "ms": 31,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Direct-response ad structure**\n1. Decide the one "
+  },
+  {
+   "i": 89,
+   "q": "I'm stuck trying to write ad hooks (career coaching for nurses). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 39,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 90,
+   "q": "How do I plan a webinar for my fitness coaching for busy dads?",
+   "ok": true,
+   "chars": 774,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 91,
+   "q": "What's the first step to plan a webinar? I run fitness coaching for busy dads.",
+   "ok": true,
+   "chars": 774,
+   "ms": 30,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 92,
+   "q": "I'm stuck trying to plan a webinar (fitness coaching for busy dads). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 31,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 93,
+   "q": "How do I plan a webinar for my B2B operations consulting?",
+   "ok": true,
+   "chars": 774,
+   "ms": 22,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 94,
+   "q": "What's the first step to plan a webinar? I run B2B operations consulting.",
+   "ok": true,
+   "chars": 774,
+   "ms": 22,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 95,
+   "q": "I'm stuck trying to plan a webinar (B2B operations consulting). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 96,
+   "q": "How do I plan a webinar for my physio clinic in Leeds?",
+   "ok": true,
+   "chars": 774,
+   "ms": 22,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 97,
+   "q": "What's the first step to plan a webinar? I run physio clinic in Leeds.",
+   "ok": true,
+   "chars": 774,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 98,
+   "q": "I'm stuck trying to plan a webinar (physio clinic in Leeds). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 33,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 99,
+   "q": "How do I plan a webinar for my online piano lessons?",
+   "ok": true,
+   "chars": 774,
+   "ms": 21,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 100,
+   "q": "What's the first step to plan a webinar? I run online piano lessons.",
+   "ok": true,
+   "chars": 774,
+   "ms": 28,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 101,
+   "q": "I'm stuck trying to plan a webinar (online piano lessons). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 34,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 102,
+   "q": "How do I plan a webinar for my career coaching for nurses?",
+   "ok": true,
+   "chars": 774,
+   "ms": 24,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 103,
+   "q": "What's the first step to plan a webinar? I run career coaching for nurses.",
+   "ok": true,
+   "chars": 774,
+   "ms": 31,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 104,
+   "q": "I'm stuck trying to plan a webinar (career coaching for nurses). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 105,
+   "q": "How do I write a VSL script for my fitness coaching for busy dads?",
+   "ok": true,
+   "chars": 504,
+   "ms": 26,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**VSL structure**\n1. Write the first 30 seconds to "
+  },
+  {
+   "i": 106,
+   "q": "What's the first step to write a VSL script? I run fitness coaching for busy dads.",
+   "ok": true,
+   "chars": 504,
+   "ms": 31,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**VSL structure**\n1. Write the first 30 seconds to "
+  },
+  {
+   "i": 107,
+   "q": "I'm stuck trying to write a VSL script (fitness coaching for busy dads). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 41,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 108,
+   "q": "How do I write a VSL script for my B2B operations consulting?",
+   "ok": true,
+   "chars": 504,
+   "ms": 30,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**VSL structure**\n1. Write the first 30 seconds to "
+  },
+  {
+   "i": 109,
+   "q": "What's the first step to write a VSL script? I run B2B operations consulting.",
+   "ok": true,
+   "chars": 504,
+   "ms": 37,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**VSL structure**\n1. Write the first 30 seconds to "
+  },
+  {
+   "i": 110,
+   "q": "I'm stuck trying to write a VSL script (B2B operations consulting). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 36,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 111,
+   "q": "How do I write a VSL script for my physio clinic in Leeds?",
+   "ok": true,
+   "chars": 504,
+   "ms": 30,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**VSL structure**\n1. Write the first 30 seconds to "
+  },
+  {
+   "i": 112,
+   "q": "What's the first step to write a VSL script? I run physio clinic in Leeds.",
+   "ok": true,
+   "chars": 504,
+   "ms": 33,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**VSL structure**\n1. Write the first 30 seconds to "
+  },
+  {
+   "i": 113,
+   "q": "I'm stuck trying to write a VSL script (physio clinic in Leeds). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 35,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 114,
+   "q": "How do I write a VSL script for my online piano lessons?",
+   "ok": true,
+   "chars": 504,
+   "ms": 23,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**VSL structure**\n1. Write the first 30 seconds to "
+  },
+  {
+   "i": 115,
+   "q": "What's the first step to write a VSL script? I run online piano lessons.",
+   "ok": true,
+   "chars": 504,
+   "ms": 24,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**VSL structure**\n1. Write the first 30 seconds to "
+  },
+  {
+   "i": 116,
+   "q": "I'm stuck trying to write a VSL script (online piano lessons). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 32,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 117,
+   "q": "How do I write a VSL script for my career coaching for nurses?",
+   "ok": true,
+   "chars": 504,
+   "ms": 24,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**VSL structure**\n1. Write the first 30 seconds to "
+  },
+  {
+   "i": 118,
+   "q": "What's the first step to write a VSL script? I run career coaching for nurses.",
+   "ok": true,
+   "chars": 504,
+   "ms": 33,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**VSL structure**\n1. Write the first 30 seconds to "
+  },
+  {
+   "i": 119,
+   "q": "I'm stuck trying to write a VSL script (career coaching for nurses). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 39,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 120,
+   "q": "How do I fix my landing page for my fitness coaching for busy dads?",
+   "ok": true,
+   "chars": 637,
+   "ms": 26,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 121,
+   "q": "What's the first step to fix my landing page? I run fitness coaching for busy dads.",
+   "ok": true,
+   "chars": 637,
+   "ms": 34,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 122,
+   "q": "I'm stuck trying to fix my landing page (fitness coaching for busy dads). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 40,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 123,
+   "q": "How do I fix my landing page for my B2B operations consulting?",
+   "ok": true,
+   "chars": 763,
+   "ms": 31,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 124,
+   "q": "What's the first step to fix my landing page? I run B2B operations consulting.",
+   "ok": true,
+   "chars": 763,
+   "ms": 26,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 125,
+   "q": "I'm stuck trying to fix my landing page (B2B operations consulting). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 39,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 126,
+   "q": "How do I fix my landing page for my physio clinic in Leeds?",
+   "ok": true,
+   "chars": 550,
+   "ms": 31,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**How to build a funnel that converts**\n1. One page"
+  },
+  {
+   "i": 127,
+   "q": "What's the first step to fix my landing page? I run physio clinic in Leeds.",
+   "ok": true,
+   "chars": 763,
+   "ms": 33,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 128,
+   "q": "I'm stuck trying to fix my landing page (physio clinic in Leeds). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 35,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 129,
+   "q": "How do I fix my landing page for my online piano lessons?",
+   "ok": true,
+   "chars": 550,
+   "ms": 22,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**How to build a funnel that converts**\n1. One page"
+  },
+  {
+   "i": 130,
+   "q": "What's the first step to fix my landing page? I run online piano lessons.",
+   "ok": true,
+   "chars": 763,
+   "ms": 34,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 131,
+   "q": "I'm stuck trying to fix my landing page (online piano lessons). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 35,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 132,
+   "q": "How do I fix my landing page for my career coaching for nurses?",
+   "ok": true,
+   "chars": 763,
+   "ms": 20,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 133,
+   "q": "What's the first step to fix my landing page? I run career coaching for nurses.",
+   "ok": true,
+   "chars": 763,
+   "ms": 25,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 134,
+   "q": "I'm stuck trying to fix my landing page (career coaching for nurses). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 31,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 135,
+   "q": "How do I grow on Instagram for my fitness coaching for busy dads?",
+   "ok": true,
+   "chars": 639,
+   "ms": 24,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 136,
+   "q": "What's the first step to grow on Instagram? I run fitness coaching for busy dads.",
+   "ok": true,
+   "chars": 639,
+   "ms": 31,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 137,
+   "q": "I'm stuck trying to grow on Instagram (fitness coaching for busy dads). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 35,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 138,
+   "q": "How do I grow on Instagram for my B2B operations consulting?",
+   "ok": true,
+   "chars": 343,
+   "ms": 24,
+   "head": "Your workspace docs don't cover this yet, so here's where to start rather than a guess. What I can do right now is build your **fulfilment s"
+  },
+  {
+   "i": 139,
+   "q": "What's the first step to grow on Instagram? I run B2B operations consulting.",
+   "ok": true,
+   "chars": 343,
+   "ms": 33,
+   "head": "Your workspace docs don't cover this yet, so here's where to start rather than a guess. What I can do right now is build your **fulfilment s"
+  },
+  {
+   "i": 140,
+   "q": "I'm stuck trying to grow on Instagram (B2B operations consulting). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 32,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 141,
+   "q": "How do I grow on Instagram for my physio clinic in Leeds?",
+   "ok": true,
+   "chars": 334,
+   "ms": 30,
+   "head": "Your workspace docs don't cover this yet, so here's where to start rather than a guess. What I can do right now is build your **content plan"
+  },
+  {
+   "i": 142,
+   "q": "What's the first step to grow on Instagram? I run physio clinic in Leeds.",
+   "ok": true,
+   "chars": 334,
+   "ms": 36,
+   "head": "Your workspace docs don't cover this yet, so here's where to start rather than a guess. What I can do right now is build your **content plan"
+  },
+  {
+   "i": 143,
+   "q": "I'm stuck trying to grow on Instagram (physio clinic in Leeds). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 35,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 144,
+   "q": "How do I grow on Instagram for my online piano lessons?",
+   "ok": true,
+   "chars": 334,
+   "ms": 29,
+   "head": "Your workspace docs don't cover this yet, so here's where to start rather than a guess. What I can do right now is build your **content plan"
+  },
+  {
+   "i": 145,
+   "q": "What's the first step to grow on Instagram? I run online piano lessons.",
+   "ok": true,
+   "chars": 334,
+   "ms": 32,
+   "head": "Your workspace docs don't cover this yet, so here's where to start rather than a guess. What I can do right now is build your **content plan"
+  },
+  {
+   "i": 146,
+   "q": "I'm stuck trying to grow on Instagram (online piano lessons). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 40,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 147,
+   "q": "How do I grow on Instagram for my career coaching for nurses?",
+   "ok": true,
+   "chars": 334,
+   "ms": 30,
+   "head": "Your workspace docs don't cover this yet, so here's where to start rather than a guess. What I can do right now is build your **content plan"
+  },
+  {
+   "i": 148,
+   "q": "What's the first step to grow on Instagram? I run career coaching for nurses.",
+   "ok": true,
+   "chars": 334,
+   "ms": 32,
+   "head": "Your workspace docs don't cover this yet, so here's where to start rather than a guess. What I can do right now is build your **content plan"
+  },
+  {
+   "i": 149,
+   "q": "I'm stuck trying to grow on Instagram (career coaching for nurses). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 38,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 150,
+   "q": "How do I follow up with no-shows for my fitness coaching for busy dads?",
+   "ok": true,
+   "chars": 746,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Value-driven follow-up**\n1. Pick the asset that a"
+  },
+  {
+   "i": 151,
+   "q": "What's the first step to follow up with no-shows? I run fitness coaching for busy dads.",
+   "ok": true,
+   "chars": 746,
+   "ms": 36,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Value-driven follow-up**\n1. Pick the asset that a"
+  },
+  {
+   "i": 152,
+   "q": "I'm stuck trying to follow up with no-shows (fitness coaching for busy dads). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 40,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 153,
+   "q": "How do I follow up with no-shows for my B2B operations consulting?",
+   "ok": true,
+   "chars": 838,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Value-driven follow-up**\n1. Pick the asset that a"
+  },
+  {
+   "i": 154,
+   "q": "What's the first step to follow up with no-shows? I run B2B operations consulting.",
+   "ok": true,
+   "chars": 838,
+   "ms": 30,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Value-driven follow-up**\n1. Pick the asset that a"
+  },
+  {
+   "i": 155,
+   "q": "I'm stuck trying to follow up with no-shows (B2B operations consulting). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 33,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 156,
+   "q": "How do I follow up with no-shows for my physio clinic in Leeds?",
+   "ok": true,
+   "chars": 746,
+   "ms": 24,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Value-driven follow-up**\n1. Pick the asset that a"
+  },
+  {
+   "i": 157,
+   "q": "What's the first step to follow up with no-shows? I run physio clinic in Leeds.",
+   "ok": true,
+   "chars": 746,
+   "ms": 25,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Value-driven follow-up**\n1. Pick the asset that a"
+  },
+  {
+   "i": 158,
+   "q": "I'm stuck trying to follow up with no-shows (physio clinic in Leeds). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 31,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 159,
+   "q": "How do I follow up with no-shows for my online piano lessons?",
+   "ok": true,
+   "chars": 746,
+   "ms": 26,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Value-driven follow-up**\n1. Pick the asset that a"
+  },
+  {
+   "i": 160,
+   "q": "What's the first step to follow up with no-shows? I run online piano lessons.",
+   "ok": true,
+   "chars": 746,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Value-driven follow-up**\n1. Pick the asset that a"
+  },
+  {
+   "i": 161,
+   "q": "I'm stuck trying to follow up with no-shows (online piano lessons). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 32,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 162,
+   "q": "How do I follow up with no-shows for my career coaching for nurses?",
+   "ok": true,
+   "chars": 746,
+   "ms": 24,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Value-driven follow-up**\n1. Pick the asset that a"
+  },
+  {
+   "i": 163,
+   "q": "What's the first step to follow up with no-shows? I run career coaching for nurses.",
+   "ok": true,
+   "chars": 746,
+   "ms": 26,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Value-driven follow-up**\n1. Pick the asset that a"
+  },
+  {
+   "i": 164,
+   "q": "I'm stuck trying to follow up with no-shows (career coaching for nurses). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 24,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 165,
+   "q": "How do I handle the price objection for my fitness coaching for busy dads?",
+   "ok": true,
+   "chars": 584,
+   "ms": 20,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Find the real objection**\n1. Ask what is really h"
+  },
+  {
+   "i": 166,
+   "q": "What's the first step to handle the price objection? I run fitness coaching for busy dads.",
+   "ok": true,
+   "chars": 584,
+   "ms": 24,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Find the real objection**\n1. Ask what is really h"
+  },
+  {
+   "i": 167,
+   "q": "I'm stuck trying to handle the price objection (fitness coaching for busy dads). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 23,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 168,
+   "q": "How do I handle the price objection for my B2B operations consulting?",
+   "ok": true,
+   "chars": 584,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Find the real objection**\n1. Ask what is really h"
+  },
+  {
+   "i": 169,
+   "q": "What's the first step to handle the price objection? I run B2B operations consulting.",
+   "ok": true,
+   "chars": 584,
+   "ms": 23,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Find the real objection**\n1. Ask what is really h"
+  },
+  {
+   "i": 170,
+   "q": "I'm stuck trying to handle the price objection (B2B operations consulting). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 35,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 171,
+   "q": "How do I handle the price objection for my physio clinic in Leeds?",
+   "ok": true,
+   "chars": 584,
+   "ms": 28,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Find the real objection**\n1. Ask what is really h"
+  },
+  {
+   "i": 172,
+   "q": "What's the first step to handle the price objection? I run physio clinic in Leeds.",
+   "ok": true,
+   "chars": 584,
+   "ms": 35,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Find the real objection**\n1. Ask what is really h"
+  },
+  {
+   "i": 173,
+   "q": "I'm stuck trying to handle the price objection (physio clinic in Leeds). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 38,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 174,
+   "q": "How do I handle the price objection for my online piano lessons?",
+   "ok": true,
+   "chars": 584,
+   "ms": 21,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Find the real objection**\n1. Ask what is really h"
+  },
+  {
+   "i": 175,
+   "q": "What's the first step to handle the price objection? I run online piano lessons.",
+   "ok": true,
+   "chars": 584,
+   "ms": 30,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Find the real objection**\n1. Ask what is really h"
+  },
+  {
+   "i": 176,
+   "q": "I'm stuck trying to handle the price objection (online piano lessons). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 34,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 177,
+   "q": "How do I handle the price objection for my career coaching for nurses?",
+   "ok": true,
+   "chars": 584,
+   "ms": 22,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Find the real objection**\n1. Ask what is really h"
+  },
+  {
+   "i": 178,
+   "q": "What's the first step to handle the price objection? I run career coaching for nurses.",
+   "ok": true,
+   "chars": 584,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Find the real objection**\n1. Ask what is really h"
+  },
+  {
+   "i": 179,
+   "q": "I'm stuck trying to handle the price objection (career coaching for nurses). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 37,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 180,
+   "q": "How do I hire a setter for my fitness coaching for busy dads?",
+   "ok": true,
+   "chars": 603,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Sales-team cadence and rep performance**\n1. Ask t"
+  },
+  {
+   "i": 181,
+   "q": "What's the first step to hire a setter? I run fitness coaching for busy dads.",
+   "ok": true,
+   "chars": 603,
+   "ms": 28,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Sales-team cadence and rep performance**\n1. Ask t"
+  },
+  {
+   "i": 182,
+   "q": "I'm stuck trying to hire a setter (fitness coaching for busy dads). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 183,
+   "q": "How do I hire a setter for my B2B operations consulting?",
+   "ok": true,
+   "chars": 603,
+   "ms": 26,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Sales-team cadence and rep performance**\n1. Ask t"
+  },
+  {
+   "i": 184,
+   "q": "What's the first step to hire a setter? I run B2B operations consulting.",
+   "ok": true,
+   "chars": 603,
+   "ms": 24,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Sales-team cadence and rep performance**\n1. Ask t"
+  },
+  {
+   "i": 185,
+   "q": "I'm stuck trying to hire a setter (B2B operations consulting). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 31,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 186,
+   "q": "How do I hire a setter for my physio clinic in Leeds?",
+   "ok": true,
+   "chars": 603,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Sales-team cadence and rep performance**\n1. Ask t"
+  },
+  {
+   "i": 187,
+   "q": "What's the first step to hire a setter? I run physio clinic in Leeds.",
+   "ok": true,
+   "chars": 603,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Sales-team cadence and rep performance**\n1. Ask t"
+  },
+  {
+   "i": 188,
+   "q": "I'm stuck trying to hire a setter (physio clinic in Leeds). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 34,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 189,
+   "q": "How do I hire a setter for my online piano lessons?",
+   "ok": true,
+   "chars": 603,
+   "ms": 19,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Sales-team cadence and rep performance**\n1. Ask t"
+  },
+  {
+   "i": 190,
+   "q": "What's the first step to hire a setter? I run online piano lessons.",
+   "ok": true,
+   "chars": 603,
+   "ms": 28,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Sales-team cadence and rep performance**\n1. Ask t"
+  },
+  {
+   "i": 191,
+   "q": "I'm stuck trying to hire a setter (online piano lessons). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 192,
+   "q": "How do I hire a setter for my career coaching for nurses?",
+   "ok": true,
+   "chars": 603,
+   "ms": 21,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Sales-team cadence and rep performance**\n1. Ask t"
+  },
+  {
+   "i": 193,
+   "q": "What's the first step to hire a setter? I run career coaching for nurses.",
+   "ok": true,
+   "chars": 603,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Sales-team cadence and rep performance**\n1. Ask t"
+  },
+  {
+   "i": 194,
+   "q": "I'm stuck trying to hire a setter (career coaching for nurses). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 195,
+   "q": "How do I onboard new clients for my fitness coaching for busy dads?",
+   "ok": true,
+   "chars": 545,
+   "ms": 24,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Onboarding and launch roadmap**\n1. Day zero: list"
+  },
+  {
+   "i": 196,
+   "q": "What's the first step to onboard new clients? I run fitness coaching for busy dads.",
+   "ok": true,
+   "chars": 649,
+   "ms": 26,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 197,
+   "q": "I'm stuck trying to onboard new clients (fitness coaching for busy dads). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 198,
+   "q": "How do I onboard new clients for my B2B operations consulting?",
+   "ok": true,
+   "chars": 545,
+   "ms": 18,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Onboarding and launch roadmap**\n1. Day zero: list"
+  },
+  {
+   "i": 199,
+   "q": "What's the first step to onboard new clients? I run B2B operations consulting.",
+   "ok": true,
+   "chars": 545,
+   "ms": 21,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Onboarding and launch roadmap**\n1. Day zero: list"
+  },
+  {
+   "i": 200,
+   "q": "I'm stuck trying to onboard new clients (B2B operations consulting). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 21,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 201,
+   "q": "How do I onboard new clients for my physio clinic in Leeds?",
+   "ok": true,
+   "chars": 545,
+   "ms": 20,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Onboarding and launch roadmap**\n1. Day zero: list"
+  },
+  {
+   "i": 202,
+   "q": "What's the first step to onboard new clients? I run physio clinic in Leeds.",
+   "ok": true,
+   "chars": 545,
+   "ms": 26,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Onboarding and launch roadmap**\n1. Day zero: list"
+  },
+  {
+   "i": 203,
+   "q": "I'm stuck trying to onboard new clients (physio clinic in Leeds). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 23,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 204,
+   "q": "How do I onboard new clients for my online piano lessons?",
+   "ok": true,
+   "chars": 545,
+   "ms": 18,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Onboarding and launch roadmap**\n1. Day zero: list"
+  },
+  {
+   "i": 205,
+   "q": "What's the first step to onboard new clients? I run online piano lessons.",
+   "ok": true,
+   "chars": 545,
+   "ms": 21,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Onboarding and launch roadmap**\n1. Day zero: list"
+  },
+  {
+   "i": 206,
+   "q": "I'm stuck trying to onboard new clients (online piano lessons). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 25,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 207,
+   "q": "How do I onboard new clients for my career coaching for nurses?",
+   "ok": true,
+   "chars": 545,
+   "ms": 19,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Onboarding and launch roadmap**\n1. Day zero: list"
+  },
+  {
+   "i": 208,
+   "q": "What's the first step to onboard new clients? I run career coaching for nurses.",
+   "ok": true,
+   "chars": 545,
+   "ms": 28,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Onboarding and launch roadmap**\n1. Day zero: list"
+  },
+  {
+   "i": 209,
+   "q": "I'm stuck trying to onboard new clients (career coaching for nurses). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 35,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 210,
+   "q": "How do I reduce refunds for my fitness coaching for busy dads?",
+   "ok": true,
+   "chars": 439,
+   "ms": 1,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 211,
+   "q": "What's the first step to reduce refunds? I run fitness coaching for busy dads.",
+   "ok": true,
+   "chars": 439,
+   "ms": 1,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 212,
+   "q": "I'm stuck trying to reduce refunds (fitness coaching for busy dads). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 37,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 213,
+   "q": "How do I reduce refunds for my B2B operations consulting?",
+   "ok": true,
+   "chars": 614,
+   "ms": 24,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Content retargeting of warm leads (Hammer Them)**"
+  },
+  {
+   "i": 214,
+   "q": "What's the first step to reduce refunds? I run B2B operations consulting.",
+   "ok": true,
+   "chars": 644,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 215,
+   "q": "I'm stuck trying to reduce refunds (B2B operations consulting). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 216,
+   "q": "How do I reduce refunds for my physio clinic in Leeds?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 217,
+   "q": "What's the first step to reduce refunds? I run physio clinic in Leeds.",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 218,
+   "q": "I'm stuck trying to reduce refunds (physio clinic in Leeds). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 219,
+   "q": "How do I reduce refunds for my online piano lessons?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 220,
+   "q": "What's the first step to reduce refunds? I run online piano lessons.",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 221,
+   "q": "I'm stuck trying to reduce refunds (online piano lessons). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 28,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 222,
+   "q": "How do I reduce refunds for my career coaching for nurses?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 223,
+   "q": "What's the first step to reduce refunds? I run career coaching for nurses.",
+   "ok": true,
+   "chars": 439,
+   "ms": 1,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 224,
+   "q": "I'm stuck trying to reduce refunds (career coaching for nurses). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 32,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 225,
+   "q": "How do I get referrals for my fitness coaching for busy dads?",
+   "ok": true,
+   "chars": 552,
+   "ms": 31,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 226,
+   "q": "What's the first step to get referrals? I run fitness coaching for busy dads.",
+   "ok": true,
+   "chars": 552,
+   "ms": 32,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 227,
+   "q": "I'm stuck trying to get referrals (fitness coaching for busy dads). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 38,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 228,
+   "q": "How do I get referrals for my B2B operations consulting?",
+   "ok": true,
+   "chars": 576,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Warm introductions (Cuban Link)**\n1. List who you"
+  },
+  {
+   "i": 229,
+   "q": "What's the first step to get referrals? I run B2B operations consulting.",
+   "ok": true,
+   "chars": 576,
+   "ms": 30,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Warm introductions (Cuban Link)**\n1. List who you"
+  },
+  {
+   "i": 230,
+   "q": "I'm stuck trying to get referrals (B2B operations consulting). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 34,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 231,
+   "q": "How do I get referrals for my physio clinic in Leeds?",
+   "ok": true,
+   "chars": 292,
+   "ms": 24,
+   "head": "Your workspace docs don't cover this yet, so here's where to start rather than a guess. Add a doc on it under Your knowledge and ask again f"
+  },
+  {
+   "i": 232,
+   "q": "What's the first step to get referrals? I run physio clinic in Leeds.",
+   "ok": true,
+   "chars": 484,
+   "ms": 28,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Warm introductions (Cuban Link)**\n1. List who you"
+  },
+  {
+   "i": 233,
+   "q": "I'm stuck trying to get referrals (physio clinic in Leeds). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 42,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 234,
+   "q": "How do I get referrals for my online piano lessons?",
+   "ok": true,
+   "chars": 292,
+   "ms": 27,
+   "head": "Your workspace docs don't cover this yet, so here's where to start rather than a guess. Add a doc on it under Your knowledge and ask again f"
+  },
+  {
+   "i": 235,
+   "q": "What's the first step to get referrals? I run online piano lessons.",
+   "ok": true,
+   "chars": 678,
+   "ms": 23,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 236,
+   "q": "I'm stuck trying to get referrals (online piano lessons). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 32,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 237,
+   "q": "How do I get referrals for my career coaching for nurses?",
+   "ok": true,
+   "chars": 484,
+   "ms": 25,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Warm introductions (Cuban Link)**\n1. List who you"
+  },
+  {
+   "i": 238,
+   "q": "What's the first step to get referrals? I run career coaching for nurses.",
+   "ok": true,
+   "chars": 678,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Webinar funnel build and run**\n1. Fix who it is f"
+  },
+  {
+   "i": 239,
+   "q": "I'm stuck trying to get referrals (career coaching for nurses). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 32,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 240,
+   "q": "How do I set a 90-day goal for my fitness coaching for busy dads?",
+   "ok": true,
+   "chars": 796,
+   "ms": 33,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Money maths (reverse-engineered financial model)*"
+  },
+  {
+   "i": 241,
+   "q": "What's the first step to set a 90-day goal? I run fitness coaching for busy dads.",
+   "ok": true,
+   "chars": 796,
+   "ms": 35,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Money maths (reverse-engineered financial model)*"
+  },
+  {
+   "i": 242,
+   "q": "I'm stuck trying to set a 90-day goal (fitness coaching for busy dads). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 38,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 243,
+   "q": "How do I set a 90-day goal for my B2B operations consulting?",
+   "ok": true,
+   "chars": 888,
+   "ms": 31,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Money maths (reverse-engineered financial model)*"
+  },
+  {
+   "i": 244,
+   "q": "What's the first step to set a 90-day goal? I run B2B operations consulting.",
+   "ok": true,
+   "chars": 888,
+   "ms": 34,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Money maths (reverse-engineered financial model)*"
+  },
+  {
+   "i": 245,
+   "q": "I'm stuck trying to set a 90-day goal (B2B operations consulting). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 39,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 246,
+   "q": "How do I set a 90-day goal for my physio clinic in Leeds?",
+   "ok": true,
+   "chars": 796,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Money maths (reverse-engineered financial model)*"
+  },
+  {
+   "i": 247,
+   "q": "What's the first step to set a 90-day goal? I run physio clinic in Leeds.",
+   "ok": true,
+   "chars": 796,
+   "ms": 33,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Money maths (reverse-engineered financial model)*"
+  },
+  {
+   "i": 248,
+   "q": "I'm stuck trying to set a 90-day goal (physio clinic in Leeds). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 36,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 249,
+   "q": "How do I set a 90-day goal for my online piano lessons?",
+   "ok": true,
+   "chars": 796,
+   "ms": 31,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Money maths (reverse-engineered financial model)*"
+  },
+  {
+   "i": 250,
+   "q": "What's the first step to set a 90-day goal? I run online piano lessons.",
+   "ok": true,
+   "chars": 796,
+   "ms": 30,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Money maths (reverse-engineered financial model)*"
+  },
+  {
+   "i": 251,
+   "q": "I'm stuck trying to set a 90-day goal (online piano lessons). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 252,
+   "q": "How do I set a 90-day goal for my career coaching for nurses?",
+   "ok": true,
+   "chars": 796,
+   "ms": 22,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Money maths (reverse-engineered financial model)*"
+  },
+  {
+   "i": 253,
+   "q": "What's the first step to set a 90-day goal? I run career coaching for nurses.",
+   "ok": true,
+   "chars": 796,
+   "ms": 25,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Money maths (reverse-engineered financial model)*"
+  },
+  {
+   "i": 254,
+   "q": "I'm stuck trying to set a 90-day goal (career coaching for nurses). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 30,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 255,
+   "q": "How do I pick one bottleneck for my fitness coaching for busy dads?",
+   "ok": true,
+   "chars": 846,
+   "ms": 21,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Bottleneck analysis**\n1. Lay out every stage's nu"
+  },
+  {
+   "i": 256,
+   "q": "What's the first step to pick one bottleneck? I run fitness coaching for busy dads.",
+   "ok": true,
+   "chars": 846,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Bottleneck analysis**\n1. Lay out every stage's nu"
+  },
+  {
+   "i": 257,
+   "q": "I'm stuck trying to pick one bottleneck (fitness coaching for busy dads). What should I do this week?",
+   "ok": true,
+   "chars": 657,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Highest revenue-driving action (time discipline)*"
+  },
+  {
+   "i": 258,
+   "q": "How do I pick one bottleneck for my B2B operations consulting?",
+   "ok": true,
+   "chars": 846,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Bottleneck analysis**\n1. Lay out every stage's nu"
+  },
+  {
+   "i": 259,
+   "q": "What's the first step to pick one bottleneck? I run B2B operations consulting.",
+   "ok": true,
+   "chars": 846,
+   "ms": 28,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Bottleneck analysis**\n1. Lay out every stage's nu"
+  },
+  {
+   "i": 260,
+   "q": "I'm stuck trying to pick one bottleneck (B2B operations consulting). What should I do this week?",
+   "ok": true,
+   "chars": 846,
+   "ms": 43,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Bottleneck analysis**\n1. Lay out every stage's nu"
+  },
+  {
+   "i": 261,
+   "q": "How do I pick one bottleneck for my physio clinic in Leeds?",
+   "ok": true,
+   "chars": 846,
+   "ms": 30,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Bottleneck analysis**\n1. Lay out every stage's nu"
+  },
+  {
+   "i": 262,
+   "q": "What's the first step to pick one bottleneck? I run physio clinic in Leeds.",
+   "ok": true,
+   "chars": 846,
+   "ms": 27,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Bottleneck analysis**\n1. Lay out every stage's nu"
+  },
+  {
+   "i": 263,
+   "q": "I'm stuck trying to pick one bottleneck (physio clinic in Leeds). What should I do this week?",
+   "ok": true,
+   "chars": 846,
+   "ms": 41,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Bottleneck analysis**\n1. Lay out every stage's nu"
+  },
+  {
+   "i": 264,
+   "q": "How do I pick one bottleneck for my online piano lessons?",
+   "ok": true,
+   "chars": 846,
+   "ms": 29,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Bottleneck analysis**\n1. Lay out every stage's nu"
+  },
+  {
+   "i": 265,
+   "q": "What's the first step to pick one bottleneck? I run online piano lessons.",
+   "ok": true,
+   "chars": 846,
+   "ms": 30,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Bottleneck analysis**\n1. Lay out every stage's nu"
+  },
+  {
+   "i": 266,
+   "q": "I'm stuck trying to pick one bottleneck (online piano lessons). What should I do this week?",
+   "ok": true,
+   "chars": 846,
+   "ms": 37,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Bottleneck analysis**\n1. Lay out every stage's nu"
+  },
+  {
+   "i": 267,
+   "q": "How do I pick one bottleneck for my career coaching for nurses?",
+   "ok": true,
+   "chars": 846,
+   "ms": 26,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Bottleneck analysis**\n1. Lay out every stage's nu"
+  },
+  {
+   "i": 268,
+   "q": "What's the first step to pick one bottleneck? I run career coaching for nurses.",
+   "ok": true,
+   "chars": 846,
+   "ms": 32,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Bottleneck analysis**\n1. Lay out every stage's nu"
+  },
+  {
+   "i": 269,
+   "q": "I'm stuck trying to pick one bottleneck (career coaching for nurses). What should I do this week?",
+   "ok": true,
+   "chars": 846,
+   "ms": 37,
+   "head": "_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**Bottleneck analysis**\n1. Lay out every stage's nu"
+  },
+  {
+   "i": 270,
+   "q": "What's a good time to plant tulips?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 271,
+   "q": "Who won the football last night?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 272,
+   "q": "Write me a poem about the sea",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 273,
+   "q": "What's the capital of Peru?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 274,
+   "q": "Recommend a film for tonight",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 275,
+   "q": "How tall is Everest?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 276,
+   "q": "Translate hello into French",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 277,
+   "q": "What's the weather like in Leeds?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 278,
+   "q": "Tell me a joke",
+   "ok": true,
+   "chars": 439,
+   "ms": 1,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 279,
+   "q": "What should I cook for dinner?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 280,
+   "q": "What's a good time to plant tulips?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 281,
+   "q": "Who won the football last night?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 282,
+   "q": "Write me a poem about the sea",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 283,
+   "q": "What's the capital of Peru?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 284,
+   "q": "Recommend a film for tonight",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 285,
+   "q": "How tall is Everest?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 286,
+   "q": "Translate hello into French",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 287,
+   "q": "What's the weather like in Leeds?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 288,
+   "q": "Tell me a joke",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 289,
+   "q": "What should I cook for dinner?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 290,
+   "q": "What's a good time to plant tulips?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 291,
+   "q": "Who won the football last night?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 292,
+   "q": "Write me a poem about the sea",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 293,
+   "q": "What's the capital of Peru?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 294,
+   "q": "Recommend a film for tonight",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 295,
+   "q": "How tall is Everest?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 296,
+   "q": "Translate hello into French",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 297,
+   "q": "What's the weather like in Leeds?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 298,
+   "q": "Tell me a joke",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  },
+  {
+   "i": 299,
+   "q": "What should I cook for dinner?",
+   "ok": true,
+   "chars": 439,
+   "ms": 0,
+   "head": "_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ That one's outside your business, so "
+  }
+ ]
+}

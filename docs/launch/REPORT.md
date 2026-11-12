@@ -12,6 +12,10 @@ Live on mbangai.com (master auto-deploys; each commit below was tested before pu
 | 5cd7727a | **CP-03 first slice.** One-time autonomy setup (monthly ad cap, credits cap, channels, standing approval) on the Approval rules page; `/api/mbang/autonomy`, `/kill`, `/resume`. With standing approval, gated actions run without a tap **in practice mode only**; live accounts and ad writes still wait for the tap (AU-20). Kill switch pauses running goal runs. Per tenant. | Test `test_autonomy.py` (practice auto-runs, live never, unticked channel waits, kill stops, owner-only resume, tenant isolation). |
 | 7713d507, f8a3783d | `/health` shows the deployed commit again. Search model cache follows `HF_HOME`. | `curl https://mbangai.com/health` |
 
+| 2ae85bc3 | **CP-05 part.** The onboarding pop-up only shows while the business and audience facts are missing (or the member reopens it); Goals stays on Profile. Greeting uses the first name, or the business name when the display name is a label like "TEST". Nav "Onboarding" is now "Client onboarding". | Tests `test_ux1_onboard.py`. |
+| 7da3afaf | **C1 / C6 / CP-10.** `#/connectors`, `#/integrations`, `#/creatives`, `#/billing` open real pages. An unknown link shows "choose where to go" instead of starting an "I tried to open X" chat thread. The mic only shows when the server's speech-to-text is installed. | tsc clean. |
+| (this commit) | **300-question always-answer eval** (`scripts/always_answer_eval.py`, rules-only, no AI spend): **300 questions, 0 dead ends** (270 business across 20 topics x 5 niches, 30 off-topic). Covers the no-AI fallback; the AI-on run needs Ramsey's OK before spending. **Readiness pack** run locally: `docs/launch/readiness_local_2026-11-12.txt` (NOT READY, not flipped; blockers are legal values, solicitor/accountant/Stripe sign-offs, backups, E-007; mail and ledger rows read Render env, so re-run there). | `docs/launch/always_answer_eval.json` |
+
 ### Ramsey: do these
 1. Re-run the activation so the backup model is approved too (same $5 cap), in the Render shell:
    `python scripts/ai_activate.py --approver "Junior" --price-verified-by "Ramsey" --cap 5 --expect-ledger ldg-4ce26e16266246f89f466c604d9f3b22 --candidate launch-v2`
@@ -25,6 +29,12 @@ Live on mbangai.com (master auto-deploys; each commit below was tested before pu
 - Support address for the launch host (not a personal Gmail).
 
 ### Not done yet (honest)
+- CP-05: owner listed as a student, the single "Draft my first VSL" button with the autonomy setup on Get started, and offer-based first prompts.
+- CP-06 real ads (needs Meta access), CP-07 brief-driven webinar/VSL output (the apply-URL concatenation was not reproducible from the code: send the live example), CP-08 to CP-12.
+- C6 Ads ops layout; A2 embeddings RuntimeError (needs Render logs; `HF_HOME=/data/.cache` may fix the re-download side).
+- Run `python scripts/prod_readiness.py` in the Render shell for the real env picture.
+
+### Older not-done list
 - CP-03: account audit (AU-02), 90-day plan from Ad Library research (AU-03), re-plan loop on results (AU-06), daily/weekly reports (AU-10), sandbox battery on live (AU-19).
 - CP-05 to CP-12, waves W2 onward, the 300-question eval, the readiness pack, and stress-test leftovers C1, C6, A2 (see the sections below as they land).
 
