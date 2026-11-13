@@ -516,22 +516,42 @@ def _integrations():
                     "note": "Live sending stays switched off. Everything runs as practice drafts until you connect a key and approve each action."})
     return out
 
-def _setup_state():
+def _setup_derived(biz, pers, kb, team, integ, user=None):
+    """Fix 13 Nov (onboarding P1): one story. A step is done when what it asks for is already saved, by this page OR the guided
+    onboarding (business name + offer, a voice set, a document, a teammate, a tested key), so Get started never says 0 of 5
+    while the answers are there."""
+    from . import voice_style as vs
+    onb_voice = False; onb_done = False
+    if user:
+        try:
+            from . import member_onboard as mo
+            m = mo._mine(user); onb_voice = bool((m.get("steps") or {}).get("voice"))
+            onb_done = bool(m.get("done")) and not m.get("skipped")
+        except Exception: pass
+    own = lambda k, dflt: bool(str(pers.get(k) or "").strip()) and str(pers.get(k) or "").strip() != str(dflt).strip()   # changed from the stock default
+    return {"business": bool(str(biz.get("name") or "").strip() and str(biz.get("offer") or "").strip()),
+            "voice": onb_voice or own("speaking_style", vs.NEUTRAL_SPEAKING_STYLE) or own("instructions", vs.NEUTRAL_INSTRUCTIONS),
+            "knowledge": bool(kb), "integrations": any(i.get("tested") or i.get("ready") for i in integ), "team": team > 1}, onb_done
+
+def _setup_state(user=None):
     from . import console
     prog = settings.get("setup_progress", {}) or {}
     biz = settings.get("business", {}) or {}
     pers = console.personality()
     kb = [x for x in _kb_dir().glob("**/*") if x.is_file() and x.suffix in (".md", ".txt")]
     team = db.q("SELECT COUNT(*) n FROM users WHERE demo=0", one=True)["n"]
-    return {"steps": [{"key": k, "done": bool(prog.get(k))} for k in STEPS], "finished": bool(prog.get("done")),
+    integ = _integrations()
+    have, onb_done = _setup_derived(biz, pers, kb, team, integ, user)
+    return {"steps": [{"key": k, "done": bool(prog.get(k)) or have.get(k, False)} for k in STEPS],
+            "finished": bool(prog.get("done")) or (onb_done and have["business"]),
             "business": {k: biz.get(k, "") for k in ("name", "offer", "icp", "audience", "price", "goal")},
             "voice": {k: pers.get(k) for k in ("assistant_name", "owner_display_name", "speaking_style", "instructions", "no_answer_message")},
-            "voice_rules": pers.get("rules", []), "knowledge_docs": len(kb), "team_members": team, "integrations": _integrations(),
+            "voice_rules": pers.get("rules", []), "knowledge_docs": len(kb), "team_members": team, "integrations": integ,
             "sample": _sample(), "ai": {"budget": int(settings.get("ai_token_budget", 0) or 0),
                                          "note": "Answers are rules-only (quoted straight from your own material, no AI writing) until an AI budget is switched on for your workspace."}}
 
 @router.get("/api/tenant/setup")
-def setup_get(u=Depends(R("setup"))): return _setup_state()
+def setup_get(u=Depends(R("setup"))): return _setup_state(u["username"])
 
 @router.post("/api/tenant/setup")
 def setup_post(p: dict = Body(...), u=Depends(R("setup"))):
@@ -557,7 +577,7 @@ def setup_post(p: dict = Body(...), u=Depends(R("setup"))):
     if step == "reopen": prog.pop("done", None)
     else: prog[step] = time.time()
     settings.put("setup_progress", prog, by=u["username"]); db.audit(u["username"], "setup_step", f"setup:{step}", "")
-    return _setup_state()
+    return _setup_state(u["username"])
 
 @router.post("/api/tenant/voice/reset")
 def voice_reset(u=Depends(R("setup"))):

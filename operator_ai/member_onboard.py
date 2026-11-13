@@ -38,11 +38,20 @@ STEPS = [
         ("funnel", "How people reach you", "text", False, "e.g. call funnel, webinar, DM, VSL"),
         ("calendar", "Booking tool", "text", False, "e.g. Calendly, Cal.com, a booking page. Leave blank if none yet"),
         ("capacity", "Clients you can take on a month", "number", False, "Numbers only; sets the ceiling the roadmap scales to")]},
+    # Fix 13 Nov (onboarding P1): caps are asked ONCE, here, and saved through the existing /api/mbang/autonomy writer (autonomy.save);
+    # never into the profile or memory. Owner of a client workspace only. Skipping keeps the safe defaults (approval for everything).
+    {"id": "autonomy", "title": "Spending limits", "why": "Set once. Nothing is spent or sent without your approval unless you choose otherwise here.", "fields": [
+        ("ad_cap_month", "Monthly ad spend cap (£)", "number", False, "0 means no ad spend at all"),
+        ("credits_cap", "Monthly credits cap", "number", False, "0 means every credit use waits for you"),
+        ("approval", "Approval", "choice", False, "")]},
 ]
+OPTIONS = {"approval": [{"value": "ask", "label": "Ask me before every action (recommended)"},
+                        {"value": "standing", "label": "Run practice actions within these caps without asking"}]}
+AUTONOMY_FIELDS = ("ad_cap_month", "credits_cap", "approval")
 IDS = [s["id"] for s in STEPS]
 FIELDS = {f[0]: f for s in STEPS for f in s["fields"]}
-CAP = {"text": 300, "number": 30, "area": 800, "long": 3000}
-MEM_SKIP = {"voice_samples", "links", "website"}
+CAP = {"text": 300, "number": 30, "area": 800, "long": 3000, "choice": 20}
+MEM_SKIP = {"voice_samples", "links", "website", "ad_cap_month", "credits_cap", "approval"}
 REQUIRED = [(f[0], f[1], s["id"]) for s in STEPS for f in s["fields"] if f[3]]
 
 def missing(a):
@@ -198,14 +207,28 @@ def answers(user):
         except Exception: pass
     return {k: ("" if d.get(k) is None else d.get(k)) for k in FIELDS}
 
+def _caps_owner(u):
+    return (u or {}).get("role") == "owner" and (tenancy.current() or {}).get("kind") == "client"
+
+def _caps():
+    from . import autonomy
+    c = autonomy.get()
+    return c, ({"ad_cap_month": f"{float(c['ad_cap_month'] or 0):g}", "credits_cap": str(int(c["credits_cap"] or 0)),
+                "approval": "standing" if c["standing"] else "ask"} if c.get("set_at") else {})
+
 def state(u):
     user = u["username"]; mine = _mine(user); a = answers(user)
+    caps, capa = _caps() if _caps_owner(u) else ({}, {})
+    a = {**{k: v for k, v in a.items() if k not in AUTONOMY_FIELDS}, **capa}
     steps = []
     for s in STEPS:
+        if s["id"] == "autonomy" and not _caps_owner(u): continue   # only the workspace owner sets spending limits
         req = [f[0] for f in s["fields"] if f[3]]
         done = bool((mine.get("steps") or {}).get(s["id"])) or (bool(req) and all(str(a.get(k, "")).strip() for k in req))
+        if s["id"] == "autonomy": done = done or bool(caps.get("set_at")) or bool(mine.get("done"))   # finished without it = safe defaults kept
         steps.append({"id": s["id"], "title": s["title"], "why": s["why"], "done": done,
-                      "fields": [{"id": f[0], "label": f[1], "kind": f[2], "required": f[3], "hint": f[4], "max": CAP[f[2]]} for f in s["fields"]]})
+                      "fields": [{"id": f[0], "label": f[1], "kind": f[2], "required": f[3], "hint": f[4], "max": CAP[f[2]],
+                                  **({"options": OPTIONS[f[0]]} if f[0] in OPTIONS else {})} for f in s["fields"]]})
     finished = bool(mine.get("done"))
     in_tenant = bool((tenancy.current() or {}).get("kind") == "client")
     return {"steps": steps, "answers": a, "done": finished, "skipped": bool(mine.get("skipped")), "missing": missing(a), "roadmap": roadmap(user),
@@ -277,6 +300,7 @@ def post_onboard(p: dict = Body(...), u=Depends(R("profile"))):
         mine.pop("done", None); mine.pop("skipped", None); mine["reopened"] = True; _put_mine(user, mine, user); return state(u)
     s = next((x for x in STEPS if x["id"] == step), None)
     if not s: raise HTTPException(400, "Unknown step")
+    if step == "autonomy": return _post_caps(u, p.get("data") or {}, mine)
     data = p.get("data") or {}
     if not isinstance(data, dict): raise HTTPException(400, "Send the answers as fields")
     clean, errs = _clean(s, data)
@@ -288,4 +312,23 @@ def post_onboard(p: dict = Body(...), u=Depends(R("profile"))):
     except ValueError as e: raise HTTPException(400, str(e))
     _sync(u, clean)
     mine.setdefault("steps", {})[step] = time.time(); _put_mine(user, mine, user)
+    return state(u)
+
+def _post_caps(u, data, mine):
+    """Fix 13 Nov: the onboarding caps step writes through autonomy.save (the /api/mbang/autonomy writer), once. Blank = keep the
+    safe default (0, approval for everything). Only 'standing' turns standing approval on, and even then only practice actions run."""
+    from . import autonomy
+    if not _caps_owner(u): raise HTTPException(403, "Only the workspace owner sets spending limits.")
+    if not isinstance(data, dict): raise HTTPException(400, "Send the answers as fields")
+    clean, errs = _clean(next(x for x in STEPS if x["id"] == "autonomy"), data)
+    appr = str(clean.get("approval") or "ask")
+    if appr not in ("ask", "standing"): errs.append("Approval: choose ask or standing")
+    if errs: raise HTTPException(400, "; ".join(errs))
+    body = {"standing": appr == "standing"}
+    for k in ("ad_cap_month", "credits_cap"):
+        if str(clean.get(k) or "").strip(): body[k] = float(clean[k]) if k == "ad_cap_month" else int(float(clean[k]))
+    try: autonomy.save(body, u)
+    except PermissionError as e: raise HTTPException(403, str(e))
+    except ValueError as e: raise HTTPException(400, str(e))
+    user = u["username"]; mine.setdefault("steps", {})["autonomy"] = time.time(); _put_mine(user, mine, user)
     return state(u)

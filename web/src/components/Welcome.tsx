@@ -6,7 +6,7 @@ import { Button, ErrorBox } from "@/components/ui";
 import { Field, Input, TextArea } from "@/components/form";
 import { useDialog } from "@/lib/a11y";
 
-interface OField { id: string; label: string; kind: "text" | "number" | "area" | "long"; required: boolean; hint: string; max: number }
+interface OField { id: string; label: string; kind: "text" | "number" | "area" | "long" | "choice"; required: boolean; hint: string; max: number; options?: { value: string; label: string }[] }
 interface OStep { id: string; title: string; why: string; done: boolean; fields: OField[] }
 export interface OnboardState { steps: OStep[]; answers: Record<string, string | number>; done: boolean; needed: boolean; next: string | null; note: string }
 
@@ -30,7 +30,7 @@ export default function Welcome({ initial, onClose }: { initial: OnboardState; o
   const next = async () => {
     setErr(undefined); setBusy(true);
     try {
-      const r = await post({ step: step.id, data: Object.fromEntries(step.fields.map((x) => [x.id, f[x.id] ?? ""])) });
+      const r = await post({ step: step.id, data: Object.fromEntries(step.fields.map((x) => [x.id, f[x.id] || (x.kind === "choice" ? x.options?.[0]?.value ?? "" : "")])) });
       setSt(r);
       if (last) { await post({ step: "done" }); onClose(); } else setI(i + 1);
     } catch (e) { setErr(e); } finally { setBusy(false); }
@@ -40,7 +40,7 @@ export default function Welcome({ initial, onClose }: { initial: OnboardState; o
   // Escape = "skip for now" (answers so far are already saved); Tab stays inside the dialog. The step's first field takes focus itself.
   useDialog(box, () => { if (!busy) skip(); }, true, { autoFocus: false });
   return (
-    <div ref={box} role="dialog" aria-modal="true" aria-labelledby="onb-title" tabIndex={-1} className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-background/95 p-4 sm:items-center">
+    <div ref={box} role="dialog" aria-modal="true" aria-labelledby="onb-title" tabIndex={-1} className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-background p-4 sm:items-center">
       <form className="w-full max-w-[560px] rounded-2xl border border-border bg-card p-5 sm:p-7" onSubmit={(e) => { e.preventDefault(); if (!busy) next(); }}>
         <div className="mb-5 flex items-center justify-between gap-3">
           <span className="text-[12px] font-medium text-muted-foreground">Step {i + 1} of {st.steps.length}</span>
@@ -55,7 +55,12 @@ export default function Welcome({ initial, onClose }: { initial: OnboardState; o
             const hint = common.placeholder ? undefined : x.hint || undefined;
             return (
               <Field key={x.id} label={x.label + (x.required ? "" : " (optional)")} hint={hint}>
-                {x.kind === "area" || x.kind === "long"
+                {x.kind === "choice" && x.options
+                  ? <div role="radiogroup" aria-label={x.label} className="grid gap-2">{x.options.map((o, k) => (
+                      <label key={o.value} className="flex items-center gap-2 text-[14px]">
+                        <input type="radio" name={x.id} value={o.value} checked={(f[x.id] || x.options![0].value) === o.value} onChange={() => setF({ ...f, [x.id]: o.value })}
+                          ref={n === 0 && k === 0 ? (el: HTMLInputElement | null) => { first.current = el; } : undefined} />{o.label}</label>))}</div>
+                  : x.kind === "area" || x.kind === "long"
                   ? <TextArea {...common} ref={n === 0 ? (el: HTMLTextAreaElement | null) => { first.current = el; } : undefined} rows={x.kind === "long" ? 6 : 3} />
                   : <Input {...common} ref={n === 0 ? (el: HTMLInputElement | null) => { first.current = el; } : undefined} inputMode={x.kind === "number" ? "decimal" : undefined} type={x.id === "website" ? "url" : "text"} />}
               </Field>
