@@ -365,9 +365,11 @@ def _run_inhouse(jid, reason=None):
     why = INHOUSE_WHY.get(reason, "Higgsfield couldn't render it")
     _set(jid, status="generating", source="inhouse", reason=reason, progress=15,
          stage=("Writing the hook and captions" if j["kind"] == "video" else "Writing the copy and laying out the ad") + " in-house")
+    b0 = _bal()
     try:
         copy = _copy_for(j)
-        _set(jid, copy=copy, progress=35, stage="Rendering the motion ad, frame by frame" if j["kind"] == "video" else "Designing it in 3 sizes and 4 direct-response layouts")
+        copy_cr = round(max(0.0, b0 - _bal()), 2) if b0 is not None else 0   # fix prompt v2: what writing the copy cost, itemised below
+        _set(jid, copy=copy, copy_credits=copy_cr, progress=35, stage="Rendering the motion ad, frame by frame" if j["kind"] == "video" else "Designing it in 3 sizes and 4 direct-response layouts")
         n_prev = sum(1 for x in _view().values() if x.get("source") == "inhouse" and x.get("kind") == "image" and x.get("status") == "done" and x.get("user") == j.get("user"))
         sizes = I.VIDEO_SIZES if j["kind"] == "video" else I.SIZES
         aspect = j.get("want_aspect") if j.get("want_aspect") in sizes else ("9:16" if j["kind"] == "video" else ("4:5" if j.get("aspect") not in I.SIZES else j["aspect"]))
@@ -376,7 +378,7 @@ def _run_inhouse(jid, reason=None):
     except Exception as e:   # fix 13 Nov: the real reason (type + plain sentence), never "hit a snag"; credits were given back by inhouse_ad.make
         code, text = I.explain(e)
         _set(jid, status="failed", stage="Stopped", progress=100, error=f"inhouse:{code}"[:80], fail={"type": code, "text": text, "charged": 0},
-             message=f"No ad was made: {text[:1].lower() + text[1:]}" + ("" if "Nothing was charged" in text else " Nothing was charged for it.")
+             message="No ad was made: " + _itemise(text, _copy_spent(jid, b0))
                      + (" Press Make another to try again." if code not in ("out_of_credits", "payments_paused", "daily_limit") else ""))
         return
     _set(jid, status="done", progress=100, stage="Ready", file=out["file"], variants=out.get("variants") or [], spec=out["spec"], secs=out.get("secs"), layout=out.get("layout"),
@@ -386,6 +388,37 @@ def _run_inhouse(jid, reason=None):
                   if out.get("renderer") == "basic" and out.get("renderer_note") else"Designed in-house from your copy with real type, ready to run." if reason == "inhouse" else
                   f"{(j.get('cap_note') or why)[:1].upper() + (j.get('cap_note') or why)[1:]}, so this is the free in-house motion ad instead: built from your copy with real type, ready to run." if reason in ("xai_video_cap", "xai_video_failed") else
                   f"Made in-house, not on Higgsfield ({why}). Built from your copy with real type, ready to run."))
+
+
+def _copy_spent(jid, b0):
+    got = (_view().get(jid) or {}).get("copy_credits")
+    if got is not None: return got
+    b1 = _bal()
+    return round(max(0.0, b0 - b1), 2) if b0 is not None and b1 is not None else 0
+
+
+def _bal():
+    try:
+        from . import credits as _cr
+        if not _cr._charged(): return None
+        bb = _cr.balance(); return float(bb.get("balance") or 0)
+    except Exception: return None
+
+
+def _itemise(text, copy_cr):
+    """Fix prompt v2 (ledger wording): never say "Nothing was charged" when writing the copy used credits. The render itself is never
+    charged on a failure; the copy debit, if any, is named with its amount (it is in Credits history too)."""
+    t = text[:1].lower() + text[1:]
+    try:
+        from . import credits as _cr
+        rc = _cr.cost("media_render", 1) if _cr._charged() else 0
+    except Exception: rc = 0
+    render = f"The render was not charged ({rc:g} credits)." if rc else "The render was not charged."
+    t = re.sub(r"\s*Nothing was charged(?: for it)?\.?", "", t).rstrip()
+    t = (t + ("" if t.endswith(".") else ".")) + " " + render
+    if copy_cr and copy_cr > 0: t += f" {copy_cr:g} credits were used to write the copy."
+    elif not rc: t += " Nothing was charged for it."
+    return t
 
 
 def mine(limit=60):

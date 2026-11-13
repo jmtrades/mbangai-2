@@ -63,9 +63,28 @@ _COPY_ONLY = {"ads": "Copy only: this drafts ad angles and a paused test plan fo
 def studio_run(domain: str, p: dict = Body(default={}), u=Depends(R("studio"))):
     if domain not in studio.DOMAINS: raise HTTPException(404, "unknown line of work")
     brief, ins = _studio_brief(p)
+    b0 = _bal()
     out = studio.freeform(domain, brief, ins, u["username"]) if ins else studio.run(domain, brief, u["username"])
     if domain in _COPY_ONLY: out = {**out, "copy_only": True, "renders": 0, "copy_note": _COPY_ONLY[domain]}
-    return _studio_pages(domain, brief, out, u)
+    return _honest_steps(_studio_pages(domain, brief, out, u), b0)
+
+def _bal():
+    try:
+        from . import credits as _cr
+        return float(_cr.balance().get("balance") or 0) if _cr._charged() else None
+    except Exception: return None
+
+def _honest_steps(out, b0):
+    """Fix prompt v2 (ledger wording): the 'Drafted' step says what really happened. 'Rules only (no AI call)' only when no credits
+    left the balance; otherwise it names the credits used (they are in Credits history)."""
+    b1 = _bal(); spent = round(max(0.0, b0 - b1), 2) if b0 is not None and b1 is not None else 0
+    out["credits_used"] = spent
+    for st in out.get("steps") or []:
+        if st.get("key") == "draft":
+            n = len(out.get("assets") or [])
+            st["detail"] = (f"{n} assets from your brief, written with AI: {spent:g} credits used" if spent > 0 else
+                            f"{n} assets from your brief, rules only (no AI call, no credits used)" if b0 is not None else f"{n} assets from your brief")
+    return out
 
 def _studio_pages(domain, brief, out, u):
     """fix3 #3: the Studio's Funnels/Webinars lines queued text drafts only, so 'build my funnel' on the Funnel screen never made a page.
@@ -87,8 +106,8 @@ def _studio_pages(domain, brief, out, u):
 @router.post("/api/studio/{domain}/freeform")
 def studio_freeform(domain: str, p: dict = Body(default={}), u=Depends(R("studio"))):
     if domain not in studio.DOMAINS: raise HTTPException(404, "unknown line of work")
-    brief, ins = _studio_brief(p)
-    return _studio_pages(domain, brief, studio.freeform(domain, brief, ins, u["username"]), u)
+    brief, ins = _studio_brief(p); b0 = _bal()
+    return _honest_steps(_studio_pages(domain, brief, studio.freeform(domain, brief, ins, u["username"]), u), b0)
 @router.get("/api/studio/runs/{rid}")
 def studio_get(rid: int, u=Depends(R("studio"))):
     try: return studio.get(rid)

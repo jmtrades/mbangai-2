@@ -98,3 +98,31 @@ def test_fit_never_clips_a_long_word():
     im = Image.new("RGB", (400, 400)); d = ImageDraw.Draw(im)
     font, lines = ib._fit(d, "PREPARATIONALLY", 200, 300, 120)[:2]
     for ln in lines: assert d.textlength(ln, font=font) <= 200
+
+
+def test_failed_render_itemises_the_copy_debit(member):
+    msg = cj._itemise("Not enough credits for a render (60 needed, 3 left). Nothing was charged.", 5)
+    assert "Nothing was charged" not in msg and "render was not charged" in msg and "5 credits were used to write the copy" in msg
+    assert "render was not charged" in cj._itemise("Not enough credits. Nothing was charged.", 0)
+
+
+def test_story_placeholder_is_dropped_from_ad_chat():
+    from operator_ai.agent import drop_story_placeholders as d
+    t = d("Your ad is ready above.\n- [your story here: a real moment from your own experience]\nPress Make another.")
+    assert "your story here" not in t and "Your ad is ready above." in t and "Press Make another." in t
+    assert d("No placeholder here.") == "No placeholder here."
+
+
+def test_light_webinar_quote_is_not_zero():
+    from operator_ai import webinar_system as W
+    assert W.LIGHT["credits"] is None and "credits" in W.LIGHT["credits_range"] and "No credits are charged" not in W.LIGHT["message"]
+
+
+def test_studio_draft_step_matches_the_ledger(monkeypatch):
+    from operator_ai import api_v4
+    seq = iter([100.0, 83.0]); monkeypatch.setattr(api_v4, "_bal", lambda: next(seq))
+    out = api_v4._honest_steps({"steps": [{"key": "draft", "detail": "x"}], "assets": [1, 2]}, api_v4._bal())
+    assert "17 credits used" in out["steps"][0]["detail"] and "no AI call" not in out["steps"][0]["detail"]
+    seq = iter([100.0, 100.0])
+    out = api_v4._honest_steps({"steps": [{"key": "draft", "detail": "x"}], "assets": [1]}, api_v4._bal())
+    assert "no AI call" in out["steps"][0]["detail"]

@@ -181,7 +181,7 @@ def run(domain, brief, by):
 
 def _steps(out):
     held = sum(1 for a in out if a["queue_status"] == "blocked_guardrail")
-    return [{"key": "draft", "label": "Drafted", "detail": f"{len(out)} assets from your brief, rules only (no AI call)"},
+    return [{"key": "draft", "label": "Drafted", "detail": f"{len(out)} assets from your brief"},
             {"key": "review", "label": "Reviewed", "detail": f"{sum(1 for a in out if a['review']['passed'])}/{len(out)} pass the rubric and guardrails"},
             {"key": "queue", "label": "In approval queue", "detail": f"{len(out) - held} waiting for you" + (f", {held} held until edited" if held else "")}]
 

@@ -91,7 +91,7 @@ def test_job_failure_is_labelled_in_the_job_json(member, tmp_path, monkeypatch):
     cj._run_inhouse(jid, "inhouse")
     j = cj.get(jid)
     assert j["status"] == "failed" and j["error"]["type"] == "renderer_missing" and "hit a snag" not in j["message"]
-    assert "Nothing was charged" in j["message"] and "quality check" not in j["message"]
+    assert "render was not charged" in j["message"] and "quality check" not in j["message"]   # fix prompt v2: itemised wording
     assert credits.balance()["reserved"] == 0
 
 

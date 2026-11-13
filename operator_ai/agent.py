@@ -120,6 +120,21 @@ def _safe_all(text):
     t = _sg.scrub_internal_notes(_sg.scrub_build_notes(_sg.scrub_tool_names(_sg.scrub_stories(t))))   # polish2: no [course author] / (step 27) in its own line
     return re.sub(r"opaihost(\d+)x", lambda m: hosts[int(m.group(1))] if int(m.group(1)) < len(hosts) else m.group(0), t) if hosts else t
 
+_STORY_PH = re.compile(r"\[your story here[^\]]*\]", re.I)
+
+def drop_story_placeholders(text):
+    """Fix prompt v2 P2: remove the sentence that holds a [your story here: ...] fill-in (the story guard's mark for an invented anecdote).
+    Used on member-facing chat after an ad is made, where the ad file is the deliverable and a fill-in in the reply is just a leftover."""
+    if not text or not _STORY_PH.search(text): return text
+    out = []
+    for line in text.split(NL):
+        if not _STORY_PH.search(line): out.append(line); continue
+        keep = " ".join(x for x in re.split(r"(?<=[.!?])\s+", line) if not _STORY_PH.search(x)).strip()
+        if keep and not re.fullmatch(r"[-*>\s\d.]*", keep): out.append(keep)
+    return re.sub(NL + "{3,}", NL + NL, NL.join(out)).strip()
+
+NL = chr(10)
+
 PLAIN_TERMS = [(re.compile(r"\bnames the amplifier\b", re.I), "names what makes it worse"), (re.compile(r"\bthe amplifiers?\b", re.I), "what makes it worse"),
                (re.compile(r"\bmatch(es)? the structure style\b", re.I), "fits the hook, body and call-to-action flow"),
                (re.compile(r"\bafter the (?:structure|framework|mechanism)\b", re.I), "afterwards"),
@@ -2442,6 +2457,9 @@ def _wrap(turn, results, locked=None):
         _np = _mclean(turn.text)
         if _np != turn.text:
             got = _mclean(got); turn.text = _np; turn.emit({"t": "final_text", "text": turn.text})
+    if got and any(r.get("tool") == "creative" for r in results):   # fix prompt v2 P2: an ad turn's chat reply carries no [your story here: ...] fill-in
+        _np = drop_story_placeholders(turn.text)
+        if _np != turn.text: got = drop_story_placeholders(got); turn.text = _np; turn.emit({"t": "final_text", "text": turn.text})
     _vcap = next((r for r in results if r.get("tool") == "creative" and str(r.get("reason") or "").startswith("xai_video")), None)
     if _vcap and got and not re.search(r"\b(?:limit|budget|didn't come through)\b", got, re.I):   # gp2: the member must hear why it's the in-house ad
         turn.say(f"{_why(_vcap)}, so this is the free in-house motion ad instead.")
