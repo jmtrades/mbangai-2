@@ -64,7 +64,7 @@ def test_public_flow_routing_leads_and_drafts(client):
         f, _ = _build(902); slug = f["slug"]
         V.request_publish(slug, OWNER)
     w = client.get(f"/s/{slug}/watch?utm_source=fb&utm_campaign=c1")
-    assert w.status_code == 200 and "noindex" not in w.headers.get("x-robots-tag", "") and "Preview" not in w.text
+    assert w.status_code == 200 and "noindex" in w.headers.get("x-robots-tag", "") and "Preview" not in w.text   # fix prompt v2: /watch is noindex even when live
     assert "<script" not in w.text.lower()
     a = client.get(f"/s/{slug}/apply?utm_source=fb"); assert a.status_code == 200 and 'name="email"' in a.text
 

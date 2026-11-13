@@ -751,7 +751,7 @@ def _shell(m, ctx, title, body, cta=None, events=("PageView",)):
     if ctx.get("fired") is not None: ctx["fired"].extend(allowed)
     trk_banner, trk_footer = _tracking_controls(m, ctx)
     html_doc = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'{_seo_meta(m) if (m.get("published") and ctx.get("page") == "watch") else "<meta name=robots content=noindex>"}<title>{e(title)} · {e(c["brand"])}</title>'
+            f'{_seo_meta(m) if (m.get("published") and ctx.get("page") == "watch") else ""}<meta name=robots content="noindex, nofollow"><title>{e(title)} · {e(c["brand"])}</title>'
             f'<style>{sites.CSS}{XCSS}:root{{--acc:{e(acc)};--soft:{soft}}}</style></head><body>{bar}{trk_banner}'
             f'<nav><div class="wrap"><div class="mark"><span class="dot"></span>{e(c["brand"])}</div>{nav}</div></nav>{body}{sticky}'
             f'<footer><div class="wrap"><span>© {time.strftime("%Y")} {e(c["brand"])}</span><span class="fine2">{disc} {trk_footer}</span></div></footer>'
@@ -1393,7 +1393,7 @@ def page(m, page, request):
             if "Schedule" in fired: px["sched"] = 1   # only a CONFIRMED qualified booking; a request fires nothing booking-shaped
             if px != (lead.get("px") or {}): _upd(lead["token"], px=px)
         _count_view(s, page)
-    return HTMLResponse(h, headers={**sites._HDR, "X-Robots-Tag": "all" if (m.get("published") and page == "watch") else "noindex", "Content-Security-Policy": _csp(m, m["copy"])})
+    return HTMLResponse(h, headers={**sites._HDR, "X-Robots-Tag": "noindex, nofollow", "Content-Security-Policy": _csp(m, m["copy"])})
 
 def _count_view(slug, page):
     f = sites.root() / slug / "views.json"
@@ -1622,10 +1622,11 @@ def state(m, u=None):
     except Exception: n = {}
     try: views = json.loads((sites.root() / s / "views.json").read_text())
     except Exception: views = {}
-    url = live_url(m)
+    off = bool(m.get("archived"))   # fix prompt v2 P0: an offline funnel never reports a stale `published` flag
+    url = "" if off else live_url(m)
     return {"slug": s, "kind": KIND, "title": m["title"], "brand": c["brand"], "created": m["created"], "ai": m.get("ai"), "demo": bool(m.get("demo")),
             "preview": f"/s/{s}/watch", "pages": [{"key": p, "label": sites.LABEL.get(p, p), "url": f"/s/{s}/{p}" + ("?preview=1" if p in ("book", "confirm") else "")} for p in PAGES],
-            "published": m.get("published"), "live_url": url, "qa": qa, "todo": todo(m),
+            "published": None if off else m.get("published"), "live_url": url, "qa": qa, "todo": todo(m),
             "copy": {k: c.get(k) for k in ("headline", "headlines", "sub", "cta", "offer", "price", "who", "result", "length", "booking_url", "gap_hours", "routing", "pixel",
                                            "rep", "accent", "video", "video_file", "confirm_video", "confirm_video_file", "proof", "proof_confirmed", "research", "reschedule", "hours", "ad_promise", "allow_iframe", "flow")},
             "video_state": video_state(m)["state"], "proof_slot": proof_slot(m)["state"],

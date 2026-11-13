@@ -31,7 +31,20 @@ def _dir(slug):
     d = root() / slug
     if not (d / "site.json").is_file(): raise HTTPException(404, "not found")
     return d
-def _meta(slug): return json.loads((_dir(slug) / "site.json").read_text())
+def _meta(slug): return _recover(json.loads((_dir(slug) / "site.json").read_text()))
+
+# Fix prompt v2 P0: before this fix "unpublish" archived the site, which hid it from its own owner (list + preview 404) and kept a stale
+# `published` flag, so "restore" put it straight back on the public web. These three were taken offline that way on production; they
+# come back as unpublished drafts the owner can see and preview. Idempotent (marked recovered_v2); visitors still get 404.
+RECOVER_UNPUBLISHED = {"78de02c28b76", "627a96da4d1c", "9883d2f8f4e8"}
+
+def _recover(m):
+    if m and m.get("slug") in RECOVER_UNPUBLISHED and m.get("archived") and not m.get("recovered_v2"):
+        m.update(archived=False, archived_at=None, published=None, unpublished_at=m.get("archived_at") or time.time(), recovered_v2=True)
+        try:
+            with _LOCK: (_dir(m["slug"]) / "site.json").write_text(json.dumps(m))
+        except OSError: pass
+    return m
 
 # ---------------- copy ----------------
 def _clean(s, n=220):
@@ -726,7 +739,7 @@ def public(m):
     return {"slug": m["slug"], "kind": m["kind"], "title": m["title"], "brand": m.get("brand"), "created": m["created"], "ai": m.get("ai"),
             "url": f"{base}/{m['pages'][0]}", "pages": [{"key": p, "label": page_label(m, p), "url": f"{base}/{p}"} for p in m["pages"]],
             "zip": f"/api/assistant/sites/{m['slug']}/zip", "submissions": _count(m["slug"]), "when": m.get("when"),
-            "published": m.get("published"), "domain": m.get("domain"), "accent": (m.get("copy") or {}).get("accent"), "pay_url": (m.get("copy") or {}).get("pay_url"),
+            "published": None if m.get("archived") else m.get("published"), "unpublished_at": m.get("unpublished_at"), "domain": m.get("domain"), "accent": (m.get("copy") or {}).get("accent"), "pay_url": (m.get("copy") or {}).get("pay_url"),
             "versions": [{"index": i, "at": v.get("at"), "instruction": v.get("instruction") or ""} for i, v in enumerate(m.get("versions") or [])], "last_instruction": m.get("last_instruction") or "",
             **({"login": _login_state(m)} if m.get("kind") == "tool" else {}), "kit": _kit(m)}
 
@@ -772,7 +785,7 @@ def mine(u):
     for k in [k for k in _IDX if k not in live]: _IDX.pop(k, None)
     from . import sample_scope; _hid = sample_scope.hidden("site")
     for _, f in sorted(files, key=lambda x: -x[0])[:200]:   # this workspace's newest 200
-        try: m = json.loads(f.read_text())
+        try: m = _recover(json.loads(f.read_text()))
         except Exception: continue
         if m.get("tenant") != tid: continue
         if u["role"] not in ("owner", "coach") and m.get("username") != u["username"]: continue
@@ -780,6 +793,17 @@ def mine(u):
         if m.get("archived"): continue   # fix6 t214: a deleted tracker leaves the lists (files kept so it can be restored)
         out.append(public(m))
     return out
+
+def unpublish(slug, u):
+    """Fix prompt v2 P0: take a page off the public web and KEEP it the owner's. Visitors get 404 (draft_gate: no `published`); the owner
+    still sees it in their list (published: null) and can preview it logged in. Only an explicit publish puts it back."""
+    m = _own(slug, u)
+    if m.get("kind") == "webr": m["unpublished"] = True   # webinarrun.suppressed(): no reminders/follow-ups for an unpublished webinar
+    m.update(published=None, unpublished_at=time.time(), archived=False, archived_at=None)
+    lc = m.get("lifecycle")
+    if isinstance(lc, dict): lc["indexable"] = False
+    with _LOCK: (root() / slug / "site.json").write_text(json.dumps(m))
+    return m
 
 def archive(slug, u, on=True):
     """fix6 t214: 'delete that tracker' takes it offline and out of the lists; the files stay so 'bring it back' can restore it."""
@@ -1000,11 +1024,12 @@ def list_sites(u=Depends(R("mbang"))): return {"sites": mine(u)}
 def site_unpublish(slug: str, u=Depends(R("mbang"))):
     """Stress test 12 Nov (C6): a member takes a funnel, webinar or page offline. Every /s/ page then 404s; the files stay so
     /republish brings it back. Owner/coach for any page in the workspace, a member for their own (sites._own)."""
-    m = archive(slug, u, True)
+    m = unpublish(slug, u)
     try:
         from . import db as _db; _db.audit(u["username"], "site_unpublished", slug, m.get("kind") or "")
     except Exception: pass
-    return {"ok": True, "slug": slug, "archived": True, "message": "Taken offline. Visitors now see 'not found'. You can restore it any time."}
+    return {"ok": True, "slug": slug, "published": None, "archived": False,
+            "message": "Taken offline. Visitors now see 'not found'. It stays in your list and you can still preview it while logged in. Press Publish to put it live again."}
 @router.post("/api/mbang/sites/{slug}/publish")
 def site_publish(slug: str, request: Request, u=Depends(R("mbang"))):
     """Fix 13 Nov (P0 funnels): the owner's explicit 'go live' for any page they own (was a 404). Never implicit: only this tap (or the
@@ -1012,6 +1037,9 @@ def site_publish(slug: str, request: Request, u=Depends(R("mbang"))):
     taken offline with /unpublish is restored first. Live pages stay noindex until the member asks otherwise."""
     m = _own(slug, u)
     if m.get("archived"): archive(slug, u, False)
+    if m.get("unpublished"):   # an explicit publish lifts the webinar's unpublished hold
+        m = _meta(slug); m["unpublished"] = False
+        with _LOCK: (root() / slug / "site.json").write_text(json.dumps(m))
     kind = m.get("kind")
     try:
         if kind == "vslf":
@@ -1034,11 +1062,20 @@ def site_publish(slug: str, request: Request, u=Depends(R("mbang"))):
             "message": "Live: logged-out visitors can open it now. It stays out of search engines until you ask. Unpublish takes it offline again."}
 @router.post("/api/mbang/sites/{slug}/republish")
 def site_republish(slug: str, u=Depends(R("mbang"))):
-    m = archive(slug, u, False)
+    """Fix prompt v2 P0: 'restore' brings a page back to the owner's list as an unpublished draft. It never goes public by itself;
+    the explicit POST /publish does that."""
+    return _bring_back(slug, u)
+
+def _bring_back(slug, u):
+    m = _own(slug, u)
+    if m.get("archived") or m.get("unpublished_at"):
+        m.update(archived=False, archived_at=None, published=None)
+        with _LOCK: (root() / slug / "site.json").write_text(json.dumps(m))
     try:
         from . import db as _db; _db.audit(u["username"], "site_restored", slug, m.get("kind") or "")
     except Exception: pass
-    return {"ok": True, "slug": slug, "archived": False}
+    return {"ok": True, "slug": slug, "archived": False, "published": None,
+            "message": "Back in your list as an unpublished draft. Visitors still see 'not found' until you press Publish."}
 @router.get("/api/mbang/sites/{slug}/submissions")
 def site_subs(slug: str, u=Depends(R("mbang"))):
     m = _own(slug, u); rows = []
@@ -1074,8 +1111,11 @@ def site_customise(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
     try: return customise(slug, u, str(p.get("instruction") or "")[:800], mode)
     except ValueError as e: raise HTTPException(400, str(e))
 @router.post("/api/mbang/sites/{slug}/restore")
-def site_restore(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
-    try: return restore(slug, u, int(p.get("index", -1)))
+def site_restore(slug: str, p: dict = Body(default={}), u=Depends(R("mbang"))):
+    """Copy-version restore when an index is given; with no index on a page that was taken offline it means 'bring it back' (never public)."""
+    m = _own(slug, u)
+    if "index" not in (p or {}) and (m.get("archived") or m.get("unpublished_at")): return _bring_back(slug, u)
+    try: return restore(slug, u, int((p or {}).get("index", -1)))
     except (ValueError, TypeError) as e: raise HTTPException(400, str(e))
 @router.get("/api/mbang/sites/{slug}/zip")
 def site_zip(slug: str, u=Depends(R("mbang"))):

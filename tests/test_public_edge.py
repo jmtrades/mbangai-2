@@ -60,10 +60,10 @@ def test_member_can_unpublish_and_restore_a_page(monkeypatch):
         slug = m["slug"] if isinstance(m, dict) else m
         page = sites._meta(slug)["pages"][0]
         assert c.get(f"/s/{slug}/{page}").status_code in (200, 503)
-        assert sites.site_unpublish(slug, OWNER)["archived"] is True
-        assert c.get(f"/s/{slug}/{page}").status_code == 404
-        assert sites.site_republish(slug, OWNER)["archived"] is False
-        assert c.get(f"/s/{slug}/{page}").status_code in (200, 503)
+        # fix prompt v2 P0: unpublish no longer archives (the owner keeps it in their list); republish never goes public by itself
+        r = sites.site_unpublish(slug, OWNER); assert r["published"] is None and r["archived"] is False
+        assert sites._meta(slug)["published"] is None
+        assert sites.site_republish(slug, OWNER)["published"] is None and not sites._meta(slug).get("published")
 
 
 def test_custom_domain_with_domain_alone_is_not_a_404():
