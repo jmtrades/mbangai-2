@@ -407,7 +407,8 @@ def deck_pptx(ev):
 def when_obj(starts_utc, tz):
     z = ZoneInfo(tz); s = dt.datetime.fromtimestamp(starts_utc, z)
     tm = f"{s.hour % 12 or 12}:{s.minute:02d}{'pm' if s.hour >= 12 else 'am'}"   # portable: Windows strftime has no %-d / %-I
-    return {"starts": starts_utc, "tz": tz, "label": f"{s.strftime('%A')} {s.day} {s.strftime('%B')} {s.year}, {tm} {s.tzname()}"}
+    return {"starts": starts_utc, "tz": tz, "local": s.strftime("%Y-%m-%dT%H:%M"),   # v3 L-D1: prefills the Webinar ops date picker
+            "label": f"{s.strftime('%A')} {s.day} {s.strftime('%B')} {s.year}, {tm} {s.tzname()}"}
 
 def ics(ev, base=""):
     st = dt.datetime.fromtimestamp(ev["when"]["starts"], dt.timezone.utc); en = st + dt.timedelta(minutes=ev["plan"]["total_min"])

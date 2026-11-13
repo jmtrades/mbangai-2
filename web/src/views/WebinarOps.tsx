@@ -70,7 +70,7 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
           {error !== undefined && <div className="mt-3"><ErrorBox error={error} /></div>}
         </Card>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 self-start">
-          {latest.error !== undefined ? <ErrorBox error={latest.error} /> : latest.loading ? <Card><Skeleton className="h-48" /></Card> : !o || !run ? <Card><Empty title="No webinar planned yet" hint="Fill in the numbers and plan the webinar." /></Card> : (
+          {latest.error !== undefined ? <ErrorBox error={latest.error} /> : latest.loading ? <Card><Skeleton className="h-48" /></Card> : !o || !run ? <Card><Empty title="No forecast yet" hint="Fill in the numbers and plan the webinar to see a forecast. Your scheduled webinars are listed separately." /></Card> : (
             <>
               <Card>
                 <CardHeader title="Forecast" subtitle={<RunLabel run={run} />} actions={<Demo title="Forecast from fictional numbers" />} />
@@ -124,7 +124,7 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
 
 /* master v2 I-3: every webinar this workspace has (GET /api/webinar), each with a real "Pick a date and time" control that posts what the
    Schedule API accepts. A recording is never called live; reminder emails are drafts in the approval queue, nothing is sent. */
-type Ev = { id: string; title: string; status: string; variant: string; variant_label: string; when: { label: string; picked: boolean }; site?: { slug?: string } | null };
+type Ev = { id: string; title: string; status: string; variant: string; variant_label: string; when: { label: string; picked: boolean; local?: string; tz?: string; starts?: number }; site?: { slug?: string } | null };
 const KINDS: [string, string][] = [["recorded", "Recorded, shown at a set time (not live)"], ["live", "Live session"], ["on_demand", "On demand, watch any time (not live)"]];
 function ScheduledWebinars() {
   const [evs, setEvs] = React.useState<Ev[] | null>(null);
@@ -138,8 +138,19 @@ function ScheduledWebinars() {
     </div>
   );
 }
+/* v3 L-D1: the picker shows the saved date (in the event's own timezone), so "Change the date" starts from it */
+function pickerValue(w: Ev["when"]): string {
+  if (!w.picked) return "";
+  if (w.local) return w.local;
+  if (!w.starts) return "";
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: w.tz || "Europe/London", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(new Date(w.starts * 1000)).map((x) => [x.type, x.value]));
+    return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+  } catch { return ""; }
+}
 function EvRow({ ev, onSaved }: { ev: Ev; onSaved: () => void }) {
-  const [val, setVal] = React.useState(""); const [tz, setTz] = React.useState("Europe/London");
+  const [val, setVal] = React.useState(() => pickerValue(ev.when)); const [tz, setTz] = React.useState(ev.when.tz || "Europe/London");
   const [variant, setVariant] = React.useState(ev.variant === "live" || ev.variant === "on_demand" ? ev.variant : "recorded");
   const [busy, setBusy] = React.useState(false); const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState("");
   const save = async () => {

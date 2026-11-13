@@ -91,6 +91,7 @@ def test_webinar_registration_lands_in_leads_registrants_and_reminders():
     with TestClient(app) as c:
         site = sites.build("webinar", U, "# Free training: calmer pets\nA DEMO webinar.", "DEMO Calm pets training", ask="build me a webinar funnel")
         ev = agent._link_webinar_event(site, U)
+        W.reschedule(ev["id"], ev["when"]["starts"]); ev = W.load(ev["id"])   # master I-3: reminders only once a date is picked
         assert sites._meta(site["slug"])["webinar"] == ev["id"]
         _run("Build me a follow-up system")
         r = c.post(f"/s/{site['slug']}/submit", data={"_page": "register", "name": "Robin Reg", "email": "robin@example.com"}, follow_redirects=False)
@@ -132,6 +133,7 @@ def test_noshow_followup_hangs_off_the_webinar_and_queues_only_real_noshows_once
         assert isinstance(r, str) and "webinar funnel" in r.lower()      # no webinar yet: builds one, no dead end
     site = sites.build("webinar", U, "# Free training: calmer pets\nA DEMO webinar.", "DEMO Calm pets training", ask="build me a webinar funnel")
     ev = agent._link_webinar_event(site, U)
+    W.reschedule(ev["id"], ev["when"]["starts"]); ev = W.load(ev["id"])   # master I-3: reminders only once a date is picked
     a = W.register(ev["id"], "Nora Noshow", "nora@example.com", "", "registration page")
     b = W.register(ev["id"], "Andy Attend", "andy@example.com", "", "registration page")
     W.mark(ev["id"], b["token"], watch=600)
