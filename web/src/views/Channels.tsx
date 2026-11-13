@@ -5,15 +5,15 @@ import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, useAsync }
 import { Field, GoLive, Input, Select, Tabs, TextArea } from "@/components/form";
 import { cn } from "@/lib/utils";
 
-type Ch = "telegram" | "slack" | "email" | "sms" | "phone";
+type Ch = "telegram" | "slack" | "email" | "sms" | "phone" | "whatsapp";
 interface Msg { id: number; direction: string; chat_id: string; chat_type: string; username: string | null; text: string; status: string; queue_id: number | null; created: number }
 interface ChStatus { transport: string; go_live: string; linked: number }
-type Status = Record<"telegram" | "slack" | "email" | "sms" | "phone", ChStatus> & { voice: { provider: string; go_live: string; quota: { used_min: number; quota_min: number } } };
+type Status = Record<"telegram" | "slack" | "email" | "sms" | "phone", ChStatus> & { whatsapp?: ChStatus } & { voice: { provider: string; go_live: string; quota: { used_min: number; quota_min: number } } };
 interface Student { username: string; display: string }
 interface Turn { thinking: string; answer: string; label: string }
 interface CallResult { action: string; say?: string; turns?: Turn[]; recap?: string; thread_id?: number; recap_queue_id?: number; actions?: string[] }
 
-const META: Record<Exclude<Ch, "phone">, { label: string; who: string; whoDefault: string; group: boolean; place: string; chips: string[]; link: string }> = {
+const META: Record<Exclude<Ch, "phone" | "whatsapp">, { label: string; who: string; whoDefault: string; group: boolean; place: string; chips: string[]; link: string }> = {
   telegram: { label: "Telegram", who: "Simulated Telegram user id", whoDefault: "5001", group: true, place: "/ask how do I raise my show rate?", link: "/start CODE",
     chips: ["/help", "/ask how do I raise my show rate?", "/checkin outreach=60 booked=5 shown=3 clients=1 revenue=3000", "/profile"] },
   slack: { label: "Slack", who: "Simulated Slack user id", whoDefault: "U0MEMBER1", group: true, place: "How do I raise my show rate?", link: "/start CODE",
@@ -36,15 +36,15 @@ export default function Channels({ me, go }: { me: Me; go: (k: string) => void }
         <span className="text-muted-foreground">To use your real accounts, connect them in Settings. Channels that aren't ready there yet say "Coming soon".</span>{" "}
         {me.features.includes("settings") && <button type="button" className="underline" onClick={() => go("settings")}>Connect real accounts in Settings</button>}
       </div>
-      <Tabs className="mb-4" value={ch} onChange={setCh} items={[["telegram", "Telegram"], ["slack", "Slack"], ["email", "Email"], ["sms", "SMS"], ["phone", "Phone call"]]} />
+      <Tabs className="mb-4" value={ch} onChange={setCh} items={[["telegram", "Telegram"], ["slack", "Slack"], ["email", "Email"], ["sms", "SMS"], ["whatsapp", "WhatsApp"], ["phone", "Phone call"]]} />
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-        {ch === "phone" ? <PhoneSim onDone={st.reload} /> : <Simulator key={ch} ch={ch} onSent={st.reload} canMembers={me.features.includes("console")} />}
+        {ch === "whatsapp" ? <WhatsAppCard goLive={st.data?.whatsapp?.go_live} /> : ch === "phone" ? <PhoneSim onDone={st.reload} /> : <Simulator key={ch} ch={ch} onSent={st.reload} canMembers={me.features.includes("console")} />}
         <Card>
           <CardHeader title="Status" subtitle="Linked members per channel. Calls use the member's linked SMS number." />
           <ul className="grid gap-2 text-[13px]">
-            {(["telegram", "slack", "email", "sms", "phone"] as const).map((c) => (
+            {(["telegram", "slack", "email", "sms", "whatsapp", "phone"] as const).map((c) => (
               <li key={c} className="grid gap-1 border-b border-border pb-2 last:border-0">
-                <div className="flex justify-between gap-2"><span>{c === "phone" ? "Phone calls" : META[c].label}</span><span className="text-muted-foreground">{st.data?.[c]?.linked ?? 0} linked · simulated</span></div>
+                <div className="flex justify-between gap-2"><span>{c === "phone" ? "Phone calls" : c === "whatsapp" ? "WhatsApp" : META[c].label}</span><span className="text-muted-foreground">{st.data?.[c]?.linked ?? 0} linked · simulated</span></div>
                 {st.data?.[c] && <div><GoLive>{cap(st.data[c].go_live)}</GoLive></div>}
               </li>))}
             <li className="flex justify-between gap-2"><span>Web voice calls</span><span className="text-muted-foreground">{st.data?.voice.quota.used_min ?? 0} of {st.data?.voice.quota.quota_min ?? 0} min</span></li>
@@ -57,7 +57,7 @@ export default function Channels({ me, go }: { me: Me; go: (k: string) => void }
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function LinkBox({ ch, onCode, canMembers }: { ch: Exclude<Ch, "phone">; onCode: (c: string) => void; canMembers: boolean }) {
+function LinkBox({ ch, onCode, canMembers }: { ch: Exclude<Ch, "phone" | "whatsapp">; onCode: (c: string) => void; canMembers: boolean }) {
   const students = useAsync(() => (canMembers ? api<{ members: Student[] }>("/api/owner/members").then((r) => r.members).catch(() => [] as Student[]) : Promise.resolve([] as Student[])), []);
   const [who, setWho] = React.useState(""); const [code, setCode] = React.useState(""); const [err, setErr] = React.useState<unknown>();
   const make = async () => { setErr(undefined); try { const c = (await api<{ code: string }>(`/api/channels/${ch}/link`, { username: who || undefined })).code; setCode(c); } catch (e) { setErr(e); } };
@@ -74,7 +74,7 @@ function LinkBox({ ch, onCode, canMembers }: { ch: Exclude<Ch, "phone">; onCode:
   );
 }
 
-function Simulator({ ch, onSent, canMembers }: { ch: Exclude<Ch, "phone">; onSent: () => void; canMembers: boolean }) {
+function Simulator({ ch, onSent, canMembers }: { ch: Exclude<Ch, "phone" | "whatsapp">; onSent: () => void; canMembers: boolean }) {
   const m = META[ch];
   const [group, setGroup] = React.useState(false); const [who, setWho] = React.useState(m.whoDefault); const [subject, setSubject] = React.useState("Question");
   const [text, setText] = React.useState(""); const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState(false);
@@ -145,6 +145,17 @@ function PhoneSim({ onDone }: { onDone: () => void }) {
             <div className="rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[13px]"><p className="font-medium">3. Recap (waiting for approval)</p><p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{res.recap}</p></div>
           </div>))}
       </div>
+    </Card>
+  );
+}
+
+/* master v2 II-8: WhatsApp is listed like the others. Until a WhatsApp Business number is connected, the owner's live switch is on and a
+   message is approved, nothing is delivered: this tab says so instead of pretending. */
+function WhatsAppCard({ goLive }: { goLive?: string }) {
+  return (
+    <Card>
+      <CardHeader title="WhatsApp" subtitle="Not connected. Replies to WhatsApp messages would be drafted for your approval, the same as the other channels." actions={<GoLive>{cap(goLive || "needs a WhatsApp Business number")}</GoLive>} />
+      <p className="text-[13px] text-muted-foreground">Nothing is sent on WhatsApp from this workspace yet. Connect a WhatsApp Business number in Settings when it's available; until then nothing here can deliver a message.</p>
     </Card>
   );
 }

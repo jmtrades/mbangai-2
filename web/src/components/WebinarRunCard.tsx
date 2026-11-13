@@ -64,9 +64,9 @@ export function WebinarRunCard({ c }: { c: Any }) {
   const [w, setW] = React.useState<Webinar>(c.webinar as Webinar);
   const [busy, setBusy] = React.useState(""); const [err, setErr] = React.useState(""); const [tab, setTab] = React.useState<"" | "host" | "people" | "setup" | "slides">("");
   const [view, setView] = React.useState<"phone" | "desktop">("phone"); const [page, setPage] = React.useState("register");
-  React.useEffect(() => { api<Webinar>(`${API}/${w.slug}`).then(setW).catch(() => null); }, [w.slug]);
-  const run = async (k: string, p: () => Promise<Webinar>) => { setBusy(k); setErr(""); try { setW(await p()); } catch (e) { setErr((e as Error).message); } finally { setBusy(""); } };
-  const live = !!w.live_url; const qa = w.qa; const src = w.pages.find((p) => p.key === page)?.url ?? w.preview;
+  React.useEffect(() => { api<Webinar>(`${API}/${w.slug}`).then((r) => { if (r && Array.isArray(r.pages)) setW(r); }).catch(() => null); }, [w.slug]);
+  const run = async (k: string, p: () => Promise<Webinar>) => { setBusy(k); setErr(""); try { const r = await p(); if (r && Array.isArray(r.pages)) setW(r); else setW((o) => ({ ...o, ...(r as Partial<Webinar>), pages: o.pages })); } catch (e) { setErr((e as Error).message); } finally { setBusy(""); } };
+  const live = !!w.live_url; const qa = w.qa; const src = (w.pages ?? []).find((p) => p.key === page)?.url ?? w.preview;
   return (
     <div data-testid="webinar-run" className={card}>
       <div className="px-5 pt-4">
@@ -78,7 +78,7 @@ export function WebinarRunCard({ c }: { c: Any }) {
       <div className="grid gap-4 px-5 py-4 md:grid-cols-[minmax(0,300px)_1fr]">
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[12px]">
-            {w.pages.map((p) => <button key={p.key} type="button" onClick={() => setPage(p.key)} className={cn("rounded-full px-2.5 py-1", page === p.key ? "bg-foreground text-background" : "border border-border")}>{p.label}</button>)}
+            {(w.pages ?? []).map((p) => <button key={p.key} type="button" onClick={() => setPage(p.key)} className={cn("rounded-full px-2.5 py-1", page === p.key ? "bg-foreground text-background" : "border border-border")}>{p.label}</button>)}
           </div>
           <div className={cn("mx-auto overflow-hidden rounded-[22px] border-[6px] border-foreground/85 bg-background", view === "phone" ? "h-[520px] w-[270px]" : "h-[360px] w-full")}>
             <iframe key={src + view} title="Webinar preview" src={src} className={cn("origin-top-left border-0", view === "phone" ? "h-[520px] w-[270px]" : "h-[720px] w-[200%] scale-50")} />

@@ -64,7 +64,7 @@ export function RunLabel({ run }: { run: RunDetail<unknown> }) {
 export function AiOffNote({ className, what = "Running it again" }: { className?: string; what?: string }) {
   const ai = useAi();
   if (ai.state && ai.state !== "disabled") return null;
-  return <p className={cn("text-[12px] text-muted-foreground", className)}>{what} uses saved output where there is one, otherwise a draft from the programme material and your profile (labelled).</p>;
+  return <p className={cn("text-[12px] text-muted-foreground", className)}>{what} uses saved output where there is one, otherwise a draft from your course materials and your profile (labelled).</p>;
 }
 
 export function RunButton({ label, busyLabel = "Working…", busy, onClick, disabled }: { label: string; busyLabel?: string; busy: boolean; onClick: () => void; disabled?: boolean }) {

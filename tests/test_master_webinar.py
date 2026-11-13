@@ -60,3 +60,27 @@ def test_publish_refuses_a_held_page(app, net, monkeypatch):
     r = c.post(f"/api/mbang/sites/{slug}/publish")
     assert r.status_code == 400 and "isn't built, so I can't put this live" in r.text
     assert not (sites._meta(slug).get("published") or {}).get("url")
+
+
+def test_v2_dates_drafts_one_date_and_no_live_on_recorded(app, net):
+    c, _ = owner(app)
+    j = _make(c); slug = j["site"]["slug"]
+    for bad in ({"starts": "not a date"}, {"text": "soon"}, {"starts": "2026-13-40T99:00"}, {"date": None}):
+        r = c.post(f"/api/webinar/{slug}/schedule", json=bad); assert r.status_code == 400, (bad, r.status_code, r.text)
+    y = time.localtime().tm_year + 1
+    for body in ({"text": f"Thursday 19 November {y} 7pm"}, {"starts": f"{y}-11-20T19:00:00+00:00"}, {"date": f"{y}-11-20T19:00", "variant": "recorded"}):
+        r = c.post(f"/api/webinar/{slug}/schedule", json=body); assert r.status_code == 200, (body, r.text)
+    k = r.json()
+    assert k["when"]["picked"] and k["site"]["when"]["picked"] and " 20 November" in k["site"]["when"]["label"] and k["site"]["when"]["label"].split(" ·")[0].split()[0] in k["when"]["label"]
+    assert k["sent"] == 0 and k["drafts"] and all(d["sent"] is False for d in k["drafts"])
+    f = c.get("/api/followups").json(); assert any(d.get("event") == j["id"] for d in f["drafts"]) and f["sent"] == 0
+    h = c.get(f"/s/{slug}/register").text
+    assert " 20 November" in h and "LIVE TRAINING" not in h and "Live, with Q&amp;A" not in h and "Live, with Q&A" not in h
+
+
+def test_v2_followup_by_email_with_nothing_to_offer_is_a_real_draft(app, net):
+    c, _ = owner(app)
+    c.post("/api/leads", json={"name": "Robin Test", "email": "robin.test@example.invalid"})
+    r = c.post("/api/followups", json={"email": "robin.test@example.invalid"}); assert r.status_code == 200, r.text
+    assert r.json()["sent"] is False and r.json()["draft"] and r.json()["draft"]["recipient"] == "robin.test@example.invalid"
+    assert any(d.get("recipient") == "robin.test@example.invalid" for d in c.get("/api/followups").json()["drafts"])

@@ -35,8 +35,10 @@ RULES = [
     (re.compile(r"\bLiveKit\b"), _cap("the call service")),
     (re.compile(r"\blivekit\b", re.I), "calls"),
     (re.compile(r"\bhf(\d{8,})"), r"ad-\1"),
+    (re.compile(r"\bprogramme materials?\b"), "course materials"),   # master v2 I-9: member copy says course materials
+    (re.compile(r"\bProgramme materials?\b"), "Course materials"),
 ]
-_HINT = re.compile(r"higgsfield|sendgrid|openai|elevenlabs|deepgram|livekit|gpt[_-]?image|gpt image|kling|xai|\bhf\d|hf_api", re.I)
+_HINT = re.compile(r"higgsfield|sendgrid|openai|elevenlabs|deepgram|livekit|gpt[_-]?image|gpt image|kling|xai|\bhf\d|hf_api|programme material", re.I)
 
 
 def text(s):

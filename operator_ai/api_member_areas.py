@@ -72,7 +72,7 @@ def _blocked(lead, to):
 
 @router.post("/api/inbox/draft")
 def followup_draft(p: dict = Body(...), u=Depends(R("inbox"))):
-    to, subject, body = _s(p, "to", 200) or _s(p, "recipient", 200), _s(p, "subject", 160), str(p.get("body") or "").strip()[:5000]
+    to, subject, body = _s(p, "to", 200) or _s(p, "recipient", 200) or _s(p, "email", 200), _s(p, "subject", 160), str(p.get("body") or "").strip()[:5000]
     lead = None
     if p.get("lead_id"):
         try: lead = db.q("SELECT * FROM leads WHERE id=?", (int(p["lead_id"]),), one=True)
@@ -110,16 +110,45 @@ def _agent_draft(lead, u):
         db.audit(u["username"], "followup_drafted", f"queue:{r['queue_id']}", "agent draft, waiting for approval")
         return {"ok": True, "draft": item, "sent": False, "send": False, "lead_id": lead["id"], "written_by": "follow-up agent",
                 "message": "The follow-up agent wrote a draft for this lead. It's in your approval queue; nothing is sent until you approve it."}
+    if r.get("held") == "no_asset" and (lead.get("email") or "").strip():
+        return _next_step_draft(lead, u)   # master v2 II-4: nothing new to offer is still a genuine next step, as a draft
     why = str(r.get("held") or "")
     why = HELD.get(why) or ("they're marked " + why.replace("_", " ").replace("lifecycle:", ""))
     return {"ok": False, "draft": None, "sent": False, "send": False, "lead_id": lead["id"], "held": r.get("held"),
             "message": f"No draft this time: {why}. Nothing was sent."}
 
 
+def _next_step_draft(lead, u):
+    """A plain, true next-step follow-up (no invented offer, figure or testimonial), in the approval queue. Nothing is sent."""
+    try:
+        from . import settings
+        biz = str((settings.get("business") or {}).get("name") or settings.get("brand") or "").strip()[:80]
+    except Exception: biz = ""
+    first = (str(lead.get("name") or "").split() or ["there"])[0]
+    if "@" in first: first = "there"
+    NL = chr(10)
+    body = (f"Hi {first}," + NL + NL + "Thanks for getting in touch" + (f" with {biz}" if biz else "") + ". I wanted to follow up personally: would a short call "
+            "this week help? Reply with a day and time that suits you and I'll confirm it." + NL + NL
+            + "If now isn't the right time, just say so and I won't chase you." + NL + NL + (biz or ""))
+    qid = db.enqueue(None, "followup", "follow-up", "email", lead["email"], "Following up", body.strip(),
+                     meta={"prospect_facing": True, "prior_contact": "member's own lead", "lead_id": lead["id"], "draft_only": True, "source": "followup_agent_next_step"})
+    item = db.q("SELECT id, status, kind, channel, recipient, subject, body, created FROM queue WHERE id=?", (qid,), one=True)
+    db.audit(u["username"], "followup_drafted", f"queue:{qid}", "agent next-step draft, waiting for approval")
+    return {"ok": True, "draft": item, "sent": False, "send": False, "lead_id": lead["id"], "written_by": "follow-up agent",
+            "message": "There's no new page or resource to offer them yet, so the follow-up agent drafted a simple next step (a short call). "
+                       "It's in your approval queue; nothing is sent until you approve it."}
+
+
 @router.get("/api/inbox/drafts")
 def followup_drafts(u=Depends(R("inbox"))):
-    rows = db.q("SELECT id, status, kind, channel, recipient, subject, body, created FROM queue WHERE kind='follow-up' ORDER BY id DESC LIMIT 100")
-    return {"drafts": rows, "note": "Drafts wait in your approval queue. Nothing here has been sent."}
+    rows = db.q("SELECT id, status, kind, channel, recipient, subject, body, created FROM queue WHERE kind='follow-up' OR (agent='webinar_system' "
+                "AND status IN ('pending','blocked_guardrail')) ORDER BY id DESC LIMIT 100") or []
+    try:   # master v2 I-3: a scheduled webinar's reminder / follow-up emails, as drafts (personalised per registrant on sign-up)
+        from . import webinar_system as _W
+        tpl = _W.workspace_drafts()
+    except Exception: tpl = []
+    return {"drafts": list(rows) + tpl, "sent": 0, "note": "Drafts wait in your approval queue. Nothing here has been sent." +
+            (" " + _W.DRAFTS_NOTE if tpl else "")}
 
 
 # Paths a member reasonably tries for an advertised area -> (real member path to serve, or None) and an honest note.

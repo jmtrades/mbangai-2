@@ -397,8 +397,25 @@ def video_embed(url):
 FRAME_SRC = "https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com https://fast.wistia.net"
 _PLAYER = re.compile(r'<div class="player"><div><div class="play"></div><b>(?:Your VSL|Replay) plays here</b><small>[^<]*</small></div></div>')
 
+import re as _re_live
+_LIVE_SUBS = [(r"LIVE TRAINING", "RECORDED TRAINING"), (r"Live, with Q&amp;A|Live, with Q&A", "Recorded, shown at a set time"),
+              (r"\bFree live training\b", "Free recorded training"), (r"\bfree live training\b", "free recorded training"),
+              (r"\bLive training\b", "Recorded training"), (r"\blive training\b", "recorded training"),
+              (r"\bLive (session|webinar|workshop|class|masterclass|event)\b", r"Recorded \1"), (r"\blive (session|webinar|workshop|class|masterclass|event)\b", r"recorded \1"),
+              (r"Missed it live\?", "Missed it?"), (r"\bjoin (us |me )?live\b", "join"), (r"\b(?:live|real-time) Q&amp;A\b|\b(?:live|real-time) Q&A\b", "questions answered"),
+              (r"\bLIVE\b", "RECORDED"), (r"\b[Ll]ive on\b", "on")]
+def webinar_variant(m):
+    """Master v2 I-3: what a webinar page may promise. A page tied to a quick webinar event is recorded unless the member picked live."""
+    v = m.get("variant")
+    if v: return v
+    return "recorded" if m.get("webinar") else None
+def unlive(h):
+    for a, b in _LIVE_SUBS: h = _re_live.sub(a, b, h)
+    return h
+
 def finish(m, h):
     """Per-site extras applied on every render (hosted page, Netlify bundle, zip): colour, embedded video, published footer."""
+    if m.get("kind") == "webinar" and webinar_variant(m) not in (None, "live"): h = unlive(h)   # never call a recording live
     c = m.get("copy") or {}
     design = m.get("design")
     if design:

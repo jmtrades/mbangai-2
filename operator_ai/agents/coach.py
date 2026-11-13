@@ -415,9 +415,9 @@ def tenancy_client():
 BP_LABEL = "_Not from the lessons — best practice._"
 # Fix 13 Nov (coach P1): visible labels for an unsourced answer and for figures nobody gave us.
 GENERAL_LABEL = "General advice"
-GENERAL_NOTE = "_General advice: not taken from your programme material._"
+GENERAL_NOTE = "_General advice: not taken from your course materials._"
 FIG_NOTE_MARK = "general rules of thumb"
-FIG_NOTE = "_The figures here ({figs}) are general rules of thumb, not from your programme material or your own numbers. Check them against yours._"
+FIG_NOTE = "_The figures here ({figs}) are general rules of thumb, not from your course materials or your own numbers. Check them against yours._"
 _FIG = re.compile(r"[£$€]\s?\d[\d,.]*\s*[kKmM]?(?:\s*(?:-|–|to)\s*[£$€]?\s?\d[\d,.]*\s*[kKmM]?)?\+?"
                   r"|\b\d{1,3}(?:\.\d+)?\s?(?:-|–|to)?\s?(?:\d{1,3}(?:\.\d+)?\s?)?%\+?"
                   r"|\b\d[\d,]*\+?\s+(?:registrations?|registrants?|sign-?ups?|leads?|calls?|clients?|sales|attendees|bookings?|people|students?|members?)\b", re.I)
@@ -630,7 +630,7 @@ def _client_no_cover(question):
         biz = True
     if not biz:   # launch v2 AA-12: an off-topic question never gets a canned business card
         return ("_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ "
-                "That one's outside your business, so your programme material doesn't cover it. For anything on your offer, leads, "
+                "That one's outside your business, so your course materials don't cover it. For anything on your offer, leads, "
                 "content, calls or delivery I'll answer in full from your material (for example 'how do I get more calls booked?'), or tell me "
                 "what to build ('build my offer'). To teach me a new topic, add a doc on it under Your knowledge.")
     card = _method_card(question)

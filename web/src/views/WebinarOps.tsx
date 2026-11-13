@@ -39,7 +39,8 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
       <PageHeader title="Webinar ops" subtitle={ov("Tells you who'll actually show, plans the run of show, writes the reminders, replay and close emails, and hands the hot ones to sales. Every message waits for you.", "Forecasts show-up, plans the run of show, drafts reminders, replay and close sequences, and hands hot attendees to sales. Every message waits for approval.")} />
       <div className="mb-6"><BuildPanel skill="webinar" title="Build my webinar" button="Build my webinar"
         hint="Writes the whole thing: word-for-word presenter script, a slide deck (.pptx + browser), registration page, confirmation and reminder emails, replay and follow-up. About a minute."
-        defaultText="Build my webinar: a 60-minute live webinar that sells my main offer to cold traffic" /></div>
+        defaultText="Build my webinar: a 60-minute webinar (recorded or live, I'll choose) that sells my main offer to cold traffic" /></div>
+      {!pitch && <ScheduledWebinars />}
       <h2 className="mb-3 font-display text-[22px]">Forecast and run of show</h2>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
         <Card className="self-start">
@@ -118,5 +119,51 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
         </div>
       </div>
     </>
+  );
+}
+
+/* master v2 I-3: every webinar this workspace has (GET /api/webinar), each with a real "Pick a date and time" control that posts what the
+   Schedule API accepts. A recording is never called live; reminder emails are drafts in the approval queue, nothing is sent. */
+type Ev = { id: string; title: string; status: string; variant: string; variant_label: string; when: { label: string; picked: boolean }; site?: { slug?: string } | null };
+const KINDS: [string, string][] = [["recorded", "Recorded, shown at a set time (not live)"], ["live", "Live session"], ["on_demand", "On demand, watch any time (not live)"]];
+function ScheduledWebinars() {
+  const [evs, setEvs] = React.useState<Ev[] | null>(null);
+  const load = React.useCallback(() => { api<{ webinars: Ev[] }>("/api/webinar").then((r) => setEvs(r.webinars), () => setEvs([])); }, []);
+  React.useEffect(load, [load]);
+  if (!evs || !evs.length) return null;
+  return (
+    <div className="mb-6 grid gap-3">
+      <h2 className="font-display text-[22px]">Your webinars</h2>
+      {evs.map((e) => <EvRow key={e.id} ev={e} onSaved={load} />)}
+    </div>
+  );
+}
+function EvRow({ ev, onSaved }: { ev: Ev; onSaved: () => void }) {
+  const [val, setVal] = React.useState(""); const [tz, setTz] = React.useState("Europe/London");
+  const [variant, setVariant] = React.useState(ev.variant === "live" || ev.variant === "on_demand" ? ev.variant : "recorded");
+  const [busy, setBusy] = React.useState(false); const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState("");
+  const save = async () => {
+    setBusy(true); setErr(""); setMsg("");
+    try { const r = await api<{ message?: string }>(`/api/webinar/${ev.id}/schedule`, variant === "on_demand" ? { variant, tz } : { date: val, tz, variant }); setMsg(r.message || "Saved."); onSaved(); }
+    catch (x) { setErr(x instanceof Error ? x.message : "Couldn't save that date"); } finally { setBusy(false); }
+  };
+  return (
+    <Card>
+      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+        <b className="mr-2">{ev.title}</b>
+        <Badge>{ev.when.picked ? `Scheduled: ${ev.when.label}` : "Not scheduled yet"}</Badge>
+        <span className="text-muted-foreground">{ev.variant_label}</span>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-[12.5px]">
+        <span className="font-medium">{ev.when.picked ? "Change the date" : "Pick a date and time"}</span>
+        <select aria-label="Kind of session" value={variant} onChange={(e) => setVariant(e.target.value)} className="rounded-[8px] border border-border bg-background px-2 py-1">
+          {KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        {variant !== "on_demand" && <input type="datetime-local" aria-label="Date and time" value={val} onChange={(e) => setVal(e.target.value)} className="rounded-[8px] border border-border bg-background px-2 py-1" />}
+        <input aria-label="Timezone" value={tz} onChange={(e) => setTz(e.target.value)} className="w-[140px] rounded-[8px] border border-border bg-background px-2 py-1" />
+        <button type="button" disabled={busy || (!val && variant !== "on_demand")} onClick={save} className="rounded-full bg-foreground px-3 py-1 font-medium text-background disabled:opacity-50">{busy ? "Saving" : "Save"}</button>
+      </div>
+      {msg && <p role="status" className="mt-2 text-[12px] text-muted-foreground">{msg}</p>}
+      {err && <p role="alert" className="mt-2 text-[12px] text-destructive">{err}</p>}
+    </Card>
   );
 }

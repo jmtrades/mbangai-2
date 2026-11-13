@@ -651,7 +651,7 @@ def link_site(ev, site):
     if not site or not site.get("slug"): return
     from . import sites
     try:
-        d = sites._dir(site["slug"]); m = json.loads((d / "site.json").read_text()); m["webinar"] = ev["id"]
+        d = sites._dir(site["slug"]); m = json.loads((d / "site.json").read_text()); m["webinar"] = ev["id"]; m["variant"] = ev.get("variant") or "recorded"
         (d / "site.json.tmp").write_text(json.dumps(m)); (d / "site.json.tmp").replace(d / "site.json")
     except Exception: pass
 
@@ -1136,8 +1136,61 @@ def _sync_page_date(ev):
         with sites._LOCK:
             m = sites._meta(slug); lab = sites.when_label(w.astimezone(sites.UK))
             m["when"] = {"iso": w.isoformat(), "label": lab, "picked": True}; m.setdefault("copy", {})["when_label"] = lab
+            m["variant"] = ev.get("variant") or "recorded"
             (sites.root() / slug / "site.json").write_text(json.dumps(m))
+        e2 = load(ev["id"]); e2["site"] = {**(e2.get("site") or {}), "when": m["when"]}; save(e2)   # master v2: one source of truth for the date
     except Exception as ex: print("webinar page date sync failed:", type(ex).__name__)
+
+def _when_from(b, tz):
+    """Every date shape the Schedule step accepts: epoch seconds, ISO (with or without seconds / offset), or words like
+    'Thursday 20 November 7pm' (with or without a year). None when nothing usable was given; never raises."""
+    z = ZoneInfo(tz)
+    raw = next((b.get(k) for k in ("starts", "date", "when", "text") if b.get(k) not in (None, "")), None)
+    if raw is None: return None
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool): return float(raw)
+    s = str(raw).strip()[:80]
+    try: return float(s)
+    except ValueError: pass
+    try:
+        w = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+        return (w.replace(tzinfo=z) if w.tzinfo is None else w).timestamp()
+    except ValueError: pass
+    try:
+        from . import sites
+        pw = sites.parse_when(s)
+        if pw.get("picked") and re.search(r"\d", s):   # a day AND a time, or a dated phrase; "soon" is not a date
+            w = dt.datetime.fromisoformat(pw["iso"]).replace(tzinfo=None).replace(tzinfo=z)
+            return w.timestamp()
+    except Exception: pass
+    return None
+
+DRAFTS_NOTE = ("Reminder emails are drafts: one set per person is added to your approval queue when they register, and nothing is sent "
+               "until you approve it. Sending also needs a connected email account.")
+
+def draft_templates(ev, base=""):
+    """The reminder / follow-up emails for this event as readable drafts (personalised per registrant when they sign up). Never sent."""
+    out = []
+    sample = {"name": "there", "email": "", "phone": "", "token": "your-link"}
+    seq = (ev.get("plan") or {}).get("sequence") or {}
+    steps = [("reminder", st) for st in seq.get("reminders") or []] + [(f"follow-up ({k.replace('_', ' ')})", st) for k, v in (seq.get("followup") or {}).items() for st in (v or [])]
+    for kind, st in steps:
+        if st.get("ch") != "email": continue
+        try:
+            out.append({"id": f"wt-{ev['id']}-{len(out)}", "event": ev["id"], "kind": f"webinar {kind}", "channel": "email", "status": "draft_template",
+                        "recipient": "each registrant (filled in when they sign up)", "when": st.get("when"),
+                        "subject": _fill(st.get("subject") or str(st.get("when") or ""), ev, sample, base), "body": _fill(st.get("body") or "", ev, sample, base), "sent": False})
+        except Exception: continue
+    return out
+
+def workspace_drafts():
+    """Every scheduled event's draft templates in this workspace (for GET /api/followups)."""
+    out = []
+    for f in root().glob("*/event.json"):
+        try: ev = json.loads(f.read_text())
+        except (OSError, ValueError): continue
+        if ev.get("tenant") == _tid() and (ev.get("when") or {}).get("picked") and ev.get("status") not in ("cancelled", "superseded") and not _page_unpublished(ev):
+            out += draft_templates(ev)
+    return out
 
 @router.post("/api/webinar/{eid}/schedule")
 def api_schedule(eid: str, request: Request, b: dict = Body(...), u=Depends(R("mbang"))):
@@ -1149,26 +1202,31 @@ def api_schedule(eid: str, request: Request, b: dict = Body(...), u=Depends(R("m
     except Exception: raise HTTPException(400, "That timezone isn't one I know. Try Europe/London.")
     var = b.get("variant")
     if var is not None and var not in VARIANTS: raise HTTPException(400, "Pick live, recorded or on_demand.")
-    if var: ev = load(eid); ev["variant"] = var; save(ev)
+    if var:
+        ev = load(eid); ev["variant"] = var; save(ev)
+        try:
+            from . import sites
+            slug = (ev.get("site") or {}).get("slug")
+            if slug:
+                with sites._LOCK:
+                    m = sites._meta(slug); m["variant"] = var; (sites.root() / slug / "site.json").write_text(json.dumps(m))
+        except Exception: pass
     if var == "on_demand" and not (b.get("starts") or b.get("date") or b.get("text")):
         ev = load(eid); ev["when"] = {**when_obj(time.time(), tz), "picked": True, "label": "On demand: watch any time"}; ev["status"] = "on_demand"; save(ev)
         return {**public(ev), "message": "Saved as on demand (a recording, not live). There's no start time, so no reminder emails are drafted."}
-    if b.get("starts"): st = float(b["starts"])
-    elif b.get("date"):
-        try:
-            w = dt.datetime.fromisoformat(str(b["date"])[:40]); st = (w.replace(tzinfo=ZoneInfo(tz)) if w.tzinfo is None else w).timestamp()
-        except ValueError: raise HTTPException(400, "Pick a date and time, like 2026-11-20T19:00.")
-    else:
-        st, picked = parse_start(str(b.get("text") or ""), tz)
-        if not picked: raise HTTPException(400, "Pick a date and time, like 'Thursday 20 November 7pm'.")
+    st = _when_from(b, tz)
+    if st is None: raise HTTPException(400, "Pick a date and time, like 'Thursday 20 November 7pm' or 2026-11-20T19:00.")
     if st < time.time() + 60: raise HTTPException(400, "That time has already passed. Pick a time in the future.")
-    ev = reschedule(eid, st, tz, by=u["username"])["event"]; _sync_page_date(ev)
+    if st > time.time() + 400 * 86400: raise HTTPException(400, "That's more than a year away. Pick a nearer date.")
+    ev = reschedule(eid, st, tz, by=u["username"])["event"]; _sync_page_date(ev); ev = load(eid)
     vl = VARIANTS.get(ev.get("variant") or "recorded", "")
     kind = "live session" if ev.get("variant") == "live" else "recorded session (not live)"
     pub = bool(((ev.get("site") or {}).get("slug")) and not _page_unpublished(ev) and _page_published(ev))
-    return {**public(ev), "variant_label": vl, "drafts_sent": 0,
-            "message": f"{ev['when']['label']}, {kind}. Each registrant's reminder emails are drafted into your approval queue when they sign up; "
-                       "nothing is sent until you approve. " + (f"The room is at /w/{eid}/room." if pub else "The room and replay open once you publish the pages.")}
+    tpl = draft_templates(ev)
+    return {**public(ev), "variant_label": vl, "drafts_sent": 0, "sent": 0, "drafts": tpl, "drafts_note": DRAFTS_NOTE,
+            "message": f"Scheduled: {ev['when']['label']}, {kind}. {len(tpl)} reminder and follow-up email drafts are ready (see Follow-ups); "
+                       "each registrant gets their own copy in your approval queue when they sign up, and nothing is sent until you approve. "
+                       + (f"The room is at /w/{eid}/room." if pub else "The room and replay open once you publish the pages.")}
 @router.post("/api/webinar/{eid}/recording")
 def api_recording(eid: str, b: dict = Body(...), u=Depends(R("mbang"))):
     ev = _own(eid, u); url = str(b.get("url") or "").strip()
