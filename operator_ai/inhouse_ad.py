@@ -18,6 +18,8 @@ from . import creatives as C
 from .chrome_bin import path as _chrome_path
 CHROME = _chrome_path()   # /usr/bin/google-chrome on Linux (unchanged); Chrome/Edge install path on Windows
 SIZES = {"1:1": (1080, 1080), "4:5": (1080, 1350), "9:16": (1080, 1920)}
+VIDEO_SIZES = {"9:16": (1080, 1920), "1:1": (1080, 1080), "4:5": (1080, 1350), "16:9": (1920, 1080)}
+def _seed(jid): return int("".join(ch for ch in str(jid) if ch.isdigit())[-6:] or 0)
 from . import ad_design as D
 LEGACY_LAYOUTS = ("bold", "editorial", "checklist", "hook")   # v1 text cards, kept renderable for old jobs
 LAYOUTS = D.LAYOUTS                                          # v2 direct-response layouts (ad_design.py)
@@ -227,8 +229,34 @@ FIT_JS = """async () => { await document.fonts.ready;
   }
   const ad = document.querySelector('.ad'); return ad.scrollHeight <= ad.clientHeight + 4; }"""
 
+LAUNCH_ARGS = ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--disable-crash-reporter", "--disable-breakpad", "--no-zygote",
+               "--no-first-run", "--disable-extensions"]
+LAST_LAUNCH_ERROR = {"text": None, "at": None}
+
+def _chrome_env():
+    """Fix 13 Nov v2 (Chrome crashed while starting on Render): the app user (uid 10001) has HOME=/app, which it can't write, and
+    Chromium dies at start when it can't create its profile/crashpad dirs. Give it a private writable HOME + XDG dirs."""
+    import os, tempfile
+    base = Path(tempfile.gettempdir()) / f"opai-chrome-{os.getuid() if hasattr(os, 'getuid') else 0}"
+    for sub in ("home", "config", "cache", "data"): (base / sub).mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env.update({"HOME": str(base / "home"), "XDG_CONFIG_HOME": str(base / "config"), "XDG_CACHE_HOME": str(base / "cache"), "XDG_DATA_HOME": str(base / "data")})
+    return env
+
 def _browser(pw):
-    return pw.chromium.launch(executable_path=CHROME, args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"])
+    """Launch headless Chromium. Tries the binary chrome_bin found, then Playwright's own bundled build; keeps the real launch
+    error (no secrets, trimmed) for the owner's diagnosis (scripts/chrome_check.py, /api/agentpc/capabilities)."""
+    import time as _t
+    env = _chrome_env(); errs = []
+    for kw in ({"executable_path": CHROME} if CHROME else None, {}):
+        if kw is None: continue
+        try:
+            b = pw.chromium.launch(args=LAUNCH_ARGS, env=env, timeout=45000, **kw)
+            LAST_LAUNCH_ERROR.update(text=None, at=_t.time()); return b
+        except Exception as e:
+            errs.append(f"{'bundled' if not kw else 'chrome_bin'}: {type(e).__name__}: {str(e).splitlines()[0][:300] if str(e) else ''}")
+    LAST_LAUNCH_ERROR.update(text=" | ".join(errs)[:900], at=_t.time())
+    raise RuntimeError("browserType.launch failed: " + " | ".join(errs)[:900])
 
 def render_images(copy, jobs, out_dir=None, kit=None):
     """jobs: [(layout, aspect, filename)] -> list of written paths. One browser for all of them. kit: ad_design.kit() (palette, images)."""
@@ -377,22 +405,85 @@ def make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, re
     Billing (fix 13 Nov): the render's credits are HELD first and spent only when a file is delivered; any failure gives them back.
     If headless Chrome is missing or fails, the plainer Pillow/ffmpeg layout (inhouse_basic) still delivers, labelled."""
     from . import usage as _um
-    with _um.hold("media_render", 1, f"inhouse {kind} {jid}"):
-        return _make(kind, aspect, copy, jid, layout, dur, user, kit, research)
+    try:
+        with _um.hold("media_render", 1, f"inhouse {kind} {jid}"):
+            out = _make(kind, aspect, copy, jid, layout, dur, user, kit, research)
+            dup = duplicate_of(out.get("file"), jid)
+            if dup: raise _Duplicate(out, dup)   # same bytes as an ad this workspace already paid for: give the hold back
+            return out
+    except _Duplicate as d:   # fix 13 Nov v2: never bill twice for identical bytes; deliver it, labelled, at no charge
+        return {**d.out, "charged": 0, "duplicate_of": d.dup,
+                "spec": (d.out.get("spec") or "") + " · identical to an ad you already have, so it wasn't charged"}
+
+
+class _Duplicate(Exception):
+    def __init__(self, out, dup): self.out, self.dup = out, dup; super().__init__("duplicate render")
+
+
+def _sha(p):
+    import hashlib
+    try: return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+    except OSError: return None
+
+
+def duplicate_of(name, jid):
+    """The id of an earlier delivered job in THIS workspace whose file has the same bytes, else None."""
+    if not name: return None
+    h = _sha(Path(C.FILES) / name)
+    if not h: return None
+    try:
+        from . import creative_jobs as CJ
+        cur = CJ._load(); me = (cur.get(jid) or {}).get("tenant")
+        for oid, o in cur.items():
+            if oid == jid or o.get("status") != "done" or not o.get("file") or o.get("tenant") != me: continue
+            if o.get("sha256") == h or (not o.get("sha256") and _sha(Path(C.FILES) / o["file"]) == h): return oid
+    except Exception: return None
+    return None
+
+
+def carousel_slides(copy):
+    """Cover (the headline), one card per point (bullets, then the hook lines), and a CTA end card: 3-7 slides, all from the copy."""
+    pts = list(dict.fromkeys([x for x in (copy.get("bullets") or []) + (copy.get("hook_lines") or [])[1:] if x]))[:5]
+    slides = [{**copy, "eyebrow": copy.get("eyebrow") or "", "bullets": []}]
+    for i, p in enumerate(pts, 1):
+        slides.append({**copy, "eyebrow": f"{i} / {len(pts)}", "headline": p, "highlight": "", "sub": "", "bullets": [], "cta": ""})
+    slides.append({**copy, "eyebrow": copy.get("offer") or "", "headline": copy.get("cta") or copy.get("headline"), "highlight": "", "bullets": copy.get("bullets") or []})
+    return slides
+
+
+def _make_carousel(copy, jid, aspect, k):
+    """Fix 13 Nov v2 (I-4): a real multi-card carousel, one PNG per slide (designed layout when Chrome runs, else the simple one)."""
+    from . import inhouse_basic as B
+    aspect = aspect if aspect in ("1:1", "4:5") else "1:1"
+    slides = carousel_slides(copy); names = [f"{jid}_s{i}.png" for i in range(1, len(slides) + 1)]
+    names[0] = f"{jid}.png"
+    why = None if chrome_ok() else explain(RenderFailed("renderer_missing", "This server has no headless browser to lay the ad out."))
+    paths = None
+    if not why:
+        try: paths = [render_images(s, [("callout", aspect, n)], kit=k)[0] for s, n in zip(slides, names)]
+        except Exception as e: why = explain(e)
+    if paths is None:
+        paths = [B.render_images(s, [("basic", aspect, n)], C.FILES, kit=k, sizes=SIZES, seed=_seed(jid) + i)[0] for i, (s, n) in enumerate(zip(slides, names))]
+    w, h = SIZES[aspect]
+    return {"file": paths[0].name, "variants": [{"label": f"Slide {i}", "file": p.name, "aspect": aspect} for i, p in enumerate(paths[1:], 2)],
+            "copy": copy, "layout": "carousel", "renderer": "basic" if why else "chrome", "renderer_note": why[1] if why else None, "aspect": aspect,
+            "slides": len(paths), "spec": f"Made in-house · carousel · {len(paths)} slides · {w}×{h} PNG each" + (" · simple layout" if why else "")}
 
 
 def _make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, research=None):
     from . import inhouse_basic as B
     copy = norm_copy(copy)
+    if kind == "carousel": return _make_carousel(copy, jid, aspect, kit or D.kit(user))
     why = None if chrome_ok() else explain(RenderFailed("renderer_missing", "This server has no headless browser to lay the ad out."))
     if kind == "video":
         dur = float(dur or 12.0)
         mp4 = srt = None
+        vsize = VIDEO_SIZES.get(aspect, VIDEO_SIZES["9:16"])   # fix 13 Nov v2: a 1:1 video is 1:1, not the 9:16 cut
         if not why:
-            try: mp4, srt = render_video(copy, jid, dur=dur)
+            try: mp4, srt = render_video(copy, jid, dur=dur, size=vsize)
             except Exception as e: why = explain(e)
         if mp4 is None:
-            try: mp4, srt = B.render_video(copy, jid, C.FILES, dur=dur)
+            try: mp4, srt = B.render_video(copy, jid, C.FILES, dur=dur, size=vsize, seed=_seed(jid))
             except Exception as e:
                 code, text = explain(e)
                 raise RenderFailed(why[0] if why else code, (why[1] + " " if why else "") + "The simple video fallback failed too: " + text) from e
@@ -400,7 +491,8 @@ def _make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, r
         return {"file": mp4.name, "variants": [{"label": "Captions (.srt)", "file": srt.name}], "copy": copy, "secs": dur,
                 "renderer": "basic" if why else "chrome", "renderer_note": why[1] if why else None,
                 "spec": ("Made in-house · simple text-on-colour motion cut (the full motion designer isn't available on this server) · "
-                         if why else "Made in-house · kinetic-type motion ad · ") + f"1080×1920 · {dur:g} s · captions burned in" + (" · neutral AI voice-over" if vo else " · silent")}
+                         if why else "Made in-house · kinetic-type motion ad · ") + f"{vsize[0]}×{vsize[1]} · {dur:g} s · captions burned in" + (" · neutral AI voice-over" if vo else " · silent"),
+                "aspect": aspect if aspect in VIDEO_SIZES else "9:16"}
     aspect = aspect if aspect in SIZES else "4:5"
     order, note = D.research_order(research)
     lead = layout if layout in LAYOUTS else order[0]
@@ -422,7 +514,7 @@ def _make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, r
         except Exception as e:
             why = explain(e)
     jobs = [("basic", aspect, f"{jid}.png")] + [("basic", a, f"{jid}_{a.replace(':', 'x')}.png") for a in others]
-    try: paths = B.render_images(copy, jobs, C.FILES, kit=k, sizes=SIZES)
+    try: paths = B.render_images(copy, jobs, C.FILES, kit=k, sizes=SIZES, seed=_seed(jid))
     except Exception as e:
         code, text = explain(e)
         raise RenderFailed(why[0], why[1] + " The simple image fallback failed too: " + text) from e

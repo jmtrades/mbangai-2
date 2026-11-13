@@ -42,9 +42,13 @@ def _fit(d, text, width, max_h, start, bold=True, floor=28):
     s = start
     while s > floor:
         f = font(s, bold); ls = _wrap(d, text, f, width)
-        if len(ls) * int(s * 1.12) <= max_h: return f, ls, int(s * 1.12)
+        # fix 13 Nov v2: every line must also fit the WIDTH (a long single word like PREPARATION was clipped at the edge)
+        if len(ls) * int(s * 1.12) <= max_h and all(d.textlength(x, font=f) <= width for x in ls): return f, ls, int(s * 1.12)
         s = int(s * 0.9)
-    f = font(floor, bold); return f, _wrap(d, text, f, width), int(floor * 1.12)
+    f = font(floor, bold); ls = _wrap(d, text, f, width)
+    while floor > 12 and any(d.textlength(x, font=f) > width for x in ls):   # last resort: shrink below the floor rather than clip
+        floor -= 2; f = font(floor, bold); ls = _wrap(d, text, f, width)
+    return f, ls, int(floor * 1.12)
 
 
 def _palette(kit):
@@ -56,14 +60,21 @@ def _palette(kit):
     return rgb(p.get("bg"), BG), rgb(p.get("ink"), INK), rgb(p.get("accent"), ACC)
 
 
-def card(copy, size, kit=None):
-    """One finished still: eyebrow, headline, sub, up to three bullets, CTA pill. Returns a PIL image. Tall formats centre the block."""
+def _tint(c, k):
+    return tuple(max(0, min(255, v + k)) for v in c)
+
+def card(copy, size, kit=None, seed=0):
+    """One finished still: eyebrow, headline, sub, up to three bullets, CTA pill. Returns a PIL image. Tall formats centre the block.
+    seed (fix 13 Nov v2): each job gets its own variant (ground tint, accent bar side), so two renders are never the same bytes."""
     w, h = size; bg, ink, acc = _palette(kit); top = int(h * 0.08)
+    seed = int(seed or 0); bg = _tint(bg, (seed % 5) * 4)
     if h > w * 1.4:
         used = _layout(ImageDraw.Draw(Image.new("RGB", (w, h), bg)), copy, w, h, bg, ink, acc, top, cta_on=False) - top
         top = max(top, int((h * 0.84 - used) / 2))
     im = Image.new("RGB", (w, h), bg); d = ImageDraw.Draw(im)
-    d.rectangle([0, 0, w, int(h * 0.012)], fill=acc)
+    bar = int(h * 0.012)
+    if seed % 2: d.rectangle([0, h - bar, w, h], fill=acc)
+    else: d.rectangle([0, 0, w, bar], fill=acc)
     _layout(d, copy, w, h, bg, ink, acc, top)
     return im
 
@@ -102,15 +113,15 @@ def _layout(d, copy, w, h, bg, ink, acc, y, cta_on=True):
     return y
 
 
-def render_images(copy, jobs, out_dir, kit=None, sizes=None):
+def render_images(copy, jobs, out_dir, kit=None, sizes=None, seed=0):
     """Same contract as inhouse_ad.render_images: jobs [(layout, aspect, filename)] -> written paths. Layout is ignored (one layout)."""
     out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True); paths = []
     for _layout, aspect, name in jobs:
-        p = out_dir / name; card(copy, sizes[aspect], kit).save(p, "PNG", optimize=True); paths.append(p)
+        p = out_dir / name; card(copy, sizes[aspect], kit, seed=seed).save(p, "PNG", optimize=True); paths.append(p)
     return paths
 
 
-def render_video(copy, name, out_dir, dur=12.0, size=(1080, 1920), fps=24):
+def render_video(copy, name, out_dir, dur=12.0, size=(1080, 1920), fps=24, seed=0):
     """9:16 MP4 from still frames: one frame per hook line, then the end card; ffmpeg crossfades are skipped (cuts only)."""
     if not shutil.which("ffmpeg"): raise FileNotFoundError("ffmpeg")
     out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True)
@@ -120,12 +131,12 @@ def render_video(copy, name, out_dir, dur=12.0, size=(1080, 1920), fps=24):
     try:
         listing = []
         for i, ln in enumerate(lines[:-1] if len(lines) > 1 else lines):
-            im = Image.new("RGB", (w, h), BG); d = ImageDraw.Draw(im)
-            f, ls, lh = _fit(d, ln.upper(), w - 160, int(h * 0.6), 150)
+            im = Image.new("RGB", (w, h), _tint(BG, (int(seed or 0) % 5) * 4)); d = ImageDraw.Draw(im)
+            f, ls, lh = _fit(d, ln.upper(), w - 160, int(h * 0.6), max(60, min(150, w // 7)))
             y = (h - lh * len(ls)) // 2
             for l2 in ls: d.text((80, y), l2, font=f, fill=ACC if i % 2 else INK); y += lh
             p = tmp / f"s{i:02d}.png"; im.save(p); listing.append((p, seg)); caps.append((t, t + seg, ln)); t += seg
-        p = tmp / "end.png"; card(copy, (w, h)).save(p); listing.append((p, max(1.0, dur - t))); caps.append((t, dur, lines[-1]))
+        p = tmp / "end.png"; card(copy, (w, h), seed=seed).save(p); listing.append((p, max(1.0, dur - t))); caps.append((t, dur, lines[-1]))
         lst = tmp / "list.txt"
         lst.write_text("".join(f"file '{q.as_posix()}'\nduration {s:.3f}\n" for q, s in listing) + f"file '{listing[-1][0].as_posix()}'\n")
         mp4 = out_dir / f"{name}.mp4"

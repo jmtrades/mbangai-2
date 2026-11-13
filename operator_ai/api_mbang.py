@@ -95,11 +95,20 @@ def prospects(q: str = "", u=Depends(R("mbang"))):
 
 @router.get("/api/mbang/creatives")
 def creatives_list(u=Depends(R("mbang"))):
-    from . import creatives
-    demo = not tenancy.is_client() and u.get("role") == "owner"
-    if tenancy.is_client() or u.get("role") not in ("owner", "coach"): return {"label": "Your ad creatives", "done": [], "queued": []}
-    return {"label": "Demo creatives for an example offer; not uploaded to any ad account" if demo else "Your ad creatives",
-            "done": creatives.done(demo=demo), "queued": creatives.pending()}
+    """Fix 13 Nov v2 (I-2): the ads this workspace made (finished creative jobs with a file) come first, newest first, each with a
+    preview URL and its job id for "make another cut". Never another workspace's jobs."""
+    from . import creatives, creative_jobs
+    mine = creative_jobs.mine(limit=60)
+    try:
+        from . import credits as _cr
+        rc = _cr.cost("media_render", 1) if _cr._charged() else 0
+    except Exception: rc = None
+    done = [j for j in mine if j.get("status") == "done" and j.get("url")]
+    queued = [j for j in mine if j.get("status") in ("queued", "generating", "checking", "paused")]
+    if tenancy.is_client() or u.get("role") not in ("owner", "coach"):
+        return {"label": "Your ad creatives", "done": done, "queued": queued, "jobs": done, "render_credits": rc}
+    demo = u.get("role") == "owner"
+    return {"label": "Your ad creatives", "done": done + creatives.done(demo=demo), "queued": queued + creatives.pending(), "jobs": done, "render_credits": rc}
 
 @router.get("/api/mbang/creatives/live")
 def creatives_live(u=Depends(R("mbang"))):
@@ -118,8 +127,9 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
     member = tenancy.is_client()
     if member and u.get("role") != "owner": raise HTTPException(403, "Only the workspace owner can make ads here (each render uses credits).")
     if not member and u["role"] not in ("owner", "coach"): raise HTTPException(403, "Only the owner or a coach can generate ad creatives (it uses Higgsfield credits).")
-    kind = str(body.get("kind", "image"))
-    if kind not in ("image", "video"): raise HTTPException(400, "kind must be image or video")
+    kind = str(body.get("kind", "image")).lower().strip()
+    if kind in ("static", "still"): kind = "image"
+    if kind not in ("image", "video", "carousel"): return creative_jobs.not_offered(kind)   # fix 13 Nov v2: a plain answer, no render, no charge
     cp = body.get("copy") if isinstance(body.get("copy"), dict) else None
     try: return creative_jobs.start(kind, body.get("aspect"), str(body.get("prompt") or "")[:900], user=u["username"], copy=cp,
                                     fallback=body.get("fallback", True) is not False, inhouse=member, ask=str(body.get("prompt") or "")[:600] if member else None)

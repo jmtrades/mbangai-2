@@ -67,7 +67,7 @@ def _set(jid, **kw):
 def public(j):
     """What the UI sees: no prompt internals beyond the brief, never credentials."""
     keep = ("id", "kind", "aspect", "status", "stage", "progress", "message", "file", "created", "updated", "attempts_made", "brief", "settings",
-            "source", "reason", "spec", "layout", "need_credits", "fail", "renderer")
+            "source", "reason", "spec", "layout", "need_credits", "fail", "renderer", "charged", "duplicate_of", "secs", "slides")
     out = {k: j.get(k) for k in keep if k in j}
     if j.get("file"): out["url"] = f"/api/assistant/creatives/{j['file']}"
     if isinstance(j.get("fail"), dict): out["error"] = {"type": j["fail"].get("type"), "text": j["fail"].get("text")}   # fix 13 Nov: why it failed, plainly
@@ -92,6 +92,18 @@ def owned_by_current(name_or_jid):
     return bool(j and tid and j.get("tenant") == tid)
 def recent(limit=10): return [public(j) for j in sorted(_view().values(), key=lambda j: -j.get("created", 0))[:limit]]
 
+NOT_OFFERED = {
+    "ugc": "UGC (a person talking to camera) isn't offered yet: we don't make up a person or put words in a real one's mouth. "
+           "Ask for a 9:16 video instead, or upload your own clip on the Footage page and I'll cut it into ads.",
+    "mixed": "A mixed pack isn't one render. Ask for the image, the video and the carousel separately and each comes back as its own file.",
+}
+
+def not_offered(kind):
+    """Fix 13 Nov v2 (I-4): a format we can't make gets a plain reason and is never charged (no render is started)."""
+    k = str(kind or "").lower()
+    return {"status": "not_offered", "kind": k, "charged": 0, "offered": ["image", "video", "carousel"],
+            "message": NOT_OFFERED.get(k, f"'{k}' isn't a format I can make. I can make an image (1:1, 4:5, 9:16), a video (9:16, 1:1, 4:5, 16:9) or a carousel.")}
+
 INHOUSE_WHY = {"xai": "this one is an AI image", "no_credits": "Higgsfield is out of credits", "cap": "today's Higgsfield limit is reached", "needs_key": "Higgsfield isn't connected",
                "failed": "Higgsfield's render didn't pass the quality check", "timeout": "Higgsfield took too long", "inhouse": "this one is designed in-house",
                "xai_cap": "today's AI image limit is reached", "xai_failed": "the AI image didn't come through",
@@ -102,16 +114,19 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     """ai=True (a picture the member asked for in chat / the Generate button): when the owner has switched on xAI images
     (media_providers.xai_image_on) and Higgsfield can't render it, it's made as a real AI image on xAI; otherwise unchanged.
     fallback=True: if Higgsfield can't render (no credits, cap, no key, failed), make the ad in-house instead (operator_ai/inhouse_ad.py)."""
-    if kind not in ("image", "video"): raise ValueError("kind must be image or video")
+    if kind == "carousel": inhouse = True   # fix 13 Nov v2 (I-4): carousels are made in-house, one card per point
+    elif kind not in ("image", "video"): raise ValueError(not_offered(kind)["message"])
+    ck = kind; kind = "image" if ck == "carousel" else kind
     q = C.HIGGSFIELD_QUALITY[kind]
+    asked = aspect   # fix 13 Nov v2: the in-house render honours what was asked (4:5 stays 4:5), even where Higgsfield can't
     aspect = aspect if aspect in M.API_ASPECTS[kind] and aspect in q["aspects"] else ("1:1" if kind == "image" else "9:16")
     brief = (prompt or "").strip() or _brief_from_copy(copy, kind)
     if not brief: raise NeedBrief(NEED_BRIEF)   # stress test 12 Nov: never a random shared demo brief ("$50k-$100k/month") for a member
     jid = f"hf{int(time.time()*1000)}{random.randint(100, 999)}"
-    want = aspect
+    want = asked if asked in (("1:1", "4:5") if ck == "carousel" else ("1:1", "4:5", "9:16") if kind == "image" else ("9:16", "1:1", "4:5", "16:9")) else         ("1:1" if ck == "carousel" else aspect)
     profile = C.pick_video_profile(quality or ("4k" if re.search(r"\b(?:4k|2160p|uhd)\b", f"{ask or ''} {prompt or ''}", re.I) else None)) \
         if kind == "video" else None
-    base = {"id": jid, "kind": kind, "aspect": aspect, "brief": C._BANNED.sub("", brief)[:900], "user": user, "created": time.time(), "fallback": bool(fallback),
+    base = {"id": jid, "kind": ck, "aspect": want if ck == "carousel" else aspect, "brief": C._BANNED.sub("", brief)[:900], "user": user, "created": time.time(), "fallback": bool(fallback),
             "copy": copy if isinstance(copy, dict) else None, "want_aspect": want, "ask": C._BANNED.sub("", str(ask or ""))[:600],
             "settings": {k: v for k, v in (C.locked(kind, aspect, profile) if kind == "video" else C.locked(kind, aspect)).items() if k != "use_unlim"},
             "attempts_made": 0, "progress": 0, "tenant": _tenant_id(), **({"profile": profile} if profile else {})}
@@ -127,7 +142,7 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
             j = {**base, "status": "cap", "stage": "Daily limit reached", "message": FRIENDLY["cap"]}
         else:
             j = {**base, "status": "queued", "stage": "Queued", "message": "Generating…", "updated": time.time()}
-        if ai and kind == "image" and M.xai_image_on() and (inhouse or j["status"] != "queued"):   # grokparity-v1: owner-enabled AI images
+        if ai and ck == "image" and M.xai_image_on() and (inhouse or j["status"] != "queued"):   # grokparity-v1: owner-enabled AI images
             j = {**base, "status": "queued", "source": "xai", "reason": "xai", "stage": "Queued for an AI image", "message": "Generating…", "progress": 5,
                  "updated": time.time(), "fallback": True}
         elif ai and kind == "video" and _video_on() and (inhouse or j["status"] != "queued"):   # gp2: owner-enabled AI video (xAI), capped
@@ -354,7 +369,8 @@ def _run_inhouse(jid, reason=None):
         copy = _copy_for(j)
         _set(jid, copy=copy, progress=35, stage="Rendering the motion ad, frame by frame" if j["kind"] == "video" else "Designing it in 3 sizes and 4 direct-response layouts")
         n_prev = sum(1 for x in _view().values() if x.get("source") == "inhouse" and x.get("kind") == "image" and x.get("status") == "done" and x.get("user") == j.get("user"))
-        aspect = j.get("want_aspect") if j.get("want_aspect") in I.SIZES else ("9:16" if j["kind"] == "video" else ("4:5" if j.get("aspect") not in I.SIZES else j["aspect"]))
+        sizes = I.VIDEO_SIZES if j["kind"] == "video" else I.SIZES
+        aspect = j.get("want_aspect") if j.get("want_aspect") in sizes else ("9:16" if j["kind"] == "video" else ("4:5" if j.get("aspect") not in I.SIZES else j["aspect"]))
         order = I.D.research_order()[0]   # lead with what this market's winners do, then rotate so each new ad looks different
         out = I.make(j["kind"], aspect, copy, jid, layout=order[n_prev % len(order)], dur=I.want_secs(j.get("ask")), user=j.get("user"))
     except Exception as e:   # fix 13 Nov: the real reason (type + plain sentence), never "hit a snag"; credits were given back by inhouse_ad.make
@@ -364,8 +380,17 @@ def _run_inhouse(jid, reason=None):
                      + (" Press Make another to try again." if code not in ("out_of_credits", "payments_paused", "daily_limit") else ""))
         return
     _set(jid, status="done", progress=100, stage="Ready", file=out["file"], variants=out.get("variants") or [], spec=out["spec"], secs=out.get("secs"), layout=out.get("layout"),
-         aspect="9:16" if j["kind"] == "video" else aspect, copy=out["copy"], renderer=out.get("renderer"), renderer_note=out.get("renderer_note"),
-         message=(f"Made in-house in the simple layout, because {out['renderer_note'][:1].lower() + out['renderer_note'][1:].rstrip('.')}. Built from your copy, ready to run."
+         aspect=out.get("aspect") or aspect, copy=out["copy"], renderer=out.get("renderer"), renderer_note=out.get("renderer_note"),
+         sha256=I._sha(I.C.FILES / out["file"]) if out.get("file") else None, charged=out.get("charged", 1), duplicate_of=out.get("duplicate_of"), slides=out.get("slides"),
+         message=(f"This came out identical to an ad you already have ({out['duplicate_of']}), so it wasn't charged. " if out.get("duplicate_of") else "") + (f"Made in-house in the simple layout, because {out['renderer_note'][:1].lower() + out['renderer_note'][1:].rstrip('.')}. Built from your copy, ready to run."
                   if out.get("renderer") == "basic" and out.get("renderer_note") else"Designed in-house from your copy with real type, ready to run." if reason == "inhouse" else
                   f"{(j.get('cap_note') or why)[:1].upper() + (j.get('cap_note') or why)[1:]}, so this is the free in-house motion ad instead: built from your copy with real type, ready to run." if reason in ("xai_video_cap", "xai_video_failed") else
                   f"Made in-house, not on Higgsfield ({why}). Built from your copy with real type, ready to run."))
+
+
+def mine(limit=60):
+    """Fix 13 Nov v2 (I-2): this workspace's own jobs, newest first (a member workspace: jobs stamped with its tenant id; the owner's
+    workspace: jobs with no tenant). Never another workspace's."""
+    tid = _tenant_id()
+    rows = [j for j in _view().values() if (j.get("tenant") == tid if tid else not j.get("tenant"))]
+    return [public(j) for j in sorted(rows, key=lambda j: -j.get("created", 0))[:limit]]
