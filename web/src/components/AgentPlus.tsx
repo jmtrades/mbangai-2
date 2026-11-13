@@ -65,7 +65,7 @@ export function CutPlanCard({ c, owner, onReply }: { c: Any; owner: boolean; onR
         {cut.status === "done" && cut.url ? <video src={cut.url} controls playsInline className="max-h-[420px] rounded-[10px]" />
           : cut.status === "rendering" ? <span className="inline-flex items-center gap-2 text-[13px]"><Loader2 size={14} className="animate-spin" /> Rendering {p.shots.length} shots, then stitching hook, captions and voice-over…</span>
           : owner ? <><button type="button" onClick={render} className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 text-[12.5px] font-medium text-background hover:opacity-90"><Play size={12} /> Render the full {p.duration}s ad</button>
-              <span className="text-[11.5px] text-muted-foreground">{p.shots.length} Higgsfield renders{per ? ` (about ${per * p.shots.length} credits)` : ""}, then stitched here for free</span></>
+              <span className="text-[11.5px] text-muted-foreground">{p.shots.length} professional renders{per ? ` (about ${per * p.shots.length} credits)` : ""}, then stitched here for free</span></>
           : <span className="text-[12px] text-muted-foreground">The workspace owner can render this plan.</span>}
         {cut.status !== "planned" && cut.status !== "rendering" && cut.status !== "done" && cut.message && <span className="text-[12px] text-muted-foreground">{cut.message}</span>}
         {err && <span className="text-[12px] text-muted-foreground">{err}</span>}

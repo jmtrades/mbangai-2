@@ -148,6 +148,11 @@ def client_scrub_text(s, prog=None):
     for rx, rep in (_NAME_NET_PROG if prog else _NAME_NET): s = rx.sub(rep, s)
     return _re.sub(r"opaihost(\d+)x", lambda m: hosts[int(m.group(1))] if int(m.group(1)) < len(hosts) else m.group(0), s) if hosts else s
 
+def member_json_text(s, prog=None):
+    """Member-workspace JSON: owner/author names (client_scrub_text), then vendors, env names and hf ids (whitelabel, master I-4)."""
+    from . import whitelabel as _wl
+    return _wl.json_text(client_scrub_text(s, prog))
+
 @app.middleware("http")
 async def _meter(request: Request, call_next):
     """Usage metering (operator_ai/usage.py). Registered BEFORE _bind_db so it runs inside the workspace binding. Gives the request a
@@ -400,7 +405,7 @@ async def _bind_db(request: Request, call_next):
                 from . import attribution as _at   # attribution-v1: citation dicts rebuilt (whitelist), slugs/paths/outside names out
                 if len(raw) < 20000: raw = _at.member_text(raw) if _at.needs_pass(raw) else raw
                 else: raw = await asyncio.to_thread(lambda: _at.member_text(raw) if _at.needs_pass(raw) else raw)
-                txt = client_scrub_text(raw, _pg) if len(raw) < 20000 else await asyncio.to_thread(client_scrub_text, raw, _pg)
+                txt = member_json_text(raw, _pg) if len(raw) < 20000 else await asyncio.to_thread(member_json_text, raw, _pg)
                 hdrs = {k: v for k, v in resp.headers.items() if k.lower() not in ("content-length", "content-type")}
                 return Response(txt.encode(), status_code=resp.status_code, headers=hdrs, media_type="application/json")
             return resp
@@ -433,7 +438,7 @@ async def _student_json(resp):
     body = b"".join([c async for c in resp.body_iterator]); raw = body.decode("utf-8", "ignore")
     def _clean(x):
         x = _at.member_text(x) if _at.needs_pass(x) else x
-        return client_scrub_text(x, True)   # programme member: MBang stays, outside authors / paths / owner name go
+        return member_json_text(x, True)   # programme member: MBang stays, outside authors / paths / owner name / vendors go
     txt = _clean(raw) if len(raw) < 20000 else await asyncio.to_thread(_clean, raw)
     hdrs = {k: v for k, v in resp.headers.items() if k.lower() not in ("content-length", "content-type")}
     return Response(txt.encode(), status_code=resp.status_code, headers=hdrs, media_type="application/json")

@@ -50,8 +50,25 @@ def test_meta_post_honours_access_write(app, net, monkeypatch):
     assert seen["write"] is True and r.json()["access"] == "write"
 
 
-def test_workspace_owner_sees_honest_higgsfield_state(app, net):
+def test_workspace_owner_sees_honest_render_state(app, net):
     c, _ = owner(app)
-    r = c.get("/api/mbang/higgsfield/panel"); assert r.status_code == 200, r.text
-    j = r.json(); assert j["configured"] is False and "in-house" in j["message"] and "HIGGSFIELD_API_KEY" in j["setup_for_platform_owner"]
-    assert "keys_present" not in j and "platform_spent" not in j                           # never the platform's keys or spend
+    for p in ("/api/mbang/higgsfield/panel", "/api/mbang/render/panel"):
+        r = c.get(p); assert r.status_code == 403, (p, r.text)
+        assert "in-house" in r.text and "keys_present" not in r.text and "platform_spent" not in r.text   # never the platform's keys or spend
+        assert "iggsfield" not in r.text and "HIGGSFIELD" not in r.text                         # master I-4: no vendor names
+
+
+def test_whitelabel_rules():
+    from operator_ai import whitelabel as W
+    t = W.text("Higgsfield's render failed; set HIGGSFIELD_API_KEY. Sent via SendGrid with OpenAI and ElevenLabs on LiveKit. job hf1731000000123")
+    for bad in ("iggsfield", "HIGGSFIELD", "SendGrid", "OpenAI", "ElevenLabs", "LiveKit", "hf17"): assert bad not in t, (bad, t)
+    assert t.startswith("The professional renderer") and "ad-1731000000123" in t and "a server setting" in t
+    j = W.json_text('{"higgsfield_job": "hf1731000000123", "msg": "gpt_image_2 via OpenAI"}')
+    assert '"higgsfield_job"' in j and "ad-1731000000123" in j and "OpenAI" not in j and "gpt_image" not in j   # keys untouched, values scrubbed
+    assert W.legacy_id("ad-1731000000123") == "hf1731000000123" and W.legacy_id("ad-1731000000123.png") == "hf1731000000123.png"
+    assert W.legacy_id("x1") == "x1" and W.text("plain words") == "plain words"
+
+
+def test_ugc_refusal_has_no_footage_page():
+    from operator_ai import creative_jobs
+    assert "Footage page" not in creative_jobs.NOT_OFFERED.get("ugc", str(creative_jobs.NOT_OFFERED))

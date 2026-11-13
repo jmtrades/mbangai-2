@@ -42,7 +42,7 @@ def env(monkeypatch, tmp_path):
 
 def test_press_runs_fresh_job_at_locked_settings_and_passes_gate():
     f = Fake(); net.set_transport(httpx.MockTransport(f))
-    a = J.start("image", "1:1", "", sync=True); b = J.start("image", "1:1", "", sync=True)
+    a = J.start("image", "1:1", "a brief", sync=True); b = J.start("image", "1:1", "a brief", sync=True)
     assert a["id"] != b["id"] and a["status"] == b["status"] == "done", (a, b)
     posts = [c for c in f.calls if c[0] == "POST"]
     assert len(posts) == 2                                    # every press = a new generation
@@ -64,7 +64,7 @@ def test_bad_output_retries_ladder_then_fails_honestly():
 
 def test_video_uses_kling_1080p_by_default_and_failed_status_is_honest():
     f = Fake(statuses=("failed",), kind="video"); net.set_transport(httpx.MockTransport(f))
-    j = J.start("video", "9:16", "", sync=True)
+    j = J.start("video", "9:16", "a brief", sync=True)
     posts = [c for c in f.calls if c[0] == "POST"]
     assert posts[0][1] == "https://api.higgsfield.ai/kling-video/v3.0/std/text-to-video"
     assert j["settings"]["profile"] == "1080p"
@@ -75,11 +75,11 @@ def test_missing_key_gives_friendly_fallback_and_no_network(monkeypatch):
     for k in ("HIGGSFIELD_API_KEY", "HF_API_KEY_ID", "HF_API_KEY_SECRET"): monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(M, "_secret", lambda n: "")
     net.set_transport(httpx.MockTransport(lambda r: (_ for _ in ()).throw(AssertionError("network used"))))
-    j = J.start("image", None, "", sync=True)
+    j = J.start("image", None, "a brief", sync=True)
     assert j["status"] == "needs_key" and "HIGGSFIELD_API_KEY" in j["message"]
 
 def test_busy_guard_and_unsupported_aspect_falls_back():
     J._save({"x": {"id": "x", "kind": "video", "status": "generating", "created": 1, "updated": __import__("time").time()}})
-    assert J.start("video", "9:16", "")["status"] == "busy"
+    assert J.start("video", "9:16", "a brief")["status"] == "busy"
     path, body = M.body_for("image", C.locked("image", "1:1"), "p"); assert body["aspect_ratio"] == "1:1"
     with pytest.raises(ValueError): M.body_for("image", C.locked("image", "4:5"), "p")

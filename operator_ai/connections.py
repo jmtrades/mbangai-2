@@ -145,10 +145,10 @@ def _t_twilio(c):
     code, _ = _http("GET", f"https://api.twilio.com/2010-04-01/Accounts/{c['account_sid']}.json", auth=(c["account_sid"], c["auth_token"]))
     return code == 200, "account readable" if code == 200 else f"HTTP {code}"
 def _t_voice(c):
-    prov = (c.get("provider") or "").lower()
+    prov = (c.get("provider") or "elevenlabs").strip().lower()   # master I-4: blank means the default voice service
     if prov == "deepgram": code, _ = _http("GET", "https://api.deepgram.com/v1/projects", {"Authorization": f"Token {c['api_key']}"})
     elif prov == "elevenlabs": code, _ = _http("GET", "https://api.elevenlabs.io/v1/user", {"xi-api-key": c["api_key"]})
-    else: return False, "provider must be deepgram or elevenlabs (others: add a reader first)"
+    else: return False, "that voice service isn't supported yet; leave it blank for the default"
     return code == 200, "key valid" if code == 200 else f"HTTP {code}"
 def _t_drive(c):
     code, _ = _http("GET", f"https://www.googleapis.com/drive/v3/files/{c['folder_id']}?fields=id,name", {"Authorization": f"Bearer {c['access_token']}"})
@@ -211,7 +211,7 @@ CONN = {
                 fields=[F("account_sid", "Account SID", False), F("auth_token", "Auth token"), F("phone_number", "Phone number (E.164)", False, False)], test=_t_twilio),
  "voice": dict(label="Web voice (speech-to-text / text-to-speech)", rows=[14], login="Speech provider console login (Deepgram or ElevenLabs)",
                how="Create an API key in the provider console (paid per minute: needs a voice budget). A cloned voice is only ever the workspace owner's own, with their typed consent.",
-               fields=[F("provider", "Provider (deepgram or elevenlabs)", False), F("api_key", "API key")], test=_t_voice),
+               fields=[F("provider", "Voice service (optional; leave blank for the default)", False), F("api_key", "API key")], test=_t_voice),
  "drive": dict(label="Google Drive source sync", rows=[25], login="Google account that owns the Drive folder",
                how="Create an OAuth client with drive.readonly and paste an access token, plus the folder id from the folder's URL.",
                fields=[F("access_token", "OAuth access token (drive.readonly)"), F("folder_id", "Folder id", False)], test=_t_drive),

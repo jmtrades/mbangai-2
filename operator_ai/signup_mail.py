@@ -71,7 +71,7 @@ def _not_accepted(provider, reason, unknown=False):
 def _send_sendgrid(to, msg):
     from .live import net
     body = {"personalizations": [{"to": [{"email": to}]}], "from": {"email": _setting("OPERATOR_SIGNUP_MAIL_FROM"), "name": msg["from_name"]},
-            "subject": msg["subject"], "content": [{"type": "text/plain", "value": msg["text"]}],
+            "subject": msg["subject"], "content": [{"type": "text/plain", "value": msg["text"]}] + ([{"type": "text/html", "value": msg["html"]}] if msg.get("html") else []),
             # the link carries a single-use token: click tracking would rewrite it and pass it through the provider's redirect
             "tracking_settings": {"click_tracking": {"enable": False, "enable_text": False}, "open_tracking": {"enable": False}}}
     try:
@@ -89,6 +89,7 @@ def _send_smtp(to, msg):
     from email.utils import formataddr
     m = EmailMessage(); m["Subject"] = msg["subject"]; m["From"] = formataddr((msg["from_name"], _setting("OPERATOR_SIGNUP_MAIL_FROM"))); m["To"] = to
     m.set_content(msg["text"])
+    if msg.get("html"): m.add_alternative(msg["html"], subtype="html")
     host, user, pw = _setting("OPERATOR_SIGNUP_MAIL_SMTP_HOST"), _setting("OPERATOR_SIGNUP_MAIL_SMTP_USER"), _setting("OPERATOR_SIGNUP_MAIL_SMTP_PASSWORD")
     port = int(_setting("OPERATOR_SIGNUP_MAIL_SMTP_PORT") or 587)
     try:
@@ -124,7 +125,7 @@ def link_for(kind, token, request=None):
         from . import oauth_connect
         base = (oauth_connect.public_base(request) or "").rstrip("/")
     except Exception: base = ""
-    path = f"/?token={token}#/verify"
+    path = f"/?token={token}"   # master I-1: the token rides in ?token= only; the door opens the verify step from it
     return (base + path) if base.startswith("https://") else path
 
 def compose(kind, link):
@@ -143,7 +144,29 @@ def compose(kind, link):
         lines = [f"Hi,", "", f"Someone asked to reset the password for the {b} account linked to this email address.",
                  "Open this link to choose a new password. It works once and expires soon:", "", str(link), "",
                  "If this wasn't you, ignore this email: your password stays the same.", "", f"{b}"]
-    return {"subject": subject, "text": chr(10).join(lines), "from_name": b}
+    return {"subject": subject, "text": chr(10).join(lines), "from_name": b, "html": _html(kind, link, b)}
+
+def _html(kind, link, b):
+    """Master I-1: one clear button ("Finish creating your account" / "Choose a new password"); the plain link stays underneath for mail
+    apps that block buttons. No images, no tracking pixels."""
+    import html as H
+    l = H.escape(str(link), quote=True)
+    if kind == "signup":
+        head, intro, btn, foot = (f"Finish creating your {b} account", f"Someone (hopefully you) started creating an {b} account with this email address. "
+                                  "The button works once and expires soon.", "Finish creating your account", "If this wasn't you, ignore this email and no account will be created.")
+    else:
+        head, intro, btn, foot = (f"Reset your {b} password", f"Someone asked to reset the password for the {b} account linked to this email address. "
+                                  "The button works once and expires soon.", "Choose a new password", "If this wasn't you, ignore this email: your password stays the same.")
+    return ('<!doctype html><html><body style="margin:0;background:#f6f6f4;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1a1a1a">'
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">'
+            '<table role="presentation" width="100%" style="max-width:520px;background:#fff;border-radius:12px;padding:28px"><tr><td>'
+            f'<h1 style="font-size:20px;margin:0 0 12px">{H.escape(head)}</h1>'
+            f'<p style="font-size:15px;line-height:1.5;margin:0 0 20px">{H.escape(intro)}</p>'
+            f'<p style="margin:0 0 24px"><a href="{l}" style="display:inline-block;background:#1a1a1a;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;font-size:15px">{H.escape(btn)}</a></p>'
+            f'<p style="font-size:13px;line-height:1.5;color:#555;margin:0 0 8px">Button not working? Paste this into your browser:<br><span style="word-break:break-all">{l}</span></p>'
+            f'<p style="font-size:13px;line-height:1.5;color:#555;margin:16px 0 0">{H.escape(foot)}</p>'
+            f'<p style="font-size:12px;color:#888;margin:20px 0 0">{H.escape(b)}</p>'
+            '</td></tr></table></td></tr></table></body></html>')
 
 def _suppress_db():
     from . import db

@@ -75,7 +75,12 @@ def public(j):
     if isinstance(j.get("copy"), dict): out["copy"] = {k: j["copy"].get(k) for k in ("headline", "sub", "cta", "offer", "bullets", "hook_lines", "vo")}
     return out
 
-def get(jid): j = _view().get(jid); return public(j) if j else None
+def get(jid):
+    v = _view(); j = v.get(jid)
+    if not j:   # master prompt I-4: an old "hf…" job is shown to members as "ad-…"; both ids resolve
+        from . import whitelabel as _wl
+        j = v.get(_wl.legacy_id(jid))
+    return public(j) if j else None
 
 def _tenant_id():
     """The member workspace a job was made in (None for the owner's own workspace)."""
@@ -86,15 +91,16 @@ def _tenant_id():
 
 def owned_by_current(name_or_jid):
     """A member may read only the jobs/files made in their own workspace (the owner's renders stay owner-only)."""
-    m = re.match(r"(hf\d+)", str(name_or_jid or ""))
+    m = re.match(r"(hf\d+|ad-\d+)", str(name_or_jid or ""))
     if not m: return False
-    j = _load().get(m.group(1)); tid = _tenant_id()
+    from . import whitelabel as _wl
+    cur = _load(); j = cur.get(m.group(1)) or cur.get(_wl.legacy_id(m.group(1))); tid = _tenant_id()
     return bool(j and tid and j.get("tenant") == tid)
 def recent(limit=10): return [public(j) for j in sorted(_view().values(), key=lambda j: -j.get("created", 0))[:limit]]
 
 NOT_OFFERED = {
-    "ugc": "UGC (a person talking to camera) isn't offered yet: we don't make up a person or put words in a real one's mouth. "
-           "Ask for a 9:16 video instead, or upload your own clip on the Footage page and I'll cut it into ads.",
+    "ugc": "UGC isn't offered yet: we don't invent a person or put words in a real one's mouth. Ask for a 9:16 video instead. "
+           "Uploading your own footage isn't available yet. Nothing was charged.",
     "mixed": "A mixed pack isn't one render. Ask for the image, the video and the carousel separately and each comes back as its own file.",
 }
 
@@ -122,7 +128,7 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     aspect = aspect if aspect in M.API_ASPECTS[kind] and aspect in q["aspects"] else ("1:1" if kind == "image" else "9:16")
     brief = (prompt or "").strip() or _brief_from_copy(copy, kind)
     if not brief: raise NeedBrief(NEED_BRIEF)   # stress test 12 Nov: never a random shared demo brief ("$50k-$100k/month") for a member
-    jid = f"hf{int(time.time()*1000)}{random.randint(100, 999)}"
+    jid = f"ad-{int(time.time()*1000)}{random.randint(100, 999)}"   # master prompt I-4: product ids, no vendor prefix
     want = asked if asked in (("1:1", "4:5") if ck == "carousel" else ("1:1", "4:5", "9:16") if kind == "image" else ("9:16", "1:1", "4:5", "16:9")) else         ("1:1" if ck == "carousel" else aspect)
     profile = C.pick_video_profile(quality or ("4k" if re.search(r"\b(?:4k|2160p|uhd)\b", f"{ask or ''} {prompt or ''}", re.I) else None)) \
         if kind == "video" else None

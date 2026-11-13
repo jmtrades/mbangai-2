@@ -84,7 +84,7 @@ def test_smtp_uses_tls_before_login_and_reports_accepted_only(smtp):
     r = SM.send("signup", "pat@example.invalid", LINK)
     s = FakeSMTP.instances[0]
     assert r["accepted"] is True and r["delivered"] is False and s.tls and s.logged == "demo-user" and s.port == 587
-    m = s.sent[0]; assert m["To"] == "pat@example.invalid" and "MBang AI" in m["From"] and LINK in m.get_content()
+    m = s.sent[0]; assert m["To"] == "pat@example.invalid" and "MBang AI" in m["From"] and LINK in m.get_body(("plain",)).get_content() and LINK.replace("&", "&amp;") in m.get_body(("html",)).get_content()   # master I-1: plain + HTML button
 
 
 @pytest.mark.parametrize("fail,accepted", [(smtplib.SMTPServerDisconnected("gone"), None), (TimeoutError("slow"), None), (smtplib.SMTPDataError(554, b"no"), False)],

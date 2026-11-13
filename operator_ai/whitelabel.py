@@ -1,0 +1,67 @@
+"""Master prompt I-4 (white-label): a member never sees the vendors behind the product (render, email, AI model, voice, calls), their
+env-var names, or vendor-prefixed job ids. Applied to every JSON response in a member workspace (app.client_scrub_text), to chat
+events shown to members (agent.Turn._emit) and to member-facing messages. The platform owner's own consoles are not filtered.
+
+Old job ids ("hf<digits>") are shown as "ad-<digits>"; creative_jobs.get and creatives.path accept both, so links keep working."""
+import json
+import re
+
+_SENT = re.compile(r"(?:^|[.!?]\s+|\n\s*|\"\s*|:\s+)$")
+
+def _cap(rep):
+    def f(m):
+        pre = m.string[max(0, m.start() - 3):m.start()]
+        return rep[:1].upper() + rep[1:] if (m.start() == 0 or _SENT.search(pre)) else rep
+    return f
+
+# Order matters: paths and env names first, then phrases, then bare words. Each rule must leave valid JSON (plain words only).
+RULES = [
+    (re.compile(r"/api/mbang/higgsfield/panel"), "/api/mbang/render/panel"),
+    (re.compile(r"\b(?:OPERATOR_)?(?:HIGGSFIELD|SENDGRID|OPENAI|ELEVENLABS|DEEPGRAM|LIVEKIT)_[A-Z0-9_]+\b|\bHF_API_KEY_(?:ID|SECRET)\b"
+                r"|\bOPERATOR_SIGNUP_MAIL_[A-Z_]*KEY\b|\bXAI_API_KEY\b"), "a server setting"),
+    (re.compile(r"\b(?:not )?on Higgsfield\b"), lambda m: "not with the professional renderer" if m.group(0).startswith("not") else "with the professional renderer"),
+    (re.compile(r"\bHiggsfield(?:'s)?\b"), _cap("the professional renderer")),
+    (re.compile(r"\bhiggsfield\b", re.I), "pro"),
+    (re.compile(r"\bgpt[_-]image[\w.-]*", re.I), "pro-image"),
+    (re.compile(r"\bGPT Image\b"), "Pro image"),
+    (re.compile(r"\bKling(?: \d+(?:\.\d+)?)?\b"), "Pro video"),
+    (re.compile(r"\bxAI\b"), "AI"),
+    (re.compile(r"\bSendGrid\b"), _cap("email delivery")),
+    (re.compile(r"\bsendgrid\b", re.I), "email"),
+    (re.compile(r"\bOpenAI\b"), _cap("the AI model")),
+    (re.compile(r"\bopenai\b", re.I), "ai"),
+    (re.compile(r"\b(?:ElevenLabs|Deepgram)\b"), _cap("the voice service")),
+    (re.compile(r"\b(?:elevenlabs|deepgram)\b", re.I), "voice"),
+    (re.compile(r"\bLiveKit\b"), _cap("the call service")),
+    (re.compile(r"\blivekit\b", re.I), "calls"),
+    (re.compile(r"\bhf(\d{8,})"), r"ad-\1"),
+]
+_HINT = re.compile(r"higgsfield|sendgrid|openai|elevenlabs|deepgram|livekit|gpt[_-]?image|gpt image|kling|xai|\bhf\d|hf_api", re.I)
+
+
+def text(s):
+    """Member-facing text with vendor names, env names and hf ids replaced by product language."""
+    if not s or not isinstance(s, str) or not _HINT.search(s): return s
+    for rx, rep in RULES: s = rx.sub(rep, s)
+    return s
+
+
+def obj(o):
+    """Same, for a JSON-able value (dict keys are left alone)."""
+    if isinstance(o, str): return text(o)
+    if isinstance(o, dict): return {k: obj(v) for k, v in o.items()}
+    if isinstance(o, list): return [obj(v) for v in o]
+    return o
+
+
+def json_text(raw):
+    """A JSON body: values only (keys and structure untouched); falls back to plain text rules if it isn't JSON."""
+    if not raw or not _HINT.search(raw): return raw
+    try: return json.dumps(obj(json.loads(raw)), ensure_ascii=False)
+    except ValueError: return text(raw)
+
+
+def legacy_id(jid):
+    """'ad-123' (an old hf job shown white-labelled) -> 'hf123'; anything else unchanged."""
+    m = re.fullmatch(r"ad-(\d{8,})(\.\w+|_[\w.]+)?", str(jid or ""))
+    return f"hf{m.group(1)}{m.group(2) or ''}" if m else jid

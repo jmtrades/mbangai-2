@@ -338,7 +338,8 @@ def text_net(s):
     rx = ban_rx()
     def rep(m):
         t = m.group(0)
-        if "/" in t or "\\" in t: return "programme material"
+        if "/" in t or "\\" in t:   # master prompt I-9: never "programme material"; library files read as the library, other paths as a file
+            return "your programme library" if re.search(r"knowledge|sops?/|library|transcripts?|views/", t, re.I) else "a server file"
         if re.match(r"kajabi|mykajabi", t, re.I): return "programme"
         if re.match(r"ads_library|course_library|method_internal", t, re.I): return "programme library"
         return "the programme library"

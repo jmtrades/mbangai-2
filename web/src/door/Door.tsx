@@ -16,7 +16,7 @@ function LegalLink({ to, children }: { to: string; children: React.ReactNode }) 
 type View = "home" | "signin" | "signup" | "join" | "reset" | "verify" | "request" | "terms" | "privacy";
 const VIEWS: View[] = ["home", "signin", "signup", "join", "reset", "verify", "request", "terms", "privacy"];
 const ALIAS: Record<string, View> = { login: "signin", "sign-in": "signin", register: "signup", invite: "signup", forgot: "reset", waitlist: "request", "": "home",
-  // P47: the emailed link is "/?token=SU-…#/verify" (sign-up) or "/?token=PR-…#/verify" (reset); the older spellings land on the same screen
+  // master I-1: the emailed link is "/?token=SU-…" (sign-up) or "/?token=PR-…" (reset); "#/verify" and the older spellings land on the same screen
   "signup/verify": "verify", "reset/verify": "verify", "auth/reset/verify": "verify" };
 /* P18/P47: the single-use link token, SU-… (finish sign-up) or PR-… (choose a new password). It arrives in the query string
    ("/?token=…#/verify") or after the hash ("#/verify?token=…"). Anything else is ignored. */
@@ -340,16 +340,23 @@ function SignIn() {
 }
 
 /* ------------------------------------------------------------------ email-first flow (P18 backend, P47 door): start -> "check your email" -> link -> verify */
-type Started = { message: string; expires_minutes?: number; dev_only?: boolean; dev_note?: string; dev_link?: string };
+type Started = { ok?: boolean; message: string; expires_minutes?: number; dev_only?: boolean; dev_note?: string; dev_link?: string };
 /** The same honest copy whether or not the address could be used (the server answers neutrally). The dev link renders only
     when the server says it is on the DEV transport. */
-function CheckMail({ started, kind, onAgain }: { started: Started; kind: "signup" | "reset"; onAgain: () => void }) {
+function CheckMail({ started: first, kind, email, onAgain }: { started: Started; kind: "signup" | "reset"; email: string; onAgain: () => void }) {
   const box = React.useRef<HTMLDivElement>(null);
+  const [started, setStarted] = React.useState(first); const [sent, setSent] = React.useState(false);
+  const s = useSubmit();
   React.useEffect(() => { box.current?.focus(); }, []);
+  /* master I-1: "Resend the email" issues a fresh link; the earlier one then says it was replaced */
+  const resend = () => s.run(async () => {
+    setStarted(await post<Started>(kind === "signup" ? "/api/signup/resend" : "/api/auth/reset/start", { email })); setSent(true); });
+  const bounced = started.ok === false;
   return (
     <div ref={box} tabIndex={-1} role="status" aria-label="Check your email" className="grid gap-4 outline-none" data-testid="check-mail">
-      <Alert tone="ok">Check your email</Alert>
+      {bounced ? <Alert>We couldn't deliver the email</Alert> : <Alert tone="ok">{sent ? "We sent a fresh link" : "Check your email"}</Alert>}
       <p className="text-[15px] leading-relaxed">{started.message}</p>
+      {s.err && <Alert>{s.err}</Alert>}
       <p className="text-[13.5px] leading-relaxed text-[var(--muted-foreground)]">
         Each link works once{started.expires_minutes ? ` and for about ${started.expires_minutes} minutes` : ""}. Nothing to find after a few minutes? Check spam, make sure the address is right, then ask for a new link.
         {kind === "signup" ? " If this programme hasn't set up email yet, the link can't arrive; the team is told automatically and can give you an invite code instead." : " If email isn't set up for this programme, use your recovery code or ask the team for a one-time reset code."}
@@ -358,6 +365,7 @@ function CheckMail({ started, kind, onAgain }: { started: Started; kind: "signup
         <p className="rounded-[10px] bg-[var(--muted)] px-3.5 py-2.5 text-[13px]" data-testid="dev-link"><strong className="mr-1 rounded-sm bg-[var(--warn)] px-1.5 py-0.5 text-[11px] uppercase tracking-wide text-white">dev only</strong>
           <span className="text-[var(--muted-foreground)]">{started.dev_note}</span> <a className="underline underline-offset-4" href={started.dev_link}>Open the link</a></p>)}
       <div className="flex flex-col gap-2 sm:flex-row">
+        {!bounced && <Btn type="button" disabled={s.busy} onClick={resend} data-testid="resend-mail">{s.busy ? "Sending…" : "Resend the email"}</Btn>}
         <Btn kind="ghost" type="button" onClick={onAgain}>Use a different address</Btn>
         {kind === "reset" && <Btn kind="ghost" type="button" onClick={() => go("signin")}>Back to sign in</Btn>}
       </div>
@@ -371,7 +379,7 @@ function Verify({ token }: { token: string }) {
   const [pw, setPw] = React.useState(""); const [rc, setRc] = React.useState<RC | null>(null);
   const [touched, setTouched] = React.useState(false);
   const s = useSubmit(); const st = strength(pw);
-  const dead = /expired|already used|isn't complete|different step/i.test(s.err);
+  const dead = /expired|already used|isn't complete|different step|replaced/i.test(s.err);
   const clearToken = () => history.replaceState(null, "", location.pathname);   // the single-use token leaves the address bar
   if (rc) return <Recovery rc={rc} />;
   if (!token) return (
@@ -455,7 +463,7 @@ function SignUp({ invite }: { invite: string }) {
   const [rc, setRc] = React.useState<RC | null>(null); const [started, setStarted] = React.useState<Started | null>(null);
   const s = useSubmit();
   if (rc) return <Recovery rc={rc} />;
-  if (started) return <CheckMail started={started} kind="signup" onAgain={() => { setStarted(null); s.setErr(""); }} />;
+  if (started) return <CheckMail started={started} kind="signup" email={email.trim()} onAgain={() => { setStarted(null); s.setErr(""); }} />;
   if (!useInvite) return (
     <form className="grid gap-4" aria-label="Create your account" aria-busy={s.busy} noValidate data-testid="signup-email" onSubmit={(e) => { e.preventDefault();
       const v: Record<string, string> = {}; if (!name.trim()) v.name = "Enter your name."; if (!EMAIL.test(email.trim())) v.email = "Enter a valid email address."; if (!terms) v.terms = "Please accept the terms to continue.";
@@ -537,7 +545,7 @@ function Reset() {
   const [rc, setRc] = React.useState<RC | null>(null); const [started, setStarted] = React.useState<Started | null>(null);
   const s = useSubmit(); const st = strength(pw);
   if (rc) return <Recovery rc={rc} />;
-  if (started) return <CheckMail started={started} kind="reset" onAgain={() => { setStarted(null); s.setErr(""); }} />;
+  if (started) return <CheckMail started={started} kind="reset" email={email.trim()} onAgain={() => { setStarted(null); s.setErr(""); }} />;
   if (!useCode) return (
     <form className="grid gap-4" aria-label="Reset your password by email" aria-busy={s.busy} noValidate data-testid="reset-email" onSubmit={(e) => { e.preventDefault();
       if (!EMAIL.test(email.trim())) return s.setErr("Enter the email address you sign in with.");

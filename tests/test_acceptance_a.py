@@ -155,7 +155,7 @@ class TestScenario1MemberLifecycle:
         assert _client(door["app"]).post("/api/signup/verify", json={"token": tok, "password": PW}).status_code == 403 and _tids() == before
         assert _start(door, "sup.acc@shop.example").status_code == 200; first = _link_token("sup.acc@shop.example")
         assert _start(door, "sup.acc@shop.example").status_code == 200; second = _link_token("sup.acc@shop.example"); assert first != second
-        assert _client(door["app"]).post("/api/signup/verify", json={"token": first, "password": PW}).status_code == 403 and _tids() == before
+        assert _client(door["app"]).post("/api/signup/verify", json={"token": first, "password": PW}).status_code == 400 and _tids() == before   # superseded: "replaced" (master I-1)
         c = _client(door["app"]); assert c.post("/api/signup/verify", json={"token": second, "password": PW}).status_code == 200
         n = _tids(); assert _client(door["app"]).post("/api/signup/verify", json={"token": second, "password": PW}).status_code == 403 and _tids() == n
         assert _client(door["app"]).post("/api/auth/reset/verify", json={"token": second, "password": PW}).status_code == 400   # a signup link on the reset step

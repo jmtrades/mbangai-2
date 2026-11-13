@@ -255,6 +255,9 @@ class Turn:
             raw = [x for x in (ev.get("items") or []) if isinstance(x, dict)]
             _at.record("chat", f"{self.tid}:{self.mid}", raw, self.text)
             ev = {**ev, "items": _at.member_items(raw, self.text), "covered": bool(ev.get("covered") in (True, "yes", "partial"))}
+        if _member_facing(getattr(self, "user", None)):   # master prompt I-4: no vendor names, env names or hf ids in a member's chat
+            from . import whitelabel as _wl
+            ev = _wl.obj(ev)
         ev = {**ev, "ts": round(time.time() - self.t0, 2)}
         if ev.get("t") != "delta": ev["at"] = len(self.text)   # where it sits in the reply text, so the UI can interleave cards and prose
         if ev.get("t") == "delta":
@@ -2346,7 +2349,7 @@ def _wrap(turn, results, locked=None):
                 try:
                     from . import credits as _cr; _out = _cr.empty()
                 except Exception: _out = False
-                _whyai = ("You're out of AI credits" if _out else "I drafted this from the programme material and your profile" if llm.budget_zero() else "The AI writer was busy for a moment")
+                _whyai = ("You're out of AI credits" if _out else "I drafted this from your programme library and your profile" if llm.budget_zero() else "The AI writer was busy for a moment")
                 _fix = ("top up under Credits (or wait for your monthly allowance) and ask again for the full draft" if _out
                         else "ask me to polish it any time" if llm.budget_zero() else "ask me again in a minute for the full draft")
                 fb.append(f"{_whyai}, so {', '.join(d['title'] for d in r['deliverables'])} is an outline: the programme's own lines, "

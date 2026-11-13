@@ -114,7 +114,7 @@ def creatives_list(u=Depends(R("mbang"))):
 def creatives_live(u=Depends(R("mbang"))):
     """Recent in-app Higgsfield jobs + whether the key is set (never the key itself)."""
     from . import creative_jobs, media_providers
-    if tenancy.is_client(): return {"configured": False, "key_name": "HIGGSFIELD_API_KEY", "jobs": [], "locked": {}}   # owner jobs never leak into a client workspace
+    if tenancy.is_client(): return {"configured": False, "jobs": [], "locked": {}, "message": "Professional renders aren't switched on; ads are made in-house."}   # owner jobs never leak; no env names (I-4)
     return {"configured": media_providers.configured(), "key_name": "HIGGSFIELD_API_KEY", "jobs": creative_jobs.recent(8),
             "locked": {k: creative_jobs.C.HIGGSFIELD_QUALITY[k]["model"] for k in ("image", "video")}}
 
@@ -135,17 +135,14 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
                                     fallback=body.get("fallback", True) is not False, inhouse=member, ask=str(body.get("prompt") or "")[:600] if member else None)
     except creative_jobs.NeedBrief as e: raise HTTPException(400, str(e))
 
+@router.get("/api/mbang/render/panel")
 @router.get("/api/mbang/higgsfield/panel")
 def higgsfield_panel(u=Depends(R("mbang"))):
     """P7 owner System panel: key presence (names only), balance state, month spend, recent failures."""
     from . import higgsfield
     if u["role"] != "owner": raise HTTPException(403, "Only the workspace owner can see the Higgsfield panel.")
-    if tenancy.is_client():   # launch II AD-03: the workspace owner sees an honest state (was a 403), never the platform's keys or spend
-        return {"configured": False, "state": "not_configured_for_workspace",
-                "message": "Higgsfield AI renders aren't switched on for your workspace. Your ads are made in-house instead (image, video and "
-                           "carousel from your copy, on the Ads page), and you're only charged when a file is delivered.",
-                "setup_for_platform_owner": ["HIGGSFIELD_API_KEY", "OPERATOR_HIGGSFIELD_API_KEY", "OPERATOR_HIGGSFIELD_API_SECRET", "OPERATOR_HIGGSFIELD_WEBHOOK_SECRET"],
-                "in_house": True}
+    if tenancy.is_client():   # master prompt I-4: platform-owner only; a member workspace gets a plain 403 sentence, no vendor or env names
+        raise HTTPException(403, "Professional renders aren't switched on; ads are made in-house.")
     pn = higgsfield.owner_panel()
     return {"configured": bool(pn.get("keys_present")), **pn}
 

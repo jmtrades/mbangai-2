@@ -107,7 +107,7 @@ export function AdCards({ did }: { did: number }) {
   };
   return (
     <div className="mb-5">
-      <p className="mb-2 text-[12.5px] font-medium">Creatives · {items.length} {ws ? <span className="font-normal text-muted-foreground">briefs with image prompts. Copy a prompt into your design or image tool.</span> : "ready to generate"} {!ws && configured === false && <span className="font-normal text-muted-foreground">(image/video generation needs the Higgsfield key in Settings; the briefs and prompts are ready)</span>}</p>
+      <p className="mb-2 text-[12.5px] font-medium">Creatives · {items.length} {ws ? <span className="font-normal text-muted-foreground">briefs with image prompts. Copy a prompt into your design or image tool.</span> : "ready to generate"} {!ws && configured === false && <span className="font-normal text-muted-foreground">(professional image/video renders aren't switched on; the briefs and prompts are ready)</span>}</p>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {items.map((a, i) => { const j = jobs[i]; return (
           <div key={i} className="rounded-[12px] p-3 text-[12.5px] ring-1 ring-border">

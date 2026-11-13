@@ -260,6 +260,7 @@ def _issue_pending(request, email, kind, display="", business=""):
             tenancy.reg_exec("UPDATE pending_signups SET token_hash=NULL WHERE email_lower=? AND kind=?", (email, kind), write=True)   # revoke the old one too
             return None
     token = ("SU-" if kind == "signup" else "PR-") + secrets.token_urlsafe(24)
+    if row and row.get("token_hash") and not row.get("consumed_at"): _mark_replaced(row["token_hash"])   # master I-1: the old link says "replaced"
     tenancy.reg_exec("""INSERT INTO pending_signups(email_lower,kind,token_hash,display,business,created,expires,attempts,consumed_at,tid,ip_hash,revoked)
                         VALUES(?,?,?,?,?,?,?,?,NULL,NULL,?,0)
                         ON CONFLICT(email_lower,kind) DO UPDATE SET token_hash=excluded.token_hash, display=excluded.display, business=excluded.business,
@@ -267,6 +268,20 @@ def _issue_pending(request, email, kind, display="", business=""):
                         expires=excluded.expires, attempts=?, consumed_at=NULL, tid=NULL, ip_hash=excluded.ip_hash, revoked=0""",
                      (email, kind, _th(token), display, business, now, now + ttl, 1, _ip_hash(request), now, attempts + 1), write=True)
     return token
+
+REPLACED = "This link was replaced by a newer one. Open the newest email, or request a new link."
+def _replaced_db():
+    tenancy.reg_exec("CREATE TABLE IF NOT EXISTS pending_replaced(token_hash TEXT PRIMARY KEY, at REAL)", write=True)
+def _mark_replaced(h):
+    try:
+        _replaced_db(); tenancy.reg_exec("INSERT OR REPLACE INTO pending_replaced(token_hash,at) VALUES(?,?)", (h, time.time()), write=True)
+        tenancy.reg_exec("DELETE FROM pending_replaced WHERE at<?", (time.time() - 7 * 86400,), write=True)
+    except Exception: pass
+def _was_replaced(h):
+    try: _replaced_db(); return bool(tenancy.reg_exec("SELECT 1 FROM pending_replaced WHERE token_hash=?", (h,), one=True))
+    except Exception: return False
+
+BOUNCED = "We couldn't deliver email to that address before. Check it's spelled right, or use a different address."
 
 def _record_mail(kind, email, r):
     """What the provider said, for the owner's audit trail: accepted is not delivered. The address is hashed; the link is never recorded."""
@@ -295,6 +310,8 @@ def _hand_to_mail(request, kind, email, token, hint):
         _owner_notice("Sign-up mail failed", f"A visitor asked for a {kind} link but it may not have gone out: {str(r.get('reason') or 'no reason given')[:160]}. They can ask again.")
     if r.get("transport") == "provider" and "accepted" in r:
         _record_mail(kind, email, r)
+    if "before, so nothing was sent" in str(r.get("reason") or ""):   # master I-1: a bounced address is told plainly; never a silent retry
+        return {"ok": False, "delivered": False, "message": BOUNCED}
     if signup_mail.dev_tokens_visible() and r.get("transport") == "dev":
         return {"dev_only": True, "dev_note": "DEV transport: this token is shown only because OPERATOR_SIGNUP_MAIL=dev on a non-production server. Nothing was emailed.",
                 "dev_token": token, "dev_link": link}
@@ -326,6 +343,26 @@ def signup_start(request: Request, p: dict = Body(...)):
     out.update(_hand_to_mail(request, "signup", email, token, business))
     return out
 
+NEUTRAL_RESEND = "If that address is waiting to finish signing up, we've sent a fresh link. Any earlier link stops working."
+
+@router.post("/api/signup/resend")
+def signup_resend(request: Request, p: dict = Body(...)):
+    """Master I-1: "Resend the email". One live link per address: the new one replaces the old, which then says it was replaced.
+    Same neutral answer whether or not the address has a sign-up waiting (no account enumeration)."""
+    if not SIGNUP_ENABLED(): raise HTTPException(403, "Sign-up is closed right now. Request access instead.")
+    _limit(request, "signup_resend", int(__import__("os").environ.get("OPERATOR_SIGNUP_START_PER_IP_HOUR", "30")))
+    email = _s(p, "email", 120).lower()
+    if not EMAIL_RX.match(email): raise HTTPException(400, "Enter a valid email address, like you@yourbusiness.com")
+    from . import signup_mail
+    if not signup_mail.ready(): _mail_off("sign-up")
+    out = {"ok": True, "message": NEUTRAL_RESEND, "expires_minutes": TOKEN_TTL_MIN()}
+    row = tenancy.reg_exec("SELECT * FROM pending_signups WHERE email_lower=? AND kind='signup'", (email,), one=True)
+    if not row or row.get("consumed_at") or not _email_can_start(email, "signup"): return out
+    token = _issue_pending(request, email, "signup", row.get("display") or "", row.get("business") or "")
+    if not token: return out
+    out.update(_hand_to_mail(request, "signup", email, token, row.get("business") or ""))
+    return out
+
 def _take_token(token, kind):
     """Validate and atomically consume a pending token. Returns the row. 400 on a malformed token, 403 on unknown / expired / replayed / revoked."""
     if not isinstance(token, str) or not _TOKEN_RX.match(token.strip()): raise HTTPException(400, "That link isn't complete. Open the link from the email again.")
@@ -334,6 +371,7 @@ def _take_token(token, kind):
     now = time.time(); h = _th(token)
     row = tenancy.reg_exec("SELECT * FROM pending_signups WHERE token_hash=? AND kind=?", (h, kind), one=True)
     dead = "That link has expired or was already used. Request a new one."
+    if not row and _was_replaced(h): raise HTTPException(400, REPLACED)
     if not row or row.get("revoked") or row.get("consumed_at") or not row.get("expires") or row["expires"] < now: raise HTTPException(403, dead)
     # exactly one caller wins: a concurrent duplicate sees rowcount 0 and fails closed
     n = tenancy.reg_exec("UPDATE pending_signups SET consumed_at=? WHERE token_hash=? AND kind=? AND consumed_at IS NULL AND revoked=0 AND expires>?",

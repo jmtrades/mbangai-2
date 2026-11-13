@@ -27,9 +27,9 @@ def test_mask_keeps_urls_and_hostnames_whole(render_roots):
     for s in ("/s/a8d0d9e74741/apply", "https://api.slack.com/apps", "https://mbangai.com/s/x/app", "/s/b9b9fd762025/register",
               "https://example.com/data/report", "/api/assistant/sites/abc/zip", "https://app.example.com/workspace/settings"):
         assert at.text_net(s) == s, s
-    assert at.text_net("error in /app/operator_ai/agent.py line 4") == "error in programme material line 4"
-    assert "programme material" in at.text_net("saved to /data/files/x.png") and "/data" not in at.text_net("saved to /data/files/x.png")
-    assert at.text_net('{"p": "/data/knowledge_store/views/current/sops/a.md"}').count("programme material") == 1
+    assert at.text_net("error in /app/operator_ai/agent.py line 4") == "error in a server file line 4"   # master I-9: no "programme material"
+    assert "a server file" in at.text_net("saved to /data/files/x.png") and "/data" not in at.text_net("saved to /data/files/x.png")
+    assert at.text_net('{"p": "/data/knowledge_store/views/current/sops/a.md"}').count("your programme library") == 1
 
 
 def _me(c): return c.get("/api/me").json()["user"]["username"]

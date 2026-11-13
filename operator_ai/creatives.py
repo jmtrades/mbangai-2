@@ -118,9 +118,11 @@ def mark(jid, **kw):
 def path(name):
     """Resolve a finished creative file by bare name (no traversal)."""
     if not re.fullmatch(r"[\w.-]{1,120}", name or ""): return None
-    for d in (FILES, Path(__file__).parent / "static" / "creatives"):
-        p = d / name
-        if p.is_file(): return p
+    from . import whitelabel as _wl   # master prompt I-4: "ad-…" names shown to members also find the old "hf…" files
+    for nm in dict.fromkeys([name, _wl.legacy_id(name)]):
+        for d in (FILES, Path(__file__).parent / "static" / "creatives"):
+            p = d / nm
+            if p.is_file(): return p
     return None
 
 def section(limit=6):

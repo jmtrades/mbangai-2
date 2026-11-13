@@ -884,7 +884,7 @@ def render(skill, d, ev, ai, allow_guarantee=False):
     body = "\n".join(md)
     used = [e for e in ev if f"{e['ref']}]" in body or f"{e['ref']}," in body]
     if used:
-        body += "\n## Sources\n\n" + "\n".join(f"- [{e['ref']}] {e['title']} ({'SOP' if e.get('kind') == 'sop' else 'lesson' if e.get('kind') == 'transcript' else 'programme material'})" for e in used) + "\n"
+        body += "\n## Sources\n\n" + "\n".join(f"- [{e['ref']}] {e['title']} ({'SOP' if e.get('kind') == 'sop' else 'lesson' if e.get('kind') == 'transcript' else 'your programme library'})" for e in used) + "\n"
     body += "\n---\n_AI-generated draft by MBang AI. Check it before you use it; nothing has been sent._\n"
     return body, used   # addendum s.1: the same "MBang AI" byline in every workspace (buyers no longer get a stale "Operator" swap)
 

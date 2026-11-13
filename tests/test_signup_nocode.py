@@ -187,7 +187,7 @@ def test_rate_limits_per_email_and_per_ip(env):
     _, r = _start(env, "ida@shop.example"); assert r.status_code == 200 and "dev_token" not in r.json() and len(_outbox()) == n
     assert len(set(toks)) == len(toks)
     c = _c(env)
-    assert c.post("/api/signup/verify", json={"token": toks[0], "password": PW}).status_code == 403   # superseded link
+    v0 = c.post("/api/signup/verify", json={"token": toks[0], "password": PW}); assert v0.status_code == 400 and "replaced" in v0.text   # superseded link (master I-1)
     assert c.post("/api/signup/verify", json={"token": toks[-1], "password": PW}).status_code == 403  # revoked by the cap
     # per connection: the public proxy's real-IP header picks the bucket
     buyer._RL.clear(); c = TestClient(env["app"]); c.__enter__()
@@ -287,3 +287,37 @@ def test_invite_and_community_paths_still_work(env):
     r = _c(env).post("/api/signup", json={"invite": inv, "business": "Rae Co", "display": "Rae", "email": "rae@shop.example", "password": PW, "accept_terms": True})
     assert r.status_code == 200 and r.json()["tenant"]["name"] == "Rae Co"
     assert _c(env).post("/api/signup", json={"invite": inv, "display": "Sal", "email": "sal@shop.example", "password": PW, "accept_terms": True}).status_code == 403   # single use
+
+
+# ---------------------------------------------------------------- master prompt I-1: resend, replaced link, link shape, HTML button, bounce
+def test_resend_replaces_the_old_link_which_then_says_so(env):
+    c, r = _start(env, "resend@shop.example", "Rae Send"); assert r.status_code == 200, r.text
+    old = _token_from_outbox("resend@shop.example")
+    link = [x for x in _outbox() if x["to"] == "resend@shop.example"][-1]["token_or_link"]
+    assert link.endswith("?token=" + old) and "#" not in link                  # ?token= only, no hash
+    r2 = _c(env).post("/api/signup/resend", json={"email": "resend@shop.example"}); assert r2.status_code == 200, r2.text
+    assert "fresh link" in r2.json()["message"]
+    new = _token_from_outbox("resend@shop.example"); assert new != old
+    v = _c(env).post("/api/signup/verify", json={"token": old, "password": PW})
+    assert v.status_code == 400 and "replaced" in v.json()["detail"]
+    assert _c(env).post("/api/signup/verify", json={"token": new, "password": PW}).status_code == 200
+
+
+def test_resend_for_an_unknown_address_is_neutral_and_sends_nothing(env):
+    n0 = len(_outbox())
+    r = _c(env).post("/api/signup/resend", json={"email": "nobody-waiting@shop.example"})
+    assert r.status_code == 200 and "fresh link" in r.json()["message"] and len(_outbox()) == n0
+
+
+def test_mail_has_one_finish_button_and_no_vendor_name():
+    from operator_ai import signup_mail
+    m = signup_mail.compose("signup", "https://example.invalid/?token=SU-abcdefghijklmnopqrstuvwx")
+    assert m["html"].count("Finish creating your account") == 1 and 'href="https://example.invalid/?token=SU-' in m["html"]
+    assert "sendgrid" not in (m["html"] + m["text"]).lower() and m["from_name"] == "MBang AI"
+
+
+def test_a_bounced_address_is_told_plainly(env):
+    from operator_ai import signup_mail
+    signup_mail.record_events([{"event": "bounce", "email": "bounced@shop.example"}])
+    _, r = _start(env, "bounced@shop.example", "Bo Unce")
+    assert r.status_code == 200 and r.json()["ok"] is False and "couldn't deliver" in r.json()["message"]
