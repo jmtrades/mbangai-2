@@ -71,8 +71,8 @@ def test_member_cite_shape_and_preview_cap():
         assert not (set(c) & BANNED_KEYS), c
         assert len(c["preview"].rstrip("…").split()) <= at.PREVIEW_WORDS
         assert not _banned_text(json.dumps(c)), c
-    assert "commissions" not in lib["preview"]          # library previews are the assistant's own words, not the source's
-    assert "fair test" in lib["preview"]
+    assert "commissions" not in lib["preview"]          # library previews never carry the source's words
+    assert "fair test" not in lib["preview"]            # fix 13 Nov: nor a span of the generated answer
 
 def test_member_json_on_payload_shapes():
     payload = {"answer": ANSWER, "citations": [RAW_LIB, RAW_OWN],

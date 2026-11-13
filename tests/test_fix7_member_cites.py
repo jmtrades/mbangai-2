@@ -7,6 +7,7 @@ uncited method layer."""
 from types import SimpleNamespace as NS
 import pytest
 from operator_ai import llm, tenancy, member_method, tools
+from operator_ai import attribution as at
 from operator_ai.agents import coach
 
 NOTES = [{"text": "price on the value of the outcome, not on your hours; anchor the price against the cost of the problem staying unsolved and raise it as proof grows", "title": "How To Raise The Value Of The Price", "kind": "lesson", "_origin": "programme"},
@@ -40,7 +41,7 @@ def test_programme_member_answer_is_source_free_with_verified_citations_in_the_p
     assert "PROGRAMME NOTES" in calls[0] and "[S1] (lesson: How To Raise The Value Of The Price)" in calls[0]
     assert [c["ref"] for c in r.method_cites] == ["S1", "S2"]   # S7 (unknown) verified away; S1/S2 kept as provenance
     for c, n in zip(r.method_cites, NOTES):
-        assert c["title"] and c["kind"] and not c.get("_path") and n["text"][:30] not in str(c.get("quote") or "") and n["text"][:30] not in str(c.get("preview") or "")   # lesson name only, never the passage
+        assert c["title"] and c["kind"] and not c.get("_path") and at.quote_in_source(str(c.get("quote") or "").rstrip("…"), n["text"])   # fix 13 Nov: the quote is a verbatim excerpt of the lesson, never the answer
     assert r.method_cites[1]["kind"] == "SOP"
 
 def test_programme_member_sees_refs_when_asking_for_the_source_or_when_forced(monkeypatch):
@@ -84,8 +85,9 @@ def test_named_person_still_refused_with_refs(monkeypatch):
 def test_public_cites_never_leak_text():
     pc = member_method.public_cites(NOTES, ["S2", "S9"])
     assert len(pc) == 1 and pc[0]["ref"] == "S2" and pc[0]["kind"] == "SOP" and "Sales Call SOP" in pc[0]["label"]   # S9 is not a note
-    leak = NOTES[1]["text"][:40]
-    assert leak not in str(pc[0].get("quote") or "") and leak not in str(pc[0].get("preview") or "") and not pc[0].get("_path")   # name only, never the passage or a path
+    q = str(pc[0].get("quote") or "").rstrip("…")
+    assert q and at.quote_in_source(q, NOTES[1]["text"]) and not pc[0].get("_path")   # fix 13 Nov: verbatim from the SOP itself, never a path
+    assert len(q.split()) <= 25
 
 def test_cite_mode_system_prompt_asks_for_refs(monkeypatch):
     """Real-AI run: the neutral member prompt said 'no [S#] refs', so the model never cited. Cite mode must flip that rule."""

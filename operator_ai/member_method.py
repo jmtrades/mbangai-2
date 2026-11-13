@@ -117,7 +117,7 @@ def public_cites(ns, used, answer=""):
         if r not in by: continue
         n = by[r]
         src = {"ref": r, "title": n["title"], "kind": n["kind"], "_origin": n.get("_origin"), "_path": n.get("_path"), "at": n.get("at")}
-        out.append({**attribution.member_cite(src, answer), "_origin": n.get("_origin"), "_path": n.get("_path"), "_lines": n.get("_lines")})
+        out.append({**attribution.member_cite(src, answer, source_text=n.get("text") or ""), "_origin": n.get("_origin"), "_path": n.get("_path"), "_lines": n.get("_lines")})
     try:
         from . import tenancy
         if out and tenancy.is_client(): attribution.record("coach", "method_cites", [{**o, "title": by[o["ref"]]["title"]} for o in out], answer)

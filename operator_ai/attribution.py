@@ -202,11 +202,32 @@ def preview_from_answer(answer, ref):
             if len(s.split()) >= 3: return _words(s)
     return ""
 
-def member_cite(c, answer="", origin=None):
-    """One evidence/citation dict (any internal shape) -> the member-safe whitelist shape."""
+def _qnorm(s):
+    return re.sub(r"\s+", " ", re.sub(r"[*_`#>]+|…", " ", str(s or ""))).strip().lower()
+
+def quote_in_source(q, src):
+    """Fix 13 Nov (coach P1): a citation quote must be a verbatim excerpt of its source passage (whitespace/markdown aside)."""
+    qn = _qnorm(q).strip(" .,;:")
+    return bool(qn) and len(qn.split()) >= 3 and qn in _qnorm(src)
+
+def source_quote(src, answer="", ref=None, n=None):
+    """A verbatim span (<= n words) of the SOURCE passage: the source sentence sharing the most words with the answer's sentence
+    for this ref (or the whole answer). Never a span of the generated answer."""
+    n = n or PREVIEW_WORDS
+    sents = [x.strip() for x in re.split(r"(?<=[.!?])\s+|\n+", str(src or "")) if len(x.split()) >= 4]
+    if not sents: return _words(src, n) if len(str(src or "").split()) >= 3 else ""
+    target = (preview_from_answer(answer, ref) if ref else "") or answer or ""
+    tw = set(re.findall(r"[a-z]{4,}", target.lower()))
+    best = max(sents, key=lambda s: len(tw & set(re.findall(r"[a-z]{4,}", s.lower())))) if tw else sents[0]
+    return _words(best, n)
+
+def member_cite(c, answer="", origin=None, source_text=None):
+    """One evidence/citation dict (any internal shape) -> the member-safe whitelist shape. Fix 13 Nov: `quote`/`preview` are a verbatim
+    excerpt of the cited passage (source_text, else the evidence row's own passage), checked with quote_in_source; a cite whose quote
+    can't be found in its source keeps its label but carries no quote. Library material is described, never quoted."""
     c = c if isinstance(c, dict) else {}
     if c.get("group") in GROUP_ORIGIN and "label" in c and not any(k in c for k in ("file", "path", "doc_id", "chunk_id")):
-        return {k: c.get(k) for k in ("ref", "label", "title", "group", "note", "kind", "at", "preview", "quote") if k in c}   # already member-safe
+        return {k: c.get(k) for k in ("ref", "label", "title", "group", "note", "kind", "at", "preview", "quote", "quote_verified") if k in c}   # already member-safe
     o = origin or c.get("_origin") or origin_of(c.get("_path") or c.get("path") or c.get("file") or "", c.get("doc_id") or c.get("chunk_id") or "",
                                                c.get("title") or "", c.get("method") or "", c.get("kind") or "")
     group = group_name(o)
@@ -226,10 +247,13 @@ def member_cite(c, answer="", origin=None):
         label = HOUSE
     else:
         label = f"{group} ({topic(c.get('title'), c.get('_path') or c.get('path') or c.get('file'))})"
-    pv = preview_from_answer(answer, ref)
-    if not pv and o in ("programme", "own"): pv = _words(re.sub(r"\*\*", "", str(c.get("quote") or "")))   # his own words, short
+    src = source_text if source_text is not None else str(c.get("quote") or c.get("text") or "")
+    pv = source_quote(src, answer, ref) if src and o in ("programme", "own") else ""
+    q = pv if pv and quote_in_source(pv, src) else None
+    if not q: pv = ""
     if not pv and o.startswith("library"): pv = f"Library notes on {topic(c.get('title'), c.get('_path') or c.get('file'))}, explained in our own words."
-    out = {"ref": ref, "label": label, "title": label, "group": group, "note": group_note(o), "kind": kind, "preview": pv, "quote": pv}
+    out = {"ref": ref, "label": label, "title": label, "group": group, "note": group_note(o), "kind": kind, "preview": pv or None, "quote": q,
+           "quote_verified": bool(q)}
     if at: out["at"] = at
     if c.get("line") is not None and o == "house": out.pop("line", None)
     return {k: v for k, v in out.items() if v is not None}

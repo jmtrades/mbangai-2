@@ -43,8 +43,9 @@ def run(question, history=None, student=None, _started=None, no_budget=False, de
             r.note(f"AI step failed ({err}) and the rules-only search failed too ({type(e2).__name__}).")
             return r.finish({"answer": ("I couldn't search the material just now, so here's where to start rather than nothing: name the one number "
                                         "that's furthest from where you want it, write down the step just before it in your funnel, and change only "
-                                        "that step this week. Ask me again in a minute and I'll pull the lessons behind it."),
+                                        "that step this week. Ask me again in a minute and I'll pull the lessons behind it.\n\n" + GENERAL_NOTE),
                              "covered": "no", "coverage_signal": "error", "citations": [], "related": [], "queries": [], "excluded": [],
+                             "provenance": "general", "general_advice": True, "label": GENERAL_LABEL,
                              "budget_note": FAILSAFE_NOTE.format(err=err), "mode": "rules"})
 
 def _run_gated(question, history=None, student=None, _started=None, no_budget=False, demo_ok=True):
@@ -109,7 +110,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             if _started: _started(r.id)
             r.note("Not a business question: answered plainly, no lessons searched, no citations.")
             return r.finish({**(lang or {}), "answer": plain, "covered": "no", "best_practice": True, "coverage_signal": "off_topic", "provenance": "general",
-                             "citations": [], "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
+                             "general_advice": True, "label": GENERAL_LABEL, "citations": [], "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
     mem = member_context(student, question, history)   # Package 20: this member's own memory only
     r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student, **({"memory": True} if (mem["block"] or mem["rules"]) else {}), **({"ai": "DEMO pass on the owner's budget"} if demo_ai else {"ai": "off: budget 0"} if note else {}), **({"original_question": lang["language"]["original_question"]} if lang else {})}, subject=student or "")
     if note: r.note(note)
@@ -214,6 +215,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                 for i in (len(r.trace["plan"]) - 2, len(r.trace["plan"]) - 1): r.mark(i, "replayed")
                 when = time.strftime("%d %b %H:%M", time.localtime(ts or time.time()))
                 return r.finish({**(lang or {}), **{k: prev.get(k) for k in ("answer", "covered", "coverage_signal", "citations", "related", "queries")}, "excluded": excluded,
+                                 **{k: prev[k] for k in ("provenance", "general_advice", "label", "unsourced_figures") if k in prev},
                                  **({"memory": {"ids": mem["ids"][:40], "rules": len(mem["rules"]), "honoured": len(_hh)}} if (mem["ids"] or mem["rules"]) else {}),
                                  **({"budget_note": note} if note else {}), "replayed": {"run_id": rid, "at": when, "label": (f"Saved answer (run #{rid}, {when}) shown again: AI budget is 0, no new AI call" if note and not demo_ai else f"Replayed AI answer (run #{rid}, {when}): the AI is offline right now")}})
             covered = "partial" if coverage == "ok" else "weak"
@@ -304,9 +306,24 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     if answer and mem["rules"]:   # Package 03 x 20: the member's own opt-outs / limits are protected clauses
         answer, honoured = _mg.honour(answer, mem["rules"])
         if honoured: r.note(f"Member rules: {len(honoured)} sentence(s) that went against a rule you saved were left out.")
+    # Fix 13 Nov (coach P1): an answer with no valid citation is labelled general advice (payload AND text), never left as
+    # provenance "method" with an empty list; a figure that is in neither the retrieved material, the question/chat, nor the member's
+    # profile is labelled as a general rule of thumb.
+    real = bool(answer) and answer not in (voice_style.NO_ANSWER, voice_style.NEUTRAL_NO_ANSWER) and not answer.startswith("I couldn't find this")
+    figs = unsourced_figures(answer, [str(e.get("quote") or "") for e in ev] + list(getattr(r, "method_texts", []) or []), _known) if real else []
+    general = real and not cites
+    if real and figs and FIG_NOTE_MARK not in answer:
+        answer = answer.rstrip() + "\n\n" + FIG_NOTE.format(figs=", ".join(figs[:4]))
+    if general and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL)) and GENERAL_NOTE not in answer:
+        answer = answer.rstrip() + "\n\n" + GENERAL_NOTE
+    if general: prov = "general"
+    if cites and covered == "no": covered = "partial"                         # it IS sourced (programme method cites): not "covered: no"
+    if cites and coverage in (None, "", "none", "off_topic"): coverage = "method_cited" if getattr(r, "method_cites", None) else "cited"
+    if general: r.note("No citation survived verification: labelled general advice." + (f" Unsourced figures labelled: {', '.join(figs[:4])}." if figs else ""))
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
                      **({"memory": {"ids": mem["ids"][:40], "rules": len(mem["rules"]), "honoured": len(honoured)}} if (mem["ids"] or mem["rules"]) else {}),
-                     "provenance": prov, **bp_flags,
+                     "provenance": prov, **bp_flags, "general_advice": bool(general), **({"label": GENERAL_LABEL} if general else {}),
+                     **({"unsourced_figures": figs} if figs else {}),
                      "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded, **({"budget_note": note} if note else {})})
 
 def tools_threshold(): return WEAK_SCORE
@@ -389,6 +406,26 @@ def tenancy_client():
 # frameworks, labelled up front, with no citations and nothing attributed to the course owner. Client tenants keep the plain
 # "your material doesn't cover this" answer. Needs AI; without it the not-covered answer stands.
 BP_LABEL = "_Not from the lessons — best practice._"
+# Fix 13 Nov (coach P1): visible labels for an unsourced answer and for figures nobody gave us.
+GENERAL_LABEL = "General advice"
+GENERAL_NOTE = "_General advice: not taken from your programme material._"
+FIG_NOTE_MARK = "general rules of thumb"
+FIG_NOTE = "_The figures here ({figs}) are general rules of thumb, not from your programme material or your own numbers. Check them against yours._"
+_FIG = re.compile(r"[£$€]\s?\d[\d,.]*\s*[kKmM]?(?:\s*(?:-|–|to)\s*[£$€]?\s?\d[\d,.]*\s*[kKmM]?)?\+?"
+                  r"|\b\d{1,3}(?:\.\d+)?\s?(?:-|–|to)?\s?(?:\d{1,3}(?:\.\d+)?\s?)?%\+?"
+                  r"|\b\d[\d,]*\+?\s+(?:registrations?|registrants?|sign-?ups?|leads?|calls?|clients?|sales|attendees|bookings?|people|students?|members?)\b", re.I)
+_NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+def unsourced_figures(answer, sources, known=""):
+    """Benchmarks/prices/counts in the answer whose numbers appear in none of: the retrieved passages, the question/chat, the
+    member's profile. These are the model's own figures and must be labelled (or left out)."""
+    pool = {n.replace(",", "") for n in _NUM.findall(" ".join([*(s for s in sources if s), str(known or "")]))}
+    out = []
+    for m in _FIG.finditer(tools.REF.sub("", str(answer or ""))):
+        nums = [n.replace(",", "") for n in _NUM.findall(m.group(0))]
+        if nums and any(n not in pool for n in nums): out.append(re.sub(r"\s+", " ", m.group(0)).strip())
+    return list(dict.fromkeys(out))[:8]
+
 BP_PROMPT = ("\nThe retrieved lessons are thin on this question. Answer it fully and confidently anyway, the way this coach would on a live call: predict his "
              "answer from his frameworks plus solid operator expertise. NEVER say the lessons/course/material/database don't cover it, never refuse, never hedge about "
              "sources; just answer. Type like him: short punchy lines, no 'Great question', no em dashes, no bullet-heavy essay. Use the programme's frameworks as lenses (do the math, find the one bottleneck, know the ICP, volume, keep it simple). "
@@ -628,7 +665,7 @@ def _best_practice(question, r=None, history=None):
             if pq: nq = f"{pq} {question}"
         nm = member_method.notes_meta(nq) if cite else []
         ns = [n["text"] for n in nm] if cite else (member_method.notes(nq) if client else [])
-        if r is not None: r.method_n = len(ns); r.method_cites = []
+        if r is not None: r.method_n = len(ns); r.method_cites = []; r.method_texts = list(ns)
         if ns and r: r.note(f"Member method layer: {len(ns)} programme method note(s) used" + (" and cited by lesson name (no passages shown)." if cite else " as private guidance (names scrubbed, never quoted or cited)."))
         mtxt = ((member_method.CITE_PROMPT + member_method.fmt_cite(nm)) if cite else (member_method.PROMPT + member_method.fmt(ns))) if ns else ""
         sysp = CLIENT_BP_PROMPT if client else BP_PROMPT
