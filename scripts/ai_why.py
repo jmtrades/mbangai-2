@@ -50,10 +50,11 @@ def main(argv=None):
                 try:
                     from operator_ai import tenancy, corpus
                     sg = tenancy.reg_exec("SELECT username, via, code_hint FROM signups WHERE tid=?", (tid,)) or []
-                    prog = any(s.get("via") == "community" for s in sg)
+                    mark = tenancy.programme_mark(tid)
+                    prog = tenancy._effective_programme(tenancy.get(tid))   # the same check the coach uses: the owner's mark first, then the sign-up path
                     docs = len(corpus.tenant_documents(tid))
                     print(f"   joined via: {', '.join(sorted({str(s.get('via')) for s in sg})) or 'no signup row (made by a script/owner)'}"
-                          f" -> programme member: {prog}; own docs: {docs}")
+                          f"; owner mark: {'none' if mark is None else ('on' if mark else 'off')} -> programme member: {prog}; own docs: {docs}")
                     print("   coach for this member: " + ("programme lessons applied and cited by name" if prog and on else
                           "programme member but AI OFF here: rules-only answers from own docs, no programme lessons" if prog else
                           "neutral (invite/buyer) workspace: own docs only, programme lessons never cited (by design)"))
