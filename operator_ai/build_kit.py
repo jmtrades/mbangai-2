@@ -358,7 +358,27 @@ def _live_meta(slug):
     return m
 
 async def serve(tok, rel, request: Request):
-    """/p/k<slug>/<file>: the kit's pages, live. Only the kit's own page files and assets; forms post to ./submit."""
+    """/p/k<slug>/<file>: the kit's pages, live. Fix 13 Nov (P2): never a 500. A page that fails to render is logged (errors.jsonl,
+    with a ref) and the visitor gets an honest 200 page, noindex."""
+    try: return await _serve(tok, rel, request)
+    except HTTPException: raise
+    except Exception as exc:
+        import json as _j, secrets as _s, traceback as _tb
+        ref = _s.token_hex(4)
+        try:
+            from . import config as _c
+            fr = _tb.extract_tb(exc.__traceback__)[-1:] if exc.__traceback__ else []
+            p = _c.DATA_DIR / "logs" / "errors.jsonl"; p.parent.mkdir(parents=True, exist_ok=True)
+            with open(p, "a") as f:
+                f.write(_j.dumps({"ts": time.time(), "ref": ref, "method": request.method, "path": request.url.path[:200], "who": "kit-preview",
+                                  "type": type(exc).__name__, "msg": str(exc)[:300], "at": f"{fr[0].filename.rsplit('/', 1)[-1].rsplit(chr(92), 1)[-1]}:{fr[0].lineno}" if fr else ""}) + "\n")
+        except Exception: pass
+        return HTMLResponse("<!doctype html><html><head><meta charset=utf-8><meta name=robots content=noindex><title>Preview</title></head>"
+                            "<body style='font-family:system-ui;padding:40px;max-width:640px'><p>This preview couldn't be shown just now. "
+                            f"Its owner can rebuild or republish it from the Sites page. (ref {ref})</p></body></html>",
+                            status_code=200, headers={"X-Robots-Tag": "noindex"})
+
+async def _serve(tok, rel, request: Request):
     slug = TOK_RX.match(tok).group(1)
     m = _live_meta(slug); sites.draft_gate(m, request)   # launch v2 CP-01: kit previews of a draft need the owner's login
     if m.get("kind") == "tool":

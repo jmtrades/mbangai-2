@@ -145,6 +145,28 @@ def run(text, kind="auto", student=None, _started=None):
     try: deep = r.tool("full_review", {"type": rub["label"]}, lambda: deep_f.result(timeout=150),
                        summarize=lambda o: {"fixes": len((o or {}).get("fixes", [])), "rewrite": bool((o or {}).get("rewrite"))})
     except Exception: deep = None
-    return r.finish({"deep": deep, "type": kind, "type_label": rub["label"], "score": total, "mode": mode, "criteria": crit_out, "summary": summary,
+    return r.finish({"answer": review_answer(rub["label"], total, summary, top_fixes, deep), "deep": deep, "type": kind, "type_label": rub["label"], "score": total, "mode": mode, "criteria": crit_out, "summary": summary,
                      "top_fixes": top_fixes, "rewrite": rewrite, "checks": h, "evidence": [e for e in ev_all if e["ref"] in used] or ev_all[:6],
                      "line_fixes": lf, "coaching_kind": ck})
+
+
+def review_answer(label, score, summary, top_fixes, deep=None):
+    """Fix 13 Nov (P2): the member's thread shows output.answer. A review used to leave it empty (everything sat in output.deep),
+    so the review looked like nothing came back. This is the same review as plain markdown: score, verdict, the fixes, next moves."""
+    deep = deep if isinstance(deep, dict) else {}
+    out = [f"**{label} review: {score}/100**"]
+    v = str(deep.get("verdict") or summary or "").strip()
+    if v: out.append(v)
+    fixes = [f for f in (deep.get("fixes") or []) if isinstance(f, dict) and f.get("after")]
+    if fixes:
+        out.append("**What to change**")
+        for f in fixes[:6]:
+            line = f"- **{f.get('title') or 'Fix'}**: {f['after']}"
+            if f.get("why"): line += f" _({f['why']})_"
+            out.append(line)
+    elif top_fixes:
+        out.append("**What to change**"); out += [f"- {x}" for x in top_fixes[:6] if str(x).strip()]
+    nm = [x for x in (deep.get("next_moves") or []) if str(x).strip()]
+    if nm: out.append("**Next moves**"); out += [f"- {x}" for x in nm[:4]]
+    if deep.get("rewrite"): out.append("A full rewrite is below the review.")
+    return "\n\n".join(out[:2]) + ("\n\n" + "\n".join(out[2:]) if len(out) > 2 else "")

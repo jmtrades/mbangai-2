@@ -1044,8 +1044,22 @@ def api_list(u=Depends(R("mbang"))): return {"webinars": mine(u)}
 @router.get("/api/webinar/{eid}")
 def api_get(eid: str, u=Depends(R("mbang"))):
     ev = _own(eid, u); sync_site(eid); return {**public(load(eid)), "plan": ev["plan"], "registrants": list(people(eid).values())}
+# Fix 13 Nov (P2): this is the LIGHT webinar object, not the official full build. Say so, with its cost, before it runs.
+LIGHT = {"depth": "light", "label": "Quick webinar setup (light)",
+         "includes": ["an event with a date and timezone", "a short webinar plan (title, promise, outline)", "registration, confirmation and replay pages"],
+         "not_included": ["the full webinar build: slides, the full script, the email and SMS sequences and ads"],
+         "credits": 0, "ai": "at most one small AI pass on the plan copy, only when your AI budget is on",
+         "full_build": {"name": "Full webinar build", "credits_range": "1,100 to 1,650 credits"},
+         "message": "Quick webinar setup: an event, a short plan and the registration, confirmation and replay pages. No credits are "
+                    "charged for this. It is not the full webinar build (slides, script, email and SMS sequences, ads), which costs "
+                    "1,100 to 1,650 credits."}
+
+@router.get("/api/webinar/create/quote")
+def api_create_quote(u=Depends(R("mbang"))): return LIGHT
+
 @router.post("/api/webinar/create")   # was /api/webinar: shadowed the Webinar ops run (app.py api_web), breaking its run_id contract
 def api_create(b: dict = Body(...), u=Depends(R("mbang"))):
+    if b.get("quote"): return LIGHT   # the label first, nothing created
     try:
         ev = create(str(b.get("request") or b.get("text") or "")[:1000], u, tz=str(b.get("tz") or "Europe/London"), recording_url=str(b.get("recording_url") or "")[:500], demo=bool(b.get("demo")),
                     template=str(b.get("template") or "classic"), variant=(str(b["variant"]) if b.get("variant") else None))
@@ -1055,7 +1069,7 @@ def api_create(b: dict = Body(...), u=Depends(R("mbang"))):
             from . import sites as _s
             ev["site"] = _s.build("webinar", u, "# " + ev["plan"]["title"] + "\n\n" + ev["plan"]["promise"], ev["plan"]["title"]); save(ev); link_site(ev, ev["site"])
         except Exception as e: ev["site_error"] = str(e)[:200]; save(ev)
-    return public(ev)
+    return {**public(ev), "depth": LIGHT["depth"], "build_label": LIGHT["label"], "cost_note": LIGHT["message"]}
 @router.post("/api/webinar/{eid}/schedule")
 def api_schedule(eid: str, b: dict = Body(...), u=Depends(R("mbang"))):
     ev = _own(eid, u); tz = str(b.get("tz") or ev["when"]["tz"])

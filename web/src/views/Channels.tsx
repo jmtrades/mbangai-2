@@ -31,6 +31,11 @@ export default function Channels({ me, go }: { me: Me; go: (k: string) => void }
     <>
       <PageHeader title="Channels" subtitle={<>The same coach on Telegram, Slack, email, SMS and phone. Every channel here runs on a simulated transport: you play the member, and every reply the coach writes waits in the approval queue. Nothing leaves the app. <Demo className="ml-1 align-middle" /></>}
         actions={<Button size="sm" onClick={() => go("queue")}>Open the approval queue</Button>} />
+      <div role="note" className="mb-4 border-l-2 border-warn py-1 pl-4 text-[13px]">
+        <span className="font-medium">This page is a simulator.</span>{" "}
+        <span className="text-muted-foreground">To use your real accounts, connect them in Settings. Channels that aren't ready there yet say "Coming soon".</span>{" "}
+        {me.features.includes("settings") && <button type="button" className="underline" onClick={() => go("settings")}>Connect real accounts in Settings</button>}
+      </div>
       <Tabs className="mb-4" value={ch} onChange={setCh} items={[["telegram", "Telegram"], ["slack", "Slack"], ["email", "Email"], ["sms", "SMS"], ["phone", "Phone call"]]} />
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         {ch === "phone" ? <PhoneSim onDone={st.reload} /> : <Simulator key={ch} ch={ch} onSent={st.reload} canMembers={me.features.includes("console")} />}
