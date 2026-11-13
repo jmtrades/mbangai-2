@@ -21,6 +21,7 @@ WEB_PUBLIC = Path(__file__).resolve().parent.parent / "web" / "public"
 PUBLIC_PATHS = ["/", "/about", "/pricing", "/contact", "/terms", "/privacy", "/refunds", "/acceptable-use", "/cookies", "/data-deletion", "/ai-disclaimer", "/support"]
 DISALLOW = ["/api/", "/app/", "/classic/", "/preview/", "/d/", "/s/", "/owner", "/console", "/meta/"]
 _CACHE = {"Cache-Control": "public, max-age=86400"}
+DEPLOYED = time.strftime("%Y-%m-%d", time.gmtime())   # v3 L-W13: sitemap lastmod is the date this process (deploy) started
 
 
 def _base():
@@ -61,7 +62,7 @@ def robots(request: Request): return PlainTextResponse(robots_text(request=reque
 @router.get("/sitemap.xml", include_in_schema=False)
 def sitemap():
     from . import legal
-    return Response(sitemap_xml(_base(), PUBLIC_PATHS, legal.VERSION), media_type="application/xml", headers=_CACHE)
+    return Response(sitemap_xml(_base(), PUBLIC_PATHS, DEPLOYED), media_type="application/xml", headers=_CACHE)
 
 
 def _file(p, media):

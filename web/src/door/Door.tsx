@@ -130,11 +130,11 @@ export function Door() {
         <Mark brand={brand} />
         <nav aria-label="Account" className="flex items-center gap-2 sm:gap-3">
           {/* 13 Nov (TikTok developer review): public business pages are one click away, without a login */}
-          <a href="/about" className="hidden text-[14px] hover:underline sm:inline">About</a>
-          <a href="/pricing" className="text-[14px] hover:underline">Pricing</a>
-          <a href="/contact" className="hidden text-[14px] hover:underline sm:inline">Contact</a>
-          {view !== "signin" && <Btn kind="ghost" className="h-9 px-3.5 text-[14px]" onClick={() => go("signin")}>Sign in</Btn>}
-          {view !== "signup" && <Btn className="h-9 px-3.5 text-[14px]" onClick={() => go("signup")}>Get started</Btn>}
+          <a href="/about" className="text-[13px] hover:underline sm:text-[14px]">About</a>
+          <a href="/pricing" className="text-[13px] hover:underline sm:text-[14px]">Pricing</a>
+          <a href="/contact" className="text-[13px] hover:underline sm:text-[14px]">Contact</a>
+          {view !== "signin" && <Btn kind="ghost" className="h-9 px-2.5 text-[13px] sm:px-3.5 sm:text-[14px]" onClick={() => go("signin")}>Sign in</Btn>}
+          {view !== "signup" && <span className="hidden sm:inline-flex"><Btn className="h-9 px-3.5 text-[14px]" onClick={() => go("signup")}>Get started</Btn></span>}
         </nav>
       </header>
       <main id="main">

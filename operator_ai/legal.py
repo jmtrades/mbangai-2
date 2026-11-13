@@ -113,12 +113,12 @@ def _v(k):
     if _show_draft(): return f"<span class='ph'>{e(PLACEHOLDER.get(k, '{NOT_SET}'))}</span>"
     return f"<span class='onreq'>details on request (contact <a href='mailto:{e(ON_REQUEST_EMAIL)}'>{e(ON_REQUEST_EMAIL)}</a>)</span>"
 
-def _page(title, body, slug=""):
+def _page(title, body, slug="", desc=None):
     d = details(); r = readiness(); e = html.escape
     banner = "" if (r["ready"] or not _show_draft()) else (f"<div class='draft' id='draft'><b>{DRAFT_TEXT}</b> These details are still missing: " + e("; ".join(r["missing"])) + ".</div>")
     sha = _record_version(slug or title, body)
     base = d["OPERATOR_PUBLIC_URL"].rstrip("/")
-    desc = f"MBang AI {title.lower()}, in plain English."
+    desc = desc or f"MBang AI {title.lower()}, in plain English."
     canon = (f"<link rel='canonical' href='{e(base)}/{e(slug)}'><meta property='og:url' content='{e(base)}/{e(slug)}'>"
              f"<meta property='og:image' content='{e(base)}/og-image.png'>") if base and slug else ""
     doc = (f"<!doctype html><html lang='en-GB'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"

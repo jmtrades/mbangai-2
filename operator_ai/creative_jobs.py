@@ -99,14 +99,30 @@ def owned_by_current(name_or_jid):
 def recent(limit=10): return [public(j) for j in sorted(_view().values(), key=lambda j: -j.get("created", 0))[:limit]]
 
 NOT_OFFERED = {
-    "ugc": "UGC isn't offered yet: we don't invent a person or put words in a real one's mouth. Ask for a 9:16 video instead. "
-           "Uploading your own footage isn't available yet. Nothing was charged.",
     "mixed": "A mixed pack isn't one render. Ask for the image, the video and the carousel separately and each comes back as its own file.",
 }
+# Launch v3 L-W1: UGC is made from the member's OWN footage (footage_ads: hook-first cuts, captions from their own words, 9:16/4:5/1:1).
+# Nothing renders from this answer and nothing is charged; the chat shows the credit cost before any render. No AI person is generated.
+UGC = ("UGC ads are made from your own footage. Open Chat, use Attach a file to upload a clip of you talking to camera (MP4 or MOV with sound, "
+       "up to 1 GB; the first 15 minutes are used), then ask for UGC ads. You'll see the credit cost before anything is made: hook-first "
+       "15, 30 and 60 second cuts in 9:16, 4:5 and 1:1, with captions from your own words. We never generate a person or put words in "
+       "anyone's mouth; a clearly labelled AI presenter isn't available yet. Nothing was charged.")
+
+def ugc_answer():
+    from . import footage_ads as FA
+    return {"status": "use_footage", "kind": "ugc", "charged": 0, "message": UGC, "where": "#/agent", "limits": FA.LIMITS,
+            "credits_per_ad": FA_price()}
+
+def FA_price():
+    try:
+        from . import price_book
+        return price_book.action_credits("footage_ad")
+    except Exception: return None
 
 def not_offered(kind):
     """Fix 13 Nov v2 (I-4): a format we can't make gets a plain reason and is never charged (no render is started)."""
     k = str(kind or "").lower()
+    if k == "ugc": return ugc_answer()
     return {"status": "not_offered", "kind": k, "charged": 0, "offered": ["image", "video", "carousel"],
             "message": NOT_OFFERED.get(k, f"'{k}' isn't a format I can make. I can make an image (1:1, 4:5, 9:16), a video (9:16, 1:1, 4:5, 16:9) or a carousel.")}
 

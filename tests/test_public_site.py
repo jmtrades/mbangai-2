@@ -26,7 +26,7 @@ def test_sitemap_lists_only_public_pages(c):
     r = c.get("/sitemap.xml"); assert r.status_code == 200 and "xml" in r.headers["content-type"]
     locs = re.findall(r"<loc>([^<]+)</loc>", r.text)
     assert {l.rsplit("/", 1)[-1] for l in locs} >= {"", "terms", "privacy", "refunds", "acceptable-use", "cookies", "data-deletion"}
-    assert not any(x in r.text for x in ("/api/", "/preview/", "/d/", "/app/")) and f"<lastmod>{legal.VERSION}</lastmod>" in r.text
+    assert not any(x in r.text for x in ("/api/", "/preview/", "/d/", "/app/")) and f"<lastmod>{PS.DEPLOYED}</lastmod>" in r.text   # v3 L-W13: the deploy date
 
 
 @pytest.mark.parametrize("path,ctype", [("/favicon.ico", "image/"), ("/apple-touch-icon.png", "image/png"), ("/icon.svg", "image/svg"),

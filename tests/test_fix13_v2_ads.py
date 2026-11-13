@@ -57,16 +57,19 @@ def test_carousel_is_real_slides(nochrome):
         assert _png_size(nochrome / f) == ia.SIZES["4:5"]
 
 
-def test_ugc_is_not_offered_and_not_charged():
+def test_ugc_is_offered_from_own_footage_and_not_charged():
+    # launch v3 L-W1: UGC comes from the member's own footage (chat upload -> footage_ads); this answer renders nothing, charges 0
     r = cj.not_offered("ugc")
-    assert r["status"] == "not_offered" and r["charged"] == 0 and r["message"]
+    assert r["status"] == "use_footage" and r["charged"] == 0 and "own footage" in r["message"] and "Attach a file" in r["message"]
+    assert "isn't available yet. Nothing" not in r["message"].replace("presenter isn't available yet", "")
+    for bad in ("Higgsfield", "ffmpeg", "OpenAI"): assert bad not in r["message"]
     with pytest.raises(ValueError): cj.start("ugc", "9:16", "x", user="u", inhouse=True)
 
 
 def test_generate_ugc_returns_honest_refusal(app, net):
     c, tid = owner(app)
     r = c.post("/api/mbang/creatives/generate", json={"kind": "ugc", "prompt": "x"})
-    assert r.status_code == 200 and r.json()["status"] == "not_offered" and r.json()["charged"] == 0
+    assert r.status_code == 200 and r.json()["status"] == "use_footage" and r.json()["charged"] == 0
 
 
 def test_identical_bytes_are_not_billed_twice(member, nochrome, monkeypatch):

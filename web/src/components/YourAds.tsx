@@ -39,7 +39,7 @@ export default function YourAds() {
     setNote(null); setErr(undefined); setConfirm(false);
     try {
       const j = await api<Job>(`${ASK_API}/creatives/generate`, body);
-      if (j.status === "not_offered") { setNote(j.message ?? "That format isn't offered yet. Nothing was charged."); return; }
+      if (j.status === "not_offered" || j.status === "use_footage") { setNote(j.message ?? "That format isn't offered yet. Nothing was charged."); return; }
       setLive((cur) => [j, ...cur].slice(0, 6));
     } catch (e) { setErr(e); }
   };

@@ -63,7 +63,7 @@ def pricing():
 <h2>Credit packs</h2>
 <ul>{''.join(packs)}</ul>
 <p>Questions about pricing: <a href='mailto:{_email()}'>{_email()}</a>. Refund terms: <a href='/refunds'>Refunds and Credits</a>.</p>"""
-    return legal._page("Pricing", body, "pricing")
+    return legal._page("Pricing", body, "pricing", "MBang AI pricing: start free with 500 credits a month, then Starter, Growth, Scale and Agency plans and credit packs.")
 
 
 @router.get("/about", include_in_schema=False)
@@ -86,7 +86,7 @@ and the stored token is deleted straight away.</p>
 <li>No income claims and no invented testimonials.</li></ul>
 <h2>Contact</h2>
 <p>Email <a href='mailto:{_email()}'>{_email()}</a>. See also <a href='/contact'>Contact</a>, <a href='/privacy'>Privacy</a> and <a href='/terms'>Terms</a>.</p>"""
-    return legal._page("About MBang AI", body, "about")
+    return legal._page("About MBang AI", body, "about", "What MBang AI is: an AI assistant that drafts ads, pages, webinars and follow-ups for coaching businesses, with your approval.")
 
 
 @router.get("/contact", include_in_schema=False)
@@ -97,4 +97,4 @@ def contact():
 <p>Business details: {legal._contact()}</p>
 <ul><li><a href='/support'>Support</a></li><li><a href='/privacy'>Privacy Policy</a></li><li><a href='/terms'>Terms of Service</a></li>
 <li><a href='/data-deletion'>Data deletion</a></li></ul>"""
-    return legal._page("Contact", body, "contact")
+    return legal._page("Contact", body, "contact", "Contact MBang AI by email at hello@mbangai.com. We reply within two working days.")

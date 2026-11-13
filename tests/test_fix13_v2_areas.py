@@ -71,4 +71,4 @@ def test_whitelabel_rules():
 
 def test_ugc_refusal_has_no_footage_page():
     from operator_ai import creative_jobs
-    assert "Footage page" not in creative_jobs.NOT_OFFERED.get("ugc", str(creative_jobs.NOT_OFFERED))
+    assert "Footage page" not in creative_jobs.UGC and "Attach a file" in creative_jobs.UGC
