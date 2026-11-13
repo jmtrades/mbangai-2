@@ -30,7 +30,8 @@ def _start(provider, area, request, u):
 def _start_inner(provider, area, request, u):
     if provider == "meta":
         from . import meta_ads
-        try: return meta_ads.oauth_start(oc.public_base(request) + "/api/assistant/meta/oauth/callback", u.get("username") or "owner")
+        try: return meta_ads.oauth_start(oc.public_base(request) + "/api/assistant/meta/oauth/callback", u.get("username") or "owner",
+                                         write=request.query_params.get("access") == "write")   # fix 13 Nov: read-only first
         except meta_ads.SetupNeeded: raise HTTPException(409, {"kind": "setup", "provider": "meta", "label": oc.PROV["meta"]["label"], "missing": oc.missing("meta"),
                                                                  "redirect_uri": oc.info("social_meta", request)["redirect_uri"], "docs": "docs/CONNECT_SETUP.md#meta",
                                                                  "message": "Meta app credentials are missing on the server.",

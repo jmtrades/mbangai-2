@@ -374,8 +374,11 @@ def test_oauth_round_trip_stores_long_lived_token(env, monkeypatch):
 def test_oauth_without_config_id_asks_for_scopes(env, monkeypatch):
     monkeypatch.setenv("OPERATOR_META_APP_ID", "123"); monkeypatch.setenv("OPERATOR_META_APP_SECRET", SECRET)
     with tenancy.use(tenant()):
-        url = meta_ads.oauth_start("https://app.test/cb", "boss")
-        assert "ads_management" in urllib_unquote(url) and "config_id" not in url
+        url = urllib_unquote(meta_ads.oauth_start("https://app.test/cb", "boss"))   # fix 13 Nov: a first connect is read-only
+        assert "ads_read" in url and "config_id" not in url
+        for w in ("ads_management", "pages_manage_posts", "pages_messaging", "instagram_content_publish", "instagram_manage_messages"): assert w not in url, w
+        url = urllib_unquote(meta_ads.oauth_start("https://app.test/cb", "boss", write=True))   # an approved write action asks again
+        assert "ads_management" in url and "pages_manage_posts" in url
 
 def urllib_unquote(u):
     import urllib.parse; return urllib.parse.unquote(u)

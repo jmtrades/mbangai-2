@@ -264,6 +264,17 @@ def _wallet(now=None):
         w = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True)
     return w
 
+def plan_label(plan, c=None):
+    """Fix 13 Nov (billing P1 item 4): the label matches how the workspace joined. "Free (programme)" only for a programme
+    member; a self-serve member on the free plan sees "Free"."""
+    c = c or config(); lab = c["plans"].get(plan, {}).get("label", plan)
+    if plan == "free":
+        try:
+            from . import tenancy
+            if not tenancy.is_programme(): return "Free"
+        except Exception: pass
+    return lab
+
 def balance():
     if not _charged(): return {"charged": False, "message": "This workspace isn't charged credits."}
     with _lock: w = _wallet()
@@ -272,7 +283,7 @@ def balance():
     msg = ("You're out of credits. Metered actions (AI, page reads, renders, sends) are paused until you top up or your allowance "
            f"refreshes on {time.strftime('%d %b %Y', time.gmtime(w['cycle_end']))} (UTC).") if out else \
           (f"Low balance: {tot:,.0f} credits left." if low else "")
-    return {"charged": True, "plan": w["plan"], "plan_label": c["plans"].get(w["plan"], {}).get("label", w["plan"]),
+    return {"charged": True, "plan": w["plan"], "plan_label": plan_label(w["plan"], c),
             "allowance": w["allowance"], "allowance_left": round(w["allowance_left"], 2), "topup_left": round(w["topup_left"], 2),
             "balance": tot, "low": low, "out": out, "message": msg, "cycle_start": w["cycle_start"], "cycle_end": w["cycle_end"],
             "clock": "UTC", "topup": {"action": "POST /api/credits/topup", "packs": packs()},
@@ -1134,7 +1145,11 @@ def subscribe(plan_id, interval, currency, founding=False, username="-", base_ur
         db.audit(username, "credits_subscribe_setup", plan_id, f"{interval} {currency}")
         return {"mode": m, "checkout_url": None, "message": "Card payments aren't switched on yet, so nothing was charged."}
     lk = f"opai_{plan_id}_{'founding_' if founding else ''}{interval}_{currency}"; pid = _price_id(lk)
-    if not pid: raise RuntimeError("Plans aren't set up in Stripe yet (run scripts/stripe_bootstrap.py). Nothing was charged.")
+    if not pid:   # fix 13 Nov (billing P1): never a 502 for a catalogue that isn't published yet; say what to do instead
+        db.audit(username, "credits_subscribe_unpriced", plan_id, f"{lk} {m}")
+        return {"mode": m, "checkout_url": None, "setup_needed": True, "alternative": "packs", "plan": plan_id,
+                "message": "Plans aren't on sale yet, so nothing was charged. Choose a credit pack instead on the Credits page; "
+                           "plans open as soon as they're set up."}
     ver = price_book.current()["version"]; ref = "sub_" + secrets.token_hex(6)
     data = {"mode": "subscription", "customer": _customer(transport), "line_items[0][price]": pid, "line_items[0][quantity]": "1",
             "success_url": f"{base_url}/preview/#/credits?plan={plan_id}&subscribed=1", "cancel_url": f"{base_url}/preview/#/credits?cancelled=1",

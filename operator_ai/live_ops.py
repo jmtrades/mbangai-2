@@ -187,6 +187,12 @@ def targets(): t = dict(TARGETS); t.update(settings.get("owner_targets", {}) or 
 def accountability():
     w = weekly(8); t = targets(); now = _week(dt.datetime.now())
     cur = next((r for r in w if r["week"] == now), {"week": now, "sends_logged": 0, "first_dms": 0, "replied": 0, "booked": 0})
+    # Fix 13 Nov (billing/accountability P1): a workspace with no send/reply/booking history yet is a fresh start, not a failing
+    # student. No risk score, no flags; the editable-targets note is the primary message.
+    if not any((r.get("sends_logged") or r.get("first_dms") or r.get("replied") or r.get("booked")) for r in w) and not L.paused():
+        return {"subject": "owner (your own numbers)", "week": now, "level": "none", "risk": 0, "flags": [], "weeks": w, "targets": t,
+                "students": 0, "high_risk": 0, "medium_risk": 0, "empty": True, "source": "send log + lead tracker (nothing logged yet)",
+                "note": "Nothing logged yet. Targets are yours to edit; they are not programme benchmarks. Your weekly picture appears here once you log sends, replies or bookings."}
     flags, score = [], 0
     sends = max(cur.get("sends_logged", 0), cur.get("first_dms", 0))
     dow = dt.datetime.now().isoweekday(); pace = t["sends_per_week"] * min(dow, 5) / 5

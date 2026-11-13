@@ -24,6 +24,10 @@ from . import ad_strategies as AS
 
 SCOPES = ["ads_management", "ads_read", "business_management", "pages_show_list", "pages_read_engagement", "pages_manage_ads",
           "pages_manage_posts", "pages_messaging", "instagram_basic", "instagram_content_publish", "instagram_manage_messages"]   # last five: Instagram + Facebook posting and inbox (social_meta)
+# Fix 13 Nov (billing P1 item 3): a FIRST connect asks for read-only permissions. The write set above is requested only when the
+# member starts an approved action that needs it (access=write). OPERATOR_META_LOGIN_CONFIG_ID_READ (a read-only Login for Business
+# configuration) is used for the first connect when set; with only the full config id, Meta decides the permissions from that config.
+READ_SCOPES = ["ads_read", "pages_show_list", "pages_read_engagement", "instagram_basic", "read_insights"]
 SYNC = False                     # tests: run approved launches inline
 MAX_SCALE = 0.20
 APPROVAL_TTL = 2 * 3600   # hardening2: a spend card lasts 2 hours (spend_guard.REQUEST_TTL), then ask again
@@ -86,7 +90,8 @@ def page_pixel(m=None):
 def app_config():
     from .oauth_connect import env   # process env first, then the server secrets file
     i, s = env("OPERATOR_META_APP_ID"), env("OPERATOR_META_APP_SECRET")
-    return {"app_id": i, "has_secret": bool(s), "config_id": env("OPERATOR_META_LOGIN_CONFIG_ID"), "ready": bool(i and s)}
+    return {"app_id": i, "has_secret": bool(s), "config_id": env("OPERATOR_META_LOGIN_CONFIG_ID"),
+            "config_id_read": env("OPERATOR_META_LOGIN_CONFIG_ID_READ"), "ready": bool(i and s)}
 
 def status():
     init(); c = _conn(); a = app_config(); g = live_gates()
@@ -108,16 +113,18 @@ def target_cpr():
 # ------------------------------------------------------------------ connect
 class SetupNeeded(Exception): pass
 
-def oauth_start(redirect_uri, by):
+def oauth_start(redirect_uri, by, write=False):
     a = app_config()
     if not a["ready"]: raise SetupNeeded("Meta app id/secret are not set on the server")
     init(); st = secrets.token_urlsafe(24)
     db.x("DELETE FROM meta_oauth WHERE created<?", (time.time() - 900,))
     db.x("INSERT INTO meta_oauth(state,by,redirect,created) VALUES(?,?,?,?)", (st, by, redirect_uri, time.time()))
     p = {"client_id": a["app_id"], "redirect_uri": redirect_uri, "state": st, "response_type": "code"}
-    if a["config_id"]: p["config_id"] = a["config_id"]
-    else: p["scope"] = ",".join(SCOPES)
-    db.audit(by, "meta_oauth_started", "meta", "Facebook Login for Business" if a["config_id"] else "scopes: " + ",".join(SCOPES))
+    scopes = SCOPES if write else READ_SCOPES
+    cfg = a["config_id"] if write else (a.get("config_id_read") or a["config_id"])
+    if cfg: p["config_id"] = cfg
+    else: p["scope"] = ",".join(scopes)
+    db.audit(by, "meta_oauth_started", "meta", ("write" if write else "read-only") + ": " + ("Facebook Login for Business" if cfg else "scopes: " + ",".join(scopes)))
     return f"https://www.facebook.com/{VERSION}/dialog/oauth?" + urllib.parse.urlencode(p)
 
 def oauth_callback(code, state, by, transport=None):
