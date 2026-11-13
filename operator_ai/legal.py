@@ -23,7 +23,7 @@ from . import auth, db
 router = APIRouter()
 UPDATED = "11 November 2026"
 VERSION = "2026-11-11"   # bump on any wording change; the hash of each page body is recorded in legal_versions
-SUPPORT_EMAIL_DEFAULT = "davidmbangelemva@gmail.com"   # the one hard-coded fallback; OPERATOR_SUPPORT_EMAIL wins. A RECEIVING address: never mailed by the app.
+SUPPORT_EMAIL_DEFAULT = "hello@mbangai.com"   # fix 13 Nov (Junior): the public contact. The one hard-coded fallback; OPERATOR_SUPPORT_EMAIL wins. A RECEIVING address: never mailed by the app.
 FIELDS = [("OPERATOR_LEGAL_ENTITY", "Legal entity (company or sole-trader name)"), ("OPERATOR_LEGAL_ADDRESS", "Registered or trading address"),
           ("OPERATOR_SUPPORT_EMAIL", "Support / privacy email"), ("OPERATOR_PUBLIC_URL", "Public https address of the app")]
 OPTIONAL = [("OPERATOR_LEGAL_COMPANY_NO", "Company number (or \"none\" if not incorporated)"), ("OPERATOR_LEGAL_VAT_NO", "VAT number (or \"none\" if not registered)")]
@@ -34,6 +34,12 @@ NOT_APPLICABLE = {"none", "n/a", "na", "not applicable"}
 PAGES = {"terms": "Terms of Service", "privacy": "Privacy Policy", "refunds": "Refunds and Credits", "acceptable-use": "Acceptable Use Policy",
          "cookies": "Cookie Policy", "ai-disclaimer": "AI Disclaimer", "data-deletion": "Data Deletion", "support": "Support"}
 DRAFT_TEXT = "Draft: pending legal review. Business details to be confirmed."
+# Fix 13 Nov (legal P1): a visitor never sees a raw {TOKEN} or the yellow draft banner. An unset detail reads "details on request" with the
+# contact address; nothing is invented. The owner still sees what is missing at /api/legal/readiness. OPERATOR_LEGAL_SHOW_DRAFT=1 brings the
+# banner back (only if Junior explicitly keeps the draft; then the landing must not present the product as generally available).
+ON_REQUEST_EMAIL = "hello@mbangai.com"
+ON_REQUEST = f"Details on request, contact {ON_REQUEST_EMAIL}"
+def _show_draft(): return _env("OPERATOR_LEGAL_SHOW_DRAFT") in ("1", "true", "yes")
 
 def _env(k, d=""):
     from .oauth_connect import env
@@ -103,11 +109,13 @@ _NAV = "".join(f"<a href='/{k}'>{v.replace(' Policy', '').replace(' of Service',
 def _v(k):
     """A business detail for display: the env value, or the visible placeholder. Never invented."""
     d = details(); e = html.escape; val = d.get(k) or ""
-    return e(val) if not _is_placeholder(val) else f"<span class='ph'>{e(PLACEHOLDER.get(k, '{NOT_SET}'))}</span>"
+    if not _is_placeholder(val): return e(val)
+    if _show_draft(): return f"<span class='ph'>{e(PLACEHOLDER.get(k, '{NOT_SET}'))}</span>"
+    return f"<span class='onreq'>details on request (contact <a href='mailto:{e(ON_REQUEST_EMAIL)}'>{e(ON_REQUEST_EMAIL)}</a>)</span>"
 
 def _page(title, body, slug=""):
     d = details(); r = readiness(); e = html.escape
-    banner = "" if r["ready"] else (f"<div class='draft' id='draft'><b>{DRAFT_TEXT}</b> These details are still missing: " + e("; ".join(r["missing"])) + ".</div>")
+    banner = "" if (r["ready"] or not _show_draft()) else (f"<div class='draft' id='draft'><b>{DRAFT_TEXT}</b> These details are still missing: " + e("; ".join(r["missing"])) + ".</div>")
     sha = _record_version(slug or title, body)
     base = d["OPERATOR_PUBLIC_URL"].rstrip("/")
     desc = f"MBang AI {title.lower()}, in plain English."
@@ -118,14 +126,26 @@ def _page(title, body, slug=""):
            f"<meta property='og:title' content='{e(title)} · MBang AI'><meta property='og:description' content='{e(desc)}'><meta property='og:type' content='website'>"
            f"<meta name='twitter:card' content='summary_large_image'><link rel='icon' href='/favicon.ico'><style>{CSS}</style></head><body>"
            f"<nav class='muted' aria-label='Legal pages'>{_NAV}</nav>"
-           f"<main><h1>{e(title)}</h1><p class='muted'>MBang AI, operated by {_v('OPERATOR_LEGAL_ENTITY')}. Version {VERSION}, last updated {UPDATED}.</p>{banner}{body}</main>"
+           f"<main><h1>{e(title)}</h1><p class='muted'>{_operator_line()} Version {VERSION}, last updated {UPDATED}.</p>{banner}{body}</main>"
            f"<footer class='muted'>{_NAV}<p>Contact: {_contact()}</p><p data-sha='{sha[:12]}'>Page version {VERSION}.</p></footer></body></html>")
     return HTMLResponse(doc, headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self'", "X-Frame-Options": "DENY"})
+
+def _operator_line():
+    d = details(); e = html.escape
+    if not _is_placeholder(d["OPERATOR_LEGAL_ENTITY"]) or _show_draft(): return f"MBang AI, operated by {_v('OPERATOR_LEGAL_ENTITY')}."
+    return f"MBang AI. Business details: {e(ON_REQUEST)}."
 
 def _contact():
     d = details(); e = html.escape
     em = d["OPERATOR_SUPPORT_EMAIL"]; no = d["OPERATOR_LEGAL_COMPANY_NO"]; vat = d["OPERATOR_LEGAL_VAT_NO"]
     # Phase 4: company and VAT number show their placeholder until set; "none" (not incorporated / not registered) hides the line
+    if not _show_draft():   # fix 13 Nov: only the details that are really set; the rest "on request", never a token
+        bits = [f"email <a href='mailto:{e(em)}'>{e(em)}</a>"]
+        if not _is_placeholder(d["OPERATOR_LEGAL_ADDRESS"]): bits.append(f"post: {e(d['OPERATOR_LEGAL_ADDRESS'])}")
+        if not _is_placeholder(no) and not _na(no): bits.append(f"company number {e(no)}")
+        if not _is_placeholder(vat) and not _na(vat): bits.append(f"VAT number {e(vat)}")
+        unset = any(_is_placeholder(d[k]) for k in ("OPERATOR_LEGAL_ADDRESS", "OPERATOR_LEGAL_COMPANY_NO", "OPERATOR_LEGAL_VAT_NO"))
+        return "; ".join(bits) + (f". Other business details on request, contact <a href='mailto:{e(ON_REQUEST_EMAIL)}'>{e(ON_REQUEST_EMAIL)}</a>." if unset else ".")
     return (f"email <a href='mailto:{e(em)}'>{e(em)}</a>; post: {_v('OPERATOR_LEGAL_ADDRESS')}"
             + ("" if _na(no) else f"; company number {_v('OPERATOR_LEGAL_COMPANY_NO')}")
             + ("" if _na(vat) else f"; VAT number {_v('OPERATOR_LEGAL_VAT_NO')}") + ".")

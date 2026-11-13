@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from operator_ai import app as A, db, legal
 
 PAGES = ("/terms", "/privacy", "/refunds", "/acceptable-use", "/cookies", "/ai-disclaimer", "/data-deletion")
-KEYS = ("OPERATOR_LEGAL_ENTITY", "OPERATOR_LEGAL_ADDRESS", "OPERATOR_SUPPORT_EMAIL", "OPERATOR_PUBLIC_URL", "OPERATOR_LEGAL_COMPANY_NO", "OPERATOR_LEGAL_VAT_NO")
+KEYS = ("OPERATOR_LEGAL_ENTITY", "OPERATOR_LEGAL_ADDRESS", "OPERATOR_SUPPORT_EMAIL", "OPERATOR_PUBLIC_URL", "OPERATOR_LEGAL_COMPANY_NO", "OPERATOR_LEGAL_VAT_NO", "OPERATOR_LEGAL_SHOW_DRAFT")
 
 
 @pytest.fixture
@@ -17,7 +17,8 @@ def c(monkeypatch):
     return TestClient(A.app)
 
 
-def test_all_pages_public_with_support_email_placeholders_and_draft(c):
+def test_all_pages_public_with_support_email_placeholders_and_draft(c, monkeypatch):
+    monkeypatch.setenv("OPERATOR_LEGAL_SHOW_DRAFT", "1")   # draft mode only when explicitly kept (fix 13 Nov)
     for p in PAGES:
         r = c.get(p)
         assert r.status_code == 200, p
@@ -43,6 +44,7 @@ def test_set_details_replace_placeholders_and_nothing_is_invented(c, monkeypatch
 
 def test_readiness_fails_while_any_page_shows_a_placeholder(c, monkeypatch):
     """Phase 4: the readiness check fails on ANY placeholder still visible on a legal page, and passes only when none is left."""
+    monkeypatch.setenv("OPERATOR_LEGAL_SHOW_DRAFT", "1")
     full = {"OPERATOR_LEGAL_ENTITY": "E Ltd", "OPERATOR_LEGAL_ADDRESS": "A street", "OPERATOR_PUBLIC_URL": "https://x.test",
             "OPERATOR_LEGAL_COMPANY_NO": "none", "OPERATOR_LEGAL_VAT_NO": "GB1"}
     for drop in [None] + list(full):
@@ -59,7 +61,7 @@ def test_readiness_fails_while_any_page_shows_a_placeholder(c, monkeypatch):
 
 def test_ai_disclaimer_page_and_support_email(c):
     t = c.get("/ai-disclaimer").text
-    for w in ("AI output can be wrong", "Not professional advice", "no income claims", "Not a real person", "davidmbangelemva@gmail.com"): assert w.lower() in t.lower(), w
+    for w in ("AI output can be wrong", "Not professional advice", "no income claims", "Not a real person", "hello@mbangai.com"): assert w.lower() in t.lower(), w
     assert "href='/ai-disclaimer'" in c.get("/terms").text and "ai-disclaimer" in legal.readiness()["pages"]
 
 
@@ -134,3 +136,23 @@ def test_page_wording_hash_recorded(c):
     c.get("/refunds")
     with db.use(db.DB): r = db.q("SELECT * FROM legal_versions WHERE page='refunds' AND version=?", (legal.VERSION,), one=True)
     assert r and len(r["sha256"]) == 64
+
+
+def test_logged_out_visitor_sees_no_tokens_no_draft_banner_and_nothing_invented(c):
+    """Fix 13 Nov (legal P1): with the business details unset, a logged-out visitor sees "Details on request, contact hello@mbangai.com",
+    never a raw {COMPANY_*} token or the yellow draft banner, and no invented company number. Readiness still says what is missing."""
+    for p in PAGES:
+        t = c.get(p).text
+        assert not legal.PLACEHOLDER_RX.search(t), (p, legal.PLACEHOLDER_RX.search(t))
+        assert legal.DRAFT_TEXT not in t and "class='draft'" not in t and "pending legal review" not in t.lower(), p
+        assert "hello@mbangai.com" in t and "on request" in t, p
+        assert not re.search(r"company number \d", t) and not re.search(r"VAT number [A-Z]{0,2}\d", t), p
+        assert "davidmbangelemva" not in t, p
+    assert "Details on request, contact hello@mbangai.com" in c.get("/terms").text
+    assert not legal.readiness()["ready"] and "{COMPANY_LEGAL_NAME}" in legal.readiness()["placeholders"]   # the owner's checklist is unchanged
+
+
+def test_robots_never_says_not_production():
+    from operator_ai import public_site
+    t = public_site.robots_text(production=False)
+    assert "OPERATOR_ENV" not in t and "not production" not in t.lower() and "Not live yet" not in t and "Disallow: /" in t

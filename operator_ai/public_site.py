@@ -32,7 +32,7 @@ def robots_text(production=None):
     from . import live_ops
     prod = live_ops.production() if production is None else production
     if not prod:
-        return "# Not live yet (OPERATOR_ENV is not production): nothing on this host is indexed.\nUser-agent: *\nDisallow: /\n"
+        return "# Search indexing is switched off on this host for now.\nUser-agent: *\nDisallow: /\n"   # fix 13 Nov: no "not production" label shown to visitors
     lines = ["User-agent: *", "Allow: /$"] + [f"Allow: {p}" for p in PUBLIC_PATHS if p != "/"] + [f"Disallow: {d}" for d in DISALLOW]
     return "\n".join(lines) + f"\n\nSitemap: {_base()}/sitemap.xml\n"
 
