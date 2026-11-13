@@ -1952,6 +1952,13 @@ def api_list(u=Depends(R("mbang"))):
         if s.get("kind") == KIND:
             try: out.append(state(sites._meta(s["slug"]), u))
             except Exception: pass
+    try:   # master I-3: quick (light) webinars are listed too, with their real schedule state (never a date nobody picked)
+        from . import webinar_system as _W
+        for ev in _W.mine(u):
+            out.append({"depth": "light", "build_label": _W.LIGHT["label"], "id": ev["id"], "title": ev["title"], "when": ev["when"], "status": ev["status"],
+                        "variant": ev["variant"], "variant_label": ev["variant_label"], "slug": (ev.get("site") or {}).get("slug"), "site": ev.get("site"),
+                        "room": ev["room"], "next_step": ev.get("next_step"), "schedule": f"/api/webinar/{ev['id']}/schedule"})
+    except Exception: pass
     return {"webinars": out}
 @router.post(P + "/build")
 def api_build(p: dict = Body(...), u=Depends(R("mbang"))):

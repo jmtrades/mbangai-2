@@ -1211,6 +1211,13 @@ def _scores():
     if tenancy.is_client():   # fix prompt v2: in a member's workspace a person with no check-ins has no risk yet (matches the accountability empty state)
         sc = [{**x, "risk": 0, "level": "none"} if "gap" in (x.get("codes") or []) and x.get("trend") is None and x.get("flags") == ["no check-ins yet"] else x for x in sc]
     return sc
+@app.get("/api/accountability")
+def acc_state(u=Depends(R("accountability"))):
+    """Master I-10: GET was a 405. The empty state the screen already shows: risk counts, nothing sent; POST runs the check."""
+    s = acc_summary(u)
+    return {**s, "sent": 0, "message": "No check-ins yet, so nobody is flagged." if not s.get("students") else
+            f"{s.get('high_risk', 0)} high risk and {s.get('medium_risk', 0)} medium risk. Nothing is sent to clients from here.",
+            "run": "POST /api/accountability runs a fresh check; it drafts nudges for your approval and sends nothing."}
 @app.get("/api/accountability/summary")
 def acc_summary(u=Depends(R("accountability"))):
     """Cohort risk counts for the Accountability page (owner + coach). Real owner: their own weekly numbers (live_ops.accountability)."""

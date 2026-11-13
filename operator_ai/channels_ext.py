@@ -23,17 +23,23 @@ def init():
     channels.init(); db.x(WIDGET)
 
 # ---------------------------------------------------------------- WhatsApp
+def _hosted():
+    """A public deployment (production env or secure cookies): demo WhatsApp secrets are refused there, even in a mock workspace."""
+    from . import signup_mail
+    return signup_mail.is_production()
 def wa_verify_token():
     from . import live_ops, connections
     if live_ops.real():
         try: return connections.get("whatsapp", "verify_token")
         except Exception: return None
+    if _hosted(): return settings.get("whatsapp_verify_token") or None   # master II-8: the demo secret never answers on a hosted server
     return settings.get("whatsapp_verify_token") or "demo-wa-verify-token"
 def wa_app_secret():
     from . import live_ops, connections
     if live_ops.real():
         try: return connections.get("whatsapp", "app_secret")
         except Exception: return None
+    if _hosted(): return settings.get("whatsapp_app_secret") or None
     return settings.get("whatsapp_app_secret") or "demo-wa-app-secret-not-a-secret"
 def wa_handshake(mode, token, challenge):
     t = wa_verify_token()

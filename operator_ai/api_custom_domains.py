@@ -20,8 +20,17 @@ def cd_list(u=Depends(R("mbang"))):
             "netlify": {"available": CD.netlify_available(), "message": "" if CD.netlify_available() else CD.NETLIFY_SETUP_TEXT},
             "builtin": {"available": bool(CD.builtin_target())}}
 
+NO_DOMAINS = "Your plan includes no own domains. A free MBang AI address is included; upgrade to connect your own domain."
+
+@router.post("/api/mbang/sites/{slug}/domain")
+def site_domain(slug: str, p: dict = Body(default={}), u=Depends(R("mbang"))):
+    """Master I-7: the page card's 'use my own domain' (was a 404). Same rules as POST /api/mbang/custom-domains."""
+    return cd_request({**(p or {}), "slug": slug}, u)
+
 @router.post("/api/mbang/custom-domains")
 def cd_request(p: dict = Body(...), u=Depends(R("mbang"))):
+    if CD.limit() == 0 and not [d for d in CD.for_tenant(sites._tid()) if d.get("state") != "removed"]:
+        raise HTTPException(402, NO_DOMAINS)   # master I-7: the plan answer first, before any page or hosting check
     slug = str(p.get("slug") or "")
     if not slug:   # stress test 12 Nov (C2): a domain alone 404'd. One page in the workspace -> use it; several -> ask which.
         live = [s for s in (sites.mine(u) or []) if not s.get("archived")]

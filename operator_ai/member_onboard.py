@@ -232,7 +232,10 @@ def state(u):
     finished = bool(mine.get("done"))
     in_tenant = bool((tenancy.current() or {}).get("kind") == "client")
     return {"steps": steps, "answers": a, "done": finished, "skipped": bool(mine.get("skipped")), "missing": missing(a), "roadmap": roadmap(user),
-            "needed": in_tenant and not finished and not _sample() and (bool(mine.get("reopened")) or not all(s["done"] for s in steps if s["id"] in ("business", "audience"))),   # launch v2 CP-05: no global overlay once the core facts are saved
+            # launch v2 CP-05 / master I-5: no global overlay once the core facts (business name + offer) are saved; the rest is a banner
+            "needed": in_tenant and not finished and not _sample() and (bool(mine.get("reopened")) or not all(s["done"] for s in steps if s["id"] == "business")),
+            "banner": in_tenant and not finished and not _sample() and not mine.get("reopened") and all(s["done"] for s in steps if s["id"] == "business")
+                      and not all(s["done"] for s in steps),
             "next": next((s["id"] for s in steps if not s["done"]), None),
             "filled": sum(1 for k in FIELDS if str(a.get(k, "")).strip()), "total": len(FIELDS),
             "note": "Saved to your own workspace only. Edit any of it later on the Profile page."}

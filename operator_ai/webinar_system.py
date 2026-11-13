@@ -627,7 +627,7 @@ def create(text, user, site=None, tz="Europe/London", starts=None, recording_url
     eid = secrets.token_hex(7); p = plan(text, user, prof=prof, template=template, variant=variant)
     st, picked = (starts, True) if starts else parse_start(text, tz)
     ev = {"id": eid, "tenant": _tid(), "username": user["username"], "created": time.time(), "plan": p, "when": {**when_obj(st, tz), "picked": picked},
-          "site": site, "recording_url": recording_url, "mode": "evergreen", "status": "scheduled", "demo": bool(demo),
+          "site": site, "recording_url": recording_url, "mode": "evergreen", "status": "scheduled" if picked else "unscheduled", "demo": bool(demo),
           "template": template, "variant": p["variant"],
           "adapters": adapters(), "queued": [], "label": "DEMO webinar: test registrants are fictional" if demo else ""}
     save(ev); _save_people(eid, {})
@@ -723,6 +723,8 @@ def suppress_reason(ev, r, now=None):
     """Why no further marketing step may be drafted for this registrant, or None: event cancelled / superseded, registrant opted out / bought (for
     pre-event and no-show pitches), approval expired, the sending account revoked."""
     if ev.get("status") in ("cancelled",): return "event cancelled"
+    if not (ev.get("when") or {}).get("picked", True): return "no date picked yet"   # master I-3: no reminders for a date nobody chose
+    if _page_unpublished(ev): return "page unpublished"
     if (r or {}).get("opted_out"): return "opted out"
     if (r or {}).get("bought"): return "purchased"
     ap = ev.get("approval_expires")
@@ -730,12 +732,40 @@ def suppress_reason(ev, r, now=None):
     if ev.get("account_revoked"): return "sending account revoked"
     return None
 
+def _page_unpublished(ev):
+    slug = (ev.get("site") or {}).get("slug")
+    if not slug: return False
+    try:
+        from . import sites
+        m = sites._meta(slug); return bool(m.get("unpublished") or m.get("archived"))
+    except Exception: return False
+
+def _page_published(ev):
+    slug = (ev.get("site") or {}).get("slug")
+    if not slug: return False
+    try:
+        from . import sites
+        return bool((sites._meta(slug).get("published") or {}).get("url"))
+    except Exception: return False
+
+def withdraw_pending(eid, by="owner", why="withdrawn"):
+    """Every pending reminder / follow-up draft for this event leaves the approval queue (nothing was sent)."""
+    from . import db
+    n = 0
+    try:
+        for row in db.q("SELECT id FROM queue WHERE agent='webinar_system' AND status IN ('pending','blocked_guardrail') AND meta LIKE ?", (f'%"webinar": "{eid}"%',)) or []:
+            try: db.decide(row["id"], "rejected", by=by, note=f"withdrawn: {why}"); n += 1
+            except Exception: pass
+    except Exception: pass
+    return n
+
 def reschedule(eid, starts, tz=None, by="owner"):
     """Move the event: bump the schedule version (new reminder task keys), withdraw every pending reminder draft for the old time, keep registrants and
     history. The new reminders are drafted per registrant, skipping steps already past."""
     from . import db
     ev = load(eid); tz = tz or ev["when"]["tz"]; old = dict(ev["when"])
     ev["when"] = {**when_obj(float(starts), tz), "picked": True}; ev["schedule_version"] = int(ev.get("schedule_version") or 0) + 1
+    if ev.get("status") in ("unscheduled", None): ev["status"] = "scheduled"
     ev.setdefault("schedule_history", []).append({"from": old, "to": ev["when"], "by": by, "at": time.time(), "version": ev["schedule_version"]}); save(ev)
     n = 0
     try:
@@ -1017,7 +1047,10 @@ def _own(eid, u):
     return ev
 def public(ev):
     tmpl = ev.get("template") or (ev.get("plan") or {}).get("template") or "classic"; var = ev.get("variant") or (ev.get("plan") or {}).get("variant") or "recorded"
-    return {"id": ev["id"], "title": ev["plan"]["title"], "when": ev["when"], "status": ev["status"], "demo": ev.get("demo"), "label": ev.get("label"),
+    w = ev["when"] if (ev.get("when") or {}).get("picked", True) else {"picked": False, "tz": (ev.get("when") or {}).get("tz") or "Europe/London",
+                                                                       "label": "Not scheduled yet: pick a date and time"}
+    return {"id": ev["id"], "title": ev["plan"]["title"], "when": w, "status": ev["status"], "demo": ev.get("demo"), "label": ev.get("label"),
+            "next_step": "Pick a date and time." if not w.get("picked") else None,
             "template": tmpl, "variant": var, "variant_label": VARIANTS.get(var, var),
             "site": ev.get("site"), "room": f"/w/{ev['id']}/room", "ics": f"/w/{ev['id']}/event.ics", "deck_html": f"/api/webinar/{ev['id']}/deck.html",
             "deck_pptx": f"/api/webinar/{ev['id']}/deck.pptx", "stats": stats(ev["id"]), "queued": ev.get("queued", []), "adapters": ev.get("adapters") or adapters()}
@@ -1027,7 +1060,7 @@ def mine(u):
         try: ev = json.loads(f.read_text())
         except (OSError, ValueError): continue
         if ev.get("tenant") == _tid() and (u.get("role") in ("owner", "coach") or ev.get("username") == u["username"]): out.append(public(ev))
-    return sorted(out, key=lambda x: -x["when"]["starts"])
+    return sorted(out, key=lambda x: -float(x["when"].get("starts") or 0))
 def by_tenant():
     """Owner command centre feed: webinar totals per workspace (file scan, no DB)."""
     agg = {}
@@ -1081,13 +1114,61 @@ def api_create(b: dict = Body(...), u=Depends(R("mbang"))):
     note = (f"Quick webinar setup made. It used {used:g} credits (AI writing the plan and page copy); it's in Credits history. "
             "The full webinar build (slides, script, sequences, ads) is separate: 1,100 to 1,650 credits.") if used else            ("Quick webinar setup made. No credits were used." if used == 0 else LIGHT["message"])
     return {**public(ev), "depth": LIGHT["depth"], "build_label": LIGHT["label"], "credits_used": used, "cost_note": note}
+def _resolve(key):
+    """An event id, or the slug of the light webinar's pages (master I-3: POST /api/webinar/{slug}/schedule was a 404)."""
+    if re.fullmatch(r"[0-9a-f]{14}", key or ""):
+        try: load(key); return key
+        except Exception: pass
+    try:
+        from . import sites
+        eid = sites._meta(key).get("webinar")
+        if eid: return eid
+    except Exception: pass
+    raise HTTPException(404, "not found")
+
+def _sync_page_date(ev):
+    """The registration page shows the picked date (and only a picked one)."""
+    slug = (ev.get("site") or {}).get("slug")
+    if not slug: return
+    try:
+        from . import sites
+        z = ZoneInfo(ev["when"]["tz"]); w = dt.datetime.fromtimestamp(ev["when"]["starts"], z)
+        with sites._LOCK:
+            m = sites._meta(slug); lab = sites.when_label(w.astimezone(sites.UK))
+            m["when"] = {"iso": w.isoformat(), "label": lab, "picked": True}; m.setdefault("copy", {})["when_label"] = lab
+            (sites.root() / slug / "site.json").write_text(json.dumps(m))
+    except Exception as ex: print("webinar page date sync failed:", type(ex).__name__)
+
 @router.post("/api/webinar/{eid}/schedule")
-def api_schedule(eid: str, b: dict = Body(...), u=Depends(R("mbang"))):
-    ev = _own(eid, u); tz = str(b.get("tz") or ev["when"]["tz"])
+def api_schedule(eid: str, request: Request, b: dict = Body(...), u=Depends(R("mbang"))):
+    """Master I-3, the Schedule step: date + timezone (Europe/London unless changed) + variant (live / recorded / on_demand ...). Saving it moves
+    the event, the page date and reminder timing together. Reminders are DRAFTS for the approval queue (one set per registrant as they sign up);
+    nothing is sent."""
+    eid = _resolve(eid); ev = _own(eid, u); tz = str(b.get("tz") or (ev.get("when") or {}).get("tz") or "Europe/London")
     try: ZoneInfo(tz)
-    except Exception: raise HTTPException(400, "unknown timezone")
-    st = float(b["starts"]) if b.get("starts") else parse_start(str(b.get("text") or ""), tz)[0]
-    return public(reschedule(eid, st, tz, by=u["username"])["event"])
+    except Exception: raise HTTPException(400, "That timezone isn't one I know. Try Europe/London.")
+    var = b.get("variant")
+    if var is not None and var not in VARIANTS: raise HTTPException(400, "Pick live, recorded or on_demand.")
+    if var: ev = load(eid); ev["variant"] = var; save(ev)
+    if var == "on_demand" and not (b.get("starts") or b.get("date") or b.get("text")):
+        ev = load(eid); ev["when"] = {**when_obj(time.time(), tz), "picked": True, "label": "On demand: watch any time"}; ev["status"] = "on_demand"; save(ev)
+        return {**public(ev), "message": "Saved as on demand (a recording, not live). There's no start time, so no reminder emails are drafted."}
+    if b.get("starts"): st = float(b["starts"])
+    elif b.get("date"):
+        try:
+            w = dt.datetime.fromisoformat(str(b["date"])[:40]); st = (w.replace(tzinfo=ZoneInfo(tz)) if w.tzinfo is None else w).timestamp()
+        except ValueError: raise HTTPException(400, "Pick a date and time, like 2026-11-20T19:00.")
+    else:
+        st, picked = parse_start(str(b.get("text") or ""), tz)
+        if not picked: raise HTTPException(400, "Pick a date and time, like 'Thursday 20 November 7pm'.")
+    if st < time.time() + 60: raise HTTPException(400, "That time has already passed. Pick a time in the future.")
+    ev = reschedule(eid, st, tz, by=u["username"])["event"]; _sync_page_date(ev)
+    vl = VARIANTS.get(ev.get("variant") or "recorded", "")
+    kind = "live session" if ev.get("variant") == "live" else "recorded session (not live)"
+    pub = bool(((ev.get("site") or {}).get("slug")) and not _page_unpublished(ev) and _page_published(ev))
+    return {**public(ev), "variant_label": vl, "drafts_sent": 0,
+            "message": f"{ev['when']['label']}, {kind}. Each registrant's reminder emails are drafted into your approval queue when they sign up; "
+                       "nothing is sent until you approve. " + (f"The room is at /w/{eid}/room." if pub else "The room and replay open once you publish the pages.")}
 @router.post("/api/webinar/{eid}/recording")
 def api_recording(eid: str, b: dict = Body(...), u=Depends(R("mbang"))):
     ev = _own(eid, u); url = str(b.get("url") or "").strip()

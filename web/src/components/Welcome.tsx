@@ -8,13 +8,23 @@ import { useDialog } from "@/lib/a11y";
 
 interface OField { id: string; label: string; kind: "text" | "number" | "area" | "long" | "choice"; required: boolean; hint: string; max: number; options?: { value: string; label: string }[] }
 interface OStep { id: string; title: string; why: string; done: boolean; fields: OField[] }
-export interface OnboardState { steps: OStep[]; answers: Record<string, string | number>; done: boolean; needed: boolean; next: string | null; note: string }
+export interface OnboardState { steps: OStep[]; answers: Record<string, string | number>; done: boolean; needed: boolean; banner?: boolean; next: string | null; note: string }
 
+/* master I-5: the wizard covers the screen only until the business name and offer are saved. After that, "Finish Get started" is a small
+   banner (never over Settings, Ads or Home); it opens the same steps on request and can be dismissed for this visit. */
 export function OnboardGate({ me, children }: { me: Me; children: React.ReactNode }) {
   const [s, setS] = React.useState<OnboardState | null>(null);
+  const [open, setOpen] = React.useState(false); const [hide, setHide] = React.useState(false);
   const eligible = !!me.tenant && !me.tenant.sample && !me.user.demo && me.features.includes("profile");
   React.useEffect(() => { if (eligible) api<OnboardState>("/api/tenant/onboard").then(setS, () => setS(null)); }, [eligible]);
-  return <>{children}{s?.needed && <Welcome initial={s} onClose={() => setS({ ...s, needed: false })} />}</>;
+  const left = s ? s.steps.filter((x) => !x.done).length : 0;
+  return <>{s?.banner && !s.needed && !open && !hide && left > 0 && (
+      <div role="status" className="fixed bottom-4 left-1/2 z-40 flex w-[min(560px,calc(100%-32px))] -translate-x-1/2 items-center gap-3 rounded-xl border border-border bg-card px-4 py-2.5 text-[13.5px] shadow-lg" data-testid="onboard-banner">
+        <span className="flex-1">Finish Get started: {left} short step{left === 1 ? "" : "s"} left. Everything already works.</span>
+        <Button size="sm" onClick={() => setOpen(true)}>Continue</Button>
+        <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => setHide(true)} aria-label="Hide for now">Later</button>
+      </div>)}
+    {children}{(s?.needed || (open && s)) && <Welcome initial={s!} onClose={() => { setOpen(false); setS({ ...s!, needed: false, banner: false }); }} />}</>;
 }
 
 export default function Welcome({ initial, onClose }: { initial: OnboardState; onClose: () => void }) {

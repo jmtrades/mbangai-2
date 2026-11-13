@@ -352,7 +352,7 @@ const ALIASES: Record<string, string[]> = {
   followups: ["queue"], "follow-ups": ["queue"], "get-started": ["setup", "start"], setup: ["setup", "start"], fulfillment: ["fulfilment", "client-ops"], fulfilment: ["fulfilment", "client-ops"],
   reports: ["client-ops", "deliverables"], report: ["client-ops", "deliverables"], booking: ["calls", "sales", "crm", "leads"], bookings: ["calls", "sales", "crm", "leads"],
   notifications: ["inbox", "queue"], "watch-it-work": ["watch", "start"], more: ["start", "today"], beyond: ["start", "today"], autonomy: ["settings", "rules"],
-  usage: ["usage", "credits"], credits: ["credits", "billing"], goals: ["goals", "goal-engine"], reviewer: ["reviewer", "critique"], coach: ["coach", "agent"],
+  usage: ["usage", "credits"], credits: ["credits", "billing"], goals: ["goals", "goal-engine"], reviewer: ["reviewer", "critique"], review: ["reviewer", "critique", "agent"], reviews: ["reviewer", "critique", "agent"], coach: ["coach", "agent"],
   pipeline: ["pipeline", "crm", "leads"], crm: ["crm", "leads"], calls: ["calls", "sales"], sales: ["sales", "calls"], checkin: ["checkin", "accountability"],
   coaching: ["coaching", "coach"], onboarding: ["onboarding", "setup"], diagnostic: ["diagnostic", "agent"], profile: ["profile", "settings"],
   team: ["team", "team-ops", "settings"], inbox: ["inbox", "queue"], channels: ["channels", "settings"], audit: ["audit", "settings"], today: ["today", "start"],

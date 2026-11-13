@@ -255,10 +255,10 @@ def ch_status(u=Depends(R("chat"))):
         def row(c, n):
             cap = CX.capability(c)
             return {"transport": "live" if cap["available"] else "not_connected", "go_live": channels.GO_LIVE[c], "linked": n, "reasons": cap["reasons"]}
-        return {**{c: row(c, linked.get(c, 0)) for c in ("telegram", "slack", "email", "sms")},
+        return {**{c: row(c, linked.get(c, 0)) for c in ("telegram", "slack", "email", "sms", "whatsapp")},   # master II-8: WhatsApp listed too
                 "phone": {"transport": "not_connected", "go_live": channels.GO_LIVE["phone"], "linked": linked.get("sms", 0)},
                 "voice": {"provider": "not_connected", "go_live": channels.GO_LIVE["voice"], "quota": channels.voice_quota(u["username"])}}
-    return {**{c: {"transport": "mock", "go_live": channels.GO_LIVE[c], "linked": linked.get(c, 0)} for c in ("telegram", "slack", "email", "sms")},
+    return {**{c: {"transport": "mock", "go_live": channels.GO_LIVE[c], "linked": linked.get(c, 0)} for c in ("telegram", "slack", "email", "sms", "whatsapp")},
             "phone": {"transport": "mock", "go_live": channels.GO_LIVE["phone"], "linked": linked.get("sms", 0)},
             "voice": {"provider": "mock", "go_live": channels.GO_LIVE["voice"], "quota": channels.voice_quota(u["username"])}}
 @router.post("/api/voice/start")

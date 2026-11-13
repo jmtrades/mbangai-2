@@ -80,7 +80,11 @@ def followup_draft(p: dict = Body(...), u=Depends(R("inbox"))):
         if not lead: raise HTTPException(404, "That lead isn't in your workspace.")
         to = to or (lead.get("email") or "")
     if not to: raise HTTPException(400, "Who is it to? Give an email address (or a lead).")
-    if not body: raise HTTPException(400, "Write the message body.")
+    if not body:   # master II-4: a lead id or an email alone asks the follow-up agent to write it (a draft; nothing is sent)
+        if not lead and _EMAIL.match(to or ""):
+            lead = db.q("SELECT * FROM leads WHERE lower(email)=? ORDER BY id DESC LIMIT 1", (to.lower(),), one=True)
+        if not lead: raise HTTPException(404, "That address isn't one of your leads. Add them under Leads first, or write the message yourself.")
+        return _agent_draft(lead, u)
     why = _blocked(lead, to)
     if why: raise HTTPException(409, f"Not drafted: this person is marked {why}, so nothing may go to them.")
     channel = "sms" if re.fullmatch(r"\+?[\d\s()-]{7,20}", to) else "email"
@@ -92,6 +96,24 @@ def followup_draft(p: dict = Body(...), u=Depends(R("inbox"))):
     return {"ok": True, "draft": item, "sent": False, "send": False,
             "message": "Draft saved in your approval queue. Nothing is sent until you approve it there." if item["status"] != "blocked_guardrail"
                        else "Draft saved, but the safety check is holding it: edit it in your approval queue before it can be approved."}
+
+
+HELD = {"followup_waiting": "a follow-up for them is already waiting in your approval queue", "no_asset": "there's nothing new and real to offer them yet (build a page or add a resource first)",
+        "no_contact_detail": "they have no email address", "unknown_prior_send": "an earlier follow-up was approved but we can't tell whether it went, so I won't repeat it",
+        "recent_contact": "you were in touch recently"}
+
+def _agent_draft(lead, u):
+    from . import lead_followups
+    r = lead_followups.draft(lead, owner=u["username"], by=u["username"])
+    if r.get("queue_id"):
+        item = db.q("SELECT id, status, kind, channel, recipient, subject, body, created FROM queue WHERE id=?", (r["queue_id"],), one=True)
+        db.audit(u["username"], "followup_drafted", f"queue:{r['queue_id']}", "agent draft, waiting for approval")
+        return {"ok": True, "draft": item, "sent": False, "send": False, "lead_id": lead["id"], "written_by": "follow-up agent",
+                "message": "The follow-up agent wrote a draft for this lead. It's in your approval queue; nothing is sent until you approve it."}
+    why = str(r.get("held") or "")
+    why = HELD.get(why) or ("they're marked " + why.replace("_", " ").replace("lifecycle:", ""))
+    return {"ok": False, "draft": None, "sent": False, "send": False, "lead_id": lead["id"], "held": r.get("held"),
+            "message": f"No draft this time: {why}. Nothing was sent."}
 
 
 @router.get("/api/inbox/drafts")
@@ -119,6 +141,11 @@ AREA_ALIASES = {
     "/api/fulfilment": (None, "Client fulfilment isn't a separate screen in your workspace. Your clients' check-ins are under Accountability; ask the chat for a fulfilment plan."),
     "/api/booking": (None, "Booking: connect your calendar in Settings > Connections. Booked calls then show in Call review. Nothing books itself."),
     "/api/bookings": (None, "Booking: connect your calendar in Settings > Connections. Booked calls then show in Call review. Nothing books itself."),
+    # master prompt I-10: the last raw 403s for a workspace owner
+    "/api/notifications": ("/api/mbang/agent/notifications", None),
+    "/api/domains": ("/api/mbang/custom-domains", None),
+    "/api/waitlist": (None, "The waitlist is the platform's own sign-up list, not part of your workspace. People who ask about your offer land in Leads."),
+    "/api/request": (None, "Access requests go to the platform team, not your workspace. People who contact you land in Leads; questions for us go to Help."),
 }
 
 
@@ -132,6 +159,8 @@ def alias_for(path, method):
     if not a: return None
     if path.rstrip("/").startswith(("/api/growth/followup", "/api/followups")) and method == "POST": return ("/api/inbox/draft", a[1])
     if method not in ("GET", "HEAD") and a[0] in ("/api/credits/billing", "/api/channels/status", "/api/oauth/inventory", "/api/inbox/drafts", "/api/dashboard"): return (None, a[1] or "Read-only here.")
+    if method not in ("GET", "HEAD") and a[0] == "/api/mbang/agent/notifications": return ("/api/mbang/agent/notifications/read", None)
+    if method not in ("GET", "HEAD") and a[0] == "/api/mbang/custom-domains": return ("/api/mbang/custom-domains", None)
     if path.rstrip("/") == "/api/fulfilment" and method != "GET": return None   # POST /api/fulfilment is the real agent run
     return a
 

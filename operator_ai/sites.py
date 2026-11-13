@@ -64,7 +64,11 @@ def _rules_copy(kind, md, prof, lock, title):
     offer = (lock or {}).get("offer") or prof.get("offer") or "the programme"
     mech = (lock or {}).get("mechanism") or prof.get("mechanism") or ""
     niche = prof.get("niche") or "business owners"
-    result = prof.get("result") or "a predictable way to win clients"
+    # master I-2: the generic "a predictable way to win clients" made the copy gate hold the whole register/confirm page ("check back soon").
+    # Without a saved result, use the build's own promise (the first plain line under the title), else a neutral phrase.
+    para = next((l for l in lines if l and not l.startswith("#") and not re.match(r"^(?:[-*]|\d+[.)])\s", l) and 10 <= len(l) <= 140), "")
+    para = re.sub(r"^(?:promise|hook|result)\s*:\s*", "", para, flags=re.I).rstrip(".")
+    result = prof.get("result") or (para[:1].lower() + para[1:] if para and not _INTERNAL_LINE.search(para) else "") or "the result they're after"
     head = h1 if len(h1) > 20 and not re.search(r"webinar|funnel|vsl|script|deck|package", h1, re.I) else f"How {niche} get {result} without guessing"
     learn = bullets[:3] or [f"The one shift that makes {niche} stop guessing", f"The {mech or 'step-by-step'} plan, start to finish", "The first move to make this week"]
     return {"brand": offer, "eyebrow": ("Free live training" if kind == "webinar" else "Watch the short video") + f" for {niche}",
@@ -554,12 +558,31 @@ def publish_hosted(slug, user, base):
     eng = m.get("engine")
     if eng and eng.get("demo"): raise ValueError("This is demo content, so it can't be published.")
     if eng and not eng.get("publishable"): raise ValueError("This funnel didn't pass the quality check yet: " + ", ".join((eng.get("gate") or {}).get("failed") or ["see the to-do list"]) + ".")
+    held = held_pages(m)
+    if held:   # master I-2: never a public "please check back"; the owner is told and nothing goes live
+        names = {"register": "Registration", "confirm": "Confirmation", "optin": "Opt-in", "watch": "Video", "apply": "Application"}
+        raise ValueError(f"{names.get(held[0], held[0].capitalize())} isn't built, so I can't put this live: it still has template wording. "
+                         "Ask me to rewrite the page copy, then publish again.")
     m["published"] = {"at": time.time(), "by": user["username"], "where": "hosted", "url": f"{base}/s/{slug}/{m['pages'][0]}"}
     from . import journey
     # addendum 12: a link on a local / private host is not proof a public page exists: say so on the record, never claim public reachability
     m["published"]["local_only"] = journey.is_local_url(m["published"]["url"]); m["published"]["public_verified"] = False
     (_dir(slug) / "site.json").write_text(json.dumps(m))
     return m["published"]["url"]
+
+def held_pages(m):
+    """Pages the public copy gate would hold (template leftovers / unfilled slots). Empty in the offline suite's template mode."""
+    from . import copy_gate
+    if copy_gate.fallback_allowed() or m.get("kind") == "tool": return []
+    out = []
+    try:
+        from . import build_kit
+        for p in m.get("pages") or []:
+            try:
+                if copy_gate.held(build_kit.page_html(m, p, live=True)): out.append(p)
+            except Exception: pass
+    except Exception: return []
+    return out
 
 def page_state(slug):
     """The page's lifecycle state (journey.PAGE_STATES) with its evidence history; a site built before lifecycles existed reads as preview."""
@@ -678,7 +701,7 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     except Exception:
         design = None
     when = parse_when(ask) if kind == "webinar" else None
-    if when: c["when_label"] = when["label"]
+    if when and when.get("picked"): c["when_label"] = when["label"]   # master I-3: a date the member never chose is never printed on the page
     if kind == "vsl" and BOOK_ASK.search(ask or ""): c["booking"] = True   # t214: "a landing page and a booking page": the call step is a booking request page
     if kind == "vsl" and not _wants_video(ask, title, md): c["landing"] = True   # fix3 #3: "a landing page / funnel for my offer" isn't a VSL; no empty "Your VSL plays here" box
     pages = list(PAGES[kind])
@@ -798,7 +821,11 @@ def unpublish(slug, u):
     """Fix prompt v2 P0: take a page off the public web and KEEP it the owner's. Visitors get 404 (draft_gate: no `published`); the owner
     still sees it in their list (published: null) and can preview it logged in. Only an explicit publish puts it back."""
     m = _own(slug, u)
-    if m.get("kind") == "webr": m["unpublished"] = True   # webinarrun.suppressed(): no reminders/follow-ups for an unpublished webinar
+    if m.get("kind") in ("webr", "webinar"): m["unpublished"] = True   # webinarrun.suppressed() / webinar_system.suppress_reason(): no reminders
+    if m.get("webinar"):   # master I-3: a light webinar's pending reminder drafts are withdrawn with the page
+        try:
+            from . import webinar_system as _W; _W.withdraw_pending(m["webinar"], by=u.get("username") or "owner", why="page unpublished")
+        except Exception: pass
     m.update(published=None, unpublished_at=time.time(), archived=False, archived_at=None)
     lc = m.get("lifecycle")
     if isinstance(lc, dict): lc["indexable"] = False

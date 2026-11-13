@@ -22,6 +22,8 @@ def _soon(provider):
 
 def _start(provider, area, request, u, access=None):
     _owner(u); hub.load_areas()
+    if not area and provider != "meta":   # master II-8: a bare Connect (GET/POST .../start with no area) was a 400; use the provider's first area
+        area = next((a for a, q in oc.AREA_PROVIDER.items() if q == provider), "")
     try: return _start_inner(provider, area, request, u, access)
     except HTTPException as e:
         if e.status_code == 409 and isinstance(e.detail, dict) and e.detail.get("kind") == "setup" and hub._is_member(): raise _soon(provider)

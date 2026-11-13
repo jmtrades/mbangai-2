@@ -72,5 +72,6 @@ def test_custom_domain_with_domain_alone_is_not_a_404():
     from operator_ai import tenancy, api_custom_domains as A
     from tests.exec_fakes import tenant, OWNER
     with tenancy.use(tenant()):
-        try: A.cd_request({"domain": "test-example.invalid"}, OWNER); raise AssertionError("expected 400")
-        except HTTPException as e: assert e.status_code == 400 and "Build a page" in str(e.detail)
+        try: A.cd_request({"domain": "test-example.invalid"}, OWNER); raise AssertionError("expected 400 or 402")
+        except HTTPException as e:   # master I-7: a plan with no own domains answers 402 first; otherwise the page question (400)
+            assert (e.status_code == 400 and "Build a page" in str(e.detail)) or (e.status_code == 402 and "Your plan includes no own domains." in str(e.detail))

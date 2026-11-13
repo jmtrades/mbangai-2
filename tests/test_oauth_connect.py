@@ -1000,3 +1000,13 @@ def test_figma_pkce_basic_exchange_and_refresh_keeps_refresh_token(app, net, cre
         oc._meta("figma", expires_at=time.time() + 60)
         assert hub._live_conn("figma")["token"] == "fg_a2" and oc.oauth_meta("figma")["refresh_token"] == "fg_r1"   # Figma reuses the refresh token
     st = c.get("/api/mbang/exec/areas/figma").json(); assert not any(x in json.dumps(st) for x in ("fg_a", "fg_r", "fgsec"))
+
+
+def test_bare_connect_starts_oauth_without_an_area(app, net, creds):
+    """Master II-8: Settings' Connect (GET or POST .../start with no area) was a 400; it now starts the provider's first area. Start only."""
+    c, _ = owner(app)
+    for prov in ("google", "calendly"):
+        r = c.get(f"/api/oauth/{prov}/start", follow_redirects=False); assert r.status_code == 303, (prov, r.status_code, r.text[:200])
+        q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(r.headers["location"]).query)); assert len(q["state"]) > 30
+        r = c.post(f"/api/oauth/{prov}/start", json={}); assert r.status_code == 200 and r.json()["url"].startswith("https://"), r.text
+    assert net.calls == [] or all("token" not in x["url"] for x in net.calls)   # nothing was exchanged

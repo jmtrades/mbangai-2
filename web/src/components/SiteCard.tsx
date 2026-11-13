@@ -100,15 +100,28 @@ function SiteCustomise({ slug, versions, onSaved }: { slug: string; versions: No
 /** "2026-11-05T19:00:00+00:00" -> "2026-11-05T19:00" for a datetime-local input (the stored value is already UK wall time). */
 const toLocalInput = (iso: string) => iso.slice(0, 16);
 
+/* master I-3: the Schedule step. Date + timezone (Europe/London unless changed) + what kind of session it is. A recording is never called live.
+   Reminder emails are drafts for the approval queue; nothing is sent from here. */
+const VARIANT_OPTS: [string, string][] = [["recorded", "Recorded, shown at a set time (not live)"], ["live", "Live session"], ["on_demand", "On demand, watch any time (not live)"]];
 function WhenRow({ slug, when, onSaved }: { slug: string; when: SiteWhen; onSaved: (w: SiteWhen) => void }) {
-  const [edit, setEdit] = React.useState(false);
-  const [val, setVal] = React.useState(toLocalInput(when.iso));
-  const [err, setErr] = React.useState("");
+  const [edit, setEdit] = React.useState(!when.picked);
+  const [val, setVal] = React.useState(when.picked ? toLocalInput(when.iso) : "");
+  const [tz, setTz] = React.useState("Europe/London");
+  const [variant, setVariant] = React.useState("recorded");
+  const [err, setErr] = React.useState(""); const [note, setNote] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const save = async () => {
-    setBusy(true); setErr("");
-    try { const r = await api<Site>(`${ASK_API}/sites/${slug}/when`, { when: val }); if (r.when) onSaved(r.when); setEdit(false); }
-    catch (e) { setErr(e instanceof Error ? e.message : "Couldn't save that date"); }
+    setBusy(true); setErr(""); setNote("");
+    try {
+      const r = await api<{ when: { label: string; picked: boolean }; message?: string }>(`/api/webinar/${slug}/schedule`, variant === "on_demand" ? { variant, tz } : { date: val, tz, variant });
+      onSaved({ iso: val || when.iso, label: r.when.label, picked: true }); setNote(r.message || ""); setEdit(false);
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "";
+      if (/not found/i.test(m) && variant !== "on_demand") {   // a webinar page with no event behind it: the page date only
+        try { const r = await api<Site>(`${ASK_API}/sites/${slug}/when`, { when: val }); if (r.when) onSaved(r.when); setEdit(false); }
+        catch (e2) { setErr(e2 instanceof Error ? e2.message : "Couldn't save that date"); }
+      } else setErr(m || "Couldn't save that date");
+    }
     finally { setBusy(false); }
   };
   return (
@@ -116,16 +129,20 @@ function WhenRow({ slug, when, onSaved }: { slug: string; when: SiteWhen; onSave
       <CalendarClock size={14} className="shrink-0 text-muted-foreground" />
       {edit ? (
         <>
-          <input type="datetime-local" aria-label="Webinar date and time (UK)" value={val} onChange={(e) => setVal(e.target.value)} className="rounded-[8px] border border-border bg-background px-2 py-1 text-[12.5px]" />
-          <span className="text-muted-foreground">UK time</span>
-          <button disabled={busy || !val} onClick={save} className="rounded-full bg-foreground px-3 py-1 font-medium text-background disabled:opacity-50">{busy ? "Saving" : "Save"}</button>
-          <button onClick={() => { setEdit(false); setErr(""); }} className="text-muted-foreground hover:text-foreground">Cancel</button>
+          {!when.picked && <span className="w-full font-medium">Pick a date and time</span>}
+          <select aria-label="Kind of session" value={variant} onChange={(e) => setVariant(e.target.value)} className="rounded-[8px] border border-border bg-background px-2 py-1 text-[12.5px]">
+            {VARIANT_OPTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          {variant !== "on_demand" && <input type="datetime-local" aria-label="Webinar date and time" value={val} onChange={(e) => setVal(e.target.value)} className="rounded-[8px] border border-border bg-background px-2 py-1 text-[12.5px]" />}
+          <input aria-label="Timezone" value={tz} onChange={(e) => setTz(e.target.value)} className="w-[140px] rounded-[8px] border border-border bg-background px-2 py-1 text-[12.5px]" />
+          <button disabled={busy || (!val && variant !== "on_demand")} onClick={save} className="rounded-full bg-foreground px-3 py-1 font-medium text-background disabled:opacity-50">{busy ? "Saving" : "Save"}</button>
+          {when.picked && <button onClick={() => { setEdit(false); setErr(""); }} className="text-muted-foreground hover:text-foreground">Cancel</button>}
           {err && <span className="w-full text-[12px] text-destructive">{err}</span>}
         </>
       ) : (
         <>
-          <span><span className="font-medium">{when.label}</span>{!when.picked && <span className="text-muted-foreground"> · suggested, change it before you share</span>}</span>
+          <span><span className="font-medium">{when.label}</span></span>
           <button onClick={() => setEdit(true)} className="ml-auto font-medium underline decoration-rule underline-offset-2 hover:text-signal">Change date</button>
+          {note && <span role="status" className="w-full text-[12px] text-muted-foreground">{note}</span>}
         </>
       )}
     </div>
