@@ -341,7 +341,7 @@ export function DonutBreakdown({
             </span>
             <span className="tabular-nums">
               <span className="font-medium">{format(d.value)}</span>
-              <span className="ml-2 text-muted-foreground">{total ? Math.round((d.value / total) * 100) : 0}%</span>
+              <span className="ml-2 text-muted-foreground">{" "}({total ? Math.min(100, Math.max(0, Math.round((d.value / total) * 100))) : 0}%)</span>
             </span>
           </li>
         ))}

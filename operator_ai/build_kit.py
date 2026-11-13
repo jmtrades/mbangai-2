@@ -361,7 +361,14 @@ async def serve(tok, rel, request: Request):
     """/p/k<slug>/<file>: the kit's pages, live. Fix 13 Nov (P2): never a 500. A page that fails to render is logged (errors.jsonl,
     with a ref) and the visitor gets an honest 200 page, noindex."""
     try: return await _serve(tok, rel, request)
-    except HTTPException: raise
+    except HTTPException as he:
+        if he.status_code != 404: raise
+        # fix prompt v2 P2: a missing, offline or private kit gets one honest noindex page (the same words for all three, so nothing can
+        # be enumerated), never a bare 404 shell
+        return HTMLResponse("<!doctype html><html><head><meta charset=utf-8><meta name=robots content=\"noindex, nofollow\"><title>Not available</title></head>"
+                            "<body style='font-family:system-ui;padding:40px;max-width:640px'><h1 style='font-size:20px'>This page isn't available</h1>"
+                            "<p>It may have been taken offline, still be a private draft, or the link may be wrong. If it's yours, sign in and open it "
+                            "from your Library.</p></body></html>", status_code=404, headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store"})
     except Exception as exc:
         import json as _j, secrets as _s, traceback as _tb
         ref = _s.token_hex(4)

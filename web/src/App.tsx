@@ -296,7 +296,10 @@ export default function App() {
   const load = React.useCallback(() => api<Me>("/api/me").then((m) => setMe(m && m.user ? { ...m, features: (m.features || []).map((f) => (f === "assistant" ? ASK_FEATURE : f)) } : null), (e) => (e instanceof ApiError && e.status === 401 ? setMe(null) : setErr(e))), []);
   React.useEffect(() => { load(); }, [load]);
   React.useEffect(() => sessionSignal.sub(() => setMe((m) => (m ? null : m))), []);   // audit fix: session died mid-use -> sign-in screen
-  const hash = useHash();
+  const full = useHash();
+  // fix prompt v2 I-12: "#/settings/autonomy" opens Settings at its Autonomy section (a sub-path is an anchor on the screen, never a dead end)
+  const [hash, sub] = full.includes("/") ? [full.split("/")[0], full.split("/").slice(1).join("/")] : [full, ""];
+  React.useEffect(() => { if (!sub) return; const t = window.setTimeout(() => document.getElementById(sub)?.scrollIntoView({ block: "start" }), 400); return () => window.clearTimeout(t); }, [sub, me]);
   if (err) return <main className="p-8"><ErrorBox error={err} /></main>;
   if (me === undefined) return <main className="p-8 text-[13px] text-muted-foreground">Loading…</main>;
   if (me === null) return <SignedOut onDone={load} />;
@@ -344,9 +347,20 @@ const ALIASES: Record<string, string[]> = {
   "content-calendar": ["growth-kit"], retention: ["client-ops"], lifecycle: ["client-ops"], reporting: ["client-ops"], dashboard: ["start"], tools: ["tools", "start"], home: ["today", "start"], scorecard: ["setup", "settings"],
   domains: ["settings"], domain: ["settings"], integrations: ["settings"], connections: ["settings"], account: ["settings"],
   terms: ["help"], privacy: ["help"], signup: ["start"], login: ["start"], chats: ["agent"], new: ["agent"], ads_ops: ["ads"], webinars: ["webinar"],
-  memory: ["settings"], plan: ["billing"], pricing: ["billing"], kb: ["knowledge"], kbimport: ["knowledge"], students: ["accountability"],
+  memory: ["settings"], plan: ["billing", "credits"], pricing: ["billing", "credits"], kb: ["knowledge"], kbimport: ["knowledge"], students: ["students", "accountability"],
+  // fix prompt v2 / launch I-12: the hashes the audit found dead, and every nav_intent TARGET, land on a real screen for every role
+  followups: ["queue"], "follow-ups": ["queue"], "get-started": ["setup", "start"], setup: ["setup", "start"], fulfillment: ["fulfilment", "client-ops"], fulfilment: ["fulfilment", "client-ops"],
+  reports: ["client-ops", "deliverables"], report: ["client-ops", "deliverables"], booking: ["calls", "sales", "crm", "leads"], bookings: ["calls", "sales", "crm", "leads"],
+  notifications: ["inbox", "queue"], "watch-it-work": ["watch", "start"], more: ["start", "today"], beyond: ["start", "today"], autonomy: ["settings", "rules"],
+  usage: ["usage", "credits"], credits: ["credits", "billing"], goals: ["goals", "goal-engine"], reviewer: ["reviewer", "critique"], coach: ["coach", "agent"],
+  pipeline: ["pipeline", "crm", "leads"], crm: ["crm", "leads"], calls: ["calls", "sales"], sales: ["sales", "calls"], checkin: ["checkin", "accountability"],
+  coaching: ["coaching", "coach"], onboarding: ["onboarding", "setup"], diagnostic: ["diagnostic", "agent"], profile: ["profile", "settings"],
+  team: ["team", "team-ops", "settings"], inbox: ["inbox", "queue"], channels: ["channels", "settings"], audit: ["audit", "settings"], today: ["today", "start"],
+  help: ["help", "support"], leads: ["leads", "crm"], ads: ["ads", "studio"], webinar: ["webinar", "webinars"], studio: ["studio", "ads"], accountability: ["accountability", "students"],
+  queue: ["queue"], deliverables: ["deliverables", "agent?lib"], knowledge: ["knowledge", "kbimport"], settings: ["settings"], start: ["start", "today", "agent"], agent: ["agent"],
 };
-function aliasFor(h: string, has: (k: string) => boolean) { return (ALIASES[h.toLowerCase()] ?? []).find(has); }
+const LAST = ["start", "today", "agent"];   // a known destination this role lacks still opens a real screen, never "Choose where to go"
+function aliasFor(h: string, has: (k: string) => boolean) { const k = h.toLowerCase(); return (ALIASES[k] ?? []).find(has) ?? (k in ALIASES ? LAST.find(has) : undefined); }
 /** "#/content-calendar" -> "#/agent?ask=…": the chat works out what that should be for their business and builds it. */
 export function askFor(h: string) {
   const thing = decodeURIComponent(h.split("?")[0]).replace(/[-_/+.]+/g, " ").replace(/[^\p{L}\p{N} '&]/gu, "").trim().slice(0, 60);
@@ -377,7 +391,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
       <Sidebar items={allowed.filter((s) => s.key !== "ask")} cur={cur?.key}
         brand={<div className="flex items-center gap-3"><BrandMark size={30} /><div><p className="text-[15px] font-semibold tracking-[-0.02em] text-sidebar-foreground">{brand}</p><p className="text-[12px] text-sidebar-muted">{me.tenant ? me.tenant.name : "Coaching operations"}</p></div></div>}
         footer={<UserBlock name={me.user.display} demo={!!me.user.demo} onLogout={logout} />} mobile={<MobileUser demo={!!me.user.demo} onLogout={logout} />} />
-      <div className="min-w-0">
+      <div className="relative isolate min-w-0 bg-background">
         <TopBar group={cur?.group} label={cur?.label} onFind={() => setFind(true)} ask={me.features.includes(ASK_FEATURE) && cur?.key !== "ask"}
           extra={metered ? <CreditsChip credits={cr.credits} onOpen={() => go("credits")} /> : undefined} />
         <main className="mx-auto w-full max-w-[1200px] px-6 pt-8 pb-16 lg:px-14 lg:pt-14 lg:pb-24">

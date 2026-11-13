@@ -3,6 +3,7 @@ import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo } from "@/components/ui";
 import { Connections } from "@/components/connections";
 import { PersonaliseCard } from "@/components/Personalise";
+import { AutonomySection } from "@/views/Office";
 import { n } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +23,7 @@ const NUM: [keyof S, string, string][] = [
 const WEIGHT: Record<string, string> = { revenue: "Monthly revenue", capital: "Capital to invest", timeline: "Timeline", decision: "Decision-maker", bottleneck: "Clear bottleneck" };
 
 export default function Settings(_: { me: Me; go: (k: string) => void }) {
+  const limits = _.me.user.role === "owner" ? <AutonomySection /> : null;   // fix prompt v2: Spending limits / Autonomy, owner only
   const pitch = useIsDemo();
   const st = useAsync(() => api<S>("/api/settings"));
   const [form, setForm] = React.useState<S | null>(null);
@@ -29,8 +31,8 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
   const [err, setErr] = React.useState<unknown>();
   const [busy, setBusy] = React.useState(false);
   React.useEffect(() => { if (st.data) setForm(st.data); }, [st.data]);
-  if (st.error) return <><PageHeader title="Settings" /><ErrorBox error={st.error} /></>;
-  if (!form || !st.data) return <><PageHeader title="Settings" /><Skeleton className="h-96" /></>;
+  if (st.error) return <><PageHeader title="Settings" />{limits}<ErrorBox error={st.error} /></>;
+  if (!form || !st.data) return <><PageHeader title="Settings" />{limits}<Skeleton className="h-96" /></>;
 
   const orig = st.data;
   const wsum = Object.values(form.lead_weights).reduce((a, b) => a + (Number(b) || 0), 0);
@@ -47,6 +49,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
     <>
       <PageHeader title="Settings" subtitle="The thresholds and weights the agents use. Changes apply from the next run and are recorded in the audit log." />
       <div className="grid max-w-[880px] grid-cols-[minmax(0,1fr)] gap-4">
+        {limits}
         <PersonaliseCard />
         <Card>
           <CardHeader title="Brand" subtitle="Shown on every page and in drafts" />

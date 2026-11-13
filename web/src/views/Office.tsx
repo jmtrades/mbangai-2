@@ -217,6 +217,12 @@ function AutonomyCard({ tools }: { tools: RuleRow[] }) {
   );
 }
 
+/** Fix prompt v2: the same autonomy setup on Settings (#/settings/autonomy), owner only, so caps are never API-only. */
+export function AutonomySection() {
+  const d = useAsync(() => api<{ rules: RuleRow[] }>(`${O}/rules`));
+  return <div id="autonomy" className="scroll-mt-20"><AutonomyCard tools={d.data?.rules ?? []} /></div>;
+}
+
 export function Rules({ go }: P) {
   const d = useAsync(() => api<{ rules: RuleRow[]; choices: { id: string; label: string }[] }>(`${O}/rules`));
   const [err, setErr] = React.useState("");

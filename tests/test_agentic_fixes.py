@@ -243,4 +243,7 @@ def test_office_greeting_small_hours_is_evening():
     from operator_ai import office
     ts = lambda h: datetime(2026, 11, 1, h, 30, tzinfo=office.TZ).timestamp()
     assert office.greeting({"display": "Sam"}, ts(1)) == "Good evening, Sam"
-    assert office.greeting({}, ts(9)) == "Good morning" and office.greeting({}, ts(14)) == "Good afternoon" and office.greeting({}, ts(20)) == "Good evening"
+    assert office.greeting({}, ts(9)) == "Good morning, there" and office.greeting({}, ts(14)) == "Good afternoon, there" and office.greeting({}, ts(20)) == "Good evening, there"
+    # fix prompt v2 B7: a given name or "there", never a TEST marker or a username
+    assert office.greeting({"display": "TEST FitLife Owner", "username": "stress12b-fitness"}, ts(9)) == "Good morning, FitLife"
+    assert office.greeting({"display": "TEST", "username": "stress12b"}, ts(9)) == "Good morning, there"

@@ -110,11 +110,20 @@ AREA_ALIASES = {
     "/api/connectors": ("/api/oauth/inventory", "Connect real accounts in Settings > Connections. The Channels page is a practice simulator."),
     "/api/reporting": (None, "Reports aren't a separate screen yet. Your Home and the weekly check-in show your numbers; ask the chat for a weekly report."),
     "/api/reports": (None, "Reports aren't a separate screen yet. Your Home and the weekly check-in show your numbers; ask the chat for a weekly report."),
-    "/api/command": (None, "The command centre is the platform owner's screen. Your Home is your workspace at a glance."),
-    "/api/command-centre": (None, "The command centre is the platform owner's screen. Your Home is your workspace at a glance."),
+    # fix prompt v2: #/command renders this workspace's overview from /api/dashboard, so the API serves the same data (no contradiction)
+    "/api/command": ("/api/dashboard", None),
+    "/api/command-centre": ("/api/dashboard", None),
+    "/api/integrations": ("/api/oauth/inventory", "Your connections: connect or disconnect real accounts in Settings > Connections."),
+    "/api/plan": ("/api/credits/billing", None),
+    "/api/fulfillment": (None, "Client fulfilment isn't a separate screen in your workspace. Your clients' check-ins are under Accountability; ask the chat for a fulfilment plan."),
+    "/api/fulfilment": (None, "Client fulfilment isn't a separate screen in your workspace. Your clients' check-ins are under Accountability; ask the chat for a fulfilment plan."),
     "/api/booking": (None, "Booking: connect your calendar in Settings > Connections. Booked calls then show in Call review. Nothing books itself."),
     "/api/bookings": (None, "Booking: connect your calendar in Settings > Connections. Booked calls then show in Call review. Nothing books itself."),
 }
+
+
+# Paths a member workspace may reach but whose own route is platform-only (TENANT_HIDE): always answered via the alias above.
+CLIENT_ALWAYS = {"/api/integrations"}
 
 
 def alias_for(path, method):
@@ -122,10 +131,34 @@ def alias_for(path, method):
     a = AREA_ALIASES.get(path.rstrip("/"))
     if not a: return None
     if path.rstrip("/").startswith(("/api/growth/followup", "/api/followups")) and method == "POST": return ("/api/inbox/draft", a[1])
-    if method not in ("GET", "HEAD") and a[0] in ("/api/credits/billing", "/api/channels/status", "/api/oauth/inventory", "/api/inbox/drafts"): return (None, a[1] or "Read-only here.")
+    if method not in ("GET", "HEAD") and a[0] in ("/api/credits/billing", "/api/channels/status", "/api/oauth/inventory", "/api/inbox/drafts", "/api/dashboard"): return (None, a[1] or "Read-only here.")
+    if path.rstrip("/") == "/api/fulfilment" and method != "GET": return None   # POST /api/fulfilment is the real agent run
     return a
 
 
 def honest_body(path, note):
     return {"available": False, "area": path.rstrip("/").rsplit("/", 1)[-1], "message": note,
             "note": "This isn't an error: it tells you where this lives in your workspace."}
+
+
+# Launch I-12 / AD-12-16 (fix prompt v2): uploading your own footage to cut into ads isn't built yet. Say so plainly (200, nothing
+# stored, nothing charged) instead of a 405, and point at what works today. Request bodies are not read.
+FOOTAGE_NOT_YET = ("Uploading your own footage to cut into ads isn't available yet. Nothing was uploaded or charged. Today you can make "
+                   "image, video and carousel ads from your copy on the Ads page (Your ads), or ask the chat for an ad.")
+
+
+@router.post("/api/mbang/creatives/upload")
+@router.post("/api/mbang/footage")
+@router.post("/api/mbang/footage/upload")
+@router.post("/api/mbang/ads/upload")
+def footage_upload(u=Depends(R("mbang"))):
+    return {"available": False, "area": "footage_upload", "uploaded": False, "charged": 0, "message": FOOTAGE_NOT_YET}
+
+
+@router.post("/api/mbang/agent/voice")
+def voice_post(u=Depends(R("mbang"))):
+    """GET /api/mbang/agent/voice is the status; talking happens through the chat box's mic (speech to text) and the speaker
+    button (read aloud, the stock "eve" voice). A POST here used to 405."""
+    return {"available": True, "how": "Tap the mic in the chat box to talk, and the speaker button on a reply to hear it read aloud.",
+            "message": "Voice works in the chat: the mic turns what you say into text, and the speaker reads replies aloud in a stock voice. "
+                       "Live phone-style calls with the coach aren't available yet.", "stt": "/api/mbang/agent/stt"}

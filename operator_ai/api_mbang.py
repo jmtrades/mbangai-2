@@ -139,8 +139,15 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
 def higgsfield_panel(u=Depends(R("mbang"))):
     """P7 owner System panel: key presence (names only), balance state, month spend, recent failures."""
     from . import higgsfield
-    if tenancy.is_client() or u["role"] != "owner": raise HTTPException(403, "owner only")
-    return higgsfield.owner_panel()
+    if u["role"] != "owner": raise HTTPException(403, "Only the workspace owner can see the Higgsfield panel.")
+    if tenancy.is_client():   # launch II AD-03: the workspace owner sees an honest state (was a 403), never the platform's keys or spend
+        return {"configured": False, "state": "not_configured_for_workspace",
+                "message": "Higgsfield AI renders aren't switched on for your workspace. Your ads are made in-house instead (image, video and "
+                           "carousel from your copy, on the Ads page), and you're only charged when a file is delivered.",
+                "setup_for_platform_owner": ["HIGGSFIELD_API_KEY", "OPERATOR_HIGGSFIELD_API_KEY", "OPERATOR_HIGGSFIELD_API_SECRET", "OPERATOR_HIGGSFIELD_WEBHOOK_SECRET"],
+                "in_house": True}
+    pn = higgsfield.owner_panel()
+    return {"configured": bool(pn.get("keys_present")), **pn}
 
 @router.post("/api/higgsfield/webhook", include_in_schema=False)
 async def higgsfield_webhook(request: __import__("fastapi").Request):

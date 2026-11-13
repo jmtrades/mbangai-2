@@ -20,18 +20,18 @@ def _soon(provider):
     return HTTPException(409, {"kind": "coming_soon", "provider": provider, "label": label, "missing": [],
                                "message": f"{label} is coming soon. We're finishing setup with the provider.", "fix": ""})
 
-def _start(provider, area, request, u):
+def _start(provider, area, request, u, access=None):
     _owner(u); hub.load_areas()
-    try: return _start_inner(provider, area, request, u)
+    try: return _start_inner(provider, area, request, u, access)
     except HTTPException as e:
         if e.status_code == 409 and isinstance(e.detail, dict) and e.detail.get("kind") == "setup" and hub._is_member(): raise _soon(provider)
         raise
 
-def _start_inner(provider, area, request, u):
+def _start_inner(provider, area, request, u, access=None):
     if provider == "meta":
         from . import meta_ads
         try: return meta_ads.oauth_start(oc.public_base(request) + "/api/assistant/meta/oauth/callback", u.get("username") or "owner",
-                                         write=request.query_params.get("access") == "write")   # fix 13 Nov: read-only first
+                                         write=(access or request.query_params.get("access")) == "write")   # fix 13 Nov: read-only first; v2: the POST body's access counts too
         except meta_ads.SetupNeeded: raise HTTPException(409, {"kind": "setup", "provider": "meta", "label": oc.PROV["meta"]["label"], "missing": oc.missing("meta"),
                                                                  "redirect_uri": oc.info("social_meta", request)["redirect_uri"], "docs": "docs/CONNECT_SETUP.md#meta",
                                                                  "message": "Meta app credentials are missing on the server.",
@@ -48,7 +48,8 @@ def _start_inner(provider, area, request, u):
 
 @router.post("/api/oauth/{provider}/start")
 def start(provider: str, request: Request, p: dict = Body(default={}), u=Depends(R("ads"))):
-    return {"url": _start(provider, str(p.get("area") or ""), request, u)}
+    acc = str((p or {}).get("access") or "") or None
+    return {"url": _start(provider, str(p.get("area") or ""), request, u, acc), "access": "write" if (acc or request.query_params.get("access")) == "write" else "read"}
 
 @router.get("/api/oauth/{provider}/start")
 def start_link(provider: str, request: Request, area: str = "", u=Depends(R("ads"))):

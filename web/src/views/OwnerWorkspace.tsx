@@ -35,7 +35,9 @@ export function OwnerSetup({ go }: { me: Me; go: (k: string) => void }) {
   const personal = ["business_name", "niche", "offer", "price", "tone"].filter((k) => d[k] != null && d[k] !== "").length;
   const docs = (kb.data ?? []).filter((c) => c.enabled).reduce((a, c) => a + (c.live || 0), 0);
   const conns = (con.data ?? []).filter((c) => c.connected).length;
+  const caps = useAsync(() => api<{ defaults?: boolean; ad_cap_month?: number; credits_cap?: number }>(`${ASK_API}/autonomy`), []);
   const steps = [
+    { done: !!caps.data && !caps.data.defaults, title: "Set your spending limits", hint: caps.data ? (caps.data.defaults ? "Not set yet: every action waits for your approval." : `Ad cap ${caps.data.ad_cap_month ?? 0}/month · credits cap ${caps.data.credits_cap ?? 0}.`) : "…", action: "Settings → Autonomy", go: () => go("settings/autonomy") },
     { done: personal === 5, title: "Personalise your builds", hint: `${personal} of 5 filled (business name, niche, offer, price, tone). Below.`, action: "Edit below", go: () => document.getElementById("personalise")?.scrollIntoView({ behavior: "smooth" }) },
     { done: !!p && p.filled >= Math.ceil(p.total * 0.6), title: "Fill in the business profile", hint: p ? `${p.filled} of ${p.total} fields. Real numbers, real math, real forecasts.` : "…", action: "Open profile", go: () => go("profile") },
     { done: docs > 0, title: "Load your knowledge", hint: `${n(docs)} documents live across ${(kb.data ?? []).filter((c) => c.enabled).length} sources. Answers cite them.`, action: "Your knowledge", go: () => go("kbimport") },

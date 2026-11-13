@@ -271,6 +271,13 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             r.note("Answer carried no verifiable citation; kept as answered (visible sources are optional), provenance recorded as unverified.")
     cites = [e for e in ev if e["ref"] in used] if used else []
     if not cites and getattr(r, "method_cites", None): cites = list(r.method_cites)   # fix7: programme member, cited by lesson name
+    if cites and tenancy_client():   # fix prompt v2 (coach P1): a member sees a citation only with a verified verbatim quote; else general advice
+        try:
+            from .. import attribution as _at
+            _kept = [e for e in cites if (e.get("quote_verified") if "quote_verified" in e and "_origin" not in e and "_path" not in e else _at.member_cite(e, answer).get("quote_verified"))]
+            if len(_kept) != len(cites): r.note(f"Citations: {len(cites) - len(_kept)} without a verified verbatim quote were dropped.")
+            cites = _kept
+        except Exception: pass
     if answer and not visible_refs(question):   # Package 03: member text is source-free by default; `citations` above keep the provenance
         answer = _mg.strip_pointers(answer)
     translated = False

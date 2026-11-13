@@ -44,6 +44,7 @@ export default function Setup({ go }: { me: Me; go: (k: string) => void }) {
           <span className="block text-[11.5px] text-muted-foreground">Step {i + 1}</span>
           <span className="flex items-center justify-between gap-2 text-[13px] font-medium">{LABEL[x.key]}{x.done ? <Badge tone="ok">Done</Badge> : d.finished ? <Badge>Optional</Badge> : null}</span>
         </button></li>))}</ol>
+      <p className="text-[13px] text-muted-foreground">Spending limits (ad cap, credits cap, standing approval) live in <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => go("settings/autonomy")}>Settings → Autonomy</button>. Until you set them, every action waits for your approval.</p>
       {err !== undefined && <ErrorBox error={err} />}
       {cur === "business" && <Business d={d} ro={ro} onSave={(b) => save("business", b)} />}
       {cur === "voice" && <Voice d={d} ro={ro} onSave={(v) => save("voice", v)} reload={s.reload} />}

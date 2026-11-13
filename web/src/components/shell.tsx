@@ -92,8 +92,8 @@ export function Sidebar({
   const [more, setMore] = React.useState(() => localStorage.getItem("nav-more") === "1");
   React.useEffect(() => { localStorage.setItem("nav-more", more ? "1" : "0"); }, [more]);
   return (
-    <aside className="dark-surface bg-sidebar text-sidebar-foreground">
-      <div className="lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+    <aside className="dark-surface relative z-10 min-w-0 bg-sidebar text-sidebar-foreground lg:overflow-hidden">
+      <div className="lg:sticky lg:top-0 lg:flex lg:h-screen lg:min-w-0 lg:flex-col">
         <div className="flex items-center justify-between gap-3 px-5 pt-6 pb-5">
           <div className="min-w-0">{brand}</div>
           {mobile && <div className="lg:hidden">{mobile}</div>}
@@ -135,7 +135,7 @@ export function Sidebar({
             <p className="px-3 py-2 text-[13px] text-sidebar-muted">No screens for this role yet.</p>
           )}
         </nav>
-        <div className="hidden border-t border-sidebar-border px-5 py-5 lg:block">{footer}</div>
+        <div className="hidden min-w-0 overflow-hidden border-t border-sidebar-border px-5 py-5 lg:block">{footer}</div>
       </div>
     </aside>
   );

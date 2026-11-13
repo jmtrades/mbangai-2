@@ -86,7 +86,7 @@ def api_get(u=Depends(R("settings"))):
     c = get()
     # Fix 13 Nov: never a silent 0/0. Unset caps are the safe defaults, said in words.
     note = ("Not set yet, so the safe defaults apply: every action waits for your approval, there is no standing approval, and nothing "
-            "is sent or spent automatically. Set your limits in Get started or here.") if not c.get("set_at") else (
+            "is sent or spent automatically. Set your limits in Settings → Autonomy (#/settings/autonomy).") if not c.get("set_at") else (
             "Standing approval is on for practice actions within your caps." if c["standing"] else "Every action waits for your approval.")
     return {**c, "approval_required": not c["standing"], "defaults": not c.get("set_at"), "note": note,
             "mode": "sandbox / TEST mode: automatic actions run in practice only (nothing sent or spent)"}

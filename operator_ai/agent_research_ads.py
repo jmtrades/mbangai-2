@@ -48,7 +48,11 @@ def _card(res, concepts=None, principles=None):
 def _run_research(turn, sid, user):
     niche, offer, country, prof = _niche_offer(user, turn.user_text)
     def step(label, status="running", detail=""): turn.step(sid, label=label, status=status, detail=str(detail)[:200])
-    step(f"Researching winning ads for '{niche}' before writing anything", "running", "Meta Ad Library, TikTok Creative Center, competitor landing pages (public, read-only)")
+    import os as _os   # launch II AD-02: name the sources that will really be read; Ad Library auto-read is off unless switched on
+    _adlib = _os.environ.get("OPERATOR_ADLIB_WEB_SCRAPE", "0").strip() == "1"
+    step(f"Researching winning ads for '{niche}' before writing anything", "running",
+         "Meta Ad Library, TikTok Creative Center, competitor landing pages (public, read-only)" if _adlib else
+         "TikTok Creative Center and competitor landing pages (public, read-only). Meta Ad Library auto-read is off (Meta's terms): paste Ad Library links to use them")
     fresh = bool(re.search(r"\b(?:fresh|again|re-?run|latest|new research)\b", turn.user_text or "", re.I))
     res = AR.research(niche, offer, country, step=step, use_cache=not fresh, buyer=agent.client())
     pr = AR.principles(user)

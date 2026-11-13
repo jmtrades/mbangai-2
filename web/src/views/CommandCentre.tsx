@@ -109,7 +109,7 @@ function WorkspaceCommand({ me, go }: { me: Me; go: (k: string) => void }) {
         {k ? <>
           <KpiCard label="Students" value={n(k.students)} />
           <KpiCard label="Calls booked" value={n(k.calls_booked)} />
-          <KpiCard label="Show rate" value={`${Math.round(k.show_rate * 100)}%`} />
+          <KpiCard label="Show rate" value={`${Math.min(100, Math.max(0, Math.round(k.show_rate * 100)))}%`} />
           <KpiCard label="Clients won" value={n(k.clients_won)} />
         </> : [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[86px]" />)}
       </div>

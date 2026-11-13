@@ -69,10 +69,11 @@ def test_member_cite_shape_and_preview_cap():
     assert own["label"].startswith(("MBang programme, ", "Programme, ")) and own["label"].endswith("3:10")
     for c in (lib, own):
         assert not (set(c) & BANNED_KEYS), c
-        assert len(c["preview"].rstrip("…").split()) <= at.PREVIEW_WORDS
+        assert len((c.get("preview") or "").rstrip("…").split()) <= at.PREVIEW_WORDS
         assert not _banned_text(json.dumps(c)), c
-    assert "commissions" not in lib["preview"]          # library previews never carry the source's words
-    assert "fair test" not in lib["preview"]            # fix 13 Nov: nor a span of the generated answer
+    assert "commissions" not in (lib.get("preview") or "")          # library previews never carry the source's words
+    assert "fair test" not in (lib.get("preview") or "")            # fix 13 Nov: nor a span of the generated answer
+    assert "in our own words" not in json.dumps(lib) and not lib["quote_verified"]   # fix prompt v2: no made-up preview
 
 def test_member_json_on_payload_shapes():
     payload = {"answer": ANSWER, "citations": [RAW_LIB, RAW_OWN],

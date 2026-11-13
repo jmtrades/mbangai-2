@@ -50,8 +50,17 @@ def _pct(a, b):
 def greeting(user, now=None):
     h = datetime.fromtimestamp(now or time.time(), TZ).hour
     part = "Good morning" if 5 <= h < 12 else "Good afternoon" if 12 <= h < 18 else "Good evening"   # 00:00-04:59 is evening, not afternoon
-    name = ((user.get("display") or user.get("username") or "").strip().split() or [""])[0]
-    return f"{part}, {name}" if name else part
+    return f"{part}, {given_name(user)}"
+
+_NOT_NAMES = {"test", "demo", "sample", "owner", "admin", "user", "member", "coach", "student", "workspace", "team", "the", "my", "mr", "mrs", "ms", "dr"}
+
+def given_name(user):
+    """Fix prompt v2 (B7): a real given name from the display name, else "there". Never a username, a TEST/DEMO marker, an email or
+    anything with digits ("Good morning, TEST." / "Good morning, stress12b")."""
+    for w in str(user.get("display") or "").replace("(", " ").replace(")", " ").split():
+        w = w.strip(".,:;!-'")
+        if w and w.isalpha() and w.lower() not in _NOT_NAMES and not (w.isupper() and len(w) > 1): return w[:1].upper() + w[1:]
+    return "there"
 
 def waiting(user):
     out = []

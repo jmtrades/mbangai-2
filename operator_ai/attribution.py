@@ -251,7 +251,7 @@ def member_cite(c, answer="", origin=None, source_text=None):
     pv = source_quote(src, answer, ref) if src and o in ("programme", "own") else ""
     q = pv if pv and quote_in_source(pv, src) else None
     if not q: pv = ""
-    if not pv and o.startswith("library"): pv = f"Library notes on {topic(c.get('title'), c.get('_path') or c.get('file'))}, explained in our own words."
+    # fix prompt v2 (coach P1): no made-up preview ("Library notes on X, explained in our own words") where there is no verbatim excerpt
     out = {"ref": ref, "label": label, "title": label, "group": group, "note": group_note(o), "kind": kind, "preview": pv or None, "quote": q,
            "quote_verified": bool(q)}
     if at: out["at"] = at

@@ -370,7 +370,7 @@ async def _bind_db(request: Request, call_next):
                 own = f"/t/{ten['id']}"
                 if path != own and not path.startswith(own + "/"):
                     return JSONResponse({"detail": "Not available in your workspace"}, status_code=403)
-            elif not client_path_ok(path):
+            elif not client_path_ok(path) or path.rstrip("/") in __import__("operator_ai.api_member_areas", fromlist=["CLIENT_ALWAYS"]).CLIENT_ALWAYS:
                 from . import api_member_areas as _ma   # fix 13 Nov: an advertised area answers with its real data or one honest note
                 al = _ma.alias_for(path, request.method)
                 if al and al[0] and client_path_ok(al[0]):
@@ -1183,7 +1183,7 @@ def handover(u=Depends(R("handover"))):
                       "replies_waiting": qn("sales", "pending"), "held_by_rules": qn("sales", "blocked_guardrail")},
             "onboarding": {"plans": one("SELECT COUNT(*) n FROM runs WHERE agent='onboarding' AND status='done'"), "waiting": qn("onboarding", "pending")},
             "accountability": {"students": len(sc), "high": sum(x["level"] == "high" for x in sc), "medium": sum(x["level"] == "medium" for x in sc),
-                               "nudges_waiting": qn("accountability", "pending"), "calls_booked": tot.get("b") or 0, "show_rate": round((tot.get("s") or 0) / (tot.get("b") or 1), 2)},
+                               "nudges_waiting": qn("accountability", "pending"), "calls_booked": tot.get("b") or 0, "show_rate": _rate(tot.get("s"), tot.get("b"))},
             "webinar": {"followups_waiting": qn("webinar_ops", "pending")},
             "ads": {"adapter": ads_mod.MODE, "executed": acts.get("executed", 0), "awaiting": acts.get("awaiting_approval", 0), "rolled_back": acts.get("rolled_back", 0)},
             "approvals": {"pending": one("SELECT COUNT(*) n FROM queue WHERE status='pending'"), "approved": one("SELECT COUNT(*) n FROM queue WHERE status IN ('approved','approved_edited')"),
@@ -1201,7 +1201,11 @@ def _scores():
     f = db.q("SELECT (SELECT COUNT(*) FROM students) s, (SELECT MAX(id) FROM students) ms, (SELECT COUNT(*) FROM checkins) c, (SELECT MAX(id) FROM checkins) mc", one=True)
     fp = (f["s"], f["ms"], f["c"], f["mc"])
     if time.time() - c["t"] > 5 or c.get("fp") != fp: c["sc"], c["t"], c["fp"] = accountability.score_all(), time.time(), fp
-    return c["sc"] or []
+    sc = c["sc"] or []
+    from . import tenancy
+    if tenancy.is_client():   # fix prompt v2: in a member's workspace a person with no check-ins has no risk yet (matches the accountability empty state)
+        sc = [{**x, "risk": 0, "level": "none"} if "gap" in (x.get("codes") or []) and x.get("trend") is None and x.get("flags") == ["no check-ins yet"] else x for x in sc]
+    return sc
 @app.get("/api/accountability/summary")
 def acc_summary(u=Depends(R("accountability"))):
     """Cohort risk counts for the Accountability page (owner + coach). Real owner: their own weekly numbers (live_ops.accountability)."""
@@ -1209,6 +1213,10 @@ def acc_summary(u=Depends(R("accountability"))):
     if live_ops.real(): return live_ops.accountability()
     sc = _scores()
     return {"students": len(sc), "high_risk": sum(x["level"] == "high" for x in sc), "medium_risk": sum(x["level"] == "medium" for x in sc)}
+def _rate(shown, booked):
+    """Fix prompt v2: a rate is 0..1 (shown as 0-100%). More shows than bookings (a typo'd check-in) caps at 100%, never 1100%."""
+    b = booked or 0
+    return round(min(1.0, max(0.0, (shown or 0) / b)), 2) if b > 0 else 0.0
 @app.get("/api/dashboard")
 def dashboard(u=Depends(R("dashboard"))):
     sc = _scores()   # risk scoring over 2,000 students is cached for 5 s per workspace; counts below are always live
@@ -1220,10 +1228,10 @@ def dashboard(u=Depends(R("dashboard"))):
     leads = db.q("SELECT tier, COUNT(*) n FROM leads GROUP BY tier")
     acts = db.q("SELECT status, COUNT(*) n FROM actions GROUP BY status") if db.q("SELECT name FROM sqlite_master WHERE name='actions'") else []
     return {"brand": settings.get("brand"), "agents": agents, "queue": {r["status"]: r["n"] for r in qs},
-            "students_top_risk": sorted(sc, key=lambda x: -x["risk"])[:25], "leads_by_tier": {(r["tier"] or "unscored"): r["n"] for r in leads},
+            "students_top_risk": sorted([x for x in sc if x["risk"] > 0], key=lambda x: -x["risk"])[:25], "leads_by_tier": {(r["tier"] or "unscored"): r["n"] for r in leads},
             "actions": {r["status"]: r["n"] for r in acts},
             "kpis": {"students": len(sc), "high_risk": sum(x["level"] == "high" for x in sc), "medium_risk": sum(x["level"] == "medium" for x in sc),
-                     "outreach_total": tot["o"] or 0, "calls_booked": tot["b"] or 0, "show_rate": round((tot["s"] or 0) / (tot["b"] or 1), 2), "clients_won": tot["c"] or 0, "demo_data": _demo_numbers()},
+                     "outreach_total": tot["o"] or 0, "calls_booked": tot["b"] or 0, "show_rate": _rate(tot["s"], tot["b"]), "clients_won": tot["c"] or 0, "demo_data": _demo_numbers()},
             "llm": llm.available(), "jobs": {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM jobs GROUP BY status")},
             "cohort": settings.get("demo_story"), "scale_test": settings.get("scale_test")}
 @app.get("/api/students")
