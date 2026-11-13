@@ -499,6 +499,8 @@ app.include_router(_webinar.router)   # webinar system: plan/build/run, evergree
 from . import api_credits as _credits_api
 app.include_router(_credits_api.router)   # credits billing: balance, top-ups, owner plans/packs/rates (credits.py)
 from . import legal as _legal
+from . import public_pages as _public_pages
+app.include_router(_public_pages.router)   # 13 Nov: /pricing, /about, /contact (public business info, no login)
 app.include_router(_legal.router)   # public /privacy, /terms, /data-deletion + Meta data-deletion callback (app review)
 from . import public_site as _public_site
 app.include_router(_public_site.router)   # launch D: /robots.txt, /sitemap.xml, /favicon.ico and the root icons, manifest, OG image
@@ -563,7 +565,8 @@ def home(request: Request = None):
     if not (WEB_DIST / "index.html").exists(): return HTMLResponse(_classic())
     from . import live_ops as _lo_home, door_gate as _dg
     page = "door.html" if (_dg.built(WEB_DIST) and _anon(request)) else "index.html"
-    if _lo_home.production():   # launch D: the home page is indexable only in production (robots.txt agrees); dev/staging stay noindex
+    from . import public_site as _ps_home
+    if _ps_home.public_index(request):   # launch D (13 Nov: also on the real public host mbangai.com): the home page is indexable only in production (robots.txt agrees); dev/staging stay noindex
         h = (WEB_DIST / page).read_text(encoding="utf-8").replace('<meta name="robots" content="noindex" />', '<meta name="robots" content="index,follow" />')
         return HTMLResponse(h, headers={k: v for k, v in _PREVIEW_HEADERS.items() if k != "X-Robots-Tag"})
     return preview(page if page == "door.html" else "", request)

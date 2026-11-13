@@ -31,3 +31,6 @@ export const setOwnerVoice = (b: boolean) => { ownerVoice = b; };
 export const ov = (owner: string, neutral: string) => (ownerVoice ? owner : neutral);
 /** Method labels for the customise/ask controls (visible citations are no longer promised, so none of these say "cited"). */
 export const METHOD_LABEL = { ownerShort: "The programme's method", ownerRebuild: "Rebuild on the programme's method", ownerAsk: " Build it on the programme's method, step by step." };
+
+/** 13 Nov 2026: the public contact address shown on the logged-out landing (a receiving address; the app never mails it). */
+export const CONTACT_EMAIL = "hello@mbangai.com";

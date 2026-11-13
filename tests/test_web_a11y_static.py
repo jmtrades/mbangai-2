@@ -142,7 +142,7 @@ def test_door_bundle_never_imports_the_app_or_brand():
     # lib/brand (PRODUCT_BRAND); it still never pulls in the app's API client or UI kit (scripts/door-assets.mjs checks the bundle).
     d = _read(SRC / "door" / "Door.tsx")
     assert "@/lib/api" not in d and "@/components/ui" not in d
-    assert re.findall(r'import \{([^}]*)\} from "@/lib/brand"', d) == [" PRODUCT_BRAND "]
+    assert re.findall(r'import \{([^}]*)\} from "@/lib/brand"', d) in ([" PRODUCT_BRAND "], [" CONTACT_EMAIL, PRODUCT_BRAND "])   # 13 Nov: + the public contact address
 
 # ---------------------------------------------------------------- 6. truthful labels: DEMO, unknown, expired, requested vs confirmed
 def test_support_queue_carries_the_demo_label():

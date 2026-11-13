@@ -3,7 +3,7 @@
    catalogue. After a successful sign-in the page reloads "/" and the proxy then serves the real app bundle. */
 import * as React from "react";
 import { AiCoachCall } from "@/components/media";
-import { PRODUCT_BRAND } from "@/lib/brand";   // addendum section 1: the public door names the product exactly "MBang AI"
+import { CONTACT_EMAIL, PRODUCT_BRAND } from "@/lib/brand";   // addendum section 1: the public door names the product exactly "MBang AI"
 
 /* Phase 4: the legal pages are the server's real pages (operator_ai/legal.py), never an in-bundle draft. Opened in a new tab from a form so
    nothing typed is lost. */
@@ -129,6 +129,10 @@ export function Door() {
       <header className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5 sm:px-8">
         <Mark brand={brand} />
         <nav aria-label="Account" className="flex items-center gap-2 sm:gap-3">
+          {/* 13 Nov (TikTok developer review): public business pages are one click away, without a login */}
+          <a href="/about" className="hidden text-[14px] hover:underline sm:inline">About</a>
+          <a href="/pricing" className="text-[14px] hover:underline">Pricing</a>
+          <a href="/contact" className="hidden text-[14px] hover:underline sm:inline">Contact</a>
           {view !== "signin" && <Btn kind="ghost" className="h-9 px-3.5 text-[14px]" onClick={() => go("signin")}>Sign in</Btn>}
           {view !== "signup" && <Btn className="h-9 px-3.5 text-[14px]" onClick={() => go("signup")}>Get started</Btn>}
         </nav>
@@ -235,6 +239,21 @@ function Landing({ brand }: { brand: string }) {
         </div>
       </section>
 
+      <section aria-labelledby="pricing" className="border-t border-[var(--rule)]">
+        <div className="mx-auto grid max-w-[1120px] gap-8 px-5 py-16 sm:px-8 lg:grid-cols-2">
+          <div>
+            <h2 id="pricing" className="font-display text-[34px] leading-tight tracking-[-0.01em] sm:text-[40px]">Pricing</h2>
+            <p className="mt-4 text-[15.5px] leading-relaxed text-[#4a483f]">Start free: 500 credits a month, one seat, no card needed. Every action has a fixed credit price shown before you start it, and nothing is charged without you. Paid plans and credit packs are listed on the pricing page.</p>
+            <p className="mt-4"><a href="/pricing" className="text-[15px] font-medium underline underline-offset-4">See full pricing</a></p>
+          </div>
+          <div>
+            <h2 id="about" className="font-display text-[34px] leading-tight tracking-[-0.01em] sm:text-[40px]">About and contact</h2>
+            <p className="mt-4 text-[15.5px] leading-relaxed text-[#4a483f]">{brand} is an AI assistant for coaches, consultants and course creators. It drafts marketing, follow-ups and reports from your own details, and works inside the accounts you connect only after you approve each action.</p>
+            <p className="mt-4 text-[15px]">Email <a href={`mailto:${CONTACT_EMAIL}`} className="underline underline-offset-4">{CONTACT_EMAIL}</a> · <a href="/about" className="underline underline-offset-4">About</a> · <a href="/contact" className="underline underline-offset-4">Contact</a> · <a href="/privacy" className="underline underline-offset-4">Privacy</a> · <a href="/terms" className="underline underline-offset-4">Terms</a></p>
+          </div>
+        </div>
+      </section>
+
       <section aria-labelledby="faq" className="border-t border-[var(--rule)]">
         <div className="mx-auto max-w-[760px] px-5 py-16 sm:px-8">
           <h2 id="faq" className="font-display text-[34px] leading-tight tracking-[-0.01em] sm:text-[40px]">Questions</h2>
@@ -244,7 +263,7 @@ function Landing({ brand }: { brand: string }) {
               ["How do I get access?", "Enter your email and we send you a single-use link to finish creating your account; it works once and for about an hour. If you were given an invite or community code, that works too. Not ready? Join the waitlist."],
               ["Will it email or message people for me?", "Only when you approve each message. Until an email account is connected in your workspace, anything it writes is saved as a draft for you to copy or approve later."],
               ["Can I change what it knows about my business?", "Yes. Everything from set-up lives in your profile and you can edit it at any time. It won't ask you the same thing twice."],
-              ["I forgot my password.", "Ask for a reset link by email, or use the recovery code you saved when you signed up. Your programme team can also give you a one-time reset code."],
+              ["I forgot my password.", "Ask for a reset link by email, or use the recovery code you saved when you signed up. The team can also give you a one-time reset code."],
             ].map(([q, a]) => (
               <details key={q} className="group py-4">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-medium">
@@ -270,6 +289,10 @@ function Footer({ brand }: { brand: string }) {
       <div className="mx-auto flex max-w-[1120px] flex-col gap-3 px-5 py-8 text-[13px] text-[var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <p>{brand} is an AI assistant, not a person. It can be wrong, and it never sends anything without your approval.</p>
         <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/about" className="hover:text-[var(--foreground)]">About</a>
+          <a href="/pricing" className="hover:text-[var(--foreground)]">Pricing</a>
+          <a href="/contact" className="hover:text-[var(--foreground)]">Contact</a>
+          <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-[var(--foreground)]">{CONTACT_EMAIL}</a>
           {LEGAL.map(([k, label]) => <a key={k} href={`/${k}`} className="hover:text-[var(--foreground)]">{label}</a>)}
         </nav>
       </div>
