@@ -50,15 +50,23 @@ def default_copy(offer="the programme", niche="business owners", req=""):
     """Neutral fallback copy: works for any coaching offer (fitness, business, life) without promising an outcome."""
     offer = clean(offer, 60) or "The Programme"
     niche = clean(niche, 60) or "business owners"
-    return {"eyebrow": f"For {niche}"[:48], "headline": "Stop guessing. Follow one clear plan.",
+    return {"eyebrow": f"For {niche}"[:48], "headline": "One clear plan, built around your week.",
             "highlight": "plan", "sub": f"{offer}: one clear plan, step by step, built around your week.",
             "bullets": ["One clear plan, step by step", "Built around your real week", "Support when you get stuck"],
             "cta": "Watch the free training", "offer": offer,
-            "hook_lines": ["Working hard but stuck?", "Stop guessing.", "Follow one clear plan.", "Step by step, built for your week.", offer, "Watch the free training"],
-            "vo": f"Working hard but still stuck? Stop guessing. {offer} gives you one clear plan, step by step, built around your week. Watch the free training.",
+            "hook_lines": ["Working hard but stuck?", "There's a simpler way.", "Follow one clear plan.", "Step by step, built for your week.", offer, "Watch the free training"],
+            "vo": f"Working hard but still stuck? {offer} gives you one clear plan, step by step, built around your week. Watch the free training.",
             "pain": "Working hard but still stuck?", "old_way": ["Guessing what to do next", "Starting over every Monday", "Doing it all alone"],
             "steps": [{"t": "Start with the basics", "d": "One clear first step for your week"}, {"t": "Follow the plan", "d": "Simple steps in the right order"},
                       {"t": "Check in and adjust", "d": "Keep what works, fix what doesn't"}]}
+
+# Copy gate (fix 13 Nov, P2): stock ad phrases a member's ad must not lead with. A line containing one falls back to the base copy;
+# in the voice-over only the offending sentence is dropped.
+SLOP = re.compile(r"\bstop guessing\b|\bgame[- ]?changer\b|\bunlock (?:your|the)\b|\bnext level\b|\bsecret sauce\b|\bskyrocket\w*|"
+                  r"\bin today'?s fast-paced\b|\btake (?:it|your \w+) to the next\b", re.I)
+
+def _deslop_vo(v):
+    return " ".join(s for s in re.split(r"(?<=[.!?])\s+", v or "") if s and not SLOP.search(s)).strip()
 
 def norm_copy(c, base=None):
     """Clamp LLM copy to safe, layout-sized pieces; anything missing falls back to the base copy."""
@@ -67,10 +75,11 @@ def norm_copy(c, base=None):
     out = {}
     for k, n in (("eyebrow", 48), ("headline", 90), ("highlight", 24), ("sub", 150), ("cta", 34), ("offer", 60), ("vo", 420)):
         v = clean(c.get(k), n)
-        out[k] = v if v and (k in ("offer", "highlight") or not _health_flag(v)) else b[k]
-    bl = [clean(x, 52) for x in (c.get("bullets") or []) if clean(x, 52) and not _health_flag(x)]
+        if k == "vo": v = _deslop_vo(v)
+        out[k] = v if v and (k in ("offer", "highlight") or not _health_flag(v)) and not SLOP.search(v) else b[k]
+    bl = [clean(x, 52) for x in (c.get("bullets") or []) if clean(x, 52) and not _health_flag(x) and not SLOP.search(x)]
     out["bullets"] = (bl + b["bullets"])[:3]
-    hl = [clean(x, 46) for x in (c.get("hook_lines") or []) if clean(x, 46) and (not _health_flag(x) or clean(x, 60) == clean(c.get("offer"), 60))]
+    hl = [clean(x, 46) for x in (c.get("hook_lines") or []) if clean(x, 46) and not SLOP.search(x) and (not _health_flag(x) or clean(x, 60) == clean(c.get("offer"), 60))]
     out["hook_lines"] = hl[:7] if len(hl) >= 4 else b["hook_lines"]
     bb = default_copy() if "pain" not in b else b
     out["pain"] = clean(c.get("pain"), 60) or bb["pain"]
@@ -330,33 +339,96 @@ def want_secs(text, default=12.0):
     m = re.search(r"\b(\d{1,2})\s*-?\s*(?:seconds?|secs?|s)\b", str(text or ""), re.I)
     return float(min(30, max(8, int(m.group(1))))) if m else float(default)
 
+class RenderFailed(Exception):
+    """An in-house render that delivered no file: a short error type and a plain sentence for the member (no paths, no secrets)."""
+    def __init__(self, code, text):
+        self.code, self.text = code, text
+        super().__init__(f"{code}: {text}")
+
+
+def explain(e):
+    """(error type, plain sentence) for why a render failed. Never a server path, never a key."""
+    from . import usage as _um
+    if isinstance(e, RenderFailed): return e.code, e.text
+    if isinstance(e, _um.PaymentsFrozen): return "payments_paused", "Paid actions are paused while a card dispute is open, so no render was made. Nothing was charged."
+    if isinstance(e, _um.OutOfCredits):
+        return "out_of_credits", f"Not enough credits for a render ({getattr(e, 'cost', 0):g} needed, {getattr(e, 'balance', 0):g} left). Nothing was charged."
+    if isinstance(e, _um.UsageLimit): return "daily_limit", "Today's render limit for this workspace is reached. It resets at midnight UTC. Nothing was charged."
+    m = f"{type(e).__name__} {e}"
+    if "Executable doesn't exist" in m or "no Chrome" in m or isinstance(e, FileNotFoundError) and "chrom" in m.lower():
+        return "renderer_missing", "This server has no headless browser to lay the ad out."
+    if "ffmpeg" in m.lower() or isinstance(e, subprocess.CalledProcessError): return "video_encode", "The video encoder on this server failed."
+    if "Target page, context or browser has been closed" in m or "browserType.launch" in m or "Browser closed" in m:
+        return "renderer_launch", "The ad designer's browser crashed while starting."
+    if isinstance(e, subprocess.TimeoutExpired) or "Timeout" in type(e).__name__: return "render_timeout", "The render took too long and was stopped."
+    if isinstance(e, MemoryError): return "out_of_memory", "The server ran out of memory while rendering."
+    return "render_error", f"Unexpected error while rendering ({type(e).__name__})."
+
+
+def chrome_ok():
+    """Headless Chrome present on this host (chrome_bin found a binary)? Without it the ad goes straight to the Pillow/ffmpeg layout."""
+    import os
+    return bool(CHROME) and os.path.isfile(CHROME)
+
+
 def make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, research=None):
     """Render the in-house ad for a job id. Image: the requested size in the lead layout, plus the other sizes and layouts as variants.
-    Layouts are ranked on the structure of the market's live winning ads; imagery and colours come from the person's own uploads and site."""
-    from . import usage as _um; _um.record("media_render", 1, f"inhouse {kind} {jid}", enforce=True)
+    Layouts are ranked on the structure of the market's live winning ads; imagery and colours come from the person's own uploads and site.
+    Billing (fix 13 Nov): the render's credits are HELD first and spent only when a file is delivered; any failure gives them back.
+    If headless Chrome is missing or fails, the plainer Pillow/ffmpeg layout (inhouse_basic) still delivers, labelled."""
+    from . import usage as _um
+    with _um.hold("media_render", 1, f"inhouse {kind} {jid}"):
+        return _make(kind, aspect, copy, jid, layout, dur, user, kit, research)
+
+
+def _make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, research=None):
+    from . import inhouse_basic as B
     copy = norm_copy(copy)
+    why = None if chrome_ok() else explain(RenderFailed("renderer_missing", "This server has no headless browser to lay the ad out."))
     if kind == "video":
         dur = float(dur or 12.0)
-        mp4, srt = render_video(copy, jid, dur=dur)
+        mp4 = srt = None
+        if not why:
+            try: mp4, srt = render_video(copy, jid, dur=dur)
+            except Exception as e: why = explain(e)
+        if mp4 is None:
+            try: mp4, srt = B.render_video(copy, jid, C.FILES, dur=dur)
+            except Exception as e:
+                code, text = explain(e)
+                raise RenderFailed(why[0] if why else code, (why[1] + " " if why else "") + "The simple video fallback failed too: " + text) from e
         vo = add_voiceover(mp4, copy.get("vo") or "", dur=dur)
         return {"file": mp4.name, "variants": [{"label": "Captions (.srt)", "file": srt.name}], "copy": copy, "secs": dur,
-                "spec": f"Made in-house · kinetic-type motion ad · 1080×1920 · {dur:g} s · captions burned in" + (" · neutral AI voice-over" if vo else " · silent")}
+                "renderer": "basic" if why else "chrome", "renderer_note": why[1] if why else None,
+                "spec": ("Made in-house · simple text-on-colour motion cut (the full motion designer isn't available on this server) · "
+                         if why else "Made in-house · kinetic-type motion ad · ") + f"1080×1920 · {dur:g} s · captions burned in" + (" · neutral AI voice-over" if vo else " · silent")}
     aspect = aspect if aspect in SIZES else "4:5"
     order, note = D.research_order(research)
     lead = layout if layout in LAYOUTS else order[0]
     k = kit or D.kit(user)
     others = [a for a in SIZES if a != aspect]
-    alts = [l for l in order if l != lead]
-    jobs = [(lead, aspect, f"{jid}.png")] + [(lead, a, f"{jid}_{a.replace(':', 'x')}.png") for a in others] + [(l, aspect, f"{jid}_{l}.png") for l in alts]
-    paths = render_images(copy, jobs, kit=k)
-    var = [{"label": f"{LAYOUT_NAMES[l]} · {a}", "file": p.name, "aspect": a} for (l, a, _), p in zip(jobs[1:], paths[1:])]
     w, h = SIZES[aspect]
-    used = [x for x in ("logo", "headshot", "photo") if (k.get("images") or {}).get(x)]
-    bits = [f"Made in-house · {LAYOUT_NAMES[lead]} layout · {w}×{h} PNG + 1:1, 4:5, 9:16",
-            "brand colours from your website" if k.get("source") == "website" else "house palette (add your website to your profile for your brand colours)",
-            ("your " + " + ".join(used)) if used else "art drawn in-house (upload a logo or headshot to use your own)"]
-    return {"file": paths[0].name, "variants": var, "copy": copy, "layout": lead, "modelled_on": note,
-            "spec": " · ".join(bits) + (f". {note}" if note else "")}
+    if not why:
+        alts = [l for l in order if l != lead]
+        jobs = [(lead, aspect, f"{jid}.png")] + [(lead, a, f"{jid}_{a.replace(':', 'x')}.png") for a in others] + [(l, aspect, f"{jid}_{l}.png") for l in alts]
+        try:
+            paths = render_images(copy, jobs, kit=k)
+            var = [{"label": f"{LAYOUT_NAMES[l]} · {a}", "file": p.name, "aspect": a} for (l, a, _), p in zip(jobs[1:], paths[1:])]
+            used = [x for x in ("logo", "headshot", "photo") if (k.get("images") or {}).get(x)]
+            bits = [f"Made in-house · {LAYOUT_NAMES[lead]} layout · {w}×{h} PNG + 1:1, 4:5, 9:16",
+                    "brand colours from your website" if k.get("source") == "website" else "house palette (add your website to your profile for your brand colours)",
+                    ("your " + " + ".join(used)) if used else "art drawn in-house (upload a logo or headshot to use your own)"]
+            return {"file": paths[0].name, "variants": var, "copy": copy, "layout": lead, "modelled_on": note, "renderer": "chrome",
+                    "spec": " · ".join(bits) + (f". {note}" if note else "")}
+        except Exception as e:
+            why = explain(e)
+    jobs = [("basic", aspect, f"{jid}.png")] + [("basic", a, f"{jid}_{a.replace(':', 'x')}.png") for a in others]
+    try: paths = B.render_images(copy, jobs, C.FILES, kit=k, sizes=SIZES)
+    except Exception as e:
+        code, text = explain(e)
+        raise RenderFailed(why[0], why[1] + " The simple image fallback failed too: " + text) from e
+    var = [{"label": f"Simple layout · {a}", "file": p.name, "aspect": a} for (_, a, _n), p in zip(jobs[1:], paths[1:])]
+    return {"file": paths[0].name, "variants": var, "copy": copy, "layout": "basic", "renderer": "basic", "renderer_note": why[1],
+            "spec": f"Made in-house · simple layout from your copy (the full ad designer isn't available on this server right now) · {w}×{h} PNG + the other two sizes"}
 
 
 def add_voiceover(mp4, text, dur=12.0):

@@ -111,14 +111,18 @@ def creatives_live(u=Depends(R("mbang"))):
 
 @router.post("/api/mbang/creatives/generate")
 def creatives_generate(body: dict, u=Depends(R("mbang"))):
-    """Every press starts a NEW Higgsfield generation in the background. Returns the job; poll /creatives/jobs/{id}."""
+    """Every press starts a NEW generation in the background. Returns the job; poll /creatives/jobs/{id}.
+    Fix 13 Nov: a member workspace's owner can call it too (it was a 404). A member's ad is made in-house from their own copy, the same
+    path the chat and the Ads ops "Make ads" button use: credits are held and given back if no file is delivered, and a failure says why."""
     from . import creative_jobs
-    if tenancy.is_client(): raise HTTPException(404, "not found")
-    if u["role"] not in ("owner", "coach"): raise HTTPException(403, "Only the owner or a coach can generate ad creatives (it uses Higgsfield credits).")
+    member = tenancy.is_client()
+    if member and u.get("role") != "owner": raise HTTPException(403, "Only the workspace owner can make ads here (each render uses credits).")
+    if not member and u["role"] not in ("owner", "coach"): raise HTTPException(403, "Only the owner or a coach can generate ad creatives (it uses Higgsfield credits).")
     kind = str(body.get("kind", "image"))
     if kind not in ("image", "video"): raise HTTPException(400, "kind must be image or video")
     cp = body.get("copy") if isinstance(body.get("copy"), dict) else None
-    try: return creative_jobs.start(kind, body.get("aspect"), str(body.get("prompt") or "")[:900], user=u["username"], copy=cp, fallback=body.get("fallback", True) is not False)
+    try: return creative_jobs.start(kind, body.get("aspect"), str(body.get("prompt") or "")[:900], user=u["username"], copy=cp,
+                                    fallback=body.get("fallback", True) is not False, inhouse=member, ask=str(body.get("prompt") or "")[:600] if member else None)
     except creative_jobs.NeedBrief as e: raise HTTPException(400, str(e))
 
 @router.get("/api/mbang/higgsfield/panel")

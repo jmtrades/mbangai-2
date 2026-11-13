@@ -868,7 +868,7 @@ def site_page(slug: str, page: str, request: Request, e: str = ""):
         if isinstance(resp, HTMLResponse) and resp.status_code == 200:
             from . import copy_gate
             if copy_gate.held(resp.body.decode("utf-8", "ignore")) and not copy_gate.fallback_allowed():   # offline suite: template pages by design
-                return HTMLResponse(copy_gate.PAGE_HELD, status_code=503, headers=_HDR)
+                return HTMLResponse(copy_gate.PAGE_HELD, status_code=200, headers={**_HDR, "X-Robots-Tag": "noindex, nofollow"})   # fix 13 Nov: not an outage
     except Exception: pass
     return resp
 def _site_page(slug, page, request, e=""):
@@ -1005,6 +1005,33 @@ def site_unpublish(slug: str, u=Depends(R("mbang"))):
         from . import db as _db; _db.audit(u["username"], "site_unpublished", slug, m.get("kind") or "")
     except Exception: pass
     return {"ok": True, "slug": slug, "archived": True, "message": "Taken offline. Visitors now see 'not found'. You can restore it any time."}
+@router.post("/api/mbang/sites/{slug}/publish")
+def site_publish(slug: str, request: Request, u=Depends(R("mbang"))):
+    """Fix 13 Nov (P0 funnels): the owner's explicit 'go live' for any page they own (was a 404). Never implicit: only this tap (or the
+    card's Approve & go live) publishes. VSL funnels and webinars keep their own QA-gated approval; other pages are hosted here. A page
+    taken offline with /unpublish is restored first. Live pages stay noindex until the member asks otherwise."""
+    m = _own(slug, u)
+    if m.get("archived"): archive(slug, u, False)
+    kind = m.get("kind")
+    try:
+        if kind == "vslf":
+            from . import vslfunnel; vslfunnel.request_publish(slug, u)
+        elif kind == "webr":
+            from . import webinarrun; webinarrun.request_publish(slug, u)
+        elif kind == "tool": raise ValueError("A tool goes live from its own card.")
+        elif not (_meta(slug).get("published") or {}).get("url"):
+            from . import oauth_connect
+            publish_hosted(slug, u, (oauth_connect.public_base(request) or "").rstrip("/"))
+    except ValueError as e: raise HTTPException(400, str(e))
+    m = _meta(slug); pub = m.get("published") or {}
+    try:
+        from . import db as _db; _db.audit(u["username"], "site_published", slug, kind or "")
+    except Exception: pass
+    if not pub:
+        return {"ok": False, "slug": slug, "published": False, "message": "Approved, but it isn't live yet. Open its card to finish going live."}
+    first = (m.get("pages") or [""])[0]
+    return {"ok": True, "slug": slug, "published": True, "url": pub.get("url") or f"/s/{slug}/{first}", "path": f"/s/{slug}/{first}", "noindex": True,
+            "message": "Live: logged-out visitors can open it now. It stays out of search engines until you ask. Unpublish takes it offline again."}
 @router.post("/api/mbang/sites/{slug}/republish")
 def site_republish(slug: str, u=Depends(R("mbang"))):
     m = archive(slug, u, False)

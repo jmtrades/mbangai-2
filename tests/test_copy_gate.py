@@ -171,4 +171,5 @@ def test_template_page_is_held_on_the_public_route(monkeypatch):
         if not copy_gate.held(html): pytest.skip("this build carried no template leftovers")
         monkeypatch.delenv(copy_gate.FALLBACK_ENV, raising=False)
         r = c.get(f"/s/{slug}/{page}")
-        assert r.status_code == 503 and "isn't ready yet" in r.text and "template" not in r.text.lower()
+        # fix prompt 13 Nov (P2): 200 with the same honest message (monitors read 503 as an outage), kept out of search engines
+        assert r.status_code == 200 and "isn't ready yet" in r.text and "template" not in r.text.lower() and "noindex" in r.headers.get("x-robots-tag", "")

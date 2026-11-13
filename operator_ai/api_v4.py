@@ -47,13 +47,25 @@ def studio_list(u=Depends(R("studio"))): return studio.catalogue()
 def studio_next(u=Depends(R("studio"))): return studio.next_action()
 @router.post("/api/studio/kit")
 def studio_kit(p: dict = Body(default={}), u=Depends(R("studio"))): return studio.launch_kit(V.d(p, "brief"), u["username"])
+def _studio_brief(p):
+    """Fix 13 Nov: a brief sent as a sentence ({"brief": "ads for my 12-week programme"}) 500'd (AttributeError on str.items). A text
+    brief becomes the instruction; anything that isn't an object of strings is dropped instead of crashing."""
+    p = p if isinstance(p, dict) else {}
+    b, ins = p.get("brief"), p.get("instruction") or p.get("freeform") or p.get("prompt") or ""
+    if isinstance(b, str): ins, b = (ins or b), {}
+    b = {k: v for k, v in (b or {}).items() if isinstance(k, str) and isinstance(v, str)} if isinstance(b, dict) else {}
+    return b, str(ins or "")[:2000]
+
+_COPY_ONLY = {"ads": "Copy only: this drafts ad angles and a paused test plan for your approval queue. It doesn't render an image or video and "
+                     "uses no render credits. To make the ad itself, use Make ads in Ads ops, or ask the chat for an ad image."}
+
 @router.post("/api/studio/{domain}")
 def studio_run(domain: str, p: dict = Body(default={}), u=Depends(R("studio"))):
     if domain not in studio.DOMAINS: raise HTTPException(404, "unknown line of work")
-    if (p.get("instruction") or p.get("freeform")):
-        return _studio_pages(domain, p.get("brief") or {}, studio.freeform(domain, p.get("brief") or {}, p.get("instruction") or p.get("freeform") or "", u["username"]), u)
-    out = studio.run(domain, p.get("brief") or {}, u["username"])
-    return _studio_pages(domain, p.get("brief") or {}, out, u)
+    brief, ins = _studio_brief(p)
+    out = studio.freeform(domain, brief, ins, u["username"]) if ins else studio.run(domain, brief, u["username"])
+    if domain in _COPY_ONLY: out = {**out, "copy_only": True, "renders": 0, "copy_note": _COPY_ONLY[domain]}
+    return _studio_pages(domain, brief, out, u)
 
 def _studio_pages(domain, brief, out, u):
     """fix3 #3: the Studio's Funnels/Webinars lines queued text drafts only, so 'build my funnel' on the Funnel screen never made a page.
@@ -75,7 +87,8 @@ def _studio_pages(domain, brief, out, u):
 @router.post("/api/studio/{domain}/freeform")
 def studio_freeform(domain: str, p: dict = Body(default={}), u=Depends(R("studio"))):
     if domain not in studio.DOMAINS: raise HTTPException(404, "unknown line of work")
-    return _studio_pages(domain, p.get("brief") or {}, studio.freeform(domain, p.get("brief") or {}, p.get("instruction") or "", u["username"]), u)
+    brief, ins = _studio_brief(p)
+    return _studio_pages(domain, brief, studio.freeform(domain, brief, ins, u["username"]), u)
 @router.get("/api/studio/runs/{rid}")
 def studio_get(rid: int, u=Depends(R("studio"))):
     try: return studio.get(rid)

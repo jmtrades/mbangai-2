@@ -43,7 +43,12 @@ def _fa(fn, *a, **k):
     except FA.FootageError as e: raise HTTPException(e.status, {"kind": e.kind, "message": e.msg})
 
 @router.get("/api/mbang/agent/footage/limits")
-def footage_limits(u=Depends(R("mbang"))): return FA.LIMITS
+def footage_limits(u=Depends(R("mbang"))):
+    """Fix 13 Nov: the upload path, so a member (or a tester) finds it instead of guessing at 404s. Nothing renders on upload: the chat
+    shows the credit cost first and waits for Go ahead (footage_ads)."""
+    return {**FA.LIMITS, "upload": {"method": "POST", "path": "/api/assistant/agent/uploads?name=<your-file>.mp4", "body": "the raw video bytes",
+                                    "link_import": "POST /api/assistant/agent/uploads/link {\"url\": ...}",
+                                    "then": "Attach the uploaded clip in the chat and ask for ads: the cost is shown before anything renders."}}
 
 @router.get("/api/mbang/agent/footage/script")
 def footage_script(angle: str = "mistake", u=Depends(R("mbang"))):

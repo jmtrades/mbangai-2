@@ -67,9 +67,10 @@ def _set(jid, **kw):
 def public(j):
     """What the UI sees: no prompt internals beyond the brief, never credentials."""
     keep = ("id", "kind", "aspect", "status", "stage", "progress", "message", "file", "created", "updated", "attempts_made", "brief", "settings",
-            "source", "reason", "spec", "layout", "need_credits")
+            "source", "reason", "spec", "layout", "need_credits", "fail", "renderer")
     out = {k: j.get(k) for k in keep if k in j}
     if j.get("file"): out["url"] = f"/api/assistant/creatives/{j['file']}"
+    if isinstance(j.get("fail"), dict): out["error"] = {"type": j["fail"].get("type"), "text": j["fail"].get("text")}   # fix 13 Nov: why it failed, plainly
     if j.get("variants"): out["variants"] = [{**v, "url": f"/api/assistant/creatives/{v['file']}"} for v in j["variants"] if v.get("file")]
     if isinstance(j.get("copy"), dict): out["copy"] = {k: j["copy"].get(k) for k in ("headline", "sub", "cta", "offer", "bullets", "hook_lines", "vo")}
     return out
@@ -356,11 +357,15 @@ def _run_inhouse(jid, reason=None):
         aspect = j.get("want_aspect") if j.get("want_aspect") in I.SIZES else ("9:16" if j["kind"] == "video" else ("4:5" if j.get("aspect") not in I.SIZES else j["aspect"]))
         order = I.D.research_order()[0]   # lead with what this market's winners do, then rotate so each new ad looks different
         out = I.make(j["kind"], aspect, copy, jid, layout=order[n_prev % len(order)], dur=I.want_secs(j.get("ask")), user=j.get("user"))
-    except Exception as e:
-        _set(jid, status="failed", stage="Stopped", progress=100, message="The in-house render hit a snag. Press Make another and I'll run it again.", error=f"inhouse:{type(e).__name__}"[:80])
+    except Exception as e:   # fix 13 Nov: the real reason (type + plain sentence), never "hit a snag"; credits were given back by inhouse_ad.make
+        code, text = I.explain(e)
+        _set(jid, status="failed", stage="Stopped", progress=100, error=f"inhouse:{code}"[:80], fail={"type": code, "text": text, "charged": 0},
+             message=f"No ad was made: {text[:1].lower() + text[1:]}" + ("" if "Nothing was charged" in text else " Nothing was charged for it.")
+                     + (" Press Make another to try again." if code not in ("out_of_credits", "payments_paused", "daily_limit") else ""))
         return
     _set(jid, status="done", progress=100, stage="Ready", file=out["file"], variants=out.get("variants") or [], spec=out["spec"], secs=out.get("secs"), layout=out.get("layout"),
-         aspect="9:16" if j["kind"] == "video" else aspect, copy=out["copy"],
-         message=("Designed in-house from your copy with real type, ready to run." if reason == "inhouse" else
+         aspect="9:16" if j["kind"] == "video" else aspect, copy=out["copy"], renderer=out.get("renderer"), renderer_note=out.get("renderer_note"),
+         message=(f"Made in-house in the simple layout, because {out['renderer_note'][:1].lower() + out['renderer_note'][1:].rstrip('.')}. Built from your copy, ready to run."
+                  if out.get("renderer") == "basic" and out.get("renderer_note") else"Designed in-house from your copy with real type, ready to run." if reason == "inhouse" else
                   f"{(j.get('cap_note') or why)[:1].upper() + (j.get('cap_note') or why)[1:]}, so this is the free in-house motion ad instead: built from your copy with real type, ready to run." if reason in ("xai_video_cap", "xai_video_failed") else
                   f"Made in-house, not on Higgsfield ({why}). Built from your copy with real type, ready to run."))

@@ -17,7 +17,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     OPERATOR_KNOWLEDGE_STORE=/data/knowledge_store OPERATOR_KS_EXPECT_LFS=8 OPERATOR_KS_LFS_LIST=/app/.gitattributes \
     FORWARDED_ALLOW_IPS=*
 # ffmpeg + poppler-utils: media and PDF tools. xvfb, xauth, xdotool, x11-apps (xwd), mousepad, galculator: desktop_runtime.DEB_PACKAGES.
-# Still absent, because none is a plain apt line for this image (see docs/DEPLOYMENT_LINUX.md section 4): Chromium for Playwright
+# Still absent, because none is a plain apt line for this image (see docs/DEPLOYMENT_LINUX.md section 4) (Chromium is installed further down):
 # (python -m playwright install --with-deps chromium), bubblewrap with the agentpc launcher, faster-whisper, the rapidocr OCR venv.
 RUN apt-get update && apt-get install -y --no-install-recommends curl tesseract-ocr ffmpeg poppler-utils xvfb xauth xdotool x11-apps mousepad galculator && rm -rf /var/lib/apt/lists/* \
  && groupadd --system --gid 10001 opai \
@@ -29,6 +29,14 @@ RUN python -m venv .venv && .venv/bin/pip install --no-cache-dir -q --upgrade pi
  && sha256sum requirements.lock | cut -d' ' -f1 > .venv/.lock.sha256
 # The app's own Python first on PATH, so a plain `python` in the Render shell is the app's interpreter (the system one has no packages).
 ENV PATH="/app/.venv/bin:${PATH}" VIRTUAL_ENV=/app/.venv
+# Fix 13 Nov (P0 ads): Chromium for the in-house ad designer and the read-only browser: Playwright's own build plus its system
+# libraries and fonts, in a shared path the app user can read (operator_ai/chrome_bin.py finds it there). If the download fails the
+# image still builds; ads then come out in the simpler Pillow/ffmpeg layout and say so (operator_ai/inhouse_basic.py).
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
+RUN (.venv/bin/python -m playwright install --with-deps chromium && chmod -R a+rX /opt/ms-playwright && rm -rf /var/lib/apt/lists/*) \
+    || echo "build: Chromium install failed; in-house ads will use the simple layout"
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core && rm -rf /var/lib/apt/lists/* \
+    || echo "build: fonts-dejavu-core not installed; the simple ad layout uses Pillow's built-in face"
 COPY operator_ai/ operator_ai/
 COPY scripts/ scripts/
 # the LFS payload list for the hydration check (no git inside the image; the store is content-addressed)

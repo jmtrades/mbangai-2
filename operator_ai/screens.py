@@ -3,7 +3,8 @@ scripts/capture_screens.py (live server, read-only navigation: tab clicks only i
 import shutil, time
 from pathlib import Path
 
-CHROME = shutil.which("google-chrome") or shutil.which("chromium")
+from .chrome_bin import path as _chrome_path, available as _chrome_ok
+CHROME = _chrome_path() if _chrome_ok() else None
 TABS = {"owner": ["Day One", "Command Centre", "Student Coach", "Work Reviewer", "Sales Agent", "Webinar Ops", "Ads Ops", "Onboarding", "Accountability", "Weekly Check-in",
                   "Client Fulfilment", "Webinar Chain", "Diagnostic", "Self-Critique", "Coaching", "Approval Queue", "Actions", "Evals", "Settings", "Audit Log"],
         "setter": ["Student Coach", "Work Reviewer", "Sales Agent", "Webinar Ops", "Self-Critique", "Approval Queue"],

@@ -14,6 +14,9 @@ FORBIDDEN = re.compile(r"grok-imagine|grok-\d[\w.-]*-image|/images/generations|/
 ALLOWED = {"operator_ai/media_providers.py", "operator_ai/media_video.py"}   # both gated by guard_url + an owner flag
 # Launch D: scripts/make_brand_assets.py draws the MBang AI favicon/OG image once at build time (Pillow shapes, no network, no member path).
 ALLOWED |= {"scripts/make_brand_assets.py"}
+# Fix prompt 13 Nov (P0 ads, item 3): the always-deliver fallback lays the member's OWN copy out as text on colour with Pillow when
+# headless Chrome can't run. A layout renderer like the Chrome templates, labelled "simple layout"; it generates no imagery.
+ALLOWED |= {"operator_ai/inhouse_basic.py"}
 # Package 44 (docs/BUILD_EVIDENCE_MATRIX.md row 44): grok_parity.py is an honest capability INVENTORY. It names the owner-gated xAI
 # image/video endpoints and the files that call them, so it may mention them, but it must never be able to call anything itself:
 # its only imports may be these non-network modules (checked below), so a generation call added there still fails this test.
@@ -69,6 +72,7 @@ def test_text_model_passes_guard(monkeypatch):
     monkeypatch.setattr(llm, "_load_key", lambda: "DEMO-not-a-key"); monkeypatch.setattr(llm, "_cache_dir", lambda: None)
     monkeypatch.setattr(llm, "_ledger_begin", lambda *a, **k: "rid"); monkeypatch.setattr(llm, "_ledger_end", lambda *a, **k: None)
     monkeypatch.setattr(llm, "_record", lambda *a, **k: None); monkeypatch.setattr(llm, "_add_usage", lambda *a, **k: None)
+    monkeypatch.setattr(llm, "_ensure_supplier", lambda *a, **k: None)   # the 1-token supplier probe is covered in test_demo_chat_ai
     posted = []
     def fake_post(url, json=None, **k):
         posted.append((url, json["model"])); return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}], "usage": {}}, request=httpx.Request("POST", url))

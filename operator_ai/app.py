@@ -105,6 +105,7 @@ CLIENT_ALLOW = ("/api/me", "/api/support", "/api/ad-safety", "/api/agentpc", "/a
                 "/api/skills", "/api/memories", "/api/voice", "/api/prefill", "/api/crm", "/api/ads", "/api/corpus", "/api/owner/personality",
                 "/api/owner/alerts", "/api/owner/connections", "/api/v3/status", "/api/builder", "/api/workspace", "/api/tenant", "/api/channels/status", "/api/help", "/api/mbang", "/api/usage", "/api/credits", "/api/office")
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/ops", "/api/browser", "/api/flows")   # member workspaces: their own ops data and their own embedded browser
+CLIENT_ALLOW = CLIENT_ALLOW + ("/api/auth/sessions/revoke-others", "/api/progress")   # fix 13 Nov: the sidebar's "Sign out other devices" and task progress
 CLIENT_DENY = ("/api/ops/errors", "/api/coaching/demo", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
 SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
 import re as _re0
@@ -370,7 +371,16 @@ async def _bind_db(request: Request, call_next):
                 if path != own and not path.startswith(own + "/"):
                     return JSONResponse({"detail": "Not available in your workspace"}, status_code=403)
             elif not client_path_ok(path):
-                return JSONResponse({"detail": "Not available in your workspace"}, status_code=403)
+                from . import api_member_areas as _ma   # fix 13 Nov: an advertised area answers with its real data or one honest note
+                al = _ma.alias_for(path, request.method)
+                if al and al[0] and client_path_ok(al[0]):
+                    request.scope["path"] = al[0]; request.scope["raw_path"] = al[0].encode(); path = al[0]
+                elif al:
+                    return JSONResponse(_ma.honest_body(path, al[1]), status_code=200)
+                elif path.startswith("/api/owner/"):
+                    return JSONResponse({"detail": "This is the platform owner's console, not part of your workspace. Your own settings are under Settings."}, status_code=403)
+                else:
+                    return JSONResponse({"detail": "Not available in your workspace"}, status_code=403)
             if ten and ten["id"] == "sample-studio" and request.method not in ("GET", "HEAD") and path.startswith(SAMPLE_READONLY):
                 return JSONResponse({"detail": "This is the shared sample workspace: settings, keys and voice are read-only here. Create your own workspace to change them."}, status_code=403)
         if not ten:
@@ -436,6 +446,8 @@ from . import api_v4 as _v4
 app.include_router(_v4.router)
 from . import api_v5 as _v5
 app.include_router(_v5.router)
+from . import api_member_areas as _areas
+app.include_router(_areas.router)   # fix 13 Nov: member leads (create), follow-up drafts, honest area aliases
 from . import api_mbang as _mb
 app.include_router(_mb.router)   # Ask MBang AI: the command bar, the cycle skills and the Deliverables library
 from . import api_agent as _agent

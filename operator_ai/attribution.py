@@ -289,9 +289,11 @@ def _server_roots():
 # Free text: platform name, slugs, paths and outside names never reach a member (names are also handled by app._NAME_NET).
 def _ban_rx():
     _, a = _corpora()
-    parts = [r"\bkajabi\b", r"\bmykajabi\b", r"\bads_library\b", r"\bcourse_library\b", r"\bmethod_internal\b", r"/workspace/[\w./-]*",
+    parts = [r"\bkajabi\b", r"\bmykajabi\b", r"\bads_library\b", r"\bcourse_library\b", r"\bmethod_internal\b", r"(?<![\w.:/-])/workspace/[\w./-]*",
              r"\brefs/[\w./-]+", r"\b(?:kb|course|sops)/[\w./-]+\.(?:txt|md|json)\b"]
-    parts = [re.escape(r) + r"[\w.\\/-]*" for r in _server_roots()] + parts   # first, so the whole path goes and not just its tail; the install may be anywhere
+    # First, so the whole path goes and not just its tail; the install may be anywhere. Fix 13 Nov: a root counts only as a WHOLE
+    # leading path segment ("/app/x.py" yes; "/s/abc/apply" and "slack.com/apps" no). Short roots like /app and /data were eating URLs.
+    parts = [r"(?<![\w.:/\\-])" + re.escape(r) + r"(?![\w.-])[\w.\\/-]*" for r in _server_roots()] + parts
     if a:
         first, last = a.split()[0], a.split()[-1]
         parts += [re.escape(f"{first}-{last}").lower(), re.escape(f"{first}{last}").lower(), rf"\b{re.escape(first)}\s+{re.escape(last)}\b", rf"\b{re.escape(last)}\b", rf"\b{re.escape(first)}\b"]

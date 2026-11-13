@@ -1822,7 +1822,8 @@ def t_creative(turn, sid, c, user):
         threading.Thread(target=lambda: _wctx.run(_watch_creative, turn.mid, card, ev["at"]), daemon=True, name=f"watch-{j['id']}").start()
         turn.step(sid, label=f"Ad {kind} rendering {where}", status="done", detail="It lands right here when it's done. Keep going in the meantime")
         return {"tool": "creative", "kind": kind, "status": "rendering", "aspect": aspect, "angle": brief.get("angle"), "source": j.get("source") or "higgsfield", "reason": j.get("reason"), "secs": _secs(req), "message": msg[:300]}
-    turn.step(sid, label=(f"Ad {kind} ready, made {where}" if st == "done" else "Higgsfield has no credits" if nocred else "Generation didn't pass the quality check"),
+    turn.step(sid, label=(f"Ad {kind} ready, made {where}" if st == "done" else "Higgsfield has no credits" if nocred else
+                          f"No ad {kind} made: {(j.get('error') or {}).get('text') or 'the render failed'}" if inh else "Generation didn't pass the quality check"),
               status="done" if st == "done" else "blocked", detail=msg[:200])
     return {"tool": "creative", "kind": kind, "status": "no_credits" if nocred else st, "message": msg, "aspect": j.get("aspect") or aspect, "angle": brief.get("angle"),
             "source": j.get("source") or "higgsfield", "reason": j.get("reason"), "headline": ((j.get("copy") or {}).get("headline")), "variants": len(j.get("variants") or []), "secs": j.get("secs") or _secs(req)}
@@ -2374,7 +2375,7 @@ def _wrap(turn, results, locked=None):
     for r in cred:
         fb.append("Higgsfield has no credits right now, so no image or video was made. The copy and the creative briefs are ready; top up the Higgsfield API balance and press Generate on any card."
                   if r["status"] == "no_credits" else "That generation didn't pass the quality check, so I didn't hand you a bad file. Press Generate another and I'll run a fresh one."
-                  if r["status"] == "failed" else str(r.get("message") or ""))
+                  if r["status"] == "failed" and r.get("source") != "inhouse" else str(r.get("message") or ""))
     if locked and locked.get("mechanism") and len(built) <= 1:
         fb.append(f"Every piece runs on {_names_said(locked)}.")
     if fails: fb.append("One step didn't finish. Nothing was sent; ask again and I'll rerun just that part.")
