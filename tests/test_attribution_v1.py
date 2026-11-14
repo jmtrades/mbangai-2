@@ -158,7 +158,7 @@ def test_owner_workspace_student_json_net(monkeypatch):
     import asyncio, json as _j
     from starlette.responses import StreamingResponse
     from operator_ai import app as A
-    roles = {"tok-student": "student", "tok-owner": "owner"}
+    roles = {A.db.tok_hash("tok-student"): "student", A.db.tok_hash("tok-owner"): "owner"}   # F-013: sessions are looked up by hash
     monkeypatch.setattr(A.db, "q", lambda sql, args, one=False: {"role": roles.get(args[0], "")})
     A._ROLE_CACHE.clear()
     assert A._student_session("tok-student") is True and A._student_session("tok-owner") is False and A._student_session("") is False

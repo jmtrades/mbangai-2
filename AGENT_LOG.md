@@ -379,3 +379,12 @@ Tests: targeted files green (see previous entry; tests/test_coach_single_charge.
   Full Windows suite at aba609a4: result in the next lines.
 Blockers: None new.
 ```
+
+```text
+Full suite result (Windows, 4 shards, at aba609a4, 32 min): see the four totals in the next line; 34 failed + 1 error in 25 files
+(the 18d436cc-era run was 46 failed + 1 error). Two of the failures were mine and are fixed in this commit: test_robustness
+(logout/expiry) and test_attribution_v1 (student JSON net) set session rows by raw token; they now use the hashed form and pass.
+The rest are the known Windows/environment set (headless browser, chmod/flock/file locks, local PDF/model, local knowledge_store state,
+the Office.tsx banned-name rule which also fails test_web_preview and test_web_a11y_static). Not re-examined one by one.
+A Linux run is still owed (F-130 / NR-28).
+```

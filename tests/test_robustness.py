@@ -67,7 +67,7 @@ def test_logout_kills_the_session_server_side_and_old_sessions_expire():
     c2 = TestClient(c.app); c2.cookies.set("opai_session", tok)
     assert c2.get("/api/me").json()["user"] is None                     # the token is gone, not just the cookie
     c3 = _client("owner"); tok3 = c3.cookies.get("opai_session")
-    with db.use(db.DEMO_DB): db.x("UPDATE sessions SET created=? WHERE token=?", (0, tok3))
+    with db.use(db.DEMO_DB): db.x("UPDATE sessions SET created=? WHERE token=?", (0, db.tok_hash(tok3)))   # F-013: the table holds the hash
     assert c3.get("/api/me").json()["user"] is None                     # older than OPERATOR_SESSION_DAYS: signed out
 
 def test_runs_that_fail_before_starting_are_a_4xx_not_a_null_run_id():
