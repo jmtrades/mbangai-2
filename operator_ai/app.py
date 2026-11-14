@@ -548,6 +548,18 @@ from . import api_flows as _flows_api
 from . import autonomy as _autonomy; app.include_router(_autonomy.router)   # launch v2 CP-03: autonomy setup, standing approval, kill switch
 app.include_router(_flows_api.router)   # automation flows: triggers, nodes, enrolment, history (api_flows.py)
 R = auth.require
+
+import logging as _lg, re as _re_tok
+_TOK_RX = _re_tok.compile(r"((?:token|code|state|session|key)=)[^&\s\"]+", _re_tok.I)
+class _NoTokenAccessLog(_lg.Filter):
+    """Audit LD-18: sign-up / reset tokens (and any token-like query value) never reach the access log."""
+    def filter(self, rec):
+        try:
+            if isinstance(rec.args, tuple) and len(rec.args) >= 3 and isinstance(rec.args[2], str) and "=" in rec.args[2]:
+                a = list(rec.args); a[2] = _TOK_RX.sub(lambda m: m.group(1) + "[redacted]", a[2]); rec.args = tuple(a)
+        except Exception: pass
+        return True
+_lg.getLogger("uvicorn.access").addFilter(_NoTokenAccessLog())
 RUN_ROLE_AGENTS = {"setter": {"sales", "webinar_ops"}, "closer": {"sales", "webinar_ops"}}   # runs their own tabs launch
 def _run(rid):
     r = db.q("SELECT * FROM runs WHERE id=?", (rid,), one=True)

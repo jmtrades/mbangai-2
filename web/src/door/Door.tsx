@@ -360,7 +360,7 @@ function SignIn() {
 }
 
 /* ------------------------------------------------------------------ email-first flow (P18 backend, P47 door): start -> "check your email" -> link -> verify */
-type Started = { ok?: boolean; message: string; expires_minutes?: number; dev_only?: boolean; dev_note?: string; dev_link?: string };
+type Started = { ok?: boolean; capped?: boolean; blocked?: boolean; message: string; expires_minutes?: number; dev_only?: boolean; dev_note?: string; dev_link?: string };
 /** The same honest copy whether or not the address could be used (the server answers neutrally). The dev link renders only
     when the server says it is on the DEV transport. */
 function CheckMail({ started: first, kind, email, onAgain }: { started: Started; kind: "signup" | "reset"; email: string; onAgain: () => void }) {
@@ -374,7 +374,7 @@ function CheckMail({ started: first, kind, email, onAgain }: { started: Started;
   const bounced = started.ok === false;
   return (
     <div ref={box} tabIndex={-1} role="status" aria-label="Check your email" className="grid gap-4 outline-none" data-testid="check-mail">
-      {bounced ? <Alert>We couldn't deliver the email</Alert> : <Alert tone="ok">{sent ? "We sent a fresh link" : "Check your email"}</Alert>}
+      {started.blocked ? <Alert>Use a different email</Alert> : started.capped ? <Alert>Too many requests for now</Alert> : bounced ? <Alert>We couldn't deliver the email</Alert> : <Alert tone="ok">{sent ? "We sent a fresh link" : "Check your email"}</Alert>}
       <p className="text-[15px] leading-relaxed">{started.message}</p>
       {s.err && <Alert>{s.err}</Alert>}
       <p className="text-[13.5px] leading-relaxed text-[var(--muted-foreground)]">

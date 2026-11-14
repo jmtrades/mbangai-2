@@ -114,12 +114,19 @@ def disconnect(provider: str, p: dict = Body(default={}), u=Depends(R("ads"))):
 def inventory(u=Depends(R("ads"))):
     """Owner only. Names, scopes, states, booleans: no stored value ever leaves the vault."""
     _owner(u); hub.load_areas()
-    return {"integrations": connections.inventory(), "notices": connections.notices(unread_only=True), "states": list(connections.STATES), "capabilities": list(connections.CAPABILITIES)}
+    rows = connections.inventory()
+    if hub._is_member():   # audit LD-07 / NR-88: members get Connect / Coming soon / Add key and plain text, never env names or setup notes
+        from . import connector_states as _cs
+        for r in rows:
+            mv = _cs.member_view(r["id"])
+            r.update({"member_status": mv["status"], "member_label": mv["label"], "launch_reason": mv["text"], "state_reason": "", "missing_env": []})
+    return {"integrations": rows, "notices": connections.notices(unread_only=True), "states": list(connections.STATES), "capabilities": list(connections.CAPABILITIES)}
 
 @router.post("/api/oauth/probe")
 def probe(request: Request, u=Depends(R("ads"))):
     """Owner only (Launch FINAL A-4): GET every configured provider's authorize page and record the ones that reject our app."""
     _owner(u)
+    if hub._is_member(): raise HTTPException(403, "Not available in this workspace")   # audit LD-07: platform owner only
     from . import connector_states as _cs
     return {"probed": _cs.probe_all(request), "integrations": [{"id": r["id"], "launch_state": r.get("launch_state")} for r in connections.inventory()]}
 

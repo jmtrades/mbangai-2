@@ -34,7 +34,7 @@ function Row({ c, onDone }: { c: Conn; onDone: () => void }) {
   return (
     <li className="min-w-0 border-t border-rule py-3">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <span className="min-w-0"><span className="text-[13px] font-medium">{c.label}</span><span className="block text-[11.5px] text-muted-foreground">SPEC rows {c.rows.join(", ")}</span></span>
+        <span className="min-w-0"><span className="text-[13px] font-medium">{c.label}</span></span>
         <span className="flex min-w-0 max-w-full items-center gap-2">
           <span className="min-w-0 overflow-hidden" title={c.last_test?.ok ? "Connected" : c.ready ? "Key saved, not tested" : c.needs}><Badge tone={tone}>{c.last_test?.ok ? "Connected" : c.ready ? "Key saved, not tested" : c.needs}</Badge></span>
           <Button size="sm" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? "Close" : c.ready ? "Manage" : "Add key"}</Button>

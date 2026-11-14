@@ -220,6 +220,21 @@ TOKEN_TTL_MIN = lambda: max(5, int(__import__("os").environ.get("OPERATOR_SIGNUP
 EMAIL_REISSUE_MAX = 3            # link re-requests per address per window before we stop re-issuing (answer stays neutral)
 NEUTRAL_START = "If that address can be used, we've sent a link. Check your inbox (and spam) and open it within the hour."
 NEUTRAL_RESET = "If that address has an account, we've sent a reset link. Check your inbox (and spam) and open it within the hour."
+# Audit LD-01 (14 Nov): never say "we've sent" when nothing was sent.
+CAP_MSG = "You've asked for several links in the last hour. Use the newest email we sent, or try again in about {mins} minutes."
+BLOCKED_MSG = "This email address can't be used for a member account here. Please use a different address."
+
+def _blocked(email):
+    try:
+        from . import action_safety
+        return bool(action_safety.never_contact(email))
+    except Exception: return True
+
+def _cap_out(email, kind):
+    """The cap answer, with the minutes until the hour window ends (the newest link stays valid)."""
+    row = tenancy.reg_exec("SELECT created FROM pending_signups WHERE email_lower=? AND kind=?", (email, kind), one=True) or {}
+    mins = max(1, int((3600 - (time.time() - float(row.get("created") or time.time()))) // 60) + 1)
+    return {"ok": True, "capped": True, "message": CAP_MSG.format(mins=mins), "expires_minutes": TOKEN_TTL_MIN()}
 _TOKEN_RX = re.compile(r"^(SU|PR)-[A-Za-z0-9_-]{20,80}$")
 
 def _th(token): return hashlib.sha256(("opai-pending|" + (token or "").strip()).encode()).hexdigest()
@@ -257,8 +272,7 @@ def _issue_pending(request, email, kind, display="", business=""):
     if row and row.get("created") and now - row["created"] < 3600 and not row.get("consumed_at"):
         attempts = int(row.get("attempts") or 0)
         if attempts >= EMAIL_REISSUE_MAX:
-            tenancy.reg_exec("UPDATE pending_signups SET token_hash=NULL WHERE email_lower=? AND kind=?", (email, kind), write=True)   # revoke the old one too
-            return None
+            return None   # audit LD-01c: the cap no longer revokes the newest emailed link
     token = ("SU-" if kind == "signup" else "PR-") + secrets.token_urlsafe(24)
     if row and row.get("token_hash") and not row.get("consumed_at"): _mark_replaced(row["token_hash"])   # master I-1: the old link says "replaced"
     tenancy.reg_exec("""INSERT INTO pending_signups(email_lower,kind,token_hash,display,business,created,expires,attempts,consumed_at,tid,ip_hash,revoked)
@@ -337,9 +351,10 @@ def signup_start(request: Request, p: dict = Body(...)):
     if not signup_mail.ready(): _mail_off("sign-up")   # honest: never "we've sent a link" when nothing can be sent
     if not business: business = (display.split(" ")[0] or "My") + "'s business"
     out = {"ok": True, "message": NEUTRAL_START, "expires_minutes": TOKEN_TTL_MIN()}
-    if not _email_can_start(email, "signup"): return out            # existing account, reserved or never-contact: same answer, no token
+    if EMAIL_RX.match(email or "") and _blocked(email): return {"ok": False, "blocked": True, "message": BLOCKED_MSG}   # LD-01a: say so
+    if not _email_can_start(email, "signup"): return out            # existing account or reserved: same answer, no token
     token = _issue_pending(request, email, "signup", display, business)
-    if not token: return out                                         # per-address cap reached: same answer, no new token
+    if not token: return _cap_out(email, "signup")                   # LD-01c: honest cap answer
     out.update(_hand_to_mail(request, "signup", email, token, business))
     return out
 
@@ -359,7 +374,7 @@ def signup_resend(request: Request, p: dict = Body(...)):
     row = tenancy.reg_exec("SELECT * FROM pending_signups WHERE email_lower=? AND kind='signup'", (email,), one=True)
     if not row or row.get("consumed_at") or not _email_can_start(email, "signup"): return out
     token = _issue_pending(request, email, "signup", row.get("display") or "", row.get("business") or "")
-    if not token: return out
+    if not token: return _cap_out(email, "signup")
     out.update(_hand_to_mail(request, "signup", email, token, row.get("business") or ""))
     return out
 
@@ -420,7 +435,7 @@ def reset_start(request: Request, p: dict = Body(...)):
     out = {"ok": True, "message": NEUTRAL_RESET, "expires_minutes": TOKEN_TTL_MIN()}
     if not _email_can_start(email, "reset"): return out
     token = _issue_pending(request, email, "reset")
-    if not token: return out
+    if not token: return _cap_out(email, "reset")
     t = tenancy.login_tenant(email) or {}
     out.update(_hand_to_mail(request, "reset", email, token, t.get("name", "")))
     return out

@@ -479,7 +479,7 @@ def integrations(u=Depends(R("console"))):
             elif a == "canva": d = "built (text brief)"
             elif cid: d, e = ("connected (read-only test passed)" if (st[cid]["last_test"] or {}).get("ok") else "key saved: run the connection test") if st[cid]["ready"] else st[cid]["needs"], "Settings > Connections"
             out.append(dict(id=a, name=b, group=c, status=d, go_live=e, view="settings" if cid else f, connection=cid))
-        return {"integrations": out, "note": "Each integration is read-only or approval-gated. Keys live in the encrypted local vault and are never shown again."}
+        return {"integrations": out, "note": "Each integration is read-only or approval-gated. Saved keys are encrypted and never shown again."}
     return {"integrations": [dict(id=a, name=b, group=c, status=d, go_live=e, view=f) for a, b, c, d, e, f in INTEGRATIONS],
             "note": "Curated list: each integration is reviewed and read-only or approval-gated; there is no open app marketplace."}
 
@@ -537,7 +537,7 @@ def OWNER_REAL(request: Request):
 @router.get("/api/owner/connections")
 def conns(u=Depends(OWNER_REAL)):
     from . import connections
-    return {"connections": connections.status(), "storage": "Encrypted at rest in a local vault (mode 600). Saved values are never shown again, logged or exported.",
+    return {"connections": connections.status(), "storage": "Saved values are encrypted and never shown again, logged or exported.",
             "tests": "Each test is a single read (who-am-I or account lookup). Nothing is sent, posted or bought."}
 @router.post("/api/owner/connections/{cid}")
 def conn_save(cid: str, p: dict = Body(...), u=Depends(OWNER_REAL)):
