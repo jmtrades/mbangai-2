@@ -254,7 +254,10 @@ def ch_status(u=Depends(R("chat"))):
         from . import channels_ext as CX
         def row(c, n):
             cap = CX.capability(c)
-            return {"transport": "live" if cap["available"] else "not_connected", "go_live": channels.GO_LIVE[c], "linked": n, "reasons": cap["reasons"]}
+            rs = cap["reasons"]
+            if __import__("operator_ai.tenancy", fromlist=["x"]).is_client() and not cap["available"]:   # Launch FINAL A-13: one plain line for members, never gate names
+                rs = [f"Not connected yet: connect {({'sms': 'SMS', 'whatsapp': 'WhatsApp'}).get(c, c.title())} in Settings → Connections."]
+            return {"transport": "live" if cap["available"] else "not_connected", "go_live": channels.GO_LIVE[c], "linked": n, "reasons": rs}
         return {**{c: row(c, linked.get(c, 0)) for c in ("telegram", "slack", "email", "sms", "whatsapp")},   # master II-8: WhatsApp listed too
                 "phone": {"transport": "not_connected", "go_live": channels.GO_LIVE["phone"], "linked": linked.get("sms", 0)},
                 "voice": {"provider": "not_connected", "go_live": channels.GO_LIVE["voice"], "quota": channels.voice_quota(u["username"])}}

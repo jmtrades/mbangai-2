@@ -1376,6 +1376,14 @@ async def _threads():
             _t.sleep(300)
     if not __import__("os").environ.get("PYTEST_CURRENT_TEST"):
         __import__("threading").Thread(target=_footage_sweeper, name="footage-sweeper", daemon=True).start()
+    def _connector_probe():   # launch FINAL A-4: once per boot on Render, mark providers whose authorize page rejects our app
+        try:
+            from . import connector_states as _cs
+            bad = {k: v for k, v in (_cs.probe_all() or {}).items() if v}
+            if bad: __import__("logging").getLogger("operator_ai.connectors").warning("connector probe: %s", {k: v[0] for k, v in bad.items()})
+        except Exception as e: __import__("logging").getLogger("operator_ai.connectors").warning("connector probe failed: %s", e)
+    if __import__("os").environ.get("RENDER") and not __import__("os").environ.get("PYTEST_CURRENT_TEST"):
+        __import__("threading").Thread(target=_connector_probe, name="connector-probe", daemon=True).start()
     import anyio.to_thread
     anyio.to_thread.current_default_thread_limiter().total_tokens = int(__import__("os").environ.get("OPERATOR_THREADS", "120"))
 @app.get("/api/capacity")

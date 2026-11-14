@@ -41,8 +41,15 @@ RULES = [
     (re.compile(r"\bhf(\d{8,})"), r"ad-\1"),
     (re.compile(r"\bprogramme materials?\b"), "course materials"),   # master v2 I-9: member copy says course materials
     (re.compile(r"\bProgramme materials?\b"), "Course materials"),
+    # Launch FINAL A-13 (NR-17): channel gates in member language, never a switch name or "vault"
+    (re.compile(r"owner switch live_(\w+?)_enabled is OFF"), lambda m: f"Not connected yet: connect {_CH_LABEL.get(m.group(1), m.group(1).title())} in Settings → Connections."),
+    (re.compile(r"no (\w+) keys in this tenant's vault"), lambda m: f"Not connected yet: connect {_CH_LABEL.get(m.group(1), m.group(1).title())} in Settings → Connections."),
+    (re.compile(r"tenant vault unavailable"), "Connections can't be read right now. Try again in a minute."),
+    (re.compile(r"pitch demo: mock transport only"), "Practice mode: messages stay in the simulator."),
+    (re.compile(r"stored-only path: drafts are kept, nothing can be delivered until a provider is wired"), "Drafts are kept; nothing is sent until this is connected."),
 ]
-_HINT = re.compile(r"higgsfield|sendgrid|openai|elevenlabs|deepgram|livekit|gpt[_-]?image|gpt image|kling|xai|\bhf\d|hf_api|programme material|ai spend blocked|pricing not verified|\bgrok[-\w.]*\d", re.I)
+_CH_LABEL = {"telegram": "Telegram", "slack": "Slack", "email": "Email", "sms": "SMS", "whatsapp": "WhatsApp", "email_send": "Email"}
+_HINT = re.compile(r"owner switch|tenant's vault|tenant vault|mock transport|stored-only path|higgsfield|sendgrid|openai|elevenlabs|deepgram|livekit|gpt[_-]?image|gpt image|kling|xai|\bhf\d|hf_api|programme material|ai spend blocked|pricing not verified|\bgrok[-\w.]*\d", re.I)
 
 
 def text(s):

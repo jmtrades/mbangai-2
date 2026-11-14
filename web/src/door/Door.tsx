@@ -2,7 +2,6 @@
    team join / forgot password / waitlist + legal pages. Self-contained on purpose: no app screens, no API client, no feature
    catalogue. After a successful sign-in the page reloads "/" and the proxy then serves the real app bundle. */
 import * as React from "react";
-import { AiCoachCall } from "@/components/media";
 import { CONTACT_EMAIL, PRODUCT_BRAND } from "@/lib/brand";   // addendum section 1: the public door names the product exactly "MBang AI"
 
 /* Phase 4: the legal pages are the server's real pages (operator_ai/legal.py), never an in-bundle draft. Opened in a new tab from a form so
@@ -162,10 +161,14 @@ function CookieNotice() {
   if (!open) return null;
   const ok = () => { try { localStorage.setItem("cookie_notice_ok", "1"); } catch { /* private mode: just hide */ } setOpen(false); };
   return (
-    <div role="region" aria-label="Cookies" className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-[640px] rounded-xl border border-[var(--rule)] bg-[var(--background)] p-4 text-[14px] shadow-lg sm:inset-x-6">
+    <>
+    {/* Launch FINAL A-9: a spacer the height of the notice so it never covers the last of the page; the notice is capped at 25% of the screen. */}
+    <div aria-hidden="true" className="h-[min(25vh,9rem)]" />
+    <div role="region" aria-label="Cookies" className="fixed inset-x-3 bottom-3 z-50 mx-auto max-h-[25vh] max-w-[640px] overflow-y-auto rounded-xl border border-[var(--rule)] bg-[var(--background)] px-4 py-3 text-[14px] shadow-lg sm:inset-x-6">
       <p>We only use one essential cookie, to keep you signed in. No analytics or advertising cookies. <a href="/cookies" target="_blank" rel="noopener" className="underline">Cookie policy</a></p>
-      <div className="mt-3 flex justify-end"><Btn className="h-9 px-3.5 text-[14px]" onClick={ok}>OK</Btn></div>
+      <div className="mt-2 flex justify-end"><Btn className="h-9 px-3.5 text-[14px]" onClick={ok}>OK</Btn></div>
     </div>
+    </>
   );
 }
 
@@ -188,12 +191,6 @@ function Landing({ brand }: { brand: string }) {
             <Btn kind="ghost" onClick={() => go("signin")} className="h-12 px-6">Sign in</Btn>
           </div>
           <p className="mt-4 text-[14px] text-[var(--muted-foreground)]">Sign up with your email, or with an invite code if you were given one. Prefer to wait? <Btn kind="link" onClick={() => go("request")}>Join the waitlist</Btn></p>
-          <div className="mt-8">
-            <AiCoachCall
-              onAsk={() => go("signin")}
-              onBook={() => go("request")}
-            />
-          </div>
         </div>
         <picture className="block overflow-hidden rounded-[14px] ring-1 ring-[var(--border)]">
           <source srcSet="/preview/media/hero-light.avif" type="image/avif" />

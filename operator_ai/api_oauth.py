@@ -22,6 +22,15 @@ def _soon(provider):
 
 def _start(provider, area, request, u, access=None):
     _owner(u); hub.load_areas()
+    if provider != "meta" and provider not in oc.PROV:   # Launch FINAL A-4: a connector id (google_calendar) starts through its provider (google)
+        p2, a2 = connections._wiring(provider)
+        if p2: provider, area = p2, (area or a2)
+    if provider in oc.PROV and area and oc.AREA_PROVIDER.get(area) != provider:   # area given as a connector id
+        a3 = next((a for a, c in oc.AREA_CONN.items() if c == area and oc.AREA_PROVIDER.get(a) == provider), "")
+        if a3: area = a3
+    if provider in oc.PROV and provider != "meta" and hub._is_member() and not oc.missing(provider):
+        from . import connector_states as _cs
+        if _cs.start_blocked(provider): raise _soon(provider)   # never send a member to a provider page known to fail
     if not area and provider != "meta":   # master II-8: a bare Connect (GET/POST .../start with no area) was a 400; use the provider's first area
         area = next((a for a, q in oc.AREA_PROVIDER.items() if q == provider), "")
     try: return _start_inner(provider, area, request, u, access)
@@ -106,6 +115,13 @@ def inventory(u=Depends(R("ads"))):
     """Owner only. Names, scopes, states, booleans: no stored value ever leaves the vault."""
     _owner(u); hub.load_areas()
     return {"integrations": connections.inventory(), "notices": connections.notices(unread_only=True), "states": list(connections.STATES), "capabilities": list(connections.CAPABILITIES)}
+
+@router.post("/api/oauth/probe")
+def probe(request: Request, u=Depends(R("ads"))):
+    """Owner only (Launch FINAL A-4): GET every configured provider's authorize page and record the ones that reject our app."""
+    _owner(u)
+    from . import connector_states as _cs
+    return {"probed": _cs.probe_all(request), "integrations": [{"id": r["id"], "launch_state": r.get("launch_state")} for r in connections.inventory()]}
 
 @router.post("/api/oauth/notices/read")
 def notices_read(u=Depends(R("ads"))):

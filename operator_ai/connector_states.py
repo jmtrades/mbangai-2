@@ -24,6 +24,9 @@ KNOWN = {
                                     "(and http://localhost:8850/oauth/square/callback for dev) in the Square sandbox app."),
     "stripe": ("redirect_not_registered", "Register https://mbangai.com/api/oauth/callback/stripe in Stripe Connect settings (test mode)."),
     "close": ("redirect_not_registered", "Register https://mbangai.com/oauth/close/callback in the Close OAuth app."),
+    # Launch FINAL A-4: Google stays "Coming soon" until O-2 (consent screen verified + redirect registered); TikTok Ads until its app review.
+    "google": ("pending_provider_review", "Google sign-in waits for O-2: publish/verify the OAuth consent screen and register the redirect URI."),
+    "tiktok": ("pending_provider_review", "TikTok Ads waits for the TikTok for Business app review and redirect registration."),
 }
 MEMBER_TEXT = {   # what a member sees: never a raw provider error
     "provider_rejected": "This connection isn't available yet. We're finishing setup with the provider.",
@@ -70,6 +73,42 @@ def record_rejected(p, err):
     if c: _put(p, c[0], c[1])
     return c
 
+_PROBE_BAD = ("redirect_uri_mismatch", "invalid_client", "invalid_request", "unauthorized_client", "invalid_scope",
+              "nonce is required", "redirect uri", "redirect_uri")
+
+def probe(p, request=None, *, get=None):
+    """Launch FINAL A-4: GET the provider's authorize URL server-side (no member, no state row, no redirects followed) and record
+    provider_rejected / redirect_not_registered when the provider answers redirect_uri_mismatch, invalid_client, invalid_request or a 4xx.
+    A clean answer never marks the provider ok: only a real sign-in does (record_ok). Returns (state, reason) or None when not probed."""
+    from . import oauth_connect as oc
+    if p not in oc.PROV or p == "meta" or oc.missing(p): return None
+    try: url = oc.probe_url(p, request)
+    except Exception: return None
+    try:
+        if get is None:
+            import requests
+            get = lambda u: requests.get(u, allow_redirects=False, timeout=10, headers={"User-Agent": "Mozilla/5.0 (MBang AI connector check)"})
+        r = get(url)
+    except Exception: return None
+    loc = str((getattr(r, "headers", None) or {}).get("location") or (getattr(r, "headers", None) or {}).get("Location") or "")
+    body = ""
+    try: body = (r.text or "")[:20000]
+    except Exception: pass
+    blob = (loc + " " + body).lower()
+    hit = next((k for k in _PROBE_BAD if k in blob), None)
+    status = int(getattr(r, "status_code", 0) or 0)
+    if not hit and not (400 <= status < 500): return None
+    if hit and "redirect" in hit: out = ("redirect_not_registered", f"The provider's sign-in page says the redirect address isn't registered ({hit}).")
+    elif hit: out = ("provider_rejected", f"The provider's sign-in page rejects our app ({hit}).")
+    else: out = ("provider_rejected", f"The provider's sign-in page answered HTTP {status}.")
+    _put(p, out[0], out[1])
+    return out
+
+def probe_all(request=None):
+    """Probe every provider that has its app credentials set. {provider: [state, reason] | None}. Owner tool + startup check."""
+    from . import oauth_connect as oc
+    return {p: probe(p, request) for p in list(oc.PROV) if p != "meta" and not oc.missing(p)}
+
 def provider_state(p):
     """(state, reason) for the platform's app with provider p, ignoring any member grant."""
     from . import oauth_connect as oc
@@ -79,8 +118,21 @@ def provider_state(p):
     r = _row(p)
     if r and r.get("state") == "ok": return "ready_to_connect", ""
     if r and r.get("state") in STATES: return r["state"], r.get("reason") or ""
-    if p in KNOWN: return KNOWN[p]
+    if p in KNOWN and not (p in REVIEW_GATED and p in _confirmed()): return KNOWN[p]
     return "ready_to_connect", ""
+
+REVIEW_GATED = ("google", "tiktok")
+
+def start_blocked(p):
+    """A member's Connect is refused (Coming soon) when a live probe or token exchange recorded a rejection, or the provider is still
+    review-gated (Google until O-2, TikTok Ads). Static KNOWN notes only change what the row shows."""
+    r = _row(p)
+    if r and r.get("state") in _SOON: return True
+    return p in REVIEW_GATED and p not in _confirmed()
+def _confirmed():
+    """Providers the owner has confirmed ready (O-2 done): OPERATOR_PROVIDERS_READY=google,tiktok. Names only."""
+    import os
+    return {x.strip().lower() for x in os.environ.get("OPERATOR_PROVIDERS_READY", "").split(",") if x.strip()}
 
 def launch_state(cid, v=None):
     """{state, reason, missing_env, last_read, member_text} for connector cid. Names and fixed texts only."""

@@ -319,8 +319,14 @@ def _check_item(meta, subject, body):
     if meta.get("opener"):
         g = check(body, prospect=True, opener=True); g2 = check(subject, prospect=True)
         return {**g, "flags": g["flags"] + g2["flags"], "review": g["review"] + g2["review"], "blocked": g["blocked"] or g2["blocked"]}
-    return check(f"{subject}\n{body}", prospect=bool(meta.get("prospect_facing")), report=bool(meta.get("report")), client_asset=bool(meta.get("client_asset")),
-                 coaching=bool(meta.get("coaching")) and not meta.get("prospect_facing"))
+    g = check(f"{subject}\n{body}", prospect=bool(meta.get("prospect_facing")), report=bool(meta.get("report")), client_asset=bool(meta.get("client_asset")),
+              coaching=bool(meta.get("coaching")) and not meta.get("prospect_facing"))
+    if meta.get("transactional") and not meta.get("prospect_facing") and not meta.get("opener"):
+        # Launch FINAL A-12 (NR-51): platform mail (low balance, receipts, sign-up, reset) carries the product name "MBang AI"; the prospect
+        # rule "course provider personal name" doesn't apply to it. Claims, deception, pricing and impersonation rules still do.
+        f = [x for x in g["flags"] if x.get("rule") != "course provider personal name"]
+        g = {**g, "flags": f, "review": [x for x in f if x["group"] == "review"], "blocked": any(x["group"] != "review" for x in f)}
+    return g
 
 def _member_tenant():
     try:

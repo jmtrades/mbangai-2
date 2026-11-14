@@ -146,3 +146,11 @@ def _install_demo_signin_shim():
         return httpx.Response(200, json={"ok": True}, request=req, headers={"set-cookie": f"opai_session={t}; Path=/"})
     _TC.post = post
 _install_demo_signin_shim()
+
+
+@_pytest.fixture(autouse=True)
+def _review_gated_providers_ready_in_tests(monkeypatch):
+    # Launch FINAL A-4 keeps Google and TikTok Ads "Coming soon" until OPERATOR_PROVIDERS_READY names them (O-2 done).
+    # The OAuth suites test the connected path; tests/test_launch_final_a4_connectors.py removes this to prove the gate.
+    monkeypatch.setenv("OPERATOR_PROVIDERS_READY", "google,tiktok")
+

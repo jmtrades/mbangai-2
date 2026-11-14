@@ -89,7 +89,9 @@ def message_post(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
             if prev and prev[1]: return {"message_id": prev[1], "replayed": True}
             raise HTTPException(409, "Still sending that one. Give it a moment.")
     try: mid = agent.post(tid, u, p.get("text") if isinstance(p.get("text"), str) else "", [str(a)[:40] for a in atts][:6], regen=regen)
-    except ValueError as e: raise HTTPException(409 if "Still working" in str(e) else 400, str(e))
+    except ValueError as e:
+        if str(e) == agent.BUSY_MSG: raise HTTPException(429, str(e), headers={"Retry-After": "5"})   # Launch FINAL A-14
+        raise HTTPException(409 if "Still working" in str(e) else 400, str(e))
     if cid: agent.cid_done(u, cid, mid)
     return {"message_id": mid}
 

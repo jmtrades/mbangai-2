@@ -46,7 +46,7 @@ FINAL = ("completed", "cancelled", "expired", "failed")
 _WORK = {"executing", "awaiting_approval", "waiting", "needs_input"}
 TRANSITIONS = {
     None: {"needs_input", "executing", "incomplete"},   # incomplete: no strategy fits the resources at intake (say so, don't raise)
-    "needs_input": {"needs_input", "executing", "paused", "cancelled", "expired"},
+    "needs_input": {"needs_input", "executing", "incomplete", "paused", "cancelled", "expired"},   # Launch FINAL A-7: an answer can still leave no feasible strategy
     "executing": _WORK | {"paused", "completed", "incomplete", "partial", "cancelled", "expired", "failed"},
     "awaiting_approval": _WORK | {"paused", "completed", "incomplete", "partial", "cancelled", "expired", "failed"},
     "waiting": _WORK | {"paused", "completed", "incomplete", "partial", "cancelled", "expired", "failed"},
@@ -250,6 +250,66 @@ def _criteria(outcome, intake):
                 {"id": "d_no_broadcast_claim", "metric": "broadcast_claimed", "op": "==", "target": False, "source": "default", "text": "no claim that a webinar was broadcast or attended"}]
     return out
 
+# ------------------------------------------------------------------ Launch FINAL A-7: read a date/time the member already gave
+_MONTHS = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
+_WDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+_TZ_WORDS = {"uk": "Europe/London", "london": "Europe/London", "gmt": "Europe/London", "bst": "Europe/London", "british": "Europe/London"}
+
+def extract_event_start(text, tz=None, now_ts=None):
+    """An ISO event start from free text, or None when no explicit day AND time is there (never invented). Accepts
+    '2026-11-19 19:00 Europe/London', '2026-11-19T19:00', 'Thursday 19 November 2026, 7pm', '19 Nov 7:30pm', 'next Thursday 7pm UK'.
+    With a known zone the result carries its UTC offset for that date (DST-correct); otherwise it is naive and resolved later."""
+    import datetime as _dt
+    from zoneinfo import ZoneInfo
+    t = str(text or ""); low = t.lower()
+    zname = None
+    m = re.search(r"\b([A-Z][A-Za-z_]+/[A-Z][A-Za-z_]+(?:/[A-Za-z_]+)?)\b", t)
+    if m:
+        try: ZoneInfo(m.group(1)); zname = m.group(1)
+        except Exception: pass
+    if not zname:
+        w = re.search(r"\b(" + "|".join(_TZ_WORDS) + r")\b", low)
+        if w: zname = _TZ_WORDS[w.group(1)]
+    zone_for_rel = zname or tz or "Europe/London"
+    day = None; hh = mm = None
+    m = re.search(r"\b(\d{4})-(\d{2})-(\d{2})(?:[ t](\d{1,2}):(\d{2}))?", low)
+    if m:
+        day = _dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        if m.group(4): hh, mm = int(m.group(4)), int(m.group(5))
+    if day is None:
+        m = re.search(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:,?\s+(\d{4}))?", low)             or re.search(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?", low)
+        if m:
+            a, b, y = m.group(1), m.group(2), m.group(3)
+            d, mon = (int(a), _MONTHS[b]) if a.isdigit() else (int(b), _MONTHS[a])
+            today = _dt.datetime.fromtimestamp(now_ts or now(), ZoneInfo(zone_for_rel)).date()
+            yr = int(y) if y else today.year
+            try:
+                day = _dt.date(yr, mon, d)
+                if not y and day < today: day = _dt.date(yr + 1, mon, d)
+            except ValueError: day = None
+    if day is None:
+        m = re.search(r"\b(tomorrow|(next\s+|this\s+)?(" + "|".join(_WDAYS) + r"))\b", low)
+        if m:
+            today = _dt.datetime.fromtimestamp(now_ts or now(), ZoneInfo(zone_for_rel)).date()
+            if m.group(1) == "tomorrow": day = today + _dt.timedelta(days=1)
+            else:
+                ahead = (_WDAYS.index(m.group(3)) - today.weekday()) % 7 or 7
+                day = today + _dt.timedelta(days=ahead)
+    if hh is None:
+        m = re.search(r"\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b", low)
+        if m: hh, mm = int(m.group(1)) % 12 + (12 if m.group(3) == "pm" else 0), int(m.group(2) or 0)
+        else:
+            m = re.search(r"\b(?:at\s+)?([01]?\d|2[0-3]):([0-5]\d)\b", low)
+            if m: hh, mm = int(m.group(1)), int(m.group(2))
+    if day is None or hh is None or not (0 <= hh <= 23 and 0 <= (mm or 0) <= 59): return None
+    naive = _dt.datetime(day.year, day.month, day.day, hh, mm or 0)
+    if zname:
+        try:
+            from . import booking_state as B
+            return B.resolve_local(naive, B.zone(zname), None).isoformat()
+        except Exception: return naive.replace(tzinfo=ZoneInfo(zname)).isoformat()
+    return naive.isoformat(timespec="minutes")
+
 def _assess(g):
     """Facts + the smallest necessary question (or none). Reads memory and the adapter fresh every time (never a cached prompt)."""
     intake = _j(g["intake"]); dec = _j(g["decisions"]); a = GA.get(g["adapter"])
@@ -292,6 +352,12 @@ def _assess(g):
                 break
     if outcome == "inbound_qualification" and not off.get("name") and not dec.get("offer"):
         questions.append({"id": "q_offer", "text": "What do enquirers book with you (the service name)?", "options": [], "why": "no offer found in your records"})
+    if outcome == "webinar_funnel" and not (dec.get("event_start") or (intake.get("resources") or {}).get("event_start")):
+        found = extract_event_start(" ".join([str(intake.get("outcome") or "")] + [str(c) for c in intake.get("constraints") or []]), intake.get("timezone"))
+        if found:   # A-7: the member already said when; don't ask again
+            dec["event_start"] = found; dec["event_start_from"] = "goal text"
+            try: _set(g["id"], decisions=dec)
+            except Exception: pass
     if outcome == "webinar_funnel" and not (dec.get("event_start") or (intake.get("resources") or {}).get("event_start")):
         questions.append({"id": "q_event_start", "text": "When should the session run (local date and time)?", "options": [], "why": "the date is a business decision I won't invent"})
     hyp, fc = [], []
@@ -565,9 +631,14 @@ def answer(user, gid, qid, choice=None, text=None):
             mm.edit(g["member"], q["memory_id"], f"Our assessment price is {SYM.get(cur, cur + ' ')}{val} (corrected {time.strftime('%d %b %Y')})")
         except Exception: pass
         if choice == "my_note": dec["stale_source"] = "offer record price differs from the member's correction: update the offer record"
-    elif qid in ("q_offer", "q_event_start"):
+    elif qid == "q_event_start":   # Launch FINAL A-7: store a real ISO start, never free text the scheduler can't read
         if not str(text or "").strip(): raise GoalError("Type your answer.")
-        dec["offer" if qid == "q_offer" else "event_start"] = str(text).strip()[:200]
+        iso = extract_event_start(text, _j(g["intake"]).get("timezone"))
+        if not iso: raise GoalError("I couldn't read a date and time there. Try '2026-11-19 19:00 Europe/London' or 'Thursday 19 November 2026, 7pm'.")
+        dec["event_start"] = iso
+    elif qid == "q_offer":
+        if not str(text or "").strip(): raise GoalError("Type your answer.")
+        dec["offer"] = str(text).strip()[:200]
     dec.setdefault("log", []).append({"q": qid, "choice": choice, "text": (text or "")[:200], "by": _who(user), "at": now()})
     _set(gid, decisions=dec)
     _emit(g, "milestone", f"Thanks: recorded your answer ({q['text'][:80]}). Replanning with it.", f"ans:{qid}:{len(dec['log'])}", actor=_who(user))

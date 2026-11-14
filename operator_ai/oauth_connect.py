@@ -380,8 +380,25 @@ def start(p, aid, user, request=None):
     if not cfg.get("no_response_type"): q["response_type"] = "code"
     if sc: q["scope"] = cfg.get("sep", ",").join(sc) if p != "stripe" else sc[0]
     if ver: q.update(code_challenge=base64.urlsafe_b64encode(hashlib.sha256(ver.encode()).digest()).rstrip(b"=").decode(), code_challenge_method="S256")
+    if "openid" in sc and p in NONCE_REQUIRED: q["nonce"] = secrets.token_urlsafe(24)   # Launch FINAL A-4: Whop says "nonce is required" with openid
     q.update(cfg.get("extra") or {})
     db.audit(user["username"], "oauth_started", p, f"area {aid}")
+    return _url(p, "auth") + "?" + urllib.parse.urlencode(q, quote_via=urllib.parse.quote)
+
+NONCE_REQUIRED = frozenset({"whop"})
+
+def probe_url(p, request=None):
+    """The authorize URL start() would send a member to, with a throwaway state and nothing stored (connector_states.probe)."""
+    cfg = PROV[p]; cid, _ = creds(p); aid = next((a for a, q in AREA_PROVIDER.items() if q == p), "")
+    sc = requested_scopes(aid) if aid else list(cfg.get("scopes") or [])
+    q = {cfg.get("id_param", "client_id"): cid, "redirect_uri": redirect_uri(p, request), "state": "probe-" + secrets.token_urlsafe(8)}
+    if not cfg.get("no_response_type"): q["response_type"] = "code"
+    if sc: q["scope"] = cfg.get("sep", ",").join(sc) if p != "stripe" else sc[0]
+    if cfg.get("pkce"):
+        ver = secrets.token_urlsafe(64)
+        q.update(code_challenge=base64.urlsafe_b64encode(hashlib.sha256(ver.encode()).digest()).rstrip(b"=").decode(), code_challenge_method="S256")
+    if "openid" in sc and p in NONCE_REQUIRED: q["nonce"] = secrets.token_urlsafe(24)
+    q.update(cfg.get("extra") or {})
     return _url(p, "auth") + "?" + urllib.parse.urlencode(q, quote_via=urllib.parse.quote)
 
 def _post(url, *, data=None, json_body=None, headers=None, auth=None):

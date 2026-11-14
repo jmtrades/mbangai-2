@@ -138,13 +138,13 @@ def test_page_wording_hash_recorded(c):
     assert r and len(r["sha256"]) == 64
 
 
-def test_logged_out_visitor_sees_no_tokens_no_draft_banner_and_nothing_invented(c):
+def test_logged_out_visitor_sees_no_tokens_and_nothing_invented_and_the_draft_banner(c):
     """Fix 13 Nov (legal P1): with the business details unset, a logged-out visitor sees "Details on request, contact hello@mbangai.com",
     never a raw {COMPANY_*} token or the yellow draft banner, and no invented company number. Readiness still says what is missing."""
     for p in PAGES:
         t = c.get(p).text
         assert not legal.PLACEHOLDER_RX.search(t), (p, legal.PLACEHOLDER_RX.search(t))
-        assert legal.DRAFT_TEXT not in t and "class='draft'" not in t and "pending legal review" not in t.lower(), p
+        assert legal.DRAFT_TEXT in t and "class='draft'" in t, p   # Launch FINAL A-10 supersedes fix 13 Nov: the banner shows until details land
         assert "hello@mbangai.com" in t and "on request" in t, p
         assert not re.search(r"company number \d", t) and not re.search(r"VAT number [A-Z]{0,2}\d", t), p
         assert "davidmbangelemva" not in t, p

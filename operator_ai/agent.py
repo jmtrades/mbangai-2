@@ -213,7 +213,10 @@ _EMIT_LOCK = threading.RLock()   # legacy name, no longer taken on the hot path 
 # turn, but one member's turn (and its DB save) never waits behind another member's. The old single process-wide lock serialised
 # every event of every member: at 300 members at once the first "Reading your request" waited ~80s.
 RUN_SLOTS = max(4, int(os.environ.get("OPERATOR_AGENT_RUNS", "64")))   # turns doing work at once; the rest wait (cheap, blocked)
-RUNS_PER_WS = max(1, int(os.environ.get("OPERATOR_AGENT_RUNS_PER_WORKSPACE", "4")))
+RUNS_PER_WS = max(1, int(os.environ.get("OPERATOR_AGENT_RUNS_PER_WORKSPACE", "2")))   # Launch FINAL A-14: 2 coach runs per workspace for the beta
+QUEUE_MAX = max(1, int(os.environ.get("OPERATOR_AGENT_QUEUE_MAX", "150")))   # A-14: turns allowed to wait for a slot; past this a new one is refused politely
+BUSY_MSG = "Busy right now: lots of members are working. Try again in a few seconds; nothing was sent or charged."
+_WAIT = {"n": 0}
 _RUN_SEM = threading.BoundedSemaphore(RUN_SLOTS)
 _RUN_WS, _RUN_WSL = {}, threading.Condition()
 
@@ -2652,6 +2655,7 @@ def post(tid, user, text, attachments=None, regen=False):
     if busy and time.time() - live(busy[0]["id"]).t0 > TURN_MAX_S:   # hardening2: a turn hung past any real step never locks the chat
         _unstick(busy[0]["id"]); busy = []
     if busy: raise ValueError("Still working on the last one. Give it a moment.")
+    if _WAIT["n"] >= QUEUE_MAX: raise ValueError(BUSY_MSG)   # A-14: global queue limit (checked before anything is saved)
     if not regen: threads.add_message(tid, "user", text, meta={"attachments": atts} if atts else None)
     if t["title"] in ("New chat", ""): threads.auto_title(tid, smart_title(text if not atts or len(text) > 14 else f"{text} {atts[0]['name']}"))
     mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": [], "w": WORKER_ID, **({"assistant": helper["name"]} if helper else {})})
@@ -2739,6 +2743,13 @@ def _run_gated(tid, mid, user, text):
     the stall monitor can take back from a turn that has gone silent for STALL_S."""
     turn = live(mid) or Turn(tid, mid, user); k = _ws_id(); queued = False
     _ensure_monitor()
+    with _RUN_WSL: _WAIT["n"] += 1
+    try:
+        return _run_gated_inner(turn, k, queued, tid, mid, user, text, lambda: None)
+    finally:
+        with _RUN_WSL: _WAIT["n"] = max(0, _WAIT["n"] - 1)
+
+def _run_gated_inner(turn, k, queued, tid, mid, user, text, _unused):
     with _RUN_WSL:
         while _RUN_WS.get(k, 0) >= RUNS_PER_WS:
             if not queued: queued = True; turn.emit({"t": "status", "text": "In the queue: your other requests are still running. Starting in a moment."}, save=False)
@@ -2768,7 +2779,7 @@ def _demo_ai_pass():
     except Exception: return False
 
 def run_capacity():
-    with _RUN_WSL: return {"slots": RUN_SLOTS, "free": _RUN_SEM._value, "per_workspace": RUNS_PER_WS, "workspaces_running": len(_RUN_WS)}
+    with _RUN_WSL: return {"slots": RUN_SLOTS, "free": _RUN_SEM._value, "per_workspace": RUNS_PER_WS, "workspaces_running": len(_RUN_WS), "queue_max": QUEUE_MAX, "waiting_or_running": _WAIT["n"]}
 
 def regenerate(tid, user, mid):
     """Answer the last request again. The old answer is kept but marked superseded (the UI hides it); only the latest answer can be redone."""

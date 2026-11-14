@@ -22,11 +22,12 @@ from . import auth, db
 
 router = APIRouter()
 UPDATED = "11 November 2026"
-VERSION = "2026-11-11"   # bump on any wording change; the hash of each page body is recorded in legal_versions
+VERSION = "2026-11-13"   # bump on any wording change; the hash of each page body is recorded in legal_versions
 SUPPORT_EMAIL_DEFAULT = "hello@mbangai.com"   # fix 13 Nov (Junior): the public contact. The one hard-coded fallback; OPERATOR_SUPPORT_EMAIL wins. A RECEIVING address: never mailed by the app.
 FIELDS = [("OPERATOR_LEGAL_ENTITY", "Legal entity (company or sole-trader name)"), ("OPERATOR_LEGAL_ADDRESS", "Registered or trading address"),
           ("OPERATOR_SUPPORT_EMAIL", "Support / privacy email"), ("OPERATOR_PUBLIC_URL", "Public https address of the app")]
 OPTIONAL = [("OPERATOR_LEGAL_COMPANY_NO", "Company number (or \"none\" if not incorporated)"), ("OPERATOR_LEGAL_VAT_NO", "VAT number (or \"none\" if not registered)")]
+ICO_ENV = "OPERATOR_LEGAL_ICO_NO"   # Launch FINAL A-10: ICO data-protection registration number, shown when set (never required, never invented)
 PLACEHOLDER = {"OPERATOR_LEGAL_ENTITY": "{COMPANY_LEGAL_NAME}", "OPERATOR_LEGAL_ADDRESS": "{REGISTERED_ADDRESS}",
                "OPERATOR_LEGAL_COMPANY_NO": "{COMPANY_NUMBER}", "OPERATOR_LEGAL_VAT_NO": "{VAT_NUMBER}"}
 PLACEHOLDER_RX = re.compile(r"\{[A-Z][A-Z_]{2,}\}|\[\[[^\]]*\]\]")   # any {COMPANY_LEGAL_NAME}-style (or old [[...]]) token
@@ -39,7 +40,10 @@ DRAFT_TEXT = "Draft: pending legal review. Business details to be confirmed."
 # banner back (only if Junior explicitly keeps the draft; then the landing must not present the product as generally available).
 ON_REQUEST_EMAIL = "hello@mbangai.com"
 ON_REQUEST = f"Details on request, contact {ON_REQUEST_EMAIL}"
-def _show_draft(): return _env("OPERATOR_LEGAL_SHOW_DRAFT") in ("1", "true", "yes")
+def _show_draft(): return _env("OPERATOR_LEGAL_SHOW_DRAFT") in ("1", "true", "yes")   # raw {TOKEN} placeholders (owner preview only)
+# Launch FINAL A-10 (NR-05): until the business details land, every legal page carries the "Draft: pending legal review" banner. It goes
+# away by itself once readiness() is green; OPERATOR_LEGAL_SHOW_DRAFT=0 hides it early (only if Junior says so in writing).
+def _show_banner(): return _env("OPERATOR_LEGAL_SHOW_DRAFT") not in ("0", "false", "no")
 
 def _env(k, d=""):
     from .oauth_connect import env
@@ -115,7 +119,7 @@ def _v(k):
 
 def _page(title, body, slug="", desc=None):
     d = details(); r = readiness(); e = html.escape
-    banner = "" if (r["ready"] or not _show_draft()) else (f"<div class='draft' id='draft'><b>{DRAFT_TEXT}</b> These details are still missing: " + e("; ".join(r["missing"])) + ".</div>")
+    banner = "" if (r["ready"] or not _show_banner() or (slug and slug not in PAGES)) else (f"<div class='draft' id='draft'><b>{DRAFT_TEXT}</b> These details are still missing: " + e("; ".join(r["missing"])) + ".</div>")
     sha = _record_version(slug or title, body)
     base = d["OPERATOR_PUBLIC_URL"].rstrip("/")
     desc = desc or f"MBang AI {title.lower()}, in plain English."
@@ -144,11 +148,14 @@ def _contact():
         if not _is_placeholder(d["OPERATOR_LEGAL_ADDRESS"]): bits.append(f"post: {e(d['OPERATOR_LEGAL_ADDRESS'])}")
         if not _is_placeholder(no) and not _na(no): bits.append(f"company number {e(no)}")
         if not _is_placeholder(vat) and not _na(vat): bits.append(f"VAT number {e(vat)}")
+        ico = _env(ICO_ENV)
+        if ico and not _na(ico) and not _is_placeholder(ico): bits.append(f"ICO registration {e(ico)}")
         unset = any(_is_placeholder(d[k]) for k in ("OPERATOR_LEGAL_ADDRESS", "OPERATOR_LEGAL_COMPANY_NO", "OPERATOR_LEGAL_VAT_NO"))
         return "; ".join(bits) + (f". Other business details on request, contact <a href='mailto:{e(ON_REQUEST_EMAIL)}'>{e(ON_REQUEST_EMAIL)}</a>." if unset else ".")
     return (f"email <a href='mailto:{e(em)}'>{e(em)}</a>; post: {_v('OPERATOR_LEGAL_ADDRESS')}"
             + ("" if _na(no) else f"; company number {_v('OPERATOR_LEGAL_COMPANY_NO')}")
-            + ("" if _na(vat) else f"; VAT number {_v('OPERATOR_LEGAL_VAT_NO')}") + ".")
+            + ("" if _na(vat) else f"; VAT number {_v('OPERATOR_LEGAL_VAT_NO')}")
+            + (f"; ICO registration {e(_env(ICO_ENV))}" if _env(ICO_ENV) and not _na(_env(ICO_ENV)) else "") + ".")
 
 def _processors():
     """Sub-processors the code actually calls (see SYSTEM_INVENTORY.md external hosts). Optional ones only when that feature is used."""
@@ -295,6 +302,9 @@ def data_deletion_page():
 <ol><li><b>Disconnect a service</b>: in the app open the service's card and choose Disconnect. Its stored token is deleted straight away.</li>
 <li><b>Remove MBang AI from Facebook</b>: Facebook Settings → Apps and Websites → MBang AI → Remove, and tick the option to delete. Meta tells us automatically; we delete your Meta tokens and the Meta data in your workspace and give you a confirmation code you can check below.</li>
 <li><b>Ask us</b>: {_contact()} Tell us the login you use; we'll confirm and delete within 30 days.</li></ol>
+<h2>Download or delete your whole workspace</h2>
+<p>Email <a href='mailto:{ON_REQUEST_EMAIL}'>{ON_REQUEST_EMAIL}</a> from the address you sign in with and say "export my data" or "delete my
+workspace". We send the export, or complete the deletion and email you a receipt, within 30 days (UK GDPR Articles 15 and 17).</p>
 <h2>Check a deletion request</h2>
 <form method='get' action='/data-deletion/status'><input name='code' placeholder='Confirmation code' aria-label='Confirmation code' required> <button>Check</button></form>""", "data-deletion", "How to delete your MBang AI data and connected-account tokens, and how to check a deletion request.")
 
