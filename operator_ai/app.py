@@ -338,12 +338,16 @@ async def _security_mw(request: Request, call_next):
     if host.endswith(".onrender.com") and request.url.path != "/health":
         from fastapi.responses import RedirectResponse as _RR
         q = ("?" + request.url.query) if request.url.query else ""
-        return _RR("https://mbangai.com" + request.url.path + q, status_code=301)
-    r = await call_next(request)
-    if (r.headers.get("content-type") or "").startswith("text/html"):
+        r = _RR("https://mbangai.com" + request.url.path + q, status_code=301)
+    else: r = await call_next(request)
+    html = (r.headers.get("content-type") or "").startswith("text/html")
+    if html or r.status_code >= 300:   # Launch ONE A-5 / NR-93: redirects and error pages carry the headers too
         csp = r.headers.get("content-security-policy") or ""
+        if not csp and r.status_code >= 300:
+            r.headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'"
+            csp = r.headers["Content-Security-Policy"]
         for k, v in _SEC_HTML.items():
-            if k == "X-Frame-Options" and "frame-ancestors" in csp: continue   # the page's own frame-ancestors rule wins
+            if k == "X-Frame-Options" and "frame-ancestors" in csp: r.headers.setdefault(k, "SAMEORIGIN"); continue
             if k not in r.headers: r.headers[k] = v
     return r
 
@@ -783,13 +787,37 @@ def source(doc: str = "", start: int = 1, end: int = 0):
     return {"path": shown, "from": lo, "to": hi, "highlight": [start, end], "lines": [scrub_ref(l, lic) for l in lines[lo - 1:hi]]}
 
 # ---- agents ----
+COACH_PER_WS = max(1, int(os.environ.get("OPERATOR_COACH_RUNS_PER_WORKSPACE", "2")))   # Launch ONE A-14 / NR-90
+COACH_BUSY = "I'm still working on your last two questions. I'll start this one in a moment."
+_COACH_RUNS, _COACH_L = {}, threading.Lock()
+
+def _coach_slot():
+    from . import tenancy as _tn
+    t = _tn.current(); k = (t or {}).get("id") or "owner"
+    with _COACH_L:
+        if _COACH_RUNS.get(k, 0) >= COACH_PER_WS: raise HTTPException(429, COACH_BUSY, headers={"Retry-After": "5"})
+        _COACH_RUNS[k] = _COACH_RUNS.get(k, 0) + 1
+    done = []
+    def release():   # idempotent: the run's own finally and a failed launch may both call it
+        with _COACH_L:
+            if done: return
+            done.append(1); _COACH_RUNS[k] = max(0, _COACH_RUNS.get(k, 1) - 1)
+    return release
+
+def _coach_gated(release, *a, **kw):
+    try: return coach.run(*a, **kw)
+    finally: release()
+
 @app.post("/api/coach")
 def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
     question = V.s(p, "question", maxlen=4000).strip()
     if not question: raise HTTPException(400, "Type a question first")
     history = V.l(p, "history")
     no_budget = int(settings.get("ai_token_budget", 0) or 0) <= 0   # no AI spend approved: saved/replayed answer or rules-only, never a new AI call
-    return {"run_id": launch(coach.run, question, history, u["username"], no_budget=no_budget), "ai": ("DEMO pass on the owner's budget" if __import__("operator_ai.demo_ai", fromlist=["on"]).on() else "off (budget 0)") if no_budget else "on"}
+    release = _coach_slot()
+    try: rid = launch(_coach_gated, release, question, history, u["username"], no_budget=no_budget)
+    except Exception: release(); raise
+    return {"run_id": rid,"ai": ("DEMO pass on the owner's budget" if __import__("operator_ai.demo_ai", fromlist=["on"]).on() else "off (budget 0)") if no_budget else "on"}
 @app.post("/api/review")
 def api_review(p: dict = Body(...), u=Depends(R("review"))):
     text = V.s(p, "text", maxlen=60000)
@@ -1132,7 +1160,7 @@ def rollback(aid: int, u=Depends(R("actions"))):
     except PermissionError as e: raise HTTPException(409, str(e))   # an undo that would raise spend or re-activate needs a fresh approval
 
 @app.post("/api/guardrail/check")
-def guard(p: dict = Body(...)): return guardrails.check(V.s(p, "text", maxlen=100000))
+def guard(p: dict = Body(...), u=Depends(R("chat"))): return guardrails.check(V.s(p, "text", maxlen=100000))   # Launch ONE A-5 / NR-92: signed-in only
 
 # ---- students, check-ins, settings, evals, dashboard ----
 @app.post("/api/checkin")

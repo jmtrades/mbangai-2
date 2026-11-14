@@ -64,7 +64,12 @@ const PHASE: Record<string, string> = { scheduled: "Scheduled", open: "Room open
 function safeWebinar(x: unknown): Webinar {
   const o = (x ?? {}) as Record<string, any>;  // eslint-disable-line @typescript-eslint/no-explicit-any
   return { ...o, event: { starts_label: "Not scheduled yet", ends_label: "", replay_until: "", duration_min: 0, replay_hours: 0, mode: "recorded", mode_label: "", ...(o.event ?? {}) },
-           copy: { ...(o.copy ?? {}) }, pages: Array.isArray(o.pages) ? o.pages : [] } as Webinar;
+           copy: { ...(o.copy ?? {}) }, pages: Array.isArray(o.pages) ? o.pages : [],
+           // Launch ONE A-6: a webinar with no quality check yet, no stats, no log must still render (it crashed on qa.grade)
+           qa: { score: 0, grade: "pending", can_publish: false, ...(o.qa ?? {}), hard_fails: Array.isArray(o.qa?.hard_fails) ? o.qa.hard_fails : [], fixes: Array.isArray(o.qa?.fixes) ? o.qa.fixes : [] },
+           stats: { registered: 0, attended: 0, show_rate: 0, watched_replay: 0, offer_clicks: 0, applied: 0, booked: 0, ...(o.stats ?? {}) },
+           todo: Array.isArray(o.todo) ? o.todo : [], log: Array.isArray(o.log) ? o.log : [], slides: Array.isArray(o.slides) ? o.slides : [],
+           modes: { ...(o.modes ?? {}) }, brand: o.brand ?? "Your business", title: o.title ?? "Webinar" } as Webinar;
 }
 
 export function WebinarRunCard({ c }: { c: Any }) {

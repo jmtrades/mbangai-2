@@ -69,7 +69,7 @@ def subscribe(request: Request, p: dict = Body(...), u=Depends(R("usage_admin"))
 
 @router.post("/api/credits/portal")
 def billing_portal(request: Request, u=Depends(R("usage_admin"))):
-    _client()
+    _client(); _paid_gate()   # Launch ONE A-3 / NR-91: the billing portal is closed with the paid plans
     from . import oauth_connect
     try: base = oauth_connect.public_base(request)
     except Exception: base = ""

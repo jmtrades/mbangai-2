@@ -33,7 +33,7 @@ async function fail(r: Response): Promise<never> {
   let msg = r.statusText; let j: Record<string, unknown> | undefined;
   try { j = await r.json(); msg = typeof j?.detail === "string" ? j.detail : msg; } catch { /* not json */ }
   noteCredits(r, j);
-  throw new ApiError(r.status, r.status === 401 ? "Sign in first" : r.status === 429 ? "Busy for a moment. Give it a few seconds and try again." : r.status === 403 ? (msg && msg !== "Forbidden" ? msg : "Your role can't open this") : msg, j);
+  throw new ApiError(r.status, r.status === 401 ? "Sign in first" : r.status === 429 ? (j && typeof j.detail === "string" ? j.detail : "Busy for a moment. Give it a few seconds and try again.") : r.status === 403 ? (msg && msg !== "Forbidden" ? msg : "Your role can't open this") : msg, j);
 }
 
 /** agentichard-v1: Idempotency-Key for a write. The same action (same url + body) tapped twice within a few seconds carries the same
@@ -118,7 +118,11 @@ export function greetName(me: Me): string {
 export interface RunDetail<O = unknown> { id: number; agent: string; title: string; status: string; output: O | null; started: number; finished: number | null; input?: unknown; subject?: string; llm?: string[] | null; trace?: { notes?: string[] } | null }
 /** Start a background agent run and poll it to the end (same contract as the classic UI's runAgent). */
 export async function runAgent<O>(url: string, body: unknown, onTick?: (r: RunDetail<O>) => void, signal?: AbortSignal): Promise<RunDetail<O>> {
-  const { run_id } = await api<{ run_id: number }>(url, body);
+  let run_id = 0;
+  for (let tries = 0; ; tries++) {   // Launch ONE A-14: a 429 (two runs already going) waits and retries by itself
+    try { ({ run_id } = await api<{ run_id: number }>(url, body)); break; }
+    catch (e) { if (!(e instanceof ApiError) || e.status !== 429 || tries >= 24 || signal?.aborted) throw e; await new Promise((z) => setTimeout(z, 5000)); }
+  }
   for (;;) {
     if (signal?.aborted) throw new Error("Stopped");
     await new Promise((z) => setTimeout(z, 700));

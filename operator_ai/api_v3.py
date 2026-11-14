@@ -246,8 +246,26 @@ def email_simulate(p: dict = Body(...), u=Depends(R("channels"))): return channe
 def sms_simulate(p: dict = Body(...), u=Depends(R("channels"))): return _e(channels.sms_inbound, {"From": V.s(p, "from", maxlen=200) or None, "Body": V.s(p, "text", maxlen=5000)})
 @router.post("/api/channels/phone/simulate")
 def phone_simulate(p: dict = Body(...), u=Depends(R("channels"))): return _e(channels.phone_call, p)
+_CH_NAME = {"telegram": "Telegram", "slack": "Slack", "email": "Email", "sms": "SMS", "whatsapp": "WhatsApp", "phone": "Phone", "voice": "Voice calls"}
+_CH_SOON = ("sms", "phone", "voice")   # no member connect path yet
+
+def _member_channels(out):
+    """Launch ONE A-13: members see one plain line per channel (never a switch, vault or provider-API wording)."""
+    for c, row in out.items():
+        if not isinstance(row, dict): continue
+        name = _CH_NAME.get(c, c.title())
+        if row.get("transport") == "live" or row.get("provider") == "live": row["go_live"] = ""; continue
+        soon = c in _CH_SOON
+        row["go_live"] = "Coming soon." if soon else f"Not connected yet. Connect {name} in Settings → Connections."
+        row["reasons"] = [row["go_live"]]; row["coming_soon"] = soon
+    return out
+
 @router.get("/api/channels/status")
 def ch_status(u=Depends(R("chat"))):
+    out = _ch_status(u)
+    return _member_channels(out) if __import__("operator_ai.tenancy", fromlist=["x"]).is_client() else out
+
+def _ch_status(u):
     linked = {r["channel"]: r["n"] for r in db.q("SELECT channel, COUNT(*) n FROM channel_links WHERE linked IS NOT NULL GROUP BY channel")}
     from . import live_ops
     if live_ops.real():   # P1: real instance shows the true transport (live, or not connected with the reasons), never "mock"
