@@ -327,6 +327,26 @@ def ops_errors(limit: int = 100, u=Depends(auth.require("console"))):
         except Exception: pass
     return {"errors": out, "count": len(out), "file": "data/logs/errors.jsonl"}
 
+_SEC_HTML = {"X-Frame-Options": "SAMEORIGIN", "Referrer-Policy": "strict-origin-when-cross-origin",
+             "Permissions-Policy": "camera=(), microphone=(self), geolocation=()", "X-Content-Type-Options": "nosniff"}
+
+@app.middleware("http")
+async def _security_mw(request: Request, call_next):
+    """Launch FINAL A-5: the duplicate Render host redirects to mbangai.com; every HTML response carries frame (SAMEORIGIN: the app previews its own pages in frames), referrer and
+    permissions headers (a page that already set its own value keeps it)."""
+    host = (request.headers.get("host") or "").split(":")[0].lower()
+    if host.endswith(".onrender.com") and request.url.path != "/health":
+        from fastapi.responses import RedirectResponse as _RR
+        q = ("?" + request.url.query) if request.url.query else ""
+        return _RR("https://mbangai.com" + request.url.path + q, status_code=301)
+    r = await call_next(request)
+    if (r.headers.get("content-type") or "").startswith("text/html"):
+        csp = r.headers.get("content-security-policy") or ""
+        for k, v in _SEC_HTML.items():
+            if k == "X-Frame-Options" and "frame-ancestors" in csp: continue   # the page's own frame-ancestors rule wins
+            if k not in r.headers: r.headers[k] = v
+    return r
+
 @app.middleware("http")
 async def _metrics_mw(request: Request, call_next):   # ent-v1: error rate + p95 for the owner command centre (cheap, in-memory)
     from . import metrics as _mx
@@ -704,7 +724,8 @@ def me(request: Request):
     u = auth.current(request)
     if not u: return {"user": None, "features": []}   # stress test 12 Nov: a signed-out visitor learns nothing (no role list, no demo flag)
     feats = sorted(f for f in auth.ACCESS if auth.allowed(u, f))   # Live: real owner only; pitch-demo features: demo accounts only
-    out = {"user": u, "features": feats, "roles": auth.ROLES, "demo_mode": False}   # launch v2 CP-01: no demo sign-in exists
+    pub = {k: v for k, v in u.items() if k not in ("session", "token", "sid", "csrf")}   # launch FINAL A-5: the session token never goes into JSON
+    out = {"user": pub, "features": feats, "roles": auth.ROLES, "demo_mode": False}   # launch v2 CP-01: no demo sign-in exists
     from . import tenancy
     if tenancy.is_client():
         ten = tenancy.current()
@@ -714,7 +735,9 @@ def me(request: Request):
 @app.get("/api/config")
 def cfg(): return {"brand": settings.get("brand"), "rubrics": {k: v["label"] for k, v in RUBRICS.items()}, "lead_questions": sales.QUESTIONS, "llm": llm.available(), "ads_mode": ads_mod.MODE}
 @app.get("/api/corpus")
-def corpus_stats(): return corpus.stats()
+def corpus_stats(request: Request):
+    if _anon(request): raise HTTPException(401, "Sign in first.")   # launch FINAL A-5: no internal stats to logged-out visitors
+    return corpus.stats()
 @app.get("/api/kb")
 def kb_status(u=Depends(R("settings"))):
     """Owner-only: extended KB per corpus, the third-party switch, and the real method sources (never shown to students)."""
@@ -1342,6 +1365,17 @@ async def _threads():
     try:
         from . import env_selfcheck as _es; _es.log_startup()   # P2: names-only self-check in the log
     except Exception: pass
+    def _footage_sweeper():   # launch FINAL A-1: on boot and every 5 minutes, refund renders a restart left stuck
+        import time as _t
+        from . import footage_ads as _fa
+        while True:
+            try:
+                n = _fa.sweep_stuck()
+                if n: __import__("logging").getLogger("operator_ai.footage").warning("footage sweep refunded %d stuck package(s)", n)
+            except Exception as e: __import__("logging").getLogger("operator_ai.footage").warning("footage sweep failed: %s", e)
+            _t.sleep(300)
+    if not __import__("os").environ.get("PYTEST_CURRENT_TEST"):
+        __import__("threading").Thread(target=_footage_sweeper, name="footage-sweeper", daemon=True).start()
     import anyio.to_thread
     anyio.to_thread.current_default_thread_limiter().total_tokens = int(__import__("os").environ.get("OPERATOR_THREADS", "120"))
 @app.get("/api/capacity")

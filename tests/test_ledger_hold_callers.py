@@ -72,7 +72,8 @@ def test_hold_stops_this_caller_before_any_request(net, tmp_path, monkeypatch, c
     L.hold("DEMO incident")
     before = L.summary()
     with pytest.raises(Exception) as e: call(tmp_path, monkeypatch)
-    assert "on hold" in str(e.value) and "DEMO incident" in str(e.value), repr(e.value)                # refused by the hold, not by something else
+    why = str(getattr(e.value, "detail", "") or e.value)   # members get plain words; the ledger reason rides on .detail
+    assert "on hold" in why and "DEMO incident" in why, repr(e.value)                # refused by the hold, not by something else
     assert net == []
     after = L.summary()
     for k in ("reserved_usd", "committed_usd", "unknown_usd"): assert after[k] == before[k], k

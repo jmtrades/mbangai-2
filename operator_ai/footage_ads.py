@@ -131,9 +131,51 @@ def clean_options(user, pkg, opts):
     if f["intro"] == "frame" and not VA.capabilities()["can_burn_text"]: f["intro"] = "none"
     return f
 
+RENDERS_OFF_MSG = "Video editing is coming soon. Nothing was charged and nothing is held."
+
+def renders_enabled():
+    """Launch FINAL A-1: footage renders run inside the web process and one render can exhaust a 2 GB instance. On Render they stay OFF
+    until a separate worker exists (OPERATOR_FOOTAGE_RENDERS=1 turns them on); elsewhere (local, tests) they stay on unless set to 0."""
+    v = (os.environ.get("OPERATOR_FOOTAGE_RENDERS") or "").strip()
+    if v: return v == "1"
+    return not os.environ.get("RENDER")
+
+STUCK_SECS = 15 * 60
+
+def sweep_stuck(now=None):
+    """Launch FINAL A-1: refund and release every package left 'rendering' (or with queued ads under a live hold) for over 15 minutes
+    with no render running in this process. Idempotent: a settled hold is never released twice. Returns how many packages were fixed."""
+    from . import tenancy
+    from .agent_memory import scope_dir
+    now = now or time.time(); fixed = 0
+    def _one():
+        n = 0
+        root = scope_dir("video_ads")
+        for f in root.glob("*/va*/pkg.json"):
+            try: pkg = json.loads(f.read_text())
+            except Exception: continue
+            if pkg.get("status") not in ("rendering", "queued"): continue
+            at = max([h.get("at") or 0 for h in pkg.get("holds") or []] + [pkg.get("confirmed_at") or 0])
+            if now - at < STUCK_SECS: continue
+            for v in pkg.get("variants") or []:
+                if v.get("status") in ("queued", "rendering"): v["status"] = "failed"; v["error"] = "Stopped by a restart. Refunded."
+            settle(pkg)
+            pkg["status"] = "failed_refunded"; pkg["stage"] = "Stopped by a restart. Any credits held for it were given back."
+            VA._save(pkg); n += 1
+        return n
+    try:
+        for t in tenancy.all_tenants():
+            if t.get("kind") == "owner" or t.get("legacy"): continue
+            try:
+                with tenancy.use(t): fixed += _one()
+            except Exception as e: VA.log.warning("footage sweep %s: %s", t.get("id"), e)
+    except Exception as e: VA.log.warning("footage sweep: %s", e)
+    return fixed
+
 def start(user, pid, opts=None, only=None):
     """The member tapped Go ahead (or Retry). Confirm the cost (409 for 100+ credits), hold it, then render in the background."""
     from . import cost_confirm, credits, usage
+    if not renders_enabled(): raise FootageError(RENDERS_OFF_MSG, 409, "renders_off")
     pkg = VA.get(user, pid)
     if not pkg: raise FootageError("not found", 404)
     if pkg["status"] in ("analysing", "rendering"): return pkg

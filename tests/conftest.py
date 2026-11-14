@@ -34,6 +34,13 @@ def pytest_unconfigure(config):
 import pytest as _pytest
 
 @_pytest.fixture(autouse=True)
+def _paid_plans_open_in_tests(monkeypatch):
+    # Launch FINAL A-3 closes member top-ups/subscriptions unless OPERATOR_PAID_PLANS_OPEN=1. The billing suites test the open path;
+    # tests/test_launch_final_section_a.py removes this to prove the closed one.
+    monkeypatch.setenv("OPERATOR_PAID_PLANS_OPEN", "1")
+    yield
+
+@_pytest.fixture(autouse=True)
 def _owner_tap_for_direct_decides(request, monkeypatch):
     if request.node.get_closest_marker("real_guard"):
         yield; return

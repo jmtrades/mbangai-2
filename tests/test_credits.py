@@ -54,10 +54,12 @@ def test_low_out_402_and_topup_setup_mode(app, boss):
     r = c.post("/api/credits/topup", json={"pack": "pack_1k"}).json()
     assert r["mode"] == "setup" and r["checkout_url"] is None and "nothing was charged" in r["message"]
     assert c.post("/api/credits/topup", json={"pack": "nope"}).status_code == 400
-    d = c.post(f"/api/credits/orders/{r['order']}/test-complete").json()
+    assert c.post(f"/api/credits/orders/{r['order']}/test-complete").status_code == 403   # launch FINAL A-2: a member can't mint credits
+    from operator_ai import credits as _cr
+    with tenancy.use(tid): d = _cr.simulate_paid(r["order"], "boss")                       # the owner-side test completion
     assert d["credited"] == 1000 and d["balance"] == 1000 and not d["out"]   # the 2nd render was capped at the 4 left: never below zero
     with tenancy.use(tid): assert db.q("SELECT 1 FROM credit_ledger WHERE detail LIKE '%uncollected 2%'", one=True)
-    assert c.post(f"/api/credits/orders/{r['order']}/test-complete").json()["duplicate"]   # credited once
+    with tenancy.use(tid): assert _cr.simulate_paid(r["order"], "boss")["duplicate"]   # credited once
     with tenancy.use(tid): assert "TEST, no charge" in db.q("SELECT detail FROM credit_ledger WHERE kind='topup'", one=True)["detail"]
 
 class _R:
@@ -85,7 +87,7 @@ def test_stripe_test_mode_checkout_and_webhook_credited_once_in_payer_only(app, 
         assert _hook(forged)["error"] == "KeyError"                                        # another workspace can't claim A's order
         wrong = {**ev, "id": "evt_cr_4", "data": {"object": {**ev["data"]["object"], "id": "cs_other"}}}
     assert a.get("/api/credits").json()["topup_left"] == 5000 and b.get("/api/credits").json()["topup_left"] == 0
-    assert b.post(f"/api/credits/orders/{co['order']}/test-complete").status_code == 404   # B can't see A's orders
+    assert b.post(f"/api/credits/orders/{co['order']}/test-complete").status_code in (403, 404)   # B can't complete A's orders (A-2: no member can)
     monkeypatch.setenv("OPERATOR_STRIPE_PLATFORM_SECRET_KEY", "sk_live_DEMO_not_real")       # live key, live sales not switched on
     with tenancy.use(ta):
         r = credits.checkout("pack_1k", "boss", "http://x", transport=lambda *a, **k: pytest.fail("must not call Stripe"))

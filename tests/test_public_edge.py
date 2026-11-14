@@ -31,7 +31,7 @@ def test_branded_404_and_redirects(monkeypatch):
     c = _c(monkeypatch)
     r = c.get("/login", follow_redirects=False); assert r.status_code == 302 and r.headers["location"] == "/#/signin"
     r = c.get("/signup", follow_redirects=False); assert r.status_code == 302 and r.headers["location"] == "/#/signup"
-    r = c.get("/pricing", headers={"accept": "text/html"})
+    r = c.get("/no-such-page-xyz", headers={"accept": "text/html"})   # /pricing is a real public page since 00619bce
     assert r.status_code == 404 and r.headers["content-type"].startswith("text/html")
     r = c.get("/api/nope", headers={"accept": "text/html"}); assert r.status_code == 404 and "json" in r.headers["content-type"]   # APIs stay JSON
 

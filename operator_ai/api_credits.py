@@ -11,6 +11,20 @@ R = auth.require
 def _client():
     if not credits._charged(): raise HTTPException(400, "This workspace isn't charged credits.")
 
+PAID_SOON = "Paid plans open soon. Your free credits keep working in the meantime."
+
+def _paid_open():
+    """Launch FINAL A-3: member top-ups and subscriptions stay closed for the closed beta until the owner opens them
+    (OPERATOR_PAID_PLANS_OPEN=1, after the Stripe TEST bootstrap and the paid-credit webhook are proven)."""
+    return (__import__("os").environ.get("OPERATOR_PAID_PLANS_OPEN") or "").strip() == "1"
+
+def _paid_gate():
+    if tenancy.is_client() and not _paid_open(): raise HTTPException(403, PAID_SOON)
+
+def _public_host(request):
+    host = (request.headers.get("host") or "").split(":")[0].strip().lower()
+    return host.endswith("mbangai.com") or host.endswith("onrender.com")
+
 @router.get("/api/credits")
 def my_credits(u=Depends(R("usage"))):
     b = credits.balance()
@@ -22,7 +36,7 @@ def my_credits(u=Depends(R("usage"))):
 
 @router.post("/api/credits/topup")
 def topup(request: Request, p: dict = Body(...), u=Depends(R("usage_admin"))):
-    _client()
+    _client(); _paid_gate()
     from . import oauth_connect
     try: base = oauth_connect.public_base(request)
     except Exception: base = ""
@@ -31,8 +45,10 @@ def topup(request: Request, p: dict = Body(...), u=Depends(R("usage_admin"))):
     except RuntimeError as e: raise HTTPException(502, str(e))
 
 @router.post("/api/credits/orders/{oid}/test-complete")
-def test_complete(oid: str, u=Depends(R("usage_admin"))):
-    """SETUP/TEST mode only: mark an order paid with no charge (labelled TEST in the ledger). It's refused in live mode."""
+def test_complete(oid: str, request: Request, u=Depends(R("usage_admin"))):
+    """SETUP/TEST mode only: mark an order paid with no charge (labelled TEST in the ledger). It's refused in live mode.
+    Launch FINAL A-2: never for a member, and never on the public host (mbangai.com / onrender) even for the owner."""
+    if tenancy.is_client() or _public_host(request): raise HTTPException(403, "Test payments can't be completed here.")
     _client()
     try: return credits.simulate_paid(oid, u["username"])
     except KeyError: raise HTTPException(404, "no such order")
@@ -41,7 +57,7 @@ def test_complete(oid: str, u=Depends(R("usage_admin"))):
 @router.post("/api/credits/subscribe")
 def subscribe(request: Request, p: dict = Body(...), u=Depends(R("usage_admin"))):
     """Billing v2: start a plan subscription (Stripe Checkout, TEST mode while the live switch is off)."""
-    _client()
+    _client(); _paid_gate()
     from . import oauth_connect
     try: base = oauth_connect.public_base(request)
     except Exception: base = ""

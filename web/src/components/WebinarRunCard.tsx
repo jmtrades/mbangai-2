@@ -60,8 +60,16 @@ interface Chat { id: number; name: string; text: string; host: boolean; hidden?:
 
 const PHASE: Record<string, string> = { scheduled: "Scheduled", open: "Room open (waiting)", live: "Running now", replay: "Replay open", closed: "Finished" };
 
+/* launch FINAL A-6: a list row can arrive without event/copy/qa (unscheduled, older or partial records); every optional field gets a safe value */
+function safeWebinar(x: unknown): Webinar {
+  const o = (x ?? {}) as Record<string, any>;  // eslint-disable-line @typescript-eslint/no-explicit-any
+  return { ...o, event: { starts_label: "Not scheduled yet", ends_label: "", replay_until: "", duration_min: 0, replay_hours: 0, mode: "recorded", mode_label: "", ...(o.event ?? {}) },
+           copy: { ...(o.copy ?? {}) }, pages: Array.isArray(o.pages) ? o.pages : [] } as Webinar;
+}
+
 export function WebinarRunCard({ c }: { c: Any }) {
-  const [w, setW] = React.useState<Webinar>(c.webinar as Webinar);
+  const [w, setW0] = React.useState<Webinar>(() => safeWebinar(c.webinar));
+  const setW = (v: Webinar | ((o: Webinar) => Webinar)) => setW0((o) => safeWebinar(typeof v === "function" ? (v as (o: Webinar) => Webinar)(o) : v));
   const [busy, setBusy] = React.useState(""); const [err, setErr] = React.useState(""); const [tab, setTab] = React.useState<"" | "host" | "people" | "setup" | "slides">("");
   const [view, setView] = React.useState<"phone" | "desktop">("phone"); const [page, setPage] = React.useState("register");
   React.useEffect(() => { api<Webinar>(`${API}/${w.slug}`).then((r) => { if (r && Array.isArray(r.pages)) setW(r); }).catch(() => null); }, [w.slug]);

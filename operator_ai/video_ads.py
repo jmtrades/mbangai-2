@@ -160,7 +160,9 @@ def xai_words(mp3_path):
         try:
             from . import db as _db; _db.audit("system", "stt_spend_blocked", "video_ads", ai_ledger.blocked_message(e)[:300])
         except Exception: pass
-        raise VideoError("Captions need speech-to-text, which isn't switched on for your workspace yet.", "I've cut your clip on its natural pauses instead; nothing is charged until you tap Go ahead.", "stt_spend_blocked") from None
+        ve = VideoError("Captions need speech-to-text, which isn't switched on for your workspace yet.", "I've cut your clip on its natural pauses instead; nothing is charged until you tap Go ahead.", "stt_spend_blocked")
+        ve.detail = ai_ledger.blocked_message(e)   # owner/audit only; never shown to a member
+        raise ve from None
     if r.status_code >= 400: raise VideoError("Speech-to-text hit a snag, so there are no captions this time.", "I've cut your clip on its natural pauses instead; nothing is charged until you tap Go ahead.", "stt_failed")
     j = r.json(); voice._bump(stt_s=float(j.get("duration") or 0), stt_n=1)
     words = [{"w": str(w.get("text") or w.get("word") or "").strip(), "s": float(w.get("start") or 0), "e": float(w.get("end") or 0)}

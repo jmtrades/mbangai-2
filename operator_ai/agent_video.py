@@ -77,6 +77,9 @@ def t_video_script(turn, sid, c, user):
     return {"tool": "video_script", "status": "done", "angle": angle, "final": True}
 
 def t_video_ads(turn, sid, c, user):
+    from . import footage_ads as _FA
+    if not _FA.renders_enabled():   # launch FINAL A-1: no analysis, no hold, no render while renders are off on this server
+        turn.say(_FA.RENDERS_OFF_MSG); return {"status": "renders_off", "charged": 0}
     att = _video_att(turn, user)
     if not att:
         att, stop = _from_link(turn, sid, user)
