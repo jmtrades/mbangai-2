@@ -55,10 +55,10 @@ def test_session_cache_cleared_by_any_sign_out(tmp_path):
         db.x("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE, role TEXT, display TEXT, pw TEXT, student_id INTEGER, demo INTEGER DEFAULT 1)")
         db.x("CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER, created REAL)")
         uid = db.x("INSERT INTO users(username, pw, role) VALUES ('cache-test-member', 'x', 'student')")
-        db.x("INSERT INTO sessions(token, user_id, created) VALUES ('T.cachews.tok1', ?, ?)", (uid, time.time()))
+        db.x("INSERT INTO sessions(token, user_id, created) VALUES (?, ?, ?)", (db.tok_hash('T.cachews.tok1'), uid, time.time()))
         assert db.session_live("T.cachews.tok1") is True
         assert db.session_live("T.cachews.tok1") is True           # cached
-        db.x("DELETE FROM sessions WHERE token=?", ("T.cachews.tok1",))   # logout
+        db.x("DELETE FROM sessions WHERE token=?", (db.tok_hash("T.cachews.tok1"),))   # logout
         assert db.session_live("T.cachews.tok1") is False          # not served from cache after sign-out
         assert db.session_live("T.cachews.never") is False
 

@@ -43,7 +43,7 @@ def test_databases_settings_users_queues_are_separate():
 def test_session_from_one_tenant_is_unknown_in_another():
     a, b = client(), client()
     with tenancy.use(a): tok = auth.login("boss", PW)
-    with tenancy.use(b): assert db.q("SELECT 1 FROM sessions WHERE token=?", (tok,), one=True) is None
+    with tenancy.use(b): assert db.q("SELECT 1 FROM sessions WHERE token=?", (db.tok_hash(tok),), one=True) is None
 
 def test_vault_is_per_tenant_and_bound_to_tenant():
     a, b = client(), client()

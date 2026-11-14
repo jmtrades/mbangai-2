@@ -57,8 +57,10 @@ def test_ask_makes_no_ai_call_when_budget_is_zero(ai_reachable):
     assert r["ai"] == "off (budget 0)"
     out = _wait(s, r["run_id"])
     assert ai_reachable == [], "an xAI call was attempted with budget 0"
-    assert out["status"] == "done" and "AI budget is 0" in out["output"]["budget_note"]
-    assert out["llm"] in (None, [])
+    from operator_ai import app as _A
+    saved = _A._run(out["id"])   # F-022: the budget note and model list stay in the saved run (owner audit); the student's payload is an allow-list
+    assert out["status"] == "done" and "AI budget is 0" in saved["output"]["budget_note"] and "budget_note" not in out["output"]
+    assert saved["llm"] in (None, []) and "llm" not in out
 
 def test_positive_control_budget_above_zero_would_reach_the_ai(ai_reachable, tmp_path, monkeypatch):
     """Proves the fixture really catches calls. Package 42: a budget > 0 is no longer enough on its own: without an activated
@@ -87,7 +89,7 @@ def test_budget_zero_replays_a_saved_answer_with_a_clear_note(ai_reachable):
           json.dumps(["answer"]), "done", time.time() - 60, time.time() - 60, "student_demo"))
     s = client("student"); out = _wait(s, s.post("/api/coach", json={"question": q}).json()["run_id"])
     o = out["output"]
-    assert ai_reachable == [] and o["replayed"] and "no new AI call" in o["replayed"]["label"] and o["budget_note"]
+    assert ai_reachable == [] and o["replayed"] and "no new AI call" in o["replayed"]["label"] and "budget_note" not in o   # F-022: the note stays in the saved run
 
 def test_stale_demo_cache_is_cleared():
     from operator_ai import demo_story

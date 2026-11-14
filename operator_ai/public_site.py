@@ -59,6 +59,20 @@ def sitemap_xml(base, paths, lastmod):
 def robots(request: Request): return PlainTextResponse(robots_text(request=request), headers=_CACHE)
 
 
+def security_txt(now=None):
+    """RFC 9116 (F-104). Expires is always about six months ahead, so the file never goes stale between deploys."""
+    exp = time.strftime("%Y-%m-%dT00:00:00.000Z", time.gmtime((now or time.time()) + 180 * 86400)); b = _base()
+    lines = ["Contact: mailto:hello@mbangai.com", f"Expires: {exp}", "Preferred-Languages: en", f"Canonical: {b}/.well-known/security.txt",
+             f"Policy: {b}/contact", "",
+             "# Found a security problem? Email us with the steps to reproduce it. Please give us reasonable time to fix it",
+             "# before telling anyone else, and don't access, change or delete other people's data while testing."]
+    return "\n".join(lines) + "\n"
+
+@router.get("/.well-known/security.txt", include_in_schema=False)
+@router.get("/security.txt", include_in_schema=False)
+def security_txt_route(): return PlainTextResponse(security_txt(), headers=_CACHE)
+
+
 @router.get("/sitemap.xml", include_in_schema=False)
 def sitemap():
     from . import legal

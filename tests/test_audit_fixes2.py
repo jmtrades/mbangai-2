@@ -11,10 +11,10 @@ def test_login_limiter_is_shared_across_processes():
     code = ("from operator_ai import auth\n"
             "for _ in range(auth.FAIL_LIMIT): auth.note_failure('192.0.2.5', 'sharedvictim')\n")
     subprocess.run([sys.executable, "-c", code], cwd=ROOT, env={**os.environ}, check=True, timeout=120)   # "another worker"
-    assert auth.throttled("192.0.2.6", "sharedvictim") > 0          # this worker sees the other worker's failures
-    assert auth.throttled("192.0.2.6", "someoneelse") == 0
+    assert auth.throttled("192.0.2.5", "sharedvictim") > 0          # this worker sees the other worker's failures (same device + name, F-014)
+    assert auth.throttled("192.0.2.5", "someoneelse") == 0
     auth.clear_failures("192.0.2.5", "sharedvictim")
-    assert auth.throttled("192.0.2.6", "sharedvictim") == 0
+    assert auth.throttled("192.0.2.5", "sharedvictim") == 0
     db = Path(os.environ["OPERATOR_DATA_DIR"]) / "run" / "login_fails.db"
     assert db.exists() and (db.stat().st_mode & 0o777) == 0o600
     auth._FAILS.clear()

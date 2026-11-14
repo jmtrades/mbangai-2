@@ -214,7 +214,8 @@ def _session_live(by, sh):
     """True when the sign-in that proposed the action still exists (no logout / password reset / member removal since)."""
     try:
         rows = db.q("SELECT s.token FROM sessions s JOIN users u ON u.id=s.user_id WHERE u.username=?", (by,))
-        return any(hashlib.sha256(str(r["token"]).encode()).hexdigest()[:32] == sh for r in rows)
+        # F-013: the table holds 's2$' + sha256(token); the proposal stored the first 32 hex of the same sha256
+        return any((str(r["token"])[3:35] if str(r["token"]).startswith("s2$") else hashlib.sha256(str(r["token"]).encode()).hexdigest()[:32]) == sh for r in rows)
     except Exception: return False   # no sessions table to check against: fail closed
 
 def _binding_violation(r):

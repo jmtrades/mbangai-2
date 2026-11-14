@@ -135,7 +135,7 @@ def test_revoked_session_at_decide_is_refused_live_session_runs(net):
         user, tok = _signed_in_owner()
         a = hub.propose("stripe_pay", "payment_link", LINK, user)
         assert tok not in json.dumps(a) and tok not in json.dumps(db.q("SELECT binding, session FROM ex_actions WHERE id=?", (a["id"],), one=True))
-        db.x("DELETE FROM sessions WHERE token=?", (tok,))                              # signed out / password reset / removed
+        auth.end_session(tok)                                                           # signed out / password reset / removed
         d = hub.decide(a["id"], "approved", OWNER)
         assert _refused(d) and "signed out" in d["error"]["message"] and net.calls == []
         user2, _ = _signed_in_owner()

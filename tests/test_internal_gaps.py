@@ -201,10 +201,11 @@ def test_signing_out_other_devices_keeps_this_one_and_no_one_elses(monkeypatch):
         u = db.q("SELECT * FROM users WHERE username='boss'", one=True)
         other = db.q("SELECT id FROM users WHERE username<>'boss' LIMIT 1", one=True)
         for tok, uid in (("tok-this", u["id"]), ("tok-phone", u["id"])) + ((("tok-them", other["id"]),) if other else ()):
-            db.x("INSERT INTO sessions(token,user_id,created) VALUES(?,?,?)", (tok, uid, time.time()))
+            db.x("INSERT INTO sessions(token,user_id,created) VALUES(?,?,?)", (db.tok_hash(tok), uid, time.time()))
         assert auth.end_other_sessions(u["id"], "tok-this") == 1
         left = {r["token"] for r in db.q("SELECT token FROM sessions")}
-        assert "tok-this" in left and "tok-phone" not in left and (not other or "tok-them" in left)
+        h = db.tok_hash   # F-013: the table holds hashes, never the token
+        assert h("tok-this") in left and h("tok-phone") not in left and (not other or h("tok-them") in left)
     assert TestClient(app).post("/api/auth/sessions/revoke-others").status_code == 401                       # signed out: nothing happens
 
 

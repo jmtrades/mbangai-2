@@ -46,7 +46,7 @@ STEPS = [
         ("approval", "Approval", "choice", False, "")]},
 ]
 OPTIONS = {"approval": [{"value": "ask", "label": "Ask me before every action (recommended)"},
-                        {"value": "standing", "label": "Run practice actions within these caps without asking"}]}
+                        {"value": "standing", "label": "Run practice actions within these caps without asking (you confirm this with your password in Settings → Autonomy)"}]}
 AUTONOMY_FIELDS = ("ad_cap_month", "credits_cap", "approval")
 IDS = [s["id"] for s in STEPS]
 FIELDS = {f[0]: f for s in STEPS for f in s["fields"]}
@@ -327,7 +327,9 @@ def _post_caps(u, data, mine):
     appr = str(clean.get("approval") or "ask")
     if appr not in ("ask", "standing"): errs.append("Approval: choose ask or standing")
     if errs: raise HTTPException(400, "; ".join(errs))
-    body = {"standing": appr == "standing"}
+    # F-041: onboarding never turns standing approval ON (that needs the password + typed confirmation in Settings → Autonomy);
+    # choosing "ask" here still turns it off.
+    body = {"standing": False} if appr == "ask" else {}
     for k in ("ad_cap_month", "credits_cap"):
         if str(clean.get(k) or "").strip(): body[k] = float(clean[k]) if k == "ad_cap_month" else int(float(clean[k]))
     try: autonomy.save(body, u)

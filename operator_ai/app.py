@@ -76,7 +76,7 @@ def _db_for(request):
         for p in (db.DB, db.DEMO_DB):
             with db.use(p):
                 try:
-                    if db.q("SELECT 1 FROM sessions WHERE token=?", (t,), one=True): return p
+                    if db.q("SELECT 1 FROM sessions WHERE token=?", (db.tok_hash(t),), one=True): return p
                 except Exception: pass
     ah = request.headers.get("authorization") or ""
     if path == "/mcp" and ah.lower().startswith("bearer "):
@@ -349,6 +349,12 @@ async def _security_mw(request: Request, call_next):
         for k, v in _SEC_HTML.items():
             if k == "X-Frame-Options" and "frame-ancestors" in csp: r.headers.setdefault(k, "SAMEORIGIN"); continue
             if k not in r.headers: r.headers[k] = v
+    else:   # F-102: every other 2xx too (JSON such as a logged-out /api/me, text, files). A response that set its own value keeps it.
+        ct = (r.headers.get("content-type") or "").lower()
+        if "content-security-policy" not in r.headers and ct.startswith(("application/json", "text/plain")):
+            r.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+        for k, v in _SEC_HTML.items():
+            if k not in r.headers: r.headers[k] = v
     return r
 
 @app.middleware("http")
@@ -450,7 +456,7 @@ def _student_session(t):
     if hit and hit[1] > now: return hit[0] == "student"
     try:
         from . import auth as _au
-        r = db.q("SELECT u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.created>?", (t, now - _au.SESSION_TTL), one=True)
+        r = db.q("SELECT u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.created>?", (db.tok_hash(t), now - _au.SESSION_TTL), one=True)
     except Exception: return False
     role = (r or {}).get("role") or ""
     if len(_ROLE_CACHE) > 5000: _ROLE_CACHE.clear()
@@ -715,7 +721,7 @@ def login(request: Request, resp: Response, p: dict = Body(...)):
     from .buyer import client_ip
     ip = client_ip(request)   # the real visitor behind the public proxy, so one member's typos can't lock everyone out
     wait = auth.throttled(ip, username)
-    if wait: raise HTTPException(429, f"Too many failed sign-ins. Try again in {max(1, wait // 60)} minute(s).", headers={"Retry-After": str(wait)})
+    if wait: raise HTTPException(429, auth.LOCKED_MSG.format(m=max(1, wait // 60)), headers={"Retry-After": str(wait)})
     from . import tenancy
     ten = tenancy.login_tenant(username)   # a buyer (client workspace) account: sign in inside that workspace only
     if ten and ten.get("kind") == "client" and ten.get("status") == "active":
@@ -1018,12 +1024,29 @@ def can_see_run(u, r):
     closers, the sales/webinar runs their tabs launch. Students see only their own."""
     if u["role"] in ("owner", "coach"): return True
     return (r.get("subject") or "") == u["username"] or r.get("agent") in RUN_ROLE_AGENTS.get(u["role"], set())
+# F-022 / NR-78: what a member may receive for a coach answer. Search queries, provenance, coverage, method notes, excluded passages,
+# memory flags, labels, citations and the model list stay in the saved run for the owner's audit only.
+MEMBER_ANSWER_KEYS = ("answer", "mode", "replayed", "status", "cost_credits", "actions", "_run_id")
+MEMBER_RUN_KEYS = ("id", "agent", "title", "status", "started", "finished", "subject", "replayed_from")
+MEMBER_DENY_KEYS = ("queries", "provenance", "coverage_signal", "method", "excluded", "unsourced_figures", "best_practice", "memory", "general_advice",
+                    "label", "citations", "covered", "launch_state", "launch_reason", "missing_env", "vendor", "provider", "model", "llm", "trace")
+def member_run_view(r):
+    if not isinstance(r, dict) or r.get("agent") != "coach": return r
+    out = r.get("output")
+    if isinstance(out, dict):
+        keep = {k: out[k] for k in MEMBER_ANSWER_KEYS if k in out}
+        rel = [x for x in (out.get("related") or []) if isinstance(x, str)][:4]   # plain follow-up suggestions only, never source passages
+        if rel: keep["related"] = rel
+        out = keep
+    inp = r.get("input") if isinstance(r.get("input"), dict) else {}
+    return {**{k: r.get(k) for k in MEMBER_RUN_KEYS if k in r}, "input": {k: inp[k] for k in ("question", "original_question") if k in inp}, "output": out}
+
 @app.get("/api/runs/{rid}")
 def run_detail(rid: int, u=Depends(R("coach"))):
     r = _run(rid)
     if not can_see_run(u, r): raise HTTPException(404, "run not found")   # 404, not 403: don't confirm another user's run exists
     from . import agent, attribution
-    if agent._member_facing(u): return r   # the member filter rebuilds these citations, and needs the path to label their origin; it never sends it
+    if agent._member_facing(u): return member_run_view(r)   # F-022: a member's coach answer is an allow-list; other runs go through the member filter as before
     return attribution.drop_source_paths(r)   # runs saved earlier carry them too, so this is done on read
 
 # ---- burst + jobs ----

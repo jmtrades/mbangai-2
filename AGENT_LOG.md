@@ -245,3 +245,91 @@ Risks: nothing has run against a real Stripe TEST account here (keys live only i
   and register the webhook endpoint. Auto-refill (B7) and the dunning timeline (B8) not built yet.
 What's next: B9, B7, B8, B10, B11, B4, B12, B13, B15.
 ```
+
+```text
+Date/time: 2026-11-14 07:20 Europe/London, UTC+00:00
+Author: Claude Code
+What done: Launch FINAL A-4, A-7, A-9, A-10, A-11 (minimum), A-12, A-13, A-14 in commit 99df95da, live on mbangai.com
+  (health sha 99df95da). A-1/A-2/A-3/A-5/A-6 were already live at 362736cc and were skipped.
+Tests/results: targeted tests green (A-4 5, A-7 11, A-9..A-13 6, A-14 3; OAuth/connector 462; legal/public 51).
+  Full Windows suite: 5951 passed, 49 failed. Every failure is in a file this commit did not touch (Windows chmod/file-lock,
+  spend_mandatory order-dependence, headless browser, Office.tsx banned-name check, local PDF/model environment);
+  test_core coach fallback fails because of this machine's local data/knowledge_store state (views/current deleted, not by this session).
+  live_lockdown_check: 0 GAP(s) after deploy.
+What's next (handoff): A-8 coach privacy/honesty (identity wording needs Junior's written licence first, see blockers), A-15 / Section 0,
+  A-3/A-5 gaps, then G, H, I, B, C, D, E per CLAUDE_OVERNIGHT_LOOP.md. Full A-11 (self-serve delete + zip export) still to build.
+Blockers: A-8 new identity line "an AI trained on MBang's methods" conflicts with the persona rule (no MBang course material without a
+  written licence); not implemented until the licence exists. Google/TikTok Ads stay "Coming soon" until O-2 and OPERATOR_PROVIDERS_READY.
+```
+
+```text
+Date/time: 2026-11-14 15:53 Europe/London, UTC+00:00
+Author: Claude Code
+What done (CLAUDE_LAUNCH_ONE_PROMPT.md, commit 48d893ce, live): A-3 portal 403 for members (NR-91); A-5 /api/guardrail/check
+  needs a login (NR-92) and 3xx/4xx/onrender-301 responses carry CSP/XFO/Referrer/Permissions (NR-93); A-6 webinar card defaults
+  qa/stats/todo/log/slides/modes so #/webinars no longer blanks on 'grade'; A-13 member channel text per channel, "Coming soon" for
+  SMS/phone/voice; A-14 /api/coach 2 runs per workspace, 3rd -> 429 Retry-After 5 with the ONE wording, UI auto-retries (NR-90).
+  Earlier commit 99df95da (FINAL A-4, A-7, A-9..A-14) also live.
+Tests/results: tests/test_launch_one_section_a.py 5 passed; related suites 53 passed. Live: health 48d893ce, lockdown 0 GAP(s),
+  guardrail/check logged out 401, /no-such-page 404 with all four headers. Full suite started at the end (results below when done).
+What's next (pick up here, in ONE order): A-4 member UI (NR-88/89: Connect / Coming soon / Add key, no jargon, probe 403 for members);
+  A-7 update (NR-87: goals go straight to incomplete for full profiles; deadline parsing "next Thursday 7pm UK", "by 31 January 2027");
+  A-8 + Section 0 + A-15 (now unblocked by Junior's permission statement: "I'm MBang AI, built on MBang's methods", licensed shared
+  library, retrieval on every answer, sources invisible, workspace name never used as the assistant's name); A-12 in-app
+  out-of-credits message (M-1); full A-11 self-serve delete/export; then Section B NR items, C, D, E.
+  Live click-checks still owed (need a TEST login): Cedar/Atlas #/webinars at 1280/390 px, 3 parallel coach posts -> 429.
+Blockers: None for the next items. Owner decisions pending: O-16 (billing notices auto-send vs approved), O-2 (Google), O-8 (SPF/mailbox).
+```
+
+```text
+Date/time: 2026-11-14 17:30 Europe/London, UTC+00:00
+Author: Claude Code
+What done (LAUNCH_DAY_AUDIT_20261114.md, commit 18d436cc, live): LD-01a never-contact address told plainly; LD-01c cap keeps the
+  newest link and says so honestly; LD-07 member probe 403 + member-safe inventory + "SPEC rows"/"vault (mode 600)" removed;
+  LD-18 access-log token redaction. Earlier today: 48d893ce (ONE A-3/A-5/A-6/A-13/A-14).
+Tests/results: tests/test_launch_day_audit.py 4 passed; signup_nocode/connector/OAuth suites 86+24 passed (2 signup tests changed
+  on purpose for LD-01). Live: health 18d436cc, lockdown 0 GAP(s). Full suite (started at 48d893ce) still running at hand-off.
+What's next (audit order): LD-01b (existing-account email), LD-02 Google sign-in/code, LD-03/04/05 coach provenance + payload
+  strip + 0-credit honesty (with Section 0/A-15), LD-06 goals (A-7/NR-87), LD-07 rest (Connections UI: Connect/Coming soon/Add key
+  buttons), LD-08 owner Stripe webhook secret, LD-09 autonomy caps, LD-10 STT, LD-11 landing; then High LD-12..LD-18, LD-27; then ONE.
+Blockers: LD-08 needs the owner to set the Stripe TEST webhook secret; LD-02 needs a Google OAuth client (O-2).
+```
+
+```text
+Full suite result (Windows, started at 48d893ce): 5964 passed, 46 failed, 1 error. The same files as the 99df95da run (49 failed):
+spend_mandatory order-dependence, headless browser, Windows chmod/file locks, Office.tsx banned-name check, local PDF/model
+environment, local knowledge_store state. No failure in a file changed today. A Linux run on Render is still owed (NR-28).
+```
+
+```text
+Date/time: 2026-11-14 21:15 Europe/London, UTC+00:00
+Author: Claude Code
+What done (CLAUDE_LAUNCH_FINAL.md, security batch first on Ramsey's instruction; base 18d436cc):
+  Skipped as already live (Part 2 of the file): LD-01c, LD-18, NR-89, A-3/NR-91, A-5/NR-92/NR-93, A-6/NR-10, A-13, A-14/NR-90,
+  A-1, A-2/NR-03, A-9, A-10, A-11 text, NR-16, NR-36. Nothing in Part 3 was already live.
+  F-013 session tokens hashed at rest: sessions.token holds 's2$'+sha256; every lookup hashes the cookie; old rows are hashed in place
+    when auth.init() runs (the schema stamp changed, so every workspace re-inits at boot). A stored value used as a cookie doesn't sign in.
+    Sign-up/reset tokens were already hashed. Rollback note: going back to older code signs everyone out (they sign in again).
+  F-102 CSP/XFO/Referrer/Permissions/nosniff on every 2xx too (JSON such as logged-out /api/me).
+  F-104 /.well-known/security.txt and /security.txt (RFC 9116, Expires always ~6 months ahead).
+  F-014 login lock is per (device IP, username) pair: 8 tries; per IP 20; per username 100 across all IPs (new env
+    OPERATOR_LOGIN_FAILS_PER_USER, code default only, no Render change). Message: "Too many attempts from this device...".
+  F-041 server side: ad cap max £5,000/month (code default OPERATOR_AUTONOMY_AD_CAP_MAX), credits cap max = balance + allowance;
+    over the max -> 422 "The most you can set on your plan is ..."; types/negatives/NaN refused; standing approval ON or a new area
+    needs the owner's password + typed ALLOW (403 without), starts 24 h later, audit row; OFF and kill stay one call; onboarding
+    can no longer switch it on. Existing form in Settings -> Autonomy asks for password + ALLOW. NOT done: the redesigned page
+    (sliders, per-channel toggles, sticky Pause), emailed confirmation, Playwright at 3 widths.
+  F-022 first slice: a member's coach run from /api/runs/{id} is an allow-list (answer, mode, replayed, status, cost_credits, actions,
+    _run_id, plain-string related; input.question only). NOT done: agent stream events, threads, voice transcripts, deliverables,
+    the route-crawl deny-list test, live 300-payload scan.
+  Mistake and recovery: a stray `git stash` ran in one of my commands. It emptied views/c0016622 through the junction (same as the
+    8 Nov incident). Recovered at once: stash popped, 11,098 files rewritten byte-exact by scripts/ks_restore_from_git.py, junction
+    recreated; `git ls-files -d data/knowledge_store` = only views/current (expected on Windows). Nothing was pushed in that state.
+Tests/results: tests/test_launch_final_security.py 17 passed. Related files (sessions, binding, tenancy, sign-up, onboarding, autonomy,
+  runs/attribution, legal, login throttle): all passed except tests/test_audit_fixes2.py 2 Windows-only failures (chmod 600, flock).
+  7 older tests changed on purpose (raw-token inserts/deletes -> hashed; whole-account lock -> pair lock; student budget_note read
+  from the saved run). web: npm run build OK; npm run check still fails on the old Office.tsx rule (the /api/mbang/ path string).
+  Full suite NOT RUN yet (one run at the very end, per instruction).
+What's next: verify live after deploy; then S1 F-001 (single charge per coach question), F-002, F-007, F-003 code side; then S2.
+Blockers: None for these. Owner steps unchanged (OS-01 Stripe TEST webhook secret, OS-04 Google client).
+```

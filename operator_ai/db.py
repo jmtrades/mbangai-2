@@ -157,6 +157,22 @@ def sessions_changed():
     try:
         f = _gen_file(); f.write_text(str(_time.time_ns()))
     except OSError: pass
+def tok_hash(token):
+    """What the sessions table stores for a session token (F-013): 's2$' + sha256. A leaked database or backup holds no usable sign-in.
+    The raw token lives only in the member's cookie. A stored value presented as a cookie hashes to something else, so it never matches."""
+    import hashlib
+    return "s2$" + hashlib.sha256(str(token).encode()).hexdigest()
+def hash_stored_sessions():
+    """One-off, repeatable: rows written before F-013 hold the raw token; replace each with its hash so members stay signed in."""
+    try: rows = q("SELECT token FROM sessions WHERE token NOT LIKE 's2$%'")
+    except Exception: return 0
+    if not rows: return 0
+    with _lock:
+        c = _cached()
+        with c:
+            for r in rows: _exec(c, "UPDATE OR REPLACE sessions SET token=? WHERE token=?", (tok_hash(r["token"]), r["token"]))
+        _rekey(c)
+    sessions_changed(); return len(rows)
 def session_live(token):
     """True if `token` is a live row in the bound database's sessions table (cached up to SESSION_TTL seconds)."""
     try: g = _gen_file().stat().st_mtime_ns
@@ -165,7 +181,7 @@ def session_live(token):
     k, now = (str(path()), token), _time.time()
     hit = _SC.get(k)
     if hit and hit[0] > now: return hit[1]
-    try: live = bool(q("SELECT 1 FROM sessions WHERE token=?", (token,), one=True))
+    try: live = bool(q("SELECT 1 FROM sessions WHERE token=?", (tok_hash(token),), one=True))
     except Exception: return False
     if live:   # only positive answers are cached; a not-yet-seen token is always re-checked
         if len(_SC) > 20000: _SC.clear()

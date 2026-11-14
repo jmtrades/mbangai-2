@@ -76,7 +76,7 @@ function CoverageDot({ covered }: { covered: null | "partly" | "not" }) {
 function AnswerView({ question, a, staff = false }: { question: string; a: Answer; staff?: boolean }) {
   const sources = (a.citations ?? []).map(toSource).sort((x, y) => x.index - y.index);
   const known = new Set(sources.map((s) => s.id));
-  const covered = a.covered === "yes" ? null : a.covered === "no" ? "not" : "partly";
+  const covered = a.covered === undefined || a.covered === "yes" ? null : a.covered === "no" ? "not" : "partly";   // members get no coverage field (F-022)
   const m = useMaterial();
   const related = (a.related ?? []).slice(0, 4).map(toSource);
   return (

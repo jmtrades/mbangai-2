@@ -208,7 +208,8 @@ def test_room_on_one_wifi_is_not_locked_out_by_a_few_typos():
     for i in range(12): auth.note_failure(ip, f"member{i}")          # 12 different members mistype once each, same venue IP
     assert auth.throttled(ip, "member99") == 0                       # nobody else in the room is blocked
     for _ in range(auth.FAIL_LIMIT): auth.note_failure("198.51.100.9", "victim")
-    assert auth.throttled("198.51.100.10", "victim") > 0             # per-username lock still holds from any IP
+    assert auth.throttled("198.51.100.9", "victim") > 0              # that device is locked for that name
+    assert auth.throttled("198.51.100.10", "victim") == 0            # F-014: the member themself, on another device, is not locked out
 
 
 def test_ad_research_prefers_english_ads_for_a_uk_market():

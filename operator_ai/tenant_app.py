@@ -29,7 +29,7 @@ def _user(request: Request, tid):
         main = request.cookies.get("opai_session") or request.headers.get("x-session") or ""
         if isinstance(main, str) and main.startswith(f"T.{tid}."): tok = main
     if not tok: return None
-    r = db.q("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.created>?", (tok, time.time() - SESSION_TTL), one=True)
+    r = db.q("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.created>?", (db.tok_hash(tok), time.time() - SESSION_TTL), one=True)
     if r:
         r.pop("pw", None)
         from . import usage; usage.set_user(r.get("username"))
@@ -67,7 +67,7 @@ def login(tid: str, request: Request, resp: Response, p: dict = Body(...)):
         raise HTTPException(400, "Enter a username and password")
     ip, key = (request.client.host if request.client else "?"), f"{tid}:{username}"
     wait = auth.throttled(ip, key)
-    if wait: raise HTTPException(429, f"Too many failed sign-ins. Try again in {max(1, wait // 60)} minute(s).", headers={"Retry-After": str(wait)})
+    if wait: raise HTTPException(429, auth.LOCKED_MSG.format(m=max(1, wait // 60)), headers={"Retry-After": str(wait)})
     with tenancy.use(_tenant(tid)):
         tok = auth.login(username, password)
         if not tok: auth.note_failure(ip, key); raise HTTPException(401, "Wrong username or password")
@@ -78,7 +78,7 @@ def login(tid: str, request: Request, resp: Response, p: dict = Body(...)):
 def logout(tid: str, request: Request, resp: Response):
     with tenancy.use(_tenant(tid)):
         tok = request.cookies.get(f"opai_t_{tid}") or request.headers.get("x-tenant-session")
-        if tok: db.x("DELETE FROM sessions WHERE token=?", (tok,))
+        if tok: db.x("DELETE FROM sessions WHERE token=?", (db.tok_hash(tok),))
     resp.delete_cookie(f"opai_t_{tid}", path=f"/t/{tid}"); return {"ok": True}
 @router.get("/{tid}/me")
 def me(tid: str, request: Request):

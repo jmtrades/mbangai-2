@@ -209,7 +209,7 @@ def test_logout_ends_the_server_side_session(env):
     assert c.get("/api/me").json()["user"]["username"] == "jo@shop.example"
     assert c.post("/api/auth/logout").status_code == 200
     from operator_ai import tenancy, db
-    with tenancy.use(tenancy.get(j["tenant"]["id"])): assert not db.q("SELECT 1 FROM sessions WHERE token=?", (tok,), one=True)
+    with tenancy.use(tenancy.get(j["tenant"]["id"])): assert not db.q("SELECT 1 FROM sessions WHERE token=?", (db.tok_hash(tok),), one=True)
     x = _c(env); x.cookies.set("opai_session", tok)
     assert not x.get("/api/me").json().get("user")
     assert x.get("/api/tenant/setup").status_code == 401
@@ -276,7 +276,7 @@ def test_cross_tenant_isolation(env):
     assert not x.get("/api/me").json().get("user") and x.get("/api/tenant/setup").status_code == 401
     # a's token is not a session in the owner database either
     from operator_ai import db
-    with db.use(db.DB): assert not db.q("SELECT 1 FROM sessions WHERE token=?", (ta,), one=True)
+    with db.use(db.DB): assert not db.q("SELECT 1 FROM sessions WHERE token=?", (db.tok_hash(ta),), one=True)
     # a's password does not open b's account, and b's team cannot see a
     assert _c(env).post("/api/auth/login", json={"username": "pat@shop.example", "password": "wrong-password-xyz"}).status_code == 401
     team = b.get("/api/tenant/team").json(); assert {m["username"] for m in team["members"]} == {"pat@shop.example"}

@@ -182,25 +182,30 @@ function Automation() {
 
 /* ------------------------------------------------------------------ Approval rules + audit */
 interface RuleRow { id: string; label: string; gated_ops: string[]; rule: string; standing: boolean; mode: string }
-interface AutonomyCfg { standing: boolean; channels: string[]; ad_cap_month: number; credits_cap: number; paused: boolean; mode: string }
+interface AutonomyCfg { standing: boolean; channels: string[]; ad_cap_month: number; credits_cap: number; paused: boolean; mode: string; standing_pending?: boolean; note?: string; confirm_word?: string; limits?: { ad_cap_month: number; credits_cap: number } }
 /** Launch v2 CP-03 / AU-01: one-time autonomy setup (caps, channels, standing approval) and the kill switch. Sandbox only. */
 function AutonomyCard({ tools }: { tools: RuleRow[] }) {
   const d = useAsync(() => api<AutonomyCfg>("/api/mbang/autonomy"));
   const [f, setF] = React.useState<AutonomyCfg | null>(null);
   const [err, setErr] = React.useState(""); const [saved, setSaved] = React.useState(false);
-  React.useEffect(() => { if (d.data) setF(d.data); }, [d.data]);
+  const [pw, setPw] = React.useState(""); const [word, setWord] = React.useState("");
+  React.useEffect(() => { if (d.data) { setF(d.data); setPw(""); setWord(""); } }, [d.data]);
   if (d.error !== undefined) return <ErrorBox error={d.error} />;
   if (!f) return <Card className="mb-4"><Skeleton className="h-32" /></Card>;
   const go = async (url: string, body?: unknown) => { setErr(""); setSaved(false); try { await api(url, body ?? {}); d.reload(); setSaved(true); } catch (e) { setErr(errText(e)); } };
   const tick = (id: string) => setF({ ...f, channels: f.channels.includes(id) ? f.channels.filter((x) => x !== id) : [...f.channels, id] });
+  // F-041: turning standing approval on, or adding an area to it, needs the password and the typed word
+  const was = d.data; const cw = f.confirm_word || "ALLOW";
+  const needsConfirm = f.standing && (!was?.standing || f.channels.some((x) => !(was?.channels || []).includes(x)));
+  const confirmOk = !needsConfirm || (pw.length > 0 && word.trim().toUpperCase().startsWith(cw));
   return (
     <Card className="mb-4">
       <CardHeader title="Autonomy setup" subtitle="Set your limits once. Inside them I plan and act without asking each time. Sandbox / TEST mode: automatic actions run in practice only, so nothing is sent or spent." />
       {err && <ErrorBox error={err} />}
       {f.paused && <p className="mb-3 rounded-md border border-border p-3 text-[13px]"><Badge tone="warn">Paused</Badge> Everything automatic is stopped. Resume when you're ready.</p>}
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-[13px]">Monthly ad-spend cap (£)<input type="number" min={0} value={f.ad_cap_month} onChange={(e) => setF({ ...f, ad_cap_month: Number(e.target.value) })} className={cn(input, "mt-1 w-full")} /></label>
-        <label className="text-[13px]">Credits cap<input type="number" min={0} value={f.credits_cap} onChange={(e) => setF({ ...f, credits_cap: Number(e.target.value) })} className={cn(input, "mt-1 w-full")} /></label>
+        <label className="text-[13px]">Monthly ad-spend cap (£{f.limits ? `, up to ${f.limits.ad_cap_month.toLocaleString("en-GB")}` : ""})<input type="number" min={0} max={f.limits?.ad_cap_month} value={f.ad_cap_month} onChange={(e) => setF({ ...f, ad_cap_month: Number(e.target.value) })} className={cn(input, "mt-1 w-full")} /></label>
+        <label className="text-[13px]">Credits cap{f.limits ? ` (up to ${f.limits.credits_cap.toLocaleString("en-GB")})` : ""}<input type="number" min={0} max={f.limits?.credits_cap} value={f.credits_cap} onChange={(e) => setF({ ...f, credits_cap: Number(e.target.value) })} className={cn(input, "mt-1 w-full")} /></label>
       </div>
       <p className="mt-4 text-[12.5px] font-medium text-muted-foreground">Where I may act on my own</p>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">{tools.length ? tools.map((t) => (
@@ -208,8 +213,18 @@ function AutonomyCard({ tools }: { tools: RuleRow[] }) {
       )) : <span className="text-[13px] text-muted-foreground">Connect a tool first.</span>}</div>
       <label className="mt-4 flex items-start gap-2 text-[13px]"><input type="checkbox" className="mt-0.5" checked={f.standing} onChange={(e) => setF({ ...f, standing: e.target.checked })} />
         <span>Standing approval: act inside these limits without asking me each time. I'll still ask for anything outside them, account warnings, policy flags or anything unusual.</span></label>
+      {was?.standing_pending && <p className="mt-3 rounded-md border border-border p-3 text-[13px]">Standing approval is confirmed and starts 24 hours after you turned it on. Until then every action waits for your approval.</p>}
+      {needsConfirm && (
+        <div className="mt-3 rounded-md border border-border p-3">
+          <p className="text-[13px]">Act in these areas without asking you each time? Everything still stays inside your caps, and it starts 24 hours after you confirm. Enter your password and type {cw} to confirm.</p>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <label className="text-[13px]">Your password<input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} className={cn(input, "mt-1 w-full")} /></label>
+            <label className="text-[13px]">Type {cw}<input type="text" autoComplete="off" value={word} onChange={(e) => setWord(e.target.value)} className={cn(input, "mt-1 w-full")} /></label>
+          </div>
+        </div>
+      )}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Button onClick={() => go("/api/mbang/autonomy", { standing: f.standing, channels: f.channels, ad_cap_month: f.ad_cap_month, credits_cap: f.credits_cap })}>Save setup</Button>
+        <Button disabled={!confirmOk} onClick={() => go("/api/mbang/autonomy", { standing: f.standing, channels: f.channels, ad_cap_month: f.ad_cap_month, credits_cap: f.credits_cap, ...(needsConfirm ? { password: pw, confirm: word } : {}) })}>Save setup</Button>
         {f.paused ? <Button onClick={() => go("/api/mbang/autonomy/resume")}>Resume</Button> : <Button onClick={() => go("/api/mbang/autonomy/kill")}>Stop everything now</Button>}
         {saved && <span className="text-[12.5px] text-muted-foreground"><Check className="inline h-3.5 w-3.5" /> Saved</span>}
       </div>

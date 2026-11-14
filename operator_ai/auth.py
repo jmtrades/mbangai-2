@@ -19,6 +19,9 @@ ACCESS = {"dashboard": {"owner"}, "handover": {"owner"}, "queue": {"owner", "clo
 def init():
     db.x("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE, role TEXT, display TEXT, pw TEXT, student_id INTEGER, demo INTEGER DEFAULT 1)")
     db.x("CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER, created REAL)")
+    db.hash_stored_sessions()   # F-013: no raw session token at rest
+
+th = db.tok_hash   # stored form of a session token
 
 def hashpw(pw, salt=None):
     salt = salt or secrets.token_hex(8); return f"{salt}${hashlib.pbkdf2_hmac('sha256', pw.encode(), salt.encode(), 100_000).hex()}"
@@ -41,7 +44,7 @@ def login(username, pw, prefix=""):
     return _session(u, prefix)
 
 def _session(u, prefix=""):
-    t = prefix + secrets.token_urlsafe(24); db.x("INSERT INTO sessions VALUES(?,?,?)", (t, u["id"], time.time())); db.audit(u["username"], "login", f"user:{u['id']}", u["role"]); return t
+    t = prefix + secrets.token_urlsafe(24); db.x("INSERT INTO sessions VALUES(?,?,?)", (th(t), u["id"], time.time())); db.audit(u["username"], "login", f"user:{u['id']}", u["role"]); return t
 
 
 # ---- sign-in throttling: 8 failed attempts per username, or OPERATOR_LOGIN_FAILS_PER_IP (default 20) per IP, in 15 minutes -> wait.
@@ -50,6 +53,11 @@ def _session(u, prefix=""):
 # error with that file falls back to the old per-process memory store (fail-safe for sign-in, never fail-open to zero). ----
 import threading as _th, os as _os, sqlite3 as _sq
 _FLOCK, FAIL_WINDOW, FAIL_LIMIT = _th.Lock(), 900, 8
+# F-014 / NR-29: the 8-try lock is on the (device IP, username) PAIR, so someone hammering a member's name from elsewhere can't lock
+# that member out. A much higher per-username ceiling (OPERATOR_LOGIN_FAILS_PER_USER, default 100) still slows guessing spread over many IPs.
+FAIL_LIMIT_USER = max(FAIL_LIMIT, int(_os.environ.get("OPERATOR_LOGIN_FAILS_PER_USER", "100") or 100))
+def _keys(ip, username):
+    u = username.lower(); return {("ip", ip): FAIL_LIMIT_IP, ("pair", f"{ip}|{u}"): FAIL_LIMIT, ("user", u): FAIL_LIMIT_USER}
 FAIL_LIMIT_IP = max(FAIL_LIMIT, int(_os.environ.get("OPERATOR_LOGIN_FAILS_PER_IP", "20") or 20))   # stress test 12 Nov 2026: 25 wrong passwords got no 429 at 40
 _MEM = {}
 def _fdb():
@@ -81,12 +89,12 @@ def _counts(keys, now):
         return {k: [x for x in _MEM.get(k, []) if now - x < FAIL_WINDOW] for k in keys}
 def throttled(ip, username):
     """Seconds to wait before another attempt (0 = go ahead)."""
-    now = time.time(); lims = {("ip", ip): FAIL_LIMIT_IP, ("user", username.lower()): FAIL_LIMIT}
+    now = time.time(); lims = _keys(ip, username)
     with _FLOCK: got = _counts(list(lims), now)
     waits = [int(FAIL_WINDOW - (now - xs[0])) + 1 for k, xs in got.items() if len(xs) >= lims[k]]
     return max(waits) if waits else 0
 def note_failure(ip, username):
-    now = time.time(); keys = (("ip", ip), ("user", username.lower()))
+    now = time.time(); keys = tuple(_keys(ip, username))
     with _FLOCK:
         try:
             c = _fdb()
@@ -96,7 +104,7 @@ def note_failure(ip, username):
             for k in keys: _MEM.setdefault(k, []).append(now)
             if len(_MEM) > 10000: _MEM.clear()
 def clear_failures(ip, username):
-    keys = (("ip", ip), ("user", username.lower()))
+    keys = tuple(_keys(ip, username))
     with _FLOCK:
         for k in keys: _MEM.pop(k, None)
         try:
@@ -104,20 +112,21 @@ def clear_failures(ip, username):
             try: c.executemany("DELETE FROM fails WHERE k=?", [(_key(k),) for k in keys])
             finally: c.close()
         except Exception: pass
+LOCKED_MSG = "Too many attempts from this device. Try again in {m} minute(s), or reset your password."
 def end_session(t):
-    if isinstance(t, str) and t: db.x("DELETE FROM sessions WHERE token=?", (t,))
+    if isinstance(t, str) and t: db.x("DELETE FROM sessions WHERE token=?", (th(t),))
 
 def end_other_sessions(user_id, keep_token):
     """Signs this member out everywhere except this device. Returns how many sessions ended."""
-    n = (db.q("SELECT COUNT(*) n FROM sessions WHERE user_id=? AND token<>?", (user_id, keep_token), one=True) or {}).get("n", 0)
-    db.x("DELETE FROM sessions WHERE user_id=? AND token<>?", (user_id, keep_token))
+    n = (db.q("SELECT COUNT(*) n FROM sessions WHERE user_id=? AND token<>?", (user_id, th(keep_token)), one=True) or {}).get("n", 0)
+    db.x("DELETE FROM sessions WHERE user_id=? AND token<>?", (user_id, th(keep_token)))
     return n
 
 def current(request: Request):
     t = request.cookies.get("opai_session") or request.headers.get("x-session")
     if not t: return None
     if not isinstance(t, str) or len(t) > 200: return None
-    r = db.q("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.created>?", (t, time.time() - SESSION_TTL), one=True)
+    r = db.q("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.created>?", (th(t), time.time() - SESSION_TTL), one=True)
     if r:
         r.pop("pw", None); r["session"] = t   # Package 41: proposals made over HTTP are bound to this sign-in (hash stored, never the token)
         from . import usage; usage.set_user(r.get("username"))
