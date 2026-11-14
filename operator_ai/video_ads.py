@@ -28,7 +28,7 @@ _JOBS = {}
 # ------------------------------------------------------------------ toolchain: honest about what this box can do
 # A review or an edit may only claim the modalities it really used. "generate" is never set here: this module edits footage the
 # member uploaded; paid generation lives behind its own approval (creative_cut.render / media_video) and is never auto-called.
-MODALITIES = ("probe", "transcript", "visual", "edit", "generate")
+MODALITIES = ("probe", "transcript", "audio", "visual", "edit", "generate")   # v4: "audio" = pause detection without a transcript
 _FONT_CANDIDATES = ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
                     "C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/arial.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf", "/Library/Fonts/Arial Bold.ttf")
 _FONT_FAMILY = {"DejaVuSans-Bold.ttf": "DejaVu Sans", "LiberationSans-Bold.ttf": "Liberation Sans", "arialbd.ttf": "Arial", "arial.ttf": "Arial", "Arial Bold.ttf": "Arial"}
@@ -111,6 +111,21 @@ def scene_changes(path, secs):
               "-vf", "scale=240:-2,select='gt(scene,0.30)',showinfo", "-f", "null", "-"], 300)
     return sorted({round(float(m), 2) for m in re.findall(r"pts_time:([\d.]+)", r.stderr.decode("utf-8", "replace"))})
 
+def speech_segments(path, secs, noise_db=-32, min_silence=0.35, min_len=0.5):
+    """v4 L-W1: spoken stretches between natural pauses (ffmpeg silencedetect), for cutting without a transcript."""
+    r = _run(["ffmpeg", "-nostdin", "-hide_banner", "-threads", THREADS, "-t", str(int(math.ceil(secs))), "-i", str(path), "-vn",
+              "-af", f"silencedetect=noise={noise_db}dB:d={min_silence}", "-f", "null", "-"], 300)
+    t = r.stderr.decode("utf-8", "replace")
+    starts = [float(x) for x in re.findall(r"silence_start:\s*(-?[\d.]+)", t)]
+    ends = [float(x) for x in re.findall(r"silence_end:\s*([\d.]+)", t)]
+    segs, cur = [], 0.0
+    for i, st in enumerate(starts):
+        st = max(0.0, st)
+        if st - cur >= min_len: segs.append((round(cur, 3), round(st, 3)))
+        cur = ends[i] if i < len(ends) else secs
+    if secs - cur >= min_len: segs.append((round(cur, 3), round(float(secs), 3)))
+    return segs
+
 # ------------------------------------------------------------------ transcribe (word timestamps)
 def _extract_audio(path, secs):
     d = tempfile.mkdtemp(prefix="va-"); out = Path(d) / "a.mp3"
@@ -121,8 +136,8 @@ def xai_words(mp3_path):
     """xAI speech-to-text with word timings; fillers kept (filler_words=true) so the editor can cut them."""
     import httpx
     from . import llm, voice
-    if not voice.available(): raise VideoError("Speech-to-text isn't connected right now.", "I'll cut on pauses instead; captions need it back on.", "stt_off")
-    if voice._usage().get("stt_s", 0) >= voice.STT_DAILY_S: raise VideoError("Today's speech-to-text allowance is used up.", "Try again tomorrow, or I can cut on pauses only.", "stt_cap")
+    if not voice.available(): raise VideoError("Captions need speech-to-text, which isn't switched on for your workspace yet.", "I've cut your clip on its natural pauses instead; nothing is charged until you tap Go ahead.", "stt_off")
+    if voice._usage().get("stt_s", 0) >= voice.STT_DAILY_S: raise VideoError("Today's speech-to-text allowance is used up, so there are no captions today.", "I've cut your clip on its natural pauses instead; nothing is charged until you tap Go ahead.", "stt_cap")
     from . import ai_ledger
     try:   # Package 42: paid speech-to-text behind the mandatory spend gate (worst case from the mp3 size, actual seconds committed)
         with ai_ledger.charge("xai", voice.STT_MODEL, "audio_second", max(1.0, Path(mp3_path).stat().st_size / 2000.0), purpose="stt") as ch:
@@ -141,8 +156,12 @@ def xai_words(mp3_path):
                 if secs > 0: ch.settle(ai_ledger.estimate_units(voice.STT_MODEL, secs), {"seconds": secs})
                 else: ch.outcome_unknown("no duration in the reply: cannot price")
     except ai_ledger.LedgerHeld as e:
-        raise VideoError(ai_ledger.blocked_message(e) + ".", "I'll cut on pauses instead; captions need speech-to-text.", "stt_spend_blocked") from None
-    if r.status_code >= 400: raise VideoError("Speech-to-text hit a snag.", "Try again in a minute.", "stt_failed")
+        # v4 L-W1: the ledger detail (model, pricing state) goes to the owner log only; the member gets plain words
+        try:
+            from . import db as _db; _db.audit("system", "stt_spend_blocked", "video_ads", ai_ledger.blocked_message(e)[:300])
+        except Exception: pass
+        raise VideoError("Captions need speech-to-text, which isn't switched on for your workspace yet.", "I've cut your clip on its natural pauses instead; nothing is charged until you tap Go ahead.", "stt_spend_blocked") from None
+    if r.status_code >= 400: raise VideoError("Speech-to-text hit a snag, so there are no captions this time.", "I've cut your clip on its natural pauses instead; nothing is charged until you tap Go ahead.", "stt_failed")
     j = r.json(); voice._bump(stt_s=float(j.get("duration") or 0), stt_n=1)
     words = [{"w": str(w.get("text") or w.get("word") or "").strip(), "s": float(w.get("start") or 0), "e": float(w.get("end") or 0)}
              for w in (j.get("words") or []) if str(w.get("text") or w.get("word") or "").strip()]
@@ -441,7 +460,7 @@ def copy_flags(text):
 
 def _template_copy(hook, offer):
     from .creative_cut import _clean
-    return {"headline": _headline(hook["text"]), "text": _clean(f"{hook['text']} Watch to the end, then tap below to see {offer}.", 220), "cta": CTA, "source": "template"}
+    return {"headline": _headline(hook["text"]) or "Watch this first", "text": _clean(f"{hook['text']} Watch to the end, then tap below to see {offer}.", 220), "cta": CTA, "source": "template"}
 
 def copy_for(hook, profile, n, cache=None):
     """Ad copy for one hook. AI-written when the AI is on; every AI line passes the claims guard or the template is used (and the reason kept)."""
@@ -583,10 +602,14 @@ def analyse(pkg, profile=None, words_cache=None):
         pkg["stage"] = "Transcribing with word timings"; _save(pkg)
         try: tr = transcribe(src, info, words_cache)
         except VideoError as e:
-            if e.kind not in ("stt_off", "stt_cap", "stt_failed"): raise
+            if e.kind not in ("stt_off", "stt_cap", "stt_failed", "stt_spend_blocked"): raise
             tr = {"text": "", "words": [], "source": "none"}; pkg["warnings"].append(f"{e.msg} {e.fix}")
         if tr.get("words"): _accessed(pkg, "transcript", source=tr.get("source"), words=len(tr["words"]), span=[round(tr["words"][0]["s"], 2), round(tr["words"][-1]["e"], 2)])
         kind = ("music" if info["has_audio"] else "silent") if tr.get("source") == "none" else classify(info, tr, src)
+        segs = []
+        if tr.get("source") == "none" and info["has_audio"]:   # v4 L-W1: no transcript -> cut on the natural pauses (ffmpeg only, no captions)
+            segs = speech_segments(src, info["used"])
+            if len(segs) >= 2 and sum(e - s for s, e in segs) >= 3: kind = "pauses"
         pkg["kind"], pkg["words"] = kind, len(tr.get("words") or [])
         pkg["stage"] = "Finding the strongest hooks"; _save(pkg)
         if kind == "speech":
@@ -597,6 +620,15 @@ def analyse(pkg, profile=None, words_cache=None):
             if not hooks: raise VideoError("Every line in this video reads like an income or results claim, so I won't build ads from it.", "Record a version that teaches or asks a question instead.", "claims")
             for h in hooks: h["evidence"] = {"modality": "transcript", "t": [round(h["s"], 2), round(h["e"], 2)]}
             pkg["review_limits"].append("Hooks were chosen from the transcript and its word timings; no frame of the picture was inspected or judged.")
+        elif kind == "pauses":
+            _accessed(pkg, "audio", tool="ffmpeg silence detection", segments=len(segs))
+            sents = [{"i": i, "s": a, "e": b, "text": "", "words": [{"w": "_", "s": a, "e": b}]} for i, (a, b) in enumerate(segs)]
+            cand = [x for x in sents if x["e"] - x["s"] >= 1.2][:4] or sents[:3]
+            hooks = [{"n": n, "i": x["i"], "s": x["s"], "e": x["e"], "text": "", "score": 0, "why": [], "music": False, "overlay": None,
+                      "reason": "Opens on your first line." if x["i"] == 0 else f"Opens on the line that starts at {x['s']:.1f}s, after a natural pause.",
+                      "evidence": {"modality": "audio", "t": [round(x["s"], 2), round(x["e"], 2)]}} for n, x in enumerate(cand, 1)]
+            speech_secs = sum(b - a for a, b in segs)
+            pkg["review_limits"].append("Cuts were placed on natural pauses in the sound; no words were transcribed, so there are no captions.")
         else:
             pkg["warnings"].append("No speech found (it sounds like music)." if kind == "music" else "No usable sound found.")
             pkg["warnings"].append("I cut on the visual changes and put the hook on screen as text instead of captions.")
@@ -618,7 +650,8 @@ def analyse(pkg, profile=None, words_cache=None):
         variants, cc = [], {}
         for hn, aspect, L in matrix(hooks, speech_secs, kind):
             h = next(x for x in hooks if x["n"] == hn)
-            p = plan(h, sents, L or 999, info["used"]) if kind == "speech" else music_plan(h["s"], L or info["used"], info["used"])
+            p = plan(h, sents, L or 999, info["used"]) if kind in ("speech", "pauses") else music_plan(h["s"], L or info["used"], info["used"])
+            if kind == "pauses": p["captions"] = []
             if not p["clips"] or p["duration"] < 2: continue
             key = f"h{hn}-{aspect.replace(':', 'x')}-{L or 'full'}"
             variants.append({"key": key, "hook": hn, "aspect": aspect, "length": L or round(p["duration"]), "duration": p["duration"], "plan": p, "status": "queued",

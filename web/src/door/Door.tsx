@@ -106,7 +106,7 @@ function Alert({ tone = "bad", children }: { tone?: "bad" | "ok" | "info"; child
 }
 function Mark({ brand }: { brand: string }) {
   return (
-    <a href="#" onClick={(e) => { e.preventDefault(); go("home"); }} className="inline-flex items-center gap-2.5 rounded-sm text-[15px] font-semibold tracking-[-0.01em]" aria-label={`${brand} home`}>
+    <a href="#" onClick={(e) => { e.preventDefault(); go("home"); }} className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-sm text-[14px] font-semibold tracking-[-0.01em] min-[380px]:gap-2.5 min-[380px]:text-[15px]" aria-label={`${brand} home`}>
       <svg width="22" height="22" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="4" fill="#e4521b" /><circle cx="8" cy="8" r="3.2" fill="none" stroke="#fbfaf7" strokeWidth="1.6" /></svg>
       {brand}
     </a>
@@ -126,14 +126,14 @@ export function Door() {
 
   return (
     <div className="min-h-dvh bg-[var(--background)] text-[var(--foreground)] antialiased">
-      <header className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5 sm:px-8">
+      <header className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-2 px-4 min-[380px]:px-5 sm:px-8">
         <Mark brand={brand} />
-        <nav aria-label="Account" className="flex items-center gap-2 sm:gap-3">
+        <nav aria-label="Account" className="flex items-center gap-1.5 whitespace-nowrap min-[380px]:gap-2 sm:gap-3">
           {/* 13 Nov (TikTok developer review): public business pages are one click away, without a login */}
-          <a href="/about" className="text-[13px] hover:underline sm:text-[14px]">About</a>
-          <a href="/pricing" className="text-[13px] hover:underline sm:text-[14px]">Pricing</a>
-          <a href="/contact" className="text-[13px] hover:underline sm:text-[14px]">Contact</a>
-          {view !== "signin" && <Btn kind="ghost" className="h-9 px-2.5 text-[13px] sm:px-3.5 sm:text-[14px]" onClick={() => go("signin")}>Sign in</Btn>}
+          <a href="/about" className="text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">About</a>
+          <a href="/pricing" className="text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">Pricing</a>
+          <a href="/contact" className="text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">Contact</a>
+          {view !== "signin" && <Btn kind="ghost" className="h-9 whitespace-nowrap px-2 text-[12px] min-[380px]:px-2.5 min-[380px]:text-[13px] sm:px-3.5 sm:text-[14px]" onClick={() => go("signin")}>Sign in</Btn>}
           {view !== "signup" && <span className="hidden sm:inline-flex"><Btn className="h-9 px-3.5 text-[14px]" onClick={() => go("signup")}>Get started</Btn></span>}
         </nav>
       </header>

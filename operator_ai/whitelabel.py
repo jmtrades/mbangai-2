@@ -34,11 +34,15 @@ RULES = [
     (re.compile(r"\b(?:elevenlabs|deepgram)\b", re.I), "voice"),
     (re.compile(r"\bLiveKit\b"), _cap("the call service")),
     (re.compile(r"\blivekit\b", re.I), "calls"),
+    # v4 L-W1: spend-ledger wording and model ids never reach a member (the owner console is not filtered)
+    (re.compile(r"AI spend blocked:[^\"\n]*?(?:verified_by/verified_at/source|(?=\.(?:\s|$)|[\"\n]|$))"), _cap("this AI feature isn't switched on for your workspace yet")),
+    (re.compile(r"pricing not verified for '[^']*' \([^)]*\): placeholder price, no verified_by/verified_at/source"), "this AI feature isn't switched on for your workspace yet"),
+    (re.compile(r"\bgrok[-\w.]*\d[-\w.]*", re.I), "the AI model"),
     (re.compile(r"\bhf(\d{8,})"), r"ad-\1"),
     (re.compile(r"\bprogramme materials?\b"), "course materials"),   # master v2 I-9: member copy says course materials
     (re.compile(r"\bProgramme materials?\b"), "Course materials"),
 ]
-_HINT = re.compile(r"higgsfield|sendgrid|openai|elevenlabs|deepgram|livekit|gpt[_-]?image|gpt image|kling|xai|\bhf\d|hf_api|programme material", re.I)
+_HINT = re.compile(r"higgsfield|sendgrid|openai|elevenlabs|deepgram|livekit|gpt[_-]?image|gpt image|kling|xai|\bhf\d|hf_api|programme material|ai spend blocked|pricing not verified|\bgrok[-\w.]*\d", re.I)
 
 
 def text(s):

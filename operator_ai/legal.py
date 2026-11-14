@@ -194,7 +194,7 @@ def privacy():
 <h2>Children</h2><p>MBang AI is for businesses and is not meant for anyone under 18.</p>
 <h2>Security</h2>
 <p>Connection secrets are encrypted at rest with a per-workspace key; workspaces are isolated from each other; every outgoing action is logged.</p>
-<h2>Changes</h2><p>We'll update the version and date above and tell active users in the app about material changes.</p>""", "privacy")
+<h2>Changes</h2><p>We'll update the version and date above and tell active users in the app about material changes.</p>""", "privacy", "How MBang AI collects, uses, stores and deletes your data, who processes it, and your rights under UK GDPR.")
 
 @router.get("/terms", include_in_schema=False)
 def terms():
@@ -213,7 +213,7 @@ def terms():
 <h2>Suspension and ending</h2><p>You can stop using the service and delete your data at any time (<a href='/data-deletion'>how</a>). We may suspend or close accounts that break these terms, and we'll tell you why unless the law stops us.</p>
 <h2>Liability</h2><p>Nothing here limits liability that can't be limited by law. Otherwise our total liability is limited to the fees you paid us in the 12 months before the claim.</p>
 <h2>Changes</h2><p>We'll tell you in the app before material changes take effect; the version you accepted is kept with your account.</p>
-<h2>Law</h2><p>These terms are governed by the laws of {e(d['OPERATOR_LEGAL_COUNTRY'])}.</p>""", "terms")
+<h2>Law</h2><p>These terms are governed by the laws of {e(d['OPERATOR_LEGAL_COUNTRY'])}.</p>""", "terms", "The terms for using MBang AI: accounts, credits, approvals, acceptable use, liability and cancelling.")
 
 @router.get("/refunds", include_in_schema=False)
 def refunds():
@@ -234,7 +234,7 @@ def refunds():
 <h2>Price changes</h2><p>We give at least 30 days' notice before a plan price changes for existing subscribers; your price stays until your first renewal at least 30 days after the notice. Changes to the credits an action costs need 14 days' notice. Founding prices don't go up while your subscription stays active without a break.</p>
 <h2>Failed payments</h2><p>If a payment fails your credits keep working while the card is retried for about {BS.PAST_DUE_DAYS} days, then {BS.GRACE_DAYS} more days of grace. After that the workspace moves to the Free plan. Your data is kept for {BS.DATA_KEEP_DAYS} days and live pages stay up for {BS.FUNNELS_LIVE_DAYS} days, then show a "paused" page. Paying restores everything.</p>
 <h2>Disputes</h2><p>If you dispute a card payment with your bank, paid actions are paused until the dispute is resolved.</p>
-<h2>VAT and sales tax</h2><p>Prices exclude VAT and sales tax. Where it applies, tax is calculated for your billing address and added at checkout. Business customers can add a tax ID.</p>""", "refunds")
+<h2>VAT and sales tax</h2><p>Prices exclude VAT and sales tax. Where it applies, tax is calculated for your billing address and added at checkout. Business customers can add a tax ID.</p>""", "refunds", "How MBang AI credits work, when unused credits roll over, and how refunds are handled.")
 
 @router.get("/acceptable-use", include_in_schema=False)
 def acceptable_use():
@@ -248,7 +248,7 @@ def acceptable_use():
 <li>break the law, infringe copyright or trademarks, or publish illegal or hateful content;</li>
 <li>break the policies of the ad platforms and services you connect.</li></ul>
 <h2>Enforcement</h2><p>We may remove content, pause publishing or sending, or suspend or close accounts that break this policy.</p>
-<h2>Report abuse</h2><p>Contact us ({_contact()}) with the page address or message and what's wrong.</p>""", "acceptable-use")
+<h2>Report abuse</h2><p>Contact us ({_contact()}) with the page address or message and what's wrong.</p>""", "acceptable-use", "What you may and may not use MBang AI for, including no spam, impersonation or false income claims.")
 
 # Cookies and storage keys the app and the pages it publishes really set (scan: operator_ai/*.py set_cookie, web/src localStorage).
 COOKIES = [("opai_session", "Cookie", "Keeps you signed in to the app", "Strictly necessary", "Session, or until sign-out if you choose to stay signed in"),
@@ -264,7 +264,7 @@ def cookies():
     return _page("Cookie Policy", f"""
 <p>MBang AI itself uses only strictly necessary cookies and storage, so the app doesn't need to ask for consent. Pages that members publish with MBang AI may use a Meta pixel or Google Tag Manager to measure their ads: those load <b>only after the visitor chooses Allow</b>, and saying no is just as easy. The choice can be changed later from the page.</p>
 <table><tr><th>Name</th><th>Type</th><th>What it does</th><th>Category</th><th>How long</th></tr>{rows}</table>
-<p>Contact: {_contact()}</p>""", "cookies")
+<p>Contact: {_contact()}</p>""", "cookies", "MBang AI uses one essential sign-in cookie and no analytics or advertising cookies.")
 
 @router.get("/ai-disclaimer", include_in_schema=False)
 def ai_disclaimer():
@@ -276,7 +276,7 @@ def ai_disclaimer():
 <h2>You review before anything goes out</h2><p>Messages, posts, published pages and ad spend wait for your approval unless you turn on a standing permission with a cap you set. You are responsible for what you approve and publish, and for following the rules of each platform you use.</p>
 <h2>Not a real person</h2><p>Coaching answers, voices and avatars are generated. They are not the words or likeness of any real person, and the app doesn't impersonate anyone. Answers cite programme material where it exists and say so when they have no source.</p>
 <h2>Your data</h2><p>What you type and upload is sent to the AI providers listed in the <a href='/privacy'>Privacy Policy</a> only to produce your results. It isn't used to advertise to you.</p>
-<p>Questions: {_contact()}</p>""", "ai-disclaimer")
+<p>Questions: {_contact()}</p>""", "ai-disclaimer", "MBang AI is an AI assistant, not a person. Check important answers before you act; nothing is sent without your approval.")
 
 @router.get("/support", include_in_schema=False)
 def support():
@@ -286,7 +286,7 @@ def support():
 <h2>Quick answers</h2>
 <ul><li><b>Disconnect a service</b>: open its card in the app and choose Disconnect; its stored token is deleted straight away.</li>
 <li><b>Nothing is sent or spent without you</b>: messages, posts and ad spend wait for your approval in the app.</li>
-<li><b>Delete your data</b>: see <a href='/data-deletion'>Data deletion</a>.</li></ul>""", "support")
+<li><b>Delete your data</b>: see <a href='/data-deletion'>Data deletion</a>.</li></ul>""", "support", "Get help with MBang AI by email at hello@mbangai.com. We reply within two working days.")
 
 @router.get("/data-deletion", include_in_schema=False)
 def data_deletion_page():
@@ -296,7 +296,7 @@ def data_deletion_page():
 <li><b>Remove MBang AI from Facebook</b>: Facebook Settings → Apps and Websites → MBang AI → Remove, and tick the option to delete. Meta tells us automatically; we delete your Meta tokens and the Meta data in your workspace and give you a confirmation code you can check below.</li>
 <li><b>Ask us</b>: {_contact()} Tell us the login you use; we'll confirm and delete within 30 days.</li></ol>
 <h2>Check a deletion request</h2>
-<form method='get' action='/data-deletion/status'><input name='code' placeholder='Confirmation code' aria-label='Confirmation code' required> <button>Check</button></form>""", "data-deletion")
+<form method='get' action='/data-deletion/status'><input name='code' placeholder='Confirmation code' aria-label='Confirmation code' required> <button>Check</button></form>""", "data-deletion", "How to delete your MBang AI data and connected-account tokens, and how to check a deletion request.")
 
 # ------------------------------------------------------------------ Meta data-deletion callback
 def _b64(s):
