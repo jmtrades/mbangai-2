@@ -128,9 +128,58 @@ def record(kind, qty=1, detail="", enforce=False, charge=True):
         db.x("INSERT INTO usage_events(ts,day,username,kind,qty,detail) VALUES(?,?,?,?,?,?)", (time.time(), _day(), user(), kind, qty, str(detail or "")[:200]))
     except Exception: pass
     if enforce or not charge: return
+    box = _ONE.get()
+    if box is not None and kind == "tokens":   # F-001: inside one_charge() the tokens are added up and charged once, at the end
+        with _ONE_LOCK: box["tokens"] += qty; box["calls"] += 1
+        return
     try:
         from . import credits; credits.debit(kind, qty, detail)
     except Exception: pass
+
+# ---- F-001: one charge per question. A coach answer can make several model calls (search wording, the answer, a guard rewrite or a
+# retry). Each used to be its own debit, so one question showed as two or three charges (12-26 credits). Inside one_charge() they are
+# added up and written as ONE ledger row when the answer is finished, capped at the price book's coach_answer_max_credits; anything
+# above the cap is absorbed and noted for the owner. If the run raises, nothing is charged.
+_ONE = contextvars.ContextVar("opai_one_charge", default=None)
+_ONE_LOCK = threading.Lock()
+ANSWER_MAX_CREDITS = 16.0
+
+def answer_cap():
+    try:
+        from . import price_book
+        return float(price_book.current().get("coach_answer_max_credits") or ANSWER_MAX_CREDITS)
+    except Exception: return ANSWER_MAX_CREDITS
+
+def one_charge_active(): return _ONE.get() is not None
+
+def _settle_one(box, what):
+    tok = int(box.get("tokens") or 0)
+    if tok <= 0: return 0
+    from . import credits
+    full = credits.cost("tokens", tok); cap = answer_cap(); qty = tok; over = ""
+    if full > cap > 0:
+        qty = max(1, int(tok * cap / full)); over = f" (over_cap: {tok:,} tokens in {box.get('calls')} calls, {round(full - cap, 2):g} absorbed)"
+        try: db.audit("system", "answer_over_cap", str(box.get("ref") or ""), f"{what} tokens={tok} full={round(full, 2)} cap={cap}")
+        except Exception: pass
+    ref = f" run {box['ref']}" if box.get("ref") else ""
+    return credits.debit("tokens", qty, f"{what}{ref}{over}")
+
+import contextlib as _cl0
+@_cl0.contextmanager
+def one_charge(what="coach"):
+    """with usage.one_charge("coach") as box: ...  -> box["credits"] holds what was taken (one ledger row) after the block. Nested
+    inside another one_charge or a priced action it does nothing (the outer one charges)."""
+    if _ONE.get() is not None or _ACTION.get() is not None:
+        yield None; return
+    box = {"tokens": 0, "calls": 0, "ref": None, "credits": 0}
+    tok = _ONE.set(box); ok = False
+    try:
+        yield box; ok = True
+    finally:
+        _ONE.reset(tok)
+        if ok:
+            try: box["credits"] = _settle_one(box, what) or 0
+            except Exception: pass
 
 import contextlib as _cl
 

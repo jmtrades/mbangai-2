@@ -206,7 +206,7 @@ def welcome_eligible(tid, username, device="", now=None, email=""):
         mine = db.q("SELECT kind, h FROM abuse_ids WHERE tenant=?", (tid,))
         v = db.q("SELECT * FROM abuse_verify WHERE tenant=? AND username=?", (tid, username), one=True) or {}
     via = _via(tid, username)
-    if via not in ("invite", "community"): deny.append("open sign-up: welcome credits come with an MBang programme invite")
+    if via not in ("invite", "community"): deny.append("open sign-up: welcome credits come with a programme invite")
     if not v.get("email_at"): review.append("email not verified yet")
     if not v.get("phone_at"): (review if not sms_live() else deny).append("phone not verified yet")
     dh = H("device", device)

@@ -180,7 +180,21 @@ def claim_welcome(p: dict = Body(...), u=Depends(R("usage_admin"))):
     _client()
     from . import abuse
     un = u["username"]
-    return abuse.claim_welcome(tenancy.current()["id"], un, un if "@" in un else "", str(p.get("device") or "")[:200])
+    return welcome_view(abuse.claim_welcome(tenancy.current()["id"], un, un if "@" in un else "", str(p.get("device") or "")[:200]))
+
+def welcome_view(d):
+    """F-007: what the member reads. The checks behind the decision stay in the owner's record (welcome_decisions), not in the reply."""
+    dec = (d or {}).get("decision")
+    if dec == "grant":
+        try:
+            from . import price_book
+            n = int(float((price_book.current().get("free") or {}).get("welcome_credits", 2000)))
+        except Exception: n = 0
+        msg = f"Your {n:,} welcome credits are ready." if n else "Your welcome credits are ready."
+    elif dec == "review": msg = "We're checking your welcome credits. They'll show here as soon as that's done."
+    elif any("already had" in r for r in (d or {}).get("reasons") or []): msg = "This workspace has already had its welcome credits."
+    else: msg = "Welcome credits come with a programme invite, so they aren't available for this workspace."
+    return {"decision": dec, "message": msg}
 
 # ------------------------------------------------------------------ platform owner: refunds, comps, codes (billing v2 B9)
 @router.post("/api/owner/billing/{tid}/refund")

@@ -30,7 +30,15 @@ def run(question, history=None, student=None, _started=None, no_budget=False, de
     """Always-answer (launch v2, 12 Nov): any failure in the AI or retrieval path (e.g. a PermissionError on the spend ledger) gives a
     real, labelled rules-only answer, never an empty error run."""
     try:
-        return _run_gated(question, history, student, _started, no_budget, demo_ok)
+        from .. import usage
+        with usage.one_charge("coach") as box:   # F-001: every model call for this question is ONE ledger row, written when it's done
+            out = _run_gated(question, history, student, _started, no_budget, demo_ok)
+            if box is not None and isinstance(out, dict): box["ref"] = out.get("_run_id")
+        if box is not None and isinstance(out, dict) and box.get("credits"):
+            out["cost_credits"] = int(round(box["credits"]))
+            try: db.x("UPDATE runs SET output=json_set(output,'$.cost_credits',?) WHERE id=? AND json_valid(output)", (out["cost_credits"], out.get("_run_id")))
+            except Exception: pass
+        return out
     except Exception as e:
         err = f"{type(e).__name__}"
         traceback.print_exc()
