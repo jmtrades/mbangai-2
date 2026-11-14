@@ -333,3 +333,49 @@ Tests/results: tests/test_launch_final_security.py 17 passed. Related files (ses
 What's next: verify live after deploy; then S1 F-001 (single charge per coach question), F-002, F-007, F-003 code side; then S2.
 Blockers: None for these. Owner steps unchanged (OS-01 Stripe TEST webhook secret, OS-04 Google client).
 ```
+
+```text
+Date/time: 2026-11-14 21:35 Europe/London, UTC+00:00
+Author: Claude Code
+S1 handoff (stopped on the usage rule: weekly Fable usage 94%, over Ramsey's 90% stop line; context 31%).
+Live sha verified: aba609a467b0ffebaa67fde45f82b84ccb07baac (/health 21:23 UK). live_lockdown_check: 0 GAP(s) on e3c45af2 and on aba609a4.
+(1) DONE and live
+  e3c45af2  F-013 session tokens hashed at rest; F-102 headers on every 2xx; F-104 security.txt; F-014 pair lockout;
+            F-041 server side (cap maximums 422, standing approval needs password + ALLOW, 24 h wait, audit); F-022 first slice.
+  aba609a4  F-001 one ledger debit per coach question: every model call inside a coach run is added up and written once
+            ("<n> tokens coach run <id>"), capped at price book coach_answer_max_credits (default 16), overage absorbed and
+            audited as answer_over_cap, a run that raises charges nothing, cost_credits saved on the run.
+            F-007 /api/credits/welcome returns {decision, message}: clean text, no internal anti-abuse reasons.
+  Live evidence (logged-out requests only, 21:20-21:23 UK): GET /api/me 200 with CSP "default-src 'none'; frame-ancestors 'none'",
+    X-Frame-Options, Referrer-Policy, Permissions-Policy, nosniff; /robots.txt, /pricing, /no-such-page (404) all carry them;
+    /.well-known/security.txt 200 text/plain with Contact, Expires 2027-05-13, Canonical, Policy.
+  Deploy note: each deploy gave about 30-40 s of 502 while the single instance restarted (F-112 capacity/zero-downtime is open).
+(2) PARTLY done, exactly what's left
+  F-013: live check with a signed-in TEST member not done by me (no TEST login here): sign in before a deploy, still signed in after.
+         Run scripts/session_hash_check.py in the Render shell (below): expect "still raw: 0".
+  F-102: short /health (answered outside the app middleware) still has only nosniff.
+  F-041: redesigned Settings -> Autonomy page (sliders, per-channel toggles, sticky Pause), emailed confirmation, Playwright 3 widths.
+         Decision for Junior: the card suggests Free = ad cap £0; I set one beta-wide maximum of £5,000/month (NR-94 wording) so
+         onboarding answers don't start failing. Say if Free should be £0.
+  F-022: agent stream events, threads, voice transcripts, deliverables; route-crawl deny-list test; live 300-payload scan.
+  F-001: live proof owed (needs a TEST member and real AI spend, which I didn't trigger): 3 questions -> Credits history shows
+         3 rows, each "coach run <id>", each <= 16 credits. Credits page line "about N answers left" and the grey "Used N credits"
+         note under each answer are NOT built. The chat path's router call outside coach.run may still be its own small debit.
+  F-014: the locked message offers "reset your password"; the code/Google wording waits for F-011/F-012.
+(3) NOT started: F-002, F-003, F-004, F-005, F-006 (S1); all of S2 except F-013/F-014; S3 except F-022 slice; S4 except F-041
+    server side; S5-S9; S10 except F-102/F-104; S11; S12.
+(4) Owner requests (unchanged): OS-01 Stripe TEST webhook secret; OS-04 Google OAuth client; O-16 free allowance / cost per answer.
+(5) Next three steps: F-002 out-of-credits (402 + one OutOfCredits component, no template fallback) -> F-003 return-reconcile for
+    Stripe TEST -> F-004 single price source and £ display. Then S2 F-010.
+What to click (Junior, TEST member "TEST DELETE ME Cap18"):
+  a. Stay signed in from before 21:16 UK -> refresh -> still signed in (F-013).
+  b. AI chat -> ask 3 questions -> Credits -> History: 3 rows, one per question (F-001).
+  c. Settings -> Autonomy: ad cap 999999 -> "The most you can set on your plan is £5,000 a month."; tick Standing approval ->
+     password + ALLOW boxes appear; Save without them is disabled; after saving the note says it starts in 24 hours (F-041).
+  d. Two browsers: 8 wrong passwords in one -> "Too many attempts from this device"; the other still signs in (F-014).
+Render shell (as the app user, read-only):
+  setpriv --reuid=10001 --regid=10001 --clear-groups /app/.venv/bin/python scripts/session_hash_check.py
+Tests: targeted files green (see previous entry; tests/test_coach_single_charge.py 6 passed; credits/abuse/coaching 61 passed).
+  Full Windows suite at aba609a4: result in the next lines.
+Blockers: None new.
+```
