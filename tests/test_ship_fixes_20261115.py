@@ -357,3 +357,20 @@ def test_profile_context_says_the_request_niche_wins(monkeypatch):
     monkeypatch.setattr(workers, "get_profile", lambda u: {"data": {"niche": "NHS nurses in burnout", "offer": "Calm Shift"}})
     ctx = mbang._context("cedar-test")
     assert "NHS nurses" in ctx and "names a different niche" in ctx and "write for the one in the request" in ctx
+
+
+# ---- F-145 (b) part: in-house renders show what they really cost in a charged workspace ----
+def test_render_credits_follow_the_ledger(monkeypatch):
+    from operator_ai import agent, credits
+    monkeypatch.setattr(credits, "_charged", lambda: True); monkeypatch.setattr(credits, "_v2", lambda: True)
+    monkeypatch.setattr(credits, "cost", lambda a, q=1: 60.0 if a == "media_render" else 0.0)
+    assert agent._render_credits() == 60.0
+    monkeypatch.setattr(credits, "_charged", lambda: False)
+    assert agent._render_credits() == 0.0
+
+
+def test_ad_set_step_never_says_free_when_renders_are_charged():
+    import inspect
+    from operator_ai import agent
+    src = inspect.getsource(agent._render_ad_set)
+    assert "if _render_credits() else \"Designed in-house (no credits spent)\"" in src and "credits per finished creative" in src

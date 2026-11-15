@@ -1204,6 +1204,15 @@ def _ad_copy(item, prof):
          "vo": (hook + " " + base["vo"])[:400]}
     return I.norm_copy(c, base)
 
+def _render_credits():
+    """F-145 (b), fix lane 15 Nov: credits one finished in-house/AI render really costs this workspace (held, and spent only when a file is
+    delivered). 0 where renders aren't charged. Sweep 2: the ad-set step said 'no credits spent' while each render cost 60."""
+    try:
+        from . import credits as _cr
+        return float(_cr.cost("media_render", 1)) if (_cr._charged() and _cr._v2()) else 0.0
+    except Exception:
+        return 0.0
+
 def _render_ad_set(turn, sid, did, user):
     """Every ad set gets real creatives: one image per angle (the first on Higgsfield for the owner, falling back to in-house; the rest designed
     in-house) plus an in-house 12 s motion ad. Renders run one at a time in the background; each card fills in as its file lands."""
@@ -1225,7 +1234,9 @@ def _render_ad_set(turn, sid, did, user):
     vid = next((x for x in pkg if x.get("kind") == "video"), None) or (picks[0] if picks else None)
     can_hf = not client() and user.get("role") in ("owner", "coach")
     turn.step(sid, label=f"Rendering the ad set: {len(picks)} ad image{'s' if len(picks) != 1 else ''} + a 12 s motion ad", status="running", tool="build",
-              detail="Hero image on Higgsfield, falling back to in-house" if can_hf else "Designed in-house (no credits spent)")
+              detail="Hero image on Higgsfield, falling back to in-house" if can_hf else (
+                  f"Designed in-house: {_render_credits():g} credits per finished creative, about {_render_credits() * (len(picks) + (1 if vid else 0)):g} in all. A render that fails costs nothing"
+                  if _render_credits() else "Designed in-house (no credits spent)"))
     jobs = []
     for i, it in enumerate(picks):
         cp = _ad_copy(it, prof); asp = it.get("aspect") if it.get("aspect") in ("1:1", "4:5", "9:16") else "4:5"
@@ -1241,7 +1252,7 @@ def _render_ad_set(turn, sid, did, user):
     cards = []
     for j, cp, it in jobs:
         card = {"t": "card", "kind": "creative", "job": j, "headline": safe(cp.get("headline") or ""), "angle": safe(str(it.get("angle") or "")),
-                "spec": "Designed in-house" if j.get("source") == "inhouse" else "GPT Image · max quality · 4K", "credits": 0 if j.get("source") == "inhouse" else creative_jobs.C.HIGGSFIELD_QUALITY["image"]["credits"]}
+                "spec": "Designed in-house" if j.get("source") == "inhouse" else "GPT Image · max quality · 4K", "credits": _render_credits() if j.get("source") == "inhouse" else creative_jobs.C.HIGGSFIELD_QUALITY["image"]["credits"]}
         ev = turn.emit(card); cards.append((card, ev["at"]))
     queued = [c["job"]["id"] for c, _ in cards if c["job"].get("source") == "inhouse" and c["job"].get("status") == "queued"]
     ctx = contextvars.copy_context()
@@ -1846,7 +1857,7 @@ def t_creative(turn, sid, c, user):
     _hl = str(brief.get("headline") or "")
     if copy_gate.broken_line(_hl): _hl = ""   # F-145 (c): no half-sentence headline on the card
     card = {"t": "card", "kind": "creative", "job": j, "headline": safe(_hl), "angle": safe(brief.get("angle") or ""), "spec": spec,
-            "credits": creative_jobs.C.HIGGSFIELD_QUALITY[kind]["credits"]}
+            "credits": _render_credits() if (j or {}).get("source") in ("inhouse", "xai", "xai_video") else creative_jobs.C.HIGGSFIELD_QUALITY[kind]["credits"]}
     ev = turn.emit(card)
     st = (j or {}).get("status")
     if st in ("needs_key", "cap", "busy", "no_credits"):
