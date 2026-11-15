@@ -16,7 +16,10 @@ BUILDERS = {
     "webinar_build": ("operator_ai.webinarrun", "build"),
     "funnel_build": ("operator_ai.vslfunnel", "build"),
 }
-LABEL = {"webinar_build": "webinar", "funnel_build": "funnel"}
+LABEL = {"webinar_build": "webinar", "funnel_build": "funnel", "ad_set_render": "ad set"}
+# F-145 (b): paused actions that are NOT one fixed-price build. Each render inside holds and settles its own credits (creative_jobs), so
+# they run without usage.billed; a balance short of the confirmed total parks them as paused (nothing started, nothing charged).
+DIRECT = {"ad_set_render": ("operator_ai.agent", "run_confirmed_ad_set")}
 _ready = set()
 _LOCK = threading.Lock()
 
@@ -45,13 +48,14 @@ class BuildPaused(Exception):
 
 
 def _build_fn(action):
-    mod, fn = BUILDERS[action]; return getattr(importlib.import_module(mod), fn)
+    mod, fn = (BUILDERS.get(action) or DIRECT[action]); return getattr(importlib.import_module(mod), fn)
 
 
 def billed_build(action, user, answers, thread_id=None, extra=None, job_id=None):
     """Build now under the action's fixed price (worst case held first, AI tokens inside are cost-only), or raise BuildPaused.
     With job_id (a resume) a shortfall raises usage.OutOfCredits instead, so the caller can put the same row back."""
     from . import usage
+    if action in DIRECT: return _direct(action, user, answers, thread_id, extra, job_id)
     try:
         with usage.billed(action, job_id=job_id, detail=LABEL[action] + " build"):
             return _build_fn(action)(user, answers, thread_id=thread_id, **(extra or {}))
@@ -60,6 +64,19 @@ def billed_build(action, user, answers, thread_id=None, extra=None, job_id=None)
     except usage.OutOfCredits as e:
         if job_id: raise
         raise BuildPaused(pause(action, user, answers, thread_id, extra, need=float(getattr(e, "cost", 0) or 0))) from None
+
+
+def _direct(action, user, answers, thread_id=None, extra=None, job_id=None):
+    """F-145 (b): run a confirmed multi-render action. The whole confirmed total must be covered before anything starts."""
+    from . import usage, credits
+    need = 0.0
+    if job_id:
+        r = get(job_id); need = float((r or {}).get("need") or 0)
+    try: b = credits.balance() or {}
+    except Exception: b = {}
+    if b.get("charged") and need and float(b.get("balance") or 0) < need:
+        raise usage.OutOfCredits(action, float(b.get("balance") or 0), need)
+    return _build_fn(action)(user, answers, thread_id=thread_id, **(extra or {}))
 
 
 def _key(action, user, answers):
@@ -122,7 +139,8 @@ class NeedsConfirm(BuildPaused):
 
 
 WHAT = {"webinar_build": "Builds your webinar: every page, the slides and the run of show, hosted as a private preview.",
-        "funnel_build": "Builds your VSL funnel: every page, the emails and the follow-ups, hosted as a private preview."}
+        "funnel_build": "Builds your VSL funnel: every page, the emails and the follow-ups, hosted as a private preview.",
+        "ad_set_render": "Renders your ad set: the ad images and a 12 s motion ad, each charged only when its file is delivered."}
 
 
 def confirm_message(action, need):
@@ -141,8 +159,9 @@ def needs_confirm(action):
         return 0.0
 
 
-def request_confirm(action, user, answers, thread_id=None, extra=None):
-    return _park("confirm", action, user, answers, thread_id, extra, needs_confirm(action))
+def request_confirm(action, user, answers, thread_id=None, extra=None, need=None):
+    """need: the exact total when it isn't one fixed price (F-145 (b): N renders x the render price)."""
+    return _park("confirm", action, user, answers, thread_id, extra, needs_confirm(action) if need is None else float(need))
 
 
 def card(row):

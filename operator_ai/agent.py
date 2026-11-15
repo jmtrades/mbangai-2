@@ -1169,7 +1169,10 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
         out["site"]["note"] += (f" The shareable link is {out['site']['url']} (registration/first page). Put that exact link in your reply on its own line, then the other pages by name.")
     if sk == "ads":
         n = _render_ad_set(turn, sid + "r", dls[0]["id"], user)
-        if n: out["rendered"] = n
+        if isinstance(n, dict):   # F-145 (b): waiting for Go ahead on the cost card
+            out["renders_await_confirm"] = {"credits": n["credits"], "note": (f"The ad images and the motion ad are NOT rendered yet: they wait for the member to tap Go ahead on the cost card "
+                                            f"(about {n['credits']:g} credits, charged only per file delivered). Say that in one short line; never say they are ready or rendering.")}
+        elif n: out["rendered"] = n
     return out
 
 _GUAR = re.compile(r"money[- ]back|guarantee|or your money|risk[- ]free|refund", re.I)
@@ -1213,7 +1216,20 @@ def _render_credits():
     except Exception:
         return 0.0
 
-def _render_ad_set(turn, sid, did, user):
+class _Headless:
+    """F-145 (b): the confirmed ad set runs after the chat turn has ended (Go ahead on the cost card): no live turn to stream to.
+    The creatives land in the member's library as they finish, and the cost card follows the row to 'done'."""
+    mid = None
+    def step(self, *a, **k): return None
+    def emit(self, ev): return {"at": time.time()}
+
+def run_confirmed_ad_set(user, answers, thread_id=None, **_):
+    """paused_builds DIRECT action 'ad_set_render': the member tapped Go ahead. Renders run here, one at a time (this is already a
+    background thread), so the row turns 'done' when every file has landed."""
+    n = _render_ad_set(_Headless(), "adset-confirmed", str((answers or {}).get("did") or ""), user, confirmed=True)
+    return {"slug": None, "rendered": n}
+
+def _render_ad_set(turn, sid, did, user, confirmed=False):
     """Every ad set gets real creatives: one image per angle (the first on Higgsfield for the owner, falling back to in-house; the rest designed
     in-house) plus an in-house 12 s motion ad. Renders run one at a time in the background; each card fills in as its file lands."""
     from . import creative_jobs, full_build, workers
@@ -1233,6 +1249,15 @@ def _render_ad_set(turn, sid, did, user):
     picks = picks[:3]
     vid = next((x for x in pkg if x.get("kind") == "video"), None) or (picks[0] if picks else None)
     can_hf = not client() and user.get("role") in ("owner", "coach")
+    total = 0.0 if can_hf else _render_credits() * (len(picks) + (1 if vid else 0))
+    if not confirmed and total:
+        from . import cost_confirm, paused_builds
+        if total >= cost_confirm.THRESHOLD:   # F-145 (b): 100+ credits -> a cost card first; nothing renders or is held until Go ahead
+            row = paused_builds.request_confirm("ad_set_render", user, {"did": did}, thread_id=getattr(turn, "tid", None), need=total)
+            if row.get("status") == "awaiting_confirm": turn.emit(paused_builds.card(row))
+            turn.step(sid, label=f"Ad set ready to render: about {total:g} credits", status="done",
+                      detail=f"{len(picks)} ad image{'s' if len(picks) != 1 else ''}{' + a 12 s motion ad' if vid else ''}. Nothing renders and no credits are used until you tap Go ahead on the card")
+            return {"awaiting_confirm": True, "credits": total, "id": row.get("id")}
     turn.step(sid, label=f"Rendering the ad set: {len(picks)} ad image{'s' if len(picks) != 1 else ''} + a 12 s motion ad", status="running", tool="build",
               detail="Hero image on Higgsfield, falling back to in-house" if can_hf else (
                   f"Designed in-house: {_render_credits():g} credits per finished creative, about {_render_credits() * (len(picks) + (1 if vid else 0)):g} in all. A render that fails costs nothing"
@@ -1255,6 +1280,11 @@ def _render_ad_set(turn, sid, did, user):
                 "spec": "Designed in-house" if j.get("source") == "inhouse" else "GPT Image · max quality · 4K", "credits": _render_credits() if j.get("source") == "inhouse" else creative_jobs.C.HIGGSFIELD_QUALITY["image"]["credits"]}
         ev = turn.emit(card); cards.append((card, ev["at"]))
     queued = [c["job"]["id"] for c, _ in cards if c["job"].get("source") == "inhouse" and c["job"].get("status") == "queued"]
+    if turn.mid is None:   # confirmed after the turn (_Headless): render here, in this background thread, then report done
+        for jid in queued:
+            try: creative_jobs.run_inhouse(jid)
+            except Exception: traceback.print_exc()
+        return len(cards)
     ctx = contextvars.copy_context()
     def _render_all():
         for jid in queued:
