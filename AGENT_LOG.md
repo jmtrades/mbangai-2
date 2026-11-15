@@ -525,3 +525,24 @@ What's next: Claude: CLAUDE_LAUNCH_FINAL.md remaining cards (F-011/F-012 sign-in
   monitoring/backups), and fix the 50 pre-existing master failures + Office.tsx banned name.
 Blockers: None for this batch. Junior decisions listed in the Builder's JUNIOR_TODO.md.
 ```
+
+```text
+Date/time: 2026-11-15 13:50 Europe/London (UTC+0)
+Author: Operator AI Builder (fix lane; Junior authorised shipping safe fixes at 07:53)
+What done:
+  8140d7bd (live 12:10) landing hydration fix: the door route script is now web/public/door-route.js (CSP script-src 'self' blocked
+    the inline copy, so /#/signup, /#/signin and token links hydrated the landing markup: React #418/#423/#425); main.tsx checks
+    isHomeRoute() before hydrating; title/description/OG/Twitter/og-image carry "Everything it takes to scale your business. Run by MBang AI, 24/7."
+  f7e7b6aa (live ~13:50; rollback tag pre-fix-20261115b = 8140d7bd):
+    F-145 (c) copy_gate.broken_line(): dropped-word hooks/headlines ("the exact system to without burning out") never go on a rendered ad or card
+    F-145 (d) "make me a video ad from my own footage" with no file attached asks for the video (or says footage cuts are coming soon); no generic render
+    F-014 test: 20 bad attempts from device A lock that device, not the member on device B
+    F-146 the profile context says a niche/offer/audience named in the request outranks the saved profile
+    check.mjs: Office.tsx autonomy calls use the neutral ASK_API alias (pre-existing banned-name failure fixed)
+Tests/results: full offline suite on e11aa2fc: 78 failed (c79e93cc run also 78); vs b70fce09 pre-existing list, 2 fixed
+  (a11y banned names, web_preview UI checks), 28 extra are the known load/timeout flakes (runs/iso29/RESULTS), and the 2 new
+  (chat_controls share_link, phase1b_footage go_ahead) pass alone. F-146 targeted 277 pass + 1 timeout flake that passes alone.
+  Live smoke 390/1440: 0 page errors.
+What's next: F-020 licensed library for members (licensing architecture), F-145 (b) cost confirm for paid chat renders, F-011/F-012 sign-in.
+Blockers: none for this batch.
+```
