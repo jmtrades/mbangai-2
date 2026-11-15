@@ -587,3 +587,27 @@ Tests/results: full offline suite at 18336d6a: 6 failed (live-1650bf7b had 12): 
   truncated token. Test regex fixed (test_acceptance_a already had the fix); verify asserts now print r.text. Product unchanged.
 What's next: F-020; F-145 (b) confirm step (waits on Junior's yes).
 ```
+
+```text
+Date/time: 2026-11-15 18:00 Europe/London (UTC+0)
+Author: Grok Bot (fix lane; Junior: "OK keep going make everything best possible")
+What done:
+  a84415d3 (live 17:26:57, rollback tag pre-fix-20261115g = 7a59ebcd) F-020: operator_ai/library_licences.py, one registry row per
+    library source (mbang: course transcripts, SOPs, Kajabi modules; haynes: ads library + Kajabi modules), grant basis
+    'owner-stated written permission 14 Nov 2026' (Junior), date, enabled. Owner-only GET/POST /api/owner/library/licences
+    (client workspaces and demo owners 403) and a 'Library in member answers' card on the owner's Knowledge screen with a
+    per-source On/Off switch (off = gone from answers within 5 s, audited). member_method reads only licensed, switched-on
+    sources, library notes capped at 2 behind the programme's own lessons; member citations read 'Programme, <lesson>, <time>'
+    (never MBang's or any named module, Haynes never named); owner keeps 'MBang programme'. kb_scope='course' LicenceError guard unchanged.
+  54f5b250 + dddef2fa (live, rollback tag pre-fix-20261115h = a84415d3) F-145 (b): an in-house ad set of 100+ credits shows the
+    cost card first (new paused action 'ad_set_render', exact total, nothing rendered or held until Go ahead, Cancel leaves nothing,
+    short balance parks it, a second tap never renders twice). cost_confirm.THRESHOLD = 100, on by default.
+    dddef2fa test isolation: test_two_accounts inserted /workspace/operator-ai into sys.path (agentpc_isolation ImportError in shared runs).
+  6d3cb4ab F-027: operator_ai/intent_guard.py before any planning: self-harm language (acknowledge, Samaritans 116 123 / 988 / 999,
+    no business advice), business distress (acknowledge, then ask for the numbers), meta/system asks (never a command), bare insults
+    (calm, one question back), empty asks ('help', '?': one question + 3 chips). Work asks that mention the words pass through.
+  fa43a27a F-097: AI chat column is <main id=main>; top bar search button named 'Find a screen' below xl width.
+Tests/results: tests/test_f020_library_licences.py (7), test_f145b_ad_set_confirm.py (6), test_f027_intent_guard.py (44) pass.
+  Full suite at dddef2fa: 3 host-only (ks_lfs_fetch, release_prep, reliability) + hardening3 flake (passes alone).
+What's next: axe pass at 390 px (owner + student) for the rest of F-097; F-099 states; F-100 rest (deletion cancel window, owner queue).
+```
