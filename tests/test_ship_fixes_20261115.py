@@ -260,3 +260,21 @@ def test_member_identity_and_provenance_answer_is_honest(monkeypatch, q):
     assert "SOPs" not in a and "call recordings" not in a and "workspace's material" not in a
     from operator_ai import agent
     assert "workspace's material" not in agent.BUYER_DISCLOSURE
+
+
+# ---- F-025: 'can you remember …?' saves for real, and 'when is my …?' reads it back ----
+@pytest.mark.parametrize("text,saved", [("Can you remember my webinar is on 3 December at 7pm?", "my webinar is on 3 December at 7pm"),
+                                        ("remember my close rate is 22%", "my close rate is 22%"), ("Could you please remember my launch is in March.", "my launch is in March"),
+                                        ("can you remember what we said?", None)])
+def test_remember_requests_are_recognised(text, saved):
+    from operator_ai.agent import REMEMBER
+    m = REMEMBER.match(text)
+    assert (m.group(1).strip() if m else None) == saved
+
+
+def test_when_is_my_webinar_reads_saved_memory():
+    from operator_ai import agent_memory as M
+    M.add("f025user", "my webinar is on 3 December at 7pm")
+    for q in ("When is my webinar?", "when's my webinar on?"):
+        got = M.direct("f025user", q)
+        assert got and "3 December at 7pm" in got[0]

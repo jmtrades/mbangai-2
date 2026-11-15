@@ -538,7 +538,10 @@ MEDIA_AD = re.compile(r"\b(?:video|image|picture|photo|visual|graphic|static|cre
 BROWSE_INTENT = re.compile(r"\b(?:open|read|look at|visit|check out|go to|pull up|screenshot|view|see)\b", re.I)
 RESEARCH_INTENT = re.compile(r"^\s*(?:please\s+|can you\s+)?(?:research|look up|search(?: the web)?(?: for)?|google|find out|what are (?:people|competitors) (?:saying|doing|running))\b|\b(?:on the web|online research|competitor research|market research)\b", re.I)
 LAUNCH_INTENT = re.compile(r"\b(?:run|build|do|launch|set up|plan)\b[^.?!\n]{0,25}\b(?:my |the )?(?:whole|entire|full|complete)\s+(?:launch|funnel|business|thing|system|offer)\b|\blaunch (?:everything|it all)\b|\b(?:do|build) (?:it all|everything)\b", re.I)
-REMEMBER = re.compile(r"^\s*(?:please\s+)?(?:remember|note|keep in mind|don'?t forget|fyi)\b[:,]?\s*(?:that\s+)?(.{3,300})$", re.I | re.S)
+# F-025: 'Can you remember my webinar is on 3 December at 7pm?' is a save request too (it used to get a model "Yes, I've noted…" with
+# nothing saved). 'Can you remember what/when …?' is a question, not a save.
+REMEMBER = re.compile(r"^\s*(?:(?:can|could|will|would)\s+(?:you|u)\s+(?:please\s+)?)?(?:please\s+)?(?:remember|note|keep in mind|don'?t forget|fyi)\b[:,]?\s*(?:that\s+)?"
+                      r"(?!\s*(?:what|when|where|who|why|how|which|if|whether|anything|everything|me)\b)(.{3,300}?)[\s?.!]*(?:,?\s*please)?[\s?.!]*$", re.I | re.S)
 FORGET = re.compile(r"^\s*(?:forget|stop remembering|delete (?:the )?memory|clear (?:your |my )?memory)\b[:,]?\s*(?:that\s+|about\s+)?(.*)$", re.I | re.S)
 RECALL = re.compile(r"\bwhat do you (?:know|remember) about (?:me|my business|us)\b|\bwhat(?:'s| is) in your memory\b|\bshow (?:me )?(?:your|my) memory\b", re.I)
 LAUNCH_SKILLS = ["offer", "webinar", "ads", "outreach"]

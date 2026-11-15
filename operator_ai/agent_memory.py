@@ -99,7 +99,7 @@ def as_you(fact):
     for a, b in _YOU: fact = re.sub(a, b, fact)
     return fact
 
-ASK_MINE = re.compile(r"^\s*(?:(?:(?:whats|what|which|where|who)(?:'s|’s| is| are| was| were)?|how (?:much|many|big|long))\b.{0,40}?\b(?:my|our)\b|(?:do|did) (?:you|u) (?:know|remember)\b.{0,40}?\b(?:my|our)\b|(?:remind me|tell me)\b.{0,30}?\b(?:my|our)\b)", re.I)
+ASK_MINE = re.compile(r"^\s*(?:(?:(?:whats|what|which|where|who|whens|when)(?:'s|’s| is| are| was| were| does| do| did)?|how (?:much|many|big|long))\b.{0,40}?\b(?:my|our)\b|(?:do|did) (?:you|u) (?:know|remember)\b.{0,40}?\b(?:my|our)\b|(?:remind me|tell me)\b.{0,30}?\b(?:my|our)\b)", re.I)
 def direct(user, text):
     """A short 'what's my X?' question that a saved fact answers outright. Returns (answer_sentence, facts) or None."""
     t = (text or "").strip()
