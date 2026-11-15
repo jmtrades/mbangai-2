@@ -2037,6 +2037,13 @@ def run_turn(tid, mid, user, text):
         if voice_style.is_identity_question(_idq) or WHO_ARE_YOU.search(_idq):
             # addendum s.1: honest and method-based, never "exactly how he would"
             turn.say(voice_style.identity_answer() if programme() else disclosure() + " Nothing I write goes out without your approval. What do you want built first?"); return turn.finish()
+        from . import intent_guard   # F-027: distress / self-harm / meta / rude / empty asks get a safe, fixed reply before any planning or generation
+        ig = None if getattr(turn, "att_kinds", None) else intent_guard.route(text)
+        if ig:
+            turn.emit({"t": "plan", "how": "guard", "tools": []})
+            if ig["options"]: turn.question(ig["say"], ig["options"])
+            else: turn.say(ig["say"])
+            return turn.finish()
         from . import agent_lead, vslfunnel, webinarrun
         if webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
         if vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
