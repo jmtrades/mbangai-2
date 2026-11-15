@@ -4,6 +4,7 @@ import { api, ApiError, sessionSignal, type Me } from "@/lib/api";
 import { OWNER_DOOR, ASK_FEATURE } from "@/lib/brand";
 import { BrandMark, Button, DemoContext, ErrorBox, NEUTRAL_BRAND, OWNER_BRAND, WorkspaceContext, NeutralContext } from "@/components/ui";
 import { OnboardGate } from "@/components/Welcome";
+import { OfflineBanner, ScreenBoundary } from "@/components/Resilience";
 import { CheckCircle2 } from "lucide-react";
 import { StatusBanner, SupportDock, showsSupport } from "@/components/support";
 import { Finder, MobileUser, Sidebar, ThemeSwitch, TopBar, UserBlock, useFinderHotkey, useTheme } from "@/components/shell";
@@ -325,10 +326,11 @@ export default function App() {
   return (
     <DemoContext.Provider value={!!me.user.demo || !!me.tenant?.sample}><WorkspaceContext.Provider value={!!me.tenant}><NeutralContext.Provider value={neutral}>
     <OAuthReturn />
+    <OfflineBanner />
     {alias && <Forward to={alias} />}
     <OnboardGate me={me}>
     {cur?.key === "agent"
-      ? <React.Suspense fallback={<div className="h-dvh bg-background" />}><AgentScreen me={me} go={go} logout={logout} /></React.Suspense>
+      ? <ScreenBoundary name="AI chat" full><React.Suspense fallback={<div className="h-dvh bg-background" />}><AgentScreen me={me} go={go} logout={logout} /></React.Suspense></ScreenBoundary>
       : <Shell me={me} allowed={allowed} cur={cur} go={go} logout={logout} />}
     {showsSupport(me) && <>{cur?.key === "agent" && <StatusBanner floating />}<SupportDock page={cur?.key} /></>}
     </OnboardGate>
@@ -400,7 +402,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
           {showsSupport(me) && <StatusBanner />}
           {metered && cur?.key !== "credits" && <CreditsBanner credits={cr.credits} signal={cr.signal} onTopUp={() => go("credits")} />}
           <CostConfirmHost />
-          {cur ? <React.Suspense fallback={<div aria-busy className="grid gap-4"><div className="h-10 w-1/3 animate-pulse rounded-[10px] bg-muted" /><div className="h-52 animate-pulse rounded-[16px] bg-muted" /></div>}><div key={cur.key} className="page-enter"><cur.el me={me} go={go} /></div></React.Suspense> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
+          {cur ? <React.Suspense fallback={<div aria-busy className="grid gap-4"><div className="h-10 w-1/3 animate-pulse rounded-[10px] bg-muted" /><div className="h-52 animate-pulse rounded-[16px] bg-muted" /></div>}><div key={cur.key} className="page-enter"><ScreenBoundary key={cur.key} name={cur.label}><cur.el me={me} go={go} /></ScreenBoundary></div></React.Suspense> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
           {me.tenant && <p className="mt-16 border-t border-rule pt-5 text-[11.5px] leading-[1.5] text-muted-foreground">{AI_DISCLOSURE} <a className="underline" href="#/help">Help</a></p>}
         </main>
       </div>
