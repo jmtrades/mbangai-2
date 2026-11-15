@@ -51,7 +51,7 @@ def run(question, history=None, student=None, _started=None, no_budget=False, de
             r.note(f"AI step failed ({err}) and the rules-only search failed too ({type(e2).__name__}).")
             return r.finish({"answer": ("I couldn't search the material just now, so here's where to start rather than nothing: name the one number "
                                         "that's furthest from where you want it, write down the step just before it in your funnel, and change only "
-                                        "that step this week. Ask me again in a minute and I'll pull the lessons behind it.\n\n" + GENERAL_NOTE),
+                                        "that step this week. Ask me again in a minute and I'll pull the lessons behind it." + ("" if tenancy_client() else "\n\n" + GENERAL_NOTE)),   # F-021
                              "covered": "no", "coverage_signal": "error", "citations": [], "related": [], "queries": [], "excluded": [],
                              "provenance": "general", "general_advice": True, "label": GENERAL_LABEL,
                              "budget_note": FAILSAFE_NOTE.format(err=err), "mode": "rules"})
@@ -232,7 +232,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             rules_mode = True
             answer = ("Here's what the lessons say about this:\n" + "\n".join(lines) + "\n\n_Pulled straight from the lessons by search. Open a marker for the full passage._") if lines else \
                      "_The lessons touch on this in the passages below, but none of them answers it directly._"
-        answer, red = guardrails.redact_deceptive(answer)   # belt and braces: generated advice never recommends a deceptive tactic
+        answer, red = guardrails.redact_deceptive(answer, note_if_empty=True)   # belt and braces: generated advice never recommends a deceptive tactic
         answer = voice_style.depersonalise(answer)   # the assistant never speaks as the course owner ("my agency", "I've seen")
         answer = voice_style.lead_cites(answer)   # "[S2] says X." -> "X. [S2]": a coach talking, not a database
         if red: r.note(f"Removed {len(red)} sentence(s) recommending a deceptive tactic.")
@@ -329,7 +329,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     general = real and not cites
     if real and figs and FIG_NOTE_MARK not in answer:
         answer = answer.rstrip() + "\n\n" + FIG_NOTE.format(figs=", ".join(figs[:4]))
-    if general and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL)) and GENERAL_NOTE not in answer:
+    if general and not tenancy_client() and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL)) and GENERAL_NOTE not in answer:   # F-021: members never see the stamped label; provenance stays in the record
         answer = answer.rstrip() + "\n\n" + GENERAL_NOTE
     if general: prov = "general"
     if cites and covered == "no": covered = "partial"                         # it IS sourced (programme method cites): not "covered: no"
