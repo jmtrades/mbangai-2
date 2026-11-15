@@ -582,5 +582,8 @@ What done (batch on 1650bf7b, rollback tag pre-fix-20261115e = 1650bf7b; live 18
 Tests/results: full offline suite at 18336d6a: 6 failed (live-1650bf7b had 12): ks_lfs_fetch / release_prep / reliability (host-only),
   hardening3 (load flake), and 2 x POST /api/signup/verify -> 403 in shard runs only (f010_signup_honest, signup_nocode resend;
   same intermittent class as signup_nocode::test_wrong_shape_is_400; all pass alone). smoke 0 page errors 390+1440, door routes 0 errors.
-What's next: root-cause the signup 403 under load; F-020; F-145 (b) confirm step.
+  Signup 403 root cause (16:45): not load. The two signup tests read the emailed token with r"\b(SU|PR)-[A-Za-z0-9_-]{20,}\b";
+  a url-safe token ends in "-" about 1 time in 32, the trailing \b then drops that "-", and verify rightly answers 403 to the
+  truncated token. Test regex fixed (test_acceptance_a already had the fix); verify asserts now print r.text. Product unchanged.
+What's next: F-020; F-145 (b) confirm step (waits on Junior's yes).
 ```

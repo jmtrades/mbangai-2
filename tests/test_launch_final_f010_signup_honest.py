@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 PW = "f010-test-password-1"
-TOKEN_RX = re.compile(r"\b(SU|PR)-[A-Za-z0-9_-]{20,}\b")
+TOKEN_RX = re.compile(r"\b(SU|PR)-[A-Za-z0-9_-]{20,}")   # no trailing \b: a url-safe token can end in "-" (the old \b dropped it, verify then said 403)
 
 
 @pytest.fixture(scope="module")
@@ -42,7 +42,7 @@ def _member(env):
     email = f"f010-{uuid.uuid4().hex[:8]}@example.com"
     assert _start(env, email).status_code == 200
     tok = TOKEN_RX.search(_outbox(email, "signup")[-1]["token_or_link"]).group(0)
-    assert _c(env).post("/api/signup/verify", json={"token": tok, "password": PW}).status_code == 200
+    v = _c(env).post("/api/signup/verify", json={"token": tok, "password": PW}); assert v.status_code == 200, v.text
     return email
 
 

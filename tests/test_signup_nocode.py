@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 PW = "nocode-test-password-1"
-TOKEN_RX = re.compile(r"\b(SU|PR)-[A-Za-z0-9_-]{20,}\b")
+TOKEN_RX = re.compile(r"\b(SU|PR)-[A-Za-z0-9_-]{20,}")   # no trailing \b: a url-safe token can end in "-" (the old \b dropped it, verify then said 403)
 
 @pytest.fixture(scope="module")
 def env():
@@ -124,7 +124,7 @@ def test_wrong_shape_is_400(env):
     # a too-easy password does not burn the link: the same token works again with a proper one
     _, r = _start(env, "eve@shop.example"); tok = _token_from_outbox("eve@shop.example")
     assert c.post("/api/signup/verify", json={"token": tok, "password": "aaaaaaaaaaaa"}).status_code == 400
-    assert c.post("/api/signup/verify", json={"token": tok, "password": PW}).status_code == 200
+    v = c.post("/api/signup/verify", json={"token": tok, "password": PW}); assert v.status_code == 200, v.text
 
 # ---------------------------------------------------------------- the mail boundary never claims delivery
 def test_mail_off_and_provider_never_claim_delivery(env, monkeypatch):
@@ -305,7 +305,7 @@ def test_resend_replaces_the_old_link_which_then_says_so(env):
     new = _token_from_outbox("resend@shop.example"); assert new != old
     v = _c(env).post("/api/signup/verify", json={"token": old, "password": PW})
     assert v.status_code == 400 and "replaced" in v.json()["detail"]
-    assert _c(env).post("/api/signup/verify", json={"token": new, "password": PW}).status_code == 200
+    v = _c(env).post("/api/signup/verify", json={"token": new, "password": PW}); assert v.status_code == 200, v.text
 
 
 def test_resend_for_an_unknown_address_is_neutral_and_sends_nothing(env):
