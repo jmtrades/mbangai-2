@@ -21,9 +21,14 @@ def test_chrome_bin_finds_playwright_chromium(tmp_path, monkeypatch):
     monkeypatch.delenv("OPERATOR_CHROME", raising=False)
     monkeypatch.setattr(chrome_bin, "_linux", lambda: True)
     monkeypatch.setattr(chrome_bin, "_LINUX_FIXED", (str(tmp_path / "nope"),))
+    monkeypatch.setattr(chrome_bin, "LINUX", str(tmp_path / "nope"))   # path()'s fallback; a host with real /usr/bin/google-chrome made "nothing there" True
     monkeypatch.setattr(chrome_bin.shutil, "which", lambda n: None)
     monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(tmp_path))
-    assert not chrome_bin.available()                                        # nothing there: honest
+    # hermetic: a host that really has Playwright's Chromium (~/.cache/ms-playwright, /opt/ms-playwright) must not leak into "nothing there"
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    _isdir = chrome_bin.os.path.isdir
+    monkeypatch.setattr(chrome_bin.os.path, "isdir", lambda d: False if d == "/opt/ms-playwright" else _isdir(d))
+    assert not chrome_bin.available(), chrome_bin.path()                     # nothing there: honest
     exe = tmp_path / "chromium-1200" / "chrome-linux" / "chrome"; exe.parent.mkdir(parents=True); exe.write_text("x")
     assert chrome_bin.path() == str(exe) and chrome_bin.available()
     monkeypatch.setenv("OPERATOR_CHROME", str(tmp_path / "custom")); assert chrome_bin.path() == str(tmp_path / "custom")
