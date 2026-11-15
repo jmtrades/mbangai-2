@@ -40,7 +40,7 @@ def brand():
     """Customer-facing product name: "MBang AI" in every workspace (addendum section 1; config.brand() is the single source)."""
     from . import config
     return config.brand()
-BUYER_DISCLOSURE = "I'm MBang AI, an AI assistant trained on this workspace's material. I'm not a person and I don't speak for anyone."
+BUYER_DISCLOSURE = "I'm MBang AI, an AI assistant for coaching and course businesses. I'm not a person and I don't speak for anyone."   # F-023: no claim of workspace material
 def disclosure():
     """Honest identity line (addendum section 1): an AI assistant, never a named person or anyone speaking for one."""
     return voice_style.PROGRAMME_DISCLOSURE if programme() else BUYER_DISCLOSURE

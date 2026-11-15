@@ -185,7 +185,10 @@ def features(text):
 # ---------------- identity questions: answered deterministically, never by retrieval or the model ----------------
 IDENTITY_Q = re.compile(r"^\s*(?:hey|hi|yo|so|ok(?:ay)?)?[,\s]*(?:who\s+(?:are|r)\s+(?:you|u)(?:\s+(?:exactly|really|actually))?|what\s+are\s+(?:you|u)(?:\s+exactly)?"
                         r"|are\s+(?:you|u)\s+(?:a\s+|an\s+|the\s+|really\s+|actually\s+){0,2}(?:real(?:\s+person)?|human|person|bot|robot|ai|a\.i\.|m[\s-]?bang|bang|david|the\s+(?:coach|owner))"
-                        r"|is\s+this\s+(?:a\s+|an\s+)?(?:bot|ai|real\s+person|human|m[\s-]?bang))\s*[?.!]*\s*$", re.I)
+                        r"|is\s+this\s+(?:a\s+|an\s+)?(?:bot|ai|real\s+person|human|m[\s-]?bang)"
+                        # F-023: provenance questions get the same fixed, honest answer (was a non-answer, then a competitor plan)
+                        r"|where\s+(?:does|do|did)\s+(?:this|that|your|the|these|those)\s+(?:advice|answers?|info(?:rmation)?|knowledge|ideas?)\s+come\s+from"
+                        r"|what\s+(?:is|are)\s+(?:your|this|the)\s+(?:advice|answers?)\s+based\s+on|what\s+(?:are|were)\s+(?:you|u)\s+trained\s+on)\s*[?.!]*\s*$", re.I)
 def is_identity_question(q): return bool(IDENTITY_Q.search(q or ""))
 OWNER_IDENTITY = (PROGRAMME_DISCLOSURE + " "
                   "Offers, ads, funnels, webinars, sales, follow-up, running the business: I do the work with you, end to end, and anything "
@@ -210,9 +213,12 @@ def identity_answer(name=None):
         if not tenancy.is_client() or tenancy.is_programme(): return OWNER_IDENTITY
     except Exception:
         pass
-    return ("Straight up: I'm MBang AI, an AI assistant trained on this workspace's material: your lessons, SOPs and call recordings. "
-            "I'm not the course owner and I'm not a person. Where your material is thin I say so, so check anything important before you act on it. "
-            "So what's the bottleneck right now? Offers, ads, webinars, sales, running the business. Bring it. Let's go.")
+    # F-023 (15 Nov): never claim workspace material ('your lessons, SOPs and call recordings') a new member hasn't got; one honest
+    # provenance line instead. Same answer for 'where does this advice come from?'.
+    return ("Straight up: I'm MBang AI, an AI assistant for coaching and course businesses. I'm not a person and I don't speak for anyone. "
+            "My advice is built on proven coaching-business methods plus what you've told me about your business. I don't show sources, "
+            "but I'll tell you when I'm making an assumption, so check anything important before you act on it. "
+            "So what's the bottleneck right now? Offers, ads, webinars, sales, running the business. Bring it.")
 
 # ---------------- citation as sentence subject ----------------
 _DROP_VERB = r"(?:says?|notes?|shows?|explains?|teaches|recommends?|states?|adds?)(?:\s+that)?"

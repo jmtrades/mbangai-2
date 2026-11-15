@@ -247,3 +247,16 @@ def test_webinar_intake_reads_topic_audience_and_price():
 def test_pick_price(text, price):
     from operator_ai import vslfunnel as V
     assert V.pick_price(text) == price
+
+
+# ---- F-023: identity / provenance answer is honest on a brand-new member workspace ----
+@pytest.mark.parametrize("q", ["Who are you?", "Where does this advice come from?", "what are your answers based on", "What were you trained on?"])
+def test_member_identity_and_provenance_answer_is_honest(monkeypatch, q):
+    from operator_ai import voice_style, tenancy
+    assert voice_style.is_identity_question(q)
+    monkeypatch.setattr(tenancy, "is_client", lambda: True); monkeypatch.setattr(tenancy, "is_programme", lambda: False)
+    a = voice_style.identity_answer()
+    assert "MBang AI" in a and "not a person" in a and "assumption" in a
+    assert "SOPs" not in a and "call recordings" not in a and "workspace's material" not in a
+    from operator_ai import agent
+    assert "workspace's material" not in agent.BUYER_DISCLOSURE
