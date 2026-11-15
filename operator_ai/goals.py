@@ -683,7 +683,7 @@ def _build_funnel_billed(run, u, p, topic, md, vslfunnel, webinarrun, sites):
                "note": "Your VSL funnel is built as a private preview. Tap Approve & go live on its card after the quality check."}
         post(run["id"], "builder", "funnel", out); return out
     s_ = sites.build("vsl", u, md, f"VSL funnel · {topic}"[:120], thread_id=run.get("thread_id"), ask=run["goal"])
-    s_ = sites.go_live(s_, u)   # t228u: the funnel runs live on their public link; the download is an optional copy
+    s_ = sites.go_live(s_, u, ask=run["goal"])   # S0 (14 Nov incident): a goal build stays a private draft unless the goal itself said "publish it"
     live = (s_.get("published") or {}).get("url")
     out = {"slug": s_["slug"], "title": s_["title"], "url": live or s_.get("url") or f"/s/{s_['slug']}/", "published": bool(live), "kit": s_.get("kit"),
            "note": ("Your funnel is live. Open it, test the form, and say 'change the headline to …' to edit it." if live else "Ready to open from the card. Say 'publish my funnel' to put it live.")}
