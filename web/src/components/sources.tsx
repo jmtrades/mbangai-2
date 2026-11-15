@@ -31,7 +31,7 @@ export function WhereFrom({ items, open, className }: { items: Source[]; open?: 
   return (
     <details open={open} className={cn("rounded-[10px] border border-border bg-card/60 px-3 py-2 text-[12px]", className)} data-where-from>
       <summary className="cursor-pointer select-none text-muted-foreground">Where this comes from · {items.length} source{items.length === 1 ? "" : "s"}</summary>
-      <div className="mt-2 grid gap-2.5">
+      <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2.5">
         {groups.map(([g, list]) => (
           <section key={g}>
             <div className={cn("text-[11px] font-medium uppercase tracking-wide", LIB.test(g) ? "text-muted-foreground" : "text-foreground")}>{sourceOnly(g)}</div>
@@ -50,7 +50,7 @@ export function WhereFrom({ items, open, className }: { items: Source[]; open?: 
 export function CiteBlock({ items, className, max }: { items: Source[]; className?: string; max?: number }) {
   const list = items.filter(isMember).slice(0, max ?? 99);
   if (!list.length) return null;
-  return <div className={cn("grid gap-2", className)}><div className="flex flex-wrap gap-1.5">{list.map((c, k) => <CiteChip key={k} c={c} />)}</div><WhereFrom items={list} /></div>;
+  return <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-2", className)}><div className="flex flex-wrap gap-1.5">{list.map((c, k) => <CiteChip key={k} c={c} />)}</div><WhereFrom items={list} /></div>;
 }
 
 /** "Messaging Mastery (course lesson; lines 421-423: '...')" -> "Messaging Mastery (course lesson)" */

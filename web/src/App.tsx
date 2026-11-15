@@ -304,7 +304,8 @@ export default function App() {
   if (me === undefined) return <main className="p-8 text-[13px] text-muted-foreground">Loading…</main>;
   if (me === null) return <SignedOut onDone={load} />;
   const base = SCREENS.filter((s) => me.features.includes(s.feature) && (s.key !== "credits" || !!me.tenant));
-  const allowed = me.tenant ? base : [...base, ...OWNER_WS.filter((o) => me.features.includes(o.feature) && !base.some((b) => b.key === o.key))];
+  // Members reads every real member workspace (/api/buyers/overview is the real owner account only), so a practice/demo owner never gets a menu item that can only show "Owner account only"
+  const allowed = me.tenant ? base : [...base, ...OWNER_WS.filter((o) => me.features.includes(o.feature) && !base.some((b) => b.key === o.key) && !(o.key === "members" && me.user.demo))];
   const first = me.tenant && me.features.includes("setup") ? allowed.find((s) => s.key === "setup") : me.tenant && me.user.role === "student" ? allowed.find((s) => s.key === "home") : undefined;
   // fix3 #2: an unknown or role-hidden hash used to land silently on Get started (members) or the first screen, with the address bar
   // still showing the asked-for screen. Now: known aliases forward to the real screen; anything else goes to the AI chat, which does the job.

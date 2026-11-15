@@ -75,7 +75,7 @@ export default function Coaching({ me }: { me: Me; go: (k: string) => void }) {
             </div>
           </div>
         </Card>
-        <div className="grid min-w-0 gap-4">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
           {err !== undefined && <ErrorBox error={err} />}
           {!res ? (busy || !err ? <Card><Skeleton className="mb-3 h-8 w-40" /><Skeleton className="mb-2 h-20" /><Skeleton className="h-20" /></Card> : null)
             : <ResultView r={res} demo={isDemo} busy={busy} />}
@@ -88,7 +88,7 @@ export default function Coaching({ me }: { me: Me; go: (k: string) => void }) {
 function ResultView({ r, demo, busy }: { r: Result; demo: boolean; busy: boolean }) {
   const failing = r.rules.filter((x) => !x.pass);
   return (
-    <div className={cn("grid gap-4 transition-opacity", busy && "opacity-60")}>
+    <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-4 transition-opacity", busy && "opacity-60")}>
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -127,7 +127,7 @@ function ResultView({ r, demo, busy }: { r: Result; demo: boolean; busy: boolean
 
 export function LineFixes({ fixes }: { fixes: Fix[] }) {
   return (
-        <ol className="grid gap-3">
+        <ol className="grid grid-cols-[minmax(0,1fr)] gap-3">
           {groupByLine(fixes).map((g) => (
             <li key={g.key}>
               <Card className="p-4">
@@ -137,9 +137,9 @@ export function LineFixes({ fixes }: { fixes: Fix[] }) {
                   {g.items.some((f) => f.blocking) && <Badge tone="bad">Blocked by the copy rules</Badge>}
                 </div>
                 {g.quote && <blockquote className="mb-3 border-l-2 border-border pl-3 text-[13.5px] leading-[1.55]"><Highlight text={g.quote} matches={g.items.map((f) => f.match ?? "")} /></blockquote>}
-                <ol className="grid gap-3">
+                <ol className="grid grid-cols-[minmax(0,1fr)] gap-3">
                   {g.items.map((f, k) => (
-                    <li key={k} className={cn("grid gap-1.5 text-[13px] leading-[1.55]", k > 0 && "border-t border-border pt-3")}>
+                    <li key={k} className={cn("grid grid-cols-[minmax(0,1fr)] gap-1.5 text-[13px] leading-[1.55]", k > 0 && "border-t border-border pt-3")}>
                       <p className="flex flex-wrap items-baseline gap-1.5"><span className="font-medium">{neutral(f.issue)}</span>{f.blocking && <Badge tone="bad">Blocks</Badge>}</p>
                       <p><span className="text-[12px] font-medium text-muted-foreground">Fix: </span>{neutral(f.fix)}</p>
                       <SourceList items={f.cites} className="mt-1" />
