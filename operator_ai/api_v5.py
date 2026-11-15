@@ -39,9 +39,22 @@ def va_home(u=Depends(R("voice_agent"))):
     from . import channels
     voice_agent.init()
     modes = {k: v for k, v in voice_agent.MODES.items() if k == "coach" or u["role"] in ("owner", "setter", "closer", "coach")}
-    return {"modes": modes, "stt": voice_agent.stt_status(), "tts": voice_agent.tts_status(), "quota": channels.voice_quota(u["username"]),
-            "phone": {"gates": twilio.gates("phone")["reasons"], "voice": twilio.VOICE, "webhook": "/api/twilio/voice"},
-            "metrics": voice_agent.metrics(), "demo": bool(u.get("demo", 1))}
+    stt, tts, gates = voice_agent.stt_status(), voice_agent.tts_status(), twilio.gates("phone")["reasons"]
+    out = {"modes": modes, "stt": stt, "tts": tts, "quota": channels.voice_quota(u["username"]),
+           "phone": {"gates": gates, "voice": twilio.VOICE, "webhook": "/api/twilio/voice"},
+           "metrics": voice_agent.metrics(), "demo": bool(u.get("demo", 1))}
+    if _member_workspace():   # F-082: members see what works, never the engine, vendor, vault or webhook behind it
+        out["stt"] = {"engine": "Speech to text", "model": "standard", "installed": bool(stt.get("installed")), "warm": bool(stt.get("warm")), "cost": "included"}
+        out["tts"] = {"engine": "Standard voice", "voice": "neutral voice, never a copy of a real person's", "live": bool(tts.get("live")),
+                      "gates": [] if tts.get("live") else ["coming soon"]}
+        out["phone"] = {"gates": ["Phone calls are coming soon."] if gates else [], "voice": "", "webhook": ""}
+    return out
+def _member_workspace():
+    try:
+        from . import tenancy
+        t = tenancy.current() or {}
+        return t.get("kind") == "client" and not t.get("legacy")
+    except Exception: return False
 @router.post("/api/voice/agent/start")
 def va_start(p: dict = Body(default={}), u=Depends(R("voice_agent"))):
     return _e(voice_agent.start, u, p.get("consent") is True, V.s(p, "mode", "coach", maxlen=10) or "coach")

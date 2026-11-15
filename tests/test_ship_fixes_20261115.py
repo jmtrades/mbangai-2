@@ -208,3 +208,16 @@ def test_about_page_names_no_hosting_vendor():
     c = TestClient(A.app)
     r = c.get("/about")   # the AUP keeps naming Jeremy Haynes on purpose (tests/test_legal_pages.py); that wording is a legal decision
     assert r.status_code == 200 and "Netlify" not in r.text and "Haynes" not in r.text
+
+
+# ---- F-082: the voice status a member sees names no engine, vendor, vault or webhook ----
+def test_member_voice_status_has_no_vendor_or_stack_names():
+    import json
+    from operator_ai import api_v5, tenancy
+    from tests.exec_fakes import tenant
+    with tenancy.use(tenant()):
+        out = api_v5.va_home({"role": "owner", "username": "boss", "demo": 0})
+    def vals(o): return [x for v in o.values() for x in (vals(v) if isinstance(v, dict) else v if isinstance(v, list) else [v])]
+    blob = json.dumps([vals(out[k]) for k in ("stt", "tts", "phone")]).lower()   # values members can see (field names are the UI's)
+    for w in ("whisper", "polly", "twilio", "vault", "speechsynthesis", "webhook", "cpu", "live_voice_enabled", "provider"):
+        assert w not in blob, w
