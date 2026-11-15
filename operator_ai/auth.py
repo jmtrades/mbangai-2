@@ -14,7 +14,8 @@ DEMO_PASSWORD = "demo-only"   # fictional demo accounts only
 ACCESS = {"dashboard": {"owner"}, "handover": {"owner"}, "queue": {"owner", "closer", "setter", "coach"}, "audit": {"owner"}, "settings": {"owner"}, "evals": {"owner"},
           "coach": set(ROLES), "review": set(ROLES), "sales": {"owner", "setter", "closer"}, "burst": {"owner"}, "onboarding": {"owner", "coach"},
           "accountability": {"owner", "coach"}, "checkin": {"owner", "coach", "student"}, "fulfilment": {"owner", "coach"}, "webinar": {"owner", "closer", "setter"},
-          "ads": {"owner"}, "actions": {"owner"}, "demo": {"owner"}, "students": {"owner", "coach"}, "diagnostic": {"owner", "coach"}, "chain": {"owner", "coach"}, "critique": {"owner", "coach", "setter"}, "coaching": {"owner", "coach", "student"}, "leads": {"owner", "setter", "closer"}}
+          "ads": {"owner"}, "actions": {"owner"}, "demo": {"owner"}, "students": {"owner", "coach"}, "diagnostic": {"owner", "coach"}, "chain": {"owner", "coach"}, "critique": {"owner", "coach", "setter"}, "coaching": {"owner", "coach", "student"}, "leads": {"owner", "setter", "closer"},
+          "source": {"owner", "coach", "setter", "closer"}}   # F-140: raw course text is staff-only in the owner workspace
 
 def init():
     db.x("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE, role TEXT, display TEXT, pw TEXT, student_id INTEGER, demo INTEGER DEFAULT 1)")
@@ -139,7 +140,7 @@ ACCESS.update({"setup": {"owner"}, "knowledge": {"owner", "coach"}, "team": {"ow
 DEMO_ONLY = {"demo", "burst"}
 # Client (buyer) workspaces: features that are the course owner's own (his live data, his course KB import, his scorecard, pitch tools)
 # never exist there. TENANT_ONLY features exist only in a client workspace (its own setup wizard, knowledge, team and plan pages).
-TENANT_HIDE = {"live", "beyond", "console", "kb_import", "scorecard", "drive", "handover", "evals", "demo", "burst", "minis", "voice_clone",
+TENANT_HIDE = {"source", "live", "beyond", "console", "kb_import", "scorecard", "drive", "handover", "evals", "demo", "burst", "minis", "voice_clone",
                "chain", "mcp", "connectors", "brief"}
 TENANT_ONLY = {"setup", "knowledge", "team", "billing", "help"}
 def _client():

@@ -119,8 +119,10 @@ def test_out_of_credits_is_a_clear_402(env, monkeypatch):
          "finish": {"logo": False, "end_card": True, "cta": None, "music": "none", "broll": "none", "intro": "none"}}
     monkeypatch.setattr(VA, "get", lambda user, pid: p if user == "boss" else None)
     credits.grant(-_bal(), why="test drain")
-    with pytest.raises(FA.FootageError) as e: FA.start("boss", p["id"], {}, None)
-    assert e.value.status == 402 and e.value.kind == "credits" and "Top up" in e.value.msg
+    # F-002: at 0 credits the single guard stops it first (the API answers 402 with the M-1 message and the paid-plan button)
+    from operator_ai import usage
+    with pytest.raises((FA.FootageError, usage.OutOfCredits)) as e: FA.start("boss", p["id"], {}, None)
+    if isinstance(e.value, FA.FootageError): assert e.value.status == 402 and e.value.kind == "credits" and "Top up" in e.value.msg
 
 
 # ------------------------------------------------------------------ isolation: own library only, other members / workspaces see nothing

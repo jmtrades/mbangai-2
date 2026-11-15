@@ -57,7 +57,7 @@ def test_free_actions_only_when_owner_configures_them():
 def test_legacy_config_adapter_and_locked_edits():
     c = credits.config()
     assert c["plans"]["growth"]["monthly_credits"] == 40000 and c["default_plan"] == "free" and c["price_book_version"] == P.current()["version"]
-    assert c["packs"]["pack_5k"]["credits"] == 5000 and c["packs"]["pack_5k"]["price_minor"] == 8500 and c["packs"]["pack_5k"]["currency"] == "usd"
+    assert c["packs"]["pack_5k"]["credits"] == 5000 and c["packs"]["pack_5k"]["price_minor"] == 6500 and c["packs"]["pack_5k"]["currency"] == "gbp"   # F-004: pounds
     assert credits.cost("video_4k", 5) == 2250 and credits.rate("coach_answer") == 45
     assert credits.cost("media_render", 1) == P.fallback_credits(0.04)                       # legacy kind outside an action: fallback
     with usage.action("image"): assert credits.cost("media_render", 1) == 0 and credits.rate("tokens") == 0   # covered by the action

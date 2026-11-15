@@ -1101,6 +1101,7 @@ def api_create_quote(u=Depends(R("mbang"))): return LIGHT
 @router.post("/api/webinar/create")   # was /api/webinar: shadowed the Webinar ops run (app.py api_web), breaking its run_id contract
 def api_create(b: dict = Body(...), u=Depends(R("mbang"))):
     if b.get("quote"): return LIGHT   # the label first, nothing created
+    from . import credits as _crq; _crq.require("webinar_build")   # F-002: at 0 credits -> 402, never a template webinar
     b0 = _bal()
     try:
         ev = create(str(b.get("request") or b.get("text") or "")[:1000], u, tz=str(b.get("tz") or "Europe/London"), recording_url=str(b.get("recording_url") or "")[:500], demo=bool(b.get("demo")),

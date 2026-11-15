@@ -3,6 +3,7 @@ import * as React from "react";
 import { api, when, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
 import { creditsChanged, day, fmt, money, type Credits as C } from "@/lib/credits";
+import { OutOfCredits } from "@/components/out-of-credits";
 
 const KIND: Record<string, string> = { tokens: "AI replies (per token)", browser_page: "Page read", media_render: "Image / video render", send: "Send (email, post, message)" };
 const LEDGER: Record<string, string> = { cycle: "Allowance granted", debit: "Used", topup: "Top-up", expire: "Unused allowance expired", grant: "Adjustment", adjust: "Adjustment", plan: "Plan changed", refund: "Refund (credits removed)" };
@@ -13,11 +14,35 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
   const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState("");
   const params = new URLSearchParams(location.hash.split("?")[1] ?? "");
   const owner = me.user.role === "owner";
+  const [confirming, setConfirming] = React.useState("");
+  const [toast, setToast] = React.useState("");
+  React.useEffect(() => {   // F-003: back from Stripe Checkout -> ask the server to check this order with Stripe now (no webhook needed)
+    const q = new URLSearchParams(location.hash.split("?")[1] ?? "");
+    const oid = q.get("order");
+    if (!oid || !q.get("paid")) return;
+    let live = true, n = 0;
+    setConfirming("We're confirming your payment with Stripe. This usually takes a few seconds.");
+    const tick = async () => {
+      try {
+        const r = await api<{ status: string; message: string }>(`/api/credits/orders/${encodeURIComponent(oid)}/reconcile`, {});
+        if (!live) return;
+        if (r.status === "paid") {
+          setConfirming(""); setToast(r.message); c.reload(); creditsChanged(); history.replaceState(null, "", "#/credits");
+          setTimeout(() => live && setToast(""), 8000); return;
+        }
+        if (r.status !== "pending") { setConfirming(""); setMsg({ text: r.message, tone: "warn" }); return; }
+      } catch { /* Stripe or the app was slow: try again */ }
+      if (!live) return;
+      if (++n < 10) setTimeout(tick, 2000);
+      else setConfirming("Still waiting for Stripe. Your credits appear here as soon as it confirms; you can leave this page.");
+    };
+    void tick();
+    return () => { live = false; };
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   if (c.error) return <ErrorBox error={c.error} />;
   if (!c.data) return <Skeleton className="h-64" />;
   const d = c.data;
   if (!d.charged) return <div className="grid gap-6"><PageHeader eyebrow="Workspace" title="Credits" /><Empty title="No credits here" hint={d.message} /></div>;
-  const refresh = () => { c.reload(); creditsChanged(); };
   const buy = async (pack: string) => {
     setErr(undefined); setBusy(pack);
     try {
@@ -26,22 +51,26 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
       setMsg({ text: r.message, order: r.order, tone: "warn" }); c.reload();
     } catch (e) { setErr(e); } finally { setBusy(""); }
   };
-  const testComplete = async (oid: string) => {
-    setErr(undefined); setBusy(oid);
-    try { await api(`/api/credits/orders/${oid}/test-complete`, {}); setMsg({ text: "TEST order completed. Credits added; nothing was charged.", tone: "ok" }); refresh(); }
+  const packs = Object.entries(d.topup?.packs ?? {});
+  const joinList = async (pack: string) => {   // F-004: while paid plans are closed (recorded in the app, nothing is sent)
+    setErr(undefined); setBusy(pack);
+    try { const r = await api<{ message: string }>("/api/credits/paid-plan-list", { pack }); setMsg({ text: r.message, tone: "ok" }); }
     catch (e) { setErr(e); } finally { setBusy(""); }
   };
-  const testMode = d.payments !== "live";
-  const packs = Object.entries(d.topup?.packs ?? {});
   const sub = d.subscription;
   return (
     <div className="grid gap-6">
       <PageHeader eyebrow="Workspace" title="Credits"
         subtitle={`Your ${d.plan_label} plan includes ${fmt(d.allowance)} credits each billing cycle. Paid actions use the allowance first, then any top-ups. Top-ups don't expire.`}
-        actions={<><Demo title="Sample workspace: example data" />{d.payments !== "live" && <Badge tone="warn">Payments: {d.payments === "test" ? "TEST mode" : d.payments === "blocked" ? "live sales off" : "not connected"}</Badge>}</>} />
-      {params.get("paid") && <p role="status" className="border-l-2 border-ok py-1 pl-4 text-[13.5px]">Payment received. Credits appear as soon as Stripe confirms it, usually within a minute.</p>}
+        actions={<Demo title="Sample workspace: example data" />} />
+      {confirming && <p role="status" className="flex items-center gap-2 border-l-2 border-warn py-1 pl-4 text-[13.5px]">
+        <span aria-hidden className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />{confirming}</p>}
+      {toast && <div role="status" className="fixed inset-x-4 top-4 z-50 rounded-[10px] bg-ok px-4 py-3 text-[14px] font-medium text-background shadow-lg sm:left-auto sm:right-4 sm:w-[360px]">{toast}</div>}
       {params.get("cancelled") && <p role="status" className="border-l-2 border-warn py-1 pl-4 text-[13.5px]">Checkout cancelled. Nothing was charged.</p>}
-      {(d.out || d.low) && <p role="alert" className={`border-l-2 py-1 pl-4 text-[13.5px] ${d.out ? "border-bad text-bad" : "border-warn text-warn"}`}>{d.message}</p>}
+      {d.out ? <OutOfCredits message={d.out_message} button={d.button} />
+        : d.low ? <p role="status" className="border-l-2 border-warn py-1 pl-4 text-[13.5px]">{d.message}</p> : null}
+      {d.answer_cost !== undefined && <p className="text-[13.5px] text-muted-foreground">
+        A coach answer uses about {fmt(d.answer_cost)} credits. You have about {fmt(d.answers_left ?? 0)} answer{d.answers_left === 1 ? "" : "s"} left.</p>}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <Card><Stat label="Credits available" value={fmt(d.balance)} tone={d.out ? "bad" : d.low ? "warn" : undefined} /></Card>
         <Card><Stat label={`Allowance left of ${fmt(d.allowance)}`} value={fmt(d.allowance_left)} /></Card>
@@ -55,7 +84,7 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
           actions={sub?.linked ? <Badge tone={sub.status === "active" || sub.status === "trialing" ? "ok" : "warn"}>Subscription {sub.status}</Badge> : <Badge>No subscription linked</Badge>} />
       </Card>
       <Card>
-        <CardHeader title="Buy more credits" subtitle={owner ? "One-off packs, added straight to your balance." : "Only the workspace owner can buy credits."} />
+        <CardHeader title="Buy more credits" subtitle={!d.paid_open ? "Paid plans open soon. Join the list and we'll tell you here when you can buy." : owner ? "One-off packs, added straight to your balance." : "Only the workspace owner can buy credits."} />
         {msg && <p role="status" className={`mb-4 border-l-2 py-1 pl-4 text-[13.5px] ${msg.tone === "ok" ? "border-ok" : "border-warn"}`}>{msg.text}</p>}
         {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}
         <div className="grid gap-3 sm:grid-cols-3">
@@ -63,7 +92,10 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
             <div key={id} className="grid gap-3 rounded-[14px] p-5 ring-1 ring-[color-mix(in_oklab,var(--foreground)_10%,transparent)]">
               <p className="font-display text-[28px] leading-none tabular-nums">{fmt(p.credits)}</p>
               <p className="text-[13px] text-muted-foreground">credits · {money(p.price_minor, p.currency)}</p>
-              <Button variant="primary" size="sm" disabled={!owner || !!busy} onClick={() => buy(id)}>{busy === id ? "Starting…" : `Buy ${p.label}`}</Button>
+              {d.answer_cost ? <p className="text-[12.5px] text-muted-foreground">per answer ≈ {money(Math.round(p.price_minor * d.answer_cost / p.credits), p.currency)}</p> : null}
+              {p.free_ok === false && d.plan === "free" ? <p className="text-[13px] text-muted-foreground">Needs a paid plan</p>
+                : !d.paid_open ? <Button size="sm" disabled={!!busy} onClick={() => joinList(id)}>{busy === id ? "Adding you…" : "Join the paid-plan list"}</Button>
+                : <Button variant="primary" size="sm" disabled={!owner || !!busy} onClick={() => buy(id)}>{busy === id ? "Starting…" : `Buy ${p.label}`}</Button>}
             </div>
           ))}
         </div>
@@ -74,9 +106,9 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
         <table className="w-full text-left text-[13px]"><thead className="text-muted-foreground"><tr><th className="py-2 font-medium">Placed</th><th className="font-medium">Pack</th><th className="font-medium">Price</th><th className="font-medium">Status</th><th /></tr></thead>
           <tbody>{d.orders!.map((o) => (
             <tr key={o.id} className="border-t border-rule">
-              <td className="py-2.5">{when(o.created)}</td><td>{fmt(o.credits)} credits</td><td>{money(o.price_minor, o.currency)}{o.mode !== "live" && <Badge tone="warn" className="ml-2">TEST</Badge>}</td>
+              <td className="py-2.5">{when(o.created)}</td><td>{fmt(o.credits)} credits</td><td>{money(o.price_minor, o.currency)}</td>
               <td><Badge tone={o.status === "paid" ? "ok" : o.status.includes("refund") ? "bad" : "neutral"}>{o.status.replace("_", " ")}</Badge></td>
-              <td className="text-right">{testMode && owner && (o.status === "created" || o.status === "open") && <Button size="sm" disabled={!!busy} onClick={() => testComplete(o.id)}>Complete as TEST (no charge)</Button>}</td>
+              <td />
             </tr>))}</tbody></table>
       </Card>}
       <Card>

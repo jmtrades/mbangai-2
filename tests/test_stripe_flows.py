@@ -25,7 +25,8 @@ class Fake:
         raise AssertionError("unexpected " + url)
 
 
-IDS = {"opai_pack_1k_usd": "price_pack1k", "opai_starter_m_usd": "price_st_m", "opai_growth_m_usd": "price_gr_m",
+IDS = {"opai_pack_1k_usd": "price_pack1k", "opai_pack_1k_gbp": "price_pack1k",   # F-004: packs are sold in pounds
+       "opai_starter_m_usd": "price_st_m", "opai_growth_m_usd": "price_gr_m",
        "opai_growth_founding_m_usd": "price_gr_fm"}
 
 

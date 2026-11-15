@@ -1,0 +1,72 @@
+"""F-004 (CLAUDE_LAUNCH_FINAL): one price source and one currency. The public /pricing page and a member's Credits payload show the
+same pound prices from the price book, checkout uses that same currency, members never see a TEST/payments mode, packs that need a
+paid plan say so, and 'Join the paid-plan list' records interest without sending anything.
+CONTROLLED: DEMO test workspaces, the test client, no network."""
+import re
+import pytest
+from fastapi.testclient import TestClient
+from operator_ai import credits, price_book
+from operator_ai.app import app as A
+from tests.test_api_exec import app, owner  # noqa: F401
+from tests.test_edge_cases import boss  # noqa: F401
+
+
+@pytest.fixture(autouse=True)
+def _closed(monkeypatch):
+    monkeypatch.delenv("OPERATOR_PAID_PLANS_OPEN", raising=False)
+
+
+def _pounds(html):
+    return set(re.findall(r"£([\d,]+)", html))
+
+
+def test_pricing_page_is_in_pounds_only():
+    h = TestClient(A).get("/pricing").text
+    assert "£" in h and "$" not in h and "TEST" not in h
+    b = price_book.current()
+    for pid in ("starter", "growth", "scale", "agency"):
+        assert f"£{b['plans'][pid]['prices']['gbp']['m']:,.0f} a month" in h
+    for k, pk in b["packs"].items():
+        assert f"{pk['credits']:,} credits: £{pk['prices']['gbp']:,.0f}" in h
+        if not pk.get("free_ok"): assert f"{pk['credits']:,} credits: £{pk['prices']['gbp']:,.0f} (needs a paid plan)" in h
+
+
+def test_credits_payload_matches_pricing_page_and_has_no_test_mode(app, boss):
+    c, _ = owner(app)
+    j = c.get("/api/credits").json()
+    assert j["currency"] == "gbp" and j["paid_open"] is False
+    assert "payments" not in j and "test_mode" not in j and "TEST mode" not in str(j)
+    page = TestClient(A).get("/pricing").text
+    for k, p in j["topup"]["packs"].items():
+        assert p["currency"] == "gbp"
+        assert f"{p['credits']:,} credits: £{p['price_minor'] / 100:,.0f}" in page   # identical numbers on both
+        assert p["free_ok"] == bool(price_book.current()["packs"][k].get("free_ok", True))
+    assert "payments" not in c.get("/api/credits/billing").json()
+
+
+def test_owner_can_set_a_us_member_to_dollars(app, boss, monkeypatch):
+    from operator_ai import settings
+    monkeypatch.setattr(settings, "get", lambda k, d=None: "usd" if k == "billing_currency" else d)
+    assert credits.currency() == "usd"
+    monkeypatch.setattr(settings, "get", lambda k, d=None: d)
+    assert credits.currency() == "gbp"
+
+
+def test_join_the_paid_plan_list_records_and_sends_nothing(app, boss):
+    c, tid = owner(app)
+    r = c.post("/api/credits/paid-plan-list", json={"pack": "pack_1k"}).json()
+    assert r["ok"] and r["message"] == credits.PAID_LIST_MSG
+    assert c.post("/api/credits/topup", json={"pack": "pack_1k"}).status_code == 403   # buying itself stays closed (A-3)
+
+
+def test_price_book_margin_floor_still_holds():
+    assert price_book.floor_check()["below"] == []   # every action >= 4.5x its worst-case provider cost at the cheapest credit price
+
+
+def test_f148_cost_quote_says_whether_credits_cover_it(monkeypatch):
+    from operator_ai import cost_confirm
+    monkeypatch.delenv("OPERATOR_PAID_PLANS_OPEN", raising=False)
+    short = cost_confirm.ConfirmCost("webinar_build", 1650, 500, "Webinar build").body()
+    assert short["covered"] is False and short["paid_open"] is False and short["short"] is True
+    ok = cost_confirm.ConfirmCost("webinar_build", 120, 500, "Small build").body()
+    assert ok["covered"] is True and ok["balance_after"] == 380

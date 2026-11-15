@@ -57,7 +57,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
   const roi = Object.entries(d.roi || {});
   return (
     <div className="grid gap-6">
-      <PageHeader eyebrow="Workspace" title="Plan and billing" actions={<><Demo title="Sample workspace: example data" />{d.payments !== "live" && <Badge tone="warn">TEST payments: no real charges</Badge>}</>} />
+      <PageHeader eyebrow="Workspace" title="Plan and billing" actions={<Demo title="Sample workspace: example data" />} />
       {msg && <p role="status" className="text-[13.5px]">{msg}</p>}
       {err ? <ErrorBox error={err} /> : null}
       {d.state && ["past_due", "grace", "downgraded", "paused"].includes(d.state) && (

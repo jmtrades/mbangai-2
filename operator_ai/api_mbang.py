@@ -34,6 +34,7 @@ def route(p: dict = Body(...), u=Depends(R("mbang"))):
 def ask(p: dict = Body(...), u=Depends(R("mbang"))):
     text = V.s(p, "text", maxlen=2000).strip()
     if not text: raise HTTPException(400, f"Type what you want {_brand()} to do")
+    from . import credits as _crq; _crq.require("chat_quick")   # F-002: 0 credits -> 402 before anything runs, never template output
     skills = p.get("skills") if isinstance(p.get("skills"), list) else None
     if skills and not all(isinstance(k, str) and k in mbang.BY for k in skills): raise HTTPException(400, "unknown skill")
     mode = p.get("mode") if p.get("mode") in ("scratch", "method") else ""
@@ -48,6 +49,7 @@ def ask(p: dict = Body(...), u=Depends(R("mbang"))):
 def revise(did: int, p: dict = Body(...), u=Depends(R("mbang"))):
     """Customise with AI: a new version from a free-text instruction (edit), a fresh full rewrite, or a rebuild on the method. The original stays."""
     _get(did, u)
+    from . import credits as _crq; _crq.require("chat_quick")   # F-002: 0 credits -> 402 before anything runs, never template output
     instr = V.s(p, "instruction", maxlen=800).strip()
     mode = p.get("mode") if p.get("mode") in mbang.MODES else "edit"
     if not instr and mode == "edit": raise HTTPException(400, "Tell me what to change, e.g. 'make the offer section more direct'.")
@@ -123,6 +125,7 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
     """Every press starts a NEW generation in the background. Returns the job; poll /creatives/jobs/{id}.
     Fix 13 Nov: a member workspace's owner can call it too (it was a 404). A member's ad is made in-house from their own copy, the same
     path the chat and the Ads ops "Make ads" button use: credits are held and given back if no file is delivered, and a failure says why."""
+    from . import credits as _crq; _crq.require("image")   # F-002: 0 credits -> 402 before anything runs, never template output
     from . import creative_jobs
     member = tenancy.is_client()
     if member and u.get("role") != "owner": raise HTTPException(403, "Only the workspace owner can make ads here (each render uses credits).")

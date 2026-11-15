@@ -27,6 +27,7 @@ import { useDialog } from "@/lib/a11y";
 import { VslFunnelCard, VslIntakeCard } from "@/components/VslFunnelCard";
 import { WebinarIntakeCard, WebinarRunCard } from "@/components/WebinarRunCard";
 import { CostConfirmCard } from "@/components/CostConfirmCard";
+import { OutOfCredits, outOfCreditsBody, type OutButton } from "@/components/out-of-credits";
 import { SiteCard, DomainCard, PageThumb, type Site, type DomainRow } from "@/components/SiteCard";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
 
@@ -124,6 +125,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   const [draft, setDraft] = React.useState(() => { try { const d = sessionStorage.getItem("agent_draft"); if (d) { sessionStorage.removeItem("agent_draft"); return d; } } catch { /* ignore */ } return ""; });
   const [sending, setSending] = React.useState(false);
   const [note, setNote] = React.useState<string | null>(null);
+  const [outCr, setOutCr] = React.useState<{ message?: string; button?: OutButton } | null>(null);   // F-002: 402 out_of_credits
   const [showLib, setShowLib] = React.useState(() => location.hash.startsWith("#/agent?lib"));
   const [share, setShare] = React.useState<string | null>(shareTok);
   const [q, setQ] = React.useState("");
@@ -203,10 +205,12 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
         const r = await sendOnce<{ message_id: number }>(`${A}/threads/${id}/messages`, body, () => setNote("The app is restarting. Sending again in a moment...")); mid = r.message_id;
         th.setMsgs((ms) => [...(ms ?? []), { id: mid - 1, role: "user", text: shown, created: now, meta: umeta }, { id: mid, role: "assistant", text: "", created: now, meta: { status: "running", events: [] } }]);
       }
-      setNote(null); mine.current.add(mid);
+      setNote(null); setOutCr(null); mine.current.add(mid);
       setDraft(""); att.clear(); refresh();
       const fid = id; setTimeout(() => th.attach(fid, mid), 0);
     } catch (e) {
+      const oc = outOfCreditsBody(e);
+      if (oc) { setOutCr(oc); setNote(null); return; }   // F-002: the out-of-credits card replaces the answer; the message stays in the box
       setNote(e instanceof ApiError && e.status === 409 ? "Still finishing the last request. Give it a moment." : e instanceof ApiError && e.status === 400 && e.message ? e.message
         : e instanceof ApiError && (e.status === 0 || e.status >= 502) ? "The app was restarting, so that didn't go through. Your message is still in the box; send it again in a few seconds."
         : "That didn't go through. Your message is still in the box; try again.");
@@ -305,7 +309,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
         <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 140; }} className="min-h-0 flex-1 overflow-y-auto">
           {share ? <SharedView tok={share} Md={Md} /> : showLib ? <LibraryView open={open} /> : empty ? (
             <>{progress.tasks.length > 0 && <div className="mx-auto w-full max-w-[780px] px-4 pt-4 sm:px-6"><TaskProgressFeed progress={progress} onOpenComputer={() => setBrowserOpen(true)} /></div>}
-            <Welcome hello={hello} brand={brand} onPick={(t) => (t.endsWith(": ") || /^@[^ ]+(?: [^ ]+)? $/.test(t) || t.endsWith("\u00a0") ? setDraft(t.replace(/\u00a0$/, " ")) : submit(t))} composer={composerFor(true)} note={note} /></>
+            <Welcome hello={hello} brand={brand} onPick={(t) => (t.endsWith(": ") || /^@[^ ]+(?: [^ ]+)? $/.test(t) || t.endsWith("\u00a0") ? setDraft(t.replace(/\u00a0$/, " ")) : submit(t))} composer={composerFor(true)} note={note} outCr={outCr} /></>
           ) : (
             <div className="mx-auto w-full max-w-[780px] px-4 pt-8 pb-10 sm:px-6">
               {th.err && <p className="rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px] text-muted-foreground">{th.err}</p>}
@@ -319,6 +323,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
         {!empty && !showLib && !share && (
           <div className="shrink-0 bg-background px-4 pt-2 pb-4 sm:px-6">
             <div className="mx-auto w-full max-w-[780px]">
+              {outCr && <OutOfCredits className="mb-2" message={outCr.message} button={outCr.button} />}
               {note && <p className="mb-2 text-[12.5px] text-warn">{note}</p>}
               {composerFor(false)}
               <p className="mt-2 text-center text-[11px] text-muted-foreground">{AI_LINE} Outreach is drafted into your approval queue; nothing is sent.</p>
@@ -331,7 +336,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   );
 }
 
-function Welcome({ hello, brand, onPick, composer, note }: { hello: Hello | null; brand: string; onPick: (t: string) => void; composer: React.ReactNode; note: string | null }) {
+function Welcome({ hello, brand, onPick, composer, note, outCr }: { hello: Hello | null; brand: string; onPick: (t: string) => void; composer: React.ReactNode; note: string | null; outCr: { message?: string; button?: OutButton } | null }) {
   const p = hello?.profile ?? {};
   const bits = [p.business_name && String(p.business_name).replace(/\s*\(DEMO\)$/, ""), p.niche, p.offer, p.price && `£${Number(p.price).toLocaleString("en-GB")}`, p.tone && `${p.tone} tone`].filter(Boolean) as string[];
   const hour = new Date().getHours();
@@ -343,6 +348,7 @@ function Welcome({ hello, brand, onPick, composer, note }: { hello: Hello | null
         <h1 className="font-display mt-4 text-[44px] leading-[1.02] tracking-[-0.02em] sm:text-[58px]">{hi}.<br /><span className="text-muted-foreground">{ov("What are we fixing today?", "What are we building?")}</span></h1>
         <p className="mt-5 max-w-[560px] text-[15px] leading-[1.6] text-muted-foreground">{ov("Tell me the finished thing you want. I pick the tools, show you every step and hand it back right here. Then tell me what to change. Simple.", "Ask for the finished thing. I pick the right tools, show you each step, and hand back the deck, script, emails or review right here. Then just tell me what to change.")}</p>
         <div className="mt-8">{composer}</div>
+        {outCr && <OutOfCredits className="mt-2" message={outCr.message} button={outCr.button} />}
         {note && <p className="mt-2 text-[12.5px] text-warn">{note}</p>}
         {bits.length > 0 && (
           <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground">

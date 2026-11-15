@@ -21,6 +21,7 @@ def builder_home(u=Depends(R("builder"))):
     departments.init(); return departments.catalogue()
 @router.post("/api/builder/build")
 def builder_build(p: dict = Body(default={}), u=Depends(R("builder"))):
+    from . import credits as _crq; _crq.require("funnel_build")   # F-002: 0 credits -> 402 before anything runs, never template output
     departments.init()
     try: return departments.build(V.s(p, "preset", "", maxlen=20) or None, p.get("business") if isinstance(p.get("business"), dict) else None, u["username"])
     except ValueError as e: raise HTTPException(400, str(e))
@@ -62,6 +63,7 @@ _COPY_ONLY = {"ads": "Copy only: this drafts ad angles and a paused test plan fo
 @router.post("/api/studio/{domain}")
 def studio_run(domain: str, p: dict = Body(default={}), u=Depends(R("studio"))):
     if domain not in studio.DOMAINS: raise HTTPException(404, "unknown line of work")
+    from . import credits as _crq; _crq.require("image")   # F-002: 0 credits -> 402, never rules-only template ads
     brief, ins = _studio_brief(p)
     b0 = _bal()
     out = studio.freeform(domain, brief, ins, u["username"]) if ins else studio.run(domain, brief, u["username"])
@@ -106,6 +108,7 @@ def _studio_pages(domain, brief, out, u):
 @router.post("/api/studio/{domain}/freeform")
 def studio_freeform(domain: str, p: dict = Body(default={}), u=Depends(R("studio"))):
     if domain not in studio.DOMAINS: raise HTTPException(404, "unknown line of work")
+    from . import credits as _crq; _crq.require("image")   # F-002: 0 credits -> 402, never rules-only template ads
     brief, ins = _studio_brief(p); b0 = _bal()
     return _honest_steps(_studio_pages(domain, brief, studio.freeform(domain, brief, ins, u["username"]), u), b0)
 @router.get("/api/studio/runs/{rid}")

@@ -18,6 +18,33 @@ def _paid_open():
     (OPERATOR_PAID_PLANS_OPEN=1, after the Stripe TEST bootstrap and the paid-credit webhook are proven)."""
     return (__import__("os").environ.get("OPERATOR_PAID_PLANS_OPEN") or "").strip() == "1"
 
+@router.post("/api/credits/orders/{oid}/reconcile")
+def order_reconcile(oid: str, u=Depends(R("usage"))):
+    """F-003: the member is back from Stripe Checkout (?order=...&paid=1). Ask Stripe about this order now and credit it once."""
+    _client()
+    try: r = credits.reconcile_order(oid[:40])
+    except KeyError: raise HTTPException(404, "No such order in this workspace.")
+    except RuntimeError: r = {"order": oid, "status": "pending", "credited": 0}   # Stripe slow or unreachable: the sweep tries again
+    if r["status"] == "paid":
+        b = credits.balance()
+        n = credits.db.q("SELECT credits FROM credit_orders WHERE id=?", (oid[:40],), one=True)["credits"]
+        return {**r, "message": f"Payment received: {int(n):,} credits added.", "balance": b.get("balance")}
+    if r["status"] == "pending":
+        return {**r, "message": "We're confirming your payment with Stripe. This usually takes a few seconds."}
+    return {**r, "message": "This order wasn't paid, so nothing was charged."}
+
+@router.get("/api/credits/resume/{token}")
+def resume_get(token: str, u=Depends(R("usage"))):
+    """F-002: what the member had typed when a build stopped at 0 credits (this workspace only), so the screen can carry on."""
+    r = credits.get_resume(token)
+    if not r: raise HTTPException(404, "Nothing saved under that link.")
+    return {**r, "out": credits.empty()}
+
+@router.post("/api/credits/resume/{token}/done")
+def resume_done(token: str, u=Depends(R("usage"))):
+    if not credits.get_resume(token): raise HTTPException(404, "Nothing saved under that link.")
+    credits.mark_resumed(token); return {"ok": True}
+
 def _paid_gate():
     if tenancy.is_client() and not _paid_open(): raise HTTPException(403, PAID_SOON)
 
@@ -30,9 +57,15 @@ def my_credits(u=Depends(R("usage"))):
     b = credits.balance()
     if not b.get("charged"): return b
     _client()
-    orders = db.q("SELECT id, pack, credits, price_minor, currency, mode, status, created, paid FROM credit_orders ORDER BY created DESC LIMIT 20")
-    return {**b, "history": credits.history(50), "orders": orders, "payments": credits.stripe_mode(),
+    orders = db.q("SELECT id, pack, credits, price_minor, currency, status, created, paid FROM credit_orders ORDER BY created DESC LIMIT 20")
+    # F-004: no payments/TEST mode for members (the owner console shows it); one flag says whether buying is open, one currency
+    return {**b, "history": credits.history(50), "orders": orders, "paid_open": _paid_open(), "currency": credits.currency(),
             "rates": {k: round(v, 4) for k, v in credits.public_config()["rate_credits"].items()}}
+
+@router.post("/api/credits/paid-plan-list")
+def paid_plan_list(p: dict = Body(default={}), u=Depends(R("usage"))):
+    _client()
+    return credits.join_paid_list(u["username"], str((p or {}).get("pack") or "")[:40])
 
 @router.post("/api/credits/topup")
 def topup(request: Request, p: dict = Body(...), u=Depends(R("usage_admin"))):
@@ -107,7 +140,7 @@ def redeem_code(p: dict = Body(...), u=Depends(R("usage_admin"))):
 def billing_summary(u=Depends(R("usage"))):
     if not credits._charged(): return {"charged": False, "message": "This workspace isn't charged credits."}
     from . import billing_view
-    return {**billing_view.summary(), "payments": credits.stripe_mode()}
+    return {**billing_view.summary(), "paid_open": _paid_open()}   # F-004: no payments/TEST mode in a member payload
 
 @router.get("/api/credits/auto-refill/consent")
 def auto_refill_consent(pack: str = "pack_1k", u=Depends(R("usage_admin"))):

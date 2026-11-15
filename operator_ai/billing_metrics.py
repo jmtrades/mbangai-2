@@ -73,21 +73,42 @@ def _plan_price_minor(plan, interval="m"):
     return float(usd) * 100 / (12 if interval == "y" else 1)
 
 
+def usd_per(cur, pack=None):
+    """F-004: packs and plans are now charged in pounds. Margins compare with provider costs in USD, so revenue is turned into USD with
+    the price book's own prices (the same pack's usd / gbp price; else the average over every pack priced in both), never a live rate."""
+    cur = str(cur or "usd").lower()
+    if cur == "usd": return 1.0
+    try:
+        import os
+        env = os.environ.get(f"OPERATOR_FX_{cur.upper()}_USD")
+        if env: return float(env)
+        from . import price_book
+        packs = price_book.current().get("packs") or {}
+        def r(p):
+            pr = (p or {}).get("prices") or {}
+            return float(pr["usd"]) / float(pr[cur]) if pr.get("usd") and pr.get(cur) else None
+        if pack and r(packs.get(pack)): return r(packs.get(pack))
+        rs = [x for x in (r(p) for p in packs.values()) if x]
+        if rs: return sum(rs) / len(rs)
+    except Exception: pass
+    return 1.27 if cur == "gbp" else 1.0
+
+
 def _lot_price(lot, tid, w, cache):
     """Minor units per credit for this lot."""
     k = lot["lot_id"]
     if k in cache: return cache[k]
     src = lot["source"]; v = 0.0
     if src == "topup" and lot.get("order_id"):
-        o = db.q("SELECT price_minor, credits FROM credit_orders WHERE id=?", (lot["order_id"],), one=True)
-        if o and o["credits"]: v = float(o["price_minor"]) / float(o["credits"])
+        o = db.q("SELECT price_minor, credits, currency, pack FROM credit_orders WHERE id=?", (lot["order_id"],), one=True)
+        if o and o["credits"]: v = float(o["price_minor"]) * usd_per(o["currency"], o["pack"]) / float(o["credits"])
     elif src in ("allowance", "rollover") and w.get("plan") != "free":
         allow = float(w.get("allowance") or 0) or 1.0; _init()
         with db.use(db.DB):
-            r = db.q("SELECT net_minor FROM billing_revenue WHERE tenant=? AND kind='subscription' AND ts<=? ORDER BY ts DESC LIMIT 1",
+            r = db.q("SELECT net_minor, currency FROM billing_revenue WHERE tenant=? AND kind='subscription' AND ts<=? ORDER BY ts DESC LIMIT 1",
                      (tid, float(lot.get("created") or time.time()) + DAY), one=True)
         months = 12 if (w.get("interval") or "m") == "y" else 1
-        v = (float(r["net_minor"]) / months / allow) if r else _plan_price_minor(w.get("plan"), "m") / allow
+        v = (float(r["net_minor"]) * usd_per(r["currency"]) / months / allow) if r else _plan_price_minor(w.get("plan"), "m") / allow
     cache[k] = v
     return v
 

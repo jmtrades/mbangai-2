@@ -70,13 +70,41 @@ def _v2():
 def _v2_overlay(c):
     """Billing v2: plans and packs come from the versioned price book; the legacy config keeps low_pct and plan_prices."""
     from . import price_book
-    b = price_book.current(); cur = b.get("default_currency", "usd")
+    b = price_book.current(); cur = currency(b)
     c["plans"] = {k: {"label": p["label"], "monthly_credits": p["monthly_credits"]} for k, p in b["plans"].items()}
     c["packs"] = {k: {"label": f"{int(p['credits']):,} credits", "credits": int(p["credits"]), "currency": cur,
-                      "price_minor": int(round(float(p["prices"][cur]) * 100))} for k, p in b["packs"].items()}
+                      "price_minor": int(round(float(p["prices"][cur]) * 100)), "free_ok": bool(p.get("free_ok", True))}
+                  for k, p in b["packs"].items() if cur in (p.get("prices") or {})}
     c["default_plan"] = "free"; c["plan_prices"] = {**c.get("plan_prices", {}), **(b.get("plan_prices") or {})}
     c["price_book_version"] = b["version"]; c["actions"] = {k: a["credits"] for k, a in b["actions"].items()}
     return c
+def currency(book=None):
+    """F-004: the currency members see AND pay in. MBang AI is a UK product, so pounds, unless the owner sets this workspace's
+    billing_currency to usd (a US-billed member). Chosen in code so a saved price book with default_currency usd can't flip it."""
+    try:
+        if getattr(db._lock._tl, "s", None):
+            # This thread already holds the database lock (a Stripe renewal / fulfil transaction calls config()); settings.get would
+            # wait on that same non-reentrant lock forever. Read the one row on a separate connection instead (WAL: never blocked).
+            c = db.conn()
+            try: r = c.execute("SELECT v FROM settings WHERE k='billing_currency'").fetchone()
+            except Exception: r = None
+            finally: c.close()
+            v = str(json.loads(r["v"]) if r else "").strip().lower()
+        else:
+            from . import settings
+            v = str(settings.get("billing_currency", "") or "").strip().lower()
+        if v in ("usd", "gbp"): return v
+    except Exception: pass
+    return "gbp"
+
+PAID_LIST_MSG = "You're on the list. We'll tell you here in the app when paid plans open. Nothing was charged."
+def join_paid_list(username, pack=""):
+    """F-004 / M-1: 'Join the paid-plan list' while paid plans are closed. Recorded in this workspace only; nothing is sent."""
+    db.x("CREATE TABLE IF NOT EXISTS paid_plan_list(username TEXT PRIMARY KEY, ts REAL, pack TEXT)")
+    db.x("INSERT OR REPLACE INTO paid_plan_list(username,ts,pack) VALUES(?,?,?)", (str(username)[:80], time.time(), str(pack)[:40]))
+    db.audit(username, "paid_plan_list_joined", "credits", str(pack)[:40])
+    return {"ok": True, "message": PAID_LIST_MSG}
+
 def _load():
     c = json.loads(json.dumps(DEFAULT_CONFIG))
     try:
@@ -280,12 +308,12 @@ def balance():
     with _lock: w = _wallet()
     c = config(); tot = round(w["allowance_left"] + w["topup_left"], 2)
     low = tot < float(c["low_pct"]) * max(1.0, w["allowance"]); out = tot <= 0
-    msg = ("You're out of credits. Metered actions (AI, page reads, renders, sends) are paused until you top up or your allowance "
-           f"refreshes on {time.strftime('%d %b %Y', time.gmtime(w['cycle_end']))} (UTC).") if out else \
-          (f"Low balance: {tot:,.0f} credits left." if low else "")
+    per = answer_cost(); left = max(0, int(tot // per))
+    msg = (f"{OUT_MSG} Your allowance refreshes on {time.strftime('%d %b %Y', time.gmtime(w['cycle_end']))}.") if out else           (f"You've used most of your free credits: about {left:,} answer{'' if left == 1 else 's'} left." if low else "")
     return {"charged": True, "plan": w["plan"], "plan_label": plan_label(w["plan"], c),
             "allowance": w["allowance"], "allowance_left": round(w["allowance_left"], 2), "topup_left": round(w["topup_left"], 2),
-            "balance": tot, "low": low, "out": out, "message": msg, "cycle_start": w["cycle_start"], "cycle_end": w["cycle_end"],
+            "balance": tot, "low": low, "out": out, "message": msg, "answer_cost": per, "answers_left": left,
+            "out_message": OUT_MSG, "button": out_button(), "cycle_start": w["cycle_start"], "cycle_end": w["cycle_end"],
             "clock": "UTC", "topup": {"action": "POST /api/credits/topup", "packs": packs()},
             "reserved": round(db.q("SELECT COALESCE(SUM(amount),0) s FROM credit_holds WHERE status='held'", one=True)["s"], 2),
             "subscription": {"linked": bool(w.get("sub_id")), "status": w.get("sub_status") or ("" if w.get("sub_id") else "not linked"),
@@ -324,6 +352,79 @@ def empty():
         with _lock: w = _wallet()
         return w["allowance_left"] + w["topup_left"] <= 0
     except Exception: return False
+
+# ---------------------------------------------------------------- F-002 / M-1: the out-of-credits experience
+OUT_MSG = "You've used your free credits. Top up or upgrade to keep getting full answers and builds. Nothing you've made is lost."
+ANSWER_COST_DEFAULT = 13   # a coach answer measured live at 12-16 credits (F-001); used until this workspace has its own history
+
+def paid_open():
+    return (os.environ.get("OPERATOR_PAID_PLANS_OPEN") or "").strip() == "1"
+
+def out_button():
+    """The one button under every out-of-credits message: Top up once paid plans open, the paid-plan list until then."""
+    if paid_open(): return {"label": "Top up", "sub": "", "page": "/credits"}
+    return {"label": "Join the paid-plan list", "sub": "Paid plans open soon", "page": "/credits"}
+
+def answer_cost():
+    """Average credits of this workspace's last 20 coach answers (one ledger row each since F-001), else the measured default."""
+    try:
+        _init()
+        rows = db.q("SELECT amount FROM credit_ledger WHERE kind='debit' AND detail LIKE '%coach run%' ORDER BY id DESC LIMIT 20")
+        vals = [abs(float(r["amount"])) for r in rows if r["amount"]]
+        return max(1, round(sum(vals) / len(vals))) if vals else ANSWER_COST_DEFAULT
+    except Exception: return ANSWER_COST_DEFAULT
+
+def _resume_init():
+    db.x("CREATE TABLE IF NOT EXISTS credit_resume(token TEXT PRIMARY KEY, ts REAL, username TEXT, kind TEXT, path TEXT, inputs TEXT, used REAL)")
+
+def save_resume(kind, path, inputs, username=""):
+    """Keep what the member typed for a build that stopped at 0 credits, so it can carry on after a top-up (M-1)."""
+    try:
+        _resume_init(); tok = secrets.token_urlsafe(12)
+        db.x("INSERT INTO credit_resume(token,ts,username,kind,path,inputs,used) VALUES(?,?,?,?,?,?,NULL)",
+             (tok, time.time(), str(username or "")[:80], str(kind)[:40], str(path)[:200], json.dumps(inputs, default=str)[:200000]))
+        return tok
+    except Exception: return ""
+
+RESUME_TTL = 30 * 86400
+def get_resume(token):
+    """The saved inputs for a resume token in THIS workspace (each workspace has its own database), or None."""
+    if not isinstance(token, str) or not token or len(token) > 40: return None
+    _resume_init()
+    r = db.q("SELECT * FROM credit_resume WHERE token=?", (token,), one=True)
+    if not r or time.time() - float(r["ts"] or 0) > RESUME_TTL: return None
+    try: inputs = json.loads(r["inputs"] or "null")
+    except ValueError: inputs = None
+    return {"kind": r["kind"], "path": r["path"], "inputs": inputs, "used": bool(r["used"])}
+
+def mark_resumed(token):
+    _resume_init(); db.x("UPDATE credit_resume SET used=? WHERE token=?", (time.time(), token))
+
+import contextvars as _cv
+_REQ_INPUTS = _cv.ContextVar("opai_req_inputs", default=None)   # (path, json body) of a write made while the wallet reads 'out'
+def keep_request_inputs(path, obj):
+    return _REQ_INPUTS.set((str(path)[:200], obj))
+
+def resume_from_request(kind):
+    """Save the current request's JSON body (set by the app middleware when the wallet is out) under a resume token."""
+    v = _REQ_INPUTS.get()
+    if not v: return ""
+    try:
+        from . import usage as _u
+        return save_resume(kind, v[0], v[1], _u.user())
+    except Exception: return ""
+
+def require(kind, inputs=None, path="", username=""):
+    """F-002: the single guard at the start of every paid entry point (coach, AI chat, builds, reviews, voice). At 0 credits it
+    raises OutOfCredits before anything runs, so the API answers 402 with the M-1 message and nothing falls back to a template.
+    The member's inputs are kept under a resume token."""
+    if not empty(): return
+    from .usage import OutOfCredits
+    try: need = cost(kind, 1)
+    except Exception: need = 0
+    e = OutOfCredits(kind, 0, need)
+    e.resume_token = save_resume(kind, path, inputs, username) if inputs is not None else resume_from_request(kind)
+    raise e
 
 def debit(kind, qty=1, detail=""):
     """Post-paid metering (AI tokens and other usage only known afterwards): the allowance first, then top-ups. The balance never
@@ -556,6 +657,44 @@ def fulfil(order_id, session_id="", paid=True, by="stripe", payment_intent=""):
     db.audit(by, "credits_topup_paid", order_id, f"{o['credits']} credits {o['mode']}")
     _resume_jobs()
     return {"order": order_id, "credited": o["credits"], **balance()}
+
+# ---------------------------------------------------------------- F-003: return-reconcile (the webhook may be late or not set up)
+RECONCILE_MAX_AGE = 2 * 86400   # an open order older than two days is left to the owner (Stripe sessions expire after 24 h)
+
+def reconcile_order(order_id, transport=None, by="return_reconcile"):
+    """Ask Stripe about one open order's Checkout Session. Paid -> credited through fulfil(), the same exactly-once path the
+    webhook uses (keyed by the order and its session), so a webhook arriving later never credits twice. Never charges anything."""
+    _init()
+    o = db.q("SELECT * FROM credit_orders WHERE id=?", (order_id,), one=True)
+    if not o: raise KeyError(order_id)
+    if o["status"] == "paid": return {"order": order_id, "status": "paid", "credited": 0, "duplicate": True}
+    if o["mode"] not in ("test", "live") or not o["session_id"] or o["status"] != "open":
+        return {"order": order_id, "status": o["status"], "credited": 0}
+    s = _stripe("GET", f"/checkout/sessions/{o['session_id']}", transport=transport)
+    if s.get("id") != o["session_id"] or (s.get("client_reference_id") or order_id) != order_id             or ((s.get("metadata") or {}).get("credit_order") or order_id) != order_id:
+        db.audit(by, "credits_reconcile_mismatch", order_id, str(s.get("id"))[:80])
+        return {"order": order_id, "status": "open", "credited": 0}
+    if s.get("payment_status") != "paid":
+        if s.get("status") == "expired": db.x("UPDATE credit_orders SET status='expired' WHERE id=? AND status='open'", (order_id,))
+        return {"order": order_id, "status": "expired" if s.get("status") == "expired" else "pending", "credited": 0}
+    res = fulfil(order_id, s["id"], paid=True, by=by, payment_intent=s.get("payment_intent") or "")
+    try:
+        from . import tenancy
+        t = tenancy.current()
+        if s.get("payment_intent") and t: _link("pi:" + s["payment_intent"], t["id"])   # a later refund/dispute finds this workspace
+    except Exception: pass
+    return {**res, "status": "paid", "credited": 0 if res.get("duplicate") else res.get("credited", 0)}
+
+def reconcile_open_orders(now=None, transport=None):
+    """The sweep (ops worker, every few minutes): every open TEST/live order of this workspace from the last two days. Returns how
+    many were credited. A Stripe error on one order never stops the others."""
+    if not _charged() or stripe_mode() not in ("test", "live"): return 0
+    _init(); now = now or time.time(); n = 0
+    for o in db.q("SELECT id FROM credit_orders WHERE status='open' AND session_id IS NOT NULL AND created>? AND created<?",
+                  (now - RECONCILE_MAX_AGE, now - 30)):
+        try: n += 1 if reconcile_order(o["id"], transport=transport, by="reconcile_sweep").get("credited") else 0
+        except Exception: pass
+    return n
 
 def _resume_jobs():
     """A top-up landed: paused_for_credits jobs and builds in this workspace pick up again. Never blocks the payment path."""

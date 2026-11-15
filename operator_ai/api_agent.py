@@ -33,6 +33,8 @@ def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang
     cid = agent.client_id(p.get("client_id"))
     text = (p or {}).get("text"); atts = (p or {}).get("attachments") if isinstance((p or {}).get("attachments"), list) else []
     has = (isinstance(text, str) and text.strip()) or atts
+    if has:
+        from . import credits as _crq; _crq.require("chat_quick")   # F-002: the first message of a new chat too: 402, no empty chat left
     tid, regen = None, False
     if cid and has:   # hardening3: a retried send (worker restarted mid-request) returns the first one, never a second chat
         prev = agent.cid_resume(u, cid)
@@ -78,6 +80,7 @@ def message_post(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
     if not isinstance(p, dict) or (p.get("text") is not None and not isinstance(p.get("text"), str)): raise HTTPException(422, "text must be a string")
     if p.get("attachments") is not None and not isinstance(p.get("attachments"), list): raise HTTPException(422, "attachments must be a list")
     atts = p.get("attachments") if isinstance(p.get("attachments"), list) else []
+    from . import credits as _crq; _crq.require("chat_quick")   # F-002: at 0 the chat shows the out-of-credits card, never a template reply
     cid = agent.client_id(p.get("client_id"))
     regen = False
     if cid:   # hardening3: same client message id = the same send; a retry after a worker restart never posts it twice

@@ -2,7 +2,7 @@
 import * as React from "react";
 import { api, creditSignal, type CreditState } from "@/lib/api";
 
-export interface Pack { label: string; credits: number; price_minor: number; currency: string }
+export interface Pack { label: string; credits: number; price_minor: number; currency: string; free_ok?: boolean }
 export interface Ledger { ts: number; kind: string; amount: number; bucket: string; username: string; ref: string; detail: string }
 export interface Order { id: string; pack: string; credits: number; price_minor: number; currency: string; mode: string; status: string; created: number; paid: number | null }
 export interface Credits {
@@ -10,6 +10,7 @@ export interface Credits {
   balance?: number; reserved?: number; low?: boolean; out?: boolean; cycle_start?: number; cycle_end?: number;
   topup?: { packs: Record<string, Pack> }; subscription?: { linked: boolean; status: string; renews: number | null; awaiting_renewal: boolean };
   history?: Ledger[]; orders?: Order[]; payments?: "setup" | "test" | "live" | "blocked"; rates?: Record<string, number>;
+  paid_open?: boolean; currency?: string; answer_cost?: number; answers_left?: number; out_message?: string; button?: { label: string; sub?: string; page?: string };   // F-002 / M-1
 }
 export interface Rate { cost_usd?: number; per?: number; credits?: number }
 export interface CreditsConfig {

@@ -16,6 +16,9 @@ def _money(p, cur):
     return f"{sym}{p:,.0f}" if p is not None else ""
 
 
+CUR = "gbp"   # F-004: a UK product, priced in pounds everywhere (the same currency the Credits page shows and checkout charges)
+
+
 def _plans_live(book):
     return bool(book.get("plan_prices"))
 
@@ -41,13 +44,13 @@ def pricing():
         pr = p.get("prices", {})
         f = b.get("plan_features", {}).get(pid, {})
         seats = f.get("seats"); doms = f.get("custom_domains")
-        rows.append(f"<tr><td><b>{e(p['label'])}</b></td><td>{_money(pr.get('usd', {}).get('m'), 'usd')} / "
-                    f"{_money(pr.get('gbp', {}).get('m'), 'gbp')} a month</td><td>{p['monthly_credits']:,} credits a month</td>"
+        rows.append(f"<tr><td><b>{e(p['label'])}</b></td><td>{_money(pr.get(CUR, {}).get('m'), CUR)} a month</td><td>{p['monthly_credits']:,} credits a month</td>"
                     f"<td>{seats} seat{'s' if seats != 1 else ''}, {doms} custom domain{'s' if doms != 1 else ''}</td></tr>")
     packs = []
     for k, pk in sorted(b.get("packs", {}).items(), key=lambda kv: kv[1]["credits"]):
-        packs.append(f"<li>{pk['credits']:,} credits: {_money(pk['prices'].get('usd'), 'usd')} / {_money(pk['prices'].get('gbp'), 'gbp')}"
-                     + ("" if pk.get("free_ok") else " (on a paid plan)") + "</li>")
+        if CUR not in pk.get("prices", {}): continue
+        packs.append(f"<li>{pk['credits']:,} credits: {_money(pk['prices'][CUR], CUR)}"
+                     + ("" if pk.get("free_ok") else " (needs a paid plan)") + "</li>")
     status = ("<p>Paid plans are open: choose one under Credits after you sign in.</p>" if live else
               "<p><b>Paid plans are opening soon.</b> Today you can start on the free plan; no card is needed and nothing is charged. "
               "The prices below are the published list prices we will charge when paid plans open.</p>")
@@ -59,7 +62,7 @@ def pricing():
 <a href='/#/signup'>Create your account</a>.</p>
 <h2>Plans</h2>
 <table><thead><tr><th>Plan</th><th>Price</th><th>Credits</th><th>Includes</th></tr></thead><tbody>{''.join(rows)}</tbody></table>
-<p class='muted'>Prices exclude VAT where it applies. Annual billing is ten times the monthly price. Unused plan credits roll over once, up to half.</p>
+<p class='muted'>Prices are in pounds sterling and exclude VAT where it applies. Annual billing is ten times the monthly price. Unused plan credits roll over once, up to half.</p>
 <h2>Credit packs</h2>
 <ul>{''.join(packs)}</ul>
 <p>Questions about pricing: <a href='mailto:{_email()}'>{_email()}</a>. Refund terms: <a href='/refunds'>Refunds and Credits</a>.</p>"""

@@ -36,6 +36,7 @@ class OutOfCredits(UsageLimit):
     """No credits left (operator_ai/credits.py). Subclass of UsageLimit so every existing handler stops the action; the API answers
     402 with a top-up action instead of 429."""
     fix = "Top up credits (Credits page) or wait for your monthly allowance to refresh."
+    resume_token = ""   # F-002: set by credits.require() when the member's inputs were kept for after a top-up
     def __init__(self, kind, balance, cost):
         self.kind, self.used, self.limit, self.balance, self.cost = kind, 0, 0, balance, cost
         Exception.__init__(self, f"You're out of credits ({LABEL.get(kind, kind)} costs {cost:g} credits; balance {balance:g}). "

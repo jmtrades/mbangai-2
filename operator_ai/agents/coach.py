@@ -628,6 +628,10 @@ def _method_card(question):
 def _client_no_cover(question):
     """perfect-v1: a member's question with nothing in their docs and no AI answer available: never a dead end. Name what was missing and
     offer the build that fits (rules routing, no AI), so the next tap does real work."""
+    try:
+        from .. import credits as _cr
+        if _cr.empty(): return _cr.OUT_MSG   # F-002 / M-1: out of credits is said plainly, never a built-in template answer
+    except Exception: pass
     from .. import mbang
     ks, _ = mbang.route_rules(question)
     try:

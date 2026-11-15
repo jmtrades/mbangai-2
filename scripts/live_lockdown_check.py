@@ -30,6 +30,7 @@ def check(name, ok, detail=""):
 s, b, h = get("/api/auth/demo", "POST", {"role": "owner"})
 check("L1 POST /api/auth/demo is gone", s in (403, 404, 405, 410) and "set-cookie" not in {k.lower() for k in h}, f"{s}")
 s, b, _ = get("/api/config"); check("L5 /api/config needs sign-in", s == 401, f"{s}")
+s, b, _ = get("/api/source?doc=sop:ad_scaling&start=1&end=100000"); check("F-140 /api/source (course library) needs sign-in", s == 401 and len(b) < 400, f"{s} {len(b)} bytes")
 for p in ("/health", "/healthz", "/ready", "/readyz", "/api/health"):
     s, b, _ = get(p)
     try: keys = set(json.loads(b))

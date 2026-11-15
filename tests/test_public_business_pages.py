@@ -19,7 +19,7 @@ def test_public_pages_answer_logged_out_with_real_content(c, path, needle):
 def test_pricing_uses_the_price_book_and_is_honest_before_bootstrap(c):
     b = price_book.current()
     t = c.get("/pricing").text
-    assert f"{b['plans']['starter']['monthly_credits']:,}" in t and "$97" in t and "£79" in t
+    assert f"{b['plans']['starter']['monthly_credits']:,}" in t and "£79" in t and "$97" not in t   # F-004: pounds only
     if not b.get("plan_prices"): assert "opening soon" in t
 
 

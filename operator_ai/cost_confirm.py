@@ -21,7 +21,11 @@ class ConfirmCost(Exception):
 
     def body(self):
         after = round(self.balance - self.credits, 2)
-        return {"code": "confirm_cost", "detail": str(self), "action": self.action, "credits": self.credits, "balance": self.balance,
+        try:
+            from . import credits
+            paid = bool(credits.paid_open())
+        except Exception: paid = False
+        return {"code": "confirm_cost", "covered": after >= 0, "paid_open": paid,   # F-148: say plainly whether the credits cover it "detail": str(self), "action": self.action, "credits": self.credits, "balance": self.balance,
                 "balance_after": after, "short": after < 0, "upto": self.upto, "what": self.what, "header": "X-Confirm-Credits"}
 
 
@@ -40,6 +44,7 @@ def reset(tok):
 def require(action, qty=1, what="", upto=False):
     """Raise ConfirmCost unless the member already confirmed at least this many credits for this request."""
     from . import credits
+    credits.require(action)   # F-002: at 0 credits every confirmed build answers 402 (M-1), never a template
     try:
         if not credits._charged() or not credits._v2(): return 0.0
         cost = float(credits.cost(action, qty))

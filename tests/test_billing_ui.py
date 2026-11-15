@@ -44,7 +44,7 @@ def member(monkeypatch_module=None):
 
 def test_summary_contract(member):
     j = member.get("/api/credits/billing").json()
-    assert j["charged"] and j["payments"] == "setup"
+    assert j["charged"] and "payments" not in j and "paid_open" in j   # F-004
     for k in ("balance", "lots", "plans", "actions", "packs_book", "auto_refill", "spend_cap_minor", "spent_this_month_minor", "upgrade_hint",
               "paused_jobs", "roi", "state"):
         assert k in j, k

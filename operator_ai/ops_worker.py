@@ -79,6 +79,8 @@ def tick_here(now=None):
     part("jobs_resumed", lambda: creative_jobs.resume_paused(now))   # allowance refresh / grant / auto-refill: paused jobs pick up
     from . import paused_builds
     part("builds_resumed", lambda: paused_builds.resume_paused(now))   # paused funnel / webinar builds (Phase 2)
+    from . import credits as _cr
+    part("orders_reconciled", lambda: _cr.reconcile_open_orders(now))   # F-003: a paid top-up is credited even if the webhook never came
     return out
 
 def tick(now=None):

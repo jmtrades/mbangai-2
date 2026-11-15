@@ -26,7 +26,7 @@ def clean_cfg(monkeypatch):
 def test_allowance_rates_and_owner_not_charged(app, boss):
     c, tid = owner(app)
     b = c.get("/api/credits").json()
-    assert b["charged"] and b["plan"] == "starter" and b["balance"] == 5000 and not b["low"] and b["payments"] == "setup"
+    assert b["charged"] and b["plan"] == "starter" and b["balance"] == 5000 and not b["low"] and "payments" not in b and b["currency"] == "gbp"   # F-004: no TEST/payments mode for members
     assert b["rates"]["media_render"] == 6 and b["rates"]["tokens"] == 0.0003           # $0.04 x 1.5 / $0.01; $0.002/1k tokens x 1.5
     assert boss.get("/api/credits").json()["charged"] is False                         # the platform owner's own workspace is never charged
     with tenancy.use(tid):
@@ -40,7 +40,7 @@ def test_low_out_402_and_topup_setup_mode(app, boss):
     assert boss.post(f"/api/owner/credits/{tid}/plan", json={"plan": "tiny"}).json()["allowance"] == 10
     with tenancy.use(tid):
         usage.record("media_render", 1); assert not credits.balance()["low"]           # 4 left of 10 (low threshold is 1)
-        usage.record("media_render", 1); b = credits.balance(); assert b["out"] and b["low"] and "out of credits" in b["message"]
+        usage.record("media_render", 1); b = credits.balance(); assert b["out"] and b["low"] and b["message"].startswith(credits.OUT_MSG)   # F-002 / M-1 wording
         assert db.q("SELECT 1 FROM audit WHERE action='credits_low'", one=True)
         with pytest.raises(usage.OutOfCredits): usage.check("media_render")
         with pytest.raises(usage.UsageLimit): usage.check("browser_page")               # existing handlers catch it too

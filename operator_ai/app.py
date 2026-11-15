@@ -101,7 +101,7 @@ CLIENT_ALLOW = ("/api/me", "/api/support", "/api/ad-safety", "/api/agentpc", "/a
                 "/api/calls", "/api/checkin", "/api/clients", "/api/coach", "/api/coaching", "/api/critique", "/api/dashboard", "/api/deck",
                 "/api/diagnostic", "/api/fulfilment", "/api/guardrail", "/api/inbox", "/api/integrations", "/api/leads", "/api/onboarding",
                 "/api/outreach", "/api/profile", "/api/projects", "/api/queue", "/api/review", "/api/runs", "/api/sales", "/api/search",
-                "/api/settings", "/api/source", "/api/students", "/api/studio", "/api/threads", "/api/uploads", "/api/webinar", "/api/workers",
+                "/api/settings", "/api/students", "/api/studio", "/api/threads", "/api/uploads", "/api/webinar", "/api/workers",
                 "/api/skills", "/api/memories", "/api/voice", "/api/prefill", "/api/crm", "/api/ads", "/api/corpus", "/api/owner/personality",
                 "/api/owner/alerts", "/api/owner/connections", "/api/v3/status", "/api/builder", "/api/workspace", "/api/tenant", "/api/channels/status", "/api/help", "/api/mbang", "/api/usage", "/api/credits", "/api/office")
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/ops", "/api/browser", "/api/flows")   # member workspaces: their own ops data and their own embedded browser
@@ -177,6 +177,11 @@ async def _meter(request: Request, call_next):
                 await asyncio.to_thread(_chk)   # sync SQLite off the event loop (contextvars are copied)
             except _um.OutOfCredits as e: return JSONResponse(_credits_body(e), status_code=402)
             except _um.UsageLimit as e: return JSONResponse({"detail": str(e), "limit": e.kind}, status_code=429)
+            if path.startswith("/api/") and "json" in (request.headers.get("content-type") or "")                     and int(request.headers.get("content-length") or 0) <= 200_000:
+                from . import credits as _crk   # F-002: the wallet reads 'out', so keep what the member sent for after a top-up
+                if await asyncio.to_thread(_crk.state) == "out":
+                    try: _crk.keep_request_inputs(path, json.loads((await request.body()) or b"null"))
+                    except ValueError: pass
         resp = await call_next(request)
         if path.startswith("/api/"):
             from . import credits as _cr
@@ -266,7 +271,12 @@ async def _conn_value(request, exc): return JSONResponse({"detail": str(exc)}, s
 
 from .usage import UsageLimit as _UsageLimit, OutOfCredits as _OutOfCredits
 def _credits_body(e):
-    return {"detail": str(e), "code": "out_of_credits", "kind": e.kind, "balance": e.balance, "cost": e.cost,
+    """F-002 / M-1: one 402 body everywhere: the plain message, the one button (paid-plan list until paid plans open) and the
+    resume token when the member's inputs were kept. A frozen (disputed) workspace keeps its own message."""
+    from . import credits as _cr, usage as _us
+    msg = str(e) if isinstance(e, _us.PaymentsFrozen) else _cr.OUT_MSG
+    return {"detail": msg, "message": msg, "code": "out_of_credits", "kind": e.kind, "balance": e.balance, "cost": e.cost,
+            "resume_token": getattr(e, "resume_token", "") or "", "button": _cr.out_button(),
             "topup": {"action": "POST /api/credits/topup", "page": "/credits", "button": "Top up credits"}}
 @app.exception_handler(_OutOfCredits)
 async def _out_of_credits(request, exc): return JSONResponse(_credits_body(exc), status_code=402)
@@ -790,14 +800,18 @@ def owner_notes(q: str = "", k: int = 5, u=Depends(R("settings"))):
     db.audit(u["username"], "owner_notes_read", "owner_only", q[:100])
     return {"visibility": "owner_only", "docs": [d["title"] for d in docs],
             "results": [{"title": c.title, "lines": f"{c.line_start}-{c.line_end}", "score": sc, "text": c.text} for sc, c in hits[:max(1, min(k, 20))]]}
+SOURCE_MAX_LINES = 60   # F-140: one read shows at most this many lines, even for the owner
+
 @app.get("/api/source")
-def source(doc: str = "", start: int = 1, end: int = 0):
-    """One corpus document by its doc_id. Callers never send or receive a server path."""
+def source(doc: str = "", start: int = 1, end: int = 0, u=Depends(R("source"))):
+    """One corpus document by its doc_id, for owner-workspace staff only (F-140: logged out 401, member workspaces 403).
+    Callers never send or receive a server path."""
     allowed = {d["doc_id"]: d for d in corpus.list_documents()}   # only switched-on corpora are servable
     if doc not in allowed: raise HTTPException(403, "not a corpus file")
     path = allowed[doc]["path"]
     lic = allowed[doc].get("licence_status", "owner")
-    lines = open(path, errors="ignore").read().splitlines(); end = end or start + 30
+    lines = open(path, errors="ignore").read().splitlines(); start = max(1, start); end = end or start + 30
+    end = max(start, min(end, start + SOURCE_MAX_LINES - 7))   # the 3 lines of context either side count towards the 60
     lo, hi = max(1, start - 3), min(len(lines), end + 3)
     from . import knowledge_store as _ks
     shown = _ks.display_path(path)
@@ -830,6 +844,7 @@ def _coach_gated(release, *a, **kw):
 def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
     question = V.s(p, "question", maxlen=4000).strip()
     if not question: raise HTTPException(400, "Type a question first")
+    from . import credits as _crq; _crq.require("coach_answer")   # F-002: 0 credits -> 402 with the M-1 message, never a template answer
     history = V.l(p, "history")
     no_budget = int(settings.get("ai_token_budget", 0) or 0) <= 0   # no AI spend approved: saved/replayed answer or rules-only, never a new AI call
     release = _coach_slot()
@@ -840,6 +855,7 @@ def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
 def api_review(p: dict = Body(...), u=Depends(R("review"))):
     text = V.s(p, "text", maxlen=60000)
     if len(text.strip()) < 20: raise HTTPException(400, "Paste the asset text (20+ characters)")
+    from . import credits as _crq; _crq.require("ad_review")   # F-002
     return {"run_id": launch(reviewer.run, text, V.s(p, "kind", "auto", maxlen=40) or "auto", u["username"])}
 @app.post("/api/sales/qualify")
 def api_sales(p: dict = Body(...), u=Depends(R("sales"))):

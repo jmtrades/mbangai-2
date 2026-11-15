@@ -388,3 +388,56 @@ The rest are the known Windows/environment set (headless browser, chmod/flock/fi
 the Office.tsx banned-name rule which also fails test_web_preview and test_web_a11y_static). Not re-examined one by one.
 A Linux run is still owed (F-130 / NR-28).
 ```
+
+```text
+Date/time: 2026-11-14 (evening) Europe/London
+Author: Claude Code
+S1 batch 2 (CLAUDE_LAUNCH_FINAL.md, base cbe62ce5). Stopped on the context rule (81% of the window; weekly all-models 80%).
+Skipped as already live (git log + the file's status table): F-013, F-102, F-104, F-014, F-041 server side, F-022 first slice,
+  F-001 core, F-007 and everything in Part 2.
+(1) DONE in code + targeted tests (NOT yet verified live; the push deploys it):
+  F-140  /api/source needs a signed-in owner-workspace staff role (new feature key "source": owner/coach/setter/closer; hidden in
+         member workspaces; removed from CLIENT_ALLOW). Logged out 401, member 403, student 403. One read <= 60 lines.
+         CI guard: tests/test_launch_final_f140_source.py walks every route (incl. included routers) and fails on any route with no
+         sign-in dependency that isn't in tests/public_routes_reviewed.txt (151 entries = today's baseline). Spot-checked
+         anonymously: /api/corpus, /api/live/* -> 401; /t/<unknown>/* -> 404. The other ~140 are NOT reviewed one by one.
+  F-002  credits.require(kind): one guard at the start of coach, AI chat (new thread + message), /api/mbang/ask, revise,
+         creatives, builder, studio, webinar create, review and every cost_confirm build (webinar/VSL funnel/footage/browser).
+         At 0 credits -> 402 {code:out_of_credits, message:<M-1 copy>, button:{"Join the paid-plan list","Paid plans open soon"}
+         (or "Top up" once OPERATOR_PAID_PLANS_OPEN=1), resume_token}. The member's JSON body is kept (credit_resume table,
+         30 days) -> GET /api/credits/resume/{token}, POST .../done. Coach no-AI fallback at 0 says the M-1 message, never the
+         "Built-in method guidance" card. /api/credits: answer_cost (avg of last 20 'coach run' rows, default 13), answers_left,
+         low line "You've used most of your free credits: about N answers left." Web: one <OutOfCredits/> card (ErrorBox renders it
+         for any 402, so every build button shows it; AI chat shows it in place of the answer), banner rewritten (dismiss 44x44),
+         Credits page line "A coach answer uses about N credits. You have about M answers left."
+         NOT done: resuming a build automatically from the token (UI to replay it); the low-balance email (A-12 untouched);
+         Playwright at 3 widths.
+  F-003  credits.reconcile_order(): asks Stripe for the order's Checkout Session and credits through fulfil() (the same
+         exactly-once path as the webhook). POST /api/credits/orders/{oid}/reconcile; Credits page calls it on return
+         (?order=&paid=1): spinner "We're confirming your payment with Stripe..." then toast "Payment received: 1,000 credits
+         added." (390 full width, >=640 top-right 360 px). Sweep in ops_worker.tick_here every 5 min: open orders 30 s-2 days old.
+         Members no longer see the "Complete as TEST" button. NOT done: live TEST payment (paid plans closed; owner OS-01/OS-03).
+  F-004  credits.currency(): pounds for display AND checkout (owner can set a workspace setting billing_currency=usd).
+         /pricing in pounds only, packs needing a plan say "(needs a paid plan)". /api/credits and /api/credits/billing no longer
+         return payments/TEST mode (paid_open + currency instead); TEST badges removed from member Credits and Billing pages.
+         Packs: "Join the paid-plan list" while closed (POST /api/credits/paid-plan-list, recorded in the workspace, nothing
+         sent), "Needs a paid plan" on Free, "per answer ~ £x". Margin floor test already existed and passes.
+         NOT done: F-148 (price book vs Free allowance) needs OS-14 decision 1; cancel/downgrade flow (paid plans closed).
+Tests: new files test_launch_final_f140_source.py (10), _f002_out_of_credits.py (9), _f003_reconcile.py (8),
+  _f004_pricing.py (5): all pass. Related suites (source_refs, buyer_isolation, core, webinar_chain, credits, agentic_fixes,
+  always_answer, billing_notices, phase1b_footage, launch_final_security, coach_single_charge, public_proxy): 167 passed;
+  5 failed -> 2 were my wording changes (fixed: test_credits, test_phase1b_footage), 3 also fail on HEAD code (checked by running
+  them against HEAD's files): test_core citations/coach fallback and test_webinar_chain (local knowledge_store data).
+  Tests updated on purpose: test_credits (M-1 wording, no payments field), test_billing_ui (no payments field),
+  test_public_business_pages (pounds only), test_phase1b_footage (402 now comes from the single guard).
+  web: npm run build OK; npm run check: only the old Office.tsx rule. FULL SUITE NOT RUN (stopped on context).
+(2) Next: verify live after deploy (logged out /api/source -> 401; TEST member at 0 -> chat/Build/Credits show the card;
+  /pricing in pounds); then F-148 + F-005/F-006, F-001 UI remainders with F-141, then S2 from F-010.
+(3) Owner requests unchanged: OS-01/OS-03 Stripe TEST webhook secret; OS-14 #1 free allowance (F-148), #4 ad cap; OS-22.
+What to click (Junior, TEST member): a. private window: https://mbangai.com/api/source?doc=sop:ad_scaling -> 401.
+  b. Owner console: set TEST DELETE ME workspace to 0 credits -> AI chat question -> out-of-credits card with "Join the paid-plan
+  list"; Webinars -> Build -> same card; Credits -> card + "A coach answer uses about 13 credits...".
+  c. /pricing shows £ only; Credits packs show the same £ prices, no "TEST mode".
+Render shell (as the app user, read-only, unchanged from last time):
+  setpriv --reuid=10001 --regid=10001 --clear-groups /app/.venv/bin/python scripts/session_hash_check.py
+```

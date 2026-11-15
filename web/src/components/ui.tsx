@@ -73,6 +73,7 @@ export const WorkspaceContext = React.createContext(false);
 export const NeutralContext = React.createContext(false);
 /** Product name: "MBang AI" in every workspace (addendum section 1); a member's own business name is shown separately as theirs. */
 import { NEUTRAL_BRAND, OWNER_BRAND } from "@/lib/brand";
+import { OutOfCredits, outOfCreditsBody } from "@/components/out-of-credits";
 export { NEUTRAL_BRAND, OWNER_BRAND };
 export const useBrand = () => (React.useContext(NeutralContext) ? NEUTRAL_BRAND : OWNER_BRAND);
 /** Brand mark: a signal tile with the product initial in the display italic. Neutral workspaces get the neutral initial. */
@@ -211,6 +212,8 @@ export function Empty({ title, hint, art }: { title: string; hint?: string; art?
 }
 
 export function ErrorBox({ error }: { error: unknown }) {
+  const out = outOfCreditsBody(error);   // F-002: a paid action at 0 credits shows the one out-of-credits card, button included
+  if (out) return <OutOfCredits message={out.message} button={out.button} />;
   return (
     <div
       role="alert"

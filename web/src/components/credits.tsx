@@ -3,10 +3,11 @@ import * as React from "react";
 import { Coins } from "lucide-react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { fmt, day, type Credits } from "@/lib/credits";
+import { fmt, type Credits } from "@/lib/credits";
 import { costConfirm, type CreditState, type CostQuote } from "@/lib/api";
 import { canConfirm, confirmTier } from "@/lib/billing";
 import { useDialog } from "@/lib/a11y";
+import { OutOfCredits } from "@/components/out-of-credits";
 
 export function CreditsChip({ credits, onOpen }: { credits: Credits | null; onOpen: () => void }) {
   if (!credits?.charged) return null;
@@ -22,25 +23,25 @@ export function CreditsChip({ credits, onOpen }: { credits: Credits | null; onOp
 export function CreditsBanner({ credits, signal, onTopUp }: { credits: Credits | null; signal: CreditState; onTopUp: () => void }) {
   const out = credits?.charged ? !!credits.out : signal === "out";
   const low = !out && (credits?.charged ? !!credits.low : signal === "low");
+  const [hidden, setHidden] = React.useState(false);
   if (!out && !low) return null;
-  return (
-    <div role={out ? "alert" : "status"} className={cn("mb-8 flex flex-wrap items-center justify-between gap-3 border-l-2 py-2 pl-4 text-[13.5px]", out ? "border-bad" : "border-warn")}>
+  if (out) return <OutOfCredits className="mb-8" message={credits?.out_message} button={credits?.button} />;   // F-002 / M-1
+  if (hidden) return null;
+  const n = credits?.answers_left;
+  return (   // F-002 / M-1: below 20% of the allowance, a calm line with the answers left; dismissable
+    <div role="status" className="mb-8 flex items-center justify-between gap-3 border-l-2 border-warn py-1 pl-4 text-[13.5px]">
       <p className="min-w-0 max-w-[70ch]">
-        <span className={cn("font-medium", out ? "text-bad" : "text-warn")}>{out ? "Out of credits." : "Credits running low."}</span>{" "}
-        <span className="text-muted-foreground">
-          {out
-            ? `Paid actions (AI replies, page reads, renders, sends) are paused until you top up${credits?.cycle_end ? ` or your allowance refreshes on ${day(credits.cycle_end)}` : ""}. Free actions keep working.`
-            : `${fmt(credits?.balance)} credits left this cycle.`}
-        </span>
+        {n !== undefined ? `You've used most of your free credits: about ${fmt(n)} answer${n === 1 ? "" : "s"} left.` : `${fmt(credits?.balance)} credits left this cycle.`}{" "}
+        <button type="button" className="underline underline-offset-2" onClick={onTopUp}>See credits</button>
       </p>
-      <Button size="sm" variant={out ? "primary" : "default"} onClick={onTopUp}>Top up credits</Button>
+      <button type="button" aria-label="Hide this notice" onClick={() => setHidden(true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-foreground">×</button>
     </div>
   );
 }
 
 /** Billing v2 B12: cost preview before an action of 100 credits or more. From 1,000 credits the member ticks "I understand" first
  *  (never pre-ticked). Under 100 credits nothing is shown and onConfirm runs straight away. */
-export function CostPreview({ cost, what, balance, balanceAfter, upto, onConfirm, onCancel }: { cost: number; what: string; balance?: number; balanceAfter?: number; upto?: boolean; onConfirm: () => void; onCancel: () => void }) {
+export function CostPreview({ cost, what, balance, balanceAfter, upto, paidOpen, onConfirm, onCancel }: { cost: number; what: string; balance?: number; balanceAfter?: number; upto?: boolean; paidOpen?: boolean; onConfirm: () => void; onCancel: () => void }) {
   const tier = confirmTier(cost);
   const [ticked, setTicked] = React.useState(false);
   const box = React.useRef<HTMLDivElement>(null);
@@ -58,14 +59,18 @@ export function CostPreview({ cost, what, balance, balanceAfter, upto, onConfirm
             <dt className="text-muted-foreground">Balance after</dt>
             <dd className={cn("text-right", (balanceAfter ?? balance - cost) < 0 && "text-warn")}>{fmt(Math.max(0, balanceAfter ?? balance - cost))}</dd>
           </dl>)}
+        {balance !== undefined && (balanceAfter ?? balance - cost) >= 0 && (
+          <p className="mt-2 text-[13px] text-muted-foreground">Included in your credits.</p>)}
         {balance !== undefined && (balanceAfter ?? balance - cost) < 0 && (
-          <p className="mt-2 text-[13px] text-warn">{upto ? "It runs until your credits run out, then pauses. Nothing found so far is lost." : "You don't have enough yet: it pauses with nothing lost and builds by itself after a top-up."}</p>)}
+          <p className="mt-2 text-[13px] text-warn">{upto ? "It runs until your credits run out, then pauses. Nothing found so far is lost."
+            : paidOpen ? "You don't have enough yet: it pauses with nothing lost and builds by itself after a top-up."
+            : "Your credits don't cover this yet. Builds this size need a paid plan, and paid plans open soon. Nothing has been charged."}</p>)}
         {tier === "understand" && (
           <label className="mt-3 inline-flex items-start gap-2 text-[13.5px]"><input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />
             <span>I understand this uses {fmt(cost)} credits</span></label>)}
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="ghost" onClick={onCancel}>Cancel</Button>
-          <Button variant="primary" onClick={onConfirm} disabled={!canConfirm(tier, ticked)}>Go ahead</Button>
+          <Button variant="primary" onClick={onConfirm} disabled={!canConfirm(tier, ticked) || (!upto && paidOpen === false && balance !== undefined && (balanceAfter ?? balance - cost) < 0)}>Go ahead</Button>
         </div>
       </div>
     </div>
@@ -82,6 +87,6 @@ export function CostConfirmHost() {
   }, []);
   if (!q) return null;
   const close = (ok: boolean) => { q.done(ok); setQ(null); };
-  return <CostPreview cost={q.quote.credits} what={q.quote.what} balance={q.quote.balance} balanceAfter={q.quote.balance_after} upto={q.quote.upto}
+  return <CostPreview cost={q.quote.credits} what={q.quote.what} balance={q.quote.balance} balanceAfter={q.quote.balance_after} upto={q.quote.upto} paidOpen={q.quote.paid_open}
     onConfirm={() => close(true)} onCancel={() => close(false)} />;
 }
