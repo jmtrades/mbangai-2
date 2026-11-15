@@ -230,6 +230,8 @@ export function TopBar({ group, label, onFind, ask, extra }: { group?: string; l
         <button
           type="button"
           onClick={onFind}
+          aria-label="Find a screen"
+          title="Find a screen"
           className="inline-flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] text-muted-foreground ring-1 ring-[color-mix(in_oklab,var(--foreground)_12%,transparent)] transition-colors hover:text-foreground hover:ring-[color-mix(in_oklab,var(--foreground)_24%,transparent)]"
         >
           <Search size={13} aria-hidden />

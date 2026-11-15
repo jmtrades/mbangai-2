@@ -293,7 +293,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
         <button type="button" aria-label="Close chats" className="absolute inset-0 h-full w-full cursor-default bg-black/45 backdrop-blur-[2px]" onClick={() => setDrawer(false)} />
         <aside className="dark-surface relative h-full w-[86%] max-w-[320px] bg-sidebar text-sidebar-foreground shadow-2xl">{rail}</aside></div>}
 
-      <section className="flex h-dvh min-w-0 flex-col">
+      <main id="main" className="flex h-dvh min-w-0 flex-col">
         <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border/70 bg-background/85 px-4 backdrop-blur lg:px-8">
           <button className="-ml-1 rounded-md p-1.5 hover:bg-muted lg:hidden" onClick={() => setDrawer(true)} aria-label="Open chats"><Menu size={19} /></button>
           <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{share ? "Shared chat" : showLib ? "Everything I've made" : cur ? threads?.find((t) => t.id === cur)?.title ?? "Chat" : <span className="text-muted-foreground">New chat</span>}</p>
@@ -330,7 +330,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
             </div>
           </div>
         )}
-      </section>
+      </main>
       <BrowserPane open={browserOpen} onClose={() => setBrowserOpen(false)} bs={browser} />
     </div>
   );
