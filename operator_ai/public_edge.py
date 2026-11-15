@@ -21,9 +21,16 @@ PROBE_HEADERS = {"Content-Security-Policy": "default-src 'none'; frame-ancestors
 
 
 def _user(request):
+    """The signed-in user, looked up in the database the session belongs to. This middleware runs outside app._bind_db, so the
+    real DB is bound here; a session in the separate demo/sample DB (db.split()) used to read as signed out (/api/config 401)."""
+    from . import auth, db
+    try: u = auth.current(request)
+    except Exception: u = None
+    if u: return u
     try:
-        from . import auth
-        return auth.current(request)
+        if not db.split() or not (request.cookies.get("opai_session") or request.headers.get("x-session")): return None
+        with db.use(db.DEMO_DB):
+            return auth.current(request)
     except Exception:
         return None
 

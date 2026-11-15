@@ -404,3 +404,24 @@ def test_launch_state_last_read_mixes_identity_and_test_times_without_crashing()
     cid = next(iter(C.CONN))
     v = {C.IDENT_KEY: {cid: {"verified": True, "at": 100.0}}, "_tests": {cid: {"ok": True, "at": "2026-11-15T10:00:00+0000", "ts": 200.0}}}
     assert CS.launch_state(cid, v)["last_read"] == 200.0
+
+
+def test_public_edge_finds_a_session_that_lives_in_the_demo_db(tmp_path, monkeypatch):
+    """public_edge runs outside app._bind_db: with the demo DB split off, a demo/sample session read as signed out (/api/config 401)."""
+    from types import SimpleNamespace
+    from operator_ai import auth, db, public_edge
+    demo = tmp_path / "demo.db"
+    with db.use(demo):
+        db.init()
+        db.x("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE, role TEXT, display TEXT, pw TEXT, student_id INTEGER, demo INTEGER DEFAULT 1)")
+        db.x("CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER, created REAL)")
+        db.x("INSERT INTO users(username, role, display, demo) VALUES('edge_demo_owner','owner','Owner (DEMO)',1)")
+        u = db.q("SELECT * FROM users WHERE username='edge_demo_owner'", one=True)
+        tok = auth._session(u)
+    monkeypatch.setattr(db, "DEMO_DB", demo); monkeypatch.setattr(db, "split", lambda: True)
+    req = SimpleNamespace(cookies={"opai_session": tok}, headers={})
+    from operator_ai import auth as _a
+    with db.use(demo): assert _a.current(req), "direct lookup in the demo DB failed"
+    got = public_edge._user(req)
+    assert got and got["username"] == u["username"] and public_edge._signed_in(req)
+    assert public_edge._user(SimpleNamespace(cookies={"opai_session": "nope"}, headers={})) is None
