@@ -1178,6 +1178,14 @@ def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
     r["confirmation"] = _AS.confirm(r, {"ok": r.get("delivery_ok", True), "text": r.get("delivery") or "", "retry": r.get("delivery_retry", True)} if r["status"] == "approved" else None)
     return r
 
+@app.post("/api/queue/{qid}/cancel-send")
+def cancel_send(qid: int, u=Depends(R("queue"))):
+    """Phase 1: cancel an approved email that is held until its send time (a 24 h / 1 h reminder). Nothing is sent after this."""
+    from . import delivery_bridge
+    if not db.q("SELECT id FROM queue WHERE id=?", (qid,), one=True): raise HTTPException(404)
+    if not delivery_bridge.cancel_scheduled(qid, u["username"]): raise HTTPException(409, "Nothing is waiting to send for this item.")
+    return {"ok": True, "detail": "Cancelled. This email won't be sent."}
+
 @app.post("/api/queue/{qid}/retry-delivery")
 def retry_delivery(qid: int, u=Depends(R("queue"))):
     """Graceful recovery: one more delivery attempt for an APPROVED item whose delivery failed. Owner-only kinds stay owner-only.

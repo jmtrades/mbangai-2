@@ -81,3 +81,65 @@ def test_other_channels_and_agents_are_not_bridged(ws):
     r = _item("hiring", kind="job post (you post it)")
     out = A._run_delivery(r, "boss")
     assert "ready for you to send yourself" in out["delivery"] and _email_actions() == []
+
+
+# ---- Junior's 15 Nov safety items: real approver role, scheduled sends, exact recipient
+@pytest.mark.parametrize("role", ["setter", "closer", "coach"])
+def test_non_owner_approval_waits_for_the_owner_and_sends_nothing(ws, monkeypatch, role):
+    monkeypatch.setattr(hub, "mode", lambda aid: "practice")
+    monkeypatch.setattr(B, "_role", lambda u: role if u == "sam" else "owner")
+    r = _item("sales"); db.x("UPDATE queue SET decided_by='sam' WHERE id=?", (r["id"],)); r["decided_by"] = "sam"
+    out = A._run_delivery(dict(r), "sam")
+    assert "Waiting for the workspace owner" in out["delivery"] and "Nothing was sent" in out["delivery"]
+    acts = _email_actions()
+    assert len(acts) == 1 and acts[0]["status"] == "awaiting" and acts[0]["by"] != "boss"
+
+
+def test_owner_role_is_read_from_the_user_not_assumed(ws, monkeypatch):
+    monkeypatch.setattr(hub, "mode", lambda aid: "practice")
+    monkeypatch.setattr(B, "_role", lambda u: "")      # unknown user: never treated as the owner
+    out = A._run_delivery(dict(_item("sales")), "boss")
+    assert "Waiting for the workspace owner" in out["delivery"] and _email_actions()[0]["status"] == "awaiting"
+
+
+def _timed(send_at):
+    r = _item("webinar_run", kind="reminder 24h")
+    m = r["meta"]; m["send_at"] = send_at; db.x("UPDATE queue SET meta=? WHERE id=?", (json.dumps(m), r["id"])); r["meta"] = m
+    return r
+
+
+def test_timed_reminder_is_held_until_its_time_then_sent_once(ws, monkeypatch):
+    import time
+    monkeypatch.setattr(hub, "mode", lambda aid: "practice")
+    monkeypatch.setattr(B, "_role", lambda u: "owner")
+    at = time.time() + 86400
+    out = A._run_delivery(dict(_timed(at)), "boss")
+    assert out["delivery"].startswith("Scheduled:") and _email_actions() == []
+    assert B.send_due(time.time()) == 0 and _email_actions() == []          # not yet
+    assert B.send_due(at + 1) == 1 and len(_email_actions()) == 1
+    assert B.send_due(at + 2) == 0 and len(_email_actions()) == 1           # once
+
+
+def test_timed_reminder_can_be_cancelled_and_iso_times_work(ws, monkeypatch):
+    import time, datetime as dt
+    monkeypatch.setattr(hub, "mode", lambda aid: "practice")
+    monkeypatch.setattr(B, "_role", lambda u: "owner")
+    at = time.time() + 3600
+    r = _timed(dt.datetime.fromtimestamp(at, dt.timezone.utc).isoformat())
+    assert A._run_delivery(dict(r), "boss")["delivery"].startswith("Scheduled:")
+    assert B.cancel_scheduled(r["id"], "boss") and not B.cancel_scheduled(r["id"], "boss")
+    assert B.send_due(at + 10) == 0 and _email_actions() == []
+    r2 = _timed(at)                                                         # a rejected/withdrawn item is skipped at send time
+    A._run_delivery(dict(r2), "boss"); db.x("UPDATE queue SET status='rejected' WHERE id=?", (r2["id"],))
+    assert B.send_due(at + 10) == 0 and _email_actions() == []
+
+
+def test_recipient_is_exactly_the_card_address(ws, monkeypatch):
+    monkeypatch.setattr(hub, "mode", lambda aid: "practice")
+    monkeypatch.setattr(B, "_role", lambda u: "owner")
+    r = _item("onboarding", to="Sam (no email yet)", kind="welcome")
+    r["meta"] = {**r["meta"], "email": "other@acme-coaching.co.uk", "to": "x@acme-coaching.co.uk"}
+    out = A._run_delivery(dict(r), "boss")
+    assert not out["delivery_ok"] and _email_actions() == []
+    A._run_delivery(dict(_item("sales")), "boss")
+    assert json.loads(_email_actions()[0]["payload"])["to"] == [TO]
