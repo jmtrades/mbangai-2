@@ -198,7 +198,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
         ) : null}
         {isChange(item) && (
           <p className="border-l-2 border-rule pl-4 py-3 text-[12.5px] text-muted-foreground">
-            {isGoalChange(item) ? <>This is a change to a connected account, not a message. Approving allows exactly the change below on that account and nothing else; the goal then reads it back.</> : <>This is a change to an ad account, not a message. Approving runs it on the <span className="font-medium text-foreground">practice (mock) account</span> only, and it can be reverted. {ownerOnly && "Only the owner can approve it."}</>}
+            {isGoalChange(item) ? <>This is a change to a connected account, not a message. Approving allows exactly the change below on that account and nothing else; the goal then reads it back.</> : <>This is a change to an ad account, not a message. Approving runs it on the <span className="font-medium text-foreground">practice account</span> only, and it can be reverted. {ownerOnly && "Only the owner can approve it."}</>}
           </p>
         )}
 

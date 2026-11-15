@@ -5,7 +5,7 @@ import { neutral } from "@/lib/scrub";
 import { Card, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
 
 interface Row { id: number; ts: number; actor: string; action: string; target: string; detail: string }
-const L: Record<string, string> = { login: "Signed in", demo_reset_clean_story: "Demo reset to clean story", ads_practice_reset: "Practice ad account reset", run_started: "Agent run started",
+const L: Record<string, string> = { login: "Signed in", tenant_provisioned: "Workspace created", demo_reset_clean_story: "Demo reset to clean story", ads_practice_reset: "Practice ad account reset", run_started: "Agent run started",
   run_finished: "Agent run finished", crm_action_executed: "CRM change made (practice)", crm_action_proposed: "CRM change proposed", guardrail_blocked: "Held by copy rules",
   queue_decision: "Approval decision", setting_changed: "Setting changed", burst_started: "Lead burst started", ads_action_executed: "Ad change made (practice)",
   ads_action_proposed: "Ad change proposed", action_rolled_back: "Change rolled back" };

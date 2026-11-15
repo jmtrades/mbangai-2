@@ -61,7 +61,7 @@ export function GhostRows({ cols, rows, label = "Example of what you'll see" }: 
       <div className="overflow-hidden rounded-[12px] ring-1 ring-border">
         <div className="grid bg-muted/70 px-3 py-2 text-[11px] text-muted-foreground" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0,1fr))` }}>{cols.map((c) => <span key={c}>{c}</span>)}</div>
         {rows.map((r, i) => (
-          <div key={i} className={cn("grid border-t border-border px-3 py-2.5 text-[12.5px]", i < rows.length - 1 ? "opacity-70" : "opacity-35")} style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0,1fr))` }}>
+          <div key={i} className={cn("grid border-t border-border px-3 py-2.5 text-[12.5px]", "opacity-70")} style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0,1fr))` }}>
             {r.map((c, j) => <span key={j} className={cn("truncate", j === 0 && "font-medium")}>{c}</span>)}
           </div>))}
       </div>

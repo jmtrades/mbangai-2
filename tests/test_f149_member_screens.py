@@ -21,3 +21,17 @@ def test_inbox_simulators_and_old_links():
     assert '!me.tenant && <>' in (web / "views" / "Inbox.tsx").read_text(encoding="utf-8")
     app = (web / "App.tsx").read_text(encoding="utf-8")
     assert 'console: ["settings"], evals: ["settings"], migration: ["settings"]' in app   # an old link lands on Settings, never a dead end
+
+
+def test_member_words_not_developer_words():
+    from operator_ai import whitelabel
+    for gate in ("no GHL Private Integration token + location id in this tenant's vault", "no Twilio account SID + auth token in this tenant's vault",
+                 "no Meta system-user token in this tenant's vault"):
+        out = whitelabel.text(gate)
+        assert out == "Not connected yet: connect it in Settings → Connections." and "vault" not in out
+    assert whitelabel.text("no telegram keys in this tenant's vault").endswith("connect Telegram in Settings → Connections.")
+    web = Path(__file__).resolve().parent.parent / "web" / "src"
+    inbox = (web / "views" / "Inbox.tsx").read_text(encoding="utf-8"); crm = (web / "views" / "Crm.tsx").read_text(encoding="utf-8")
+    assert '"mock"' not in inbox and "simulated delivery" not in inbox and "Mock adapter" not in crm
+    assert "Phone line (Twilio)" not in (web / "views" / "VoiceAgent.tsx").read_text(encoding="utf-8")
+    assert "tenant_provisioned: \"Workspace created\"" in (web / "views" / "Audit.tsx").read_text(encoding="utf-8")

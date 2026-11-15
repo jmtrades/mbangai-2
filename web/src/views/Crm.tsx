@@ -17,7 +17,7 @@ export default function Crm({ go }: { me: Me; go: (k: string) => void }) {
   const d = h.data; const pipe = d?.pipelines[0];
   const propose = async (action: string, args: Record<string, string>, why: string) => {
     setErr(undefined); setMsg(undefined);
-    try { const r = await api<{ queue_id: number; mode: string }>("/api/crm/ghl/propose", { action, args, why }); setMsg(`Proposed. Waiting for owner approval (queue #${r.queue_id}, ${r.mode === "live" ? "LIVE GoHighLevel" : "mock GoHighLevel"}). Nothing changes until it's approved.`); }
+    try { const r = await api<{ queue_id: number; mode: string }>("/api/crm/ghl/propose", { action, args, why }); setMsg(`Proposed. Waiting for owner approval (queue #${r.queue_id}, ${r.mode === "live" ? "LIVE GoHighLevel" : "practice GoHighLevel"}). Nothing changes until it's approved.`); }
     catch (e) { setErr(e); }
   };
   return (
@@ -25,7 +25,7 @@ export default function Crm({ go }: { me: Me; go: (k: string) => void }) {
       <PageHeader title="CRM (GoHighLevel)" subtitle={<>Contacts, pipeline and calendar booking through the GoHighLevel adapter. The agents read freely; every change (new contact, stage move, note, booking) is proposed and applied only after the owner approves it. {d?.mode !== "live" && <Demo className="ml-1 align-middle" />}</>}
         actions={<Button size="sm" onClick={() => go("queue")}>Open the approval queue</Button>} />
       {h.error !== undefined && <ErrorBox error={h.error} />}
-      {d && <div className="mb-4 flex flex-wrap items-center gap-2 text-[12.5px]"><Badge tone={d.mode === "live" ? "ok" : "neutral"}>{d.mode === "live" ? "LIVE adapter" : "Mock adapter"}</Badge><span className="text-muted-foreground">{d.verify.location}</span>
+      {d && <div className="mb-4 flex flex-wrap items-center gap-2 text-[12.5px]"><Badge tone={d.mode === "live" ? "ok" : "neutral"}>{d.mode === "live" ? "LIVE adapter" : "Practice mode"}</Badge><span className="text-muted-foreground">{d.verify.location}</span>
         {d.mode !== "live" && <GoLive>Live: {d.gates.join("; ")}</GoLive>}</div>}
       {msg && <p className="mb-4 rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[13px]">{msg}</p>}
       {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}

@@ -47,7 +47,7 @@ export default function Inbox({ me, go }: { me: Me; go: (k: string) => void }) {
           <Card>
             <CardHeader title="Going live" subtitle="Each channel sends for real only when all three are true." />
             <ul className="grid gap-2 text-[12.5px]">{Object.entries(chans).map(([k, v]) => <li key={k} className="grid gap-1 border-b border-border pb-2 last:border-0">
-              <span className="flex justify-between"><span>{v.label}</span><Badge tone={v.live ? "ok" : "neutral"}>{v.live ? "live" : "mock"}</Badge></span>
+              <span className="flex justify-between"><span>{v.label}</span><Badge tone={v.live ? "ok" : "neutral"}>{v.live ? "live" : "practice"}</Badge></span>
               {!v.live && <GoLive>{v.reasons.join("; ")}</GoLive>}</li>)}</ul>
           </Card>
         </div>
@@ -68,7 +68,7 @@ function Thread({ conv, owner, onBack }: { conv: Conv; owner: boolean; onBack: (
           <li key={x.id} className={cn("min-w-0 max-w-[70ch] rounded-[14px] px-3.5 py-2.5 text-[13px]", x.direction === "in" ? "justify-self-end bg-[var(--color-bg-secondary)]" : "bg-card")}>
             <p className="whitespace-pre-wrap break-words">{x.text}</p>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">{x.direction === "in" ? (x.username ?? "member") : "Draft reply"} · {when(x.created)}
-              {x.direction === "out" && <Badge tone={x.status.startsWith("delivered") ? "ok" : x.queue_status === "rejected" ? "bad" : "warn"}>{x.status === "delivered_mock" ? "Approved (simulated delivery)" : x.status === "delivered_live" ? "Sent" : x.queue_status === "rejected" ? "Rejected" : "Waiting for approval"}</Badge>}</p>
+              {x.direction === "out" && <Badge tone={x.status.startsWith("delivered") ? "ok" : x.queue_status === "rejected" ? "bad" : "warn"}>{x.status === "delivered_mock" ? "Approved (practice: not sent)" : x.status === "delivered_live" ? "Sent" : x.queue_status === "rejected" ? "Rejected" : "Waiting for approval"}</Badge>}</p>
             {x.direction === "out" && x.queue_id && x.queue_status === "pending" && <div className="mt-2 flex gap-1.5">
               <Button size="sm" variant="primary" onClick={() => decide(x.queue_id!, "approved")}><Check size={13} />Approve</Button>
               <Button size="sm" variant="ghost" onClick={() => decide(x.queue_id!, "rejected")}><X size={13} />Reject</Button></div>}

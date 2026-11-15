@@ -111,7 +111,7 @@ SKILLS = [
    sections=["Funnel map", "Page by page", "Automations", "Numbers to watch"],
    screen="builder", gap="Builder makes one page; no funnel map", kw=["funnel", "landing page", "opt-in", "optin", "confirmation page", "thank you page", "lead magnet", "build the funnel"],
    starters=["Build my funnel for a £3k coaching offer", "Map a book-a-call funnel"], bp=["One page, one job.", "Track the drop-off between every step."]),
- S(key="media_buying", stage="Media buying & scaling", group="Marketing", title="Media buying plan", makes="Campaign structure, budgets, KPIs, kill/scale rules + a PRACTICE campaign build (paused, mock account)",
+ S(key="media_buying", stage="Media buying & scaling", group="Marketing", title="Media buying plan", makes="Campaign structure, budgets, KPIs, kill/scale rules + a PRACTICE campaign build (paused, practice account)",
    sops=["thunderdome", "if_this_then_that", "ad_scaling", "hammer_them", "forester", "venus_fly_trap"], lessons=["Pixel conditioning", "Hammer Them", "Ads/Funnels Aren't Working", "Cold traffic", "Vertical Scaling"],
    queries=["thunder dome testing ABO one ad per ad set", "if this then that kill scale rules CTR cost per call", "ad scaling budget increase 20% duplicate", "retargeting frequency hammer them"],
    sections=["Campaign structure", "Budgets", "KPIs and benchmarks", "Kill and scale rules", "Retargeting"],
@@ -980,7 +980,7 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, bu
     for k in ks:
         sk = BY[k]; plan += [f"{sk['title']}: pull the playbook (SOPs + lessons)", f"{sk['title']}: write the deliverable"]
         if k in showwork.SKILLS: plan += [f"{sk['title']}: research the client and market", f"{sk['title']}: pick the angle"]
-        if k == "media_buying": plan.append("Media buying: build a PRACTICE campaign (paused, mock account)")
+        if k == "media_buying": plan.append("Media buying: build a PRACTICE campaign (paused, practice account)")
         if sk.get("outbound"): plan.append(f"{sk['title']}: queue outward messages for your approval")
     plan += ["Check citations, claims and voice", "Save to Deliverables"]
     r.trace["plan"] = [{"step": p, "status": "done" if i == 0 else "todo"} for i, p in enumerate(plan)]; r._save()
