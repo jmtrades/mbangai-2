@@ -349,3 +349,11 @@ def test_bad_attempts_from_ip_a_do_not_block_ip_b():
         assert auth.throttled("198.51.100.7", "cap18-test") == 0         # the member's own device signs in normally
     finally:
         auth._FAILS.clear()
+
+
+# ---- F-146: the request's own niche outranks the saved profile ----
+def test_profile_context_says_the_request_niche_wins(monkeypatch):
+    from operator_ai import mbang, workers
+    monkeypatch.setattr(workers, "get_profile", lambda u: {"data": {"niche": "NHS nurses in burnout", "offer": "Calm Shift"}})
+    ctx = mbang._context("cedar-test")
+    assert "NHS nurses" in ctx and "names a different niche" in ctx and "write for the one in the request" in ctx
