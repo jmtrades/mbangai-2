@@ -476,6 +476,12 @@ def chat_turn(turn, text, user, tid):
 NOSHOW = re.compile(r"no[- ]?shows?|didn'?t (?:show|turn up|attend)|did not (?:show|attend)|missed (?:the|my) (?:webinar|training|workshop|live)|(?:don'?t|didn'?t|never) (?:show up|attend)", re.I)
 WEBINAR_WORDS = re.compile(r"\b(?:webinars?|trainings?|workshops?|masterclass(?:es)?|challenges?|live (?:session|event|call|stream)|replays?|registrants?|attend(?:ees?)?)\b", re.I)
 NOSHOW_CALLS = "Build me a no-show recovery sequence for my booked calls: tag no-shows in the CRM and send missed-you messages that rebook them."
+def _offer(turn, text, options):
+    """F-143: ask with tappable options; a plain say() for callers whose turn has no question card."""
+    q = getattr(turn, "question", None)
+    if callable(q): q(text, options)
+    else: turn.say(text)
+
 def h_noshow(turn, text, user, tid):
     """fix6 run_f: a no-show follow-up hangs off the member's webinar, not every new lead."""
     from . import sites, webinar_system as W
@@ -488,7 +494,7 @@ def h_noshow(turn, text, user, tid):
     if not eid and not WEBINAR_WORDS.search(text or ""):   # capmap: no webinar and the ask isn't about one: these are booked-call no-shows
         return NOSHOW_CALLS
     if not eid:   # F-143: never build something the member didn't ask for; offer the prerequisite instead
-        turn.question("You don't have a webinar yet, so there are no no-shows to follow up. Want me to build a webinar funnel first? "
+        _offer(turn, "You don't have a webinar yet, so there are no no-shows to follow up. Want me to build a webinar funnel first? "
                       "The no-show follow-up comes built in, and nothing goes live or gets sent until you approve it.", ["Build me a webinar funnel", "Not now"])
         return True
     turn.step("ns", label="Switching on your webinar no-show follow-up", status="running", tool="followup_system")
@@ -597,7 +603,7 @@ def h_link(turn, text, user, tid):
     want_web = bool(re.search(r"webinar|regist", text, re.I))
     xs = _sites_of(user, "webinar") if want_web else []
     if want_web and not xs:   # F-143: no dead end, but no unasked build either: offer it
-        turn.question("You don't have a webinar funnel yet, so there's no link to share. Want me to build one? You get registration, thank-you "
+        _offer(turn, "You don't have a webinar funnel yet, so there's no link to share. Want me to build one? You get registration, thank-you "
                       "and replay pages as a private draft, and it only goes live when you say 'publish it'.", ["Build me a webinar funnel", "Not now"])
         return True
     xs = xs or _sites_of(user)

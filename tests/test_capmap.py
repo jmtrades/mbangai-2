@@ -232,4 +232,5 @@ def test_no_show_follow_up_without_a_webinar_is_a_booked_call_recovery(monkeypat
     with db.use(db.DB):
         u = {"username": "nows_" + uuid.uuid4().hex[:4], "role": "owner"}
         assert gs.h_noshow(T(), "Set up a no-show follow-up sequence for me.", u, None) == gs.NOSHOW_CALLS
-        assert gs.h_noshow(T(), "Follow up my webinar no-shows", u, None) == "Build me a webinar funnel"
+        t = T()   # F-143 (15 Nov): offers to build the webinar and waits for a yes, instead of starting a build that used to publish itself
+        assert gs.h_noshow(t, "Follow up my webinar no-shows", u, None) is True and "webinar funnel" in t.said[0]

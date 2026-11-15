@@ -789,7 +789,7 @@ def export_bytes(user):
                 for fn in ("site.json", "submissions.jsonl"):
                     if (d / fn).exists(): z.writestr(f"sites/{s['slug']}/{fn}", (d / fn).read_bytes()); manifest["files"].append(f"sites/{s['slug']}/{fn}")
         except Exception: pass
-        z.writestr("README.txt", "Your MBang AI workspace data.\n\ntables/*.json: one file per kind of record (chats, builds, leads, memory, credits...).\n"
+        z.writestr("README.txt", f"Your {_brand()} workspace data.\n\ntables/*.json: one file per kind of record (chats, builds, leads, memory, credits...).\n"
                                  "sites/: your pages and the form entries they collected.\nmanifest.json: what is in this file.\n"
                                  "Passwords, sign-in sessions and connected-app tokens are never exported.\n")
         z.writestr("manifest.json", json.dumps(manifest, indent=1, ensure_ascii=False))
