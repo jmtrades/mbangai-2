@@ -81,3 +81,15 @@ def test_late_work_is_its_own_labelled_row(ws, monkeypatch):
 def test_chat_label_shape():
     assert agent.chat_label("  hi   there ", 3, 4) == 'AI chat: "hi there" (thread 3, message 4)'
     assert agent.chat_label("x" * 60, 1, 2).startswith('AI chat: "' + "x" * 40 + '..."')
+
+
+def test_finished_hold_shows_as_a_charge_not_a_lingering_hold(ws):
+    h1 = credits.reserve("media_render", 1, "inhouse video j1")
+    h2 = credits.reserve("media_render", 1, "inhouse video j2")
+    rows = {r["detail"]: r for r in credits.history(20) if "inhouse video" in r["detail"]}
+    assert all(r["kind"] == "hold" and r["detail"].endswith("(in progress)") for r in rows.values()), rows
+    credits.commit(h1); credits.release(h2, "render failed")
+    rows = [r for r in credits.history(20) if "inhouse video" in (r["detail"] or "")]
+    j1 = [r for r in rows if "j1" in r["detail"]]; j2 = [r for r in rows if "j2" in r["detail"] and float(r["amount"]) < 0]
+    assert j1 and all(r["kind"] == "debit" and "(in progress)" not in r["detail"] for r in j1)
+    assert j2 and j2[0]["detail"].endswith("(given back)")

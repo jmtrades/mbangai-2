@@ -557,7 +557,17 @@ def _warn_if_low():
 
 def history(limit=100):
     if not _charged(): return []
-    _init(); return db.q("SELECT ts, kind, amount, bucket, username, ref, detail FROM credit_ledger ORDER BY id DESC LIMIT ?", (int(limit),))
+    _init()
+    if _v2():
+        # F-141: in billing v2 the hold row IS the debit (append-only, verified ledger: never rewritten). Members see it as a normal
+        # charge once the work finished, "(in progress)" while it runs and "(given back)" when it was released.
+        try:
+            return db.q("SELECT l.ts, CASE WHEN l.kind='hold' AND h.status='committed' THEN 'debit' ELSE l.kind END AS kind, l.amount, l.bucket, "
+                        "l.username, l.ref, l.detail || CASE WHEN l.kind='hold' AND h.status='held' THEN ' (in progress)' "
+                        "WHEN l.kind='hold' AND h.status='released' THEN ' (given back)' ELSE '' END AS detail "
+                        "FROM credit_ledger l LEFT JOIN credit_holds h ON h.id=l.hold_id ORDER BY l.id DESC LIMIT ?", (int(limit),))
+        except Exception: pass
+    return db.q("SELECT ts, kind, amount, bucket, username, ref, detail FROM credit_ledger ORDER BY id DESC LIMIT ?", (int(limit),))
 
 # ---------------------------------------------------------------- owner adjustments
 def set_plan(plan, by="owner"):

@@ -441,3 +441,63 @@ What to click (Junior, TEST member): a. private window: https://mbangai.com/api/
 Render shell (as the app user, read-only, unchanged from last time):
   setpriv --reuid=10001 --regid=10001 --clear-groups /app/.venv/bin/python scripts/session_hash_check.py
 ```
+
+```text
+Date/time: 2026-11-15 ~06:30 UTC (Europe/London)
+Author: Claude Code
+Session: resume of S1 batch 2 + F-141 + F-148 (part) + F-010. Stopped at the context rule (about 80%).
+Commits on master (pushed, fast-forward cbe62ce5..819da36b, then the handoff commit):
+  cd347adb  F-140, F-002, F-003, F-004 (the batch left staged last session) + two real billing fixes found by the rerun:
+            - credits.currency() DEADLOCKED inside a held DB lock (Stripe invoice.paid renewal -> config() -> settings.get on the same
+              non-reentrant lock). test_stripe_flows hung for 10 min. Now reads billing_currency on its own connection.
+            - billing_metrics counted pound orders/subscriptions as dollars (margin vs USD provider cost). Converted with the price
+              book's own pack prices (usd/gbp of the same pack; OPERATOR_FX_GBP_USD overrides).
+            - F-148 (part): the 409 confirm_cost body carries covered + paid_open; CostPreview says "Included in your credits" or
+              "Your credits don't cover this yet. Builds this size need a paid plan, and paid plans open soon. Nothing has been
+              charged." with Go ahead disabled while paid plans are closed (it used to promise "builds by itself after a top-up").
+            - scripts/live_lockdown_check.py: new probe, logged-out /api/source must be 401.
+  bbef90bd  F-141: one labelled ledger row per AI-chat turn ('AI chat: "<first 40 chars>" (thread N, message M)'), cap
+            chat_turn_max_credits (default 30, over_cap audited), nested coach run no separate row, failed turn 0, tokens inside a
+            priced action not double counted, late background work = its own row "(after the reply)". Reply shows grey
+            "Used N credits" (F-001 UI remainder).
+  2ababaae  F-010: existing account on sign-up -> one "You already have an MBang AI account" email an hour (sign-in link, no
+            token), same neutral screen; reset for never-contact address -> explicit "can't receive email from us"; never_contact
+            check raising -> ERROR log signup_block_check_failed + owner notice + "Try again in a minute" (still nothing sent);
+            check-mail screen: LD-30 copy gone, no Resend when capped/blocked, 60 s "Resend in 0:42" countdown.
+  819da36b  Fix for my own bug in cd347adb: a comment in cost_confirm.body() swallowed credits/balance/detail from the 409 body
+            (caught by test_phase2_pause_resume before deploy finished testing; both commits went out together).
+  (handoff) F-141 hold rows: member history shows a finished hold as a normal debit, "(in progress)" while running, "(given back)"
+            when released. The ledger itself is append-only and unchanged; history.csv export still shows raw kinds.
+Tests (each file alone, 10-min timeout): billing set 20 files + F-141/F-010 files + agent/chat (test_agent 24, agent_meta 11,
+  chat_controls 5, agentic_fixes 30, a14_capacity 3, coach_failsafe 5, usage_metering 8) + sign-up (signup_nocode 20,
+  signup_mail_provider 17, launch_day_audit 4, acceptance_a 34, public_proxy 10, phase2_pause_resume 22, phase1b_footage 13,
+  followup_lifecycle 10, accountability_dedupe 13): all pass. test_web_a11y_static: 1 fail = the old Office.tsx banned-name rule
+  (pre-existing, same as npm run check). Tests changed on purpose: test_price_book / test_stripe_flows (pounds default),
+  test_signup_nocode (existing address now gets the 'exists' mail), test_web_a11y_static (F-010 copy rule). Full suite NOT run.
+  web: npm run build OK.
+Not done / left:
+  F-002: replaying a build from the resume token (UI); low-balance email; Playwright 3 widths.
+  F-003: live TEST payment (paid plans closed; OS-01/OS-03).
+  F-148: one price source / Free allowance covers a build -> needs OS-14 decision 1. Price-book-vs-call-site contract test not built.
+  F-141: per-turn hold settle "within 60 s" not separately tested live; history.csv raw kinds.
+  F-010: code sign-in and Google (F-011/F-012), Playwright at 3 widths, live TEST-inbox run (not done: no emails sent by me).
+  Hygiene: my scripted edits wrote CRLF on Windows; all normalised to LF before commit (api_agent.py/api_mbang.py are CRLF in HEAD).
+Next three steps: verify live (below) -> F-011/F-012 (code sign-in, Google; OS-04 Google client needed) -> F-005/F-006, then S3 F-020.
+Owner requests unchanged: OS-01/OS-03 Stripe TEST webhook secret; OS-04 Google OAuth client; OS-14 #1 free allowance, #4 ad cap; OS-22.
+Live evidence (logged out only, 15 Nov 06:30-06:33 UTC): /health sha 819da36b74b5823bf128492dbb20f2d32d08b8a4 (live 06:30:45; ~40 s of
+  502 during restart, F-112). live_lockdown_check: 0 GAP(s), incl. new "F-140 /api/source needs sign-in" OK. GET
+  /api/source?doc=sop:ad_scaling -> 401. /pricing: pound prices only, no $. The handoff commit (hold-row display) deploys after this.
+What to click (Junior, TEST member "TEST DELETE ME Cap18"):
+  a. Private window: https://mbangai.com/api/source?doc=sop:ad_scaling -> 401 "Sign in first".
+  b. AI chat: send 3 messages -> under each reply a grey "Used N credits"; Credits -> History: one row per message,
+     'AI chat: "<your words>" (thread N, message M)', no blank details; a video build's row shows as a charge, not a lingering hold.
+  c. Webinars -> Build with fewer credits than the price -> dialog says your credits don't cover it, paid plans open soon, Go ahead greyed.
+  d. Owner console: set the TEST workspace to 0 credits -> AI chat question -> out-of-credits card ("Join the paid-plan list").
+  e. /pricing and Credits packs: pounds only, no "TEST mode" badge.
+  f. Sign-up page with the Cap18 address: same neutral "check your email" screen; that TEST inbox gets "You already have an
+     MBang AI account" (once an hour). Resend button counts down from 0:60.
+Render shell (as the app user, read-only, still owed from F-013 / OS-22):
+  setpriv --reuid=10001 --regid=10001 --clear-groups /app/.venv/bin/python scripts/session_hash_check.py
+Pick up at: CLAUDE_LAUNCH_FINAL.md order item 6 -> F-011 (code sign-in) / F-012 (Google, needs OS-04), then F-014 remainders;
+  F-005/F-006 and the F-148 contract test when OS-14 #1 is answered.
+```
