@@ -1,4 +1,5 @@
-"""SQLite store in the app's own data dir. Approval queue: nothing is ever sent by the app."""
+"""SQLite store in the app's own data dir. Approval queue: nothing is sent without a person's approval; approved email drafts from the
+member agents go out through exec_hub email_send (delivery_bridge, Phase 1), labelled practice when email isn't connected."""
 import contextlib, contextvars, json, os, sqlite3, time, threading
 from pathlib import Path
 from . import config

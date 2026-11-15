@@ -5,7 +5,7 @@ Loop per user message (background thread, events streamed over SSE and persisted
   2. act    - runs the existing capabilities (mbang builders, coach, reviewer, call review, edit, leads, Higgsfield, ads check),
               tailing each child Run's live trace as step cards
   3. answer - a short streamed wrap-up in the programme voice (scrubbed again before it is saved)
-Hard rules kept here: nothing is ever sent (outward drafts only go to the approval queue), call review needs every party's consent,
+Hard rules kept here: nothing is sent from chat (outward drafts only go to the approval queue; an approved email draft is delivered by delivery_bridge), call review needs every party's consent,
 no invented proof / income / scarcity in anything the agent says, buyer tenants never see the owner's or source authors' names,
 the AI disclosure is always on, budgets are read and never changed."""
 from . import mbang_method as _mm

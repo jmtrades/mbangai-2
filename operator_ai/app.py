@@ -1126,7 +1126,9 @@ def queue_revise(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
     r = db.q("SELECT * FROM queue WHERE id=?", (qid,), one=True); r["meta"] = json.loads(r["meta"] or "{}")
     return r
 def _delivery_fn(r):
-    """The ONE delivery step an approved queue item gets (None when the app only marks it ready). Each is still behind its own gate:
+    """The ONE delivery step an approved queue item gets (None when the app only marks it ready). Each is still behind its own gate.
+    Phase 1: approved EMAIL drafts from the member agents (delivery_bridge.AGENTS) go through exec_hub email_send: live with the
+    member's connected provider, labelled practice otherwise, never to demo/example addresses; other channels are not sent yet:
     channels_ext is live only with the box switch ON + vault keys (else mock); kb_bulk/ghl only apply after this approval;
     Instagram/outreach/booking-ladder is the mock adapter only (never email, never live Meta)."""
     meta = r.get("meta") or {}
@@ -1139,6 +1141,8 @@ def _delivery_fn(r):
     if r["agent"] in ("sales", "booking_ladder", "lead_rescue") and (meta.get("outreach_loop") or meta.get("channel") == "instagram" or meta.get("ladder")
                                                                      or meta.get("rescue") or (r.get("channel") or "").startswith("instagram")):
         from . import outreach_loop; return "Instagram DM (mock)", outreach_loop.deliver_instagram_mock
+    from . import delivery_bridge   # Phase 1: approved email drafts from the member agents go out through exec_hub email_send (gated, read back)
+    if delivery_bridge.applies(r): return "email", delivery_bridge.deliver_email
     return None, None
 
 def _run_delivery(r, by):
@@ -1146,7 +1150,7 @@ def _run_delivery(r, by):
     label, fn = _delivery_fn(r)
     if fn is None:
         r["delivery"] = ("Approved. The goal carries out exactly this change and reads it back; see Goals for the result." if r["kind"] == "goal-external-change"
-                         else "Executed on the MOCK adapter (revertible in Actions).") if r["kind"].endswith("-change") else "NOT SENT: messages are never sent by this app; approved items are ready for manual sending."
+                         else "Executed on the MOCK adapter (revertible in Actions).") if r["kind"].endswith("-change") else ("NOT SENT: this kind of item isn't sent by the app yet; your approved draft is ready for you to send yourself.")
         r["delivery_ok"] = True; return r
     if not _AS.once(f"deliver:queue:{r['id']}:{(r.get('meta') or {}).get('delivery_failed', {}).get('attempts', 0)}", by):   # each attempt runs once, even across workers
         r["delivery"] = "Already delivered from your first tap; not sent again."; r["delivery_ok"] = True; return r

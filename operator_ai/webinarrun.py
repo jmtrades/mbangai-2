@@ -12,7 +12,7 @@ webinar for me"), answers one short card (topic, who, when, how they'll present;
 
 The scheduler runs the lifecycle (exec_hub.TICKS): room open, live, replay, closed; at the end it marks attendance on every registrant and
 queues the attended / no-show / replay follow-ups as DRAFTS. Reminders (email, and SMS only when a compliant sender is connected and the
-registrant ticked consent) are drafts in the approval queue with a send time: approving never sends. Publishing is an approval item behind a
+registrant ticked consent) are drafts in the approval queue with a send time: approving an email draft sends it through the connected email provider (delivery_bridge, practice when not connected). Publishing is an approval item behind a
 QA score against the webinar method (Mastering Webinars SOP run of show, confirmation-page + show-rate SOPs). No invented results, no seat
 counts, no attendee counters, recordings are never called "live". Buyer pages name neither the programme owner nor anyone else."""
 from __future__ import annotations
