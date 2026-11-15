@@ -374,3 +374,15 @@ def test_ad_set_step_never_says_free_when_renders_are_charged():
     from operator_ai import agent
     src = inspect.getsource(agent._render_ad_set)
     assert "if _render_credits() else \"Designed in-house (no credits spent)\"" in src and "credits per finished creative" in src
+
+
+# ---- Ad Library client on Meta's current Graph version (v26.0), in step with the Marketing API client ----
+def test_ad_library_uses_the_same_graph_version_as_meta_graph(monkeypatch):
+    from operator_ai import meta_graph
+    from operator_ai.funnel_engine.providers import meta_api
+    assert meta_api.VERSION == meta_graph.VERSION == "v26.0"
+    seen = []
+    monkeypatch.setattr(meta_api, "token", lambda: "TEST-token")
+    monkeypatch.setattr(meta_api, "_get", lambda url, params: seen.append(url) or {"data": []})
+    meta_api.search(["webinar coaching"], ["GB"]); meta_api.ads_for_page("123")
+    assert seen and all(u.startswith("https://graph.facebook.com/v26.0/ads_archive") for u in seen)

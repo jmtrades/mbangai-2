@@ -2,12 +2,14 @@
 Coverage, stated to the member: ads of any type delivered to the UK or the EU in the past year, plus political/issue ads worldwide.
 US-only commercial ads are NOT in the API, so a US-only search can come back thin, and we say why instead of scraping.
 Rate limit (error 613 / code 4 / 17) -> back off and retry; bad or expired token (190) -> a clear owner message."""
-import json, time
+import json, os, time
 import requests
 from ..records import AdRecord
 from . import ProviderError
 
-VERSION = "v23.0"
+# 15 Nov 2026: Graph v26.0 is Meta's latest (released 29 Jul 2026; v23.0 expires 8 Oct 2027). Same switch and default as meta_graph.VERSION,
+# so the Ad Library client and the Marketing API client always call the same version.
+VERSION = os.environ.get("OPERATOR_META_GRAPH_VERSION", "v26.0")
 FIELDS = ("id,page_id,page_name,ad_creative_bodies,ad_creative_link_captions,ad_creative_link_titles,ad_creative_link_descriptions,"
           "ad_delivery_start_time,ad_delivery_stop_time,ad_snapshot_url")
 EU_UK = {"GB", "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO",
