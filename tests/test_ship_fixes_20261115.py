@@ -298,3 +298,26 @@ def test_true_or_hedged_claims_pass():
     assert C.scrub("Your funnel is live.", [{"t": "card", "kind": "site", "site": {}}]) == "Your funnel is live."
     assert "No page was made" in C.scrub("Your landing page is built and live.", [])
     assert C.scrub("Here's the plan for your week.", []) == "Here's the plan for your week."
+
+
+# ---- F-145 (c): copy QA on delivered hooks/headlines ----
+@pytest.mark.parametrize("line", ["Coaches stuck at £5k months, here's the exact system to without burning out.", "Get more clients with the",
+                                  "Book your call and", "Learn to and grow", "Stop guessing the and start"])
+def test_copy_qa_rejects_dropped_words(line):
+    from operator_ai import copy_gate
+    assert copy_gate.broken_line(line)
+
+
+@pytest.mark.parametrize("line", ["One clear plan beats ten random tactics.", "Watch the free training and decide for yourself.", "See how Scale Lab works",
+                                  "Fill your calendar without burning out", "What are you waiting for?", "Clear your to-do list", "From A to Z, your launch handled", ""])
+def test_copy_qa_passes_complete_lines(line):
+    from operator_ai import copy_gate
+    assert not copy_gate.broken_line(line)
+
+
+def test_ad_copy_drops_a_broken_hook_and_headline():
+    from operator_ai import agent
+    c = agent._ad_copy({"hook": "here's the exact system to without burning out", "headline": "Grow your practice with the", "angle": "The plan"},
+                       {"offer": "Scale Lab", "niche": "coaches"})
+    blob = " ".join(str(v) for v in c.values())
+    assert "to without" not in blob and "with the\"" not in blob and not c["headline"].endswith("with the")

@@ -82,3 +82,21 @@ PAGE_HELD = ("<!doctype html><html lang=\"en-GB\"><head><meta charset=\"utf-8\">
              "<meta name=\"robots\" content=\"noindex\"><title>Page not ready</title></head><body style=\"font-family:system-ui,sans-serif;max-width:560px;"
              "margin:12vh auto;padding:0 20px;color:#1d1c19;background:#fbfaf7\"><h1 style=\"font-weight:600\">This page isn't ready yet</h1>"
              "<p>The owner is still finishing it. Please check back soon.</p></body></html>")
+
+
+# F-145 (c), fix lane 15 Nov 2026: a delivered hook or headline must read as a complete line. Sweep 2 shipped "here's the exact
+# system to without burning out" (a word dropped by the writer). broken_line() catches the dropped-word shapes: an infinitive or
+# article followed straight by a preposition/conjunction/punctuation, or a line that ends on one of those words.
+_BROKEN = re.compile(
+    r"\bto\s+(?:without|with|for|of|by|from|into|than|and|or|but|the\s+(?:and|or|of|to)\b)\b|"
+    r"\b(?:the|an|your|my|our|their)\s+(?:the|a|an|your|and|or|but|to|of|for|with|without|from|by|than)\b(?!-)|"
+    r"\b(?:to|the|a|an|your|of|for|with|without|and|or|from|into|by|than)\s*[,;:]|"
+    r"\b(?:to|the|a|an|your|of|for|with|without|and|or|from|into|by|than|my|our|their)\s*[.!]*\s*$", re.I)   # a question may end on a preposition ("What are you waiting for?")
+_OK = re.compile(r"\bfrom a to z\b|\bdown to a\s", re.I)
+
+
+def broken_line(text):
+    """True when a short ad line (hook, headline, sub) has a dropped word or ends mid-phrase."""
+    t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", str(text or ""))).strip()
+    if not t: return False
+    return bool(_BROKEN.search(_OK.sub(" ", t)))

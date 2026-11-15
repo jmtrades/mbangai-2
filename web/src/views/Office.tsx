@@ -185,7 +185,7 @@ interface RuleRow { id: string; label: string; gated_ops: string[]; rule: string
 interface AutonomyCfg { standing: boolean; channels: string[]; ad_cap_month: number; credits_cap: number; paused: boolean; mode: string; standing_pending?: boolean; note?: string; confirm_word?: string; limits?: { ad_cap_month: number; credits_cap: number } }
 /** Launch v2 CP-03 / AU-01: one-time autonomy setup (caps, channels, standing approval) and the kill switch. Sandbox only. */
 function AutonomyCard({ tools }: { tools: RuleRow[] }) {
-  const d = useAsync(() => api<AutonomyCfg>("/api/mbang/autonomy"));
+  const d = useAsync(() => api<AutonomyCfg>(`${ASK_API}/autonomy`));
   const [f, setF] = React.useState<AutonomyCfg | null>(null);
   const [err, setErr] = React.useState(""); const [saved, setSaved] = React.useState(false);
   const [pw, setPw] = React.useState(""); const [word, setWord] = React.useState("");
@@ -224,8 +224,8 @@ function AutonomyCard({ tools }: { tools: RuleRow[] }) {
         </div>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Button disabled={!confirmOk} onClick={() => go("/api/mbang/autonomy", { standing: f.standing, channels: f.channels, ad_cap_month: f.ad_cap_month, credits_cap: f.credits_cap, ...(needsConfirm ? { password: pw, confirm: word } : {}) })}>Save setup</Button>
-        {f.paused ? <Button onClick={() => go("/api/mbang/autonomy/resume")}>Resume</Button> : <Button onClick={() => go("/api/mbang/autonomy/kill")}>Stop everything now</Button>}
+        <Button disabled={!confirmOk} onClick={() => go(`${ASK_API}/autonomy`, { standing: f.standing, channels: f.channels, ad_cap_month: f.ad_cap_month, credits_cap: f.credits_cap, ...(needsConfirm ? { password: pw, confirm: word } : {}) })}>Save setup</Button>
+        {f.paused ? <Button onClick={() => go(`${ASK_API}/autonomy/resume`)}>Resume</Button> : <Button onClick={() => go(`${ASK_API}/autonomy/kill`)}>Stop everything now</Button>}
         {saved && <span className="text-[12.5px] text-muted-foreground"><Check className="inline h-3.5 w-3.5" /> Saved</span>}
       </div>
     </Card>

@@ -1196,6 +1196,9 @@ def _ad_copy(item, prof):
     if not _GUAR.search(json.dumps(prof, default=str)):   # a promise the business never made doesn't go on a rendered ad
         if _GUAR.search(head): head = hook if hook and not _GUAR.search(hook) else base["headline"]
         if _GUAR.search(hook): hook = ""
+    from . import copy_gate   # F-145 (c): a line with a dropped word ("the exact system to without burning out") never goes on a rendered ad
+    if copy_gate.broken_line(hook): hook = ""
+    if copy_gate.broken_line(head): head = hook or base["headline"]
     c = {"eyebrow": str(item.get("angle") or f"For {niche}")[:48], "headline": head, "sub": hook if hook and re.sub(r"\W", "", hook.lower()) != re.sub(r"\W", "", head.lower()) else base["sub"], "cta": item.get("cta") or base["cta"],
          "offer": offer, "bullets": base["bullets"], "hook_lines": _kinetic_lines(hook, head, offer, item.get("cta") or base["cta"]),
          "vo": (hook + " " + base["vo"])[:400]}
@@ -1839,7 +1842,10 @@ def t_creative(turn, sid, c, user):
                   detail="Your copy, set in real type" + (f": a {_secs(req):g}-second 9:16 motion ad with captions" if kind == "video" else ": 3 sizes, 4 layouts"))
     else:
         turn.step(sid, label=f"Generating the ad {kind} on Higgsfield ({spec}, {aspect}). If it can't, I build it in-house", status="running", detail=safe(brief.get("angle") or "")[:160])
-    card = {"t": "card", "kind": "creative", "job": j, "headline": safe(brief.get("headline") or ""), "angle": safe(brief.get("angle") or ""), "spec": spec,
+    from . import copy_gate
+    _hl = str(brief.get("headline") or "")
+    if copy_gate.broken_line(_hl): _hl = ""   # F-145 (c): no half-sentence headline on the card
+    card = {"t": "card", "kind": "creative", "job": j, "headline": safe(_hl), "angle": safe(brief.get("angle") or ""), "spec": spec,
             "credits": creative_jobs.C.HIGGSFIELD_QUALITY[kind]["credits"]}
     ev = turn.emit(card)
     st = (j or {}).get("status")
