@@ -672,3 +672,47 @@ Date/time: 2026-11-15 Europe/London
 Decision (Ramsey, in chat): goals.py go_live stays as built in 8f1061d9 - "Keep as drafts". A goal-built page is a private draft
 until the member says "publish it"; goal approval alone does not publish. JUNIOR_TODO 'goals.py go_live' item: answered.
 ```
+
+```text
+Date/time: 2026-11-15 21:05 Europe/London (UTC+0)
+Author: Claude Code (CLAUDE_ALL_PHASES_PROMPT.md; stopped at the context rule, about 80%)
+Phase: S0 item 3 DONE; S0 item 4 PART (F-023 rest, F-025/F-027 sanity check done; rest not started); Phase 1 PART (email slice)
+Commits / shas: 9bde2638 (S0), 7f4e10e0 (Phase 1 email)   Rollback tag: pre-fix-20261115o (= 4075bb68)
+Live sha after deploy: 7f4e10e086e8bf3757eedb757d5cea47e4b3d0d0 (20:57:45 UTC)
+What I read first: paused_builds (confirm/claim/resume), usage.billed + credits._v2_reserve (hold per job_id), footage_ads.start,
+  higgsfield.approve, agent.post/_run_gated (busy check), app._delivery_fn/_run_delivery, exec_hub.propose/decide, goal_engine._hub_run.
+What changed:
+  S0 item 3, real bugs found by the new tests and fixed:
+    footage_ads.start: 3 quick taps -> 3 credit holds + 3 renders. Now a per-video lock + hold keyed by video and attempt number.
+    higgsfield.approve: 3 quick taps -> 3 paid provider submissions. Now the card is claimed ('submitting') under the lock first.
+    paused_builds: a worker that died mid-build left the row at 'resuming' forever (member lost the build). resume_paused now puts
+      rows claimed > 30 min ago (STALE_S) back to 'paused'; the rebuild reuses the same hold, so it is charged once.
+    Proven already safe (tests only): webinar/funnel build confirm card (double ask, triple Go ahead, retry of a finished build under
+      the same card id, failed build = no charge), ad_set_render triple tap, chat double Send while running (refused, one row).
+  F-023 rest: tools.persona no longer injects the workspace assistant_name ("TEST DELETE ME ... assistant"); the client persona no longer
+    says "trained on this business's own material".
+  F-025/F-027 rest: llm.chat regenerates once (same chat-turn charge) on an unclosed ``` / ** or a reply cut off at the token cap,
+    else closes and trims it. llm.stream (chat streaming) is NOT covered yet.
+  Phase 1 email slice: operator_ai/delivery_bridge.py. Approved EMAIL-channel drafts from webinar_run, vsl_funnel, sales, lead_reply,
+    onboarding, accountability, followup_system, followup, fulfilment, flows, minis, webinar_system, lifecycle, retention, referrals and
+    lead_magnet go through exec_hub email_send (propose + decide on the person's tap): live = provider, practice = simulator (labelled),
+    not connected = nothing sent + "Connect email to send for real". Demo items and example/.test/.invalid addresses never emailed.
+    Unbridged kinds now say "isn't sent by the app yet; your approved draft is ready for you to send yourself".
+Tests added: test_s0_one_charge_builders.py 12, test_s0_f023_persona_name.py 3, test_s0_f025_output_sanity.py 4,
+  test_phase1_delivery_bridge.py 15 (practice touches no network). All pass.
+  Related files, each alone: 32 paused/footage/higgsfield files, 16 llm files, delivery/queue files, test_identity, test_mbang_method,
+  test_grokparity4, test_brand_surfaces, f141 chat charge: all pass. test_diagnostic_critique 1 failure (verbatim quote check on
+  sops/cuban_link.txt; source data on this machine, untouched by this work). test_builder/test_hardening3 need PYTHONUTF8=1 (pass with it).
+  Full suite: NOT RUN (owed under B9; Windows ~32 min with known host failures; ideally on Linux).
+Web build: no web change.   Live smoke: /health new sha, live_lockdown_check 0 GAP(s), / 200, /pricing 200, /api/source 401.
+  Playwright 390/1440 NOT run.  E2E: not run (needs a signed-in TEST workspace).
+Honest gaps: Phase 1 SMS (Twilio behind live_sms_enabled + consent), calendar (areas/booking) and CRM notes are not bridged.
+  weekly_digest / client reports on the 'internal' channel have no recipient address so are not sent. Web copy "Drafts, never sends"
+  (App.tsx, brand.ts) is still accurate (nothing leaves without approval) but could say "Nothing goes out until you approve it".
+  A requeued stale build is skipped while the balance (after the dead worker's hold) is short; it runs once the hold expires (1 h).
+Needs Junior / Ramsey: nothing new. Section G unchanged.
+Reverted anything? No.
+Pick up at: S0 item 4 remaining carry-overs (F-142 signed-in sweep, F-100 erase + Stripe TEST customer delete, F-099 429/402/403 copy
+  + route-abort Playwright, F-097 axe 768/1440 dark/keyboard, F-149/152/155/111-113; F-153 held for Junior), then Phase 1 rest
+  (SMS, booking, CRM notes, llm.stream sanity), then Phase 2.
+```
