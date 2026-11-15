@@ -88,13 +88,18 @@ def test_run_sh_sets_owner_only_umask_and_perms_script_exists():
 def test_backup_catchup_runs_only_when_stale(tmp_path):
     bk = tmp_path / "bk"; bk.mkdir()
     fresh = bk / "data_20990101_000000_000.tgz"; fresh.write_bytes(b"x")
-    r = subprocess.run(["bash", str(ROOT / "scripts" / "backup_catchup.sh"), "120"], env={**os.environ, "OPERATOR_BACKUP_DIR": str(bk)},
+    # Package 43 (34eefed6): state_backup refuses a data dir with no operator.db, and needs the knowledge-store pointer unless
+    # OPERATOR_BACKUP_ALLOW_NO_KS=1. The fixture now gives it a real (tiny) data dir instead of whatever the suite's env points at.
+    import sqlite3
+    data = tmp_path / "data"; data.mkdir(); c = sqlite3.connect(data / "operator.db"); c.execute("CREATE TABLE t(x)"); c.commit(); c.close()
+    env = {**os.environ, "OPERATOR_BACKUP_DIR": str(bk), "OPERATOR_DATA_DIR": str(data), "OPERATOR_BACKUP_ALLOW_NO_KS": "1"}
+    r = subprocess.run(["bash", str(ROOT / "scripts" / "backup_catchup.sh"), "120"], env=env,
                        capture_output=True, text=True, timeout=60)
     assert r.returncode == 0 and "backing up" not in r.stdout       # fresh archive -> nothing to do
     old = time.time() - 3 * 3600; os.utime(fresh, (old, old))
-    r = subprocess.run(["bash", str(ROOT / "scripts" / "backup_catchup.sh"), "120", "--verify"], env={**os.environ, "OPERATOR_BACKUP_DIR": str(bk)},
+    r = subprocess.run(["bash", str(ROOT / "scripts" / "backup_catchup.sh"), "120", "--verify"], env=env,
                        capture_output=True, text=True, timeout=600)
-    assert "backing up now" in r.stdout
+    assert "backing up now" in r.stdout and r.returncode == 0, r.stdout[-800:] + r.stderr[-800:]
     assert len(list(bk.glob("data_*.tgz"))) >= 2
 
 
