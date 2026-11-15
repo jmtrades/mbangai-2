@@ -546,3 +546,23 @@ Tests/results: full offline suite on e11aa2fc: 78 failed (c79e93cc run also 78);
 What's next: F-020 licensed library for members (licensing architecture), F-145 (b) cost confirm for paid chat renders, F-011/F-012 sign-in.
 Blockers: none for this batch.
 ```
+
+```text
+Date/time: 2026-11-15 14:45 Europe/London (UTC+0)
+Author: Operator AI Builder (fix lane; Junior authorised shipping safe fixes at 07:53)
+What done (batch on 9ed8c77a, rollback tag pre-fix-20261115d = 9ed8c77a): fixing the failures already on master (b70fce09 list)
+  Real bugs:
+    c22d9f56 Ad Library client on Graph v26.0 (Meta's latest, 29 Jul 2026; v23.0 expires 8 Oct 2027), same OPERATOR_META_GRAPH_VERSION switch as meta_graph
+    b7b8020c embeddings: a read never waits behind the boot warm-up build (coach runs blocked 40 s+ on the build lock)
+    522c5316 voice audio session checks mode + consent before engine capability (bad body -> 400/403, not 503)
+    b8177371 grok_parity evidence points at tracked files only (the coverage prompts file is never committed)
+    c69697a5 CP-02 LLM backup can run: a 404/429 no longer un-verifies the xAI supplier (the ledger held the backup), cold key check retries on the backup
+    c145110b connections launch_state: ISO 'at' vs epoch TypeError once an account was verified and tested
+  Stale tests / fixtures / isolation (each commit says so): 95af52c6 voice ffmpeg stub +x, 53a4bc5e test_core provenance,
+    d18541ac VSL /watch noindex + webinar draft 404, 916a4f76 kbstore thread count, afe51101 agentpc repeat guard,
+    f1bd91a8 backup_catchup data dir, 9cec3373 grow_v1 demo pack, 9447b351 chrome_bin hermetic
+Tests/results: full offline suite 9ed8c77a: 48 of the 50 pre-existing still failing; at 916a4f76: 17 (1 intermittent signup 403 that passes alone);
+  the 6 fixed after 916a4f76 pass targeted. Left: ui_headless x3 / builder_headless x3 (old /classic and "Pitch demo" flows),
+  ks_lfs_fetch / release_prep / reliability (host-only: operator user, LFS blobs, venv rebuild), hardening3 (load flake).
+What's next: rewrite the two headless UI tests for the door/sign-in flow; F-020; F-145 (b) confirm step.
+```
