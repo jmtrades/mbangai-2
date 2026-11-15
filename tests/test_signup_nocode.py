@@ -78,7 +78,8 @@ def test_existing_email_gets_neutral_answer_and_no_token(env):
     n0 = len(_outbox()); before = _tenants()
     _, r = _start(env, "ana@shop.example", "Someone Else")
     assert r.status_code == 200 and "sent a link" in r.json()["message"]
-    assert "dev_token" not in r.json() and len(_outbox()) == n0 and _tenants() == before
+    new = _outbox()[n0:]   # F-010: the address's owner gets ONE "you already have an account" email (no token); no new account
+    assert "dev_token" not in r.json() and [x["kind"] for x in new] == ["exists"] and not TOKEN_RX.search(new[0]["token_or_link"]) and _tenants() == before
     # and the invite / community path still refuses a second account with a clear 409 (unchanged behaviour)
     code = env["owner"].post("/api/buyers/community", json={"max_uses": 5}).json()["code"]
     r2 = _c(env).post("/api/signup", json={"invite": code, "display": "X", "email": "ana@shop.example", "password": PW, "accept_terms": True})

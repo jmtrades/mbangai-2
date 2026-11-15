@@ -360,7 +360,7 @@ function SignIn() {
 }
 
 /* ------------------------------------------------------------------ email-first flow (P18 backend, P47 door): start -> "check your email" -> link -> verify */
-type Started = { ok?: boolean; capped?: boolean; blocked?: boolean; message: string; expires_minutes?: number; dev_only?: boolean; dev_note?: string; dev_link?: string };
+type Started = { ok?: boolean; capped?: boolean; blocked?: boolean; retry?: boolean; message: string; expires_minutes?: number; dev_only?: boolean; dev_note?: string; dev_link?: string };
 /** The same honest copy whether or not the address could be used (the server answers neutrally). The dev link renders only
     when the server says it is on the DEV transport. */
 function CheckMail({ started: first, kind, email, onAgain }: { started: Started; kind: "signup" | "reset"; email: string; onAgain: () => void }) {
@@ -369,23 +369,27 @@ function CheckMail({ started: first, kind, email, onAgain }: { started: Started;
   const s = useSubmit();
   React.useEffect(() => { box.current?.focus(); }, []);
   /* master I-1: "Resend the email" issues a fresh link; the earlier one then says it was replaced */
+  const [wait, setWait] = React.useState(60);   // F-010: Resend unlocks after 60 s, with a countdown
+  React.useEffect(() => { if (wait <= 0) return; const t = window.setTimeout(() => setWait((w) => w - 1), 1000); return () => window.clearTimeout(t); }, [wait]);
   const resend = () => s.run(async () => {
-    setStarted(await post<Started>(kind === "signup" ? "/api/signup/resend" : "/api/auth/reset/start", { email })); setSent(true); });
-  const bounced = started.ok === false;
+    setStarted(await post<Started>(kind === "signup" ? "/api/signup/resend" : "/api/auth/reset/start", { email })); setSent(true); setWait(60); });
+  const bounced = started.ok === false && !started.blocked && !started.retry;
+  const canResend = !bounced && !started.capped && !started.blocked && !started.retry;
   return (
     <div ref={box} tabIndex={-1} role="status" aria-label="Check your email" className="grid gap-4 outline-none" data-testid="check-mail">
-      {started.blocked ? <Alert>Use a different email</Alert> : started.capped ? <Alert>Too many requests for now</Alert> : bounced ? <Alert>We couldn't deliver the email</Alert> : <Alert tone="ok">{sent ? "We sent a fresh link" : "Check your email"}</Alert>}
+      {started.blocked ? <Alert>Use a different email</Alert> : started.retry ? <Alert>Try again in a minute</Alert> : started.capped ? <Alert>Too many requests for now</Alert> : bounced ? <Alert>We couldn't deliver the email</Alert> : <Alert tone="ok">{sent ? "We sent a fresh link" : "Check your email"}</Alert>}
       <p className="text-[15px] leading-relaxed">{started.message}</p>
       {s.err && <Alert>{s.err}</Alert>}
       <p className="text-[13.5px] leading-relaxed text-[var(--muted-foreground)]">
-        Each link works once{started.expires_minutes ? ` and for about ${started.expires_minutes} minutes` : ""}. Nothing to find after a few minutes? Check spam, make sure the address is right, then ask for a new link.
-        {kind === "signup" ? " If this programme hasn't set up email yet, the link can't arrive; the team is told automatically and can give you an invite code instead." : " If email isn't set up for this programme, use your recovery code or ask the team for a one-time reset code."}
+        {started.capped ? "Use the newest email we sent. Older links stop working once a newer one is sent."
+          : <>Each link works once{started.expires_minutes ? ` and for about ${started.expires_minutes} minutes` : ""}. Didn't get it? Check spam and make sure the address is right.</>}
+        {kind === "reset" && " If you saved a recovery code, you can use that instead."}
       </p>
       {started.dev_only && started.dev_link && (
         <p className="rounded-[10px] bg-[var(--muted)] px-3.5 py-2.5 text-[13px]" data-testid="dev-link"><strong className="mr-1 rounded-sm bg-[var(--warn)] px-1.5 py-0.5 text-[11px] uppercase tracking-wide text-white">dev only</strong>
           <span className="text-[var(--muted-foreground)]">{started.dev_note}</span> <a className="underline underline-offset-4" href={started.dev_link}>Open the link</a></p>)}
       <div className="flex flex-col gap-2 sm:flex-row">
-        {!bounced && <Btn type="button" disabled={s.busy} onClick={resend} data-testid="resend-mail">{s.busy ? "Sending…" : "Resend the email"}</Btn>}
+        {canResend && <Btn type="button" disabled={s.busy || wait > 0} onClick={resend} data-testid="resend-mail">{s.busy ? "Sending…" : wait > 0 ? `Resend in 0:${String(wait).padStart(2, "0")}` : "Resend the email"}</Btn>}
         <Btn kind="ghost" type="button" onClick={onAgain}>Use a different address</Btn>
         {kind === "reset" && <Btn kind="ghost" type="button" onClick={() => go("signin")}>Back to sign in</Btn>}
       </div>

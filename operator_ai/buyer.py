@@ -224,11 +224,42 @@ NEUTRAL_RESET = "If that address has an account, we've sent a reset link. Check 
 CAP_MSG = "You've asked for several links in the last hour. Use the newest email we sent, or try again in about {mins} minutes."
 BLOCKED_MSG = "This email address can't be used for a member account here. Please use a different address."
 
+RETRY_MSG = "We couldn't check this address right now. Try again in a minute."
+RESET_BLOCKED_MSG = "This address can't receive email from us. Use a different address, or your recovery code if you saved one."
+EXISTS_GAP_S = 3600
+
 def _blocked(email):
+    """True: never-contact address. None: the check itself failed (F-010: logged at ERROR, owner told, visitor asked to retry;
+    still fail-closed, nothing is sent). False: fine."""
     try:
         from . import action_safety
         return bool(action_safety.never_contact(email))
-    except Exception: return True
+    except Exception as e:
+        import logging
+        logging.getLogger("operator_ai.signup").error("signup_block_check_failed: %s", type(e).__name__)
+        _owner_notice("Sign-up address check failed", f"The never-contact check raised {type(e).__name__}; a visitor was asked to try again.")
+        return None
+
+def _existing_member(email):
+    try:
+        t = tenancy.login_tenant(email)
+        return bool(t and t.get("kind") == "client" and t.get("status") == "active")
+    except Exception: return False
+
+def _send_exists(request, email):
+    """F-010: sign-up with an address that already has an account -> one 'You already have an account' email an hour (sign-in and
+    reset links, no token). The visitor sees the same neutral screen either way (no account enumeration)."""
+    now = time.time()
+    row = tenancy.reg_exec("SELECT created FROM pending_signups WHERE email_lower=? AND kind='exists'", (email,), one=True)
+    if row and row.get("created") and now - float(row["created"]) < EXISTS_GAP_S: return False
+    tenancy.reg_exec("""INSERT INTO pending_signups(email_lower,kind,token_hash,created,expires,attempts,ip_hash,revoked) VALUES(?,?,NULL,?,?,1,?,0)
+                        ON CONFLICT(email_lower,kind) DO UPDATE SET created=excluded.created, expires=excluded.expires, ip_hash=excluded.ip_hash""",
+                     (email, "exists", now, now + EXISTS_GAP_S, _ip_hash(request)), write=True)
+    from . import signup_mail
+    try: r = signup_mail.send("exists", email, signup_mail.signin_link(request))
+    except Exception as e: r = {"transport": "provider", "delivered": False, "reason": type(e).__name__}
+    if r.get("transport") == "provider" and "accepted" in r: _record_mail("exists", email, r)
+    return True
 
 def _cap_out(email, kind):
     """The cap answer, with the minutes until the hour window ends (the newest link stays valid)."""
@@ -351,8 +382,12 @@ def signup_start(request: Request, p: dict = Body(...)):
     if not signup_mail.ready(): _mail_off("sign-up")   # honest: never "we've sent a link" when nothing can be sent
     if not business: business = (display.split(" ")[0] or "My") + "'s business"
     out = {"ok": True, "message": NEUTRAL_START, "expires_minutes": TOKEN_TTL_MIN()}
-    if EMAIL_RX.match(email or "") and _blocked(email): return {"ok": False, "blocked": True, "message": BLOCKED_MSG}   # LD-01a: say so
-    if not _email_can_start(email, "signup"): return out            # existing account or reserved: same answer, no token
+    blk = _blocked(email) if EMAIL_RX.match(email or "") else False
+    if blk is None: return {"ok": False, "retry": True, "message": RETRY_MSG}                              # F-010: check failed, say so
+    if blk: return {"ok": False, "blocked": True, "message": BLOCKED_MSG}   # LD-01a: say so
+    if not _email_can_start(email, "signup"):                       # existing account or reserved: same answer, no token
+        if _existing_member(email): _send_exists(request, email)    # F-010: the real owner of the address hears about it
+        return out
     token = _issue_pending(request, email, "signup", display, business)
     if not token: return _cap_out(email, "signup")                   # LD-01c: honest cap answer
     out.update(_hand_to_mail(request, "signup", email, token, business))
@@ -433,6 +468,9 @@ def reset_start(request: Request, p: dict = Body(...)):
     from . import signup_mail
     if not signup_mail.ready(): _mail_off("password reset")
     out = {"ok": True, "message": NEUTRAL_RESET, "expires_minutes": TOKEN_TTL_MIN()}
+    blk = _blocked(email)
+    if blk is None: return {"ok": False, "retry": True, "message": RETRY_MSG}
+    if blk: return {"ok": False, "blocked": True, "message": RESET_BLOCKED_MSG}   # F-010: honest, same as sign-up blocked
     if not _email_can_start(email, "reset"): return out
     token = _issue_pending(request, email, "reset")
     if not token: return _cap_out(email, "reset")

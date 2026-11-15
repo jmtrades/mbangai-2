@@ -17,7 +17,7 @@ import json, os, re, time
 from pathlib import Path
 from . import config
 
-KINDS = ("signup", "reset")
+KINDS = ("signup", "reset", "exists")   # F-010: exists = "you already have an account" (no token)
 _PROVIDER = {"fn": None}
 
 class NotConfigured(RuntimeError):
@@ -128,12 +128,26 @@ def link_for(kind, token, request=None):
     path = f"/?token={token}"   # master I-1: the token rides in ?token= only; the door opens the verify step from it
     return (base + path) if base.startswith("https://") else path
 
+def signin_link(request=None):
+    """F-010: the plain sign-in page (no token) for the 'you already have an account' email."""
+    base = ""
+    try:
+        from . import oauth_connect
+        base = (oauth_connect.public_base(request) or "").rstrip("/")
+    except Exception: base = ""
+    return (base + "/#/signin") if base.startswith("https://") else "/#/signin"
+
 def compose(kind, link):
     """The authorised message text for a sign-up or reset link (addendum section 1: platform mail names the product exactly "MBang AI";
     it never uses a member's business name or a person's name as the sender, and never claims delivery). Plain text, no tracking."""
-    if kind not in KINDS: raise ValueError("kind must be signup or reset")
+    if kind not in KINDS: raise ValueError("kind must be signup, reset or exists")
     b = config.PRODUCT_BRAND
-    if kind == "signup":
+    if kind == "exists":
+        subject = f"You already have an {b} account"
+        lines = ["Hi,", "", f"Someone (hopefully you) tried to create a new {b} account with this email address, but it already has one.",
+                 "Sign in here, or choose \"Forgot password\" on that page if you need a new one:", "", str(link), "",
+                 "If this wasn't you, ignore this email: nothing has changed.", "", f"{b}"]
+    elif kind == "signup":
         subject = f"Finish creating your {b} account"
         lines = [f"Hi,", "", f"Someone (hopefully you) started creating an {b} account with this email address.",
                  "Open this link to finish. It works once and expires soon:", "", str(link), "",
@@ -151,7 +165,11 @@ def _html(kind, link, b):
     apps that block buttons. No images, no tracking pixels."""
     import html as H
     l = H.escape(str(link), quote=True)
-    if kind == "signup":
+    if kind == "exists":
+        head, intro, btn, foot = (f"You already have an {b} account", f"Someone (hopefully you) tried to create a new {b} account with this email address, "
+                                  "but it already has one. Sign in, or choose \"Forgot password\" on that page.", "Sign in",
+                                  "If this wasn't you, ignore this email: nothing has changed.")
+    elif kind == "signup":
         head, intro, btn, foot = (f"Finish creating your {b} account", f"Someone (hopefully you) started creating an {b} account with this email address. "
                                   "The button works once and expires soon.", "Finish creating your account", "If this wasn't you, ignore this email and no account will be created.")
     else:
@@ -204,7 +222,7 @@ def record_events(events):
 
 def send(kind, to, token_or_link, tenant_hint=""):
     """Hand a single-use token (or the link carrying it) to the configured transport. Returns a truthful delivery dict."""
-    if kind not in KINDS: raise ValueError("kind must be signup or reset")
+    if kind not in KINDS: raise ValueError("kind must be signup, reset or exists")
     if not isinstance(to, str) or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", to): raise ValueError("bad recipient")
     why = suppressed(to)
     if why: return {"transport": transport(), "delivered": False, "reason": f"this address {why} before, so nothing was sent"}
