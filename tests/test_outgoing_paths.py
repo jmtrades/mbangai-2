@@ -104,7 +104,13 @@ def test_direct_senders_only_called_from_approval_hooks():
     assert app.count("_run_delivery(r, ") - app.count("def _run_delivery(r, ") == 2 and 'if r["status"] == "approved": _run_delivery(r, ' in app
     k = app.index('"/api/queue/{qid}/retry-delivery"'); assert "retry_allowed(r)" in app[k:k + 1200] and app.index("retry_allowed(r)", k) < app.index("_run_delivery(r, ", k)
     ch = (SRC / "chain.py").read_text(); j = ch.index("def on_queue_decision"); assert 'if decision == "approved": return execute_booking' in ch[j:j + 600]
-    assert "if False and st.get(\"on\")" in (SRC / "exec_hub.py").read_text()      # standing auto-run hard-disabled
+    # CP-03 (5cd7727a) re-enabled standing auto-run for PRACTICE only (sandbox, nothing leaves the app). The guarantee this test keeps:
+    # the only auto path requires standing approval on, practice_only, and practice mode; live/ad writes always wait for the tap.
+    ex = (SRC / "exec_hub.py").read_text()
+    autos = [ln for ln in ex.splitlines() if "auto = True" in ln and not ln.lstrip().startswith("#")]
+    assert len(autos) == 1, autos
+    assert 'st.get("on") and st.get("practice_only") and m == "practice"' in autos[0]
+    assert 'status = "awaiting"   # no standing permission, no auto path, ever, for ad writes' in ex
 
 def test_timed_senders_only_replay_approved_plans():
     """email/social ticks send rows that only the approved sequence/plan run() writes."""
