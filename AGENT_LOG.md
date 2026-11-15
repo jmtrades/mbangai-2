@@ -738,3 +738,24 @@ Tests/results: full suite at 47b04821 = baseline (3 host-only ks_lfs_fetch, rele
   jargon pass: 63 screens, 0 overflow. Smoke 0 errors / doorcheck 0 errors on 44a29bf1 and on 47b04821.
 What's next: the fix lane stops here; Claude owns CLAUDE_ALL_PHASES_PROMPT.md from S0 on.
 ```
+
+```text
+Date/time: 2026-11-15 23:30 Europe/London (UTC+0)
+Author: Claude Code (CLAUDE_NEXT_PROMPT.md item 1; stopped at the context rule, about 80%)
+Commits / shas: d572fdd1   Rollback tag: pre-fix-20261115p (= 1cfa5c4b)   Live sha: d572fdd1 (23:24:45 UTC)
+Skipped as already live: F-149, F-155, F-113 runbook, F-097 contrast (fix lane 47b04821, in 1cfa5c4b).
+What changed (item 1, email slice safety, all three parts):
+  a) delivery_bridge reads the approver's role from users. Only an owner approval sends; setter/closer/coach/unknown -> an awaiting
+     email_send action in the owner's Actions, "Waiting for the workspace owner ... Nothing was sent yet".
+  b) future meta.send_at (epoch or ISO) -> held in scheduled_sends; ops_worker tick part 'scheduled_emails_sent' sends it once when due
+     (claimed first); POST /api/queue/{qid}/cancel-send cancels; an item no longer 'approved' at send time is skipped.
+     A held non-owner item is proposed to the owner at its due time, so the owner can't send it early.
+  c) recipient = the queue row's recipient only (meta.email / meta.to fallback removed).
+Tests: tests/test_phase1_delivery_bridge.py 22 passed (7 new). Each alone: test_agentichard_safety 12, test_api_ops 34,
+  test_integration_hooks 11, test_launch_final_f003_reconcile 8, test_outgoing_paths 8, test_production_isolation 10: pass.
+  Full suite: NOT RUN (owed). Playwright 390/1440 + doorcheck: NOT run. Live: /health d572fdd1, lockdown 0 GAP(s), / 200, /pricing 200, /api/source 401.
+Honest gaps: no web button yet for "Cancel send" (API only); the queue card shows the "Scheduled: ..." delivery text.
+Pick up at: CLAUDE_NEXT_PROMPT.md item 2 (F-011 Google sign-in; needs OPERATOR_GOOGLE_CLIENT_ID/SECRET for live, build + fake-token tests
+  first), item 3 (buyer._hand_to_mail honesty), then item 4: Phase 1 rest (SMS, calendar, CRM notes + Cancel send button), Phase 2 onward.
+  Also still open from S0 item 4: F-142 sweep, F-100 erase + Stripe TEST delete, F-099 copy + route-abort, F-097 axe 768/1440.
+```
