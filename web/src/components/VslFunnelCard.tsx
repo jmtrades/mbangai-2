@@ -4,6 +4,7 @@
 import * as React from "react";
 import { Check, Copy, ExternalLink, Inbox, Loader2, Monitor, Rocket, Share2, Smartphone, Upload, Video } from "lucide-react";
 import { api } from "@/lib/api";
+import { Button, ErrorBox } from "@/components/ui";
 import { ASK_API } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
@@ -228,11 +229,14 @@ function ShareTab({ f }: { f: Funnel }) {
 
 export function VslFunnelsScreen() {
   const [list, setList] = React.useState<Funnel[] | null>(null);
-  React.useEffect(() => { api<{ funnels: Funnel[] }>(API).then((r) => setList(r.funnels)).catch(() => setList([])); }, []);
+  const [err, setErr] = React.useState<unknown>();   // F-099: a failed load says so (it used to read as "No funnels yet")
+  const load = React.useCallback(() => { setErr(undefined); setList(null); api<{ funnels: Funnel[] }>(API).then((r) => setList(r.funnels)).catch((e) => setErr(e)); }, []);
+  React.useEffect(load, [load]);
   return (
     <div className="mx-auto grid max-w-[1000px] gap-4 px-4 py-6">
       <h1 className="text-[20px] font-semibold">VSL funnels</h1>
-      {list === null ? <Loader2 size={16} className="animate-spin" /> : !list.length ?
+      {err !== undefined ? <div className="grid gap-3"><ErrorBox error={err} /><div><Button onClick={load}>Try again</Button></div></div> :
+        list === null ? <Loader2 size={16} className="animate-spin" aria-label="Loading" /> : !list.length ?
         <p className="text-[13.5px] text-muted-foreground">No funnels yet. In the AI chat, say “build me a VSL funnel” and I'll set it all up for you.</p> :
         list.map((f) => <VslFunnelCard key={f.slug} c={{ funnel: f }} />)}
     </div>

@@ -8,7 +8,7 @@ import {
   ShieldCheck, Sparkles, Target, Users, X, Globe, type LucideIcon,
 } from "lucide-react";
 import { api, ApiError, newClientId, sendOnce, type Me } from "@/lib/api";
-import { BrandMark, NeutralContext, WorkspaceContext } from "@/components/ui";
+import { BrandMark, ErrorBox, NeutralContext, WorkspaceContext } from "@/components/ui";
 import { Md, EvidenceList, type Evidence } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
 import { MetaActionCard, MetaConnectCard, MetaPerfCard } from "@/components/MetaCards";
@@ -883,14 +883,17 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
 function LibraryView({ open }: { open: (id: number) => void }) {
   const [items, setItems] = React.useState<LibItem[] | null>(null);
   const [f, setF] = React.useState<"all" | "doc" | "creative" | "site">("all");
-  React.useEffect(() => { fetchLibrary().then((r) => setItems(r.items)).catch(() => setItems([])); }, []);
+  const [err, setErr] = React.useState<unknown>();   // F-099: a failed load says so (it used to read as "Nothing here yet")
+  const load = React.useCallback(() => { setErr(undefined); setItems(null); fetchLibrary().then((r) => setItems(r.items)).catch((e) => setErr(e)); }, []);
+  React.useEffect(load, [load]);
   const shown = (items ?? []).filter((x) => f === "all" || x.type === f);
   return (
     <div className="mx-auto w-full max-w-[980px] px-4 pt-8 pb-12 sm:px-6">
       <p className="text-[11.5px] font-medium tracking-[0.14em] text-muted-foreground uppercase">Library</p>
       <h1 className="font-display mt-2 text-[34px] leading-[1.05] tracking-[-0.02em]">Everything I've made for you</h1>
       <div className="mt-5 flex gap-2">{(["all", "site", "doc", "creative"] as const).map((k) => <button key={k} onClick={() => setF(k)} className={cn("rounded-full border px-3 py-1 text-[12.5px]", f === k ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:text-foreground")}>{k === "all" ? "All" : k === "doc" ? "Documents" : k === "site" ? "Pages" : "Ad creatives"}</button>)}</div>
-      {items === null ? <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-40 animate-pulse rounded-[14px] bg-muted" />)}</div> :
+      {err !== undefined ? <div className="mt-6 grid gap-3"><ErrorBox error={err} /><div><button type="button" onClick={load} className="rounded-full border border-border bg-card px-3 py-1.5 text-[13px] hover:bg-muted">Try again</button></div></div> :
+        items === null ? <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-40 animate-pulse rounded-[14px] bg-muted" />)}</div> :
         shown.length === 0 ? <p className="mt-6 rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px] text-muted-foreground">Nothing here yet. Ask for a webinar, an ad or a review and it lands here too.</p> :
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((x) => (

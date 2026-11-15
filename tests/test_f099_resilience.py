@@ -16,3 +16,15 @@ def test_boundary_and_banner_behaviour():
     assert "getDerivedStateFromError" in r and "Try again" in r and "Error ref" in r and 'role="alert"' in r
     assert 'addEventListener("offline"' in r and 'addEventListener("online"' in r and "You're offline" in r and 'role="status"' in r
     assert "fetch(" not in r and "sendBeacon" not in r   # nothing leaves the browser from here
+
+
+def test_failed_lists_never_read_as_empty():
+    for f, swallow in [("components/VslFunnelCard.tsx", ".catch(() => setList([]))"), ("components/WebinarRunCard.tsx", ".catch(() => setList([]))"),
+                       ("views/Agent.tsx", ".catch(() => setItems([]))"), ("views/Watch.tsx", ".catch(() => setRows([]))")]:
+        src = (WEB / f).read_text(encoding="utf-8")
+        assert swallow not in src and "ErrorBox" in src, f
+
+
+def test_server_errors_read_as_plain_words():
+    api = (WEB / "lib" / "api.ts").read_text(encoding="utf-8")
+    assert "Something went wrong on our side. Nothing was lost" in api and "r.status >= 500" in api

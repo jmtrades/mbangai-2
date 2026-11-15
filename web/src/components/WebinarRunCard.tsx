@@ -5,6 +5,7 @@
 import * as React from "react";
 import { CalendarClock, ExternalLink, Loader2, Monitor, Radio, Rocket, Smartphone, Upload, Users } from "lucide-react";
 import { api } from "@/lib/api";
+import { Button, ErrorBox } from "@/components/ui";
 import { ASK_API } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { LiveBar } from "@/components/VslFunnelCard";
@@ -237,11 +238,14 @@ function Slides({ w }: { w: Webinar }) {
 
 export function WebinarsScreen() {
   const [list, setList] = React.useState<Webinar[] | null>(null);
-  React.useEffect(() => { api<{ webinars: Webinar[] }>(API).then((r) => setList(r.webinars)).catch(() => setList([])); }, []);
+  const [err, setErr] = React.useState<unknown>();   // F-099: a failed load says so (it used to read as "No webinars yet")
+  const load = React.useCallback(() => { setErr(undefined); setList(null); api<{ webinars: Webinar[] }>(API).then((r) => setList(r.webinars)).catch((e) => setErr(e)); }, []);
+  React.useEffect(load, [load]);
   return (
     <div className="mx-auto grid max-w-[1000px] gap-4 px-4 py-6">
       <h1 className="text-[20px] font-semibold">Webinars</h1>
-      {list === null ? <Loader2 size={16} className="animate-spin" /> : !list.length ?
+      {err !== undefined ? <div className="grid gap-3"><ErrorBox error={err} /><div><Button onClick={load}>Try again</Button></div></div> :
+        list === null ? <Loader2 size={16} className="animate-spin" aria-label="Loading" /> : !list.length ?
         <p className="text-[13.5px] text-muted-foreground">No webinars yet. In the AI chat, say “run a webinar for me” and I'll set it all up and run it.</p> :
         list.map((w) => <WebinarRunCard key={w.slug} c={{ webinar: w }} />)}
     </div>

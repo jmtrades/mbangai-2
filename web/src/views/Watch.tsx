@@ -107,7 +107,8 @@ export default function Watch({ go }: { me: Me; go: (k: string) => void }) {
 interface RunRow { id: number; agent: string; title: string; status: string; started: number; finished?: number }
 function RecentRuns({ go }: { go: (k: string) => void }) {
   const [rows, setRows] = React.useState<RunRow[] | null>(null);
-  React.useEffect(() => { api<RunRow[]>("/api/runs?limit=12").then(setRows).catch(() => setRows([])); }, []);
+  const [err, setErr] = React.useState<unknown>();   // F-099: a failed load says so (it used to read as "No jobs yet")
+  React.useEffect(() => { api<RunRow[]>("/api/runs?limit=12").then(setRows).catch((e) => { setErr(e); setRows([]); }); }, []);
   return (
     <div className="mx-auto max-w-[760px]">
       <h1 className="font-display text-[44px]">Watch it work</h1>
@@ -120,7 +121,7 @@ function RecentRuns({ go }: { go: (k: string) => void }) {
               <span className="min-w-0 truncate text-[13.5px] font-medium">{r.title ? cleanTitle(r.title) : r.agent.replace(/_/g, " ")}</span>
               <span className="shrink-0 text-[12px] text-muted-foreground">{r.status === "done" ? "Finished" : r.status === "running" ? "Running" : "Stopped"} · {new Date(r.started * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
             </a></li>))
-          : <li className="text-[13px] text-muted-foreground">No jobs yet. Start one from Home and it opens here live.</li>}
+          : err !== undefined ? <li><ErrorBox error={err} /></li> : <li className="text-[13px] text-muted-foreground">No jobs yet. Start one from Home and it opens here live.</li>}
       </ul>
     </div>
   );
