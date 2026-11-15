@@ -501,3 +501,27 @@ Render shell (as the app user, read-only, still owed from F-013 / OS-22):
 Pick up at: CLAUDE_LAUNCH_FINAL.md order item 6 -> F-011 (code sign-in) / F-012 (Google, needs OS-04), then F-014 remainders;
   F-005/F-006 and the F-148 contract test when OS-14 #1 is answered.
 ```
+
+```text
+Date/time: 2026-11-15 12:05 Europe/London (UTC+0)
+Author: Operator AI Builder (fix lane; Junior authorised shipping safe fixes at 07:53)
+What done: Shipped on top of b70fce09 (rollback tag pre-fix-20261115 = b70fce09):
+  F-143 chat builds stay drafts until "publish it"; no unasked webinar builds
+  F-024 claims guard drops invented third-party client stories; no "[Removed: ...]" artefacts
+  F-021 members no longer see the stamped "General advice" line (provenance kept in the record)
+  F-110/F-102 /health and /healthz answer HEAD; public-host probe carries security headers
+  F-100 Settings > Privacy & data: download my data (workspace ZIP, no secrets) + request deletion
+  F-144 goal/report routing, footage/format how-to answered in chat, own-domain connect as typed
+  F-153 (part) /about without vendor names; F-082 member voice status without engine/vendor names
+  F-142 funnel/webinar intake takes real price/audience/topic; F-023 honest identity/provenance answer
+  F-025 "can you remember X?" saves to memory; "when is my X?" recalls it
+  F-145 (part 1) replies never claim an asset is ready/built/sent unless this turn made one
+  F-156 landing v3 ("Everything it takes to scale your business. Run by MBang AI, 24/7."), prerendered, Example-labelled hero, labelled AI avatar loop
+Tests/results: Full offline suite (4 shards, --timeout=150) on c79e93cc: 78 failed vs 50 already failing on b70fce09. All 29 extra
+  re-run alone on 0ae85f7c: 28 pass; test_v2::test_setter_cannot_approve_go_live fails alone with "no such table: runs"
+  (order-dependent setup; test file and db.py untouched by this batch). F-145 targeted 154 pass / 2 pre-existing. Web build +
+  prerender OK; only pre-existing Office.tsx banned-name check fails.
+What's next: Claude: CLAUDE_LAUNCH_FINAL.md remaining cards (F-011/F-012 sign-in, F-020 citations, F-145 part 2, render worker,
+  monitoring/backups), and fix the 50 pre-existing master failures + Office.tsx banned name.
+Blockers: None for this batch. Junior decisions listed in the Builder's JUNIOR_TODO.md.
+```

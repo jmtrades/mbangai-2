@@ -11,7 +11,7 @@ built = pytest.mark.skipif(not (DIST / "index.html").exists(), reason="web/dist 
 @built
 def test_preview_served_with_csp_and_classic_ui_stays_default():
     c = client(None)
-    r = c.get("/preview/"); assert r.status_code == 200 and '<div id="root">' in r.text
+    r = c.get("/preview/"); assert r.status_code == 200 and '<div id="root"' in r.text
     csp = r.headers["content-security-policy"]
     assert "script-src 'self'" in csp and "frame-ancestors 'none'" in csp and r.headers["x-robots-tag"] == "noindex"
     asset = re.search(r'/preview/(assets/[^"]+\.js)', r.text).group(1)
@@ -19,9 +19,9 @@ def test_preview_served_with_csp_and_classic_ui_stays_default():
     assert c.get("/preview/anything/deep#/queue").text == r.text                       # SPA fallback
     assert c.get("/preview/..%2f..%2foperator_ai/app.py").text == r.text                # no traversal out of dist
     tr = c.get("/preview/../operator_ai/app.py"); assert tr.status_code == 404 and "FastAPI" not in tr.text, (tr.status_code, tr.text[:120])   # traversal is refused, never served
-    home = c.get("/"); assert home.status_code == 200 and home.text == r.text and '<div id="root">' in home.text   # new UI is the default
+    home = c.get("/"); assert home.status_code == 200 and home.text == r.text and '<div id="root"' in home.text   # new UI is the default
     assert "noindex" in home.headers.get("x-robots-tag", "") and "default-src 'self'" in home.headers["content-security-policy"]
-    cl = c.get("/classic/"); assert cl.status_code == 200 and '<div id="root">' not in cl.text and 'id="login"' in cl.text   # classic fallback
+    cl = c.get("/classic/"); assert cl.status_code == 200 and '<div id="root"' not in cl.text and 'id="login"' in cl.text   # classic fallback
     assert c.get("/classic", follow_redirects=False).status_code in (302, 307)
 
 @built
