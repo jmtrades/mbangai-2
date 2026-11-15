@@ -24,7 +24,7 @@ def test_anonymous_gets_only_the_landing_page(app):
     idx = (door_gate.WEB_DIST / "index.html").read_text(encoding="utf-8")
     app_js = _entry(idx, "app"); assert app_js
     assert c.get("/preview/assets/" + app_js).status_code == 404                    # the app bundle needs a sign-in
-    for f in ("icon.svg", "manifest.webmanifest", "theme-init.js"): assert c.get("/preview/" + f).status_code == 200, f
+    for f in ("icon.svg", "manifest.webmanifest", "theme-init.js", "door-route.js"): assert c.get("/preview/" + f).status_code == 200, f
     for p in ("/terms", "/privacy", "/ai-disclaimer", "/refunds", "/acceptable-use", "/cookies", "/support"): assert c.get(p).status_code == 200, p
 
 

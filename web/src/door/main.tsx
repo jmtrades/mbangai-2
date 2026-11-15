@@ -6,8 +6,9 @@
 import { StrictMode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import "../index.css";
-import { Door } from "./Door";
+import { Door, isHomeRoute } from "./Door";
 const el = document.getElementById("root")!;
 const app = <StrictMode><Door /></StrictMode>;
-if (el.dataset.prerendered === "home" && !document.documentElement.classList.contains("door-app")) hydrateRoot(el, app);
+// 15 Nov: the route is checked in JS too (isHomeRoute), so a sign-in/sign-up link never hydrates the landing markup (React #418/#423/#425).
+if (el.dataset.prerendered === "home" && isHomeRoute() && !document.documentElement.classList.contains("door-app")) hydrateRoot(el, app);
 else { el.textContent = ""; createRoot(el).render(app); requestAnimationFrame(() => document.documentElement.classList.remove("door-app")); }

@@ -12,7 +12,7 @@ from pathlib import Path
 
 WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
 DOOR_MEDIA = re.compile(r"^media/(hero-light|coach-mark)\.(avif|webp)$")
-DOOR_STATIC = re.compile(r"^(icon\.svg|icon-maskable\.svg|brand-mark\.(?:png|svg)|manifest\.webmanifest|theme-init\.js|sw\.js|favicon\.ico)$")
+DOOR_STATIC = re.compile(r"^(icon\.svg|icon-maskable\.svg|brand-mark\.(?:png|svg)|manifest\.webmanifest|theme-init\.js|door-route\.js|sw\.js|favicon\.ico)$")
 _door = {"mt": None, "set": frozenset()}
 
 

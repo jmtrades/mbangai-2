@@ -45,7 +45,7 @@ PUBLIC_SAMPLE = os.environ.get("OPERATOR_PUBLIC_SAMPLE", "0") == "1"
 PUBLIC_BRAND = os.environ.get("OPERATOR_PUBLIC_BRAND", "neutral")      # "owner" shows the owner brand on the landing page
 DOOR_PAGES = ("/", "/preview", "/preview/", "/preview/index.html", "/preview/door.html")
 DOOR_MEDIA = re.compile(r"^/preview/media/(hero-light|coach-mark)\.(avif|webp)$")
-DOOR_STATIC = re.compile(r"^/preview/(icon\.svg|icon-maskable\.svg|brand-mark\.(?:png|svg)|manifest\.webmanifest|theme-init\.js|sw\.js|favicon\.ico)$|^/favicon\.ico$")
+DOOR_STATIC = re.compile(r"^/preview/(icon\.svg|icon-maskable\.svg|brand-mark\.(?:png|svg)|manifest\.webmanifest|theme-init\.js|door-route\.js|sw\.js|favicon\.ico)$|^/favicon\.ico$")
 ANON_ME = {"user": None, "features": []}
 _door = {"mt": None, "set": frozenset()}
 def door_assets():

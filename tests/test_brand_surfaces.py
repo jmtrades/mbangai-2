@@ -65,7 +65,8 @@ def app_client():
 def test_served_door_and_app_html_and_manifest(app_client):
     for path in ("/preview/door.html", "/preview/", "/"):
         h = app_client.get(path).text
-        assert "<title>MBang AI</title>" in h and 'name="application-name" content="MBang AI"' in h, path
+        # 15 Nov: the public landing's title leads with the brand and may carry the positioning line after a colon
+        assert re.search(r"<title>MBang AI(: [^<]+)?</title>", h) and 'name="application-name" content="MBang AI"' in h, path
         assert not STALE.search(h) and TYPO not in h, path
     m = app_client.get("/preview/manifest.webmanifest").json()
     assert m["name"] == BRAND and m["short_name"] == BRAND and m["description"].startswith(BRAND)

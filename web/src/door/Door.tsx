@@ -39,6 +39,9 @@ function parseHash(): { view: View; params: URLSearchParams } {
   if ((view === "home" || view === "signin" || view === "signup" || view === "reset") && linkToken(params)) view = "verify";   // a link token always opens the verify step
   return { view, params };
 }
+/* 15 Nov hydration fix: main.tsx hydrates the prerendered landing only when this is the landing route, decided here in the bundle
+   (never only from the head script's class, which a strict CSP or a blocked file could skip). Same rules as parseHash(). */
+export function isHomeRoute(): boolean { return parseHash().view === "home"; }
 const go = (v: View) => { location.hash = v === "home" ? "" : `/${v}`; window.scrollTo(0, 0); };
 
 /* ------------------------------------------------------------------ tiny API helper (public endpoints only) */
@@ -149,7 +152,7 @@ export function Door() {
   const [cookieOpen, setCookieOpen] = React.useState(false);   // read after hydration so the prerendered HTML matches
   React.useEffect(() => { try { setCookieOpen(localStorage.getItem("cookie_notice_ok") !== "1"); } catch { setCookieOpen(true); } }, []);
   React.useEffect(() => {
-    document.title = { home: `${brand}: the AI that builds your funnels, ads and follow-ups`, signin: "Sign in", signup: "Create your account", join: "Join your team", reset: "Reset your password", verify: "Finish with your link", request: "Join the waitlist", terms: "Terms", privacy: "Privacy" }[view] + (view === "home" ? "" : ` · ${brand}`);
+    document.title = { home: `${brand}: everything it takes to scale your business, run for you 24/7`, signin: "Sign in", signup: "Create your account", join: "Join your team", reset: "Reset your password", verify: "Finish with your link", request: "Join the waitlist", terms: "Terms", privacy: "Privacy" }[view] + (view === "home" ? "" : ` · ${brand}`);
   }, [view, brand]);
 
   return (
