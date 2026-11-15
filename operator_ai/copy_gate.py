@@ -100,3 +100,44 @@ def broken_line(text):
     t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", str(text or ""))).strip()
     if not t: return False
     return bool(_BROKEN.search(_OK.sub(" ", t)))
+
+
+# ---- F-155: ad copy quality gate (grammar, the brief's own terms, AI-sounding words) ----
+_STOP = set("""a an and or the of for to in on at by with from your you their them they our this that these those who what how
+into over under than then just very more most less only also about every each any all some can will would should could
+is are was were be been being have has had do does did get gets got make makes help helps ready want wants need needs one two three
+people business businesses owner owners program programme course offer system method plan""".split())
+
+
+def brief_terms(text):
+    """Distinct content words (4+ letters, not filler) from a brief field such as the offer or the audience."""
+    words = re.findall(r"[a-z\u00e0-\u00ff£$\d][a-z\u00e0-\u00ff'\d£$k]+", str(text or "").lower())
+    out = []
+    for w in words:
+        w = w.strip("'")
+        if (len(w) >= 4 or re.match(r"[£$]?\d", w)) and w not in _STOP and w not in out: out.append(w)
+    return out[:12]
+
+
+def _has_term(text, terms):
+    t = str(text or "").lower()
+    return any(re.search(r"(?<![a-z])" + re.escape(re.sub(r"(?:es|s)$", "", w) if len(w) > 4 else w), t) for w in terms)
+
+
+def ad_problems(ad, offer="", audience=""):
+    """Plain problems with one finished ad, empty when it passes. Checked before any ad is shown (F-155): a hook or headline with a
+    dropped word, AI-sounding words, and copy that never mentions the brief's audience or its offer/outcome."""
+    from .rubrics import AI_WORDS
+    ad = ad if isinstance(ad, dict) else {}
+    hook, head, body = str(ad.get("hook") or ""), str(ad.get("headline") or ""), str(ad.get("primary_text") or "")
+    out = []
+    for name, line in (("hook", hook), ("headline", head)):
+        if broken_line(line): out.append(f"The {name} has a missing word: '{line[:90]}'")
+    blob = " ".join((hook, head, body, str(ad.get("description") or "")))
+    aiw = sorted({w for w in AI_WORDS if re.search(r"(?<![a-z])" + re.escape(w) + r"(?![a-z])", blob.lower())})
+    if aiw: out.append("AI-sounding words: " + ", ".join(aiw))
+    ot, at = brief_terms(offer), brief_terms(audience)
+    if at and not _has_term(blob, at): out.append(f"Never names who it's for ({str(audience)[:60]})")
+    if ot and not _has_term(blob, ot): out.append(f"Never mentions the offer or its result ({str(offer)[:60]})")
+    if (ot or at) and hook and not _has_term(hook + " " + head, ot + at): out.append(f"The hook is generic: it doesn't use the brief's words ('{hook[:90]}')")
+    return out

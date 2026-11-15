@@ -114,6 +114,27 @@ def _a_angle(i, angle, spine, request, ctx_line, ev):
             f"THEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 450)}")
     return _call(sys, user, 3400, 0.6)
 
+def _angle_problems(o, spine):
+    from . import copy_gate
+    ads = [x for x in ((o or {}).get("ads") or []) if isinstance(x, dict)]
+    if not ads: return ["No ads came back"]
+    return [f"{x.get('name') or 'Ad ' + str(n)}: {p}" for n, x in enumerate(ads, 1) for p in copy_gate.ad_problems(x, spine.get("offer") or "", spine.get("audience") or "")]
+
+def _a_angle_checked(i, angle, spine, request, ctx_line, ev):
+    """F-155: every angle's ads pass the copy gate before anything is shown. A failing set is written once more with the problems
+    named; the better of the two ships, and anything still wrong is listed in the package (`_qa`) instead of being hidden."""
+    o = _a_angle(i, angle, spine, request, ctx_line, ev)
+    bad = _angle_problems(o, spine)
+    if bad:
+        fix = ("\nFIX THESE IN THE FIRST DRAFT (every hook must be a complete sentence, name the audience or the offer's result in the "
+               "brief's own words, and use no AI-sounding words): " + "; ".join(bad)[:900])
+        try:
+            o2 = _a_angle(i, angle, spine, request + fix, ctx_line, ev); bad2 = _angle_problems(o2, spine)
+            if len(bad2) < len(bad): o, bad = o2, bad2
+        except Exception: pass
+    if isinstance(o, dict) and bad: o["_qa"] = bad
+    return o
+
 def _a_extras(spine, request, ctx_line, ev):
     sys = (tools.persona("coach") + "\n\n" + STYLE + RULES +
            "\nTASK: for this ad package write: 'Hooks bank' (12 scroll-stopping first lines across the angles), and 'Test plan' (how to launch "
@@ -215,7 +236,7 @@ def build(skill, request, ev, ctx_line, r=None):
             futs = {ex.submit(runner, _w_part, spec, spine, request, ctx_line, ev): (spec[0], spec[1]) for spec in W_PARTS}
         else:
             angles = [a for a in (spine.get("angles") or []) if isinstance(a, dict)][:3] or [{"name": "Main angle"}]
-            futs = {ex.submit(runner, _a_angle, i + 1, a, spine, request, ctx_line, ev): (f"angle{i}", f"Angle {i + 1}: {a.get('name')}") for i, a in enumerate(angles)}
+            futs = {ex.submit(runner, _a_angle_checked, i + 1, a, spine, request, ctx_line, ev): (f"angle{i}", f"Angle {i + 1}: {a.get('name')}") for i, a in enumerate(angles)}
             futs[ex.submit(runner, _a_extras, spine, request, ctx_line, ev)] = ("extras", "Hooks bank and test plan")
         for f in as_completed(futs):
             key, label = futs[f]
@@ -225,7 +246,13 @@ def build(skill, request, ev, ctx_line, r=None):
     if r is not None: r.llm_used += [f"full_build:{k}"] * (1 + len(results))
     meta = {"full_build": True, "seconds": round(time.time() - t0, 1), "failed_parts": failed, "key": _key(r, t0)}
     if k == "webinar": d = _w_assemble(spine, results, skill, meta)
-    else: d = _a_assemble(spine, results, meta)
+    else:
+        d = _a_assemble(spine, results, meta)
+        qa = [p for k2 in sorted(results) if k2.startswith("angle") for p in ((results[k2] or {}).get("_qa") or [])]
+        if qa:   # F-155: shown, not hidden: the member sees what to tighten before these go live
+            meta["ad_qa"] = qa[:12]
+            d.setdefault("sections", []).append({"heading": "Copy check: tighten before you run these",
+                                                 "body": "\n".join(f"- {p}" for p in qa[:12])})
     return d, meta
 
 def _w_assemble(spine, res, skill, meta):
