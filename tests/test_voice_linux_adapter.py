@@ -111,7 +111,9 @@ def linux(tmp_path, monkeypatch):
     """Pretend to be Linux with every piece present: stand-in worker, importable stand-in module, ffmpeg stub, stand-in TTS. Tests take pieces away."""
     d = _stand_ins(tmp_path)
     binp = tmp_path / "bin"; binp.mkdir()
-    for n in ("ffmpeg", "ffmpeg.cmd"): (binp / n).write_text("stand-in", encoding="utf-8")
+    for n in ("ffmpeg", "ffmpeg.cmd"):
+        (binp / n).write_text("stand-in", encoding="utf-8")
+        (binp / n).chmod(0o755)   # 15 Nov fix lane: shutil.which() needs the execute bit on POSIX (the stub was Windows-only)
     mods = tmp_path / "mods"; mods.mkdir()
     (mods / "stand_in_stt_module.py").write_text("", encoding="utf-8")
     monkeypatch.setattr(VA.sys, "platform", "linux")
