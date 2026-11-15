@@ -340,6 +340,8 @@ def parse_free(text):
     m = next((x for x in re.finditer(r"\bfor ((?:busy |new |first[- ]time |aspiring )?[a-z][a-z \-']{3,60}?(?: stuck (?:at|on) [£$€]?\d[\d,.]*[kK]?(?:\s?(?:/|a |per )\s?(?:mo|month|year)\w*)?)?)(?: who| that|,| to | on | next |\.|$)", t, re.I)
               if not re.match(r"(?:me|my|you|the|a|an|it|this)\b", x.group(1), re.I)), None)   # F-142: the first 'for X' that names people
     if m: out["who"] = m.group(1).strip()
+    m = re.search(r"\b(?:my|the|our)\s+(?:offer|programme|program|course|coaching programme|mastermind)\s+(?:is called|is named|called|named|is)\s+[\"'\u2018\u201c]?([A-Za-z0-9£$€][^\"'\u2019\u201d,.\n(]{2,80}?)[\"'\u2019\u201d]?(?=\s*(?:[,.(\n]|\bat\b|\bfor\b|\bwhich\b|$))", t, re.I)
+    if m: out["offer"] = m.group(1).strip()   # F-142: "My offer is 'Scale to £20k months' at £3,000" names the offer (its £20k is never the price)
     w = sites.parse_when(t)
     if w.get("picked"): out["when"] = w["iso"]
     if re.search(r"\bslides?\b", t, re.I) and "mode" not in out: out["mode"] = "slides"
@@ -374,6 +376,23 @@ def merge(text, pre):
     return a
 
 def missing(a): return [k for k in ("topic", "who") if not a.get(k)]
+
+GO_DEFAULTS = re.compile(r"\b(?:use (?:the |your )?defaults?|defaults? (?:is|are) fine|(?:just )?build it|go ahead and build|build (?:it|the webinar) now|whatever you think)\b", re.I)
+
+def fill_defaults(a, user=None):
+    """F-142: the member said 'use defaults' / 'build it'. Topic falls back to the result they named, then the offer; audience to the
+    profile's niche. Nothing is invented beyond the member's own words and profile: if neither exists, the card still asks."""
+    a = dict(a)
+    if not a.get("topic"):
+        src = a.get("result") or a.get("offer") or ""
+        if src: a["topic"] = _plain(src if re.match(r"(?i)^how\b", src) else "how to " + src[:1].lower() + src[1:], 200)
+    if not a.get("who"):
+        try: niche = (V.prefill(user, "") or {}).get("who") if user else None
+        except Exception: niche = None
+        niche = niche or a.get("niche")
+        if niche: a["who"] = _plain(str(niche), 200)
+    if not a.get("result") and a.get("topic"): a["result"] = re.sub(r"^(?:how\s+)?(?:to\s+)?", "", a["topic"], flags=re.I)[:160]
+    return a
 
 def _ensure():
     V._ensure()
@@ -1901,6 +1920,7 @@ def chat_turn(turn, tid, user, text):
             turn.say("Let's set up your webinar. I've filled in what I already know" + (f" ({', '.join(have)})" if have else "") +
                      ". Check the card and tap **Build my webinar**, or reply here in your own words. I'll build the registration page, confirmation page, room, slides, replay and reminders, and run it on the day.")
             return True
+        if GO_DEFAULTS.search(t): a = fill_defaults(a, user)   # F-142: 'use defaults' / 'build it' fills what it can, so the intake never loops
         miss = missing(a)
         if miss:
             _set_pending(tid, user, a); turn.emit(intake_card(a))

@@ -210,6 +210,8 @@ def parse_free(text):
     if pm: out["price"] = _norm_price(pm)
     m = re.search(r"\bnot for ([^.\n;]{4,140})", t, re.I)
     if m: out["not_for"] = m.group(1).strip()
+    m = re.search(r"\b(?:my|the|our)\s+(?:offer|programme|program|course|coaching programme|mastermind)\s+(?:is called|is named|called|named|is)\s+[\"'\u2018\u201c]?([A-Za-z0-9£$€][^\"'\u2019\u201d,.\n(]{2,80}?)[\"'\u2019\u201d]?(?=\s*(?:[,.(\n]|\bat\b|\bfor\b|\bwhich\b|$))", t, re.I)
+    if m: out["offer"] = m.group(1).strip()   # F-142: "My offer is 'Scale to £20k months' at £3,000"
     m = re.search(r"\b(?:for|to|helps?|help) ((?:busy |new |first[- ]time |aspiring |experienced |established )?[a-z][a-z \-']{3,80}?(?: stuck (?:at|on) [£$€]?\d[\d,.]*[kK]?(?:\s?(?:/|a |per )\s?(?:mo|month|year)\w*)?)?)(?: who| that|,| to | so | get| lose| grow| build| make| land| sign|\.|$)", t, re.I)
     if m and not re.match(r"(?:my|me|you|the|a|an|it|this|people who)\b", m.group(1).strip(), re.I) and not re.search(r"\bnot for\b", t[max(0, m.start() - 4):m.start() + 4], re.I):
         out["who"] = m.group(1).strip()
@@ -249,7 +251,10 @@ def merge_answers(text, pre):
     else:
         got = {k: v for k, v in ai_extract(text, pre).items() if v not in (None, "", [])}
         for k, v in parse_free(text).items(): got.setdefault(k, v)
-        if not got.get("offer") and len((text or "").split()) >= 4 and not a.get("offer"): got["offer"] = _plain(re.split(r"[.\n]", text)[0], 160)
+        first = re.split(r"[.\n]", text or "")[0]
+        if (not got.get("offer") and len((text or "").split()) >= 4 and not a.get("offer")
+                and not re.match(r"(?i)^\s*(?:hey|hi|ok|okay|so|please|can you|could you|i want you to|i need you to)?[,\s]*(?:build|make|create|set up|run|do|write|launch)\b", first)):
+            got["offer"] = _plain(first, 160)   # F-142: "Build me a VSL funnel for …" is the request, never the offer's name
     for k, v in got.items():
         if k == "proof" and isinstance(v, list): a["proof_list"] = v; continue
         if k == "proof" and isinstance(v, str):
