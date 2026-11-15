@@ -221,3 +221,29 @@ def test_member_voice_status_has_no_vendor_or_stack_names():
     blob = json.dumps([vals(out[k]) for k in ("stt", "tts", "phone")]).lower()   # values members can see (field names are the UI's)
     for w in ("whisper", "polly", "twilio", "vault", "speechsynthesis", "webhook", "cpu", "live_voice_enabled", "provider"):
         assert w not in blob, w
+
+
+# ---- F-142: intake reads the member's own words; a figure in the offer's name or the audience's income is never the price ----
+VSL_MSG = "build a VSL funnel for the same offer: Scale to £20k months, £3,000, for coaches stuck at £5k/month. Book-a-call at the end."
+WEB_MSG = "build me a webinar for my business coaching offer 'Scale to £20k months' (£3,000, 12 weeks) for coaches stuck at £5k a month. Live next Thursday at 7pm UK time."
+WEB_2 = "People will learn how to get from £5k to £20k months with a booked-call funnel. It's for coaches stuck at £5k a month. Use defaults for the rest and build it."
+
+
+def test_vsl_intake_takes_the_real_price_and_audience():
+    from operator_ai import vslfunnel as V
+    got = V.parse_free(VSL_MSG)
+    assert got["price"] == "£3,000" and got["who"].startswith("coaches stuck at £5k")
+
+
+def test_webinar_intake_reads_topic_audience_and_price():
+    from operator_ai import webinarrun as W
+    a = W.parse_free(WEB_MSG); b = W.parse_free(WEB_2)
+    assert a["price"] == "£3,000" and a["who"].startswith("coaches stuck at £5k")
+    assert b["topic"].startswith("get from £5k to £20k months") and b["who"].startswith("coaches") and "price" not in b
+
+
+@pytest.mark.parametrize("text,price", [("build my VSL funnel for my £2k course for new coaches", "£2k"), ("my membership is £297/month for gym owners", "£297/month"),
+                                        ("It costs $5,000 and it's for agency owners", "$5,000"), ("help coaches go from £5k to £10k a month", None)])
+def test_pick_price(text, price):
+    from operator_ai import vslfunnel as V
+    assert V.pick_price(text) == price

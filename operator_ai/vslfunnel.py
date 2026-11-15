@@ -180,17 +180,37 @@ def _host(u):
 def is_cal(u): h = _host(u); return u.startswith("https://") and any(h == x or h.endswith("." + x) for x in CAL_HOSTS)
 def is_vid(u): h = _host(u); return any(h == x or h.endswith("." + x) for x in VID_HOSTS)
 
+_MONEY_RX = re.compile(r"[£$€]\s?\d[\d,]*(?:\.\d+)?\s?[kK]?(?:\s?(?:/|per)\s?(?:mo|month|week|year)\w*)?|\b\d[\d,]*\s?(?:pounds|dollars|euros|gbp|usd)\b", re.I)
+_QUOTED = re.compile(r"'[^'\n]{2,80}'|\"[^\"\n]{2,80}\"|\u2018[^\u2019\n]{2,80}\u2019|\u201c[^\u201d\n]{2,80}\u201d")
+_INCOME_AFTER = re.compile(r"^\s*(?:-|\u2013)?\s*(?:months?\b|a\s+month\b|per\s+month\b|/\s?mo(?:nth)?\b|mrr\b|revenue\b|a\s+year\b|/\s?y(?:ea)?r\b)", re.I)
+_INCOME_BEFORE = re.compile(r"\b(?:stuck\s+at|stuck\s+on|making|earning|doing|hit(?:ting)?|reach(?:ing)?|scale\s+to|scaling\s+to|grow\s+to|get\s+to|from|to)\s*$", re.I)
+def pick_price(text):
+    """F-142: the offer's price, never a figure from the offer's NAME ('Scale to £20k months') or the audience's income ('coaches stuck
+    at £5k/month'). Candidates inside quotes, followed by 'months'/'a month', or after 'stuck at / from / to / scale to …' plus a month
+    word are skipped. A plain '£297/month' subscription price still counts. Returns the matched text or None."""
+    t = text or ""
+    quoted = [(m.start(), m.end()) for m in _QUOTED.finditer(t)]
+    for m in _MONEY_RX.finditer(t):
+        if any(a <= m.start() < b for a, b in quoted): continue
+        after = t[m.end():m.end() + 20]; before = t[max(0, m.start() - 20):m.start()]
+        month_in = bool(re.search(r"(?:/|per)\s?(?:mo|month)", m.group(0), re.I))
+        if _INCOME_AFTER.match(after) and not month_in: continue          # '£20k months', '£5k a month'
+        if (_INCOME_AFTER.match(after) or month_in) and _INCOME_BEFORE.search(before): continue   # 'stuck at £5k/month'
+        if _INCOME_BEFORE.search(before) and re.match(r"^\s*(?:to|-|\u2013)\s*[£$€]", after): continue   # 'from £5k to £20k'
+        return m.group(0).strip()
+    return None
+
 def parse_free(text):
     """Rules extraction from free text (no AI): price, booking link, video link, 'for X', 'not for X', 'not yet'."""
     t = text or ""; out = {}
     for u in re.findall(r"https?://[^\s<>\"')]+", t):
         if is_cal(u) and not out.get("booking"): out["booking"] = u
         elif is_vid(u) and not out.get("video_url"): out["video_url"] = u
-    m = re.search(r"[£$€]\s?\d[\d,]*(?:\.\d+)?\s?[kK]?(?:\s?(?:/|per)\s?(?:mo|month|week|year)\w*)?|\b\d[\d,]*\s?(?:pounds|dollars|euros|gbp|usd)\b", t, re.I)
-    if m: out["price"] = _norm_price(m.group(0))
+    pm = pick_price(t)   # F-142: never a figure from the offer name or the audience's income
+    if pm: out["price"] = _norm_price(pm)
     m = re.search(r"\bnot for ([^.\n;]{4,140})", t, re.I)
     if m: out["not_for"] = m.group(1).strip()
-    m = re.search(r"\b(?:for|to|helps?|help) ((?:busy |new |first[- ]time |aspiring |experienced |established )?[a-z][a-z \-']{3,80}?)(?: who| that|,| to | so | get| lose| grow| build| make| land| sign|\.|$)", t, re.I)
+    m = re.search(r"\b(?:for|to|helps?|help) ((?:busy |new |first[- ]time |aspiring |experienced |established )?[a-z][a-z \-']{3,80}?(?: stuck (?:at|on) [£$€]?\d[\d,.]*[kK]?(?:\s?(?:/|a |per )\s?(?:mo|month|year)\w*)?)?)(?: who| that|,| to | so | get| lose| grow| build| make| land| sign|\.|$)", t, re.I)
     if m and not re.match(r"(?:my|me|you|the|a|an|it|this|people who)\b", m.group(1).strip(), re.I) and not re.search(r"\bnot for\b", t[max(0, m.start() - 4):m.start() + 4], re.I):
         out["who"] = m.group(1).strip()
     if re.search(r"\bproof\b[^.\n]*\bnot yet\b|\bno (?:proof|results|testimonials)(?: yet)?\b|\bnot yet\b", t, re.I): out["proof_none"] = True

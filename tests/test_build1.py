@@ -165,7 +165,7 @@ def test_t228u_start_build_runs_live_on_public_link(monkeypatch):
     from operator_ai import oauth_connect
     monkeypatch.setattr(oauth_connect, "public_base", lambda request=None: "https://funnels.example.test")
     c = client("owner")
-    rid = c.post("/api/mbang/ask", json={"text": "build me a sales funnel"}).json()["run_id"]   # webrun: webinar/VSL asks go to the approval-gated done-for-you builders
+    rid = c.post("/api/mbang/ask", json={"text": "build me a sales funnel and publish it"}).json()["run_id"]   # F-143: live only when asked   # webrun: webinar/VSL asks go to the approval-gated done-for-you builders
     run = wait(c, rid, 120); s = run["output"]["sites"][0]
     assert (s.get("published") or {}).get("url", "").startswith(f"https://funnels.example.test/s/{s['slug']}/")
     assert s["kit"]["zip"]   # the copy is still there
@@ -173,6 +173,18 @@ def test_t228u_start_build_runs_live_on_public_link(monkeypatch):
     assert "Your funnel is live: https://funnels.example.test/s/" in notes and not re.search(r"\b(?:unzip|upload)\b", notes, re.I)
     h = c.get(f"/s/{s['slug']}/{s['pages'][0]['key']}").text
     assert "Preview, not live" not in h
+
+
+def test_f143_chat_build_without_publish_ask_stays_a_private_draft(monkeypatch):
+    """F-143 (15 Nov): a chat build is a draft only the owner can open until the member says 'publish it'."""
+    from operator_ai import oauth_connect
+    monkeypatch.setattr(oauth_connect, "public_base", lambda request=None: "https://funnels.example.test")
+    c = client("owner")
+    rid = c.post("/api/mbang/ask", json={"text": "build me a sales funnel"}).json()["run_id"]
+    run = wait(c, rid, 120); s = run["output"]["sites"][0]
+    assert not (s.get("published") or {}).get("url")
+    notes = " ".join(n for n in run["trace"].get("notes", []) if isinstance(n, str))
+    assert "Your funnel is live" not in notes and "publish it" in notes
 
 
 def test_t228u_go_live_skips_tools_and_never_raises(monkeypatch):

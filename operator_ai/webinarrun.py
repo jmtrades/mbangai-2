@@ -332,12 +332,14 @@ def parse_free(text):
         if ZOOM_RX.match(u): out["stream"] = u; out["mode"] = "zoom"
         elif sites.video_embed(u) and "youtu" in u: out["stream"] = u; out["mode"] = "youtube"
         elif V.is_cal(u): out["booking"] = u
-    m = re.search(r"[£$€]\s?\d[\d,]*(?:\.\d+)?\s?[kK]?", t)
-    if m: out["price"] = V._norm_price(m.group(0))
-    m = re.search(r"\b(?:on|about|teaching|showing|covering)\s+(?:how\s+)?([a-z][^.\n]{8,140}?)(?:\s+(?:on|next|this|at)\s+(?:mon|tue|wed|thu|fri|sat|sun|tomorrow|\d)|[.\n]|$)", t, re.I)
-    if m: out["topic"] = m.group(1).strip()
-    m = re.search(r"\bfor ((?:busy |new |first[- ]time |aspiring )?[a-z][a-z \-']{3,60}?)(?: who| that|,| to | on | next |\.|$)", t, re.I)
-    if m and not re.match(r"(?:me|my|you|the|a|an|it|this)\b", m.group(1), re.I): out["who"] = m.group(1).strip()
+    pm = V.pick_price(t)   # F-142: not '£20k' from the offer name, not the audience's '£5k a month'
+    if pm: out["price"] = V._norm_price(pm)
+    m = (re.search(r"\b(?:people|they|you|attendees|everyone)(?:'ll| will)?\s+learn\s+(?:how\s+)?([a-z£$€0-9][^.\n]{8,140}?)(?:[.\n]|$)", t, re.I)   # F-142: 'People will learn how to get from £5k to £20k months'
+         or re.search(r"\b(?:on|about|teaching|showing|covering)\s+(?:how\s+)?([a-z][^.\n]{8,140}?)(?:\s+(?:on|next|this|at)\s+(?:mon|tue|wed|thu|fri|sat|sun|tomorrow|\d)|[.\n]|$)", t, re.I))
+    if m: out["topic"] = re.sub(r"^to\s+", "", m.group(1).strip())
+    m = next((x for x in re.finditer(r"\bfor ((?:busy |new |first[- ]time |aspiring )?[a-z][a-z \-']{3,60}?(?: stuck (?:at|on) [£$€]?\d[\d,.]*[kK]?(?:\s?(?:/|a |per )\s?(?:mo|month|year)\w*)?)?)(?: who| that|,| to | on | next |\.|$)", t, re.I)
+              if not re.match(r"(?:me|my|you|the|a|an|it|this)\b", x.group(1), re.I)), None)   # F-142: the first 'for X' that names people
+    if m: out["who"] = m.group(1).strip()
     w = sites.parse_when(t)
     if w.get("picked"): out["when"] = w["iso"]
     if re.search(r"\bslides?\b", t, re.I) and "mode" not in out: out["mode"] = "slides"

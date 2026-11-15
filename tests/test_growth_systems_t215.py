@@ -81,7 +81,8 @@ def test_content_calendar_queues_scheduled_posts_for_approval():
 
 def test_link_ask_with_no_webinar_builds_one_instead_of_dead_end():
     t, r = _run("Give me the link to my webinar registration page")
-    assert isinstance(r, str) and "webinar funnel" in r.lower()
+    # F-143 (15 Nov): it offers to build one and waits for a yes, instead of starting a build (which used to publish) by itself
+    assert r is True and "webinar" in t.said().lower()
     assert "your webinar platform" not in t.said().lower()
 
 def test_webinar_registration_lands_in_leads_registrants_and_reminders():
