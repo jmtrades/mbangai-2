@@ -611,3 +611,21 @@ Tests/results: tests/test_f020_library_licences.py (7), test_f145b_ad_set_confir
   Full suite at dddef2fa: 3 host-only (ks_lfs_fetch, release_prep, reliability) + hardening3 flake (passes alone).
 What's next: axe pass at 390 px (owner + student) for the rest of F-097; F-099 states; F-100 rest (deletion cancel window, owner queue).
 ```
+
+```text
+Date/time: 2026-11-15 19:05 Europe/London (UTC+0)
+Author: Grok Bot (fix lane)
+What done:
+  44e767f7 (live 18:18:03, rollback tag pre-fix-20261115i = dddef2fa): F-027 intent guard (6d3cb4ab), F-097 part (fa43a27a), AGENT_LOG.
+  933be7a2 (live 19:00:13, rollback tag pre-fix-20261115j = 44e767f7):
+    b26260f9 F-100 rest: 7-day cancel window on account deletion requests (office.CANCEL_DAYS; reference, cancel-until and erase-by
+      shown in Settings > Privacy & data and Workspace data; cancel reopens a workspace the request closed; one open request per
+      workspace) and the platform owner's Deletion requests card (GET /api/office/deletion-requests, POST .../cancel; client
+      workspaces and demo owners 403). Nothing is erased from the app.
+    933be7a2 F-099: per-screen error boundary (Try again / Reload / error ref) for every screen and the AI chat; offline banner.
+  Next batch (local): F-097 contrast / names / focusable scroll regions from the axe run.
+Tests/results: full suite at fa43a27a and b26260f9: 3 host-only (ks_lfs_fetch, release_prep, reliability) + load flakes that pass alone
+  (hardening3 every run; owner_command_truth once). 933be7a2: web verify, f099 + f100 + ui_headless + builder_headless + viktor_office
+  23 passed; 93 screens at 390 px owner + student with 0 page errors; offline banner shows and clears. Smoke + door 0 errors after each deploy.
+What's next: Stripe TEST erase step, F-099 route-abort check, F-149/F-152/F-155 screens, monitoring once OS-15 exists.
+```
