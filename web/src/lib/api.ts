@@ -32,6 +32,10 @@ async function fail(r: Response): Promise<never> {
   if (isSessionLoss(r.status, r.url)) sessionSignal.fire();
   let msg = r.statusText; let j: Record<string, unknown> | undefined;
   try { j = await r.json(); msg = typeof j?.detail === "string" ? j.detail : msg; } catch { /* not json */ }
+  // F-099: a server error with no explanation of its own reads as plain words, never "Internal Server Error" / "Bad Gateway"
+  if (r.status >= 500 && !(typeof j?.detail === "string" && j.detail.trim())) msg = r.status === 503 || r.status === 502 || r.status === 504
+    ? "The server is busy or restarting. Nothing was lost; try again in a few seconds."
+    : "Something went wrong on our side. Nothing was lost; try again in a moment.";
   noteCredits(r, j);
   throw new ApiError(r.status, r.status === 401 ? "Sign in first" : r.status === 429 ? (j && typeof j.detail === "string" ? j.detail : "Busy for a moment. Give it a few seconds and try again.") : r.status === 403 ? (msg && msg !== "Forbidden" ? msg : "Your role can't open this") : msg, j);
 }
