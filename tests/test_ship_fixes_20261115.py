@@ -386,3 +386,13 @@ def test_ad_library_uses_the_same_graph_version_as_meta_graph(monkeypatch):
     monkeypatch.setattr(meta_api, "_get", lambda url, params: seen.append(url) or {"data": []})
     meta_api.search(["webinar coaching"], ["GB"]); meta_api.ads_for_page("123")
     assert seen and all(u.startswith("https://graph.facebook.com/v26.0/ads_archive") for u in seen)
+
+
+def test_audio_session_checks_the_request_before_engine_capability(monkeypatch):
+    """A bad mode or missing consent is the caller's error (4xx), even on a server with no speech engine (503 is only for a valid request)."""
+    import pytest
+    from operator_ai import voice as V, voice_audio as VA
+    monkeypatch.setattr(VA, "engine", lambda: None)
+    u = {"username": "nobody_audio_check", "role": "student"}
+    with pytest.raises(ValueError): VA.create_session(u, 1, mode="5")
+    with pytest.raises(V.ConsentError): VA.create_session(u, 987654321, mode="coach")

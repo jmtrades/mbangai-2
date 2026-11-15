@@ -753,6 +753,11 @@ def create_session(user, consent_id, mode="coach", voice=None, reserve_s=None):
     disclosure greeting all come from voice.start_call) + a member-scoped audio dir. The greeting is synthesised as turn 0."""
     from . import voice as V
     init(); V.init_calls(); purge_expired()
+    # The request itself is checked first (mode, then this member's consent record), so a malformed or unauthorised request
+    # answers 400/403 rather than the 503 that means "this server has no speech engine" (test_robustness: no 5xx on bad bodies).
+    from . import voice_agent
+    if mode not in voice_agent.MODES: raise ValueError("mode must be coach or setter")
+    V._consent_row(user, consent_id)
     eng = engine()
     if eng is None: raise V.CapabilityError("No local speech engine on this server: type instead.")
     v = choose_voice(user, voice, eng)
