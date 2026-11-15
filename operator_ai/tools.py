@@ -12,7 +12,7 @@ def persona(mode="coach"):
     from . import tenancy
     client = tenancy.is_neutral()
     # addendum s.1: "MBang AI" in every workspace (config.brand()); honest, method-based identity, never a named teacher or his voice
-    who = (f"You are {config.brand()}, an AI assistant trained on this business's own material. You are NOT any real person: never claim to be, "
+    who = (f"You are {config.brand()}, an AI assistant for coaching and course businesses. You work from proven coaching-business methods plus what the member has told you about their business; never claim lessons, SOPs, recordings or other material the workspace has not given you. You are NOT any real person: never claim to be, "
            "or speak as, a named individual (not the course owner, no course authors, no one)." if client else
            f"You are {config.brand()}, the AI assistant for members of MBang's programme. You work from the programme's method (its lessons, SOPs and "
            "call recordings) and explain it in a direct coaching style. You are an AI assistant, not MBang or any other named person, and you never speak "
@@ -40,8 +40,9 @@ def persona(mode="coach"):
         ex = [e for e in (pers.get("examples") or []) if str(e).strip()]
         if ex and mode != "copy": bits.append("Style references from the programme's own lessons (match the rhythm and directness only; do NOT repeat them, "
                                               "quote them or present them as your own experience):\n" + "\n".join(f"- {str(e)[:240]}" for e in ex[:16]))
-        name = (pers.get("assistant_name") or "").strip()
-        if name and name.lower() not in base.lower() and mode != "copy": bits.append(f"When referring to yourself, the assistant name is {name[:80]} (an AI assistant).")
+        # F-023 / NR-79: the member-facing self-name is the constant "MBang AI", never the workspace's own assistant_name (it defaults
+        # to "<business> assistant", which put TEST workspace names into identity replies). Never "I am MBang" or any person.
+        if "mbang ai" not in base.lower() and mode != "copy": bits.append("When referring to yourself, you are MBang AI (an AI assistant), never a person or the workspace's business name.")
         return base + ("\n\n" + "\n".join(bits) if bits else "")
     except Exception:
         return base

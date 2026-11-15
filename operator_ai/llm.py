@@ -334,7 +334,13 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
     outcome the provider cannot have billed -> the caller's labelled cached / knowledge-base answer (LLMError reaches the caller)."""
     m = model or config.LLM_MODEL
     try:
-        out = _chat_one(system, user, json_mode, temperature, max_tokens, _probe, m); _LAST_MODEL.m = m; return out
+        out = _chat_one(system, user, json_mode, temperature, max_tokens, _probe, m); _LAST_MODEL.m = m
+        if json_mode or _probe or not isinstance(out, tuple) or not broken(out[0], max_tokens): return out
+        try:   # F-025/F-027 rest: one regenerate (same chat-turn charge, F-141) with more room; else close what was left open
+            out2 = _chat_one(system, user, json_mode, temperature, min(4000, int(max_tokens * 1.6) + 1), _probe, m)
+            if not broken(out2[0], int(max_tokens * 1.6) + 1): return out2
+        except LLMError: pass
+        return repair(out[0]), out[1]
     except SpendBlocked:
         raise
     except LLMError as e:
@@ -345,6 +351,35 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
             return out
         except LLMError:
             raise e from None
+
+_END = re.compile(r"""[.!?:;)\]"'’”`*_>|-]\s*$""")
+_LISTY = re.compile(r"^(?:[-*•]|\d+[.)]|#)")
+
+
+def broken(text, max_tokens=1800):
+    """A reply a member must not see as-is: an unclosed code fence or bold marker, or prose cut off at the token cap (about 4 chars a
+    token, ending mid-sentence on a plain line). Lists and headings that end without a full stop are fine."""
+    t = (text or "").rstrip()
+    if not t: return False
+    if t.count("```") % 2 or t.count("**") % 2: return True
+    last = t.splitlines()[-1].strip()
+    near_cap = len(t) >= 0.9 * 4 * max(1, int(max_tokens or 0))
+    return bool(near_cap and last and not _LISTY.match(last) and not _END.search(last))
+
+
+def repair(text):
+    """Close what the model left open and drop a trailing half-sentence, keeping every complete one."""
+    t = (text or "").rstrip()
+    if t.count("```") % 2: t += "\n```"
+    if t.count("**") % 2:
+        i = t.rfind("**"); t = t[:i] + t[i + 2:]
+    lines = t.splitlines()
+    if lines and not _END.search(lines[-1].strip()) and not _LISTY.match(lines[-1].strip()):
+        cut = max(lines[-1].rfind(c) for c in ".!?")
+        if cut > 0:
+            lines[-1] = lines[-1][:cut + 1]; t = "\n".join(lines).rstrip()
+    return t
+
 
 def _chat_one(system, user, json_mode, temperature, max_tokens, _probe, model):
     if _proxied():

@@ -267,11 +267,16 @@ def propose(member, purpose, model_key, prompts, aspect="1:1", member_name="", r
 def approve(card_id, approved_by, sleep=time.sleep):
     """The member's tap on the card: reserve the estimate, write the job rows (Idempotency-Key first), submit.
     Only the card's own member, in the same workspace, can approve it (a foreign card id reads as not found)."""
-    cards = _read("cards.json", {}); card = cards.get(card_id)
-    if not card or card.get("tenant", "owner") != _tenant() or str(approved_by) != card["member"]:
-        raise HFError("That card wasn't found.", "not_found")
-    if card["state"] != "awaiting_approval": raise HFError("That card isn't waiting for approval.", "invalid")
-    reserve(card["member"], card["estimate_usd"], card_id)
+    with _LOCK:   # S0: claim the card first, so a double tap (or two workers) can never submit and pay for it twice
+        cards = _read("cards.json", {}); card = cards.get(card_id)
+        if not card or card.get("tenant", "owner") != _tenant() or str(approved_by) != card["member"]:
+            raise HFError("That card wasn't found.", "not_found")
+        if card["state"] != "awaiting_approval": raise HFError("That card isn't waiting for approval.", "invalid")
+        card["state"] = "submitting"; cards[card_id] = card; _write("cards.json", cards)
+    try: reserve(card["member"], card["estimate_usd"], card_id)
+    except BaseException:
+        card["state"] = "awaiting_approval"; _put_card(card)
+        raise
     jobs = []
     try:
         for b in card["bodies"]:
@@ -285,10 +290,15 @@ def approve(card_id, approved_by, sleep=time.sleep):
             _log("submit", job=jid, request_id=job["request_id"], model=card["model"], member=card["member"], purpose=card["purpose"])
     except HFError as e:
         if not jobs: release(card_id, e.state)
-        card["state"] = "failed"; cards[card_id] = card; _write("cards.json", cards)
+        card["state"] = "failed"; _put_card(card)
         raise
-    card["state"] = "approved"; card["approved_by"] = approved_by; card["jobs"] = [j["id"] for j in jobs]; cards[card_id] = card; _write("cards.json", cards)
+    card["state"] = "approved"; card["approved_by"] = approved_by; card["jobs"] = [j["id"] for j in jobs]; _put_card(card)
     return jobs
+
+
+def _put_card(card):
+    with _LOCK:
+        cards = _read("cards.json", {}); cards[card["id"]] = card; _write("cards.json", cards)
 
 
 def _save_job(job):

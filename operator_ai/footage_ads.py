@@ -13,7 +13,7 @@ their own transcript); their face is never altered or generated. Edits are cuts 
 things laid over or around their footage, each one labelled. Footage stays in the member's own workspace folder and is never offered to
 any other workspace (video_ads._mine + the per-tenant scope_dir).
 """
-import json, os, re, shutil, tempfile, textwrap, time
+import json, os, re, shutil, tempfile, textwrap, threading, time
 from pathlib import Path
 from . import video_ads as VA
 
@@ -172,8 +172,18 @@ def sweep_stuck(now=None):
     except Exception as e: VA.log.warning("footage sweep: %s", e)
     return fixed
 
+_START_LOCKS, _START_L = {}, threading.Lock()
+
+
 def start(user, pid, opts=None, only=None):
-    """The member tapped Go ahead (or Retry). Confirm the cost (409 for 100+ credits), hold it, then render in the background."""
+    """The member tapped Go ahead (or Retry). Confirm the cost (409 for 100+ credits), hold it, then render in the background.
+    S0: one start per video at a time (a double tap reads the package after the first tap saved it as rendering), and the hold is keyed
+    by the video and its attempt number, so two workers racing on the same tap reuse one hold."""
+    with _START_L: lk = _START_LOCKS.setdefault(str(pid), threading.Lock())
+    with lk: return _start(user, pid, opts, only)
+
+
+def _start(user, pid, opts=None, only=None):
     from . import cost_confirm, credits, usage
     if not renders_enabled(): raise FootageError(RENDERS_OFF_MSG, 409, "renders_off")
     pkg = VA.get(user, pid)
@@ -185,7 +195,7 @@ def start(user, pid, opts=None, only=None):
     pkg["finish"] = clean_options(user, pkg, opts)
     q = quote(pkg, only)
     cost_confirm.require(ACTION, len(todo), what=f"Edit {len(todo)} ad{'s' if len(todo) != 1 else ''} from your video. Ads that fail are refunded.")
-    try: hid = credits.reserve_action(ACTION, len(todo), job_id=f"{pid}-{int(time.time() * 1000)}", detail=f"footage ads {pid}")
+    try: hid = credits.reserve_action(ACTION, len(todo), job_id=f"{pid}-{len(pkg.get('holds') or [])}", detail=f"footage ads {pid}")
     except usage.OutOfCredits:
         raise FootageError(f"You need about {q['list_credits']:,.0f} credits for {len(todo)} ads. Top up, or pick fewer ads.", 402, "credits")
     pkg.setdefault("holds", []).append({"id": hid, "ads": [v["key"] for v in todo], "at": time.time()})

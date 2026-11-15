@@ -242,11 +242,24 @@ def resume_one(pid):
         return "failed"
 
 
+STALE_S = 1800   # S0: a build claimed this long ago whose worker died (row still 'resuming') is put back and built once more
+
+
+def _requeue_stale(now=None):
+    """A worker restart mid-build leaves the row at 'resuming' with its hold (keyed by the row id) still held. After STALE_S the row
+    goes back to 'paused' so the next pass builds it once; the build reuses that same hold, so it is charged once."""
+    cut = (now or time.time()) - STALE_S
+    for r in db.q("SELECT id, action FROM paused_builds WHERE status='resuming' AND COALESCE(resumed,0)<?", (cut,)) or []:
+        db.x("UPDATE paused_builds SET status='paused', claim=NULL WHERE id=? AND status='resuming' AND COALESCE(resumed,0)<?", (r["id"], cut))
+        try: db.audit("credits", "build_requeued_after_restart", f"{r['action']}:{r['id']}", "")
+        except Exception: pass
+
+
 def resume_paused(now=None, background=True):
     """Resume this workspace's paused builds that the balance now covers, oldest first. Returns the ids started."""
     from . import credits
     try:
-        _init(); b = credits.balance() or {}
+        _init(); _requeue_stale(now); b = credits.balance() or {}
         avail = float(b.get("balance") or 0) if b.get("charged") else float("inf")
     except Exception:
         return []
