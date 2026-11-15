@@ -716,3 +716,25 @@ Pick up at: S0 item 4 remaining carry-overs (F-142 signed-in sweep, F-100 erase 
   + route-abort Playwright, F-097 axe 768/1440 dark/keyboard, F-149/152/155/111-113; F-153 held for Junior), then Phase 1 rest
   (SMS, booking, CRM notes, llm.stream sanity), then Phase 2.
 ```
+
+```text
+Date/time: 2026-11-15 21:45 Europe/London (UTC+0)
+Author: Grok Bot (fix lane)
+What done:
+  a81ee157 (live 20:00:18, rollback tag pre-fix-20261115m = a574c194): F-142 remainder (webinar/VSL intakes read the offer name;
+    "use defaults" / "build it" ends in a build).
+  a574c194 (live 19:3x, tag pre-fix-20261115l = c71c9020): F-099 plain 5xx copy; failed lists show an error card with Try again.
+  47b04821 (live 21:41:34, rollback tag pre-fix-20261115fl-a = 44a29bf1; rebased onto Claude's 44a29bf1, no file overlap):
+    b21bbff1 F-149 part: client workspaces don't get Channels (simulator), Owner console, Go-live scorecard, Quality checks or
+      Migration (App.tsx MEMBER_HIDDEN, mirrored in screens.allowed_screens); Inbox simulators hidden; old links land on Settings.
+    b2ae20e0 F-155: ad copy gate in full_build (dropped word, AI words, brief's audience/offer missing); a failing angle is
+      rewritten once, leftovers listed as "Copy check: tighten before you run these".
+    95ff8a7d F-113 part: docs/RUNBOOK.md (severity, rollback, levers, key rotation, what isn't built yet).
+    47b04821 F-149 jargon pass (vault gates in member words, practice not mock, no vendor on Phone line, "Workspace created")
+      + F-097 example-table rows no longer fade to 35%.
+  Tag note: Claude also uses the pre-fix-20261115<letter> series (o = 4075bb68), so the fix lane's tags are now pre-fix-20261115fl-<letter>.
+Tests/results: full suite at 47b04821 = baseline (3 host-only ks_lfs_fetch, release_prep, reliability + hardening3 load flake);
+  web verify ok; axe at 390 px owner + student 93 screens 0 violations, 0 page errors. Client-workspace scan (1440/768) before the
+  jargon pass: 63 screens, 0 overflow. Smoke 0 errors / doorcheck 0 errors on 44a29bf1 and on 47b04821.
+What's next: the fix lane stops here; Claude owns CLAUDE_ALL_PHASES_PROMPT.md from S0 on.
+```
