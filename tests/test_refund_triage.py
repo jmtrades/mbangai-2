@@ -1,7 +1,7 @@
 """Package 56: billing/refund triage state machine (operator_ai/refund_triage.py) + typed/business-hours SLA (operator_ai/support.py).
 Offline and CONTROLLED: two sqlite files stand in for two workspaces (tenancy.current() is unbound here so tenant_key() is 'owner' in
 both; the file split proves row isolation, and a monkeypatched tenant_key proves the key check). No provider, no send, no executor call."""
-import datetime as dt, json, os, time
+import datetime as dt, json, os, re, time
 import pytest
 from zoneinfo import ZoneInfo
 from operator_ai import db, refund_triage as RT, support as S
@@ -287,6 +287,8 @@ def test_case_log_and_export_hold_no_secrets_or_medical_detail(ws):
                        reason="My therapist says my depression got worse; card ending 4242 4242 4242 4242, email cust77@example.com")
         RT.log(c["id"], "note", {"text": "token sk_test_ZZZZZZZZZZZZ seen in chat; patient had chemo last week"}, OWNER)
         blob = json.dumps(RT.events(c["id"])) + json.dumps(RT.export(c["id"], OWNER, "customer_event")) + json.dumps(RT.get_case(c["id"], OWNER, "customer_event"))
+        # epoch timestamps in the log (e.g. 1794754242.04) can contain 4242 by chance: drop them before looking for card digits
+        blob = re.sub(r"\b\d{9,11}\.\d+\b", "<ts>", blob)
         for bad in ("4242", "cust77@", "sk_test_ZZZ", "therapist", "depression", "chemo"): assert bad not in blob, bad
         ex = RT.export(c["id"], OWNER, "customer_event")
         assert ex["customer_ref"].startswith("cust:") and "cust-77" not in json.dumps(ex) and ex["hardship"] is True
