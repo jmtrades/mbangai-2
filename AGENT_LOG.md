@@ -566,3 +566,21 @@ Tests/results: full offline suite 9ed8c77a: 48 of the 50 pre-existing still fail
   ks_lfs_fetch / release_prep / reliability (host-only: operator user, LFS blobs, venv rebuild), hardening3 (load flake).
 What's next: rewrite the two headless UI tests for the door/sign-in flow; F-020; F-145 (b) confirm step.
 ```
+
+```text
+Date/time: 2026-11-15 15:50 Europe/London (UTC+0)
+Author: Operator AI Builder (fix lane; Junior authorised shipping safe fixes at 07:53)
+What done (batch on 1650bf7b, rollback tag pre-fix-20261115e = 1650bf7b; live 18336d6a at 15:39:52):
+  Real bugs:
+    471cb60b accountability: a concurrent sweep no longer re-claims a nudge window claimed moments ago but not yet queued
+      (two drafts for one window under load); a claim with no draft is abandoned only after CLAIM_GRACE_S = 600 s
+    bfd4a42e public_edge: a session in the split demo/sample DB read as signed out (/api/config 401), looked up in DEMO_DB too
+    b0be4d74 UI at 390 px: sources list, Coaching results and Client credits top-up rows no longer overflow sideways;
+      Members hidden for a practice/demo owner (its /api/buyers/overview is owner-only by design)
+  Stale tests (each commit says so): f5a0d644 refund_triage matched 4242 inside an epoch timestamp;
+    18336d6a ui_headless / builder_headless rewritten for the hash-routed app (sign in via a minted session, no /classic/ or "Pitch demo")
+Tests/results: full offline suite at 18336d6a: 6 failed (live-1650bf7b had 12): ks_lfs_fetch / release_prep / reliability (host-only),
+  hardening3 (load flake), and 2 x POST /api/signup/verify -> 403 in shard runs only (f010_signup_honest, signup_nocode resend;
+  same intermittent class as signup_nocode::test_wrong_shape_is_400; all pass alone). smoke 0 page errors 390+1440, door routes 0 errors.
+What's next: root-cause the signup 403 under load; F-020; F-145 (b) confirm step.
+```
