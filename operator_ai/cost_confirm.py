@@ -25,7 +25,8 @@ class ConfirmCost(Exception):
             from . import credits
             paid = bool(credits.paid_open())
         except Exception: paid = False
-        return {"code": "confirm_cost", "covered": after >= 0, "paid_open": paid,   # F-148: say plainly whether the credits cover it "detail": str(self), "action": self.action, "credits": self.credits, "balance": self.balance,
+        # F-148: covered / paid_open say plainly whether the credits cover it and whether a top-up is possible yet
+        return {"code": "confirm_cost", "covered": after >= 0, "paid_open": paid, "detail": str(self), "action": self.action, "credits": self.credits, "balance": self.balance,
                 "balance_after": after, "short": after < 0, "upto": self.upto, "what": self.what, "header": "X-Confirm-Credits"}
 
 

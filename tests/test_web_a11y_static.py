@@ -125,7 +125,10 @@ def test_door_keeps_invite_code_path_and_honest_mail_copy():
     d = _read(SRC / "door" / "Door.tsx")
     assert "Have an invite code?" in d and '"/api/signup"' in d, "invite-code sign-up stays available"
     assert "started.dev_only && started.dev_link" in d, "the dev link renders only when the server says dev_only"
-    assert "hasn't set up email yet" in d, "the check-your-email state must say what happens when mail is not configured"
+    # F-010: mail-off is answered by the server (503 signup_mail.MAIL_OFF) before this screen; the check-mail screen never talks
+    # about 'programme' set-up or 'the team is told', and Resend is hidden when capped
+    assert "programme hasn't set up email" not in d and "team is told" not in d, "F-010: LD-30 copy must be gone"
+    assert "canResend" in d and "started.capped" in d, "F-010: no Resend button on the capped screen"
     assert "switched off during early access" not in d, "stale 'emails are switched off' copy must be gone"
     assert "Use a recovery or reset code instead" in d and '"/api/auth/reset"' in d, "code-based reset stays as the fallback"
 

@@ -68,5 +68,6 @@ def test_f148_cost_quote_says_whether_credits_cover_it(monkeypatch):
     monkeypatch.delenv("OPERATOR_PAID_PLANS_OPEN", raising=False)
     short = cost_confirm.ConfirmCost("webinar_build", 1650, 500, "Webinar build").body()
     assert short["covered"] is False and short["paid_open"] is False and short["short"] is True
+    assert short["credits"] == 1650 and short["balance"] == 500 and short["action"] == "webinar_build" and short["detail"]
     ok = cost_confirm.ConfirmCost("webinar_build", 120, 500, "Small build").body()
     assert ok["covered"] is True and ok["balance_after"] == 380
