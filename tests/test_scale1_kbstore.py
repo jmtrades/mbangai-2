@@ -93,8 +93,11 @@ def test_embeddings_skip_inline_on_big_corpus(tmp_path, monkeypatch):
     monkeypatch.setenv("OPERATOR_KB_INLINE_MAX", "2")
     embeddings.EMB_DIR = tmp_path
     embeddings._mat = embeddings._ids = embeddings._for = None
-    asked = []
-    monkeypatch.setattr(kbstore, "request_build", lambda *a, **k: asked.append(1) or True)
+    import threading
+    me, asked = threading.get_ident(), []
+    # only this thread's call counts: in a full shard other threads of the shared app process (boot warm-up, /ready) may read the
+    # monkeypatched index too, and now that reads no longer queue behind the build lock they reach request_build during this test
+    monkeypatch.setattr(kbstore, "request_build", lambda *a, **k: (threading.get_ident() == me and asked.append(1)) or True)
 
     class FakeIx:
         chunks = CORPUS
