@@ -33,7 +33,7 @@ import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageC
 
 const A = `${ASK_API}/agent`;
 type Ev = { t: string; ts?: number; at?: number; i?: number; [k: string]: unknown };
-interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number; first_ms?: number | null; sources?: number; attachments?: { id: string; name: string; kind: string; words?: number }[]; superseded?: boolean; feedback?: { rating: number } | null; assistant?: string } }
+interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number; first_ms?: number | null; sources?: number; attachments?: { id: string; name: string; kind: string; words?: number }[]; superseded?: boolean; feedback?: { rating: number } | null; assistant?: string; credits?: number } }
 interface ThreadRow { id: number; title: string; updated: number; status?: string; project?: string; shared?: number | boolean }
 interface Hello { brand: string; disclosure: string; client: boolean; user: string; role: string; profile: Record<string, string | number>; owner_tools: boolean }
 
@@ -63,7 +63,7 @@ const setTid = (id: number | null) => { const h = id ? `#/agent?t=${id}` : "#/ag
 function apply(m: Msg, e: Ev): Msg {
   if (e.t === "delta") return { ...m, text: m.text + String(e.text ?? "") };
   if (e.t === "final_text") return { ...m, text: String(e.text ?? m.text), meta: { ...m.meta, events: [...(m.meta.events ?? []), e] } };
-  if (e.t === "done") return { ...m, meta: { ...m.meta, status: String(e.status ?? "done"), ms: Number(e.ms ?? m.meta.ms ?? 0) || m.meta.ms, first_ms: (e.first_ms as number | null | undefined) ?? m.meta.first_ms, sources: Number(e.sources ?? m.meta.sources ?? 0) } };
+  if (e.t === "done") return { ...m, meta: { ...m.meta, status: String(e.status ?? "done"), ms: Number(e.ms ?? m.meta.ms ?? 0) || m.meta.ms, first_ms: (e.first_ms as number | null | undefined) ?? m.meta.first_ms, sources: Number(e.sources ?? m.meta.sources ?? 0), credits: e.credits !== undefined ? Number(e.credits) : m.meta.credits } };
   return { ...m, meta: { ...m.meta, events: [...(m.meta.events ?? []), e] } };
 }
 
@@ -499,6 +499,7 @@ function AssistantMsg({ m, brand, onReply, busy, last, tid: thread, onRegen }: {
           {text && <CopyBtn text={text} />}
           {thread ? <MsgActions tid={thread} mid={m.id} feedback={m.meta.feedback} canRegen={!!last && !busy && !!onRegen} onRegen={() => onRegen?.()} /> : null}
           {m.meta.status === "stopped" && <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">Stopped</span>}
+          {m.meta.credits ? <span className="text-[11.5px] text-muted-foreground tabular-nums">Used {m.meta.credits.toLocaleString("en-GB", { maximumFractionDigits: 1 })} credits</span> : null}
           {m.meta.ms ? <AnswerChip ms={m.meta.ms} first={m.meta.first_ms} sources={m.meta.sources ?? evs.filter((e) => e.t === "card" && e.kind === "sources").reduce((n, e) => n + ((e.items as unknown[] | undefined)?.length ?? 0), 0)} /> : null}
         </div>}
         {!running && last && !lastQ && (() => { const sg = [...evs].reverse().find((e) => e.t === "suggest"); const it = (sg?.items as string[] | undefined) ?? []; return it.length ? <Suggest items={it} onPick={onReply} disabled={busy} /> : null; })()}

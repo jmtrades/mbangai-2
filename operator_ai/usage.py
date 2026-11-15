@@ -130,9 +130,12 @@ def record(kind, qty=1, detail="", enforce=False, charge=True):
     except Exception: pass
     if enforce or not charge: return
     box = _ONE.get()
-    if box is not None and kind == "tokens":   # F-001: inside one_charge() the tokens are added up and charged once, at the end
-        with _ONE_LOCK: box["tokens"] += qty; box["calls"] += 1
-        return
+    if box is not None and kind == "tokens" and _ACTION.get() is None:   # F-001/F-141: inside one_charge() tokens are added up, charged once
+        with _ONE_LOCK:
+            if not box.get("closed"):
+                box["tokens"] += qty; box["calls"] += 1
+                return
+        if not detail: detail = f"{box.get('label') or box.get('what') or ''} (after the reply)"   # late work after the row was written
     try:
         from . import credits; credits.debit(kind, qty, detail)
     except Exception: pass
@@ -153,34 +156,57 @@ def answer_cap():
 
 def one_charge_active(): return _ONE.get() is not None
 
+CHAT_TURN_MAX_CREDITS = 30.0
+
+def chat_cap():
+    """F-141: the most one AI-chat turn (every model call, tool call and retry in it) can cost. Price book chat_turn_max_credits."""
+    try:
+        from . import price_book
+        return float(price_book.current().get("chat_turn_max_credits") or CHAT_TURN_MAX_CREDITS)
+    except Exception: return CHAT_TURN_MAX_CREDITS
+
 def _settle_one(box, what):
+    with _ONE_LOCK:
+        if box.get("closed"): return box.get("credits") or 0
+        box["closed"] = True
     tok = int(box.get("tokens") or 0)
     if tok <= 0: return 0
     from . import credits
-    full = credits.cost("tokens", tok); cap = answer_cap(); qty = tok; over = ""
+    full = credits.cost("tokens", tok); cap = box.get("cap") or answer_cap(); qty = tok; over = ""
     if full > cap > 0:
         qty = max(1, int(tok * cap / full)); over = f" (over_cap: {tok:,} tokens in {box.get('calls')} calls, {round(full - cap, 2):g} absorbed)"
         try: db.audit("system", "answer_over_cap", str(box.get("ref") or ""), f"{what} tokens={tok} full={round(full, 2)} cap={cap}")
         except Exception: pass
+    if box.get("label"): return credits.debit("tokens", qty, f"{box['label']}{over}")
     ref = f" run {box['ref']}" if box.get("ref") else ""
     return credits.debit("tokens", qty, f"{what}{ref}{over}")
 
+def settle_now(box):
+    """F-141: write the turn's one ledger row now (before the reply is marked done, so the reply can show 'Used N credits'). Later
+    token use in the same context is charged as its own labelled row. Returns the credits taken."""
+    if not box: return 0
+    try: box["credits"] = _settle_one(box, box.get("what") or "") or 0
+    except Exception: pass
+    return box.get("credits") or 0
+
 import contextlib as _cl0
 @_cl0.contextmanager
-def one_charge(what="coach"):
+def one_charge(what="coach", label=None, cap=None):
     """with usage.one_charge("coach") as box: ...  -> box["credits"] holds what was taken (one ledger row) after the block. Nested
-    inside another one_charge or a priced action it does nothing (the outer one charges)."""
+    inside another one_charge or a priced action it does nothing (the outer one charges). label: the ledger row's whole detail;
+    cap: the most this one row may take (default the coach answer cap)."""
     if _ONE.get() is not None or _ACTION.get() is not None:
         yield None; return
-    box = {"tokens": 0, "calls": 0, "ref": None, "credits": 0}
+    box = {"tokens": 0, "calls": 0, "ref": None, "credits": 0, "what": what, "label": label, "cap": cap, "closed": False}
     tok = _ONE.set(box); ok = False
     try:
         yield box; ok = True
     finally:
         _ONE.reset(tok)
-        if ok:
+        if ok and not box.get("closed"):
             try: box["credits"] = _settle_one(box, what) or 0
             except Exception: pass
+        else: box["closed"] = True   # a run that raised charges nothing; later use is its own row
 
 import contextlib as _cl
 

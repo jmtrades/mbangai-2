@@ -11,7 +11,7 @@ the AI disclosure is always on, budgets are read and never changed."""
 from . import mbang_method as _mm
 import os
 import contextvars, urllib.parse, json, re, threading, time, traceback
-from . import db, llm, mbang, threads, tenancy, guardrails, voice_style, browse
+from . import db, llm, mbang, threads, tenancy, guardrails, voice_style, browse, usage
 from .runtime import scrub, scrub_persona
 
 SOURCE = "agent"
@@ -289,7 +289,8 @@ class Turn:
         evs = [e for e in self.events if e.get("t") != "delta"]
         db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (self.text[:20000], json.dumps({"agent": 1, "status": status, "events": evs,
              "deliverables": self.deliverables, "ms": int((time.time() - self.t0) * 1000),
-             "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "w": WORKER_ID, **({"assistant": self.assistant} if getattr(self, "assistant", None) else {}),
+             "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "w": WORKER_ID,
+             **({"credits": self.cost_credits} if self.__dict__.get("cost_credits") else {}), **({"assistant": self.assistant} if getattr(self, "assistant", None) else {}),
              **({"memory": self.memory_meta()} if self.__dict__.get("memory_rule_ids") or self.__dict__.get("memory_ids") else {})}, default=str)[:400000], self.mid))
 
     def memory_meta(self):
@@ -410,7 +411,14 @@ class Turn:
         if status == "done":   # t214: a finished reply never leaves a step spinning ('Clients' stuck on running)
             for _sid, _st in list((self.__dict__.get("_step_status") or {}).items()):
                 if _st == "running": self.step(_sid, status="done")
-        self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "status": status}, save=False)
+        box = self.__dict__.get("charge_box")   # F-141: the turn's one ledger row is written here, so the reply can say what it used
+        if box is not None:
+            if status == "error": box["closed"] = True   # a turn that failed charges nothing
+            else:
+                try: self.cost_credits = round(float(usage.settle_now(box) or 0), 2)
+                except Exception: pass
+        self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "status": status,
+                   **({"credits": self.cost_credits} if self.__dict__.get("cost_credits") else {})}, save=False)
         self.done = True; self.done_at = time.time(); self.persist(status)
         try:   # long-term member memory: facts said, coaching gist, deliverables, one summary per chat (member_memory, zero AI)
             from . import member_memory
@@ -2736,6 +2744,12 @@ def _ensure_monitor():
         if _MON["t"] and _MON["t"].is_alive(): return
         _MON["t"] = threading.Thread(target=_monitor, daemon=True, name="agent-stall-monitor"); _MON["t"].start()
 
+def chat_label(text, tid, mid):
+    """F-141: the ledger detail for one chat turn: 'AI chat: "<first 40 chars>" (thread N, message M)'."""
+    q = " ".join(str(text or "").split())
+    q = (q[:40].rstrip() + "...") if len(q) > 40 else q
+    return f'AI chat: "{q}" (thread {tid}, message {mid})' if q else f"AI chat (thread {tid}, message {mid})"
+
 def _run_gated(tid, mid, user, text):
     """Bounded, fair agent runs: at most RUN_SLOTS turns work at once for the whole server and RUNS_PER_WORKSPACE per member
     workspace, so one busy member can't take every slot. A turn that has to wait says so straight away (immediate acknowledgement)
@@ -2762,9 +2776,11 @@ def _run_gated_inner(turn, k, queued, tid, mid, user, text, _unused):
             _RUN_SEM.acquire()
         lease.got_sem(); turn.last_ev = time.time()
         with _LEASE_L: _LEASES[mid] = lease
-        if _demo_ai_pass():   # the pitch DEMO database has no AI budget of its own: the turn runs on the owner's approved budget (capped, deadline)
-            with llm.demo_pass(60.0): return run_turn(tid, mid, user, text)
-        return run_turn(tid, mid, user, text)
+        with usage.one_charge("AI chat", label=chat_label(text, tid, mid), cap=usage.chat_cap()) as box:   # F-141: ONE row per chat turn
+            turn.charge_box = box
+            if _demo_ai_pass():   # the pitch DEMO database has no AI budget of its own: the turn runs on the owner's approved budget (capped, deadline)
+                with llm.demo_pass(60.0): return run_turn(tid, mid, user, text)
+            return run_turn(tid, mid, user, text)
     finally:
         with _LEASE_L: _LEASES.pop(mid, None)
         lease.release()
