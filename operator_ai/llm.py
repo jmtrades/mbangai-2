@@ -14,7 +14,7 @@ BASE = "https://api.x.ai/v1"
 class LLMError(Exception):
     unbilled = False   # True when the provider cannot have billed this attempt (never sent, 404 model gone, 429): safe to try the backup model
 import threading
-_ST = {"last_ok": None, "last_err": None, "last_err_at": None, "kind": None, "fails": 0}
+_ST = {"last_ok": None, "last_err": None, "last_err_at": None, "kind": None, "fails": 0, "model_err_at": None}
 _stl = threading.Lock()
 CREDIT_COOLDOWN = 60   # after a 402, skip calls for 60 s (fast fallback), then probe again
 
@@ -26,9 +26,13 @@ def _kind(m):
     if "timeout" in low or "timed out" in low: return "timeout"
     return "error"
 
-def _record(ok, err=None):
+def _record(ok, err=None, key_ok=False):
+    """key_ok: the provider authenticated the key and refused only this request (404 model gone, 429 rate limit). The header still
+    shows it (model_err_at), but last_err_at, which un-verifies the supplier in ai_ledger.supplier(), is left alone: otherwise the
+    ledger holds the CP-02 backup model in exactly the cases it exists for."""
     with _stl:
         if ok: _ST.update(last_ok=time.time(), fails=0)
+        elif key_ok: _ST.update(last_err=redact(err)[:160], model_err_at=time.time(), kind=_kind(str(err)), fails=_ST["fails"] + 1)
         else: _ST.update(last_err=redact(err)[:160], last_err_at=time.time(), kind=_kind(str(err)), fails=_ST["fails"] + 1)
 
 PROBE_EVERY = 120   # seconds between background probes while the state is unknown or in error
@@ -64,7 +68,12 @@ def _ensure_supplier():
         except Exception: return
         _sup["at"] = time.time()
         try: chat("Reply with OK.", "OK", max_tokens=1, _probe=True)
-        except Exception as e: print(f"[llm] key check failed: {redact(e)[:160]}", flush=True)
+        except Exception as e:
+            print(f"[llm] key check failed: {redact(e)[:160]}", flush=True)
+            # primary model gone / rate limited (unbilled): check the key on the backup model, or the backup could never be reserved
+            if getattr(e, "unbilled", False) and BACKUP_MODEL and BACKUP_MODEL != config.LLM_MODEL:
+                try: chat("Reply with OK.", "OK", max_tokens=1, _probe=True, model=BACKUP_MODEL)
+                except Exception as e2: print(f"[llm] key check on backup failed: {redact(e2)[:160]}", flush=True)
 
 def status(probe=True):
     """Live AI status for the header: checking | connected | degraded | out_of_credits | disabled.
@@ -95,6 +104,7 @@ def _status_core(probe):
     if why: return {"state": "spend_blocked", "reason": why,
                     "label": f"AI spend blocked: {why}. Saved answers replayed, rules-only otherwise (labelled, not AI answers)."}
     with _stl: st = dict(_ST)
+    _ea = max(st.get("last_err_at") or 0, st.get("model_err_at") or 0) or None; st["last_err_at"] = _ea   # the header counts 404/429 too
     err_newer = st["last_err_at"] and (not st["last_ok"] or st["last_err_at"] > st["last_ok"])
     if not st["last_ok"] and not st["last_err_at"]:
         _probe(); return {"state": "checking", "label": "AI: checking connection"}
@@ -374,7 +384,7 @@ def _chat_one(system, user, json_mode, temperature, max_tokens, _probe, model):
             _ledger_end(_rid, body, status=r.status_code)   # 401/402/403/404/429 released; 5xx and others UNKNOWN
             if r.status_code == 429 and attempt == 0: time.sleep(3); continue
             unk = r.status_code not in (401, 402, 403, 404, 429)
-            _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); _er = LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}") + (UNKNOWN_NOTE if unk else "")); _er.unbilled = r.status_code in (404, 429); raise _er
+            _record(False, f"HTTP {r.status_code}: {r.text[:200]}", key_ok=r.status_code in (404, 429)); _er = LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}") + (UNKNOWN_NOTE if unk else "")); _er.unbilled = r.status_code in (404, 429); raise _er
         break
     _record(True)
     _usage = {}
@@ -427,7 +437,7 @@ def stream(system, user, temperature=0.4, max_tokens=900, model=None):
                 _ledger_end(_rid, body, status=r.status_code); _rid = None
                 if r.status_code == 429 and attempt + 1 < STREAM_TRIES: raise _Retry()
                 unk = r.status_code not in (401, 402, 403, 404, 429)
-                _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); _er = LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}") + (UNKNOWN_NOTE if unk else "")); _er.unbilled = r.status_code in (404, 429); raise _er
+                _record(False, f"HTTP {r.status_code}: {r.text[:200]}", key_ok=r.status_code in (404, 429)); _er = LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}") + (UNKNOWN_NOTE if unk else "")); _er.unbilled = r.status_code in (404, 429); raise _er
             t_end = time.time() + max(120, 3 * config.LLM_TIMEOUT)   # hardening2: a slow-drip stream can't hold a reply (or a slot) forever
             for line in r.iter_lines():
                 if time.time() > t_end:
