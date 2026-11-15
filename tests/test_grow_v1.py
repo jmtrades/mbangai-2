@@ -14,8 +14,14 @@ def test_section_has_label_and_rows():
     s = P.section("find me clients: fitness coaches")
     assert P.LABEL in s and s.count("\n| ") >= 8
 
-def test_creatives_snapshot_and_path_safety():
-    assert len(C.done()) >= 4 and "Higgsfield" in C.section()
+def test_creatives_snapshot_and_path_safety(monkeypatch):
+    # 12 Nov stress test: the shared example pack is the owner's demo fallback only (done(demo=True)); members never get it, so
+    # section() is built from live renders. Feed it the pack to check the rendering, and check the pack is not the default.
+    pack = C.done(demo=True); assert len(pack) >= 4
+    monkeypatch.setattr(C, "_load", lambda f, d: [] if f == C.QUEUE else C.json.loads(f.read_text()))
+    assert C.done() == [] and C.section() == ""
+    monkeypatch.setattr(C, "done", lambda demo=False: pack)
+    assert "Higgsfield" in C.section()
     assert C.path("../etc/passwd") is None and C.path("ad1_square_scale-coaching.png")
 
 def test_queue_scrubs_names():
