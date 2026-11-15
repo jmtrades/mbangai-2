@@ -629,3 +629,40 @@ Tests/results: full suite at fa43a27a and b26260f9: 3 host-only (ks_lfs_fetch, r
   23 passed; 93 screens at 390 px owner + student with 0 page errors; offline banner shows and clears. Smoke + door 0 errors after each deploy.
 What's next: Stripe TEST erase step, F-099 route-abort check, F-149/F-152/F-155 screens, monitoring once OS-15 exists.
 ```
+
+```text
+Date/time: 2026-11-15 20:25 Europe/London (UTC+0)
+Author: Claude Code (CLAUDE_ALL_PHASES_PROMPT.md, Phase S0 started; stopped at the context rule, about 80%)
+Phase: S0 Baseline, carry-overs and safety nets (PART: item 2 done; 1 partly; 3 and 4 not started)
+Commits / shas: 8f1061d9   Rollback tag: pre-fix-20261115n (= a81ee157)   Live sha after deploy: 8f1061d96930481ca84d1acb615e6bd8fea11e4d (20:21:29 UTC)
+Skipped as already live (git log origin/master): F-142 remainder a81ee157, F-020, F-027, F-097 part, F-099, F-100 window, F-145b,
+  and my own F-140/F-002/F-003/F-004/F-141/F-010 (b70fce09). NOT reachable from this Windows checkout: fix-lane commits f2611049
+  (F-149 part), 0e60d45f (F-155 ad copy gate), 82cb0607 (F-113 runbook) sit in the Linux clone /workspace/review/ship-fixes/repo and
+  are not on origin; the fix lane must push them. /workspace/* hand-off files (INVENTORY.md etc.) are not on this machine.
+What I read first: sites.go_live / asked_to_publish / draft_gate / site_publish, goals._build_funnel_billed, vslfunnel and webinarrun
+  request_publish + on_queue_decision + SETTABLE, journey.record_approved_publication, tests/test_ship_fixes_20261115.py (F-143).
+What changed: goals._build_funnel_billed now calls sites.go_live(s_, u, ask=run["goal"]): a goal-built plain VSL page was published
+  on build with no 'publish it' (hard rule B2). It now stays a private draft unless the goal text itself asked to publish.
+  -> Junior decision (JUNIOR_TODO 'goals.py go_live'): I chose the B2-safe default; say if goal approval alone should publish.
+Tests added: tests/test_s0_publish_gate.py (9): go_live never publishes webr/vslf/tool even when asked; goal builds stay drafts;
+  no go_live call site in operator_ai/ without ask=; request_publish below QA -> 400 and nothing queued (vslf + webr); request_publish
+  creates the funnel-publish / webinar-publish approval item and a held item publishes nothing; published/lifecycle/tenant not in
+  SETTABLE; anonymous request for a draft -> 404 (4 kinds).
+  Related files each alone: test_ship_fixes_20261115 80, test_build1 13, test_goal_adapters_live 12, test_goal_scenarios 19,
+  test_goals 18, test_goals_durability 15: all pass.
+  Full suite: NOT RUN this push (Windows run takes ~32 min with ~34 known host failures; B9 asks for it - owed, ideally on Linux).
+Web build: no web change.   Live smoke: /health new sha, live_lockdown_check 0 GAP(s), / 200, /pricing 200, /api/source 401.
+  Playwright 390/1440 NOT run.
+E2E: not run (needs a signed-in TEST workspace with the AI on).
+Acceptance criteria: regression test in suite and passing - met. One-charge tests for webinarrun/vslfunnel/ad_set_render/footage/
+  Higgsfield - NOT done. Carry-overs (F-025/027 sanity check, F-023, F-100 erase + Stripe test customer delete, F-099 copy +
+  route-abort, F-097 axe 768/1440 dark/keyboard, F-149/152/155/111-113) - NOT started. F-153 AUP line held for Junior (untouched).
+Honest gaps: 'a direct site.json flag' is not blocked in draft_gate: site.json is server-side storage no member API can write
+  (tested via SETTABLE); a forged file means the server is already compromised. Hardening idea if wanted: draft_gate requires
+  published.qa / an approval id for webr/vslf (careful: must not hide pages published before that field existed).
+Needs Junior / Ramsey: goals go_live decision (above); everything in section G unchanged.
+Reverted anything? No.
+Pick up at: S0 item 3 (extend tests/test_launch_final_f141_chat_charge.py pattern to webinarrun.build_for, vslfunnel.build_for,
+  paused_builds 'ad_set_render', footage_ads, higgsfield: double tap / retry / restart -> one ledger row), then S0 item 4 carry-overs,
+  then Phase 1 (delivery bridge in app._delivery_fn / _run_delivery).
+```
