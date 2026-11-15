@@ -30,13 +30,19 @@ def app_screens(root=ROOT):
     rows = lambda s: [(k, l, ask if f == "ASK_FEATURE" else f.strip('"'), el) for k, l, f, el in _ROW.findall(s)]
     return rows(head.split("export const SCREENS", 1)[1]), rows(ows.split("];", 1)[0])
 
+def member_hidden(root=ROOT):
+    src = (Path(root) / "web" / "src" / "App.tsx").read_text(encoding="utf-8")
+    m = re.search(r"export const MEMBER_HIDDEN\s*=\s*\[([^\]]*)\]", src)
+    return re.findall(r'"([\w-]+)"', m.group(1)) if m else []
+
 def allowed_screens(me, root=ROOT):
     """The same rule as App(): SCREENS whose feature the member has (Credits only inside a client workspace), plus the owner
     versions of the Workspace pages when there is no client workspace."""
     feats = {("mbang" if f == "assistant" else f) for f in (me.get("features") or [])}
     screens, owner_ws = app_screens(root)
     tenant = bool(me.get("tenant"))
-    base = [s for s in screens if s[2] in feats and (s[0] != "credits" or tenant)]
+    hidden = member_hidden(root) if tenant else []   # F-149: App.tsx MEMBER_HIDDEN
+    base = [s for s in screens if s[2] in feats and (s[0] != "credits" or tenant) and s[0] not in hidden]
     demo = bool((me.get("user") or {}).get("demo"))
     if not tenant: base += [o for o in owner_ws if o[2] in feats and not any(b[0] == o[0] for b in base) and not (o[0] == "members" and demo)]
     seen, out = set(), []

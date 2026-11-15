@@ -304,7 +304,7 @@ export default function App() {
   if (err) return <main className="p-8"><ErrorBox error={err} /></main>;
   if (me === undefined) return <main className="p-8 text-[13px] text-muted-foreground">Loading…</main>;
   if (me === null) return <SignedOut onDone={load} />;
-  const base = SCREENS.filter((s) => me.features.includes(s.feature) && (s.key !== "credits" || !!me.tenant));
+  const base = SCREENS.filter((s) => me.features.includes(s.feature) && (s.key !== "credits" || !!me.tenant) && !(me.tenant && MEMBER_HIDDEN.includes(s.key)));
   // Members reads every real member workspace (/api/buyers/overview is the real owner account only), so a practice/demo owner never gets a menu item that can only show "Owner account only"
   const allowed = me.tenant ? base : [...base, ...OWNER_WS.filter((o) => me.features.includes(o.feature) && !base.some((b) => b.key === o.key) && !(o.key === "members" && me.user.demo))];
   const first = me.tenant && me.features.includes("setup") ? allowed.find((s) => s.key === "setup") : me.tenant && me.user.role === "student" ? allowed.find((s) => s.key === "home") : undefined;
@@ -338,6 +338,9 @@ export default function App() {
   );
 }
 
+/** F-149: platform tools a member workspace never sees (simulators, the owner console, go-live scorecard, quality checks, migration).
+ *  screens.py reads this list too, so the headless sweep follows it. */
+export const MEMBER_HIDDEN = ["channels", "scorecard", "console", "evals", "migration"];
 /** Old, guessed or chat-made hashes that mean a real screen. Tried in order; the first one this role can open wins. */
 const ALIASES: Record<string, string[]> = {
   connectors: ["channels", "office", "setup"], connect: ["channels", "office", "setup"],   // launch v2 C1
@@ -350,6 +353,7 @@ const ALIASES: Record<string, string[]> = {
   "content-calendar": ["growth-kit"], retention: ["client-ops"], lifecycle: ["client-ops"], reporting: ["client-ops"], dashboard: ["start"], tools: ["tools", "start"], home: ["today", "start"], scorecard: ["setup", "settings"],
   domains: ["settings"], domain: ["settings"], integrations: ["settings"], connections: ["settings"], account: ["settings"],
   terms: ["help"], privacy: ["help"], signup: ["start"], login: ["start"], chats: ["agent"], new: ["agent"], ads_ops: ["ads"], webinars: ["webinar"],
+  console: ["settings"], evals: ["settings"], migration: ["settings"],
   memory: ["settings"], plan: ["billing", "credits"], pricing: ["billing", "credits"], kb: ["knowledge"], kbimport: ["knowledge"], students: ["students", "accountability"],
   // fix prompt v2 / launch I-12: the hashes the audit found dead, and every nav_intent TARGET, land on a real screen for every role
   followups: ["queue"], "follow-ups": ["queue"], "get-started": ["setup", "start"], setup: ["setup", "start"], fulfillment: ["fulfilment", "client-ops"], fulfilment: ["fulfilment", "client-ops"],

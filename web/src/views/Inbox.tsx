@@ -27,7 +27,7 @@ export default function Inbox({ me, go }: { me: Me; go: (k: string) => void }) {
           {open ? <Thread conv={open} owner={me.user.role === "owner"} onBack={() => { setOpen(undefined); box.reload(); }} /> : (
             <Card>
               <CardHeader title="Conversations" subtitle="Newest first. Pending = replies waiting for approval." />
-              {!box.data?.conversations.length ? <Empty title="No conversations yet" hint="Send a message from the WhatsApp or website simulators, or from Channels." /> :
+              {!box.data?.conversations.length ? <Empty title="No conversations yet" hint={me.tenant ? "Messages from your connected channels and website chat show up here." : "Send a message from the WhatsApp or website simulators, or from Channels."} /> :
                 <ul className="grid">{box.data.conversations.map((c) => (
                   <li key={c.channel + c.chat_id}><button onClick={() => setOpen(c)} className="grid w-full gap-0.5 border-b border-border py-2.5 text-left last:border-0 hover:bg-[var(--color-bg-secondary)]">
                     <span className="flex flex-wrap items-center gap-1.5 text-[13px]"><Badge>{c.label}</Badge><span className="font-medium">{c.who}</span>{c.lang !== "en" && <Badge>{c.language}</Badge>}
@@ -39,7 +39,7 @@ export default function Inbox({ me, go }: { me: Me; go: (k: string) => void }) {
             <ul className="grid gap-1 text-[13px]">{box.data.voice_calls.slice(0, 8).map((v) => <li key={v.id} className="flex justify-between gap-2 border-b border-border pb-1 last:border-0"><span>Call · {v.username}</span><span className="text-muted-foreground">{v.status}{v.recap_queue_id ? " · recap waiting for approval" : ""} · {when(v.started)}</span></li>)}</ul></Card>}
         </div>
         <div className="grid gap-4">
-          {me.features.includes("channels") && <>
+          {me.features.includes("channels") && !me.tenant && <>   {/* F-149: the simulators are platform tools; member workspaces never see them */}
             <WhatsAppSim onSent={box.reload} canMembers={me.features.includes("console")} />
             <ChannelSim onSent={box.reload} />
             {!me.tenant && <WidgetCard onSent={box.reload} />}
