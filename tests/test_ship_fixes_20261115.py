@@ -321,3 +321,19 @@ def test_ad_copy_drops_a_broken_hook_and_headline():
                        {"offer": "Scale Lab", "niche": "coaches"})
     blob = " ".join(str(v) for v in c.values())
     assert "to without" not in blob and "with the\"" not in blob and not c["headline"].endswith("with the")
+
+
+# ---- F-145 (d): a footage build with no file attached asks for the file; nothing renders ----
+@pytest.mark.parametrize("text", ["Make me a video ad from my own footage", "can you make 3 ads using my videos", "Create an ad out of my own clips please"])
+def test_footage_build_without_a_file_asks_for_it(text, monkeypatch):
+    from operator_ai import chat_howto
+    for on in (True, False):
+        monkeypatch.setattr(chat_howto, "_footage_on", lambda on=on: on)
+        r = chat_howto.route(text)
+        assert r and r["action"] == "reply" and "Nothing has been charged" in r["reply"]
+
+
+@pytest.mark.parametrize("text", ["Make me a video ad", "make me a video ad from my offer", "[Attached video.mp4] make me an ad from my own footage"])
+def test_other_ad_builds_are_not_intercepted(text):
+    from operator_ai import chat_howto
+    assert chat_howto.route(text) is None

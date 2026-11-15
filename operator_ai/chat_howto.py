@@ -11,6 +11,17 @@ FORMATS_Q = re.compile(r"\b(?:which|what)\s+(?:ad\s+|creative\s+|video\s+|kind o
                        r"|\b(?:which|what)\s+(?:ad\s+)?formats?\s+(?:are|is)\s+(?:there|available|supported)\b", re.I)
 BUILD_VERB = re.compile(r"\b(?:make|build|create|write|render|generate|design|do)\s+(?:me\s+)?(?:an?\s+|\d+\s+|some\s+|the\s+|my\s+)", re.I)
 
+# F-145 (d): "make me a video ad from my own footage" with no file attached used to start a generic in-house render. Without the file
+# there is nothing to cut, so it gets the honest next step (attach the video, or 'coming soon' while footage cuts are off). No tool runs.
+FROM_FOOTAGE = re.compile(r"\b(?:from|using|with|out of|of)\s+(?:my|our)\s+(?:own\s+)?(?:footage|videos?|clips?|recordings?|raw footage|filmed (?:footage|clips?|videos?))\b", re.I)
+AD_WORD = re.compile(r"\b(?:ads?|creatives?|reels?|clips?|cuts?|videos?)\b", re.I)
+
+def footage_build_answer():
+    if _footage_on():
+        return ("Happy to. Attach the video first: tap the paperclip in this chat (or drop the file here), MP4 or MOV up to 1 GB. "
+                "Then I'll find the strongest moments, show you the cost, and cut the ads once you confirm. Nothing has been charged.")
+    return footage_answer()
+
 def _footage_on():
     try:
         from . import footage_ads
@@ -44,6 +55,8 @@ def route(text):
     asks = "?" in t or re.search(_Q, t, re.I)
     if FOOTAGE_HOWTO.search(t) and asks and not BUILD_VERB.search(t) and not re.search(r"\b(?:here(?:'s| is)|attached|i(?:'ve| have) (?:uploaded|attached))\b", t, re.I):
         return {"action": "reply", "reply": footage_answer()}
+    if BUILD_VERB.search(t) and FROM_FOOTAGE.search(t) and AD_WORD.search(t):
+        return {"action": "reply", "reply": footage_build_answer()}
     if FORMATS_Q.search(t) and not BUILD_VERB.search(t):
         return {"action": "reply", "reply": formats_answer()}
     return None
