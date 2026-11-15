@@ -396,3 +396,11 @@ def test_audio_session_checks_the_request_before_engine_capability(monkeypatch):
     u = {"username": "nobody_audio_check", "role": "student"}
     with pytest.raises(ValueError): VA.create_session(u, 1, mode="5")
     with pytest.raises(V.ConsentError): VA.create_session(u, 987654321, mode="coach")
+
+
+def test_launch_state_last_read_mixes_identity_and_test_times_without_crashing():
+    """connections.record_test stores 'at' as ISO text and 'ts' as epoch; identity 'at' is epoch. last_read must be the newer epoch."""
+    from operator_ai import connector_states as CS, connections as C
+    cid = next(iter(C.CONN))
+    v = {C.IDENT_KEY: {cid: {"verified": True, "at": 100.0}}, "_tests": {cid: {"ok": True, "at": "2026-11-15T10:00:00+0000", "ts": 200.0}}}
+    assert CS.launch_state(cid, v)["last_read"] == 200.0

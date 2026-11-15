@@ -147,7 +147,10 @@ def launch_state(cid, v=None):
         if p in oc.PROV: miss = oc.missing(p)
     ident = (v.get(C.IDENT_KEY) or {}).get(cid) or {}
     test = (v.get("_tests") or {}).get(cid) or {}
-    last = max([x for x in (ident.get("at") if ident.get("verified") else None, test.get("at") if test.get("ok") else None) if x] or [0]) or None
+    # epoch seconds on both sides: a read-only test stores "at" as an ISO string for people and "ts" as epoch (mixing them was a TypeError)
+    _ta = test.get("ts") if isinstance(test.get("ts"), (int, float)) else None
+    _ia = ident.get("at") if isinstance(ident.get("at"), (int, float)) else None
+    last = max([x for x in (_ia if ident.get("verified") else None, _ta if test.get("ok") else None) if x] or [0]) or None
     if st == "connected": out = ("connected", "")
     elif st == "refresh_failed": out = ("provider_rejected", "Token refresh failed: reconnect this account.")
     elif st == "revoked": out = ("ready_to_connect", "Disconnected: connect again to use it.")
