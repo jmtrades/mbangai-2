@@ -32,11 +32,19 @@ STORY = re.compile(
     r"|\bfrom [\w-]+ (?:in|with|about) my\b|\bevery (?:weekend|day|summer) wasted\b"
     # polish2: the resolution beat of the same invented story ("Now my backyard finally feels right.")
     r"|\bnow my (?:[\w-]+ ){0,2}(?:garden|back ?yard|backyard|yard|patio|home|house|flat)\b"
-    r"|\bmy (?:[\w-]+ ){0,2}(?:garden|back ?yard|backyard|yard|patio) (?:finally|now) (?:feels|looks|works|is)\b", re.I)
+    r"|\bmy (?:[\w-]+ ){0,2}(?:garden|back ?yard|backyard|yard|patio) (?:finally|now) (?:feels|looks|works|is)\b"
+    # F-024 (sweep 99df95da / 48d893ce): invented THIRD-PARTY client stories and proof ("One dad I worked with…", "I worked with a nurse
+    # who…", "a client of mine closed…", "my client Sarah went…", "we've helped hundreds…"). Kept only when the member told it themselves.
+    r"|\b(?:one|a|another|this|that) (?:[\w-]+ ){0,3}(?:I|we) (?:have |'ve )?(?:worked|coached|helped|trained|mentored|partnered|consulted) (?:with)?\b"
+    r"|\b(?:I|we) (?:recently |once )?(?:worked|coached|helped|trained|mentored) (?:with )?(?:a|an|one|this) (?:[\w-]+ ){0,3}(?:who|that|called|named|whose)\b"
+    r"|\b(?:a|one|another) (?:[\w-]+ )?(?:client|student|customer|member|mentee)s? of (?:mine|ours)\b"
+    r"|\b(?:my|our) (?:[\w-]+ )?(?:client|student|customer|member|mentee)s? (?:[A-Z][a-z]+ )?(?:went|hit|made|closed|lost|dropped|doubled|tripled|booked|signed|grew|scaled|landed|got|saw)\b"
+    r"|\b(?:I|we)(?:'ve| have) (?:already )?helped (?:hundreds|thousands|dozens|over \d+|\d[\d,]*\+?) (?:of )?(?:[\w-]+ ){0,3}(?:to )?\w+", re.I)
 _BUYER = re.compile(r"^#{1,6} .*\b(?:their words|pains?|desires?|objections?|voice of (?:the )?customer|what they say)\b", re.I)
 _SENT = re.compile(r"(?<=[.!?])\s+|(?<=own experience\])\s+")
 _ADVICE = re.compile(r"\b(?:avoid|never|don't|do not|instead of|no (?:fake|invented)|made-up|invented|fake|e\.g\.|for example)\b|\blines? like\b", re.I)
-_PAST = re.compile(r"\bI (?:tried|built|made|created|found|felt|had|was|got|went|knew|thought|spent|learned|learnt|realised|realized|started|decided|changed|turned|figured|wasted)\b|\bmy (?:family|wife|husband|kids)\b", re.I)
+_PAST = re.compile(r"\bI (?:tried|built|made|created|found|felt|had|was|got|went|knew|thought|spent|learned|learnt|realised|realized|started|decided|changed|turned|figured|wasted)\b|\bmy (?:family|wife|husband|kids)\b"
+                   r"|\b(?:he|she|they) (?:finally |had |'d )?(?:dropped|lost|went|hit|made|closed|doubled|tripled|kept|booked|signed|got|was|were|felt|started|grew|landed|saw)\b|\b\d+ (?:days|weeks|months|years) later\b", re.I)   # F-024: the rest of an invented client's beat
 def _hit(x): return STORY.search((x or "").replace("\u2019", "'").replace("\u2018", "'"))
 
 def _told(sent, member):

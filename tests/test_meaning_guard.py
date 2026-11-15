@@ -33,9 +33,10 @@ def test_red_sentence_through_agent_safe():
 
 def test_red_sentence_through_mbang_clean_deliverable_path():
     text = RED.replace("your SOP", "your SOP [S1]") + " Guaranteed results if you follow it."
-    assert mbang._clean_core(text, EV) == ""   # the line-level PROMISE drop in _clean takes the whole line: the historical meaning-loss class
+    core = mbang._clean_core(text, EV)   # F-024 (15 Nov): the deceptive sentence is now dropped on its own (no '[Removed: …]' text left for the
+    assert "Guaranteed" not in core and "[Removed" not in core and RED_CLAUSE in core   # line-level PROMISE drop to take the whole line with it)
     out = mbang._clean(text, EV)
-    assert RED_CLAUSE in out and "Guaranteed" not in out and "as explained in your SOP" not in out
+    assert RED_CLAUSE in out and "Guaranteed" not in out and "[Removed" not in out   # F-024: the untouched sentence keeps its own cite, like any cited line
     # 'Guaranteed results if you follow it' carried nothing but the claim and a bare condition: the scrubber's deletion stands
     assert "if you follow it" not in out
     out2 = mbang._clean(text, EV, allow_refs=False)

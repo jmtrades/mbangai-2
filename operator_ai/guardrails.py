@@ -203,14 +203,21 @@ def screen_cites(cites):
     return kept, excl
 
 SENT = re.compile(r"[^.!?\n]*[.!?]?")
-def redact_deceptive(text):
-    """Remove any sentence of generated advice that recommends a deceptive tactic. Returns (text, [tactics])."""
+REDACT_ALL_NOTE = "I've left that tactic out: it isn't something I'd advise. Ask me for an honest way to get the same result."
+def redact_deceptive(text, note_if_empty=False):
+    """Remove any sentence of generated advice that recommends a deceptive tactic. Returns (text, [tactics]).
+    F-024 / LD-21: the sentence is dropped cleanly; members never see a '[Removed: …]' artefact. Only when nothing is left does one
+    plain line say why (note_if_empty: the whole coach answer; field-level scrubs just go blank)."""
     hits = []
     def fix(m):
         s = m.group(0); t = teaches_tactic(s)
         if not t: return s
-        hits.append(t); return f" [Removed: {t} is never advised.]"
-    return SENT.sub(fix, text or ""), hits
+        hits.append(t); return ""
+    out = SENT.sub(fix, text or "")
+    if hits:
+        out = re.sub(r"[ \t]{2,}", " ", out); out = re.sub(r"\n{3,}", "\n\n", out).strip()
+        if not re.search(r"\w", out): out = REDACT_ALL_NOTE if note_if_empty else ""
+    return out, hits
 
 def scan(text):
     flags = []
