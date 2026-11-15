@@ -487,9 +487,10 @@ def h_noshow(turn, text, user, tid):
         if eid: break
     if not eid and not WEBINAR_WORDS.search(text or ""):   # capmap: no webinar and the ask isn't about one: these are booked-call no-shows
         return NOSHOW_CALLS
-    if not eid:
-        turn.say("You don't have a webinar yet, so I'm building it now. The no-show follow-up comes built in: once it's set, say 'follow up my no-shows' again and I'll switch it on.")
-        return "Build me a webinar funnel"
+    if not eid:   # F-143: never build something the member didn't ask for; offer the prerequisite instead
+        turn.question("You don't have a webinar yet, so there are no no-shows to follow up. Want me to build a webinar funnel first? "
+                      "The no-show follow-up comes built in, and nothing goes live or gets sent until you approve it.", ["Build me a webinar funnel", "Not now"])
+        return True
     turn.step("ns", label="Switching on your webinar no-show follow-up", status="running", tool="followup_system")
     ev = W.load(eid); ev["auto_noshow"] = True; W.save(ev)
     seq = ev["plan"]["sequence"]["followup"]["no_show"]
@@ -595,9 +596,10 @@ def h_link(turn, text, user, tid):
     from . import sites
     want_web = bool(re.search(r"webinar|regist", text, re.I))
     xs = _sites_of(user, "webinar") if want_web else []
-    if want_web and not xs:   # no dead end: there's no webinar funnel yet, so build one now
-        turn.say("You don't have a webinar funnel yet, so I'm building it now: registration, thank-you and replay pages, then the link.")
-        return "Build me a webinar funnel"
+    if want_web and not xs:   # F-143: no dead end, but no unasked build either: offer it
+        turn.question("You don't have a webinar funnel yet, so there's no link to share. Want me to build one? You get registration, thank-you "
+                      "and replay pages as a private draft, and it only goes live when you say 'publish it'.", ["Build me a webinar funnel", "Not now"])
+        return True
     xs = xs or _sites_of(user)
     if not xs: return None
     s = sorted(xs, key=lambda x: x.get("created") or 0, reverse=True)[0]

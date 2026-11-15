@@ -1128,7 +1128,7 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
         if site and kind == "webinar":
             try: _link_webinar_event(site, user)   # t215u: registrations land on a real registrant list and queue their reminders
             except Exception: traceback.print_exc()
-        if site:
+        if site and sites.asked_to_publish(turn.user_text or ""):   # F-143: publish on build only when the member asked for it in this message
             try:   # a build ends with a REAL public link: the app hosts the pages at the public URL (Netlify later if they connect it)
                 from . import oauth_connect
                 base = oauth_connect.public_base(None)
@@ -1143,10 +1143,10 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
                                    + ("registration" if kind == "webinar" else "application") + " form (entries land in their workspace, nothing is emailed), and that they can say 'change the headline to …', 'make it blue', 'add my video <link>', or 'put it on my own domain'."
                                    + ((f" The live training date on the page is {site['when']['label']}" + (" (what they asked for)." if site['when']['picked'] else ": a suggested default; they can change it with 'Change date' on the card.")) if site.get("when") else "")}
         elif site:
-            turn.emit({"t": "card", "kind": "site", "site": site, "label": "Form entries are stored in your workspace; nothing is emailed or sent."})
-            turn.step(ssid, label=f"Built {len(site['pages'])} live preview pages", status="done", detail="Open them, fill the form, download the HTML")
+            turn.emit({"t": "card", "kind": "site", "site": site, "label": "Draft preview: only you can see this. Say 'publish it' when you're happy. Nothing is emailed or sent."})
+            turn.step(ssid, label=f"Built {len(site['pages'])} draft preview pages", status="done", detail="Only you can open them until you say 'publish it'")
             out["site"] = {"url": site["url"], "pages": [p["label"] for p in site["pages"]],
-                           "note": "These " + ("webinar funnel" if kind == "webinar" else ("VSL" if site["pages"][0]["label"] == "VSL page" else "landing-page funnel")) + " pages are BUILT and live as a preview (card above): say so plainly and tell them to open the " + site["pages"][0]["label"] + " and test the " + ("registration" if kind == "webinar" else "application") + " form. Entries land in their Leads and follow-up system; nothing is emailed and no email tool is connected, so never say the form connects to an email tool or delivers anything. Don't quote targets, show rates or conversion rates the member didn't give you."
+                           "note": "These " + ("webinar funnel" if kind == "webinar" else ("VSL" if site["pages"][0]["label"] == "VSL page" else "landing-page funnel")) + " pages are BUILT as a private draft preview (card above): only the member can open them, the public can't yet. Say so plainly, tell them to open the " + site["pages"][0]["label"] + " and check it, and that it goes live on their public link when they say 'publish it'. Never say anyone can open it or that it is live. Entries land in their Leads and follow-up system; nothing is emailed and no email tool is connected, so never say the form connects to an email tool or delivers anything. Don't quote targets, show rates or conversion rates the member didn't give you."
                                    + ((f" The live training date on the page is {site['when']['label']}" + (" (what they asked for)." if site['when']['picked'] else ": a suggested default, so say it's a placeholder they can change with 'Change date' on the card.")) if site.get("when") else "")}
     if out.get("site") and site and site.get("kit"):   # build1: say the files are there to download
         out["site"]["download"] = site["kit"]["zip"]

@@ -1158,12 +1158,12 @@ def _build_real(text, user, results, ids, r):
                     from . import agent; agent._link_webinar_event(site, user)
                 except Exception:
                     import traceback; traceback.print_exc()
-        site = sites.go_live(site, user)   # t228u: it runs live on their public link
+        site = sites.go_live(site, user, ask=text)   # t228u + F-143: live only when the request asked to publish; otherwise a private draft preview
         if did: _attach(did, site)
         site = sites.public(sites._meta(site["slug"]))
         k = site.get("kit") or {}
         live = (site.get("published") or {}).get("url")
-        r.note((f"Your funnel is live: {live}" if live else f"Built {len(site.get('pages') or [])} real page(s) for {site['title']}, ready to open from the card")
+        r.note((f"Your funnel is live: {live}" if live else f"Built {len(site.get('pages') or [])} real page(s) for {site['title']} as a draft preview only you can open from the card. Say 'publish it' when you want it live")
                + (". A copy can be downloaded too (optional)." if k else ".")
                + (" AI writing was off, so the page copy is the labelled template fallback." if k.get("fallback") else ""))
         r.mark(idx, "done")

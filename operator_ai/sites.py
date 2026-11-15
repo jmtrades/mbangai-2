@@ -619,11 +619,21 @@ def advance_page(slug, user, to, evidence=None):
     return page_state(slug)
 
 
-def go_live(site, user):
-    """t228u: a member's build RUNS live on their own public link (the app hosts it; no files to handle),
-    the same as the chat path already did. Returns the refreshed public site (kit etc. kept); never raises."""
+# F-143: a chat build is a private draft preview until the member asks for it to go live ('publish it', 'put it live'). Only an
+# explicit ask in the same message publishes on build; anything else waits for 'publish it' (areas/publish_site.t_pub).
+PUBLISH_ASK = re.compile(r"\b(?:publish(?:ed|ing)?|go(?:es)?[\s-]+live|(?:put|make|take|push|set)\s+(?:it|them|this|that|these|the\s+\w+(?:\s+\w+)?)\s+(?:up\s+)?live|launch\s+(?:it|them|this))\b", re.I)
+_NO_PUBLISH = re.compile(r"\b(?:don'?t|do\s+not|never|not|without|before\s+you)\s+(?:\w+\s+){0,2}(?:publish|go(?:ing)?\s+live|put\s+it\s+live|launch)", re.I)
+def asked_to_publish(text):
+    t = str(text or "")
+    return bool(PUBLISH_ASK.search(t)) and not _NO_PUBLISH.search(t)
+
+def go_live(site, user, ask=None):
+    """t228u: a member's build RUNS live on their own public link (the app hosts it; no files to handle).
+    F-143: when the caller passes the member's request (`ask`), it publishes only if that request asked for it; otherwise the build
+    stays a draft preview that only the workspace can open (draft_gate) until 'publish it'. Returns the refreshed public site; never raises."""
     try:
         if not site or site.get("kind") in ("tool", "vslf", "webr"): return site   # webrun: VSL funnels / webinars publish only through their QA-gated approval
+        if ask is not None and not asked_to_publish(ask): return site   # F-143: draft until approved
         if (_meta(site["slug"]).get("published") or {}).get("url"): return {**site, **public(_meta(site["slug"]))}
         from . import oauth_connect
         base = (oauth_connect.public_base(None) or "").rstrip("/")
