@@ -397,6 +397,11 @@ class Turn:
             if u and status == "done" and u not in (self.text or ""): self.say(f"Live link: {u}", pace=False)
         start = self.text
         self.text = safe(self.text)   # whole-text re-check (the stream was already guarded segment by segment)
+        if status == "done":
+            try:   # F-145: never say an asset is ready unless this turn really made one of that kind
+                from . import claims_ready as _cr
+                self.text = _cr.scrub(self.text, self.events)
+            except Exception: pass
         if not self.__dict__.get("_guards"):   # nothing was streamed through a guard: the old whole-reply signature pass
             try:   # stock coach phrases: once per reply, never the same phrasing twice in one chat
                 self.text = voice_style.dedupe_signatures(self.text, self._prior())

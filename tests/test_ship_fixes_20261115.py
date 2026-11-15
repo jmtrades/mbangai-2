@@ -278,3 +278,23 @@ def test_when_is_my_webinar_reads_saved_memory():
     for q in ("When is my webinar?", "when's my webinar on?"):
         got = M.direct("f025user", q)
         assert got and "3 December at 7pm" in got[0]
+
+
+# ---- F-145 (1): no 'ready' claim for an asset the turn didn't make ----
+def test_ready_claim_for_missing_carousel_is_dropped():
+    from operator_ai import claims_ready as C
+    ev = [{"t": "card", "kind": "creative", "job": {"kind": "video"}}, {"t": "card", "kind": "creative", "job": {"kind": "video"}}]
+    txt = "Your 30-second video script is below. The static image ad and carousel are ready too. Want changes?"
+    out = C.scrub(txt, ev)
+    assert "ready too" not in out and "video script is below" in out and "Want changes?" in out
+    assert "carousel" in out.split("\n")[-1] and "image ad" in out.split("\n")[-1] and "was made" in out
+
+
+def test_true_or_hedged_claims_pass():
+    from operator_ai import claims_ready as C
+    ev = [{"t": "card", "kind": "creative", "job": {"kind": "image"}}, {"t": "card", "kind": "creative", "job": {"kind": "carousel"}}]
+    txt = "The static image ad and carousel are ready. The video ad will be ready once you approve the cost."
+    assert C.scrub(txt, ev) == txt
+    assert C.scrub("Your funnel is live.", [{"t": "card", "kind": "site", "site": {}}]) == "Your funnel is live."
+    assert "No page was made" in C.scrub("Your landing page is built and live.", [])
+    assert C.scrub("Here's the plan for your week.", []) == "Here's the plan for your week."
