@@ -199,3 +199,12 @@ def test_domain_typed_is_used_exactly():
     from operator_ai.areas import publish_site as P
     t = "publish my webinar registration page on my own domain test-delete-me-cap18.example.com. What do I need to do?"
     assert P._domain_in(t) == "test-delete-me-cap18.example.com" and P.R_DOM_SET.search(t)
+
+
+# ---- F-153: public pages name no source author and no hosting vendor ----
+def test_about_page_names_no_hosting_vendor():
+    from fastapi.testclient import TestClient
+    from operator_ai import app as A
+    c = TestClient(A.app)
+    r = c.get("/about")   # the AUP keeps naming Jeremy Haynes on purpose (tests/test_legal_pages.py); that wording is a legal decision
+    assert r.status_code == 200 and "Netlify" not in r.text and "Haynes" not in r.text

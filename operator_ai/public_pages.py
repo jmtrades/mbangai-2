@@ -80,7 +80,7 @@ course material with sources.</p>
 <li><b>It does the work.</b> Plans, ad copy, landing pages, webinar outlines and follow-up messages, written from your own details.</li>
 <li><b>You stay in charge.</b> Every email, message, post or ad change waits for your approval. Nothing is sent or spent on its own.</li></ul>
 <h2>What we connect to</h2>
-<p>Members can connect their own accounts (for example Google, Microsoft, Meta, TikTok, Calendly, Slack and Netlify) so MBang AI can prepare
+<p>Members can connect their own accounts (for example their email, calendar, ad accounts, messaging and their own website hosting) so MBang AI can prepare
 drafts, publish pages and report results inside those accounts, only after the member approves each action. Members can disconnect at any time,
 and the stored token is deleted straight away.</p>
 <h2>Our principles</h2>
