@@ -66,7 +66,7 @@ export default function Evals(_: { me: Me; go: (k: string) => void }) {
       )}
       <Card className="mt-4 p-0">
         <div className="px-5 pt-5"><CardHeader title="All runs" subtitle={`${runs.length} stored · runs during an AI outage are excluded from the cards`} /></div>
-        <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-[13px]">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table (scrolls sideways)"><table className="w-full min-w-[640px] text-[13px]">
           <thead><tr className="border-b border-border text-left text-[12px] text-muted-foreground"><th className="px-5 py-2 font-medium">When</th><th className="pr-4 font-medium">Suite</th><th className="pr-4 font-medium">Mode</th><th className="px-5 font-medium">Scores</th></tr></thead>
           <tbody className="divide-y divide-border">{(all ? runs : runs.slice(0, 15)).map((e, i) => (
             <tr key={i} className="align-top"><td className="whitespace-nowrap px-5 py-2 text-muted-foreground">{when(e.ts)}</td><td className="py-2 pr-4">{e.suite}</td>

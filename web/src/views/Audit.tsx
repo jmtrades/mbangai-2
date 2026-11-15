@@ -36,7 +36,7 @@ export default function Audit(_: { me: Me; go: (k: string) => void }) {
       </div>
       <Card className="p-0">
         {!d.data ? <div className="p-5"><Skeleton className="h-64" /></div> : !rows.length ? <div className="p-5"><Empty title="Nothing matches" /></div> : (
-          <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-[13px]">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table (scrolls sideways)"><table className="w-full min-w-[720px] text-[13px]">
             <thead><tr className="border-b border-border text-left text-[12px] text-muted-foreground"><th className="px-5 py-2 font-medium">When</th><th className="font-medium">Who</th><th className="font-medium">What</th><th className="font-medium">Target</th><th className="px-5 font-medium">Detail</th></tr></thead>
             <tbody className="divide-y divide-border">{rows.slice(0, shown).map((r) => (
               <tr key={r.id} className="align-top"><td className="whitespace-nowrap px-5 py-2 text-muted-foreground">{when(r.ts)}</td><td className="whitespace-nowrap py-2 pr-3">{actor(r.actor)}</td>

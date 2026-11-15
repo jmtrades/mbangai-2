@@ -41,7 +41,7 @@ export default function Studio({ go }: { me: Me; go: (k: string) => void }) {
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--color-bg-secondary)] text-foreground ring-1 ring-border"><Target size={16} aria-hidden /></span>
             <div className="min-w-0"><p className="text-[12px] font-medium text-muted-foreground">Next best action</p>
               <p className="mt-0.5 text-[13.5px] font-medium">{nxt.data.stage ? <>Bottleneck: {nxt.data.stage}{nxt.data.rate_pct != null ? ` (${nxt.data.rate_pct}%)` : ""}</> : "Not enough data yet"}</p>
-              <p className="text-[12.5px] text-muted-foreground">{nxt.data.why} <span className="opacity-80">From {nxt.data.source}.</span></p></div>
+              <p className="text-[12.5px] text-muted-foreground">{nxt.data.why} <span>From {nxt.data.source}.</span></p></div>
           </div>
           <div className="flex shrink-0 gap-2">
             {nxt.data.domain && nxt.data.domain !== d && <Button size="sm" onClick={() => setD(nxt.data!.domain!)}>Open {nxt.data.domain_label}<ArrowRight size={13} /></Button>}

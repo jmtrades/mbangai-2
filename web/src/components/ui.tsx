@@ -142,7 +142,7 @@ export function Badge({
     neutral: "text-muted-foreground bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)]",
     ok: "text-ok bg-[color-mix(in_oklab,var(--ok)_12%,transparent)]",
     warn: "text-warn bg-[color-mix(in_oklab,var(--warn)_13%,transparent)]",
-    bad: "text-bad bg-[color-mix(in_oklab,var(--bad)_11%,transparent)]",
+    bad: "text-[color-mix(in_oklab,var(--bad)_76%,var(--foreground))] bg-[color-mix(in_oklab,var(--bad)_11%,transparent)]",   // F-097: text-bad on its own tint was just under 4.5:1 at 11.5 px
   }[tone];
   return (
     <span

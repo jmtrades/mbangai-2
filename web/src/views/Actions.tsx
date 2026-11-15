@@ -100,7 +100,7 @@ function AccountCard({ a, loading }: { a?: Account; loading: boolean }) {
     <Card className="xl:sticky xl:top-6">
       <CardHeader title="Practice ad account" subtitle={`${acc.id} · ${acc.currency}`} actions={<Demo />} />
       <p className="mb-2 text-[12px] text-muted-foreground">{acc.name.replace(/^PRACTICE ad account /, "Practice account ")}</p>
-      <ul className="max-h-[60vh] overflow-y-auto">{camps.flatMap((c) => row(c, 0))}</ul>
+      <ul className="max-h-[60vh] overflow-y-auto" tabIndex={0} aria-label="Campaigns">{camps.flatMap((c) => row(c, 0))}</ul>
     </Card>
   );
 }

@@ -303,7 +303,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
           <BrowserToggle session={browser.session} open={browserOpen} onToggle={() => setBrowserOpen((o) => !o)} />
           <NotificationBell />
           <SpeakerToggle on={speakOn} set={setSpeakOn} />
-          <a href="#/start" className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground"><LayoutGrid size={14} /> <span className="hidden sm:inline">All tools</span></a>
+          <a href="#/start" aria-label="All tools" className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground"><LayoutGrid size={14} aria-hidden /> <span className="hidden sm:inline">All tools</span></a>
         </header>
 
         <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 140; }} className="min-h-0 flex-1 overflow-y-auto">

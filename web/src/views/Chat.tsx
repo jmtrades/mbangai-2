@@ -46,7 +46,7 @@ export default function Chat({ me }: { me: Me; go: (k: string) => void }) {
                 <span className="text-[11.5px] text-muted-foreground">{t.source === "voice" ? "Voice call · " : t.source === "telegram" ? "Telegram · " : ""}{when(t.updated)}</span>
               </button></li>
             ))}
-            {threads.data?.length === 0 && <p className="px-2.5 py-2 text-[12.5px] text-muted-foreground">No chats in this project yet.</p>}
+            {threads.data?.length === 0 && <li className="px-2.5 py-2 text-[12.5px] text-muted-foreground">No chats in this project yet.</li>}
           </ul>
         </Card>
         {voice ? <VoiceCall onEnded={(t) => { setVoice(false); threads.reload(); setTid(t); }} /> : tid ? <ThreadView key={tid} id={tid} staff={["owner", "coach"].includes(me.user.role)} onChange={() => { threads.reload(); mem.reload(); }} /> :

@@ -30,7 +30,7 @@ export default function SupportQueue(_: { me: Me; go: (k: string) => void }) {
       <PageHeader eyebrow="Control" title="Support queue"
         subtitle="Everything that needs a person, in one list, the most overdue first. Replies appear inside the member's workspace when you press Send; nothing is emailed."
         actions={<><Demo title="Sample-workspace rows are fictional and carry a Demo badge" /><Badge tone={d.breached ? "bad" : "ok"}>{d.breached} past SLA</Badge><Badge>{d.total} open</Badge><Button size="sm" onClick={q.reload}>Refresh</Button></>} />
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter by type">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by type">
         <Button size="sm" variant={kind ? "ghost" : "primary"} onClick={() => setKind("")}>All {d.total}</Button>
         {Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => (
           <Button key={k} size="sm" variant={kind === k ? "primary" : "ghost"} onClick={() => setKind(k)}>{d.labels[k]} {n}</Button>))}

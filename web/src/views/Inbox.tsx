@@ -143,7 +143,7 @@ function WidgetCard({ onSent }: { onSent: () => void }) {
       <CardHeader title="Website chat widget" subtitle={s.data?.rule ?? "One line of code on any website."} />
       {s.error !== undefined && <ErrorBox error={s.error} />}
       {s.data && <div className="grid gap-2 text-[12.5px]">
-        <Field label="Embed code"><pre className="overflow-x-auto rounded-[8px] bg-[var(--color-bg-secondary)] p-2 text-[11px]">{s.data.snippet}</pre></Field>
+        <Field label="Embed code"><pre tabIndex={0} className="overflow-x-auto rounded-[8px] bg-[var(--color-bg-secondary)] p-2 text-[11px]">{s.data.snippet}</pre></Field>
         <a className="inline-flex items-center gap-1 underline underline-offset-2" href={s.data.preview} target="_blank" rel="noreferrer"><ExternalLink size={12} />Open the DEMO website with the widget</a>
         <Field label="Or send as a website visitor"><Input value={text} onChange={(e) => setText(e.target.value)} /></Field>
         <div><Button size="sm" onClick={send}><Send size={13} />Send</Button></div>

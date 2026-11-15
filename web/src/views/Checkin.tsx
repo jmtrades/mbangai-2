@@ -72,7 +72,7 @@ export default function Checkin({ me }: { me: Me; go: (k: string) => void }) {
               <Card>
                 <CardHeader title={student ? "Your recent check-ins" : "Recent check-ins"} />
                 {!m.checkins.length ? <Empty title="No check-ins yet" hint="The first one is due at the end of the first week." /> : (
-                  <div className="overflow-x-auto"><table className="w-full min-w-[460px] text-[13px]">
+                  <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table (scrolls sideways)"><table className="w-full min-w-[460px] text-[13px]">
                     <thead><tr className="text-left text-[12px] text-muted-foreground"><th className="py-2 font-medium">Week of</th><th className="text-right font-medium">Outreach</th><th className="text-right font-medium">Booked</th><th className="text-right font-medium">Showed</th><th className="text-right font-medium">Clients</th><th className="text-right font-medium">Mood</th></tr></thead>
                     <tbody className="divide-y divide-border">{m.checkins.map((c, i) => (
                       <tr key={i}><td className="py-2">{new Date(c.week + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td><td className="text-right tabular-nums">{n(c.outreach)}</td><td className="text-right tabular-nums">{c.calls_booked}</td><td className="text-right tabular-nums">{c.calls_shown}</td><td className="text-right tabular-nums">{c.clients}</td><td className="text-right tabular-nums">{c.mood}/5</td></tr>

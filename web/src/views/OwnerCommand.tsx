@@ -49,7 +49,7 @@ const secs = (ms?: number | null) => (ms == null ? "–" : ms < 1000 ? `${Math.r
 function DemoTag() { return <span title="Demo / sample workspace: fictional data" className="inline-flex h-[18px] items-center rounded-full bg-[color-mix(in_oklab,var(--warn)_14%,transparent)] px-1.5 text-[10px] font-semibold tracking-[0.06em] text-warn uppercase">Demo data</span>; }
 function Pill({ tone = "neutral", children }: { tone?: "ok" | "warn" | "bad" | "neutral" | "signal"; children: React.ReactNode }) {
   const t = { neutral: "text-muted-foreground bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)]", ok: "text-ok bg-[color-mix(in_oklab,var(--ok)_12%,transparent)]",
-    warn: "text-warn bg-[color-mix(in_oklab,var(--warn)_13%,transparent)]", bad: "text-bad bg-[color-mix(in_oklab,var(--bad)_11%,transparent)]", signal: "text-signal bg-[color-mix(in_oklab,var(--signal)_12%,transparent)]" }[tone];
+    warn: "text-warn bg-[color-mix(in_oklab,var(--warn)_13%,transparent)]", bad: "text-[color-mix(in_oklab,var(--bad)_76%,var(--foreground))] bg-[color-mix(in_oklab,var(--bad)_11%,transparent)]", signal: "text-[color-mix(in_oklab,var(--signal)_76%,var(--foreground))] bg-[color-mix(in_oklab,var(--signal)_12%,transparent)]" }[tone];
   return <span className={cn("inline-flex h-[20px] items-center gap-1 rounded-full px-2 text-[11px] font-medium whitespace-nowrap", t)}>{children}</span>;
 }
 function Section({ id, title, hint, right, children }: { id: string; title: string; hint?: string; right?: React.ReactNode; children: React.ReactNode }) {
