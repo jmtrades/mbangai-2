@@ -3,13 +3,14 @@ import { FileText, Link2, Upload } from "lucide-react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, useAsync } from "@/components/ui";
 import { Field, GoLive, TextArea } from "@/components/form";
+import { LibraryLicences } from "@/components/LibraryLicences";
 
 interface Item { id: number; batch: number; src: string; title: string; words: number; status: string; reason: string; queue_id?: number }
 interface Home { items: Item[]; demo_urls: string[]; live: boolean; max: number }
 interface Result { batch: number; queue_id: number | null; items: Item[]; counts: Record<string, number>; demo: boolean }
 const TONE: Record<string, "ok" | "warn" | "bad" | "neutral"> = { staged: "ok", approved: "ok", held: "bad", blocked: "warn", refused: "bad", error: "bad", skipped: "neutral" };
 
-export default function KbImport({ go }: { me: Me; go: (k: string) => void }) {
+export default function KbImport({ me, go }: { me: Me; go: (k: string) => void }) {
   const h = useAsync(() => api<Home>("/api/owner/kb-import"), []);
   const [urls, setUrls] = React.useState(""); const [docs, setDocs] = React.useState<{ title: string; text: string }[]>([]);
   const [res, setRes] = React.useState<Result>(); const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState<unknown>();
@@ -54,6 +55,7 @@ export default function KbImport({ go }: { me: Me; go: (k: string) => void }) {
           </ul>
         </Card>
       </div>
+      {me.user.role === "owner" && !me.user.demo && !me.tenant && <LibraryLicences />}
       <Card className="mt-4"><CardHeader title="Recent imports" />
         {(h.data?.items ?? []).length === 0 ? <Empty title="Nothing imported yet" hint="Load the DEMO pages and run a batch." /> : <Rows items={h.data!.items.slice(0, 30)} />}</Card>
     </>

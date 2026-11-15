@@ -2,7 +2,8 @@
 generic "general guidance" under the same banner. This layer gives member answers and builds the programme's METHOD (principles,
 order, frameworks) without the course itself reaching them:
 
-- passages come from the owner's course transcripts + SOPs only (never third-party material), via index.course_index();
+- passages come from licensed sources only (library_licences.py, F-020: MBang's transcripts, SOPs and Kajabi modules, and the
+  high-ticket ads library's transcripts and modules, each with an owner kill switch), via index.course_index();
 - they are scrubbed (no MBang/Haynes/Fladlien/Devin or other names) and only ever go into the PROMPT as hidden guidance;
 - the model is told to apply the ideas in its own words: no quotes, no [S#], no titles, no paths, no 'the course says';
 - answers are checked for copied runs (copied()) and for names before they are shown (coach._best_practice).
@@ -13,9 +14,12 @@ import os, re
 def on(): return os.environ.get("OPERATOR_MEMBER_METHOD", "1") != "0"
 
 def _roots():
-    from . import config, kb_sources as _kb
-    r = (str(config.TRANSCRIPTS_DIR), str(config.SOPS_DIR), str(config.COURSE_DIR) + "/", str(_kb.read_root() / "kajabi") + "/")
-    return tuple(dict.fromkeys(r))
+    """F-020: only sources with a switched-on licence row (library_licences.py): MBang's course transcripts, SOPs and Kajabi modules,
+    and the high-ticket ads library (transcripts and Kajabi modules). A source switched Off by the owner is never read here."""
+    from . import library_licences
+    return library_licences.roots()
+
+LIBRARY_MAX = 2   # at most this many library (non-programme) notes per answer: the programme's own lessons lead
 
 _OFFTOPIC = re.compile(r"\b(?:capital of|weather|recipe|football|jokes?|poems?|haikus?|limericks?|song lyrics|who won|translate|population of|how tall|what time is it|birthday)\b", re.I)
 _BIZ = re.compile(r"\b(?:client|customer|patient|lead|sale|sell|offer|price|pricing|ad|ads|funnel|webinar|vsl|email|content|post|hook|call|close|closing|"
@@ -47,6 +51,7 @@ def notes_meta(question, k=5, maxc=520):
     except Exception:
         return []
     roots = _roots(); sop = str(config.SOPS_DIR)
+    if not roots: return []   # every source switched Off: members get solid general practice, no notes, no refs
     hits = [h for h in hits if str(getattr(h["chunk"], "path", "") or "").startswith(roots)]
     hits, _ = guardrails.screen_results(hits)
     top = max([h.get("score", 0) for h in hits] or [0])
@@ -70,6 +75,7 @@ def notes_meta(question, k=5, maxc=520):
         if getattr(c, "quality", "ok") == "garbled": continue
         d = getattr(c, "doc_id", c.path)
         if per.get(d, 0) >= 2: continue
+        if not _lib_ok(c, out): continue
         per[d] = per.get(d, 0) + 1
         t = _clean(c.text)[:maxc]
         if len(t) > 80:
@@ -81,6 +87,12 @@ def notes_meta(question, k=5, maxc=520):
                         **({"at": _tl._ts(c).get("at")} if _o == "programme" and _tl._ts(c).get("at") else {})})
         if len(out) >= k: break
     return out
+
+def _lib_ok(c, out):
+    """F-020: the programme leads; library passages (origin library_*) fill at most LIBRARY_MAX of the notes."""
+    from . import attribution as _at
+    o = _at.origin_of(str(c.path), getattr(c, "doc_id", ""), getattr(c, "title", ""), "", "")
+    return o == "programme" or sum(1 for n in out if n.get("_origin") != "programme") < LIBRARY_MAX
 
 def cites_on():
     """fix7: members who joined through MBang's programme (tenancy.is_programme) are his students, so answers built on his lessons/SOPs

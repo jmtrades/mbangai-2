@@ -43,13 +43,22 @@ def _branded():
         return tenancy.is_programme() or not tenancy.is_client()
     except Exception: return False
 
+def _owner_view():
+    """F-020 (Junior, 15 Nov): a member's citation never says the advice came from MBang's (or anyone's) module: in every member
+    workspace, programme members included, MBang's material is labelled as the programme's own lessons ("Programme, <lesson>, <time>").
+    Only the owner workspace keeps the "MBang programme" label. The persona ("MBang AI") is unchanged (_branded)."""
+    try:
+        from . import tenancy
+        return not tenancy.is_client()
+    except Exception: return False
+
 def group_name(origin):
     g = ORIGINS.get(origin, LIB_REF)
-    return g if (origin != "programme" or _branded()) else "Programme"
+    return g if (origin != "programme" or _owner_view()) else "Programme"
 
 def group_note(origin):
     n = GROUP_NOTE.get(ORIGINS.get(origin, LIB_REF), "")
-    return n if _branded() else n.replace("MBang programme", "Programme")   # addendum s.1: the product name "MBang AI" stays for buyers too
+    return n if _owner_view() else n.replace("MBang programme", "Programme")   # addendum s.1: the product name "MBang AI" stays for buyers too
 
 # ---------------- classification (internal) ----------------
 def _corpora():

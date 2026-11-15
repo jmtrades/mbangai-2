@@ -530,6 +530,8 @@ from . import api_custom_domains as _api_custom_domains
 app.include_router(_api_custom_domains.router)   # launch B: members' own domains (state machine, approval cards)
 from . import api_usage as _usage_api
 app.include_router(_usage_api.router)   # usage metering views + owner-set limits (usage.py)
+from . import library_licences as _liblic
+app.include_router(_liblic.router)   # F-020: owner Library licences + per-source kill switch (member method layer)
 from . import owner_command as _owner_cmd
 app.include_router(_owner_cmd.router)   # owner command centre: live cross-workspace view (owner only, cached per workspace)
 from . import support as _support
