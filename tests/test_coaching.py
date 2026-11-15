@@ -105,9 +105,12 @@ def test_api_roles_demo_labels_and_no_internal_names():
     assert client("student").post("/api/coaching", json={"text": "hi"}).status_code == 400
 
 def test_coaching_tab_wired_for_student_and_coach():
-    from operator_ai.screens import TABS
+    from operator_ai.screens import allowed_screens
+    from operator_ai import auth
     from pathlib import Path
-    assert "Coaching" in TABS["student"] and "Coaching" in TABS["coach"]
+    for role in ("student", "coach"):   # the current app's nav (web/src/App.tsx SCREENS) for that role's features
+        feats = [f for f, roles in auth.ACCESS.items() if role in roles]
+        assert "coaching" in [k for k, *_ in allowed_screens({"user": {"role": role}, "features": feats})], role
     html = (Path(__file__).resolve().parents[1] / "operator_ai/static/index.html").read_text()
     assert '["coaching","Coaching","coaching"]' in html and "VIEWS.coaching" in html and "DEMO" in html
 

@@ -1,13 +1,13 @@
 """Headless click-through of the exact AI-departments pitch script (BUILDER_DEMO_STATUS.md), in Chrome via Playwright.
 Fails on: a missing step, console errors, page errors, any 5xx, a banned name on screen, anything marked sent, or a run slower
-than the stage limit. Usage: .venv/bin/python scripts/builder_demo_click.py [--base http://127.0.0.1:8850] [--times 3] [--shots]"""
+than the stage limit. Usage: .venv/bin/python scripts/builder_demo_click.py [--base http://127.0.0.1:8850] --session <DEMO owner token> [--times 3] [--shots]"""
 import argparse, re, sys, time, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 BANNED = re.compile(r"haynes|fladlien|\bdevin\b|m\s?-?bang(?!\s+AI\b)(?!'s method)|megalodon", re.I)   # the owner product name "MBang AI" is allowed
 DEPTS = ["ads", "webinars", "sales", "content", "support"]
 STAGE_LIMIT_S = 45   # one agent run, click to result
 
-def click_through(base, preset="physio", agent="dm_setter", shots=None, expect_ai=None):
+def click_through(base, preset="physio", agent="dm_setter", shots=None, expect_ai=None, session=None):
     from playwright.sync_api import sync_playwright
     from operator_ai import screens
     log, problems = [], []
@@ -21,10 +21,13 @@ def click_through(base, preset="physio", agent="dm_setter", shots=None, expect_a
         def shot(name):
             if shots: pg.screenshot(path=str(pathlib.Path(shots) / f"builder_{name}.png"), full_page=True)
         def step(msg): log.append(f"{time.time() - t_all:5.1f}s  {msg}")
-        # 1. sign in to the pitch demo as Owner
-        pg.goto(base + "/"); pg.get_by_role("button", name=re.compile("Pitch demo")).click()
-        pg.get_by_role("button", name="Owner", exact=True).click()
-        pg.wait_for_function("() => !document.querySelector('button') || ![...document.querySelectorAll('button')].some(b => /Pitch demo/.test(b.textContent))", timeout=20000)
+        # 1. signed in as the DEMO owner. The "Pitch demo" button and its sign-in route are gone (launch v2 CP-01), so the caller
+        #    passes that owner's session token (tests/_ui_server.py mints one for its temp server) and it goes in as the cookie.
+        if not session: raise SystemExit("a DEMO owner session token is required (--session): the pitch-demo sign-in no longer exists")
+        ctx.add_cookies([{"name": screens.SESSION_COOKIE, "value": session, "url": base}])
+        me = pg.request.get(base + "/api/me").json()
+        assert (me or {}).get("user", {}).get("role") == "owner" and me["user"].get("demo"), f"session is not the DEMO owner: {me}"
+        pg.goto(base + "/#/start"); pg.wait_for_selector("main", timeout=20000)
         step("signed in to the pitch demo as Owner")
         # 2. open AI departments (the chat is the landing screen since the chat-first redesign, so go by route)
         pg.evaluate("location.hash = '#/builder'"); pg.wait_for_selector('[data-testid="builder-generate"]', timeout=20000)
@@ -71,10 +74,11 @@ def click_through(base, preset="physio", agent="dm_setter", shots=None, expect_a
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--base", default="http://127.0.0.1:8850"); ap.add_argument("--times", type=int, default=1)
     ap.add_argument("--agent", default="dm_setter"); ap.add_argument("--preset", default="physio"); ap.add_argument("--shots", action="store_true")
+    ap.add_argument("--session", default="", help="session token of the DEMO owner on that server")
     a = ap.parse_args(); bad = 0
     shots = pathlib.Path(__file__).resolve().parent.parent / "screens"; shots.mkdir(exist_ok=True)
     for i in range(a.times):
-        try: r = click_through(a.base, a.preset, a.agent, shots if a.shots else None)
+        try: r = click_through(a.base, a.preset, a.agent, shots if a.shots else None, session=a.session)
         except Exception as e: r = {"ok": False, "problems": [f"{type(e).__name__}: {e}"], "log": [], "ai": "-", "run_s": None, "total_s": None}
         print(f"run {i + 1}/{a.times}: {'CLEAN' if r['ok'] else 'FAILED'} · agent {r['ai']} in {r['run_s']}s · total {r['total_s']}s")
         for l in r["log"]: print("   ", l)
