@@ -1,8 +1,13 @@
 // Public front door bundle (ux1). Anonymous visitors only ever download THIS entry: landing, sign-in, sign-up, invite join,
 // password reset, waitlist and the legal pages. It never imports the app (screens, feature lists, API route names), and the
 // public proxy only serves the asset files listed in dist/door-assets.json to anyone without a valid session.
+// Landing v2 (15 Nov 2026): door.html carries the prerendered landing (data-prerendered="home"). On the home route we hydrate it;
+// on any other route (door.html's head script marks <html class="door-app">) we render that screen fresh.
 import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import "../index.css";
 import { Door } from "./Door";
-createRoot(document.getElementById("root")!).render(<StrictMode><Door /></StrictMode>);
+const el = document.getElementById("root")!;
+const app = <StrictMode><Door /></StrictMode>;
+if (el.dataset.prerendered === "home" && !document.documentElement.classList.contains("door-app")) hydrateRoot(el, app);
+else { el.textContent = ""; createRoot(el).render(app); requestAnimationFrame(() => document.documentElement.classList.remove("door-app")); }

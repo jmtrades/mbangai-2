@@ -2,7 +2,8 @@
    team join / forgot password / waitlist + legal pages. Self-contained on purpose: no app screens, no API client, no feature
    catalogue. After a successful sign-in the page reloads "/" and the proxy then serves the real app bundle. */
 import * as React from "react";
-import { CONTACT_EMAIL, PRODUCT_BRAND } from "@/lib/brand";   // addendum section 1: the public door names the product exactly "MBang AI"
+import { CONTACT_EMAIL, PRODUCT_BRAND } from "@/lib/brand";   // addendum section 1: the public door names the product exactly `${PRODUCT_BRAND}`
+import { Landing } from "./Landing";   // landing v2 (15 Nov 2026): prerendered into door.html by scripts/prerender-door.mjs
 
 /* Phase 4: the legal pages are the server's real pages (operator_ai/legal.py), never an in-bundle draft. Opened in a new tab from a form so
    nothing typed is lost. */
@@ -99,45 +100,76 @@ function strength(pw: string): { ok: boolean; label: string } {
   if (new Set(pw).size < 5) return { ok: false, label: "Too repetitive. Mix in a few different characters." };
   return { ok: true, label: pw.length >= 14 ? "Strong password." : "Good password." };
 }
+/* Sign-up step bar (15 Nov redesign): the email-first flow has three real steps, shown on every screen of it. */
+const SIGNUP_STEPS = ["Your email", "Check your email", "Choose a password"];
+function StepBar({ n }: { n: 1 | 2 | 3 }) {
+  return (
+    <div className="mb-5 grid gap-2" data-testid="signup-steps">
+      <p className="text-[13px] font-medium text-[var(--muted-foreground)]">Step {n} of 3 · {SIGNUP_STEPS[n - 1]}</p>
+      <ol className="grid grid-cols-3 gap-1.5" aria-label={`Step ${n} of 3`}>
+        {SIGNUP_STEPS.map((t, i) => <li key={t} className={cx("h-1.5 rounded-full", i < n ? "bg-[#5b4dff]" : "bg-[var(--muted)]")}><span className="sr-only">{t}{i + 1 === n ? " (current step)" : i + 1 < n ? " (done)" : ""}</span></li>)}
+      </ol>
+    </div>
+  );
+}
 function Alert({ tone = "bad", children }: { tone?: "bad" | "ok" | "info"; children: React.ReactNode }) {
   return <div role={tone === "bad" ? "alert" : "status"} className={cx("rounded-[10px] px-3.5 py-3 text-[13.5px] leading-relaxed",
     tone === "bad" && "bg-[#fbeae6] text-[#8f2414]", tone === "ok" && "bg-[#e6f2ec] text-[#14583a]", tone === "info" && "bg-[var(--primary-soft)] text-[var(--foreground)]")}>{children}</div>;
 }
-function Mark({ brand }: { brand: string }) {
+/* Brand mark (15 Nov 2026 redesign): the circular avatar mark. To change the logo, replace ONE file: web/public/brand-mark.png
+   (512x512 PNG, transparent outside the circle). If it is missing or fails to load, the hand-built SVG mark (brand-mark.svg) shows instead.
+   Favicons, app icons and the share image are derived from the same file by scripts/make_brand_assets.py. */
+const MARK_SRC = `${import.meta.env.BASE_URL}brand-mark.png`;
+const MARK_FALLBACK = `${import.meta.env.BASE_URL}brand-mark.svg`;
+function BrandMark({ size = 32, className }: { size?: number; className?: string }) {
+  const [src, setSrc] = React.useState(MARK_SRC);
+  return <img src={src} onError={() => setSrc(MARK_FALLBACK)} alt={`${PRODUCT_BRAND} logo`} width={size} height={size} decoding="async"
+    className={cx("block shrink-0 rounded-full", className)} style={{ width: size, height: size }} />;
+}
+function Mark({ brand, onDark }: { brand: string; onDark?: boolean }) {
   return (
-    <a href="#" onClick={(e) => { e.preventDefault(); go("home"); }} className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-sm text-[14px] font-semibold tracking-[-0.01em] min-[380px]:gap-2.5 min-[380px]:text-[15px]" aria-label={`${brand} home`}>
-      <svg width="22" height="22" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="4" fill="#e4521b" /><circle cx="8" cy="8" r="3.2" fill="none" stroke="#fbfaf7" strokeWidth="1.6" /></svg>
-      {brand}
+    <a href="#" onClick={(e) => { e.preventDefault(); go("home"); }} className={cx("inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-sm text-[15px] font-semibold tracking-[-0.015em] min-[380px]:gap-2.5 min-[380px]:text-[16.5px]", onDark && "text-white")} aria-label={`${brand} home`}>
+      <BrandMark size={30} className={onDark ? "ring-1 ring-white/25" : "ring-1 ring-black/10"} />
+      <span>{brand.replace(/ AI$/, "")}<span className={onDark ? "text-[#a59bff]" : "text-[#5b4dff]"}> AI</span></span>
     </a>
   );
 }
 
 /* ------------------------------------------------------------------ door */
 export function Door() {
-  const [{ view, params }, setRoute] = React.useState(parseHash);
+  // landing v2: the home view is prerendered at build time (no window there), then hydrated; other routes render on the client
+  const [{ view, params }, setRoute] = React.useState(() => typeof window === "undefined" ? { view: "home" as View, params: new URLSearchParams() } : parseHash());
   const brand = PRODUCT_BRAND;   // platform chrome: never a stale name from a proxy or a member's business name
+  const last = React.useRef(view);
   React.useEffect(() => {
-    const on = () => setRoute(parseHash()); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on);
+    // plain links (#/signup, #/signin, #/request) work without JavaScript too; on a screen change start at the top
+    const on = () => { const r = parseHash(); if (r.view !== "home" || last.current !== "home") window.scrollTo(0, 0); last.current = r.view; setRoute(r); };
+    window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on);
   }, []);
+  const [cookieOpen, setCookieOpen] = React.useState(false);   // read after hydration so the prerendered HTML matches
+  React.useEffect(() => { try { setCookieOpen(localStorage.getItem("cookie_notice_ok") !== "1"); } catch { setCookieOpen(true); } }, []);
   React.useEffect(() => {
-    document.title = { home: brand, signin: "Sign in", signup: "Create your account", join: "Join your team", reset: "Reset your password", verify: "Finish with your link", request: "Join the waitlist", terms: "Terms", privacy: "Privacy" }[view] + (view === "home" ? "" : ` · ${brand}`);
+    document.title = { home: `${brand}: the AI that builds your funnels, ads and follow-ups`, signin: "Sign in", signup: "Create your account", join: "Join your team", reset: "Reset your password", verify: "Finish with your link", request: "Join the waitlist", terms: "Terms", privacy: "Privacy" }[view] + (view === "home" ? "" : ` · ${brand}`);
   }, [view, brand]);
 
   return (
     <div className="min-h-dvh bg-[var(--background)] text-[var(--foreground)] antialiased">
-      <header className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-2 px-4 min-[380px]:px-5 sm:px-8">
-        <Mark brand={brand} />
+      <div className={view === "home" ? "sticky top-0 z-40 border-b border-white/[0.08] bg-[#0b0a1f]/90 text-white backdrop-blur-md" : undefined}>
+      <header className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-2 px-4 min-[380px]:px-5 sm:h-[72px] sm:px-8">
+        <Mark brand={brand} onDark={view === "home"} />
         <nav aria-label="Account" className="flex items-center gap-1.5 whitespace-nowrap min-[380px]:gap-2 sm:gap-3">
           {/* 13 Nov (TikTok developer review): public business pages are one click away, without a login */}
-          <a href="/about" className="text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">About</a>
-          <a href="/pricing" className="text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">Pricing</a>
-          <a href="/contact" className="text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">Contact</a>
-          {view !== "signin" && <Btn kind="ghost" className="h-9 whitespace-nowrap px-2 text-[12px] min-[380px]:px-2.5 min-[380px]:text-[13px] sm:px-3.5 sm:text-[14px]" onClick={() => go("signin")}>Sign in</Btn>}
-          {view !== "signup" && <span className="hidden sm:inline-flex"><Btn className="h-9 px-3.5 text-[14px]" onClick={() => go("signup")}>Get started</Btn></span>}
+          {view === "home" && <a href="#how" className="hidden min-h-[44px] items-center px-0.5 text-[14px] text-white/80 hover:text-white md:inline-flex">How it works</a>}
+          <a href="/about" className="inline-flex min-h-[44px] items-center px-0.5 text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">About</a>
+          <a href="/pricing" className="inline-flex min-h-[44px] items-center px-0.5 text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">Pricing</a>
+          <a href="/contact" className="inline-flex min-h-[44px] items-center px-0.5 text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">Contact</a>
+          {view !== "signin" && <Btn kind="ghost" className={cx("h-11 whitespace-nowrap px-2.5 sm:h-10 text-[12px] min-[380px]:px-2.5 min-[380px]:text-[13px] sm:px-3.5 sm:text-[14px]", view === "home" && "!text-white !ring-white/30 hover:!bg-white/10")} onClick={() => go("signin")}>Sign in</Btn>}
+          {view !== "signup" && <span className="hidden sm:inline-flex"><Btn className={cx("h-10 px-4 text-[14px]", view === "home" && "!bg-[#ff6a2e] font-semibold !text-[#160b05] hover:!bg-[#ff8a52]")} onClick={() => go("signup")}>Start free</Btn></span>}
         </nav>
       </header>
+      </div>
       <main id="main">
-        {view === "home" ? <Landing brand={brand} /> : view === "terms" || view === "privacy" ? <Legal page={view} brand={brand} /> : (
+        {view === "home" ? <Landing cookieOpen={cookieOpen} /> : view === "terms" || view === "privacy" ? <Legal page={view} brand={brand} /> : (
           <AuthShell view={view} brand={brand}>
             {view === "signin" && <SignIn />}
             {view === "signup" && <SignUp invite={params.get("invite") ?? ""} />}
@@ -148,18 +180,16 @@ export function Door() {
           </AuthShell>
         )}
       </main>
-      <Footer brand={brand} />
-      <CookieNotice />
+      <Footer brand={brand} dark={view === "home"} />
+      {cookieOpen && <CookieNotice onOk={() => setCookieOpen(false)} />}
     </div>
   );
 }
 
 /* Stress test 12 Nov (C4): UK cookie notice. The public site sets only the strictly necessary sign-in cookie (no analytics, no ads),
    so PECR needs information, not consent; the notice says so plainly and links the cookie policy. Dismissal is remembered on this device. */
-function CookieNotice() {
-  const [open, setOpen] = React.useState(() => { try { return localStorage.getItem("cookie_notice_ok") !== "1"; } catch { return true; } });
-  if (!open) return null;
-  const ok = () => { try { localStorage.setItem("cookie_notice_ok", "1"); } catch { /* private mode: just hide */ } setOpen(false); };
+function CookieNotice({ onOk }: { onOk: () => void }) {
+  const ok = () => { try { localStorage.setItem("cookie_notice_ok", "1"); } catch { /* private mode: just hide */ } onOk(); };
   return (
     <>
     {/* Launch FINAL A-9: a spacer the height of the notice so it never covers the last of the page; the notice is capped at 25% of the screen. */}
@@ -172,120 +202,12 @@ function CookieNotice() {
   );
 }
 
-/* ------------------------------------------------------------------ landing */
-function Landing({ brand }: { brand: string }) {
+function Footer({ brand, dark }: { brand: string; dark?: boolean }) {
   return (
-    <>
-      <section className="mx-auto grid max-w-[1120px] gap-10 px-5 pb-16 pt-10 sm:px-8 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-14">
-        <div>
-          <p className="text-[13px] font-medium uppercase tracking-[0.12em] text-[var(--muted-foreground)]">Early access</p>
-          <h1 className="mt-4 font-display text-[44px] leading-[1.02] tracking-[-0.02em] sm:text-[64px]">
-            Your coaching business,<br className="hidden sm:block" /> with <em className="text-[var(--signal)]">{brand}</em> behind it.
-          </h1>
-          <p className="mt-5 max-w-[34rem] text-[17px] leading-relaxed text-[#3d3b33]">
-            Tell {brand} about your offer once. It drafts your ads, funnels, webinar and follow-ups in your own voice,
-            and nothing leaves until you approve it.
-          </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Btn onClick={() => go("signup")} className="h-12 px-6">Create your account</Btn>
-            <Btn kind="ghost" onClick={() => go("signin")} className="h-12 px-6">Sign in</Btn>
-          </div>
-          <p className="mt-4 text-[14px] text-[var(--muted-foreground)]">Sign up with your email, or with an invite code if you were given one. Prefer to wait? <Btn kind="link" onClick={() => go("request")}>Join the waitlist</Btn></p>
-        </div>
-        <picture className="block overflow-hidden rounded-[14px] ring-1 ring-[var(--border)]">
-          <source srcSet="/preview/media/hero-light.avif" type="image/avif" />
-          <img src="/preview/media/hero-light.webp" alt="" width={1920} height={1072} className="aspect-[16/10] h-full w-full object-cover" loading="eager" />
-        </picture>
-      </section>
-
-      <section aria-labelledby="how" className="border-t border-[var(--rule)]">
-        <div className="mx-auto max-w-[1120px] px-5 py-16 sm:px-8">
-          <h2 id="how" className="font-display text-[34px] leading-tight tracking-[-0.01em] sm:text-[40px]">How it works</h2>
-          <ol className="mt-8 grid gap-8 sm:grid-cols-3">
-            {[
-              ["Tell it once", "A short guided set-up: your offer, who it's for, your price, results you can prove, and how you sound. It remembers, and you can change it any time."],
-              ["It does the work", "Plans, ad copy, landing pages, webinar outlines and follow-up messages, written from your own details. Not from a shared template."],
-              ["You stay in charge", "Every email, message, post or ad change waits for your approval. Nothing is sent or spent on its own."],
-            ].map(([t, d], i) => (
-              <li key={t} className="grid content-start gap-2">
-                <span className="text-[13px] font-medium text-[var(--signal)]">0{i + 1}</span>
-                <h3 className="text-[18px] font-semibold tracking-[-0.01em]">{t}</h3>
-                <p className="text-[15px] leading-relaxed text-[#4a483f]">{d}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section aria-labelledby="trust" className="border-t border-[var(--rule)] bg-[var(--card)]">
-        <div className="mx-auto grid max-w-[1120px] gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
-          <h2 id="trust" className="font-display text-[34px] leading-tight tracking-[-0.01em] sm:text-[40px]">Built to be trusted</h2>
-          <dl className="grid gap-6 sm:grid-cols-2">
-            {[
-              ["Private by default", "Each member gets their own separate workspace. Your material is never shared with other members."],
-              ["Clearly an AI", "It's an AI assistant, not a person, and it says so. Check anything important before you act on it."],
-              ["Approval before anything goes out", "Drafts first, always. You read, edit and approve. You can turn any automation off."],
-              ["No promises about income", "We don't publish earnings claims or testimonials here. What you get out depends on your offer and your work."],
-            ].map(([t, d]) => (
-              <div key={t} className="border-t border-[var(--rule)] pt-4">
-                <dt className="text-[15.5px] font-semibold">{t}</dt>
-                <dd className="mt-1.5 text-[14.5px] leading-relaxed text-[#4a483f]">{d}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
-      <section aria-labelledby="pricing" className="border-t border-[var(--rule)]">
-        <div className="mx-auto grid max-w-[1120px] gap-8 px-5 py-16 sm:px-8 lg:grid-cols-2">
-          <div>
-            <h2 id="pricing" className="font-display text-[34px] leading-tight tracking-[-0.01em] sm:text-[40px]">Pricing</h2>
-            <p className="mt-4 text-[15.5px] leading-relaxed text-[#4a483f]">Start free: 500 credits a month, one seat, no card needed. Every action has a fixed credit price shown before you start it, and nothing is charged without you. Paid plans and credit packs are listed on the pricing page.</p>
-            <p className="mt-4"><a href="/pricing" className="text-[15px] font-medium underline underline-offset-4">See full pricing</a></p>
-          </div>
-          <div>
-            <h2 id="about" className="font-display text-[34px] leading-tight tracking-[-0.01em] sm:text-[40px]">About and contact</h2>
-            <p className="mt-4 text-[15.5px] leading-relaxed text-[#4a483f]">{brand} is an AI assistant for coaches, consultants and course creators. It drafts marketing, follow-ups and reports from your own details, and works inside the accounts you connect only after you approve each action.</p>
-            <p className="mt-4 text-[15px]">Email <a href={`mailto:${CONTACT_EMAIL}`} className="underline underline-offset-4">{CONTACT_EMAIL}</a> · <a href="/about" className="underline underline-offset-4">About</a> · <a href="/contact" className="underline underline-offset-4">Contact</a> · <a href="/privacy" className="underline underline-offset-4">Privacy</a> · <a href="/terms" className="underline underline-offset-4">Terms</a></p>
-          </div>
-        </div>
-      </section>
-
-      <section aria-labelledby="faq" className="border-t border-[var(--rule)]">
-        <div className="mx-auto max-w-[760px] px-5 py-16 sm:px-8">
-          <h2 id="faq" className="font-display text-[34px] leading-tight tracking-[-0.01em] sm:text-[40px]">Questions</h2>
-          <div className="mt-6 divide-y divide-[var(--rule)] border-y border-[var(--rule)]">
-            {[
-              ["Who is it for?", "Coaches, consultants and course creators who sell a high-ticket offer and want help with marketing, sales follow-up and delivery."],
-              ["How do I get access?", "Enter your email and we send you a single-use link to finish creating your account; it works once and for about an hour. If you were given an invite or community code, that works too. Not ready? Join the waitlist."],
-              ["Will it email or message people for me?", "Only when you approve each message. Until an email account is connected in your workspace, anything it writes is saved as a draft for you to copy or approve later."],
-              ["Can I change what it knows about my business?", "Yes. Everything from set-up lives in your profile and you can edit it at any time. It won't ask you the same thing twice."],
-              ["I forgot my password.", "Ask for a reset link by email, or use the recovery code you saved when you signed up. The team can also give you a one-time reset code."],
-            ].map(([q, a]) => (
-              <details key={q} className="group py-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-medium">
-                  {q}<span aria-hidden="true" className="text-[20px] leading-none text-[var(--muted-foreground)] transition-transform group-open:rotate-45">+</span>
-                </summary>
-                <p className="mt-2 text-[15px] leading-relaxed text-[#4a483f]">{a}</p>
-              </details>
-            ))}
-          </div>
-          <div className="mt-10 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-            <Btn onClick={() => go("signup")} className="h-12 px-6">Create your account</Btn>
-            <Btn kind="link" onClick={() => go("request")}>or join the waitlist</Btn>
-          </div>
-        </div>
-      </section>
-    </>
-  );
-}
-
-function Footer({ brand }: { brand: string }) {
-  return (
-    <footer className="border-t border-[var(--rule)]">
-      <div className="mx-auto flex max-w-[1120px] flex-col gap-3 px-5 py-8 text-[13px] text-[var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between sm:px-8">
+    <footer className={dark ? "border-t border-white/[0.08] bg-[#0b0a1f] [&_a:hover]:!text-white" : "border-t border-[var(--rule)]"}>
+      <div className={cx("mx-auto flex max-w-[1200px] flex-col gap-3 px-5 py-8 text-[13px] sm:flex-row sm:items-center sm:justify-between sm:px-8", dark ? "text-[#a8a6c4]" : "text-[var(--muted-foreground)]")}>
         <p>{brand} is an AI assistant, not a person. It can be wrong, and it never sends anything without your approval.</p>
-        <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
+        <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-1 [&>a]:inline-flex [&>a]:min-h-[28px] [&>a]:items-center">
           <a href="/about" className="hover:text-[var(--foreground)]">About</a>
           <a href="/pricing" className="hover:text-[var(--foreground)]">Pricing</a>
           <a href="/contact" className="hover:text-[var(--foreground)]">Contact</a>
@@ -377,6 +299,7 @@ function CheckMail({ started: first, kind, email, onAgain }: { started: Started;
   const canResend = !bounced && !started.capped && !started.blocked && !started.retry;
   return (
     <div ref={box} tabIndex={-1} role="status" aria-label="Check your email" className="grid gap-4 outline-none" data-testid="check-mail">
+      {kind === "signup" && <StepBar n={2} />}
       {started.blocked ? <Alert>Use a different email</Alert> : started.retry ? <Alert>Try again in a minute</Alert> : started.capped ? <Alert>Too many requests for now</Alert> : bounced ? <Alert>We couldn't deliver the email</Alert> : <Alert tone="ok">{sent ? "We sent a fresh link" : "Check your email"}</Alert>}
       <p className="text-[15px] leading-relaxed">{started.message}</p>
       {s.err && <Alert>{s.err}</Alert>}
@@ -393,6 +316,7 @@ function CheckMail({ started: first, kind, email, onAgain }: { started: Started;
         <Btn kind="ghost" type="button" onClick={onAgain}>Use a different address</Btn>
         {kind === "reset" && <Btn kind="ghost" type="button" onClick={() => go("signin")}>Back to sign in</Btn>}
       </div>
+      {kind === "signup" && <p className="text-[14px] text-[var(--muted-foreground)]">Next: open the link in the email, then choose a password. Already finished on another device? <Btn type="button" kind="link" onClick={() => go("signin")}>Sign in</Btn></p>}
     </div>
   );
 }
@@ -419,6 +343,7 @@ function Verify({ token }: { token: string }) {
         clearToken();
         if (r.recovery_code) setRc(r); else enter();
       }); }}>
+      {!isReset && <StepBar n={3} />}
       {s.err && <Alert>{s.err}{dead && <> <Btn type="button" kind="link" onClick={() => { clearToken(); go(isReset ? "reset" : "signup"); }}>Ask for a new link</Btn></>}</Alert>}
       <p className="text-[15px] leading-relaxed">{isReset ? "Choose a new password. Every other device is signed out once it's changed." : "Your email is verified. Choose a password to finish your account and open your own private workspace. Nothing is charged."}</p>
       <Field id="vf-pw" label={isReset ? "New password" : "Create a password"} error={touched && !st.ok ? st.label : undefined} hint={<span className={st.ok ? "text-[var(--ok)]" : undefined}>{st.label}</span>}>
@@ -489,6 +414,8 @@ function SignUp({ invite }: { invite: string }) {
   if (rc) return <Recovery rc={rc} />;
   if (started) return <CheckMail started={started} kind="signup" email={email.trim()} onAgain={() => { setStarted(null); s.setErr(""); }} />;
   if (!useInvite) return (
+    <>
+    <StepBar n={1} />
     <form className="grid gap-4" aria-label="Create your account" aria-busy={s.busy} noValidate data-testid="signup-email" onSubmit={(e) => { e.preventDefault();
       const v: Record<string, string> = {}; if (!name.trim()) v.name = "Enter your name."; if (!EMAIL.test(email.trim())) v.email = "Enter a valid email address."; if (!terms) v.terms = "Please accept the terms to continue.";
       setErrs(v); if (Object.keys(v).length) return;
@@ -509,6 +436,7 @@ function SignUp({ invite }: { invite: string }) {
       <p className="text-center text-[14px] text-[var(--muted-foreground)]">Already have an account? <Btn type="button" kind="link" onClick={() => go("signin")}>Sign in</Btn></p>
       <p className="text-center text-[14px] text-[var(--muted-foreground)]">Joining someone's team? <Btn type="button" kind="link" onClick={() => go("join")}>Use a join code</Btn> · Not ready? <Btn type="button" kind="link" onClick={() => go("request")}>Join the waitlist</Btn></p>
     </form>
+    </>
   );
   return (
     <form className="grid gap-4" aria-label="Create your account with an invite code" aria-busy={s.busy} noValidate data-testid="signup-invite" onSubmit={(e) => { e.preventDefault();

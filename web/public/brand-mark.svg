@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="MBang AI logo">
+  <defs>
+    <radialGradient id="g" cx="38%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#3b33b8"/><stop offset=".55" stop-color="#211a7a"/><stop offset="1" stop-color="#0d0a33"/>
+    </radialGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb37a"/><stop offset="1" stop-color="#ff6a2e"/></linearGradient>
+  </defs>
+  <circle cx="256" cy="256" r="256" fill="url(#g)"/>
+  <circle cx="256" cy="256" r="236" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="4"/>
+  <!-- monogram M: two uprights joined by a V, squared terminals -->
+  <path d="M136 360V156h52l68 104 68-104h52v204h-50V244l-70 104-70-104v116z" fill="#ffffff"/>
+  <!-- the "AI" spark: four-point star, upper right -->
+  <path d="M384 118c6 30 14 38 44 44-30 6-38 14-44 44-6-30-14-38-44-44 30-6 38-14 44-44z" fill="url(#s)"/>
+</svg>

@@ -206,7 +206,8 @@ def test_wide_tables_have_an_overflow_wrapper():
     assert not bad, "wide tables without a nearby overflow-x-auto wrapper:\n" + "\n".join(bad)
 
 def test_key_screens_stack_to_one_column_on_phones():
-    chat = _read(SRC / "views" / "Chat.tsx"); cc = _read(SRC / "views" / "CommandCentre.tsx"); door = _read(SRC / "door" / "Door.tsx")
+    chat = _read(SRC / "views" / "Chat.tsx"); cc = _read(SRC / "views" / "CommandCentre.tsx")
+    door = _read(SRC / "door" / "Door.tsx") + _read(SRC / "door" / "Landing.tsx")   # landing v2 (15 Nov 2026): the landing lives in door/Landing.tsx
     assert "grid-cols-1" in chat and "lg:grid-cols-[" in chat
     assert "grid-cols-1" in cc and "xl:grid-cols-[" in cc
     assert "lg:grid-cols-[" in door and "max-w-[440px]" in door and "px-5" in door
