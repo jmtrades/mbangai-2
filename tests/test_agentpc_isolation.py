@@ -159,8 +159,11 @@ def test_member_b_cannot_read_member_a_files_memory_versions_or_vault(mk, tmp_pa
 def test_absolute_host_paths_refused_everywhere(mk, tmp_path):
     b = mk("intruder", "tB")
     host_secret = tmp_path / "secrets.env"; host_secret.write_text("XAI_API_KEY=DEMO-NOT-REAL")
-    for p in (str(host_secret), str(host_secret).replace("\\", "/"), "/etc/passwd", "C:\\Windows\\win.ini", "\\\\localhost\\c$\\x", "//localhost/c$/x"):
-        assert "DEMO-NOT-REAL" not in b.run("read_file", {"path": p}) and b.run("read_file", {"path": p}).startswith("ERROR"), p
+    # one call per distinct path: the runner's repeat guard answers "Refused: I've already run that exact step several times" to a
+    # repeated identical step (on POSIX the backslash->slash variant is the same path), which is not the path refusal under test
+    for p in dict.fromkeys((str(host_secret), str(host_secret).replace("\\", "/"), "/etc/passwd", "C:\\Windows\\win.ini", "\\\\localhost\\c$\\x", "//localhost/c$/x")):
+        out = b.run("read_file", {"path": p})
+        assert "DEMO-NOT-REAL" not in out and out.startswith("ERROR"), (p, out)
 
 def test_planted_link_inside_store_cannot_be_followed(base, tmp_path):
     """A link planted in A's store (by a job, an upload race, whatever) must not read outside it; realpath + reparse check catch it."""
