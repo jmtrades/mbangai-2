@@ -85,6 +85,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
           {err !== undefined && <ErrorBox error={err} />}
         </div>
         {pitch ? <DemoCard s={orig} onDone={st.reload} /> : <div className="lg:col-span-2"><Connections /></div>}
+        {!pitch && _.me.user.role === "owner" && <PrivacyCard />}
       </div>
     </>
   );
@@ -114,6 +115,39 @@ function DemoCard({ s, onDone }: { s: S; onDone: () => void }) {
         {state.text && <span role="status" className="text-[13px] text-ok">{state.text}</span>}
       </div>
       {state.err !== undefined && <div className="mt-3"><ErrorBox error={state.err} /></div>}
+    </Card>
+  );
+}
+
+/* F-100 (UK GDPR): Download my data + request deletion, for the owner of a member workspace. The platform owner's own workspace
+   can't be exported or deleted from here, so the card hides itself there. */
+interface WSState { client: boolean; delete_phrase: string }
+function PrivacyCard() {
+  const d = useAsync(() => api<WSState>("/api/office/workspace-data"));
+  const [x, setX] = React.useState(""); const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState(false);
+  if (!d.data || !d.data.client) return null;
+  const phrase = d.data.delete_phrase;
+  const del = async () => {
+    setBusy(true); setErr(undefined);
+    try { const r = await api<{ code: string; message?: string }>("/api/office/workspace-data/delete-account", { confirm: x }); setMsg(r.message ?? `Deletion requested (reference ${r.code}).`); setX(""); }
+    catch (e) { setErr(e); } finally { setBusy(false); }
+  };
+  return (
+    <Card>
+      <CardHeader title="Privacy & data" subtitle="Download a copy of everything this workspace holds, or ask for it to be deleted. Deletion is completed within 30 days." />
+      <div className="grid gap-4">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[13.5px] text-muted-foreground">A ZIP of your chats, builds, pages, leads, memory and credit history. Passwords and connected-app keys are never included.</p>
+          <a href="/api/office/workspace-data/export" download className="inline-flex h-9 shrink-0 items-center justify-center rounded-[10px] px-3 text-[14px] font-medium ring-1 ring-border hover:bg-muted">Download my data</a>
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <input className="h-9 w-full max-w-xs rounded-[10px] bg-card px-2.5 text-[14px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]"
+            placeholder={`Type ${phrase}`} aria-label="Type the phrase to confirm deletion" value={x} onChange={(e) => setX(e.target.value)} />
+          <Button variant="danger" onClick={del} disabled={busy || x.trim().toUpperCase() !== phrase}>Request deletion</Button>
+        </div>
+        {msg && <p role="status" className="text-[13px] text-ok">{msg}</p>}
+        {err !== undefined && <ErrorBox error={err} />}
+      </div>
     </Card>
   );
 }

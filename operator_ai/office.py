@@ -727,6 +727,76 @@ def request_delete(user, phrase):
         return {"requested": True, "code": code, "suspended": True, "message": f"Your workspace is closed and queued for permanent deletion within 30 days. Reference {code}."}
     return {"requested": True, "code": code, "suspended": False, "message": f"Deletion requested. It's completed within 30 days and you can keep using the app until then. Reference {code}."}
 
+# F-100 (UK GDPR Art. 15/20): a member downloads everything their workspace holds as one ZIP of JSON files. Read-only. Login secrets,
+# sessions, connected-app tokens and the platform's own tenant/billing rows are never in it; any column whose name looks like a
+# credential is dropped from every table.
+EXPORT_SKIP = {"sessions", "connections", "join_codes", "invites", "sqlite_sequence", "audit"}   # audit: internal, and it can echo setting values
+EXPORT_SKIP_PREFIX = ("oauth", "tenant", "billing", "sqlite_")
+SECRET_COL = re.compile(r"pass|hash|secret|token|cookie|api_?key|salt|otp|session|refresh|private|signature|webhook", re.I)
+SECRET_SETTING = re.compile(r"secret|token|api_?key|password|webhook|oauth|session|private|signature|stripe", re.I)
+EXPORT_MAX_ROWS = 50000
+def export_bytes(user):
+    """-> (filename, zip bytes) for the caller's own client workspace."""
+    import zipfile
+    t = _guard_client()
+    if user.get("role") != "owner": raise PermissionError("Only the workspace owner can download the workspace's data.")
+    buf = io.BytesIO(); manifest = {"workspace": t.get("name") or t["id"], "exported_at": datetime.now(ZoneInfo("Europe/London")).isoformat(timespec="seconds"),
+                                    "by": user.get("username"), "tables": {}, "files": [],
+                                    "not_included": "Passwords, sign-in sessions and connected-app tokens are never exported."}
+    hidden = set()   # values of credential-like settings: masked wherever else they turn up
+    try:
+        for row in db.q("SELECT * FROM settings"):
+            d = dict(row); k = str(d.get("key") or d.get("k") or "")
+            if SECRET_SETTING.search(k):
+                for v in d.values():
+                    if v is None or str(v) == k: continue
+                    sv = str(v); hidden.add(sv)
+                    try:
+                        j = json.loads(sv)
+                        if isinstance(j, str): hidden.add(j)
+                    except Exception: pass
+    except Exception: pass
+    hidden = sorted((h for h in hidden if len(h) >= 6), key=len, reverse=True)
+    def _mask(v):
+        if isinstance(v, (bytes, bytearray)): v = v.decode("utf-8", "replace")
+        if isinstance(v, str):
+            for h in hidden:
+                if h in v: v = v.replace(h, "[hidden]")
+        return v
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for r in db.q("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"):
+            n = r["name"]
+            if n in EXPORT_SKIP or n.startswith(EXPORT_SKIP_PREFIX): continue
+            try: rows = db.q(f'SELECT * FROM "{n}" LIMIT {EXPORT_MAX_ROWS}')
+            except Exception: continue
+            if not rows: continue
+            out = []
+            for row in rows:
+                d = {k: v for k, v in dict(row).items() if not SECRET_COL.search(k)}
+                if n == "settings" and SECRET_SETTING.search(str(d.get("key") or d.get("k") or "")): continue
+                out.append({k: _mask(v) for k, v in d.items()})
+            if not out: continue
+            z.writestr(f"tables/{n}.json", json.dumps(out, default=str, ensure_ascii=False, indent=1)); manifest["tables"][n] = len(out)
+        for name in ("agent_memory", "notifications", "schedules", "playbooks"):
+            try:
+                for f in sorted(agent_memory.scope_dir(name).glob("*.json"))[:2000]:
+                    z.writestr(f"{name}/{f.name}", f.read_bytes()); manifest["files"].append(f"{name}/{f.name}")
+            except Exception: pass
+        try:
+            from . import sites
+            for s in sites.mine(user):
+                d = sites._dir(s["slug"])
+                for fn in ("site.json", "submissions.jsonl"):
+                    if (d / fn).exists(): z.writestr(f"sites/{s['slug']}/{fn}", (d / fn).read_bytes()); manifest["files"].append(f"sites/{s['slug']}/{fn}")
+        except Exception: pass
+        z.writestr("README.txt", "Your MBang AI workspace data.\n\ntables/*.json: one file per kind of record (chats, builds, leads, memory, credits...).\n"
+                                 "sites/: your pages and the form entries they collected.\nmanifest.json: what is in this file.\n"
+                                 "Passwords, sign-in sessions and connected-app tokens are never exported.\n")
+        z.writestr("manifest.json", json.dumps(manifest, indent=1, ensure_ascii=False))
+    try: db.audit(user.get("username") or "owner", "workspace_data_exported", t["id"], f"{len(manifest['tables'])} tables")
+    except Exception: pass
+    return f"mbang-ai-data-{datetime.now(ZoneInfo('Europe/London')).strftime('%Y%m%d-%H%M')}.zip", buf.getvalue()
+
 # ======================================================================== chat: pulse, plan my day, exports, playbooks, build a tool
 R_PULSE = re.compile(r"^\s*(?:(?:show|give|get|send|run|what'?s)\s+(?:me\s+)?)?(?:my|the)?\s*(?:daily\s+|morning\s+|weekly\s+)?(?:business\s+pulse|pulse(?:\s+check)?|morning\s+brief(?:ing)?)\s*[.!?]*\s*$", re.I)
 R_PLAN = re.compile(r"^\s*(?:(?:can you |please )?plan (?:out )?my day|what should i (?:do|work on|focus on) today|what'?s on (?:for )?today|what needs me today)\s*[.!?]*\s*$", re.I)

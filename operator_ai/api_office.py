@@ -125,5 +125,16 @@ def team_directory_save(p: dict = Body(...), u=Depends(R("office_admin"))):
 def ws_state(u=Depends(R("office_admin"))): return office.workspace_data_state()
 @router.post("/workspace-data/wipe")
 def ws_wipe(body: dict = Body(...), u=Depends(R("office_admin"))): return _err(office.wipe, u, body.get("confirm"))
+_EXPORT_AT = {}
+@router.get("/workspace-data/export")
+def ws_export(u=Depends(R("office_admin"))):   # F-100: Download my data (owner of a client workspace; one per minute)
+    from . import tenancy
+    tid = (tenancy.current() or {}).get("id") or ""
+    import time as _t
+    if _t.time() - _EXPORT_AT.get(tid, 0) < 60: raise HTTPException(429, "You just downloaded your data. Try again in a minute.")
+    try: name, data = office.export_bytes(u)
+    except PermissionError as e: raise HTTPException(403, str(e))
+    _EXPORT_AT[tid] = _t.time()
+    return Response(data, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
 @router.post("/workspace-data/delete-account")
 def ws_delete(body: dict = Body(...), u=Depends(R("office_admin"))): return _err(office.request_delete, u, body.get("confirm"))

@@ -1,0 +1,152 @@
+"""Autonomous fix lane, 15 Nov 2026: F-143 (no unasked builds, chat builds stay a private draft until 'publish it'), F-024 (invented
+third-party client stories caught; no '[Removed: …]' artefact), F-021 (members never see the stamped 'General advice' label),
+F-102/F-110 (/health answers HEAD for uptime monitors and carries the security headers on the public host). Offline."""
+import inspect
+import pytest
+from fastapi.testclient import TestClient
+
+
+# ---- F-143 ----
+@pytest.mark.parametrize("text", ["Build me a webinar funnel and publish it", "make a landing page and put it live", "build my opt-in page and go live",
+                                  "Build my opt-in page and publish it", "create the funnel then push it live"])
+def test_publish_on_build_only_when_asked(text):
+    from operator_ai import sites
+    assert sites.asked_to_publish(text)
+
+
+@pytest.mark.parametrize("text", ["Build me a webinar funnel", "write a 3-message follow-up sequence for people who didn't show up",
+                                  "build a landing page but don't publish it yet", "make me a VSL page, do not go live", ""])
+def test_no_publish_without_an_explicit_ask(text):
+    from operator_ai import sites
+    assert not sites.asked_to_publish(text)
+
+
+def test_go_live_keeps_a_draft_when_the_request_did_not_ask(monkeypatch):
+    from operator_ai import sites
+    called = []
+    monkeypatch.setattr(sites, "publish_hosted", lambda *a, **k: called.append(a) or "https://x/s/abc/register")
+    site = {"slug": "abcdefabcdef", "kind": "webinar"}
+    assert sites.go_live(site, {"username": "m"}, ask="Build me a webinar funnel") is site and called == []
+
+
+def test_chat_build_publishes_only_on_an_explicit_ask():
+    from operator_ai import agent, mbang
+    src = inspect.getsource(agent._make_real)
+    assert "sites.asked_to_publish(turn.user_text" in src and "Draft preview: only you can see this" in src
+    assert "sites.go_live(site, user, ask=text)" in inspect.getsource(mbang._build_real)
+
+
+class _Turn:
+    def __init__(self): self.said, self.asked = [], []
+    def say(self, t): self.said.append(t)
+    def question(self, q, opts): self.asked.append((q, opts))
+    def step(self, *a, **k): pass
+    def emit(self, *a, **k): pass
+
+
+def test_noshow_ask_without_a_webinar_offers_instead_of_building(monkeypatch):
+    from operator_ai import growth_systems as G
+    monkeypatch.setattr(G, "_sites_of", lambda user, kind=None: [])
+    t = _Turn()
+    out = G.h_noshow(t, "write a 3-message follow-up for people who registered for my webinar but didn't show up", {"username": "m"}, 1)
+    assert out is True and t.asked and "Build me a webinar funnel" in t.asked[0][1]
+    assert not any("building it now" in s for s in t.said)
+
+
+def test_link_ask_without_a_webinar_offers_instead_of_building(monkeypatch):
+    from operator_ai import growth_systems as G
+    monkeypatch.setattr(G, "_sites_of", lambda user, kind=None: [])
+    t = _Turn()
+    assert G.h_link(t, "what's my webinar registration link?", {"username": "m"}, 1) is True and t.asked
+
+
+# ---- F-024 ----
+INVENTED = ["One dad I worked with felt exactly like you. In 12 weeks he dropped the weight and kept it off.",
+            "I worked with a nurse who hit total burnout. 12 weeks later she was sleeping again.",
+            "Last week a client of mine closed 4 deals from one webinar.",
+            "We have helped hundreds of business owners double their revenue."]
+
+
+@pytest.mark.parametrize("text", INVENTED)
+def test_invented_client_stories_never_reach_copy(text):
+    from operator_ai import story_guard as sg
+    out = sg.scrub_stories(text, member="")
+    assert sg.PLACEHOLDER in out
+    for bit in ("worked with", "client of mine", "helped hundreds", "dropped the weight", "sleeping again"):
+        assert bit not in out
+
+
+def test_a_story_the_member_told_us_is_kept_and_advice_about_stories_is_left_alone():
+    from operator_ai import story_guard as sg
+    told = "Last week a client of mine closed 4 deals from one webinar."
+    assert sg.scrub_stories(told, member="Last week a client of mine closed 4 deals from one webinar, can you turn that into an ad?") == told
+    adv = "Avoid lines like 'a client of mine closed 4 deals' unless it really happened."
+    assert sg.scrub_stories(adv, member="") == adv
+
+
+def test_redaction_leaves_no_removed_artefact():
+    from operator_ai import guardrails as g
+    out, hits = g.redact_deceptive("Run the webinar live. Guaranteed results in 30 days or your money back. Then follow up.")
+    assert hits and "[Removed" not in out and "Run the webinar live." in out and "Then follow up." in out
+    only, h2 = g.redact_deceptive("Guaranteed results in 30 days or your money back.")
+    assert h2 and only == ""
+    assert g.redact_deceptive("Guaranteed results in 30 days or your money back.", note_if_empty=True)[0] == g.REDACT_ALL_NOTE
+    assert g.redact_deceptive("Nothing deceptive here.") == ("Nothing deceptive here.", [])
+
+
+# ---- F-021 ----
+def test_member_answers_never_get_the_stamped_general_label():
+    from operator_ai.agents import coach
+    src = inspect.getsource(coach)
+    assert "if general and not tenancy_client() and not answer.lstrip()" in src
+    assert '("" if tenancy_client() else "\\n\\n" + GENERAL_NOTE)' in src
+
+
+# ---- F-102 / F-110 ----
+def test_health_answers_head_and_carries_headers_on_the_public_host(monkeypatch):
+    monkeypatch.setenv("OPERATOR_PUBLIC_EDGE", "1")
+    from operator_ai import app as A
+    c = TestClient(A.app)
+    for path in ("/health", "/healthz"):
+        assert c.head(path).status_code == 200, path
+    r = c.get("/health")
+    assert r.status_code == 200 and r.json().get("ok") is True
+    for h in ("content-security-policy", "x-frame-options", "referrer-policy", "permissions-policy", "x-content-type-options"):
+        assert r.headers.get(h), h
+
+
+# ---- F-100: Download my data ----
+def test_export_is_this_workspace_only_and_never_carries_secrets():
+    import io, json, zipfile
+    from operator_ai import office, settings, tenancy, db
+    from tests.exec_fakes import tenant, OWNER
+    a, b = tenant(), tenant()
+    with tenancy.use(a):
+        settings.put("business", {"name": "TEST DELETE ME Alpha", "offer": "Example offer A"})
+        settings.put("stripe_secret_key", "sk_test_should_never_export")
+    with tenancy.use(b):
+        settings.put("business", {"name": "TEST DELETE ME Beta", "offer": "Example offer B"})
+    with tenancy.use(a):
+        name, data = office.export_bytes(OWNER)
+    assert name.endswith(".zip")
+    z = zipfile.ZipFile(io.BytesIO(data)); blob = "\n".join(z.read(n).decode("utf-8", "replace") for n in z.namelist())
+    assert "manifest.json" in z.namelist() and "README.txt" in z.namelist()
+    assert "TEST DELETE ME Alpha" in blob and "TEST DELETE ME Beta" not in blob
+    assert "sk_test_should_never_export" not in blob and "correct-horse-battery-1" not in blob
+    assert not any(n.startswith(("tables/sessions", "tables/connections", "tables/oauth", "tables/tenant", "tables/billing")) for n in z.namelist())
+    users = json.loads(z.read("tables/users.json")) if "tables/users.json" in z.namelist() else []
+    assert all(not office.SECRET_COL.search(k) for u in users for k in u)
+
+
+def test_export_refuses_non_owners_and_the_platform_workspace():
+    from operator_ai import office, tenancy
+    from tests.exec_fakes import tenant, COACH
+    with tenancy.use(tenant()):
+        with pytest.raises(PermissionError): office.export_bytes(COACH)
+    with pytest.raises(PermissionError): office.export_bytes({"role": "owner", "username": "owner"})   # no client tenant in context
+
+
+def test_settings_page_offers_download_and_deletion():
+    from pathlib import Path
+    src = (Path(__file__).resolve().parent.parent / "web" / "src" / "views" / "Settings.tsx").read_text()
+    assert "/api/office/workspace-data/export" in src and "/api/office/workspace-data/delete-account" in src and "Privacy & data" in src
