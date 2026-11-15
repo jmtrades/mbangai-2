@@ -337,3 +337,15 @@ def test_footage_build_without_a_file_asks_for_it(text, monkeypatch):
 def test_other_ad_builds_are_not_intercepted(text):
     from operator_ai import chat_howto
     assert chat_howto.route(text) is None
+
+
+# ---- F-014: hammering a member's name from one device never locks them out on another ----
+def test_bad_attempts_from_ip_a_do_not_block_ip_b():
+    from operator_ai import auth
+    auth._FAILS.clear()
+    try:
+        for _ in range(20): auth.note_failure("203.0.113.10", "cap18-test")
+        assert auth.throttled("203.0.113.10", "cap18-test") > 0          # the hammering device is slowed down
+        assert auth.throttled("198.51.100.7", "cap18-test") == 0         # the member's own device signs in normally
+    finally:
+        auth._FAILS.clear()
