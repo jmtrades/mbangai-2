@@ -6,6 +6,7 @@ import { api, send, type Me } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
+import { DeletionQueue, PendingDelete, type Pending } from "@/components/DeletionRequests";
 import { FileButtons, PlanList, Tiles, eyebrow, type PlanItem, type Tile } from "@/components/OfficeCards";
 
 type P = { me: Me; go: (k: string) => void };
@@ -339,14 +340,14 @@ export function Finance({ go }: P) {
 }
 
 /* ------------------------------------------------------------------ Workspace data: wipe / delete */
-interface WS { enabled: boolean; client: boolean; wipe_phrase: string; delete_phrase: string; rows: number; tables: Record<string, number>; keeps: string; note: string }
-export function WorkspaceData(_: P) {
+interface WS { enabled: boolean; client: boolean; wipe_phrase: string; delete_phrase: string; rows: number; tables: Record<string, number>; keeps: string; note: string; pending_delete?: Pending | null }
+export function WorkspaceData({ me }: P) {
   const d = useAsync(() => api<WS>(`${O}/workspace-data`));
   const [w, setW] = React.useState(""); const [x, setX] = React.useState(""); const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState(""); const [busy, setBusy] = React.useState(false);
   if (d.error !== undefined) return <ErrorBox error={d.error} />;
   const s = d.data;
   const wipe = async () => { setBusy(true); setErr(""); try { const r = await api<{ message: string }>(`${O}/workspace-data/wipe`, { confirm: w }); setMsg(r.message); setW(""); d.reload(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); } };
-  const del = async () => { setBusy(true); setErr(""); try { const r = await api<{ code: string; message?: string }>(`${O}/workspace-data/delete-account`, { confirm: x }); setMsg(r.message ?? `Deletion request filed (reference ${r.code}).`); setX(""); } catch (e) { setErr(errText(e)); } finally { setBusy(false); } };
+  const del = async () => { setBusy(true); setErr(""); try { const r = await api<{ code: string; message?: string }>(`${O}/workspace-data/delete-account`, { confirm: x }); setMsg(r.message ?? `Deletion request filed (reference ${r.code}).`); setX(""); d.reload(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); } };
   return (
     <>
       <PageHeader title="Workspace data" subtitle="Start fresh, or close your account. Both ask you to type a phrase so nothing happens by accident." />
@@ -354,14 +355,16 @@ export function WorkspaceData(_: P) {
         {msg && <div role="status" className="flex items-center gap-2 border-l-2 border-ok py-1 pl-4 text-[13.5px] text-ok"><Check size={15} /> {msg}</div>}
         {err && <ErrorBox error={err} />}
         {s.note && <p className="text-[13.5px] text-muted-foreground">{s.note}</p>}
+        {!s.client && me?.user.role === "owner" && !me?.user.demo && <DeletionQueue />}
         {s.client && <>
           <Card>
             <CardHeader title="Clean workspace" subtitle={`Clears your chats, builds, pages, leads, deals, memory and playbooks (${s.rows.toLocaleString()} items now). ${s.keeps}`} />
             <div className="flex flex-wrap items-center gap-2"><input className={cn(input, "max-w-xs")} placeholder={`Type ${s.wipe_phrase}`} aria-label="Confirm wipe" value={w} onChange={(e) => setW(e.target.value)} disabled={!s.enabled} /><Button variant="danger" onClick={wipe} disabled={!s.enabled || busy || w.trim().toUpperCase() !== s.wipe_phrase}>Wipe workspace</Button></div>
           </Card>
           <Card>
-            <CardHeader title="Delete account" subtitle="Files a deletion request for this whole workspace. You get a reference, and it's completed within 30 days. Billing stops with it." />
-            <div className="flex flex-wrap items-center gap-2"><input className={cn(input, "max-w-xs")} placeholder={`Type ${s.delete_phrase}`} aria-label="Confirm delete" value={x} onChange={(e) => setX(e.target.value)} /><Button variant="danger" onClick={del} disabled={busy || x.trim().toUpperCase() !== s.delete_phrase}>Request deletion</Button></div>
+            <CardHeader title="Delete account" subtitle="Files a deletion request for this whole workspace. You get a reference and can cancel for 7 days; after that it's completed within 30 days. Billing stops with it." />
+            {s.pending_delete ? <PendingDelete p={s.pending_delete} onDone={(m) => { setMsg(m); d.reload(); }} /> :
+            <div className="flex flex-wrap items-center gap-2"><input className={cn(input, "max-w-xs")} placeholder={`Type ${s.delete_phrase}`} aria-label="Confirm delete" value={x} onChange={(e) => setX(e.target.value)} /><Button variant="danger" onClick={del} disabled={busy || x.trim().toUpperCase() !== s.delete_phrase}>Request deletion</Button></div>}
           </Card>
         </>}
       </div>}

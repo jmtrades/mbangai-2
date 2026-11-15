@@ -138,3 +138,17 @@ def ws_export(u=Depends(R("office_admin"))):   # F-100: Download my data (owner 
     return Response(data, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
 @router.post("/workspace-data/delete-account")
 def ws_delete(body: dict = Body(...), u=Depends(R("office_admin"))): return _err(office.request_delete, u, body.get("confirm"))
+@router.post("/workspace-data/delete-account/cancel")
+def ws_delete_cancel(body: dict = Body(default={}), u=Depends(R("office_admin"))): return _err(office.cancel_delete, u, (body or {}).get("code"))
+
+# F-100: the platform owner's deletion queue (owner workspace only, never a demo owner)
+def _platform_owner(u):
+    from . import tenancy
+    if tenancy.is_client(): raise HTTPException(403, "Not available in this workspace")
+    if (u or {}).get("role") != "owner" or (u or {}).get("demo"): raise HTTPException(403, "Owner account only")
+@router.get("/deletion-requests")
+def deletion_requests(u=Depends(R("office_admin"))):
+    _platform_owner(u); return office.deletion_queue()
+@router.post("/deletion-requests/cancel")
+def deletion_requests_cancel(body: dict = Body(...), u=Depends(R("office_admin"))):
+    _platform_owner(u); return _err(office.cancel_delete, u, str((body or {}).get("code") or ""), True)

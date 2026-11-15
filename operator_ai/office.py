@@ -674,7 +674,11 @@ def workspace_data_state():
             if n in KEEP_TABLES or n.startswith(KEEP_PREFIX): continue
             c = _n(f'SELECT COUNT(*) n FROM "{n}"')
             if c: counts[n] = c
-    return {"enabled": wipe_enabled() and client, "client": client, "flag": "OPERATOR_VIKTOR_WIPE", "wipe_phrase": WIPE_PHRASE, "delete_phrase": DELETE_PHRASE,
+    pend = None
+    if client:
+        try: pend = pending_delete(t["id"])
+        except Exception: pend = None
+    return {"enabled": wipe_enabled() and client, "client": client, "pending_delete": pend, "flag": "OPERATOR_VIKTOR_WIPE", "wipe_phrase": WIPE_PHRASE, "delete_phrase": DELETE_PHRASE,
             "rows": sum(counts.values()), "tables": counts, "keeps": "Your login, team, connected apps, credits, plan and the audit log are kept.",
             "note": ("" if client else "This is the owner workspace. It can't be wiped or deleted from here.") or
                     ("" if wipe_enabled() else "Self-serve wipe isn't switched on yet. Ask for a wipe or deletion and it's handled for you within 30 days.")}
@@ -711,21 +715,84 @@ def wipe(user, phrase):
     db.audit(user["username"], "workspace_wiped", t["id"], f"{sum(gone.values())} rows; snapshot kept 7 days")
     return {"wiped": True, "removed": gone, "backup_days": 7, "message": "Workspace cleaned. A private snapshot is kept for 7 days in case you change your mind, then it's deleted."}
 
+CANCEL_DAYS = 7     # F-100: a member can take a deletion request back for 7 days; nothing is erased before that
+ERASE_DAYS = 30
+_DDR = "CREATE TABLE IF NOT EXISTS data_deletion_requests(code TEXT PRIMARY KEY, source TEXT, subject TEXT, status TEXT, detail TEXT, created REAL, done REAL)"
+
+def _london(ts): return datetime.fromtimestamp(ts, ZoneInfo("Europe/London")).strftime("%d %b %Y, %H:%M")
+
+def pending_delete(tid):
+    """The open in-app deletion request for this workspace (or None), with its cancel deadline."""
+    with db.use(db.DB):
+        db.x(_DDR)
+        r = db.q("SELECT * FROM data_deletion_requests WHERE source='workspace_owner' AND subject=? AND status='pending' ORDER BY created DESC LIMIT 1", (tid,), one=True)
+    if not r: return None
+    until = float(r["created"]) + CANCEL_DAYS * 86400
+    return {"code": r["code"], "requested": _london(float(r["created"])), "cancel_until": _london(until), "can_cancel": time.time() < until,
+            "erase_from": _london(until), "erase_by": _london(float(r["created"]) + ERASE_DAYS * 86400)}
+
 def request_delete(user, phrase):
     t = _guard_client()
     if (phrase or "").strip().upper() != DELETE_PHRASE: raise ValueError(f'Type "{DELETE_PHRASE}" to confirm.')
     if user.get("role") != "owner": raise PermissionError("Only the workspace owner can delete the account.")
-    code = "WD" + uuid.uuid4().hex[:8].upper()
     from . import legal, tenancy
     _safe(lambda: legal._init())
+    open_ = pending_delete(t["id"])
+    if open_:   # asking twice never files two requests
+        return {"requested": True, "code": open_["code"], "suspended": False, "pending": open_,
+                "message": f"Deletion is already requested (reference {open_['code']}). You can cancel it until {open_['cancel_until']} (UK time)."}
+    code = "WD" + uuid.uuid4().hex[:8].upper()
     with db.use(db.DB):
-        db.x("CREATE TABLE IF NOT EXISTS data_deletion_requests(code TEXT PRIMARY KEY, source TEXT, subject TEXT, status TEXT, detail TEXT, created REAL, done REAL)")
+        db.x(_DDR)
         db.x("INSERT INTO data_deletion_requests VALUES(?,?,?,?,?,?,?)", (code, "workspace_owner", t["id"], "pending", "account delete requested in app", time.time(), None))
         db.audit(user["username"], "account_delete_requested", t["id"], code)
+    pend = pending_delete(t["id"])
     if wipe_enabled():
         tenancy.suspend(t["id"], by=user["username"])
-        return {"requested": True, "code": code, "suspended": True, "message": f"Your workspace is closed and queued for permanent deletion within 30 days. Reference {code}."}
-    return {"requested": True, "code": code, "suspended": False, "message": f"Deletion requested. It's completed within 30 days and you can keep using the app until then. Reference {code}."}
+        return {"requested": True, "code": code, "suspended": True, "pending": pend,
+                "message": f"Your workspace is closed and queued for permanent deletion within {ERASE_DAYS} days. Changed your mind? Contact support before {pend['cancel_until']} (UK time). Reference {code}."}
+    return {"requested": True, "code": code, "suspended": False, "pending": pend,
+            "message": f"Deletion requested. Nothing is erased for {CANCEL_DAYS} days: you can cancel here until {pend['cancel_until']} (UK time). After that it's completed within {ERASE_DAYS} days. Reference {code}."}
+
+def cancel_delete(user, code=None, by_platform=False):
+    """Take a pending deletion request back within the cancel window. The member (workspace owner) cancels their own; the platform
+    owner can cancel one from the deletion queue (e.g. a suspended member who asked support)."""
+    from . import tenancy
+    if by_platform:
+        with db.use(db.DB):
+            db.x(_DDR); r = db.q("SELECT * FROM data_deletion_requests WHERE code=? AND source='workspace_owner'", ((code or "").strip().upper(),), one=True)
+        if not r: raise KeyError("No such deletion request.")
+        tid = r["subject"]
+    else:
+        tid = _guard_client()["id"]
+        if user.get("role") != "owner": raise PermissionError("Only the workspace owner can cancel the deletion.")
+    p = pending_delete(tid)
+    if not p or (code and p["code"] != (code or "").strip().upper()): raise KeyError("There's no open deletion request to cancel.")
+    if not p["can_cancel"]: raise ValueError(f"The {CANCEL_DAYS}-day cancel window ended on {p['cancel_until']} (UK time). Contact support.")
+    with db.use(db.DB):
+        db.x("UPDATE data_deletion_requests SET status='cancelled', done=?, detail=detail || ' | cancelled by ' || ? WHERE code=? AND status='pending'",
+             (time.time(), "platform owner" if by_platform else "workspace owner", p["code"]))
+        db.audit(user["username"], "account_delete_cancelled", tid, p["code"])
+    _safe(lambda: tenancy.resume(tid, by=user["username"]))   # a request that closed the workspace reopens it (no-op if it was never suspended)
+    return {"cancelled": True, "code": p["code"], "message": f"Deletion cancelled (reference {p['code']}). Nothing was erased."}
+
+def deletion_queue(limit=200):
+    """Platform owner's queue: every in-app and Meta deletion request with its window and due date (erasing stays a deliberate step)."""
+    from . import tenancy
+    with db.use(db.DB):
+        db.x(_DDR); rows = db.q("SELECT * FROM data_deletion_requests ORDER BY created DESC LIMIT ?", (int(limit),))
+    out, now = [], time.time()
+    for r in rows:
+        c = float(r["created"] or 0); name = r["subject"]
+        if r["source"] == "workspace_owner":
+            try: name = (tenancy.get(r["subject"]) or {}).get("name") or r["subject"]
+            except Exception: pass
+        out.append({"code": r["code"], "source": r["source"], "workspace": name, "status": r["status"], "requested": _london(c) if c else "",
+                    "cancel_until": _london(c + CANCEL_DAYS * 86400) if c else "", "due": _london(c + ERASE_DAYS * 86400) if c else "",
+                    "in_cancel_window": r["status"] == "pending" and now < c + CANCEL_DAYS * 86400,
+                    "overdue": r["status"] == "pending" and now > c + ERASE_DAYS * 86400})
+    return {"requests": out, "pending": sum(1 for x in out if x["status"] == "pending"), "overdue": sum(1 for x in out if x["overdue"]),
+            "cancel_days": CANCEL_DAYS, "erase_days": ERASE_DAYS}
 
 # F-100 (UK GDPR Art. 15/20): a member downloads everything their workspace holds as one ZIP of JSON files. Read-only. Login secrets,
 # sessions, connected-app tokens and the platform's own tenant/billing rows are never in it; any column whose name looks like a
