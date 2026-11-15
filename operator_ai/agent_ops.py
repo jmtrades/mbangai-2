@@ -26,7 +26,10 @@ REVIEWISH = re.compile(r"\b(?:review|score|critique|feedback|rate|tear|grade|bre
 GOAL = re.compile(r"\b(?:get|land|sign|close|win|find)\s+(?:me\s+)?(?:my\s+)?(?:first\s+)?\d{1,4}\s+(?:new\s+|more\s+|paying\s+|high[- ]ticket\s+)?(?:clients?|customers?|students?|members?|sales|deals)\b|"
                   r"\b(?:hit|reach|get to)\s+\d{1,4}\s+(?:new\s+|paying\s+)?(?:clients?|customers?|students?|sales)\b|"
                   r"\b(?:set up|build|launch|start|run)\s+(?:my|the)\s+(?:whole|entire|complete)\s+(?:business|operation|company)\b|"
-                  r"\bset (?:up )?everything up\b|\bbuild (?:me )?(?:a|my) business from scratch\b|\b(?:grow|scale) my business (?:for me|end to end)\b", re.I)
+                  r"\bset (?:up )?everything up\b|\bbuild (?:me )?(?:a|my) business from scratch\b|\b(?:grow|scale) my business (?:for me|end to end)\b|"
+                  # F-144: 'my goal is 10 booked sales calls by 15 December' went to the approvals readout
+                  r"\bmy (?:goal|target|aim) (?:is|for [^.?!\n]{1,30} is) (?:to )?(?:get |hit |reach |book |land |sign |close |make |have )?\d|"
+                  r"\b(?:get|hit|reach|book|land|fill)\s+(?:me\s+)?\d{1,4}\s+(?:booked\s+|more\s+|new\s+|qualified\s+)?(?:sales\s+|discovery\s+|strategy\s+|booked\s+)?(?:calls|appointments)\b", re.I)
 
 def fast(text, tid, user):
     t = text or ""

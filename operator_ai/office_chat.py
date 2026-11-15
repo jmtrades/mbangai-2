@@ -32,6 +32,15 @@ def _schedule_ask(t):
         return bool(agent_schedules.parse(t))
     except Exception: return False
 
+def _bigger_ask(t):
+    """F-144: 'my goal is 10 calls… tell me what needs my approval' and 'give me this week's report: what you did, what's waiting
+    for me…' are a goal plan and a report that MENTION approvals; they go to the planner, not the approvals readout."""
+    try:
+        from . import agent_ops as _ao
+        if _ao.GOAL.search(t): return True
+        return bool(_ao.REPORT.search(t) and re.search(r"\b(?:give|send|show|write|make|build|pull|run|create|draft|get)\b[^.?!\n]{0,30}\breport\b", t, re.I))
+    except Exception: return False
+
 def route(turn, text, user, tid=None):
     t = (text or "").strip()
     if not t or len(t) > 900 or "[Attached " in t: return None
@@ -51,7 +60,7 @@ def route(turn, text, user, tid=None):
     if R_TEAM.search(t) and not re.search(r"\b(?:hire|hiring|recruit|job (?:ad|description)|how (?:do|should|can) i)\b", t, re.I): return team_turn(turn, t, user)
     if R_TOPUP.search(t) and not re.search(r"\b(?:ads?|campaign|meta|facebook|budget)\b", t, re.I): return topup_turn(turn, user)
     if R_CREDITS.search(t): return credits_turn(turn, user)
-    if R_WAITING.search(t): return waiting_turn(turn, user)
+    if R_WAITING.search(t) and not _bigger_ask(t): return waiting_turn(turn, user)
     if R_PIPE.search(t) and R_PIPE_ASK.search(t) and not re.search(r"\b(?:build|make|create|write|design|template|how (?:do|should|can) i|ways? to|ideas?)\b", t, re.I): return pipeline_turn(turn, user)
     return None
 

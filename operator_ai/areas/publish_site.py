@@ -142,7 +142,8 @@ R_PUB_IT = re.compile(r"^\s*(?:ok(?:ay)?|great|cool|nice|perfect|now|right|yes|y
 R_DOM_BUY = re.compile(r"\b(?:own|custom|my own|a proper|real|new)\s+domain\b|\b(?:buy|get|register|purchase|grab|find)\b[^?!\n]{0,20}\bdomain\b|\bdomain\b[^?!\n]{0,30}\b(?:available|free|taken|cost|price)\b|"
                        r"\bis\s+\S+\.[a-z]{2,}\S*\s+(?:available|free|taken)\b|\b(?:buy|register|get|grab|purchase)\s+\S+\.[a-z]{2,}\b", re.I)
 R_DOM_SET = re.compile(r"\b(?:i(?:'ve| have)?\s*(?:just\s+)?(?:bought|purchased|registered|got|own))\b|\b(?:connect|point|use|set up|setup|add|attach|map|hook up)\b[^?!\n]{0,30}\b(?:custom )?domain\b|"
-                       r"\b(?:connect|point|use|attach|map|hook up)\s+(?:my )?\S+\.[a-z]{2,}\S*\s+(?:to|for|on|with)\b", re.I)
+                       r"\b(?:connect|point|use|attach|map|hook up)\s+(?:my )?\S+\.[a-z]{2,}\S*\s+(?:to|for|on|with)\b|"
+                       r"\b(?:on|to|at|under)\s+my\s+own\s+(?:custom\s+)?domain\b|\bmy\s+own\s+domain\s+(?:is\s+)?\S+\.[a-z]{2,}", re.I)   # F-144: 'publish it on my own domain x.example.com' connects the domain as typed
 R_DOM_CHK = re.compile(r"\b(?:verify|check|test)\b[^?!\n]{0,20}\b(?:domain|dns)\b|\b(?:is|are)\s+(?:my\s+)?(?:domain|dns)\b[^?!\n]{0,20}\b(?:live|working|connected|set up|ready|done)\b|\bdomain status\b", re.I)
 DOM_IN = re.compile(r"\b((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|co\.uk|org\.uk|uk|io|co|net|org|ai|app|dev|me|biz|info|online|site|store|shop|academy|coach|agency|pro|xyz|[a-z]{2}))\b", re.I)
 SITE_WORD = re.compile(r"\b(?:funnel|page|pages|site|website|vsl|landing|webinar|webinar page|order page|registration page)\b", re.I)

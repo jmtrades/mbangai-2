@@ -150,3 +150,52 @@ def test_settings_page_offers_download_and_deletion():
     from pathlib import Path
     src = (Path(__file__).resolve().parent.parent / "web" / "src" / "views" / "Settings.tsx").read_text()
     assert "/api/office/workspace-data/export" in src and "/api/office/workspace-data/delete-account" in src and "Privacy & data" in src
+
+
+# ---- F-144: the sweep-2 messages reach the right tool; product how-to questions never start a paid job ----
+SWEEP2 = [("my goal is 10 booked sales calls by 15 December 2026. Make the plan and tell me what you'll do on your own and what needs my approval.", "plan_goal"),
+          ("give me this week's report: what you did, what's waiting for me, and my numbers.", "report_now"),
+          ("publish my webinar registration page on my own domain test-delete-me-cap18.example.com. What do I need to do?", "funnel_domain")]
+
+
+@pytest.mark.parametrize("msg,tool", SWEEP2)
+def test_sweep2_messages_route_to_the_right_tool(msg, tool):
+    from operator_ai import agent, office_chat, tenancy
+    from tests.exec_fakes import tenant, OWNER
+    assert not (office_chat.R_WAITING.search(msg) and not office_chat._bigger_ask(msg))   # not swallowed by the approvals readout
+    with tenancy.use(tenant()):
+        p, _ = agent.plan(msg, None, OWNER)
+    assert [c["tool"] for c in p.get("calls") or []] == [tool]
+
+
+def test_a_plain_approvals_question_still_gets_the_approvals_readout():
+    from operator_ai import office_chat
+    m = "what's waiting for my approval?"
+    assert office_chat.R_WAITING.search(m) and not office_chat._bigger_ask(m)
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_footage_question_is_answered_not_rendered(monkeypatch, on):
+    from operator_ai import agent, chat_howto, footage_ads, tenancy
+    from tests.exec_fakes import tenant, OWNER
+    monkeypatch.setattr(footage_ads, "renders_enabled", lambda: on)
+    with tenancy.use(tenant()):
+        p, _ = agent.plan("Can I upload my own footage for the video ad? How?", None, OWNER)
+    assert p["action"] == "reply" and not p.get("calls")
+    assert ("paperclip" in p["reply"]) == on and ("coming soon" in p["reply"]) == (not on)
+
+
+def test_formats_question_lists_real_formats_and_a_build_ask_still_builds():
+    from operator_ai import agent, tenancy
+    from tests.exec_fakes import tenant, OWNER
+    with tenancy.use(tenant()):
+        p, _ = agent.plan("Which formats can you make?", None, OWNER)
+        assert p["action"] == "reply" and "Carousels" in p["reply"] and "9:16" in p["reply"]
+        b, _ = agent.plan("make me 3 Meta ads: one static image ad, one 30-second video script, and one carousel. Which formats can you make?", None, OWNER)
+        assert b["action"] == "tools"
+
+
+def test_domain_typed_is_used_exactly():
+    from operator_ai.areas import publish_site as P
+    t = "publish my webinar registration page on my own domain test-delete-me-cap18.example.com. What do I need to do?"
+    assert P._domain_in(t) == "test-delete-me-cap18.example.com" and P.R_DOM_SET.search(t)

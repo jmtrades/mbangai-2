@@ -793,6 +793,11 @@ def plan(text, tid, user):
         if po and po.get("calls"): return {"action": "tools", "say": po.get("say") or "On it.", "calls": po["calls"]}, "offer"
     if GREET.match(t0): return {"action": "reply", "reply": _greet(owner)}, "fast"
     if CAN_DO.match(t0): return {"action": "reply", "reply": _can_do(owner)}, "fast"
+    try:   # F-144: product how-to questions (upload my own footage? which formats?) are answered, never a paid job
+        from . import chat_howto as _howto
+        hw = _howto.route(t0)
+        if hw: return hw, "fast"
+    except Exception: traceback.print_exc()
     cg = _claim_guard(t0, owner)
     if cg: return cg
     if (REVISE_EXISTING.search(t0) and not NEW_PIECE.search(t0) and len(t0.split()) < 60 and not URL.search(t0) and "[Attached " not in t0
