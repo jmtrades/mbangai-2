@@ -55,7 +55,18 @@ def vectors(build=True):
     if tenancy.is_client(): return None, None   # client tenants: lexical search over their own material only (no shared matrix)
     ix = index.get_index()
     if _mat is not None and _for is ix: return _mat, _ids
-    with _vlk:
+    # 15 Nov fix lane: a read (build=False: search/ready) never waits behind a build. The boot warm-up holds _vlk while it loads the model
+    # and embeds; every coach answer used to block on it (40 s+ offline, "run did not finish"). Busy -> BM25-only for now, as documented.
+    if not build and not _vlk.acquire(blocking=False): return None, None
+    if build: _vlk.acquire()
+    try:
+        return _vectors_locked(ix, build)
+    finally:
+        _vlk.release()
+
+def _vectors_locked(ix, build):
+    global _mat, _ids, _for
+    if True:
         if _mat is not None and _for is ix: return _mat, _ids
         chunks = ix.chunks
         key = getattr(ix, "emb_key", None) or _key(chunks)
