@@ -666,3 +666,9 @@ Pick up at: S0 item 3 (extend tests/test_launch_final_f141_chat_charge.py patter
   paused_builds 'ad_set_render', footage_ads, higgsfield: double tap / retry / restart -> one ledger row), then S0 item 4 carry-overs,
   then Phase 1 (delivery bridge in app._delivery_fn / _run_delivery).
 ```
+
+```text
+Date/time: 2026-11-15 Europe/London
+Decision (Ramsey, in chat): goals.py go_live stays as built in 8f1061d9 - "Keep as drafts". A goal-built page is a private draft
+until the member says "publish it"; goal approval alone does not publish. JUNIOR_TODO 'goals.py go_live' item: answered.
+```
