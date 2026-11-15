@@ -4,7 +4,7 @@ Each test binds its own workspace DB file so the assertions are about exactly th
 repeated / restarted / concurrent sweeps -> one open coach task + one nudge draft per student per signal window; a new window
 -> a new task; a corrected check-in closes the task without fabricating progress; opted-out / never-contact students get a
 coach task and no draft; different stages -> different interventions. Drafts stay in the approval queue, nothing is sent."""
-import contextvars, datetime as dt, importlib, json, threading
+import contextvars, datetime as dt, importlib, json, threading, time
 import pytest
 from operator_ai import db, action_safety
 from operator_ai.agents import accountability as A
@@ -168,3 +168,12 @@ def test_schema_upgrade_from_legacy_coach_tasks(ws):
     cols = {r["name"] for r in db.q("PRAGMA table_info(coach_tasks)")}
     assert {"signal_key", "window_start", "note", "closed_ts"} <= cols
     assert db.q("SELECT COUNT(*) n FROM coach_tasks", one=True)["n"] == 2
+
+
+def test_a_fresh_claim_without_a_draft_yet_is_not_reclaimed(ws):
+    """The race behind the concurrent-sweeps flake: sweep A claims, sweep B checks before A's draft is queued. B must not re-claim;
+    a claim with no draft is only abandoned after CLAIM_GRACE_S."""
+    assert A.claim_nudge(424242, "2026-W46")
+    assert A.claim_nudge(424242, "2026-W46") is None                     # claimed moments ago, no draft yet: still held
+    db.x("UPDATE action_once SET at=? WHERE key=?", (time.time() - A.CLAIM_GRACE_S - 5, "acc:nudge:424242:2026-W46"))
+    assert A.claim_nudge(424242, "2026-W46")                             # stale claim, no draft: the window may be drafted again

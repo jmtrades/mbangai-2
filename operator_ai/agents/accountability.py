@@ -65,6 +65,8 @@ def open_tasks(sid, kind=KIND_HIGH):
 def close_task(task_id, note):
     return db.xn("UPDATE coach_tasks SET status='closed', closed_ts=?, note=? WHERE id=? AND status='open'", (time.time(), note[:1500], int(task_id))) == 1
 
+CLAIM_GRACE_S = 600   # a nudge claim with no draft after this long is treated as abandoned (the sweep died between claim and enqueue)
+
 def claim_nudge(sid, window):
     """One nudge draft per (student, window) across repeated / restarted / concurrent sweeps (action_safety.once).
     If the earlier draft no longer exists or was archived by a demo reset, the window may be drafted again; a draft a person
@@ -73,6 +75,11 @@ def claim_nudge(sid, window):
     if action_safety.once(key, "accountability"): return key
     rows = db.q("SELECT status FROM queue WHERE agent='accountability' AND meta LIKE ?", (f'%"window_key": "{key}"%',))
     if rows and any(r["status"] != "archived_demo" for r in rows): return None
+    # No draft yet may just mean a concurrent sweep claimed it a moment ago and hasn't enqueued (claim -> enqueue is not one
+    # transaction): reclaiming then gave two drafts under load. Only a claim older than CLAIM_GRACE_S with no draft is abandoned.
+    if not rows:
+        c = db.q("SELECT at FROM action_once WHERE key=?", (key,), one=True)
+        if c and time.time() - float(c["at"] or 0) < CLAIM_GRACE_S: return None
     db.x("DELETE FROM action_once WHERE key=?", (key,))
     return key if action_safety.once(key, "accountability") else None
 
