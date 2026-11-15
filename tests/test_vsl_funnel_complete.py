@@ -237,13 +237,14 @@ def test_publish_gate_keeps_preview_noindex(client):
     with tenancy.use(t):
         m = _mk(ANS_A); slug = m["slug"]
     p = client.get(f"/s/{slug}/watch")
-    assert "noindex" in p.headers["x-robots-tag"] and "<meta name=robots content=noindex>" in p.text and 'rel="canonical"' not in p.text and "PREVIEW" in p.text
+    assert "noindex" in p.headers["x-robots-tag"] and '<meta name=robots content="noindex, nofollow">' in p.text and 'rel="canonical"' not in p.text and "PREVIEW" in p.text
     with tenancy.use(t):
         assert not db.q("SELECT 1 FROM queue WHERE kind='funnel-publish'")
         st = V.request_publish(slug, OWNER)
         q = db.q("SELECT * FROM queue WHERE kind='funnel-publish'", one=True); assert q["status"] == "approved"
         assert st["qa"]["fidelity"]["ok"] and st["video_state"] == "not_recorded" and st["proof_slot"] == "empty"
     w = client.get(f"/s/{slug}/watch")
-    assert w.headers["x-robots-tag"] == "all" and f'<link rel="canonical" href="https://pub.example/s/{slug}/watch">' in w.text and "noindex" not in w.text
+    # 9be7c925 (P0, 13 Nov): VSL /watch stays "noindex, nofollow" even when live (header and meta); the canonical still names the approved URL
+    assert w.headers["x-robots-tag"] == "noindex, nofollow" and f'<link rel="canonical" href="https://pub.example/s/{slug}/watch">' in w.text and "PREVIEW" not in w.text
     assert not re.search(r"ratingValue|aggregateRating|startDate|\"@type\"", w.text)   # no invented ratings / dates / schema
     a = client.get(f"/s/{slug}/apply"); assert "noindex" in a.headers["x-robots-tag"] and "noindex" in a.text   # per-applicant pages never indexed

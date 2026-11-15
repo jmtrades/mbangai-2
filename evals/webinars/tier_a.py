@@ -162,8 +162,12 @@ def s_gating(cl, p, rnd, clock):
             item = dict(db.q("SELECT * FROM queue WHERE id=?", (qid,), one=True)); W.on_queue_decision({**item, "status": "approved"}, "approved")
             need(not published(s), "approving a non-publish card published the webinar")
         if not published(s):
-            r = cl.get(f"/s/{s}/register"); need(r.status_code == 200 and "noindex" in (r.headers.get("x-robots-tag", "") + r.text).lower(), "unpublished preview is indexable")
-            need("preview" in r.text.lower(), "unpublished preview has no preview banner")
+            r = cl.get(f"/s/{s}/register")
+            # Launch v2 CP-01 (sites.draft_gate): an unpublished draft is 404 to anyone but its owner, which is stricter than noindex.
+            # When it is served (owner, or OPERATOR_DRAFT_PREVIEW_OPEN=1) it must still be noindex and carry the preview banner.
+            if r.status_code != 404:
+                need(r.status_code == 200 and "noindex" in (r.headers.get("x-robots-tag", "") + r.text).lower(), "unpublished preview is indexable")
+                need("preview" in r.text.lower(), "unpublished preview has no preview banner")
         never_sent(s)
 
 def s_copy(cl, p, rnd, clock):
