@@ -630,7 +630,7 @@ def classic_redirect():
 def classic(): return _classic()
 
 # ---- health ----
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])   # F-110: uptime monitors probe with HEAD (was 405)
 async def health():
     from . import readiness as _rd
     c = _rd.candidate()   # cached after the first call: no git/db work on the hot path
@@ -696,7 +696,7 @@ def _sys_metrics():
     return out
 READY_MIN_DISK_MB = int(os.environ.get("OPERATOR_READY_MIN_DISK_MB", "500"))
 READY_MIN_MEM_MB = int(os.environ.get("OPERATOR_READY_MIN_MEM_MB", "300"))
-@app.get("/healthz")
+@app.api_route("/healthz", methods=["GET", "HEAD"])   # F-110: uptime monitors probe with HEAD (was 405)
 async def healthz():   # liveness: async, no db, answers even when the threadpool is saturated; names the running candidate
     from . import leader as _ld, readiness as _rd
     return _rd.health_report(time.time() - STATE["started"], _ld.role())

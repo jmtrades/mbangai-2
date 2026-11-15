@@ -15,6 +15,9 @@ HSTS = "max-age=31536000"
 
 
 HEALTH = ("/health", "/healthz", "/ready", "/readyz", "/api/health")
+# F-102 carry-over: the short probe body is built here, outside app._security_mw, so it sets the same headers itself.
+PROBE_HEADERS = {"Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'", "X-Frame-Options": "SAMEORIGIN",
+                 "Referrer-Policy": "strict-origin-when-cross-origin", "Permissions-Policy": "camera=(), microphone=(self), geolocation=()"}
 
 
 def _user(request):
@@ -85,7 +88,7 @@ def install(app, brand=""):
                 async for chunk in inner.body_iterator: raw += chunk if isinstance(chunk, bytes) else str(chunk).encode()
             except AttributeError: raw = getattr(inner, "body", b"") or b""
             inner.body = raw
-            resp = JSONResponse(_short(path, inner), status_code=inner.status_code, headers={"Cache-Control": "no-store"})
+            resp = JSONResponse(_short(path, inner), status_code=inner.status_code, headers={"Cache-Control": "no-store", **PROBE_HEADERS})   # F-102: /health carries the 2xx headers too
         else:
             resp = await call_next(request)
             if resp.status_code == 404 and request.method in ("GET", "HEAD") and path.rstrip("/") in REDIRECTS:   # only where no real route answered
