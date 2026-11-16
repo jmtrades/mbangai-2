@@ -1144,7 +1144,7 @@ def _delivery_fn(r):
                                                                      or meta.get("rescue") or (r.get("channel") or "").startswith("instagram")):
         from . import outreach_loop; return "Instagram DM (mock)", outreach_loop.deliver_instagram_mock
     from . import delivery_bridge   # Phase 1: approved email drafts from the member agents go out through exec_hub email_send (gated, read back)
-    if delivery_bridge.applies(r): return "email", delivery_bridge.deliver_email
+    if delivery_bridge.applies(r): return delivery_bridge.kind(r), delivery_bridge.deliver_email   # Phase 1: email, sms, calendar, crm
     return None, None
 
 def _run_delivery(r, by):

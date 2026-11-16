@@ -76,6 +76,15 @@ def run_message(h, p, ctx):
     j = api(h, ctx["conn"], "POST", "/conversations/messages", body)
     return {"message_id": j.get("messageId"), "type": t}
 
+def run_note(h, p, ctx):
+    """Phase 1: an approved CRM note on one contact (nothing is messaged)."""
+    txt = str(p.get("body") or "").strip()
+    if not p.get("contact_id") or not txt: raise hub.ExError("A CRM note needs the contact and some text.", "Add them and ask again.", "invalid")
+    j = api(h, ctx["conn"], "POST", f"/contacts/{p['contact_id']}/notes", {"body": txt[:5000]})
+    nid = (j.get("note") or {}).get("id") or j.get("id")
+    if not nid: raise hub.ExError("The CRM answered without a note id, so it's unknown whether the note was saved.", "Check the contact before trying again.", "unknown")
+    return {"note_id": nid}
+
 def run_book(h, p, ctx):
     s = dt.datetime.fromisoformat(p["start"]); e = s + dt.timedelta(minutes=int(p.get("minutes") or 30))
     j = api(h, ctx["conn"], "POST", "/calendars/events/appointments", {"calendarId": p["calendar_id"], "locationId": _loc(ctx), "contactId": p["contact_id"],
@@ -84,6 +93,7 @@ def run_book(h, p, ctx):
 
 def practice(method, url, body):
     p = url.replace(B, "")
+    if p.startswith("/contacts/") and p.endswith("/notes"): return {"note": {"id": f"nt_{uuid.uuid4().hex[:8]}"}}
     if p == "/contacts/upsert": return {"new": True, "contact": {"id": f"ct_{uuid.uuid4().hex[:8]}"}}
     if p.startswith("/opportunities/pipelines"):
         return {"pipelines": [{"id": "pl1", "name": "Demo: Sales", "stages": [{"id": "s1", "name": "New lead"}, {"id": "s2", "name": "Booked call"}, {"id": "s3", "name": "Won"}]}]}
@@ -102,6 +112,7 @@ hub.area("ghl_full", "GoHighLevel", "ghl_full", {
     "opportunity": {"gate": None, "run": run_opportunity, "describe": lambda p: f"{'Move' if p.get('opportunity_id') else 'Create'} deal {p.get('name') or p.get('opportunity_id')}"},
     "enroll": {"gate": "send", "run": run_enroll, "describe": lambda p: f"Enrol {len(p.get('contact_ids', []))} contact(s) in workflow '{p.get('workflow_name') or p.get('workflow_id')}' (its automations will message them)"},
     "message": {"gate": "send", "run": run_message, "describe": lambda p: f"Send {p.get('type', 'SMS')} to contact {p.get('contact_id')}: \"{str(p.get('message'))[:80]}\""},
+    "note": {"gate": "send", "run": run_note, "describe": lambda p: f"Add a note to contact {p.get('contact_id')}: \"{str(p.get('body'))[:80]}\""},
     "book": {"gate": "send", "run": run_book, "describe": lambda p: f"Book '{p.get('title') or 'Call'}' at {p.get('start')} for contact {p.get('contact_id')} (they get the confirmation)"},
 }, practice, live_note="GHL has no sandbox: use a test sub-account first. Practice mode changes nothing.", test=_t)
 

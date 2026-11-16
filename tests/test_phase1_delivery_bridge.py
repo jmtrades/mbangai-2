@@ -263,3 +263,80 @@ def test_owner_approving_a_non_owners_waiting_email_sends_it_once(ws, monkeypatc
     assert h["state"] == "practice" and h["action"] == act["id"]
     A._run_delivery(dict(r), "sam")                              # the setter's card tapped again: no second email action
     assert len(_email_actions()) == 1
+
+
+# ---- Phase 1 rest: texts, calendar bookings and CRM notes through the same bridge (practice / setup only; no network)
+PHONE = "+447700900123"
+
+
+def _ch(channel, to, meta=None, agent="webinar_run", kind="reminder 1h"):
+    qid = db.enqueue(None, agent, kind, channel, to, "TEST DELETE ME", "Starting in 1 hour. TEST DELETE ME.")
+    r = db.q("SELECT * FROM queue WHERE id=?", (qid,), one=True); m = json.loads(r["meta"] or "{}"); m.update(meta or {})
+    db.x("UPDATE queue SET status='approved', decided_by='boss', meta=? WHERE id=?", (json.dumps(m), qid))
+    r = db.q("SELECT * FROM queue WHERE id=?", (qid,), one=True); r["meta"] = json.loads(r["meta"] or "{}")
+    return r
+
+
+def _acts(area): return db.q("SELECT * FROM ex_actions WHERE area=?", (area,)) or []
+
+
+def test_sms_with_consent_practice_once_and_stop_line(ws, monkeypatch):
+    monkeypatch.setattr(hub, "mode", lambda aid: "practice")
+    monkeypatch.setattr(B, "_role", lambda u: "owner")
+    r = _ch("sms", PHONE, {"sms_consent": True})
+    assert A._delivery_fn(r)[0] == "sms"
+    out = A._run_delivery(dict(r), "boss")
+    assert out["delivery_state"] == "practice" and out["delivery_sent"] is False and "text" in out["delivery"], out["delivery"]
+    a = _acts("sms_send"); assert len(a) == 1 and a[0]["status"] == "done" and json.loads(a[0]["payload"])["to"] == PHONE
+    A._run_delivery(dict(r), "boss"); B.deliver_email(r)
+    assert len(_acts("sms_send")) == 1 and _acts("email_send") == []
+
+
+def test_sms_without_consent_or_number_is_never_sent(ws, monkeypatch):
+    monkeypatch.setattr(hub, "mode", lambda aid: "practice")
+    monkeypatch.setattr(B, "_role", lambda u: "owner")
+    out = A._run_delivery(dict(_ch("sms", PHONE)), "boss")                       # no consent recorded
+    assert not out["delivery_ok"] and "agreed to receive texts" in out["delivery"]
+    out = A._run_delivery(dict(_ch("sms", "Sam (no number)", {"sms_consent": True})), "boss")
+    assert not out["delivery_ok"] and "no mobile number" in out["delivery"] and out["delivery_retry"] is False
+
+
+def test_sms_live_needs_the_workspace_switch(ws):
+    from operator_ai.areas import sms_send
+    from operator_ai import settings
+    hub.load_areas()
+    assert hub.mode("sms_send") in ("setup", "practice")                       # not connected, switch off: never live
+    settings.put("live_sms_enabled", True, by="test")
+    assert hub.mode("sms_send") != "live" or hub.connected("sms_send")
+
+
+def test_sms_not_connected_says_what_to_connect(ws, monkeypatch):
+    monkeypatch.setattr(hub, "mode", lambda aid: "setup")
+    out = A._run_delivery(dict(_ch("sms", PHONE, {"sms_consent": True})), "boss")
+    assert "nothing was sent" in out["delivery"] and "Connect SMS" in out["delivery"] and _acts("sms_send") == []
+
+
+def test_crm_note_saved_in_practice_is_not_contact(ws, monkeypatch):
+    monkeypatch.setattr(hub, "mode", lambda aid: "practice")
+    monkeypatch.setattr(B, "_role", lambda u: "owner")
+    r = _ch("crm", "Sam Lead", {"contact_id": "ct_test1"}, agent="sales", kind="call notes")
+    assert A._delivery_fn(r)[0] == "crm"
+    out = A._run_delivery(dict(r), "boss")
+    a = _acts("ghl_full"); assert len(a) == 1 and a[0]["op"] == "note" and json.loads(a[0]["payload"])["contact_id"] == "ct_test1"
+    assert out["delivery_sent"] is False and not LF.delivered(_row(r["id"]))
+    assert A._delivery_fn(_ch("crm", "Sam Lead", agent="sales", kind="call notes"))[1] is None   # no contact id: not bridged
+
+
+def test_calendar_draft_with_a_time_books_through_booking_and_chain_invites_stay_apart(ws, monkeypatch):
+    import datetime as dt
+    monkeypatch.setattr(hub, "mode", lambda aid: "setup")
+    start = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=3)).replace(hour=10, minute=0, second=0, microsecond=0).isoformat()
+    r = _ch("calendar", TO, {"booking": {"start": start, "minutes": 30}}, agent="onboarding", kind="kickoff call")
+    assert A._delivery_fn(r)[0] == "calendar"
+    out = A._run_delivery(dict(r), "boss")
+    assert "Connect your calendar" in out["delivery"] and _acts("booking") == []
+    assert A._delivery_fn(_ch("calendar", TO, {"booking": {"start": start}}, agent="sales", kind="calendar-invite"))[1] is None
+    monkeypatch.setattr(B, "_role", lambda u: "setter")
+    monkeypatch.setattr(hub, "mode", lambda aid: "practice")
+    out = A._run_delivery(dict(_ch("calendar", TO, {"booking": {"start": start}}, agent="onboarding", kind="kickoff call")), "boss")
+    assert out["delivery_state"] == "waiting" and _acts("booking")[0]["status"] == "awaiting"   # a setter can't book under the owner

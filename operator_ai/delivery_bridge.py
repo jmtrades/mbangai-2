@@ -1,4 +1,9 @@
-"""Phase 1: the approved-draft delivery bridge (email).
+"""Phase 1: the approved-draft delivery bridge (email, texts, calendar bookings, CRM notes).
+
+Channels (KINDS): email -> exec_hub email_send; sms -> sms_send (consent required, STOP line, live only with the workspace's
+live_sms_enabled switch); calendar -> booking.book (only drafts carrying meta.booking.start; chain calendar-invites keep their own
+path); crm -> ghl_full.note (only drafts carrying meta.contact_id; a saved note is not contact with the lead). Every rule below
+(owner-only approval, held send times, overdue, unknown, practice labels, exact recipient) applies to all four.
 
 Before this, an approved email draft from the member-facing agents (webinar and VSL funnel reminders, sales and lead follow-ups,
 onboarding welcomes, accountability nudges, follow-up sequences, fulfilment client reports, flow email steps, lead-magnet follow-ups)
@@ -43,15 +48,38 @@ def _meta(r):
     return m
 
 
+E164 = re.compile(r"^\+[1-9]\d{7,14}$")
+# Phase 1 rest: one bridge, four channels. area/op in exec_hub, the noun the card uses, what to connect.
+KINDS = {
+    "email": {"area": "email_send", "op": "send", "noun": "email", "connect": CONNECT},
+    "sms": {"area": "sms_send", "op": "send", "noun": "text", "connect": "Connect SMS (Connections > SMS and phone) and switch texts on to send approved texts for real."},
+    "calendar": {"area": "booking", "op": "book", "noun": "booking", "connect": "Connect your calendar (Connections > Calendar booking) to book approved times for real."},
+    "crm": {"area": "ghl_full", "op": "note", "noun": "CRM note", "connect": "Connect your CRM (Connections > CRM) to save approved notes for real."},
+}
+
+
+def kind(r):
+    ch = str(r.get("channel") or "").strip().lower()
+    return {"text": "sms", "booking": "calendar", "crm note": "crm", "crm_note": "crm"}.get(ch, ch)
+
+
 def address(r):
-    """The address on the approval card (the queue row's recipient), only. Never a different meta field."""
-    v = str(r.get("recipient") or "").strip()
+    """The address on the approval card (the queue row's recipient), only. Never a different meta field.
+    email / calendar: an email address; sms: an international mobile number; crm: the contact id the card was drafted for."""
+    v = str(r.get("recipient") or "").strip(); k = kind(r)
+    if k == "sms": return v if E164.match(re.sub(r"[\s()-]", "", v)) and v else None
+    if k == "crm": return str(_meta(r).get("contact_id") or "").strip() or None
     return v.lower() if EMAIL.match(v) else None
 
 
 def applies(r):
-    """An approved email draft from one of the bridged agents."""
-    return r.get("agent") in AGENTS and str(r.get("channel") or "").strip().lower() == "email"
+    """An approved email / text / booking / CRM-note draft from one of the bridged agents."""
+    k = kind(r)
+    if r.get("agent") not in AGENTS or k not in KINDS: return False
+    if k == "calendar":   # only drafts that carry the time to book; chain calendar-invites keep their own booking path
+        return r.get("kind") != "calendar-invite" and bool((_meta(r).get("booking") or {}).get("start") or _meta(r).get("start"))
+    if k == "crm": return bool(_meta(r).get("contact_id"))
+    return True
 
 
 def _role(username):
@@ -117,16 +145,18 @@ def _overdue(at, now):
 def deliver_email(r, now=None):
     """Deliver one approved email draft, or hold it until its send time. Returns an outcome dict (text, state, sent); raises ActionError
     when it can't. sent is True only when the connected provider accepted a live send."""
-    to = address(r)
+    k = KINDS[kind(r)]; to = address(r)
     if not to:
-        raise ActionError("no_address", "this draft has no email address to send to", 409, retry=False)
+        what = {"sms": "mobile number", "crm": "CRM contact"}.get(kind(r), "email address")
+        raise ActionError("no_address", f"this draft has no {what} to send to", 409, retry=False)
+    if kind(r) == "sms": to = re.sub(r"[\s()-]", "", to)
     m = _meta(r)
-    if r.get("demo") or m.get("example") or EXAMPLE.search(to):
-        return _out("PRACTICE: example recipient, so nothing was sent (demo and example addresses are never emailed).", "practice")
+    if r.get("demo") or m.get("example") or (kind(r) in ("email", "calendar") and EXAMPLE.search(to)) or (kind(r) == "sms" and to.startswith("+1555")):
+        return _out("PRACTICE: example recipient, so nothing was sent (demo and example addresses are never contacted).", "practice")
     from . import exec_hub as hub
     hub.load_areas()
-    if hub.mode("email_send") == "setup":
-        return _out(f"PRACTICE: nothing was sent. {CONNECT}", "practice")
+    if hub.mode(k["area"]) == "setup":
+        return _out(f"PRACTICE: nothing was sent. {k['connect']}", "practice")
     at = _send_at(m); now = now or time.time()
     if at and at < now - OVERDUE:
         db.audit(str(r.get("decided_by") or "system"), "email_overdue_not_sent", f"queue:{r['id']}", _when(at))
@@ -136,20 +166,25 @@ def deliver_email(r, now=None):
         db.x("INSERT OR REPLACE INTO scheduled_sends(qid,send_at,status,by,created) VALUES(?,?,?,?,?)",
              (int(r["id"]), at, "scheduled", str(r.get("decided_by") or ""), now))
         db.audit(str(r.get("decided_by") or "system"), "email_scheduled", f"queue:{r['id']}", _when(at))
-        return _out(f"Scheduled: this email to {to} goes out at {_when(at)}. You can cancel it until then.", "scheduled", send_at=at)
+        return _out(f"Scheduled: this {k['noun']} to {to} goes out at {_when(at)}. You can cancel it until then.", "scheduled", send_at=at)
     return _send_now(r, to)
 
 
-def _settled(act, to, mode):
-    """Turn a finished exec_hub email action into an outcome. Raises for failed / unknown."""
-    st, xid = act.get("status"), act.get("id")
+def _settled(act, to, mode, kn="email"):
+    """Turn a finished exec_hub action into an outcome. Raises for failed / unknown."""
+    st, xid = act.get("status"), act.get("id"); k = KINDS.get(kn) or KINDS["email"]
     res = act.get("result") if isinstance(act.get("result"), dict) else {}
     if st == "done":
         if mode == "practice" or act.get("mode") == "practice":
-            return _out(f"PRACTICE (simulated, nothing sent): the email to {to} was recorded, action {xid}. {CONNECT}", "practice", action=xid)
-        if res.get("skipped_unsubscribed") and not res.get("sent"):
-            return _out(f"NOT SENT: {to} has unsubscribed, so it was skipped (action {xid}).", "skipped", action=xid)
-        return _out(f"Sent by email to {to}: the provider accepted it (that isn't proof it reached the inbox), action {xid}.", "sent",
+            return _out(f"PRACTICE (simulated, nothing sent): the {k['noun']} to {to} was recorded, action {xid}. {k['connect']}", "practice", action=xid)
+        if (res.get("skipped_unsubscribed") or res.get("skipped_opt_out")) and not res.get("sent"):
+            return _out(f"NOT SENT: {to} has opted out, so it was skipped (action {xid}).", "skipped", action=xid)
+        if kn == "calendar":
+            return _out(f"Booked with {to}: the calendar confirmed the event and sent the invite, action {xid}.", "sent", sent=True, action=xid)
+        if kn == "crm":
+            return _out(f"Saved as a note on the CRM contact (the CRM returned note {res.get('note_id')}), action {xid}. Nobody was messaged.", "saved", action=xid)
+        how = {"email": "by email", "sms": "by text"}.get(kn, "")
+        return _out(f"Sent {how} to {to}: the provider accepted it (that isn't proof it arrived), action {xid}.", "sent",
                     sent=bool(res.get("sent", 1)), action=xid)
     if st == "unknown":
         raise ActionError("outcome_unknown", "the email provider didn't answer, so it is held and not repeated", 409, retry=False)
@@ -158,26 +193,39 @@ def _settled(act, to, mode):
     raise ActionError("email_failed", f"the email wasn't sent: {str(why)[:160]}", 409, retry=True)
 
 
+def _payload(r, to, kn):
+    m = _meta(r); body = str(r.get("body") or "")
+    if kn == "sms": return {"to": to, "body": body, "consent": bool(m.get("sms_consent") or m.get("consent"))}
+    if kn == "crm": return {"contact_id": to, "body": body}
+    if kn == "calendar":
+        b = m.get("booking") or {}
+        return {"email": to, "start": b.get("start") or m.get("start"), "minutes": int(b.get("minutes") or 30), "tz": b.get("tz") or "Europe/London",
+                "title": str(b.get("title") or r.get("subject") or "Call")[:120], "notes": body[:2000]}
+    return {"to": [to], "subject": str(r.get("subject") or "")[:200], "body": body}
+
+
 def _send_now(r, to):
     from . import exec_hub as hub
     hub.load_areas()
-    mode = hub.mode("email_send")
+    kn = kind(r); k = KINDS[kn]
+    if kn == "sms": to = re.sub(r"[\s()-]", "", to or "")
+    mode = hub.mode(k["area"])
     if mode == "setup":
-        return _out(f"PRACTICE: nothing was sent. {CONNECT}", "practice")
+        return _out(f"PRACTICE: nothing was sent. {k['connect']}", "practice")
     by = str(r.get("decided_by") or "")
     owner = _role(by) == "owner"
-    payload = {"to": [to], "subject": str(r.get("subject") or "")[:200], "body": str(r.get("body") or "")}
+    payload = _payload(r, to, kn)
     user = {"role": "owner" if owner else (_role(by) or "member"), "username": by or "member"}
     try:
-        act = hub.propose("email_send", "send", payload, user)
+        act = hub.propose(k["area"], k["op"], payload, user)
         if act.get("status") == "awaiting":
             if not owner:   # never under the owner's identity: the owner approves it in Actions
-                return _out(f"Waiting for the workspace owner: this email to {to} is in their Actions to approve. Nothing was sent yet "
+                return _out(f"Waiting for the workspace owner: this {k['noun']} to {to} is in their Actions to approve. Nothing was sent yet "
                             f"(action {act.get('id')}).", "waiting", action=act.get("id"))
             act = hub.decide(act["id"], "approved", user, wait=True)
     except hub.ExError as e:
         raise ActionError("email_refused", str(e), getattr(e, "code", None) or 409, retry=bool(getattr(e, "retry", False))) from None
-    return _settled(act, to, mode)
+    return _settled(act, to, mode, kn)
 
 
 def cancel_scheduled(qid, by):
@@ -235,13 +283,13 @@ def _stuck(now):
 def _sync_waiting():
     """A non-owner's email the owner later approved in Actions: copy the action's real outcome back onto the queue card, once."""
     from . import exec_hub as hub
-    for r in db.q("SELECT id, recipient, meta FROM queue WHERE status='approved' AND meta LIKE '%\"waiting\"%'") or []:
+    for r in db.q("SELECT id, recipient, channel, meta FROM queue WHERE status='approved' AND meta LIKE '%\"waiting\"%'") or []:
         m = _meta(r); h = m.get("delivery_held") or {}
         if h.get("state") != "waiting" or not h.get("action"): continue
         try: act = hub.public(h["action"])
         except Exception: continue
         if act.get("status") in ("awaiting", "running"): continue
-        try: out = _settled(act, address(r) or r.get("recipient"), act.get("mode"))
+        try: out = _settled(act, address(r) or r.get("recipient"), act.get("mode"), kind(r))
         except ActionError as e:
             out = _out(f"Not sent: {e}" if act.get("status") != "unknown" else "Unknown: the email provider didn't answer; it won't be resent.",
                        "unknown" if act.get("status") == "unknown" else "not_sent", action=h["action"])

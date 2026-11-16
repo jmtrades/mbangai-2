@@ -23,7 +23,7 @@ export interface Item {
 type Decided = Item & { delivery?: string; delivery_ok?: boolean; delivery_sent?: boolean; delivery_state?: string };
 const HELD: Record<string, string> = {
   scheduled: "Scheduled", waiting: "Waiting for the owner", practice: "Practice: not sent", expired: "Not sent: time passed",
-  unknown: "Unknown: check your Sent folder", cancelled: "Cancelled", skipped: "Not sent", not_sent: "Not sent",
+  unknown: "Unknown: check your Sent folder", cancelled: "Cancelled", saved: "Saved in your CRM", skipped: "Not sent", not_sent: "Not sent",
 };
 
 const STATUS: Record<string, [string, "neutral" | "ok" | "warn" | "bad"]> = {
