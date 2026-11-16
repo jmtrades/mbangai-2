@@ -1,0 +1,28 @@
+Lesson: Leads Center Overview
+Category: ads_manager
+Duration: 1.38 minutes
+
+Summary
+TikTok's native Leads Center (opened from Instant experience > CRM setup) is a built-in pipeline: statuses, custom labels (Label settings, top right), and assignee per lead, with US / Non-US tabs. He still prefers connecting a CRM or Zapier into Google Sheets for most clients because Lead Center functionality is more limited.
+
+On screen
+- Same Instant experience forms table as the CRM-connect lesson (All 7 / Instant form 7, pink CRM setup, seven Ready Advanced forms, first three with 7 leads). This is the door into Lead Center.
+- Leads Center: pink Connect CRM, Filter, Search by name or ID, Log. Tabs US Leads (selected) and Non-US Leads. Status filter All. Columns Date Created/Name, Email/Phone Number (he has redacted emails to the domain and phones to the first three digits for privacy), Status (every visible row is Raw, with a dropdown), Label (Select Label), Assignee (Unassigned). He says you can change status, add labels via Label settings at the top right, and assign leads to users in the ad account.
+
+Click-by-click
+- Assets > Instant experience > CRM setup > Lead Center
+- Use Status, Label settings (top right) and Assignee to run a simple in-platform pipeline, or click Connect CRM to export instead
+
+Do
+- Prefer a CRM or Zapier-to-Sheets export for most clients — he says it is easier than managing the pipeline inside TikTok
+
+Don't
+- Don't show raw lead PII in a recording or share — he edited emails and phone numbers in this demo for that reason
+
+Visual-only (not in the spoken transcript)
+- US Leads vs Non-US Leads tabs, the default Status 'Raw', and Connect CRM in the Lead Center header are on screen
+- The Instant experience forms table is reused as the entry point and is not described again in this clip
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)

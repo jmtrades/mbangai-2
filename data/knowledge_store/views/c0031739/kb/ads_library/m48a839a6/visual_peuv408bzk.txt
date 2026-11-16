@@ -1,0 +1,29 @@
+Lesson: Lead Generation
+Category: ads_manager
+Duration: 2.58 minutes
+
+Summary
+Lead Generation playbook is only for businesses that already have a sales team to follow up, lead-score, qualify and close. Structure: one Prospecting campaign with Broad, Interest/Behavior Stack and Lookalike Stack (A+B) ad groups, exclude Form Submissions so you do not pay again for people who already converted, and three AdToks per group. Use Instant Forms (he typically uses Instant Pages in lead gen, not in conversion campaigns). Start on Cost Cap at 30% above target CPA so the algorithm has room to spend and optimize. If an ad group fails to exit learning after five days, turn it off and start a new one with new creatives; if that still fails, switch to Lowest Cost and revisit targeting or creative. Keep Instant Forms to six questions or fewer — people on TikTok are scrolling to be entertained, not to sit a 20-question form — and add pictures in the header and footer to pre-suade and build trust. A quiz variant of the Instant Form leans on curiosity, raises awareness and captures email; lead with value rather than a hard sell, and follow up in a way that is contextual to the quiz answers.
+
+On screen
+- Google Sheet 'Launch Strategy Playbooks' / tab 'Lead Generation'. Table: Campaign = Prospecting; Ad Groups = Broad, Interest / Behavior Stack, Lookalike Stack (A + B); Exclude = Form Submissions; Ads = AdTok #1/#2/#3 per group. When To Use: powerful for finding interested buyers with in-app features vs a website conversion campaign; works especially well when a sales team can reach out to people who fill out the form. Notes: Lead Generation with Instant Forms; Start off with Cost Cap; Set bid 30% higher than target CPA; If ad group fails to pass learning phase after 5 days, turn it off and start a new one (with new creatives); If it continues to fail, try using lowest cost; Recommended not to exceed 6 questions as to not impact form submission rate; Recommended to add pictures to the header and footer to personalize the form. Variant – Instant Form Quiz: capitalizes on curiosity; raises brand awareness & engagement; allows you to capture user emails; lead with value versus directly selling from the get go; make sure you have a strong follow-up game that's contextual to quiz answers. Sibling tabs include Duo/Trio Prospecting, MVT, Follower DM Strategy.
+
+What good looks like
+- Cost cap 30% above target CPA, Instant Form with ≤6 questions and header/footer images, form-submit exclusions, and a 5-day learning kill-switch with fresh creative
+
+What bad looks like
+- Launching lead-gen Instant Forms with no sales follow-up, or a 20-question form that tanks submission rate
+
+Do
+- Only use this playbook when a sales team can work the leads
+- If learning still fails after a second ad group, switch to Lowest Cost and change targeting or AdToks
+
+Don't
+- Don't keep spending on people who already submitted the form
+- Don't run a hard-sell Instant Form quiz with no contextual follow-up
+
+Visual-only (not in the spoken transcript)
+- The exact grid (Prospecting × Broad / Interest-Behavior / Lookalike A+B, exclude Form Submissions, 3 AdToks) and the written 30% / 5-day / ≤6 questions / header-footer / quiz-variant checklist appear only on the sheet
+
+Key frames
+- 00:00 (show)

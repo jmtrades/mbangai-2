@@ -1,0 +1,30 @@
+Lesson: Search: Branded Campaigns
+Category: ads_manager
+Duration: 2.71 minutes
+
+Summary
+First campaign type in his search list: branded campaigns, filtered through his search ROI hierarchy (the same pyramid used in the RLSA and Competitor lessons). Branded is the peak — people already typing in the brand, highest intent. He notes you can put a different marketing message on the paid-search landing page than you use for organic, and also mentions branded coverage if you are advertising on Facebook or similar (competitors or other demand can still show up around your name). The 10s extract plus a temporarily leaky corner-overlay keep recovered the unlabelled pyramid at 00:30 as he introduces the hierarchy; 00:00 and 01:16 are talking-head only in the maroon-shirt / Aloha-laptop set. No Google Ads branded-campaign UI appears.
+
+On screen
+- 00:30: semi-transparent unlabelled grey pyramid, top-left, while he introduces his ROI hierarchy and holds both hands up beside it. Same maroon shirt, Aloha-sticker laptop, white wall, mesh chair as the later search-type lessons. The bands have no text yet (BRANDED / RLSA / HEAD TERMS / COMPETITOR labels appear in those later lessons).
+- 00:00 and 01:16: talking-head only in the same set, no pyramid and no Google Ads UI.
+
+Do
+- Start the search build at branded — the peak of his ROI hierarchy — and you can use a paid-search landing-page message that differs from organic
+
+Visual-only (not in the spoken transcript)
+- The empty/unlabelled search ROI-hierarchy pyramid is shown first in this branded-campaign intro, before later lessons fill in the band labels.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:36 (show)
+- 00:46 (show)
+- 01:16 (show)
+- 01:26 (show)
+- 01:36 (show)
+- 02:06 (show)
+- 02:16 (show)
+- 02:23 (show)

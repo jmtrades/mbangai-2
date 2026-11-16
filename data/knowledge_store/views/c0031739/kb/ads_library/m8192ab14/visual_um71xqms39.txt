@@ -1,0 +1,28 @@
+Lesson: Demographics
+Category: other
+Duration: 1.32 minutes
+
+Summary
+A 1.32-minute Week-4 MIM lesson on demographic settings. Platforms differ. On Facebook you might start with demographics and then narrow. On Google you already have keyword and audience intent, so layering demographics early often just spikes cost — if they search a high-intent term, age, gender or wealth matters less. Pin the ideal demographic from the terms themselves at first. Late game, after thousands or tens of thousands spent and clear winners and losers, you can tighten Google demographics: age, gender, household-income / wealth, and parental status. Do not touch them until the data is definitive, or you may cut people who would have converted.
+
+On screen
+- No selected screen frames (n_screen 0).
+
+Do
+- On Google, leave age, gender, income and parental status alone until you have a lot of spend and clear demographic winners. Use keyword intent first. Facebook can start tighter.
+
+Don't
+- Do not layer Google demographics at launch and starve a high-intent campaign of people who would have bought.
+
+Visual-only (not in the spoken transcript)
+- No typography in the selected set.
+
+Spoken outline
+- 00:00: Demographics: Facebook can start narrower; Google already has keyword intent, so do not layer age, gender, income or parental status until late-game data is clear, or you will raise costs and cut converters.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:40 (show)
+- 01:10 (show)

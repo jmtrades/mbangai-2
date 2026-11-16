@@ -1,0 +1,33 @@
+Lesson: Promotion Type
+Category: ads_manager
+Duration: 2.51 minutes
+
+Summary
+Promotion type while building a conversion campaign. At campaign level he names the campaign (here 'Gabe - Broad - 1'), leaves Special ad categories as 'No categories declared', and turns off Create split test, CBO and any campaign-level budget ('No limit'). At the ad group he selects Promotion type Website (not App — App is for mobile apps with in-app custom pixel events, and he says he has no experience teaching that). Website requires a TikTok pixel plus an optimization event (in this walkthrough, Complete Registration). Instant Pages (from Instant Experiences in the Assets tab) can be used instead of an external website and optimize on a standard event the same way — the auction still finds users likely to complete that event. Multiple ad groups in the same campaign can optimize for different standard events; you are not limited to one conversion event per campaign. Later videos cover what to do if this event cannot reach 50 conversions to exit learning.
+
+On screen
+- TikTok Ads Manager campaign Settings: name 'Gabe - Broad - 1'; Special ad categories = No categories declared (policy blurb about housing/employment/credit); Create split test OFF; Campaign budget optimization OFF, with a 'Check the delivery performance for the current setting' link; Budget 'No limit' checked. Lead generation and Community interaction objective cards are still visible above from the previous step. Continue button bottom-right.
+- Ad group step, Create New (not Use Existing). Default Ad Group Name 'Ad group 20220623013730'. Promotion type: App vs Website, Website selected in pink; External website radio on; TikTok Pixel dropdown 'Select pixel'; Optimization event 'Select a TikTok Pixel first'; TikTok Instant Page radio off. Placements: Automatic Placement selected, Select Placement available. Right rail Fairly Broad (~125.4M visible) and Estimated Results asking for a budget.
+
+Click-by-click
+- Campaign: name it, leave special categories undeclared if you are not in housing/employment/credit, leave split test and CBO off, set Budget to No limit
+- Ad group: Promotion type = Website (or Instant Page), attach the TikTok pixel, pick the standard event you actually want (e.g. Complete Registration)
+- Add further ad groups in the same campaign if you need other optimization events
+
+Do
+- Put different standard events on different ad groups inside one conversion campaign rather than splitting into many campaigns
+- Treat Instant Pages and an external website the same way at the auction — the optimization event is what matters
+
+Don't
+- Don't pick an optimization event you cannot realistically get 50 conversions on in seven days
+- Don't use App promotion type from this lesson — he explicitly will not teach it
+
+Visual-only (not in the spoken transcript)
+- Exact campaign-settings defaults in his build: 'Gabe - Broad - 1', special categories undeclared, split test off, CBO off, No limit budget
+- Website vs App tiles, External website vs TikTok Instant Page radios, and the pixel/event dropdowns that stay locked until a pixel is chosen
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)

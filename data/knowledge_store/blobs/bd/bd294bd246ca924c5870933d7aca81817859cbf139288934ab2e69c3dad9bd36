@@ -1,0 +1,16 @@
+Lesson: Pixel Dashboard: Overview
+Category: ads_manager
+Duration: 3.07 minutes
+
+Summary
+TikTok Ads Manager pixel Overview for 'Money Group - Main Pixel' (Standard setup). The Event Funnel Statistics chart and events table are the teaching surface. He has aliased Complete Registration → Booked Call and (off the visible rows, from the audio) Click Button → clicked the calendar/book-call button; Subscribe is the Facebook-group button and is dead (0 events in this week). Key read: compare Attributed Events vs Total Events — TikTok only 'informs' the pixel view for attributed events; total events can still accumulate. This funnel is for TikTok-ad traffic; if the same pixel also sees organic/other traffic, compare drop-off percentages in Total Events against the TikTok-attributed funnel to see whether TikTok behaviour mirrors the rest of the site. Pixel data is per current TikTok session only (rumours of 7/14/28-day windows, not available here). Test Events and Diagnostics are the next tabs when a pixel will not fire; it can take around an hour before a newly installed pixel shows data, and early tests land under Total Events, not Attributed.
+
+On screen
+- 00:00: TikTok Ads Manager → Assets → Events Manager pixel detail (ads.tiktok.com/.../events_manager/pixel/detail/...). Pixel: Money Group - Main Pixel, ID C8G24CL948TMCTU3PK70, created 2022-03-02 21:04:34, Setup Method Standard. Tabs: Overview (selected), Test Events, Diagnostics, Change Log, Settings. Event Funnel Statistics, timezone UTC-05:00, range 2022-06-12 to 2022-06-18, 'by the number of events, in order of events that happened most to least.' Bars: Page View 658, Click Button 51, Complete Registration 22, Subscribe 0. Table rows visible: Page View, Active, Browser, Preview Events 0, Attributed Events 529, Total Events 658, Last Received 0 hour(s) ago; Complete Registration, Active, Event Name 'Booked Call', Browser, Preview 0, Attributed 22, Total 22, Last Received 0 hour(s) ago. + Add Events / Search. Presenter PiP top-right.
+
+Visual-only (not in the spoken transcript)
+- Pixel display name, ID, Standard setup, the exact funnel counts (658 / 51 / 22 / 0), and the Event Name alias 'Booked Call' on Complete Registration are on-screen only. Attributed 529 vs Total 658 on Page View is the on-screen proof of the attributed-vs-total gap he describes.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)

@@ -1,0 +1,27 @@
+Lesson: #13 Solid Guarantee
+Category: other
+Duration: 1.12 minutes
+
+Summary
+A 1.12-minute DSP lesson, #13 Solid Guarantee. No selected screen frames. Visitors want a way out if they feel scammed — a risk reversal such as a 100% money-back guarantee, plus visible customer service. Giving them that backdoor actually increases conversions and shows you are confident. Put it clearly toward the bottom of the landing page: if you are not happy, for whatever reason, you get your money back. Chargebacks will kill the business, so best practice is usually to give the money back and walk away. Secret 13 of a high-converting landing page is a solid guarantee.
+
+On screen
+- No selected screen frames (n_screen 0).
+
+Do
+- Put a clear money-back (or similar) guarantee and a customer-service path near the bottom of the lander so buyers have a backdoor. If they want out, refund rather than fight a chargeback.
+
+Don't
+- Do not hide the guarantee, or refuse refunds and take the chargeback risk.
+
+Visual-only (not in the spoken transcript)
+- No typography in the selected set.
+
+Spoken outline
+- 00:00: Secret 13: a solid guarantee. Risk reversal (e.g. 100% money back) and visible support increase conversions and show confidence. Spell it out at the bottom of the page. Refund rather than take chargebacks.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:30 (show)
+- 00:40 (show)

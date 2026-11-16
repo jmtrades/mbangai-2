@@ -1,0 +1,547 @@
+Alright. Cool. Welcome to this week's weekly group call. We're going over retargeting mastery today. So this has been a very common question over these last couple weeks from, several of you guys for some reason.
+
+And just to be clear, I'm gonna go through, obviously, what we do from a retargeting perspective, but I'm also gonna make sure you guys understand, like, how this shit works nowadays. Because retargeting happens by default without even having to do anything. And I don't know if a lot of you guys are just totally oblivious to that or if you have no idea of that or if you're trying to expand into more, like, specific contextual opportunities to remarket to people in different circumstances. In some of your accounts, give or take what platform you're advertising on, you don't even have the ability to retarget anymore because your targeting options that you upload are essentially just suggestion based.
+
+So moral of the story, we're gonna go through all the best practices. It's just, first of all, how the platforms work since clearly some of you are negligible to that. And then in addition to that, we're gonna also be going through the ways that you can contextually remarket given specific appropriate circumstances to do so. So first of all, very important to start with this.
+
+Retargeting happens by default. Okay? Like, in a cold campaign, meaning something that you are setting up for literally just cold targeting, whether it's as as broad as possible, whether it's, like, look alike audiences, whether it's even just, like, interest stacks, which again are really just broad targeting nowadays because it's really just suggestion based. The moral of the story is essentially the same across the board.
+
+In all these scenarios, the reason that you see your frequency climb is because retargeting is happening. Okay? Your frequency would literally always stay at a one point o if retargeting never actually occurred. So it's very important to note that when you load up a campaign and you follow all of the recent best practices that we've talked about inside of this group relative to the meta Andromeda update, the need for creative diversification, the need to upload a pretty substantial quantity of creatives in order to truly have the lowest cost possible nowadays.
+
+And, again, you see your frequency start to climb. The reason that's happening is because ads are being served to people who are probable to convert. So if somebody even just does something as simple as looks at an ad for a longer duration of time, then somebody else does, they're very probable to get served that same ad again, okay, and vice versa for every other ad that you have uploaded in that specific creative. And it's also very important to note, like, this is why you don't wanna shut off the underperforming creatives within a specific campaign or ad set because you're inhibiting the total quantity of creatives that are probable to act as a retargeting asset.
+
+Okay? So as an example, if I look at the Andromeda best practices that we talked about most recently and I reflect on how many creatives that were required to update, I mean, at a minimum, we're uploading, like, fifteen nowadays. In most instances, we're uploading, like, twenty five to thirty per ad set, and these are unique creatives. These are these are videos that are all different from one another.
+
+These are images that are all different from one another. And by default, just to be clear, again, what is happening by default is that when somebody remains unconverted, they are very probable to get targeted with other creatives or the same creative within that existing campaign. Okay? So if you don't want to have to go out and set up a retargeting campaign, you don't need to.
+
+It's very important to note. Like, you literally don't need to. Retargeting is happening by default. The only specific reasons in which we'll go through from this point forward in the call that you would set up a remarketing campaign are for very specific contextual reasons.
+
+Okay? It's not like how it was, you know, ten years ago or eight years ago when okay. Hey. Somebody just hit my website.
+
+Like, let me put them into an audience now and then, like, remarket them with specific objection video. You know? It's like I mean, you don't have to do that. You don't have to do that.
+
+All you have to do is just essentially set up a regular campaign, and retargeting just happens by default nowadays. So the alternative to that, of course, is looking at all the contextual opportunities that are available to you to remarket to somebody and making creatives that are specific to that individual. Now the first thing is is the account limitations. Okay?
+
+So different accounts have different limitations nowadays where you don't even necessarily have the opportunity to remarket. So if you go on to the ad set level of a campaign and you create a custom audience of some kind, might be a website audience as an example, video view audience, whatever it is you want, And you go to put that inside of the custom audience section, and you still see in the top right of that ad set where you're entering the audience, that advantage audiences or advantage plus shows that it's turned on, generally, it shows it with a little green toggle in the top right, you're still not do like, that's not remarketing.
+
+That's broad targeting. Your custom audience in that example is just a suggestion. It's not actually gonna limit the audience to that specific group of people. Usually, there's, like, a three or four step process where you have to go as far as let and let me draw this for you so you can understand what I'm talking about just to be clear.
+
+Inside of the ad set itself, you have that little custom audiences section. And when you enter in, like, whatever, like, let's just say, again, it's a website audience for a hundred and eighty days. Okay? And you've officially selected that.
+
+If up here in the top right, you see the advantage creative thing and, like, a little, like, start, this is broad target. Okay? That's what it is by default. It's just broad target.
+
+Now in the bottom left, okay, usually down here somewhere, there's a little thing that says, like, control audience targeting or, like, control or, like, something about settings or, like, for or sometimes it says, like, further limit the reach of your ads or something like that. Something in the bottom left, give or take this specific account, like, what verbiage is used, there'll be a little button that you can press. And when you press that button, you'll then get a pop up that shows up. And that pop up that shows up and this is, again, this is all based, like, literally right now of how these accounts work.
+
+Well, then essentially say, like, something along the lines like, yes. I want to further limit the reach of my ads instead of using the advantage audience shit. And when that happens, okay, what you then have to go do right below this custom audience box here, there'll be a little checkbox that shows up. And on that checkbox, you wanna uncheck it, and that officially enables you to actually remarket.
+
+Okay? So just to be extremely clear, if you don't have this little toggle to uncheck that box, then by default, you are doing broad targeting. Okay? And remarketing is happening by default within your campaigns, and you wanna treat your main campaigns, you wanna load them up with enough creative assets to have whatever you would otherwise put in a remarketing campaign right there inside of your main campaign that's meant for cold audiences.
+
+Because like I said, it will cycle through. That's why your frequency goes up. Okay? That's why your frequency goes up.
+
+Very simple to understand. Now there are a few things that we could do in this age where this stupid shit happens. Okay? There are still a few things that we can do.
+
+Number one, we have the opportunity in a campaign. Okay? So let's use the example that we have, what we're just gonna call our remarketing campaign. It's like a OG setup right here.
+
+It works it works tremendously well. However many total remarketing ads you would have, you would set up with one ad per ad set. Kinda like the hammer them campaign in terms of how I encourage you guys to set up the hammer them campaign. You have one video per ad set, and then you have a three second exclusion on that video.
+
+That way, once people officially watch that video, they get cycled through to the other videos that are available to get targeted by. That's essentially the setup of, like, a good remarketing campaign that's gonna cycle people through a whole bunch of different direct response creators. Okay? So let's use the example that I have, ten total remarketing ads that I wanna make sure I load up and have potential reach on.
+
+Okay? So I'm gonna have my my remarketing campaign is what I'm gonna name it. I'm gonna then just have my total of seven ad sets. We're gonna take it up to ten.
+
+Nice. Okay. Now, obviously, just like the hammer them campaign, in terms of what I wanna have targeted here, I might have unconverted web traffic, okay, with a with an exclusion of converted web traffic. Okay?
+
+Like, the people who, like, booked a call or opted into something, etcetera. And very important to note, I can load up far more than just web traffic. A lot of the times in terms of remarketing audiences, we can also load up, like, our video viewers from ad videos, our video viewers from organic content, specific thresholds of video viewers from specific videos. You can also, of course, have people who messaged pages if you're running DM ads, people who save posts that typically shows higher intent.
+
+In addition to that, we can do all of the social interaction on both Facebook, Instagram, whatever other potential traffic channel we're using that allows us to do that, like TikTok and YouTube or other examples of that. But in this example, let's just say I'm converting. I'm I'm trying to remarket to my unconverted web traffic. And let's also use the example that that's for the last hundred and eighty days, which is the max length of a web traffic audience.
+
+And, again, I'm just I'm just excluding my converted web traffic here. Now in this example, again, super simple, guys. Just the same thing that we would normally do. We would just have one ad.
+
+Okay? And that's what we would repeat all the way down. And that one ad, this would be different inside of every single in inside of every single one of these ad sets. So it'd be one direct response ad per ad set, one direct response ad in ad set two, one direct response ad in ad set three, and they're all different.
+
+Okay? Etcetera all the way down. Now the other exclusion that then would be set up, but this would be specific to each ad set, is I am also excluding, okay, the specific three second video threshold of the ad within that ad set. Okay.
+
+This works tremendously well if you want to ensure, just like the hammer them campaign, that you can have a high frequency of remarketing direct response creatives getting thrown in front of a person. And here's the other cool part about this. I wanna be really clear when I say this. If you have the account that allows you to make sure you can uncheck that box so you can actually do remarketing, then this setup's phenomenal for really getting, like, a diverse range of creatives in front of a person that is left unconverted.
+
+And in terms of what creatives by the way, just real quick, in terms of that setup, I just wanna make sure that there's no technical questions on that before I continue. Do me a favor. Drop a one in the chat if you guys understand what I just said in terms of the technical setup. Feel free to just unmute yourself and ask a question if you have one on that specific technical setup, if you've got anything on that.
+
+Wanna make sure you guys are all on the same page here. Okay. Cool. Sounds good.
+
+Alright. Cool. We'll continue on then. So when it comes to, like, the types of creatives that you wanna load into this, it's not complicated.
+
+It's not complicated. It's just a classic set of objection handlers. We also wanna highlight, like, features, product outcomes product or service outcomes, to be clear. Excuse me.
+
+Product or service outcomes. We can also, of course, load up a fuckload of testimonials into this. We can have any kind of essentially, just hammer them type content, but in the form of a direct response ad, like expectations, if I could spell that correctly, expectation type videos. Nothing too crazy.
+
+And then just classic direct response works really well here too. Just like the same things that you would otherwise throw into your main campaigns, you can choose to intentionally set up in this structure. That way, once somebody sees one of those ads, unlike the standard setup that you might have in a normal direct response campaign optimized for cold traffic, you're not controlling what ad they're probable to see, and that's why one ad gets so much of the reach. Here in this type of setup for a remarketing campaign specifically, specifically, I can ensure that once they see one specific ad, they're not gonna see it again.
+
+Here's the thing, though. Very important to note this. You need to publish the campaign without the exclusion first. Once it's published, these ad videos will be available in the audiences section of the ads manager to then create your exclusion audiences.
+
+There's also a great pro technical tip on this, which is very important to understand. Whatever the naming schema is of the file name that you upload into the ads manager is the naming schema that you will see inside of the audiences section when you go to create that video audience. So very important technical note here. If you are going to create this type of setup, just name your files with something that helps you reference which video is which.
+
+Right? Like, you could literally name each file, like, add one, add two, add three, add four, add five. And then you could create a corresponding remarketing campaign where ad set one has ad one. Ad set two has ad two.
+
+Ad set three has ad three. That way, you have a very easy way to create the three second video view audiences that you're gonna go exclude from each one of these ad sets inside of the remarketing campaign. You understand what I'm saying there? Again, drop do me a favor.
+
+Drop a one in the chat if you understand what I'm saying here. Really wanna make sure you guys are picking up what I'm putting down. Okay. So just to clarify what you just said, the ad set needs to be published in order to fire up the next audience's ad set.
+
+So, Vince, just create the whole campaign, publish it while it's in review. You'll then have the opportunity to go to the audiences section to create the video view exclusions because then those ad videos will show up inside of the videos that you can select in the audiences tab. Yes. Cool.
+
+Okay. Very good. I'm not seeing a lot of wants. I saw, like, three or four wants.
+
+Are you guys a bunch of duds today? What's going on? Do you understand what I'm saying? Are you guys are you guys dying out or what?
+
+What's happening here? Just too technical for y'all? Y'all getting glazed over here or what? Okay.
+
+Cool. Alright. So long story short, when you set up this classic remarketing campaign and you look at just, again, from a perspective of, like, well, why was somebody left unconverted? Really simple to understand.
+
+Okay? All remarketing really is is a sales conversation without the back and forth. Okay? So in real life or or on a call, okay, I get the opportunity to have the back and forth with the counterpart.
+
+That's it. Okay? That's it. In remarketing, I do not have the opportunity to get your feedback on what I'm saying.
+
+Like, I can't I can't say something to you and then look at your face or, like, see your body language or, like, hear what your response is to what I just articulated. And so as a result of that, I have to successfully guess what is probable to be holding you back. Okay? And as a result of that, what I end up having to do is I have to create a lot of remarketing content, and I have to cycle it in front of people one at a time until I get that response.
+
+Okay? Because and, again, it's very inefficient to a degree. The real life version of sales is rather efficient comparatively because, again, I get the opportunity to just deal with exactly what you're talking to me about, and then I can give you an appropriate response. In remarketing, well, there's no real way for me to know, like, what specifically held you back from converting when you went on my page and, like, failed to actually convert.
+
+So I just have to throw a bunch of shit at you. Okay? And I have to make sure that I'm excluding that thing that you just saw once you watched three seconds of it from ever reaching you again because it technically failed to convert you. And then I have to throw the next thing in front of you.
+
+Okay. And a lot of people, what they do is they really underwhelm the total quantity of, like, unique remarketing creatives that they have. K. These ones are all the most common ones that I would encourage you to take note and focus on.
+
+But here's the thing. There's also this whole other side of it, which can be a which can be a little bit better. Here's some examples. So team intros.
+
+So as an example, if I'm gonna work with a business that require like, let's say, it's some kind of service based business where I'm gonna sign up for something that you do and there's a very low probability I'm gonna be working with you directly, like, let's say you're gonna put me with a CSM as an example, a great a great remarketing ad that you might not ever think is gonna hold people back from buying is being able to talk to them about who the people you have to upsell the team. You have to essentially hard sell the fact that these people on your team are awesome, phenomenal people too, impressive people.
+
+It's kinda like the big thing that holds a lot of people back from working with marketing agencies. They see a lot of people that are impressive. They want to work with those people directly. They go to sign up for that person's agency, and they get handed off to Joe in marketing that fucking sucks and is highly unimpressive comparatively to what they wanted, and they end up churning.
+
+Okay? Very common thing. Team intro remarketing ads can do phenomenal as an example of creative types. Also, you guys have heard me talk about this before inside of organic strategy, which which is character development.
+
+Okay? I know this one might sound a little silly at first, but believe it or not, this one fucks super hard as an example of a niche remarketing ad that we've seen have a lot of effectiveness over the years. This is essentially like when I say character development, a great version of this is the story of the person that is talking to them inside of the ad videos. So we do this with Cody a lot as an example.
+
+So with Cody Sanchez, her backstory a lot of people don't know this because they just get retargeted by our ads all the time for buying a business or sometimes nowadays scaling a business as well. Her backstory is she used to work at Goldman Sachs. She was in investment banking on Wall Street. Okay?
+
+And as a result of working there, she saw from the inside how biased it was towards, essentially, rich people trying to get a fuckload richer. And and her like, as an example, her challenge funnel coming up here in the late September time frame is called Main Street millionaire. Her a big part of her backstory is this belief that, like, while she was spending time in Goldman Sachs, she grew a lot of disgust for the fact that, like, regular people weren't being involved in the opportunity to get rich, and she also saw that a lot of what was actually getting people rich wasn't just equities. It
+
+was business ownership. And there was an entire division that she was, like, somehow a part of that essentially was call it kinda like a private equity division of Goldman Sachs that was responsible for, like, buying these businesses of of small business owners and, like, running them the fuck up. And she'd watch these small business owners get super rich as a result of the PE companies coming in and buying them out. Moral of the story is she grew through that disgust a a large drive to go out and help Main Street instead of Wall Street become rich.
+
+And that backstory resonates with the people that are considering buying from her. But, again, a lot of people don't know that as a result of all the ads on the top end of things. Like, she has, like, I don't know, at this point, I think four or five different things like a VSL funnel, a webinar. We've been doing weekly webinars this month.
+
+She has a challenge funnel, and we have a handful of other, like, random stuff, like, typically, in person ads as an example that we bring in. And here's the thing, long story short. Okay? With the character development, that becomes a very strong again, to the right type of person who actually doesn't understand who she is or why she does what she does, it's like the why content.
+
+Okay? The why content works really well, and we've seen this work really well for even something as far as, like, hyperbaric chambers, as an example. Like, one of my buddies, his name's Tom. He has a hyperbaric chamber company.
+
+He cracked a little over one point five mil in the month of July. He did extremely well. And he saw people, as an example, responding to his lead forms like Messi. Messi's team reached out and bought a hyperbaric chamber for his house up in Fort Lauderdale here in Florida.
+
+And listen to this. The why content. Like, what you can sell hyperbaric chambers. Okay? And you could talk about the features of them.
+
+You could talk about the outcomes of them. You know, you you could talk about, like, the testimonials of people who use them, the expectations of how to use it. You could just obviously do classic direct response. You could even do, like, objection handlers.
+
+Like, does it come with white glove delivery, things like that? The why content is a little different from any of that. Okay? The why content is a very powerful form of, simply put, just a bunch of reasons, okay, a bunch of reasons that people justify the usage of the product.
+
+Okay? The why content, as I mentioned with Cody, can also be more of, like, that character development background story stuff, but it's individualistic, give or take, whether it's a product or service. And there's not generally just one why. Usually, there's, like, a whole set of whys.
+
+Like, as an example, if you look at my brand, I have get richer content that I could use. And there's so many different examples of why content for, like, why getting richer matters. Okay? I'll talk about things like, I I had my fiancee.
+
+She went to the vet one time for our wiener dogs for just, like, a little routine checkup on one of them. I think they needed, like, shots or something, like, their annual shots. And as soon as she walks in, there's just this lady in there just crying her ass off. And long story short, like, my fiance right away is like, what's going on?
+
+This girl was saying that her dog needed, like, a five thousand dollar surgery, and the girl didn't have the money. And my fiance right away was just like, I'll pay for it. Don't worry. And as an example of that, it's like she didn't have to think twice about it.
+
+She has permission to spend up to a certain amount of money on our cards without any questions or problems from me, and she literally saved that dog's life. That dog would've died if my fiance didn't walk in at that exact moment and help her out. Okay? And I wanna be really clear when I say this.
+
+That's, like, one thing out of dozens of different individual reasons that I think people need to get a lot rich. Okay? And and with remarketing ads, that type of content resonates with people a lot. So, anyway, the moral of the story is when you look at the remarketing ads itself, that's the that's the direct response side of it when you think of, like, what specific videos you need to be creating.
+
+And, obviously, it doesn't just stop at videos. Images can work extremely well too. And depending on what you're marketing for, you can have countdowns through your remarketing ads. So we have a challenge funnel right now as an example that we're currently promoting, for coding.
+
+And as you guys know, for anybody who's read the challenge funnel SOP, you know that for a good chunk of time, we do the early bird pricing. Okay? And currently, the early bird pricing is forty seven dollars, and there's also a ninety seven dollar VIP. And then what we do after that, we call it extended early bird.
+
+Okay? And once we get to the point where we're where we have, like, a few days left of each one of these, we start doing what we call countdown based remarketing. Okay? And we'll create a bunch of images, and these are all images.
+
+None of these are videos. None of them I'm about to say is is videos at all. A hundred percent of what I'm about to say are image ads. And these image ads are really simple.
+
+Okay? Each one of them is pretty much the same. It's like early bird ends in x days, and then we put whatever the price is or we put, like, you know, some other random stuff. This this part specifically can be like the variable part, but we're, like, early bird ends in, like, three days.
+
+Early bird ends in two days. And, like, on a daily basis, I'm essentially just hammering the fuck out of the unconverted traffic, and I'm also hammering people who haven't even clicked to the page. So there's a few different audience types that I'll use for this. So I'll have the website audiences.
+
+I will also have ad traffic. Okay? And the ad traffic specifically, this is still broad. I will not necessarily put a specific audience into this version of the ad set.
+
+Like, I'll have a few different ad sets for it. I'll have my website audiences. I'll have my social interaction. I'll have people who interacted and watched any of the challenge funnel ads up to that point.
+
+I'll have, like, essentially, like, a warm audience version of this audience created in an ad set. But then I have this whole secondary ad set, which is just still cold audiences that I'll target with this exact same thing, and they both do really well. This is this is genuine scarcity. This is essentially like the scarcity based hook.
+
+This is the simple way to articulate it. And this is when you have something that's, like, real scarcity, something that's an actual countdown that's gonna go away. So we just saw as an example where Mosey do this, where he put a four zero four page on the checkout for his cart and mainly through emails, it seemed like. I didn't really see a lot of remarketing ads for this.
+
+I may have just not been targeted by it to be fair to him, but I did see it. I'm sure all of you saw it as well. A tremendous amount of times through email specifically where he's like, hey. We got, you know, the cart's gonna close after this livestream ends.
+
+And he did a challenge funnel. You know, he did a three day challenge funnel, essentially. And long story short, a cart ends on this day. Cart ends on this day.
+
+Cart ends on this day. And there was essentially just, like, countdown based scarcity. And then when the cart actually closed, it's like, bam. You know?
+
+It was officially something you couldn't buy after that. That was great. That was real scarcity. He's conditioning people for the following time he does it to respond at a much higher rate for anybody who didn't take action because they know that he's not actually lying about it.
+
+And it's the same thing here. Yes. We we do have the early bird pricing that will end, and then extended early bird is still more expensive. So as an example, it might be, like, seventy seventy seven and, like, one forty nine for the regular and the VIP.
+
+So it's still gonna be more costly. It's not like the card closes in this example, and we'll swap this out. I'll usually have upwards of, like, ten variations of this per day, and that's because I'm at a pretty high level of spend. I'm, in this case, at, like, thirty k a day plus and just absolutely ripping.
+
+The the the interesting thing about Meta, Andromeda, by the way, with how it's working nowadays, it doesn't necessarily make a lot of sense even if you're spending a lot less to have a lower quantity of creatives because Andromeda is essentially requiring you regardless of your spend to still have a large quantity of creatives to throw in there. So something very important to consider with that. Again, can't stress this enough. This everything that we're essentially talking about here with the remarketing campaign is an auxiliary.
+
+You don't have to do it. This is not something that's a necessity. This is not something that you need to do. Remarketing is happening by default within your campaigns.
+
+Okay? Even in your cold campaigns, your broad campaigns, your lookalike campaigns, your intro campaigns, remarketing is happening by default. Okay? If you want to set up an intentional remarketing campaign, the only reason that I genuinely justify it being worth it is because I have a different set of creative that I think is better for people who are already product aware or solution aware that I am failing to convert with my main direct response creatives.
+
+Okay? Do you understand that? It's very important. Okay? And I wanna be clear when I say this.
+
+Market awareness, when we look at, like, product aware specifically or we look at the solution aware demographic that exists and we isolate both of those into just an unconverted but aware audience, that that can create the opportunity for what we're discussing up here. That can create the response from this type of creative. Okay? This type of creative means nothing to anybody that is not product aware of the challenge funnel in that example.
+
+You understand? I have to already have people aware for this type of creative to typically convert. Okay? At a high level of spend, though, per day, why do I still get the opportunity to do something like broad targeting?
+
+Because I have a high level of daily spend and because my ads are probable to reach people even if it's a cold audience that are most probable to convert. And due to the level of spend that I'm at, I have a very high probability to reach people by default who are essentially a remarketing audience. Okay? They've made it really simple.
+
+You guys have to understand this. This is really important you understand this. Facebook, specifically, and Google with what they've done with Performance Max campaigns is they make a majority of their money from small businesses who are not in any way, shape, or form savvy to the level that you are right now. Okay?
+
+And so what they do by default is they're like, look. Let's just do remarketing for people without them having to set up all this technical shit, and that's why this already happens by default. Okay? And so if you play into that, you negate the need to do all the shit that we're sitting here talking about.
+
+Okay? The only reason, just to be clear, that you would do this is you have some specific direct response ads that make no sense for somebody to see until they've already become product aware or solution aware and remain unconverted. Okay? That's the only time it makes sense to invest into creatives like this and to set up a campaign and put spend towards that.
+
+And it also only makes sense when you have a sizable enough audience in order to do so. Because, again, by default, your direct response ads are already doing this. You understand? Okay.
+
+To be clear, I just wanna give an opportunity for anybody to ask questions prior to us continuing on. I do have I do have a whole another section of this I'd like to go through. Feel free to unmute yourself if you guys got anything or just drop a question in the chat if you have something. Wanna make sure that, you guys get your questions answered.
+
+Go ahead. So, Jeremy with Andromeda, is it ever smart to just, like, put some of this stuff in, like, the front end campaign and not not as a retargeting? Yeah. Great question.
+
+You absolutely can. Here's the thing. You know how when you have a campaign, you go and you look on the ad level and you see that, like, one specific ad is getting, you know, tens of thousands of people reached and, like, all the other ads are, like, a couple hundred people, maybe at most, like, a low couple thousand people, and you're thinking to yourself, oh, should I shut off these ones that are getting barely any reach? Those ones I love to leave on because I consider those the creatives that are reaching people that would not have converted on whatever the main dominant creative is.
+
+Now I wanna be really fair when I say this. You can, especially with the Andromeda best practices factored in, load it up with as many creatives as you can. We're not really seeing, like, a limitation. There used to be a limitation.
+
+There used to be, like, it might not make sense to load up more than, you know, a hundred creatives inside of an ad set if you're spending a lot of fucking money. But nowadays, it's encouraged literally by the platform to upload as many as you can. So absolutely. And due to the fact that it's already doing retargeting by default, it plays into that exact logic.
+
+The, the platform is very savvy. It pairs an ad with the person, and that specific creative that it's pairing with that person is intended to be the creative that's that's determined to be the one that gets them to convert at the highest rate compared to all the other creatives that could have distributed to that individual. So by that logic and knowing that it also does retargeting by default, yes, it makes a ton of sense to put those creatives inside of a main campaign. And you might actually you might actually see a really interesting result from that, which is that one of these otherwise meant to be a remarketing asset becomes the dominant highest reach direct response ad within a cold campaign as an example.
+
+We've seen that a lot nowadays. Does that make sense? Yeah. There's certain things I wanna be fair in saying this that that the, businesses specifically will determine they don't want to have seen until somebody gets to a certain point within the sales process.
+
+And that makes sense with specific creatives, but, I mean, look, dude. We're talking about direct response ads here. We're talking about ads that are meant to get people to convert. There's not a lot of creatives that don't make sense to put inside of a fucking friend facing cold audience campaign when you're when you're talking in the context of just standard direct response ads.
+
+Does that make sense? Yeah. And then if it's, like, in a learning phase, is that because there's too many or or or you're just not spending enough? Usually, it's because you're not spending enough.
+
+It's just you gotta you gotta spend through that in order to get to the other side of it faster. There's, I'll give you a specific, like, example so you can understand a little better when it might not make sense. So let's use the example that you're doing a classic Somebody went to the page. They didn't convert, and now I wanna remarket them with a discount offer.
+
+Right? You don't want that on the front end when people could buy without the discount, and you're gonna make more money per se. Right? If I get people, as an example, that go to a webinar, remain unconverted, and I remarket to those people specifically with the context of they went to the webinar, didn't convert, and now I wanna offer them an opportunity to buy at a discounted rate within a certain time frame.
+
+Of course, that makes no sense to put on the front end. It makes total sense to put towards that specific demographic. If you're gonna do remarketing ads like that that leverage context and, like, scarcity based, you gotta be in a specific audience to get this kind of thing, that's where it makes total sense to obviously isolate it if your account allows you to do that through the creative toggle. Does that make sense?
+
+Or excuse me. Through the audience the audience toggle. Does that make sense? Yeah. Thanks. Cool.
+
+No problem. Okay. Cool. Anybody else have questions on what we discussed so far? There's two more things I wanna make I wanna make really clear to you guys before we conclude on this.
+
+Okay. Cool. So let's continue on. So one one form of retargeting, which I just kinda peppered in there, is what we call if this, then that remarketing scenarios.
+
+Okay? Now this leverages, as we discussed earlier, context of specific situations. And there's a few of these I'll give you examples of. So as you guys know, when we look at, like, the hammer them campaign specifically with remarketing, that is a if this, then that remarketing campaign just so we're all on the same page of what this means.
+
+If somebody booked a call, then we're gonna hammer the shit out of them with content. If somebody opted into a webinar and the webinar hasn't happened yet, then we're gonna hit them with a fuckload of content. You understand? So it's like, we can do that same thing with direct response.
+
+So just as I just described with Daniel, if they opt into a webinar and the webinar happened and they didn't book a call, then I'm gonna hit them with some direct response ads that are specific to the fact they went to the webinar and didn't convert. Now I could do this in a bunch of different ways. I could literally say in the creatives, like, hey. You know, you recently opted into my webinar.
+
+And I I could go deep on this to a whole bunch of different contextual scenarios, just to be clear. If somebody specifically opted into the webinar and didn't show up, I view that as leverage. I could call that out in a set of creatives, and I could remarket to that person with a different funnel variation that might be more preferential for them. I could remarket to them just to go watch the replay.
+
+You know? I could remarket to the people who showed up and watched but didn't convert with an opportunity to handle more risk reversals that they might not have seen from the webinar. Or I could clip specific sections of the webinar, and I could add it into the direct response ads. I could get that person as a callout to go watch the replay or to book a call and get some of their additional questions answered.
+
+Or as I mentioned to Daniel, I could just offer a discount. I'd book your call now and buy within this time frame, and we'll offer you a discount on what we talked about on the webinar. You see? That makes no sense to do in any other context, and, obviously, we wanna make sure that we do not have that advantage audience toggle turned on for that.
+
+We have to make sure that we're only doing it for that specific audience. You also obviously have to make sure just like any other remarketing campaign that you ever run, you have to have the minimum of about a hundred people that it matched to successfully. So, realistically, you're gonna need to upload about a hundred and fifty to potentially two hundred people. Very important to note.
+
+So long story short, can't stress this enough. The if this then that remarketing scenarios can be very useful, give or take the context of them. Okay? I do I do that a lot with webinars when we have a client that has a lot of willingness to film.
+
+The good news about these ads, by the way, they're they're usually harder to fatigue because they have much smaller audiences that they go after. And, generally, for these audiences, we do time based audiences for them. So it can be dynamically updated for something that's more evergreen, like a call funnel as an example. But for, like, a specific webinar, usually, we'll upload the people from that specific webinar into those different buckets, like opted in, didn't show, showed didn't buy, you know, showed didn't book, and then we could remarket to people with different things.
+
+And sometimes, this is very important you you understand this, you need to have landing pages, okay, and funnels in general that are contextual as well to these to these different situations that you're gonna remarket to people. Again, I can't tell somebody, hey. Go book right now, and we'll give you a discount, and then drive them to a page that has, like, a webinar replay on it and no context to the fact that we're gonna give them a discount if they book through that specific scheduler. You understand?
+
+And so that, therefore, increases the need to duplicate out that funnel and just make, like, a minor change to it. You know, you can add, like, a sub headline to it. You could obviously change the specific scheduler within that and make it contextual to, you know, whatever it is that you're talking about within the ads. I I just wanna be really clear when I say this.
+
+These are generally what we call pocket audiences. Okay? And so when you look at pocket audiences, they are really just made up of the if this, then that scenarios. Does That make sense?
+
+That's all they are. And when you do that, they require you, in most instances, to have, like, something that's contextual, both the ads, the landing page, the funnel, the emails for it, whatever. It takes extra effort to do this. K?
+
+It takes a lot of extra effort. It takes the additional creatives. It takes the additional pages, and it's generally not needed. This is something that makes sense to do when the bucket for the pocket audience is large.
+
+Okay? I I wanna be fair in saying that, you know, once you get above the threshold where the audience is big enough to do the remarketing, you could technically justify that that it's worth it because there's, like, a certain amount of dollars that come from these campaigns that are typically high ROAS. That's the whole point of these is usually they're high ROAS, but the downside is is that they're low spend. So, like, although, yeah, you might get, like, a ten x or a twenty x off these campaigns, like, you know, they're not gonna be able to spend a lot of money.
+
+Like, at most, they're typically gonna spend, like, low thousands of dollars a month if that. For most of you, they might spend, if they're a smaller audience, like, low hundreds of dollars if if you're getting that off. And so, therefore, you're still collecting an extra, you know, couple thousand bucks or an extra low tens of thousands. When the audiences are large like, I'll give you an example.
+
+We have a client typically get about twenty thousand webinar registrants on, like, in every other week or every week basis, give or take the frequency in which they're doing them. And so from that perspective, if I have that if this, then that scenario set up to remarket to people who didn't show up and tell them to go watch the replay, I'm gonna get more calls, and I'm gonna get that ten to twenty x ROAS off that campaign from those booked calls. And because there's, you know, upwards of, let's say, fifteen thousand people that might not show up. Right?
+
+Or maybe there's, like, twelve thousand people that might not show up, give or take the campaign and the and the total size of the audience. Makes a lot of sense to do that in that example because it's a large enough audience where we're gonna pull tens of thousands of dollars off that. We might even crack a little over a hundred k off that. We're not gonna have to spend a lot of money.
+
+We're gonna have to spend, like, maybe two to three thousand dollars to run laps around those people a few times on frequency. And and the smaller the audience right? Let's use the example. I only have a couple hundred people or maybe even I just meet the minimum threshold.
+
+I'm only gonna get the opportunity to spend, like, tens of dollars a day to do the same thing and fucking run circles around those people. And I might get an extra couple thousand bucks off that. So if you care about that and these pocket audiences become something that I don't want you to just think like you need to take advantage of one of these. Ideally, the logic of justifying the effort to exploit pocket audiences, it usually comes from being able to say, okay.
+
+If I could ship an extra fifty k off this, you know, an extra hundred k off this, you know, and an extra fifty k off that, well, that's an extra two hundred grand. You know? That could that could get you twenty percent of the way there to an extra mill a month. You know what I mean?
+
+In comparison, if my pocket audience is too small or if I only have one small pocket audience, I typically don't view that as worth the effort because it's only gonna chip an extra couple thousand bucks in most instances. You know, maybe at most, like, couple sales. So it doesn't become worth the risk. Or I should say excuse me.
+
+Not the risk. It doesn't become worth the effort. You get what I mean? You have to have a lot of free time on your hands to do this or just or just a lot of creative willingness to do it, see how it works first.
+
+And you'll see what I'm saying. This is a this is a lesson I see time and time again. This is not like a random set of statistics I'm sitting here articulating to you. This is, like, very consistent across the board when we exploit these kinds of opportunities.
+
+So at a larger scale, it makes a lot of sense because we're talking a low couple hundred grand in some instances or at least high tens of thousands of dollars. That can sometimes justify, you know, a week's worth of ad spend or, you know, two weeks worth of ad spend, give or take the account. Okay. Cool.
+
+Anybody else have questions on this? Wanna make sure I get everything answered for you guys. Any other specific scenarios you guys want me to go through? Anything particular you feel like I left out?
+
+Wanna make sure that you guys get your questions answered on this. Feel free to unmute yourself, drop a question in the chat, whatever you prefer. Anybody? Okay.
+
+Cool. So listen. Just quick question. Yeah. Go ahead. What do you got? So, it for me, with the b two b audience of, let's say, med tech CEOs, if they have, like, a really high level of awareness for me on, let's say, platforms like LinkedIn, what's the kind of retargeting content that you would essentially use on places like Meta?
+
+Do you have the, like, on LinkedIn, do you still have the ability to to export those emails and, like, upload it as a remarketing list, or are you able to capture that remarketing in a different way? Yeah. We've captured them, like, either through webinars or let's say they, you know, they've booked meetings with me in the past or they've downloaded. So we have the emails.
+
+Okay. Cool. Yeah. That makes a lot of sense. There's, that's an example of a pocket audience.
+
+You would essentially remarketing them with content. You could also remarketing them with direct response ads. It's just another way to keep yourself in front of the unconverted traffic. All of what I talked about up here applies.
+
+You could just run straight up standard direct response to go and book calls to whatever you've got. You could also exploit all the common remarketing angles, like objection handlers, features, you know, service outcomes, testimonials, expectations, things like that. But, mainly, content and just classic direct response would work great in that scenario. We saw this week as an example of this inside of the, group chat.
+
+Tom was saying that he's he's cold emailing people, and he's doing video pitches, and he'll take the list of people that he's actively pitching, and he'll run what he called hammer them light on them, which is essentially just doing a content remarketing campaign without the frequency goal. So so a content cycle bin. And he's just keeping content in front of people. And then when people are getting pitched and they're seeing him in the in their in their inbox, he said he got a lot higher response rate, that people verbally brought that up a lot on sales calls they'd get on with him.
+
+It helped with the familiarity bias when people were able to connect the dots. And he could go as far as using context to literally say in some of those ads, not all of them, but some of them. Like, hey. You know, I've been emailing you.
+
+Let me show you an example of some of the strategies that are working for people like you, you know, and then just show some testimonials. But he can intro with that little bit of context, and that could help a lot to connect the dots there. If people actually know your face and they have a lot of familiarity with you and, like, it's not it's not a false assumption, it's like a real assumption that you've made, then you don't you don't have the need to have that context. You could just simply put keep content in front of them and just do standard remarketing to some page to book a call.
+
+Does that make sense? Yep. That makes sense. Yeah. Cool. Thanks, Jeremy. Yep. That's a that's a great pocket audience example for sure.
+
+Yeah. Anybody anybody that, you know, you're actively, like, pushing through the sales process, whether it's at the very beginning of the sales process or whether it's at the very end, I'm obviously a huge fan of content remarketing. I try I tried not to talk too much on that today, more so just to emphasize the direct response side of this since we already have a tremendous amount of, remarketing content strategies. But, yeah, from a direct response perspective, obviously, it still makes sense to just throw for low dollars per day some opportunities to book a call or watch a webinar replay or something like that.
+
+What consume content, those kind of thing. Nick says, having a lot of leads coming in very cold and not product aware was planning on running organic content style engagement campaign and remarketing engagers with direct response plus objection handling bids. What would be the best way to structure this? Nick, can you unmute yourself?
+
+Yeah. What's up? Yes. So to be clear, what, what direct response strategy are you running here that's bringing in cold leads?
+
+Right now, it's basically just direct response campaign and hammer them, but I was gonna add the additional, I guess, organic style content and then just reengage those people with, the direct response after they engage with the organic content. And what what does cold mean? They come in just not really knowing exactly what we offer. This is primarily for DM ads, and the people just don't really seem to know what the point of DMing is and what the product is even.
+
+Okay. And do you view that as a fault of your ads that you are using to drive people into the DMs? Yeah. It could very well be the direct response ads.
+
+I just didn't know if it would be better to prioritize adding more context to those direct response ads or if I should nurture them beforehand with just the engagement ads then retarget the people that show more intent. Yeah. And so the right answer is all of it. Right?
+
+You'd wanna fix the direct response side of things to make people more product aware going into it. And let me be clear when I say this, Nick. Are you are you implying that people are just showing up to your DMs with no idea why they're in their why they're in your DMs? In some cases, yeah.
+
+So you're telling me you get literal retards that somehow navigate their way from the timeline through an ad into your DMs and have no idea why they're there? I mean, they know why they're there, but they don't know what we are trying to accomplish, I guess, like, what we offer. Okay. Perfect.
+
+And to be clear, how do you start these conversations? We're messing around with our DM script, but right now, I mean, we've asked them a series of questions, and then we're sending them more informational content in the DMs to kind of make up for their lack of knowledge. But I feel like that should be handled before the DM so they know what they're planning on getting. Because half the time, we'll send them some more educational content in the DMs, and it's like, oh, that's not even something I'm really interested in.
+
+Right. So is your goal to that's called qualifying, by the way, which happens all the time in sales, which is not a bad thing. That's a function of sales and is a necessity to do either way. But to be clear, you're saying that you want to negate that happening at all, and you would rather just have every single DM come through already saying, I'm already aware of what you do, and I know that I want it.
+
+That's your goal? I mean, I'm not sure if that's possible to achieve. I'm just saying, like, the people that our conversions in the DMs are very low, and I believe that's due to lack of product awareness when people originally come into our DMs. Props so just to be clear, what's the ROAS on this campaign?
+
+It was three or four x, and it's been on a steady decline week after week. And do you have human beings in the center? Like, the there are set of Yeah. Centers?
+
+We had AI previously, but we switched away from that a couple months ago. Now we have humans, and it's been performing better for us. So when you had humans, the ROAS improved? Correct.
+
+Have you scaled the quantity of people that are in the DMs? Yes. We have. Is that when you saw the correlation to your ROAS declining?
+
+Not necessarily. No. We've had the same amount of people for a month or so now, and then, yeah, I don't think it has to do with that now. It only has to do with people not being product aware.
+
+I'm not entirely sure, but I I would say product aware, but also just very cold to begin with. Like, when they get in, the response rates are very low as well, which could be due to the script, but I believe the quality of the leads coming in is also not the best. Are you on your computer? No.
+
+Not right now. Okay. Great. You know, plenty of you guys gaslight yourself so much. It's actually comical to see how how much you guys lie to yourself about things.
+
+As an example, I was just on a call. I don't remember who it was. It was a couple days ago. First ten minutes of the call, the guy's trying to convince me that, you know, all his ad account keeps going down.
+
+His ads can getting disapproved. And I'm like, well, you're clearly not compliant. And, like, for ten minutes in a row, he's just telling me how compliant he is. And I'm like, okay.
+
+Open up your page. Let's take a look. And on the landing page, literally, the very first thing I'm not exaggerating. This is, like, word for word what it said.
+
+It was, if you're reading this in late August, dot dot dot, I can get you to twenty k a month by September thirtieth. And I I was like, yeah. You're a fucking idiot. You know?
+
+Like, you have no idea what you're talking about. You're just gaslighting the fuck out of yourself saying that you're compliant. And in reality, look at your page. This is the most noncompliant thing on Earth, dude.
+
+Like, you can't, like, you can't say that. You're fucking more like, what are you saying? Why are you wasting so much time trying to convince me you're compliant when you're not? Okay?
+
+And, like, it happens in so many shapes and form. You guys have truly showed me how much as entrepreneurs we gaslight ourselves in order to convince ourselves that the higher effort thing that's very clear that needs done doesn't need done. It's like a way of lying to yourself in order to maintain a lower baseline of energy being expensed. So long story short, Nick, without actually seeing the DMs and how potentially retarded your setters are being with people like, when you say there's when you say there's low responses, let me give you a bunch of examples for what could be the case here to be clear.
+
+Number one, the ads might say one thing, and then as soon as they get into the DMs, a completely different thing is said. There could be there could be a huge incongruency. Your setters could look like literal retards that are trying to talk to smart people, and smart people get turned off when they talk to retards. You know?
+
+It's like they don't wanna talk to low IQ people, and your setters might come off like actual idiots. You know? It's like your message might look like an automated bot. Your message might have literally no appeal to respond to.
+
+Your back and forth communication with people might immediately jump into something that has absolutely nothing to do with what people wanna talk about first. You're you're you're running a strategy that requires you to go back and forth with a person a few times. So, obviously, the conversation needs to be good. I I gotta keep it real in saying, like, I have no idea whether, you know, people are lead like, them not being product aware as problem or not.
+
+And I'm not gonna be conclusive about that with you because I lack a lot of context. But I will say this. And you genuinely believe, and you're not gaslighting yourself, and you've actually looked at all the conversations, and as a smart person, you've reflected on, you would actually respond to your own DMs, and you would actually talk to your own setters, and you've trained them well, and you've gone through the process of, like, actually doing good on the things that are necessary to do good on. And now you've come to the conclusion that, k.
+
+I'm gonna spend extra money on a remarketing campaign to make people more product aware because that's truly the problem, then great. You don't lean into it and try to test it and see if it makes sense to do. But I'll tell you this. Typically, the DM ads, like anything else, whether it's a call funnel, whether it's a webinar, again, DM ads, even even low ticket to high ticket.
+
+The the hammer them strategy is remarketing to people who are in a place where they just took a key action. Like, again, DM'ing you, opting into a webinar, booking a call, and your goal is to rapidly intensify their awareness to a level where they are much more probable to convert in a much shorter duration of time. And when done properly, it works really well. Like, as an example, literally just this morning, Joseph in our group, he sent he says, hey, Jeremy.
+
+Hope you are well. Here's a quick update since the last time we spoke. Since we applied the hammer them strategy, show up rate went from fifty five percent to sixty eight percent, parentheses, insane. Cash collected went from fifty to fifty nine percent.
+
+Close rate remained almost the same. We're averaging a forty percent close rate. Piffs are forty percent on average. And then he just goes on to say some other stuff like we hired two setters and two closers like he told us to do.
+
+We scaled to three hundred and fifty k cash collected, and we had a ROI as a three point five to four. So it's like, again, when the hammer them strategy is done properly, it works phenomenal. When the hammer them strategy or to be fair and really clear with you, any of the back end selling systems are done ineffectively, you you can't it's like as I go, I told you guys this with the, the the Jamil account. I put nineteen different breakout videos onto my confirmation page, and I saw I saw essentially, like, a two percent lift in show rate.
+
+I saw an extremely negligible result. I didn't conclude, oh, well, my fucking confirmation page videos were done prop. I don't gaslight myself. I just said, well, that didn't that didn't work.
+
+What's missing? And that's when I added the urgency video, which is what we talked about on last week's weekly group call. And that urgency video, that got an additional fourteen percent lift in our show rate. We saw a lift in the overall play rate on those other nineteen videos as well.
+
+So it's like it's almost like people didn't give a fuck about the other nineteen videos until there was an urgency based reason to give a fuck about consuming that information. Right? So the information alone didn't make the difference. In that case, the urgency made the difference.
+
+So it's like, to be fair, you know, yeah. Sure. Like, product awareness might be the one thing that makes people more responsive to your your DMs, but it's like, dude, there's a lot more, like, super obvious things that if I were you, I'd be paying attention to. Like, in terms of or you gotta remember this.
+
+Okay? I talked about this in this most recent week one master Internet marketing class, which would be great for you to go watch if you if you missed that. We're we're in the middle of the fifth cohort right now. I sit here and talk to you about this, and we just did week one this last Tuesday.
+
+And and in that class, I redid the whole class from the ground up. I'd emphasized I was like, listen. When you are considering, like, what to do in order to improve things, okay, and you're and you're looking for what to do to get the revenue to come out of the other side, you're thinking like a doctor. You're thinking in bets.
+
+Okay? Your goal is to just make a list of things that could be the case, and your goal is to then, like, reflect on the symptoms, the data, like, the narrative in front of us, and then try to look at that list again of the things that it could be. And we wanna we wanna prioritize it based on revenue impact. Again, we wanna prioritize it based on the thing that is the most probable, the highest impact revenue driven thing we could do in that moment.
+
+That's also, in most cases, the most efficient to do. So in this case, it's like without having to spend additional dollars on a remarketing campaign. Okay? Without having to make significant change to, like, okay.
+
+Product awareness is what's holding people back and making them cold. Okay? Realistically, the easiest thing to do is to look at the actual conversation and say, what's missing here? Okay?
+
+And when you say, oh, we're starting to give people information, it's like, well, how is the information given to a person? I could give you a random video right now. You're not gonna watch it. I have to frame it in a specific way.
+
+Like, if I said, hey, Nick. Based on what you're talking about, I think this video in particular would be best for you to go and consume right now. It's a much higher probability you go and consume it. You see?
+
+I I can't stress this enough. If I were you, I would put attention in the actual conversations that are happening. I would use what I call the selfish the selfish benchmark, which is if you read your own conversations, would you actually talk to you? Okay?
+
+Probably not. I guarantee you if you go look at those conversations, a bunch of fucking duds that are going back and forth with people, and those people are in a state where they have a low threshold of tolerance. Kinda like if you go to a bar and you go to talk to random chicks, it's like the threshold of rejection is is, like, so easy to cross over because they don't give a fuck about you. You're just a random dude.
+
+They they don't give a fuck what kind of car you drive, how rich you are, you know, what you got going on, how how valuable you are. They don't care about any of that. It's really just an an immediate judgment based on a whole lot of things that are like a snap second decision of judgment. That's the same thing in the DM ads.
+
+Like, you you're assuming that people are gonna come through from an ad and just already deeply give a fuck about, oh, I wanna go buy Nick's stuff. Like, dude, they're never gonna come in like that. Just so you understand, they're never ever ever gonna come in like that. Okay?
+
+They are gonna come in in a state where they are rapidly judging you based on the immediate first impressions they have. Okay? Yes. Content can help.
+
+Yes. Adjusting your direct response messaging can help. Abso fucking lutely having a better conversation can help. But I can't stress this enough.
+
+You have to snap out of the mental frame that people are just randomly gonna show up and be ready to fucking buy right off the rip. If you drop that mental frame and you look at it more from a perspective of, okay, the selfish barometer, would I actually be responsive to this? I bet there's so much that immediately is gonna come top of mind for you to rapidly fix. Does that make sense to you, Nick?
+
+Yeah. It makes perfect sense. And then to be clear, if you ultimately conclude, okay. I truly believe that the people are not converting as a result of the lack of product awareness, and now I wanna justify spending additional dollars that's gonna eat into my ROAS short term in order to make them more product aware.
+
+Nothing wrong with that at all. Just make sure you're certain of that. What you've articulated to me doesn't make me certain that that's the solution. Does that make sense to you?
+
+Yeah. That makes sense. I were if I were you since you're already spending on the hammer them, I would look at the frequency of the hammer them and the speed in which I reach them. You understand?
+
+Because if I'm if I'm getting somebody in a DM campaign, there's obviously gonna be an immediate response from the setters. How fast is the response from them? I mean, within a minute or so. Okay.
+
+And, again, like, what effectiveness of the hammer them campaign are you looking to have if the setters are gonna communicate to somebody within a literal minute? Like, how does the hammer them campaign even Yeah. I I guess they're getting hit before the hammer them even has a chance to do anything. That's exactly right.
+
+And so from that perspective, it's like well, I mean, technically, to be clear, if we keep the person in conversation, the hammer them increases in effectiveness because it takes time and scrolling in the news feed for the person to see the hammer them content, doesn't it? So it's like, when you look at what and and, again, keep in mind, the back end selling systems are four things for a reason. Okay? Confirmation page best practices, the hammer them campaign, value dense emails.
+
+And in this case, you're missing one of the four key things, which is what you technically need to improve most because it's what is happening with the interaction right away. It's what the setters do. So the setters get the opportunity, in this case, to be the first back end selling system that happens. And you're saying, hey.
+
+These guys are tailoring information for somebody. Okay? Even think about it in the context of this remarketing conversation. How is remarketing gonna help you if the person is immediately in communication within a within a minute of being responsive to a DMN?
+
+It's clear that the DM conversation is what actually needs fixed in that example. The DM conversation itself is where the attention needs to go. That is specifically where the setter best practice is. I don't know if you saw that recent SOP.
+
+Did you see that? The setter's best practices? I do not see that now. Perfect. Let me grab it for you real quick so you have it.
+
+But the setter the setter DM this the setter SOP works really well for the DM ads. You can use it in all context, whether it's for a call funnel, whether it's for webinars, you know, etcetera. I'll just do it into the chat there if you wanna grab it. You can obviously find this inside of the master SOP list as well.
+
+In In addition to that, you can easily search for it in the chat. There's also two calls. Nick, did you watch the two weekly group calls? One of them is called SDR best practices, and one of them says what your salespeople should do before a call.
+
+Have you watched either one of those? Don't think I have. No. Okay. Again, you need to watch those.
+
+You gotta keep in mind. I wanna be clear where I say this. Right? You got I'm I'm glad you're here, and I'm obviously glad you're with us live and you're able to consume this right now.
+
+And I fully understand how much stuff there is to consume out there. But what you're doing here in this group, this is very important to understand. Every piece of information that I give to you to consume is a revenue driven piece of information. Okay?
+
+There's a big difference between you fucking off and scrolling on TikTok and watching a video like this. Okay? There's a big difference in going and reading some random book versus reading one of the SOPs that we have because every single thing that I put out for you is intended to help you make back the entire investment for the year of this group within that one singular video, and we see that time and time again. Okay?
+
+So you're you're a little bit behind on training, simply put, and that's obviously putting you at a financial disadvantage right now with your DMS. Can you see that? Yeah. For sure.
+
+Keep your consumption high. And remember, again, very pleased to have you here today. Very very happy to help you with this problem because this is a clear problem for you. But listen to this.
+
+Okay? Don't be so conclusive that it's something that is not even gonna have effectiveness because they're fucking talking to somebody in real time within a minute, and the effectiveness of remarketing happens, you know, for sure not within a minute. At least at least a day's gotta pass. Right?
+
+And do people even respond to you after a day of not talking to you anymore? How often does that happen? Yeah. Probably not very often.
+
+Right. And so, again, where does that mean you should direct your attention in that example? Where is the most obvious place in that example you should put your attention? DMs.
+
+Okay. And you see how your brain let it wander elsewhere? Yeah. Hundred percent. Train around that and try to negate like, just do just do exactly what we just did.
+
+Just say, okay. What like, how long does it take? A minute. Do they talk to you the next day?
+
+No. Do they even, like, leave the DMs? It's like you don't really want them to. You know?
+
+But, like, they probably will. So maybe a little bit of content gets in front of them, but, like, not much. Where does that mean we can deliver the content most effectively then? Right there in the fucking DM.
+
+Okay? So it's like then we wanna look at the conversations. Like I said, I implied this towards the beginning of your question, which is you probably got a fucking retarded conversation happening right now that's just turning people off, thus the low response rate. Again, use the selfish barometer.
+
+And just based on how extensive this answer is, I would also encourage that you follow-up in the group chat and try to give some try try to get some feedback from other people here and say, what do you guys think about this DM conversation? And, again, dude, we'd all love to see it at this point because it's gonna prove it's gonna prove the point that we're talking about here. You understand? Got it.
+
+Yeah. Thank you. Okay. No problem. Sorry for such a long explanation to everybody. What what other questions do you guys have on this to be clear?
+
+And and by the way, can you guys throw one in the chat if that made sense for you for why remarketing in that context would not make sense to do? You guys you guys picking that up there for why that would not make sense in that example? It's like, that's just an added cost, and it's and it's it's too far away from, like, the real time what actually would need to happen there, which would just be the adjustment to the DM itself. Okay.
+
+Cool. Alright. Anybody else got questions? Feel free to unmute yourself. Ask away if you got something.
+
+Anybody? Alright. Cool. So just to wrap it up, the big thing with remarketing is it already happens by default.
+
+Okay? You don't even have to intentionally set up a remarketing campaign. You can load up your original direct response campaign with remarketing assets if you want to. Just make sure they're not contextual remarketing assets.
+
+The contextual remarketing assets are like, okay. If somebody opted into the webinar, I don't want an ad in my fucking webinar campaign that tells people, like, hey. You just went and watched my webinar. Go watch the replay.
+
+That doesn't make any sense. That's a contextual remarketing audience. If you wanna have an extremely aggressive remarketing campaign, you would set it up like this. You'd have the campaign.
+
+However many total remarketing ads you'd have, you'd have that many ad sets. So let's say you have twenty ads that you wanna run. You'd have twenty individual ad sets targeting the same exact thing, whoever you wanna reach with that remarketing campaign. Your exclusions would be the people who already converted.
+
+And in each ad set, you would exclude the three second video viewer of whatever ad is within that ad set. Okay? Okay? You'd have one ad per ad set.
+
+Each ad would be unique to that ad set. You publish the campaign first. That allows you to then go to the audiences section to see the specific video that you just published in the ads manager, create the three second video view audience, and then go set up the exclusions within that campaign that you just published. Okay?
+
+This is an awesome remarketing audience if you're gonna set it up because it will rapidly cycle through a bunch of individual creatives, assuming that the person watches to the three second threshold to then get excluded by it. This is the hammer them setup just with direct response ads. Hammer them and direct response, they go hand in hand. Hammer them as content, but you can set up a hammer them campaign with direct response ads instead of content.
+
+Same exact setup, just with direct response outcomes instead of con instead of content consumption. Remember, in terms of the specific types of direct response remarketing ads that are best, objection handlers, features, benefits, product service outcomes, testimonials, expectations, just standard classic direct response could work well too. Not even anything that acknowledges that they're in the remarketing process. Just cycling through a bunch of your already existing direct response ads and getting some serious use out of them.
+
+You can load it up that way too. You can get a little more advanced. You can do team intros, demonstrate your facility and, like, how high quality your business is and your standards. You could obviously do character development, like the backstory on why you do what you do, the why content is really helpful.
+
+Keep in mind, all remarketing is is just essentially a sales conversation without the back and forth. So you've got to successfully guess what's missing that remained to keep the person unconverted. Obviously, there'll never be an instance where we convert a hundred percent of people. That's just not gonna happen.
+
+You know? So just like sales in real life, you know, we only close at whatever close rate we have because the other percentage of people, it just didn't make sense to do the deal, give or take the circumstances. You can also do when I say, like, context based remarketing, I gave the example of a challenge funnel where we have an early bird window that ends. We then have an extended early bird window that ends, and then we have the actual, like, challenge start date.
+
+During those days where we're getting closer to those things ending, we're gonna do image ads that can quickly articulate some scarcity based urgency. Hey. This ends on this day. This ends in this many days.
+
+You know, those kinda like countdown based ads. And we're gonna do essentially daily campaigns that change in that example. In addition to that, really important to understand this. There's so many different examples for, like, what we call pocket audience remarketing campaigns, which are just thinking with if this, then that scenarios.
+
+So, like, like Tom did, if I'm pitching people through email and video pitches, then I'm I'm gonna remarket them with content and direct response ads to, like, go watch a webinar replay or to go book a call through ads too. Why not? Or like Daniel's example, like, okay. So if I have somebody that just opted into a webinar, why not pitch them on going and buying something or going and watching a remarketing replay, or in this example as well, having a discount for not buying after a certain duration of time.
+
+Those campaigns, they do really well too. The, the moral of the story is these are typically very high ROAS campaigns, but they're very low spend. So they're advantageous if you stack them. Okay?
+
+They're advantageous if you stack them. That way it becomes like a sizable enough amount of revenue to justify the effort of these types of campaigns. Typically, by themselves, unless the audience sizes are large enough, it's not that it's not that easy to justify the effort relative to the fact that it's gonna be a very low spend campaign with technically a very high rise, but a very low overall amount of dollars collected. So I'm a big fan of pocket audience stacking.
+
+Okay? I wanna think of a handful of pocket audiences, and I wanna exploit them. They're very great. They're very great.
+
+It's it's a great method of the chunk method, to be clear. Like, rather than having one funnel that contributes all the revenue to the growth, you have that plus, you know, in this case, a handful of pocket audiences that you're exploiting in real time to chunk some additional revenue on top of whatever you're doing now. Big fan of remarketing with content, of course. I can't stress enough.
+
+I just tried to stay away from, you know, content remarketing on this call given I talk about it extensively all the time. I tried to center this call more so around direct response remarketing, but I do just wanna pepper in. I am a huge fan, huge advocate. I I pioneered these strategies.
+
+Content remarketing strategies is highly effective for putting content in front of people that can also help influence the sales process, but a little more indirectly since they don't have buttons to click through and convert on something. So peppering in a lot of what you guys have learned from me from the content campaigns alongside of direct response remarketing campaigns, again, a lot of effectiveness there. Okay. Cool.
+
+Anything else? Anybody got anything else? Follow-up questions? Yep. Hey, Jeremy. Appreciate the presentation here. When we talk about, remarketing, usually, we send people to, you know, the the VSL funnel for it.
+
+I set up a remarketing campaign the other day sending people to just a website with case studies, and then it's click a button to work with us, and there's, like, thirty YouTube videos on there and whatnot. Nice. When we're doing some of the remarketing, do you like to send them back to a similar page, or do you like to put them through, like, a circuitous kinda route to other, like, other ways to expose them? Say this is for someone who video views saw, direct response ads, but hasn't booked a call yet.
+
+Are so are you asking specifically whether that page example that you're using is the best thing to do there, or what what specific are you asking? Yeah. With the page example, what do you what do you what are you calling? And you could do a few.
+
+You could find out, Charles. It'd be it'd be a simple split test. You don't drive traffic back to the VSL page that you already created. Drive traffic to another VSL page with a different headline or a different VSL on it to see if it gets it to convert.
+
+Drive and and in this in this example, your context is they went to the page and they didn't convert. Right? This is basically everyone who's seen a direct response ad. Whether they went to the page or not, I have, like That's that's that's testimonial remarketing videos I have running.
+
+Understood. So in that example, it'd make total sense since you're not just doing the web audience to still drive traffic back to the original direct response page, which is still happening within the original campaign you've already set up, just to be clear. Mhmm. But you could go you you could take it a step further to your point, do a completely different funnel page that you're driving the traffic to to see if that works better.
+
+I would do a handful of pages in that example. It make makes no sense not to. It'd give you an opportunity. As I mentioned, remember, all remarketing is is just sales conversations without the back and forth.
+
+So if somebody's unconverted because they wanna see a fuckload of case studies, the way you're doing it now would have effectiveness. If somebody's unconverted because they saw an ad and they just never fucking clicked, it'd make a lot of sense to just drive them back to the original page. If somebody already clicked to the page and they didn't convert and maybe they're also not gonna convert on your case study page, it makes sense to just throw another VSL in front of them that has different talking points, you know, different, different frame. That's all remarketing is.
+
+It's just an opportunity to try to overcome these things that we don't know are holding people back. We're just kinda guessing. That make sense? That does.
+
+I will test the the different remarketing entry points. Appreciate it. No problem. Okay. Cool. Brennan has a question.
+
+He says, where are these recordings saved? Sure, Brennan. Let's go through that real quick. So first of all, when you join into the inner circle, you get access to a big library, and this library comes with all kinds of content.
+
+To be clear, I'm an admin, so I have literally all the content. You might not see nearly as many pages, just to be clear. The, moral of the story is somewhere in here on one of these pages for you is gonna be the weekly inner circle group called library, which looks like this. We also have our inner circle mastermind talks library.
+
+There's also a handful of other modules that aren't labeled specifically for the inner circle, but are just isolated to you. This is also where you have the web portal version of Jeremy AI, which gives you the ability to do, like, voice video and memory based chat. But to be clear, as soon as these get done, we upload them straight into here. And so you'll see as an example, in this case, this is last week's weekly group call since we're in the middle of filming this one right now.
+
+You got links to everything that we discuss inside of these. In addition to that, we upload the raw recording right inside of the Telegram group as well. So if you actually go inside of the, Telegram chat, you can click the name here at the top. And if you type in, group call recording as an example, you can see literally every weekly group call we've ever done as an example, including the one from last week.
+
+You also have the function to click the name at the top, whether it's on mobile or on desktop, like you see me here now. You can click on this videos tab, and anything that you see here that is essentially longer than just a couple seconds. As you can see, this would be as an example the one that we just talked about there from last week. I just clicked on the group name at the top, clicked videos, and there's an extensive amount.
+
+I mean, literally, the entire group's history from two thousand and nineteen through today is inside of this chat, and, therefore, every weekly group call is also in there as well. So you have you have many places that you can access the information. We upload it into Telegram so you guys have the ability to download those videos, transcribe it if you prefer, and throw it into an LLM. We also just give you the ability to consume it right there in Telegram afterwards so you don't have to go inside of the course library.
+
+Alright. Cool. Other questions? Sweet. Alright. Well, yeah, go out there and run some, some pocket audience remarketing campaigns.
+
+Stack and just I wanna be clear. Don't just do one. Try to stack up a few because that's where it becomes more worth it from my experience. That that's where it becomes worth the the squeeze.
+
+You know what I mean? Alright. Cool. Good talking to you guys. Get Richard.

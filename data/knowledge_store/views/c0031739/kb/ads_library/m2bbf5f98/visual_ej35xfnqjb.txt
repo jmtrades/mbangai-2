@@ -1,0 +1,41 @@
+Lesson: Bridge Page Funnel This funnel is used after the squeeze page or lead magnet. Watch this lesson for an example.
+Category: funnels_pages
+Duration: 3.73 minutes
+
+Summary
+Bridge Page Funnel (Funnel Building Masterclass, 3.73 min). A three-step pattern used after a squeeze, reverse-squeeze or lead-magnet page: the 'thank you' is actually a bridge, and step three is a different funnel entirely (in his example, an appointment page). The bridge's job is psychological transcension — from confusion and uncertainty about who you are to enough relatability and context that they will be open to the next offer. Write it with Funnel Scripts' short sales-letter script. Worked example at megalodonmarketing.net/content: a squeeze asking only for a first name ('Here's Our Super-Smart Plan To Get Leads And Sales Online'), then a green-accented bridge that shows Step 2 of 3, a 17-minute video, a mid-video popup with a button and a text link, and a 'Speak with Jeremy' step that actually books a sales rep (Jeremy only later if they are qualified). A pixel on the bridge lets you remarket with context of what they asked for. The appointment funnel was shut at the time because they were not taking clients. Next lesson: survey funnels.
+
+On screen
+- 00:39: Studio talking-head (boom mic, High Ticket Agency mark) introducing why a bridge 'transcends' the visitor.
+- 01:37: The Megalodon Marketing squeeze at /content. Teal hero, nav (Home Page, Personal Brand Recharge, Agency Mentoring, Connect With Our CEO, Recent Client Testimonial), headline 'Here's Our Super-Smart Plan To Get Leads And Sales Online', a first-name field only, and a green CTA about watching a video that can make them money / help grow the business. © 2018 Megalodon Marketing LLC.
+- 02:47: The bridge/'thank you' page. Top line 'BOOM! We Made A Video For You About Your Facebook', a three-step bar (we watched you / personalized video / Speak With Jeremy), the same super-smart-plan headline plus 'The Way You Know How To Advertise Online Is Dead', a Vimeo player of Jeremy, and a 'When Can We Talk? Speak With Megalodon Marketing' button with a text link under it.
+
+Do
+- Use a bridge after a curiosity or thin squeeze / lead magnet: step 1 collects a little (even just a first name), step 2 is a thank-you that is really a bridge, step 3 forwards them into a different funnel (appointment, offer, etc.). The same pattern works off a reverse squeeze.
+- Write the bridge as a short sales letter (Funnel Scripts has the script) so you walk them from confusion to relatability before the next offer.
+- On the example: first-name only on the squeeze; green on the bridge; show Step 2 of 3 and a 'next step' (here 'Speak with Jeremy', which actually goes to a sales rep); a longer video (17 min) with a mid-video popup that has both a button and a text link; a pixel on the bridge so you can remarket with context of what they wanted.
+
+Don't
+- Do not treat the post-opt-in page as a dead thank-you with no next step, or send people to 'speak with the founder' if the real next step is a sales-rep booking.
+- Do not skip the pixel on the bridge — that is how you remarket with known intent.
+
+Visual-only (not in the spoken transcript)
+- The exact squeeze headline, first-name-only field, nav items, 2018 copyright, the 'BOOM! … About Your Facebook' line, the three-step bar wording, 'Advertise Online Is Dead' subhead and the 'When Can We Talk?' button are on the live pages.
+
+Spoken outline
+- 00:03: Three steps: squeeze or lead magnet → bridge (a thank-you page) → a different funnel. The bridge walks them from confusion to relatability so they will take the next offer. Funnel Scripts short sales-letter script.
+- 01:25: Megalodon example: /content squeeze, first name only, then a green Step-2-of-3 bridge with a 17-minute video, mid-video popup (button + link), and a 'Speak with Jeremy' step that actually books a rep. Pixel for intent-based remarketing. Step 3 was an appointment funnel, then shut. Next: survey funnels.
+
+Key frames
+- 00:39 (do-not-show)
+- 01:07 (do-not-show)
+- 01:22 (do-not-show)
+- 01:27 (do-not-show)
+- 01:37 (do-not-show)
+- 01:43 (do-not-show)
+- 01:48 (do-not-show)
+- 01:58 (do-not-show)
+- 02:08 (do-not-show)
+- 02:18 (do-not-show)
+- 02:47 (do-not-show)
+- 02:57 (do-not-show)

@@ -1,0 +1,30 @@
+Lesson: Understanding Most Of This Is Machine Learning & Algorithms
+Category: ads_manager
+Duration: 2.98 minutes
+
+Summary
+TikTok ads ultimately come down to machine learning and algorithms. The model works from the signals you feed it and builds predictive analytics around them. He is wary of third-party tools unless they can actually feed data back into the platform ML — in his testing they usually cannot, so he prefers staying inside TikTok's own signal loop. At 02:00 he shows a six-step official-style flow of how a click becomes attribution: (1) Click on an Ad on TikTok; (2) Information is collected — as the advertiser page loads, the already-installed TikTok pixel fires and collects the ad, IP, User Agent and time; (3) Event rules are launched — set by the advertiser in Events Manager, firing on actions such as a button click, a new-page URL, or a pop-up; (4) TikTok Server — each event sends the event, the time and the page it fired on; (5) Purchase event — when a person purchases, the pixel sends that to TikTok, and with Developer Mode / Advanced Matching you can also send product and customer information, important for Dynamic Product Ads; (6) TikTok Attribution — pixel data is matched to people who saw an ad and processed for reporting.
+
+On screen
+- 00:00 and 00:30: talking-head in the neon-chevron / YouTube-plaque set, red tie.
+- 02:00: six-step TikTok pixel / attribution diagram with presenter PiP on the right. 1 Click on an Ad on TikTok (phone). 2 Information is collected (pixel fires: ad, IP, User Agent, time). 3 Event rules are launched (Events Manager rules on button / URL / pop-up). 4 TikTok Server (teal database; event, time and page are sent). 5 Purchase event (Add to cart / purchase; Developer Mode can send product and customer data for DPA or Advanced Matching). 6 TikTok Attribution (match website actions to people who saw an ad, for reporting).
+
+Do
+- Feed the algorithm first-party pixel and Events Manager signals, including purchase and Advanced Matching where you can
+- Prefer signals that actually flow back into TikTok's own machine learning
+
+Don't
+- Don't rely on third-party tools that cannot write events back into TikTok's ML — he says in his tests they usually cannot
+
+Visual-only (not in the spoken transcript)
+- The six-step Click → pixel collection → event rules → TikTok Server → Purchase event → Attribution diagram, including the Developer Mode / Advanced Matching / DPA note, is on the slide only.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 01:00 (show)
+- 01:50 (show)
+- 02:00 (show)
+- 02:50 (show)

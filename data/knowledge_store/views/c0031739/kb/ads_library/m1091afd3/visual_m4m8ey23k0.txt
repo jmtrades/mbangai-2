@@ -1,0 +1,43 @@
+Lesson: Audience & Targeting Best Practices | 4-5-25
+Category: ads_manager
+Duration: 93.99 minutes
+
+Summary
+Audience & Targeting Best Practices | 4-5-25 (Inner Circle weekly, 94.0 min). Opens on a 12-day email vs retargeting revenue split, then a Cold vs Warm board with retention windows and video-view pairings, and a 1M vs 100M audience-thickness sketch. The second half is live Ads Manager: a broad New Leads ad set (20/21 placements, ~139–164M audience), 365-day video-view and Instagram engagement custom-audience dialogs, an 'April Masterclass' Cold Audience Interest Stack (Investor / Passive income / Private equity / ROI, Advantage detailed targeting on, 98.7–116.2M), and a 3-day campaign table on the Josh Villareal SWA account. 23 of 75 screen frames selected; several mid-lesson tiles are only the Zoom gallery.
+
+On screen
+- 00:30: Zoom gallery (including a green 'B' tile and names Tyler Link, Deven).
+- 00:58: Funnel board. Top ticket is $2–$7. Left path is an envelope labelled '12 day' and '70% revenue, 10–12 days $$$'. Right path is a page/video icon labelled 'retargeting 30% rev'. Both drop into a backend 'B' box: 'funnel path', about '$2.5k', and '100% rev upsell'.
+- 10:28–12:46: Cold vs Warm. Cold = 'people who do not know you', drawn as a cone: 33% (non buyers) / 37% (mass market) / 30% (needs convinced) / 34% in market at the tip. Warm list: retargeting audiences; website 180 days; lead form 90 days; social page (FB, IG, YT, TikTok) for 365 days; video views paired as 3 sec with 25% and 50%, 10 sec with 75% and 55%, 15 sec with 100% and VV.
+- 18:12: Two equal-length number lines — '1,000,000 audience' vs '100,000,000 audience' — to show how the same spend sits on a small vs huge audience.
+- 20:42–47:18 and 51:03 / 60:53 / 88:22: Zoom gallery only (Chris Reddick, Ewan Davies, Tyler Link, Harlan Ryker, Ash, Deven, mason, Chris Arias, Timothy Schucker, and letter tiles S/B/V). No new boards.
+- 48:56: Ads Manager draft 'New Leads Campaign > New Leads Ad Set'. Facebook and Instagram on; Audience Network and Messenger off. 20/21 placements that support asset customization; Messenger inbox is the unchecked feed placement. Stories and Reels all on. Burger creative with the note 'We recommend square (1:1) images and vertical (4:5) videos'. Audience definition slider on Broad; estimated size 139,300,000–163,700,000. Estimated daily results hidden because the budget is optimized across ad sets.
+- 56:34: 'Create a video engagement custom audience'. Engagement = 'People who have viewed at least 25% of your video'. Audience retention 365 days. Page is Jeremy Haynes. Video picker shows several 'Untitled Video' uploads from 3 Oct 2023 and a selected 'Profit & Fit Podcast…' (3 Jan 2022, 1:05:53).
+- 58:04: 'Create an Instagram custom audience' for source 'jeremy'. Include Accounts Center accounts who meet Any of the listed events. Selected: 'Everyone who engaged with this professional account' (likes, comments, saves, carousel swipes, button taps or shares). Other options visible: started following; visited the profile; engaged with any post or ad; sent a message; saved any post or ad. Existing audiences in the table behind: 'Jeremy - Video - 365', 'FB - 365 - All', 'IG - 365 - All', 'All Website Visitors…'.
+- 67:26: Ad set 'April Masterclass - Cold - 3/29/25 > Cold Audience Interest Stack' (Active). Location United States, age 18–65+, all genders. Interest stack: Investor (investing); Passive income (business & finance); Private equity (investing); Return on investment (investing). Banner: 'Advantage detailed targeting has been applied' — Meta will expand beyond the listed interests when it thinks that improves performance. Audience is Broad, 98,700,000–116,200,000 (the 'rich people' stack from the talk). Sidebar also has Warm Audience Stack and Dynamic Ads siblings.
+- 70:56: A quiet campaigns table with one thin row — the low-budget / new-account contrast he is talking through (~$1,100/day in the captions).
+- 74:30: Josh Villareal SWA account, 1–3 Apr 2025. Top two (his, both 26 Mar leads-to-webinar, $750/day): Warm Audience 217 website leads at $13.84 ($3,002.55 spent) and Cold Audience 208 website leads at $13.25 ($2,756.40 spent). Also live: ToF Webinar - Call 3.14 at $1,500/day, 51 website schedules at $136.63 ($6,968.19); ToF Webinar - F3.14 at $750/day, 259 website leads at $13.97; Hammer Them Videos at $700/day, 2,636 ThruPlays at $0.92. Account footer for the 3-day window: 32 campaigns, 351,781 reach, $27,636.80 spent.
+- 79:06–79:17: Inner Circle library tour. He opens 'Ad Optimization & Creative Testing Best Practices | 3-22-25' (chapter list) and the Weekly Group Coaching Call Recordings index (Upsell/Cross-Sell 3-29-25, Mini Webinar 2.0, that 3-22-25 call, PSL Compliance 3-15-25, and others).
+
+Visual-only (not in the spoken transcript)
+- The 70% / 12-day email vs 30% retargeting split and the $2–$7 top ticket plus $2.5k / 100% rev upsell backend box are drawn, not itemised in the captions.
+- Warm retention windows are on the board: website 180 days, lead form 90 days, social pages 365 days, and the video-view pairings 3s+25%/50%, 10s+75%/55%, 15s+100%/VV.
+- The 1M vs 100M audience-thickness sketch is visual-only.
+- New Leads ad set: Audience Network and Messenger off, Messenger inbox unchecked, 20/21 placements on, Broad 139.3–163.7M, 1:1 and 4:5 creative tip.
+- Video CA is specifically 'viewed at least 25%' with a 365-day window on the Jeremy Haynes page; IG CA is the 'everyone who engaged' Accounts Center event on source 'jeremy', with 'Jeremy - Video - 365' / 'FB - 365 - All' / 'IG - 365 - All' already in the list.
+- Interest stack is exactly Investor, Passive income, Private equity, and Return on investment, with Advantage detailed targeting ON and a 98.7–116.2M estimate — matching the '98 to 116 million' line in the talk.
+- Villareal 3-day table: Warm $13.84 vs Cold $13.25 on matched $750/day Lead-Webinar campaigns (217 vs 208 leads), plus the $136.63 cost per scheduled call and $0.92 ThruPlay on Hammer Them Videos.
+
+Key frames
+- 00:00 (show): 00:30: Zoom gallery (including a green 'B' tile and names Tyler Link, Deven).
+- 07:51 (show)
+- 18:12 (show): 18:12: Two equal-length number lines — '1,000,000 audience' vs '100,000,000 audience' — to show how the same spend sits on a small vs huge audience.
+- 27:34 (show)
+- 35:59 (show)
+- 43:38 (show)
+- 51:19 (show): 20:42–47:18 and 51:03 / 60:53 / 88:22: Zoom gallery only (Chris Reddick, Ewan Davies, Tyler Link, Harlan Ryker, Ash, Deven, mason, Chris Arias, Timothy Schucker, and letter tiles S/B/V). No new boards.
+- 59:38 (show)
+- 68:53 (show)
+- 76:14 (show)
+- 85:33 (show)
+- 93:41 (show)

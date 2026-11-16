@@ -1,0 +1,11 @@
+Campaign Budget Optimization (CBO)
+Campaign budget optimization is Facebook’s system where you set one budget at the campaign level and the algorithm automatically distributes that money across your ad sets based on performance. Instead of you manually deciding how much each ad set gets, Facebook moves budget in real time to whichever ad sets are performing best. CBO became the default and eventually the only option for most advertisers after Facebook pushed everyone away from ad set budget optimization . The idea is that the algorithm can optimize budget distribution better and faster than humans can.
+Why Facebook Pushed CBO
+Facebook wants you using CBO because it gives them more control and more flexibility to spend your budget wherever their system thinks it can get results. For Facebook, this is better because they can maximize their revenue by moving your money around dynamically. For advertisers, it’s a mixed bag. CBO can work really well when your campaigns are set up properly and the algorithm has good data. It can also completely ignore ad sets you want to test or dump all your budget into retargeting while never giving cold traffic a real shot.
+Making CBO Work For You
+The key to successful CBO is structuring your campaigns so the algorithm can actually optimize effectively. This means not mixing cold and warm traffic in the same campaign, having enough budget that Facebook can distribute meaningfully across ad sets, and giving campaigns time to exit the learning phase before you judge performance. You also need to monitor how the budget is being distributed because sometimes you’ll need to restructure campaigns if CBO is ignoring important audiences. CBO works best when you’re scaling proven campaigns, not when you’re in heavy testing mode where you need control over spend by ad set.
+Why Your Facebook CPMs Are So High Right Now and How to Actually Fix Them
+CPMs rising on Facebook? Learn why ad costs increase and how better creative, targeting, and offers can lower CPMs and improve campaign results.
+How to Train Your Facebook Pixel to Find Qualified Leads Consistently
+How to Scale Facebook Ad Spend Without Getting Your Account Shut Down
+High ad spend breaks systems that worked at lower budgets. Here's the risk mitigation framework and infrastructure you need to scale past $15K a day safely.

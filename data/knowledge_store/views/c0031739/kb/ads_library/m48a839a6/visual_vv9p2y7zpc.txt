@@ -1,0 +1,23 @@
+Lesson: Different Types Of Ads: Regular / Sandbox Ads
+Category: ads_manager
+Duration: 1.7 minutes
+
+Summary
+Spark / dark / ads-only posts are not the only option. For a large test (50, 60, 70, 100 AdToks) it is faster to upload creatives natively in Ads Manager than to generate an ad-authorization code, paste it into a sheet, and paste it back for every Spark ad. The tradeoff: the profile picture becomes a sandbox/dummy account that links to a website instead of the organic TikTok, and the music icon no longer opens other TikToks that used that song. At the time of recording you cannot mix and match. Use Spark for lower-volume tests; use direct upload for high volume.
+
+On screen
+- 00:00 and 00:30 are talking-head only. No Ads Manager upload dialog, Spark auth-code flow, or sandbox-profile example appears.
+
+Do
+- For a large creative test, upload natively in Ads Manager and accept the sandbox-profile and music-graph tradeoffs
+- For a smaller test, keep using Spark Ads so the profile click still reaches the organic account
+
+Don't
+- Don't grind Spark authorization codes one-by-one at 50–100 creatives — he says that is working harder, not smarter
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 01:10 (show)
+- 01:30 (show)

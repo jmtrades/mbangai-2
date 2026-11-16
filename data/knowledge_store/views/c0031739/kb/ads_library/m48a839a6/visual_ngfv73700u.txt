@@ -1,0 +1,25 @@
+Lesson: When There Are Lots Of Scheduled Calls, But Few Closes - Closer Quality
+Category: ads_manager
+Duration: 1.63 minutes
+
+Summary
+A client is 'crushing it' when they can hire a full-time sales manager, closer and setter. Align comp to incentives across those roles (a compensation slide is spoken but not in the extracted frames). Cycle out low performers, keep high performers, run daily stand-up huddles, and follow up — money is in the follow-up (opt-ins who did not book, no-shows, cancellations). Finding these hires is hard; he points to his partner Joel Yee for building sales teams. The results slide sets role-level expectations.
+
+On screen
+- 00:00 title card 'When There Are Lots Of Scheduled Calls, But Few Closes - Closer Quality'.
+- 00:30 slide 'Typical Expected Results' in three columns. Sales Managers: manage all aspects of sales onboarding, coaching and training so those sit off your plate; should hit quota and grow month over month (depends on lead flow/quality); take current sales revenue and expect 5–25% growth month over month as standard. Closers: 15–35% close rate depending on industry and lead quality; after 90 days, anyone under that — consider topgrading (replace); anyone over it — a winner, so keep coaching and give them the best leads. Setters: expect 3–10 appointments a day. DM Setters book from socials by text only; Triage Setters qualify/disqualify inbound appointments before rebooking to closers; Dial Setters outbound-dial warm CRM contacts and book by phone. Created By: Gabe Saga.
+
+Do
+- Set role expectations from this slide (closers 15–35% after 90 days; setters 3–10 appointments/day; sales managers 5–25% MoM growth) and topgrade closers who miss the range after 90 days
+- Run daily sales huddles and treat follow-up (unbooked opt-ins, no-shows, cancellations) as a core closer/setter job
+
+Visual-only (not in the spoken transcript)
+- The compensation-structure slide he mentions just before this one was not extracted. The slide typo 'Managing all expect of sales' is on-screen; the meaning is 'all aspects'.
+
+Key frames
+- 00:00 (do-not-show)
+- 00:10 (do-not-show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:30 (show)

@@ -1,0 +1,42 @@
+Lesson: Webinar Pages
+Category: funnels_pages
+Duration: 20.56 minutes
+
+Summary
+Webinar Pages (DSP Digital Skill Pack, 20.56 min). The four ClickFunnels webinar page types — registration, confirmation, broadcast room and replay room — and how he actually wires them. He builds the registration and confirmation pages in ClickFunnels, then runs the room in EverWebinar / WebinarJam so watch-time and attendance can drive a deep Infusionsoft sequence (he also mentions Actionetics). HTTP POST via PlusThis (Zapier-like for Infusionsoft) pushes the same contact into Facebook audiences, so a missed-webinar or short-watch lead gets a matching ad plus email, a 24-hour sales window, then congratulations and onboarding once they buy. Stealth Seminar is another room option; he used it with Infusionsoft in an early job after selling phones at Costco. Registration is an opt-in with the hooks to pass data to EverWebinar or WebinarJam. Confirmation carries a dynamic countdown from the registration settings; autoplay a short thank-you video is fine here (unlike an opt-in); he also pushes Snapchat and Instagram follows. Russell's pro tip, reinforced after the Designathon: three 'secret' indoctrination videos (product-launch-style VSLs that give real value and prime beliefs, not a hard sell) plus a re-register button as a micro-commitment — they already opted in, and asking again raises intent and show-up. Funnel Scripts' Perfect Webinar Wizard (about 70–72 questions, a downloadable Windows/PC app) writes the opt-in headlines, secrets 1–3, emails, a VSL script and the presentation template; use 25/5 focus blocks because it is cognitively heavy. Russell's rule: run the webinar live every week until it converts at 10%, then make it evergreen. Live examples: a DMM registration page ('Quit Your Job, Fire Your Low Paying Clients…', Register Now, seating limited), the confirmation for 'The Making $10k Per Client Survival Guide' with event times, a 00:00:00 countdown and follow-on-Snapchat / Instagram steps, and an indoctrination page ('The Real SECRET For Selling Your Online Skill…') with Secrets 1–3 marked unlocked and 'Click Here To Re-Register Through Webinar Jam.' He has cut videos for about ten customer profiles (digital marketers, photographers, golf, web developers, nine-to-five, social, sales, and so on). The broadcast room can be live (YouTube, Google Hangouts, or a Mevo into Facebook Live, with optional chat) or run all day as an 'online seminar.' Duplicate the step, swap the video and copy, and you have a replay room; to automate, point the confirmation form's 'where do they go after they opt in' URL at the replay instead of the live room. Next: membership pages — he uses Kajabi for membership areas and ClickFunnels for the funnels, though Russell runs membership in ClickFunnels too. Train on Brunson's Perfect Webinar; that is the Two Comma Club path.
+
+On screen
+- 00:05: Office talking-head with a ClickFunnels 'Basic to Advanced / @Jeremy' whiteboard and a stack of books (Winning, Think and Grow Rich) on the desk.
+- 00:58: Wider office shot, still talking, same desk and mic.
+- 02:39: A SuccessKit / campaign list ('Achieve your business goals with ready-to-use sales and marketing automation…') showing contests, lead-magnet and DMM campaigns — the automation behind the webinar.
+- 08:02: Live DMM webinar registration — presenter still, headline 'Quit Your Job, Fire Your Low Paying Clients & Make More Money With The Digital Skills Of You Or Others…', a Register Now button, seating-limited and lock-icon trust bars.
+- 09:32: ClickFunnels editor on the Webinar tab: funnel steps on the left, a grid of registration templates (Thank You and Broadcast Room are the sibling types).
+- 13:36: Confirmation / pre-work page for 'The Making $10k Per Client Survival Guide' — 'Watch this BEFORE the Training Starts,' a talking-head, webinar time options, a 00:00:00 countdown, Snapchat and Instagram follow steps, and Click to Re-Register.
+- 14:51: Indoctrination page — nav shows Secret #1–3 Unlocked, headline 'The Real SECRET For Selling Your Online Skill For More Than You Think It's Worth,' a blue video placeholder, and a large 'Click Here To Re-Register Through Webinar Jam' button.
+
+Do
+- Build registration and confirmation in ClickFunnels and, if you need watch-time automation, run the room in EverWebinar / WebinarJam (or Stealth Seminar) so attendance can tag the CRM and feed missed-webinar ads and email. Put a dynamic countdown, a short autoplay thank-you and social follows on the confirmation page.
+- Add three value-first 'secret' indoctrination videos and a re-register button to raise show-up. Run live weekly until you hit a 10% close, then evergreen. Duplicate the broadcast step for a replay and, to automate, point the confirmation form's next-URL at the replay room. Use the Funnel Scripts Perfect Webinar Wizard for copy, and study Brunson's Perfect Webinar.
+
+Don't
+- Do not autoplay video on the registration opt-in, skip the confirmation countdown or the re-register micro-commitment, or flip a webinar to evergreen before it converts at about 10% live. Do not leave the confirmation 'next URL' pointing at a live room once you intend to run a replay.
+
+Visual-only (not in the spoken transcript)
+- The selected frames uniquely show the SuccessKit campaign list, the DMM 'Quit Your Job…' registration page, the ClickFunnels webinar-template picker, the $10k Survival Guide confirmation with social follow-steps and a zeroed countdown, and the Secrets-unlocked indoctrination page with the WebinarJam re-register button. The Infusionsoft / PlusThis wiring is talked through, not clearly screencapped in the keep set.
+
+Spoken outline
+- 00:05: Four ClickFunnels webinar page types: registration, confirmation, broadcast room and replay. He keeps the first two in ClickFunnels and runs the room in EverWebinar / WebinarJam so watch-time can drive Infusionsoft and missed-webinar ads.
+- 08:50: Under the Webinar tab: Registration, Thank You and Broadcast Room templates. Funnel Scripts' Perfect Webinar Wizard (~72 questions) writes the opt-in, secrets and emails. Go live weekly until 10%, then evergreen.
+- 13:36: Confirmation has a dynamic countdown, optional autoplay thank-you and social follows. Three 'secret' indoctrination VSLs plus a re-register button are micro-commitments that raise show-up. Duplicate the broadcast step for a replay and retarget the form's next URL to automate.
+
+Key frames
+- 00:00 (show): 13:36: Confirmation / pre-work page for 'The Making $10k Per Client Survival Guide' — 'Watch this BEFORE the Training Starts,' a talking-head, webinar time options, a 00:00:00 countdown, Snapchat and Instagram follow steps, and Click to Re-Register.
+- 02:13 (show): 02:39: A SuccessKit / campaign list ('Achieve your business goals with ready-to-use sales and marketing automation…') showing contests, lead-magnet and DMM campaigns — the automation behind the webinar.
+- 05:03 (show)
+- 08:02 (show): 08:02: Live DMM webinar registration — presenter still, headline 'Quit Your Job, Fire Your Low Paying Clients & Make More Money With The Digital Skills Of You Or Others…', a Register Now button, seating-limited and lock-icon trust bars.
+- 09:29 (show): 09:32: ClickFunnels editor on the Webinar tab: funnel steps on the left, a grid of registration templates (Thank You and Broadcast Room are the sibling types).
+- 11:20 (show): Confirmation has a dynamic countdown, optional autoplay thank-you and social follows. Three 'secret' indoctrination VSLs plus a re-register button are micro-commitments that raise show-up. Duplicate the broadcast step for a replay and retarget the form's next URL to automate.
+- 13:11 (show): 13:36: Confirmation / pre-work page for 'The Making $10k Per Client Survival Guide' — 'Watch this BEFORE the Training Starts,' a talking-head, webinar time options, a 00:00:00 countdown, Snapchat and Instagram follow steps, and Click to Re-Register.
+- 15:12 (show): 14:51: Indoctrination page — nav shows Secret #1–3 Unlocked, headline 'The Real SECRET For Selling Your Online Skill For More Than You Think It's Worth,' a blue video placeholder, and a large 'Click Here To Re-Register Through Webinar Jam' button.
+- 17:01 (show)
+- 19:20 (show)

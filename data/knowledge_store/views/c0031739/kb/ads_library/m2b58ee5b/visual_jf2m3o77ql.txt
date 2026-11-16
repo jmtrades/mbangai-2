@@ -1,0 +1,39 @@
+Lesson: Tracking With Google Analytics
+Category: other
+Duration: 3.14 minutes
+
+Summary
+A 3.14-minute DSP lesson, Tracking With Google Analytics, on ecommerce tracking. A loan-lead account he joined was spending about $32k a month at break-even; they later scaled spend toward $1M a month. The difference he stresses is passing variable commission, via API, into the GTM data layer and then into Google Analytics ecommerce so you can see revenue by source and medium and pour spend into what works. On-screen table header: sent 127,853 visits via 864 sources and mediums; row figures are too dense to transcribe faithfully. He prefers GA ecommerce tracking over other tools (speech names Wicked, likely Wicked Reports). Attach dollar amounts to conversions, then move into media buying after one more tracking principle. Laptop has an Aloha sticker.
+
+On screen
+- 01:30: Instructor in a purple shirt at a laptop, a Google Analytics-style table on the screen. Header typography: sent 127,853 visits via 864 sources and mediums. Do not transcribe the small row amounts.
+- 02:10 and 02:50: Same desk, no useful new typography.
+
+Do
+- Set up Analytics ecommerce tracking, pass real revenue or commission into the data layer, and use source and medium to spend more on what works.
+
+Don't
+- Do not scale spend when you cannot see revenue by channel, and do not transcribe unverified row figures from the demo table.
+
+Visual-only (not in the spoken transcript)
+- Prefer 01:30 for the table header only. Do not invent channel-row dollar figures from the screenshot.
+
+Spoken outline
+- 00:00: Ecommerce tracking in Google Analytics. A loan account at about $32k a month break-even later scaled toward $1M in spend.
+- 00:30: Variable commission came in via API to the GTM data layer, then into Analytics, so revenue could be tied to source and medium.
+- 01:30: The on-screen report shows visits and revenue by channel. You cannot pour spend on what you cannot see.
+- 02:10: He prefers Analytics ecommerce tracking (speech also names Wicked). Attach dollar amounts, then one more tracking principle before media buying.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:40 (show)
+- 01:00 (show)
+- 01:30 (show)
+- 01:50 (show)
+- 02:00 (show)
+- 02:10 (show)
+- 02:20 (show)
+- 02:40 (show)
+- 02:50 (show)
+- 03:00 (show)

@@ -1,0 +1,49 @@
+So welcome back. We're going over broadcasting live, Broadcasting is your capability to send a message to your entire set of subscribers at one time. Does it matter what they're subscribed to when it comes to sequences? It just matters about them being subscribed to your bot.
+
+So this means that. Me, this means at one point that they had to have opted in somewhere on some type of tool that you have, whether it be a growth tool out there, whether it be directly through the messenger bot itself, whether it be through an ad that you ran or they've gone in, they've gone in. Long story short, this is where you can also see the statistics for any broadcasts that you've sent or make it very clear. Facebook does not want you to openly just slam these people with a bunch of promotional communications through broadcasting tool.
+
+It's also going to be very ineffective. I consider the messenger is still kind of like text messaging, but a little more abused in the sense that text messaging is going to get to the point where messenger is. But it's still sacred right now. Right.
+
+Like, if you came in to somebody text, you better have a lot of value, right? There is going to lead. You unsubscribe right away. Most people typically don't appreciate it.
+
+Same thing goes for messenger. You really got to come in with some value. You've got to creatively understand that it's also like a subject line for whatever you type right away, because those first little couple words show up and it's like a dot, dot, dot in the preview that they have in a mobile phone or on their desktop, laptop or iPad, whatever, however they're looking at it. Long story short, ladies and gentlemen, you need to understand that broadcasting is not to be abused or it is a very powerful mechanism.
+
+You'll see here I a 97 percent open rate in eighty seven years old rate and 11 and 12 percent click the rate in some client accounts. We ran the stuff for. We've gotten upwards. Same thing.
+
+Ninety five percent open rate plus and sometimes run 80 percent click the rate 90 percent click the rate average around 30 to 50 percent for us, for most of our clients for the stuff that we broadcast. But that's because most of the stuff that we said doesn't require click. It requires a response type of work, collecting more information and then subscribing them to particular sequences that we've set up or whatever. Long story short.
+
+Right here, you can type in any specific message you'd like to broadcast first, including the ability to type. You can also set up the ability to continue to the next sequence for whatever you've set up. Now, just so I can show you as a test when I go to the next page. These are the setting options that I have.
+
+I can tell right away that Facebook really cares. When I first went into this and I was doing broadcasts for different clients initially before I did any for myself, that Facebook was really going to keep a very close eye to some of these messenger bots, making sure that people don't abuse them. They want to make sure that the activity and the engagement on messenger stays very high. Now that you can advertise to messenger and message, advertise on the messenger platform, they don't want to lose that.
+
+They want to make sure the activity goes up when they should. The user volume goes up. They want that to go down. They don't want you to be the cause of it.
+
+Now I go let you contribute to it so they make sure that you mark what type of message you're sending up. So if you keep, for example, going around the system and saying that each one of your different message types is a follow up message, it defines how often you can follow up with somebody and how much more often you're gonna be able to continue to follow up with them. It tells you, hey, if you go against this specific policy, when you send out this type of message, Facebook may come at you and they may alert you and shut down your ability to do the messenger. But but dependent upon specific broadcast type of message type, as many Jeff refers to, it is going to be dependent upon what happens or doesn't happen next after you've sent this broadcast.
+
+And you can see some of the options below are changing relative to which kind of setting I am selecting from my message. Right now, my targeting is enabled based upon me saying, well, if they've come from this or if they've opted in from this specific tool, or if they've received this specific set of messaging from being subscribed to this particular sequence, or if they meet the specific criteria underneath their custom tag options or underneath their custom criteria options, or does any of the options that we already have selectable in here, you can go through and you can select who is going to receive the messages that everybody.
+
+So your entire database, your broadcasting to a specific type of person. Was it a specific person that meets? What criteria is it scheduled for now? Is it scheduled for later?
+
+What's the time zone? Is it the times under the person that they're in or is it the time zone for whatever you haven't set it to? And then this is pretty cool. Let's say that you have more than one message that is going to be sent to the person in the broadcast that you're using.
+
+You can have it set right here to not just have one type of notification sent to this person. It can have once the first message sends a notification sent. And then when the second message in your sequence sends another notification that sends. And then it will go silent after that.
+
+You can also just have it silently go into their inbox. Maybe it's just a little like Happy New Year thing. You don't need to bother or whatever it is. Long story short.
+
+All of this you can define right here and you simply press send. Now, you can also preview what it looks like. If you do not send it out, it will go write your drafts border, at which point you can save it for later. And then you can see the historical messages that you have sent or anything that you have scheduled.
+
+And you do have the ability to cancel anything scheduled. If you do have anything that you've said you do end up wanting to cancel. Auto posting is pretty cool as you can pull. Content in from either an RSS feed, which means a particular blog feed that you want to feed into this thing, or a lot of other creative things that you can use RSS for a specific YouTube channel, a specific Twitter feed or another Facebook or a Facebook page.
+
+You can actually, let's say, create a bot that says send. Press this button below if you would like to get content, update notifications for everything that we post on our YouTube page. And then if somebody says send a messenger, well, that can opt them into a specific sequence that you've created, says thank you. You're not subscribed to all the different YouTube videos that will drop.
+
+We'll send you a link every time that we post one. And then right here, you can go in and you can add a sauce channel and you can say, well, everybody that's on my specific YouTube channel subscription list in my mini chat list is going to receive every single post that is on my YouTube channel. And then you can define what the messages are when they send out autonomously every single time that you post on whatever it is that you hook up based on the options that you have available you. It's pretty cool, super annoying if you're hooking it up to people and it didn't agree.
+
+So definitely don't do that. But very effective if, for example, you're working with influencers and you want their entire fan base to get updated every time that they have content on the different platforms. I wish many Chatwood had Instagram. They'd be very effective here.
+
+Long story short, LinkedIn would also be a great out of many generations of watching this video. But here's the thing, ladies and gentlemen. This can effectively be used if you want to get people hooked up and spread your content far and wide. I personally have a big content push on YouTube throughout the year of 2018.
+
+So you're going to see me using and offering these different options for people to become subscribe to my YouTube update notifications from the mini chat sequences that I will have to auto posting options. You have access. We'll here all underneath the broadcast option. Let's go ahead and roll right into automation in this next video.
+
+I need you to understand. Jeff, I don't want to get a pen and paper or have another tab open with many shot. If you don't already have that accessible as some of the stuff you're going to see. You should definitely repeat successful actions and do it.
+
+We're gonna go pretty deep and explain more detail in the next video when you press that. But I'll see you in the next video.

@@ -1,0 +1,34 @@
+Lesson: Automation
+Category: ads_manager
+Duration: 6.53 minutes
+
+Summary
+ManyChat Automation → Main Menu (the Messenger persistent menu). Start it Disabled, Edit Menu, Save (top right), then switch to Enabled. Pack many menu options; each button can route people to different pages or sequences.
+
+On screen
+- 00:04: ManyChat Main Menu (Automation). Account Jeremy Haynes. Left: Dashboard, Audience, Live Chat (12), Growth Tools, Broadcasting; Automation expanded and selected — Main Menu, Default Reply, Welcome Message, Keywords, Sequences (cursor near Sequences); Flows, Settings. Canvas: Button / Clicks table — 'Learn How To Build An Agency' 89, 'How I Quit My Job & Made $500K' 42, 'Build Your Digital Skills' 55, each with an on toggle. Top right: Disabled/Enabled toggle is on Enabled, plus Edit Menu. Right: phone preview (Back, Jeremy Haynes, Manage, 'Typically replies instantly', Send a message…, then the same three items). HIGH TICKET AGENCY watermark.
+- 00:15, 01:35, 02:23: Studio talking-head only (same MIM / Got Crypto Coin set, HIGH TICKET AGENCY watermark). 00:15 and 01:35 at the desk/iMac; 02:23 a close-up. No additional UI on this sheet — Save and the Disabled starting state are spoken, not shown.
+
+Click-by-click
+- ManyChat left nav → Automation → Main Menu.
+- Leave it Disabled, click Edit Menu, add buttons, Save (top right), then switch the toggle to Enabled.
+
+Do
+- Pack many menu options so each can route into a different page or sequence.
+
+Visual-only (not in the spoken transcript)
+- Exact Main Menu items and click counts (89 / 42 / 55), the Automation sub-nav (Main Menu, Default Reply, Welcome Message, Keywords, Sequences), and the phone preview chrome are on-screen only.
+
+Key frames
+- 00:04 (do-not-show)
+- 00:15 (do-not-show)
+- 00:38 (do-not-show)
+- 01:18 (do-not-show)
+- 01:35 (do-not-show)
+- 02:23 (do-not-show)
+- 02:39 (do-not-show)
+- 03:10 (do-not-show)
+- 03:40 (do-not-show)
+- 04:10 (do-not-show)
+- 04:40 (do-not-show)
+- 05:10 (do-not-show)

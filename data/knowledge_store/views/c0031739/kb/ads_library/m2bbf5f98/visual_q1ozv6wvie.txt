@@ -1,0 +1,43 @@
+Lesson: 23 Different Building Blocks There are 23 blocks in Clickfunnels. In this video we explain the intention behind each one of th...
+Category: funnels_pages
+Duration: 9.56 minutes
+
+Summary
+23 Different Building Blocks (Funnel Building Masterclass, 9.56 min). Brunson's 23 building blocks are the *intentions* of a funnel, not the page elements. He groups them: pre-frame (the 'door before the house') — quiz, article, news, blog, video, email, pre-sale; qualify subscribers — squeeze pages, pop-ups, a second squeeze variant, webinars and auto-confirmations, free shipping / two-step offers, webinar registrations, free accounts, exit pop-ups; qualifying buyers — free shipping, trials, tripwires, self-liquidating offers, straight sales; identifying buyers in heat — bumps, one-time offers, downsells, affiliate recommendations. A quiz can qualify someone onto the right later funnel; articles can pixel, capture an email or keep a list warm. Shout-out to Maxwell Finn for Snipply, which overlays a page on any public article (e.g. CNBC) so you can pixel it or drop a CF trial notice. Two ways to start a funnel: Classic Builder (Collect emails / Sell a product / Host a webinar) or the gamified builder (a tutorial that rewards each step and finishes with a built funnel; the picker shows industry and types such as Webinar, Reverse Squeeze, Ads Campaign). Group funnels by client name if you will build many. Critical: pick the page type that matches the job — do not build an email opt-in on a one-click upsell/downsell or order-form type, even though you can strip the page, because each type ships its own backend code. Homework: Funnels → Add New → classic or gamified → a simple opt-in template → Edit Page. Next: elements, with the canvas cleared.
+
+On screen
+- 00:34: Desktop monitor showing a ClickFunnels account (funnel list and logo) with a Blue Yeti in the foreground.
+- 01:11: Studio talking-head with the 'Basic & Advanced' whiteboard and book stack, listing the pre-frame blocks.
+- 05:08: Gamified 'Step 1 of 2 — Select a funnel type' picker: industry filters on the left, and cards including Webinar Funnel, Reverse Squeeze Page Funnel and Ads Campaign Funnel. A Classic Funnel Builder link is top-right.
+- 07:13: Funnel steps (Optin, Thank You) open on One Click Downsell Templates — the example of picking the wrong page type for an email opt-in — with OTO Video / One Time Offer thumbnails and app.clickfunnels.com URLs.
+
+Do
+- Learn the 23 blocks as intentions in four groups (pre-frame, qualify subscribers, qualifying buyers, buyers in heat) and pick a matching page type so you inherit the right backend code.
+- Start a funnel from Classic Builder (collect emails / sell a product / host a webinar) or the gamified tutorial builder. Group funnels by client if you will build many for one account.
+- Use a quiz or other pre-frame to qualify people before the main offer. Snipply can pixel or badge an article you do not host. For this lesson: Add New, pick a simple opt-in, open Edit Page, and go on to elements.
+
+Don't
+- Do not confuse building blocks with elements, or build an email opt-in (or pre-sell) on a one-click upsell/downsell or order-form page type just because you can clear the canvas — you are still sitting on the wrong preset code.
+- Do not skip the pre-frame: it is the door before the house, not the main offer itself.
+
+Visual-only (not in the spoken transcript)
+- The gamified picker labels (industry list plus Webinar / Reverse Squeeze / Ads Campaign cards) and the One Click Downsell template names and thumbnails are only on screen; Classic Builder's three choices (collect emails, sell a product, host a webinar) are spoken at this point, not shown in the selected frame.
+
+Spoken outline
+- 00:02: 23 building blocks = funnel intentions, not elements. Course is elements, then pages, then funnels. Pre-frame (door before the house): quiz, article, news, blog, video, email, pre-sale. Snipply (via Maxwell Finn) can pixel or badge an article you do not host.
+- 02:44: Qualify subscribers (squeeze, pop-ups, webinar/auto-confirm, two-step, registrations, free accounts, exit pop-ups). Qualifying buyers (free shipping, trials, tripwires, SLOs, straight sales). Buyers in heat (bumps, OTOs, downsells, affiliate recommendations).
+- 03:59: Add New: Classic Builder (collect emails / sell a product / host a webinar) or gamified (tutorial that finishes as a built funnel). Group by client. Never put an opt-in on a one-click or order-form type. Homework: a simple opt-in, then elements.
+
+Key frames
+- 00:34 (show)
+- 01:11 (show)
+- 02:23 (show)
+- 04:01 (show)
+- 04:06 (show)
+- 04:45 (show)
+- 04:50 (show)
+- 05:08 (show)
+- 05:16 (show)
+- 05:26 (show)
+- 05:36 (show)
+- 07:13 (show)

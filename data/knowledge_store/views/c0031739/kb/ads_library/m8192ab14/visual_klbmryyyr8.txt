@@ -1,0 +1,36 @@
+Lesson: How to Build a Local PMAX Campaign
+Category: ads_manager
+Duration: 8.5 minutes
+
+Summary
+How to build a local Performance Max campaign in the same AdsRonin account. Draft name 'PMAX | Local Actions', final URL  then Google's Asset generation (AI) and the asset-group headline list. Optimization score reaches 93.7% even with Ad strength Incomplete (no landscape image yet). Weekly estimates: 8.7 conv, $0.80 cost/conv, $7.00 weekly cost.
+
+On screen
+- 00:00: Same empty AdsRonin All campaigns view as L3, custom date Jan 1–May 13, 2024, $0.00/day, specialist PiP.
+- 02:05: New campaign form behind a 'Create a new campaign or finish a saved draft?' modal (Go back / Start new). Visible behind it: campaign name 'PMAX | Local Actions', final URL  'Which store locations should your ads promote? Use all locations', 'Where should people go after…'. Footer waiting on google-analytics.com. Account chip includes admin@adsronin.com.
+- 03:05: Asset generation. 'Let Google AI help you generate assets' BETA. Final URL  Products/services: Internet Marketing, Pay Per Click Marketing, Search Engine Marketi… (3/20). Unique copy (432/3000): 'Ads Ronin is a boutique digital marketing agency… Google and Bing Ads. With over $30 million in ad spend and an average ROAS of 4.1… campaign management, keyword research, and creative development.' Select pages to enhance:  checked. Score and weekly estimates not yet available. Left nav: Bidding, Campaign settings, Asset generation, Asset group, Budget, Summary.
+- 04:05: Asset group headlines. Ad strength Incomplete — 'Add at least 1 landscape image.' Headlines/Descriptions selected; Images/Videos not. Headlines include required 'Call With Chasen' (23/30), '30% More Revenue In 30 Days' (16/30), 'Boutique Marketing' (27/30), plus Ecom Marketing, Pay Per Click Marketing, High ROAS Agency, E-commerce Marketing, Call Us Today, Internet Marketing. Preview: Maps / YouTube / Gmail / Search (Gmail ad). Campaign optimization score 93.7%. Weekly estimates: Weekly conv. 8.7, Cost/Conv. $0.80, Weekly cost $7.00.
+
+Click-by-click
+- New campaign → local PMax / local actions (demo name PMAX | Local Actions, URL adsronin.com, use all store locations)
+- In the builder, go after Conversions (spoken) and use Asset generation to let Google AI draft assets from the URL and offer copy
+- Review the asset group: add at least one landscape image, drop weak headlines, reuse copy from the earlier headline/description lessons
+
+Visual-only (not in the spoken transcript)
+- Draft name is 'PMAX | Local Actions' and the URL is  — only partly in the captions.
+- The AI unique-copy block cites $30 million ad spend and average ROAS of 4.1, plus Bing Ads, on screen.
+- Headline 'Call With Chasen' (a name) and 'High ROAS Agency' are on the list; score 93.7% / weekly 8.7 conv / $0.80 / $7 despite Incomplete ad strength for a missing landscape image.
+
+Key frames
+- 00:00 (show)
+- 00:18 (show)
+- 00:48 (show)
+- 01:18 (show)
+- 01:48 (show)
+- 02:05 (show)
+- 02:35 (show)
+- 03:05 (show)
+- 03:35 (show)
+- 04:05 (show)
+- 04:35 (show)
+- 05:05 (show)

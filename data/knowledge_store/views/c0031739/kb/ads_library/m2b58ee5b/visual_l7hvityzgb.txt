@@ -1,0 +1,37 @@
+Lesson: Many Chat - Growth Tools
+Category: other
+Duration: 22.97 minutes
+
+Summary
+A 22.97-minute Digital Skill Pack lesson, Many Chat - Growth Tools. The presenter sits at a white desk against a step-and-repeat of Got Crypto Coin?, Digital Marketing Manuscript, M2M Marketing and The Internet Earners Summit, with a DSP watermark. He teaches planting ManyChat growth tools on sites as pop-ups or top bars, off Facebook. 09:40 is ClickFunnels, a Product Launch Sales Page with Start Split Test and Create Variation. 11:42 is Connect With Jeremy!, Jeremy Haynes Mentoring Courses, with tiles for Digital Marketing Manuscript, DSP Digital Skill Pack and How To Level Up. 15:38 is an opt-in, Get NO COST Access to 3 Actionable Video Courses When Share Their Secrets!, plus a ClickFunnels custom HTML element. 16:16 is ManyChat Growth Tool #16, Install JavaScript Snippet and Embed Your Widget, with the preview I am Your Widget Headline. Click me to Edit, Right Now. He pastes the snippet into the ClickFunnels header or custom HTML and saves. Keep 11:42 and 16:16.
+
+On screen
+- 00:00 and 03:09: the presenter at the white desk, IES and Digital Marketing Manuscript backdrop, DSP watermark.
+- 09:40: ClickFunnels Product Launch Sales Page, Start Split Test, Create Variation.
+- 11:42: Connect With Jeremy!, course tiles for Digital Marketing Manuscript, DSP Digital Skill Pack and How To Level Up.
+- 15:38: the no-cost video-course opt-in in the ClickFunnels editor, custom HTML element.
+- 16:16: ManyChat Growth Tool #16, install the JavaScript snippet, widget preview I am Your Widget Headline.
+- 18:55 and 19:06: talking-head and a return to the desk and iMac.
+
+Do
+- Plant a ManyChat growth tool on the site by pasting the JavaScript snippet into ClickFunnels custom HTML or the header, and keep split-test settings by duplicating the page.
+
+Don't
+- Do not install the widget without saving the page after the snippet is pasted.
+
+Visual-only (not in the spoken transcript)
+- Prefer 11:42 and 16:16. The lesson is a live ClickFunnels and ManyChat walkthrough, not only spoken.
+
+Spoken outline
+- 00:00: Growth tools let you plant ManyChat pop-ups or bars on sites, off Facebook.
+- 11:42: A ClickFunnels Product Launch page and a Connect With Jeremy course page, then the ManyChat Growth Tool #16 JavaScript snippet pasted into custom HTML or the header, with the widget preview on the right.
+
+Key frames
+- 00:00 (do-not-show): 00:00 and 03:09: the presenter at the white desk, IES and Digital Marketing Manuscript backdrop, DSP watermark.
+- 03:09 (do-not-show): 00:00 and 03:09: the presenter at the white desk, IES and Digital Marketing Manuscript backdrop, DSP watermark.
+- 09:40 (do-not-show): 09:40: ClickFunnels Product Launch Sales Page, Start Split Test, Create Variation.
+- 11:42 (do-not-show): 11:42: Connect With Jeremy!, course tiles for Digital Marketing Manuscript, DSP Digital Skill Pack and How To Level Up.
+- 15:38 (do-not-show): 15:38: the no-cost video-course opt-in in the ClickFunnels editor, custom HTML element.
+- 16:16 (do-not-show): 16:16: ManyChat Growth Tool #16, install the JavaScript snippet, widget preview I am Your Widget Headline.
+- 18:55 (do-not-show): 18:55 and 19:06: talking-head and a return to the desk and iMac.
+- 19:06 (do-not-show): 18:55 and 19:06: talking-head and a return to the desk and iMac.

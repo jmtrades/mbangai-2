@@ -1,0 +1,27 @@
+Lesson: Targeting: Location
+Category: ads_manager
+Duration: 1.16 minutes
+
+Summary
+At the time of recording TikTok cannot target city or ZIP. Use country plus US DMA (designated market area) zones via the territories search; he links a DMA lookup for city-to-zone mapping.
+
+On screen
+- Targeting, Custom targeting selected (vs Automatic targeting). Demographics > Location: United States chip and a 'Please select your target territories' search (the DMA entry point). Languages = No limit. Gender = No limit. Age = No limit (13–17 through 55+ also listed), with a note that some regions have extra age restrictions. Audience Include / Excluded dropdowns. Available audience Fairly Broad 125,424,000–153,298,000, with a blue note that the estimate excludes under-18s for data-security reasons but legal delivery is unaffected.
+
+Click-by-click
+- Targeting > Custom targeting > Location
+- Set the country, then in 'Please select your target territories' type DMA and pick the zone
+- Look up the city on his DMA list to find the matching zone
+
+Do
+- Use DMA zones when you need regional US targeting rather than the whole country
+
+Don't
+- Don't expect city or ZIP (or a radius around a ZIP) — that control is not in this UI
+
+Visual-only (not in the spoken transcript)
+- The DMA typeahead results are not in the single selected frame; only the empty 'Please select your target territories' field is shown
+- Custom vs Automatic targeting is a two-card choice at the top of this screen
+
+Key frames
+- 00:00 (show)

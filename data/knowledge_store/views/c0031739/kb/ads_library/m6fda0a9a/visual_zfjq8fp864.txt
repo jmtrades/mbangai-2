@@ -1,0 +1,35 @@
+Lesson: Sales Training With Josh Troy
+Category: other
+Duration: 60.49 minutes
+
+Summary
+Sales-mastery session with Josh Troy (WFS Group) arguing that scaling sales operations has very little to do with flashy close techniques and almost everything to do with offer, marketing, and a tight loop between the two. First principles on the slides: the best sales strategy is a great offer; price sensitivity depends on alternatives and your ability to differentiate; the best platform or funnel is determined by data; the best upsell is in the core offer; the best optimizations come from won deals and lost reasons — 'nobody cares how much you know until they know how much you care' sits on the same board. He uses a NOPMD frame (niche, offer, price, mechanism, delivery) because delivery changes COGS and margin. A seesaw slide is about matching the depth of content to the weight of the CTA. A 'Marketing | Gap | Sales' board is the job he and Jeremy share: no gap. Lead grades: a D lead cannot pay. Listen to recordings; put reps through the actual product; bad salespeople avoid objections instead of blocking them in the open and the frame.
+
+On screen
+- Josh at a standing desk in a bright room with trophies, a webcam, and a 'WFS GROUP' title screen. 'Today's Game Plan': Quick Intro, First Principles of Sales Ops, Scalable Model Framework, Sales Architecture/Engineering, Q&A. A slide: 'Scaling Sales Ops Has Very Little to do with Sales.' 'First Principles to Sales' bullet boards (offer, price point vs comparables, data-driven funnel, upsell in the core offer, optimizations from wins and losses). A large 'NOPMD' slide, then a 'Price, Design, Mechanism' style follow-on that is a bit small to read. A blue seesaw / balance visual. 'Marketing | Gap | Sales.' Closing slide: 'Reps have to know how to find money' / closer-and-credit themes.
+
+Do
+- Fix the offer, price versus alternatives, and delivery/margin (NOPMD) before trying to 'scale the close.' Mine won deals and lost reasons for messaging and funnel changes. Match how much information you give to how heavy the next CTA is. Close the gap between marketing and sales so reps are not asked to save a bad lead or a thin offer. Train product knowledge; grade leads honestly, including 'cannot pay.'
+
+Don't
+- Don't hide from objections or skip the open and the frame. Don't ask 'is $25k a good price?' with no offer or market context. Don't point all of your content at unqualified D applications. Don't use closed-loss pipe-cleaner events as the default highest-leverage follow-up if that is not where the time pays back. Don't present his firm branding as yours.
+
+Visual-only (not in the spoken transcript)
+- WFS Group branding and the trophy room are his, not Haynes product UI. Slide text is sometimes small; do not invent bullets that are not readable. No member-facing need to show the room or logos. This is sales-ops training, not a results dashboard.
+
+Spoken outline
+- 00:00 WFS and working with Jeremy on many acquisition models; 01:33 integrity-based offers, value greater than the fee; 04:30–05:30 game plan, boxes to check before you scale; 08:01 a great closer cannot save a weak offer; 11:00–14:30 first principles, price vs comparables, optimizations from who didn't buy and why; bad closers avoid objections; 19:31–22:01 NOPMD, delivery changes cost and margin; 34:12 pain, problem, pressure; 35:32 sell main pillars, not endless detail; 41:02 content depth must match CTA weight; 45:02 speak to A-fit buyers; 48:30 best ad and page ideas come from call recordings of wins and losses; 49:51 reps must go through the product; 52:00 D lead = cannot pay; 56:26 pipe-cleaner events are not mainly closed-loss follow-up.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 04:30 (show)
+- 05:30 (show)
+- 11:00 (show)
+- 11:30 (show)
+- 12:30 (show)
+- 13:00 (show)
+- 14:30 (show)
+- 19:31 (show)
+- 22:01 (show)
+- 35:32 (show)

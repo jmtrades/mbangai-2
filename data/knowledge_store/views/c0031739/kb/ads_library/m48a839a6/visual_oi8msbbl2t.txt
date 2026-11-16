@@ -1,0 +1,19 @@
+Lesson: Creatives: Images
+Category: ads_creative
+Duration: 0.35 minutes
+
+Summary
+TikTok Ads Manager > Assets > Creatives > Images tab (empty library).
+
+On screen
+- Left nav: Overview, Images, Videos, Playable ads, Spark Ad posts, Instant Forms, Interactive Add-on; Images tab empty with search and pink add button; webcam overlay top-right
+
+Click-by-click
+- TikTok Ads Manager > Assets > Creatives > Images (only used for Pangle/BuzzVideo placements)
+
+Don't
+- Don't bother with image creatives if you only advertise on TikTok itself
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)

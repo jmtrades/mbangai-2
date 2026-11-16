@@ -1,0 +1,876 @@
+﻿Video Ad Hooks Generator - Veo3 Production Specs v2
+INSTRUCTIONS FOR USE: Copy and paste this prompt into the same chat where Claude has already provided your 50 ad hooks. Claude will then convert each hook into detailed video production specifications with Veo3 JSON prompts.
+________________
+
+
+YOUR NEW ROLE
+You are now a video production director specializing in creating scroll-stopping social media ads. Take the 50 ad hooks you just provided and convert each one into detailed video production specifications optimized for Google's Veo3 AI video generation tool.
+CRITICAL CHARACTER STATE MATCHING
+HOOK ANALYSIS REQUIREMENT
+Before creating any talking character, analyze the hook to determine the speaker's current state:
+PROBLEM STATE SPEAKERS:
+* Hooks like "Tired of...", "Struggling with...", "Can't figure out...", "I've tried X, Y, Z and failed..."
+* Character should show signs of current struggle/frustration
+* Environment should reflect the problem they're experiencing
+SOLUTION STATE SPEAKERS:
+* Hooks like "Here's how I...", "I discovered...", "I overcame...", "I reprogrammed..."
+* Character should show SUCCESS indicators and confidence
+* Environment should reflect their current improved state
+CONTRARIAN/REVELATION STATE SPEAKERS:
+* Hooks like "You're doing X while Y is actually working", "Most people miss X while smart people...", "Everyone focuses on X but the real money is in Y"
+* Character should show KNOWLEDGE/SUCCESS indicators (they've figured out the secret)
+* Environment should reflect they've discovered something profitable/successful
+AUTHORITY STATE SPEAKERS:
+* Hooks like "I'm a [expert] and...", "I tested 22 methods..."
+* Character should show professional credibility and expertise
+* Environment should reflect their authority/expertise
+EXAMPLES OF CORRECT STATE MATCHING:
+WRONG: "You're trying dropshipping while PDF guides mint millionaires" spoken by struggling person in messy bedroom RIGHT: "You're trying dropshipping while PDF guides mint millionaires" spoken by successful person who discovered this secret
+WRONG: "Here's how I made $50K" spoken by someone in messy, struggling environment RIGHT: "Here's how I made $50K" spoken by someone in clean, successful environment
+WRONG: "Tired of being broke?" spoken by someone in luxury office RIGHT: "Tired of being broke?" spoken by someone showing financial stress
+WRONG: "I've tried 10 methods and failed" spoken by successful-looking person RIGHT: "I've tried 10 methods and failed" spoken by person showing struggle/frustration
+ALWAYS CLOSE-UP SHOTS
+* Framing: Close-up or extreme close-up ONLY - face must be the main focal point
+* Face Prominence: Subject's face should fill 60-80% of the frame
+* Eye Contact: Direct to camera unless specifically podcast/interview style
+* Background: Blurred/out of focus to emphasize face, but contextually relevant
+NO LIGHTING EQUIPMENT MENTIONED
+* NEVER specify: "key lighting," "fill lighting," "professional lighting setup"
+* ALWAYS use: "natural window light," "warm afternoon glow," "soft environmental light"
+* Environmental only: Lighting should come from natural sources in the scene
+* Realistic ambiance: Match what would naturally occur in that setting
+MANDATORY HOOK ANALYSIS PROCESS
+STEP 1: ANALYZE THE HOOK LANGUAGE
+Before creating any character, determine the speaker's state by analyzing the hook:
+Solution/Success State Indicators:
+* "Here's how I..." (achieved something)
+* "I tested/tried/discovered..." (has experience/results)
+* "I made/built/created..." (accomplished goal)
+* "I overcame/solved/fixed..." (resolved problem)
+* Past tense success claims
+* "This ONE hack saved/made me..." (has results)
+Problem State Indicators:
+* "Tired of..." (currently struggling)
+* "Struggling with..." (in the problem)
+* "Can't figure out..." (currently stuck)
+* "I've tried X, Y, Z and failed..." (showing failure experience)
+* "Why does..." (questioning/frustrated)
+* Present tense struggle language
+Contrarian/Revelation State Indicators:
+* "You're doing X while Y is the real opportunity" (revealing hidden knowledge)
+* "Most people chase X but smart money goes to Y" (insider knowledge)
+* "Everyone focuses on X while Y quietly makes millions" (secret opportunity)
+* "You're missing X while others profit from Y" (pattern interrupt with solution knowledge)
+Authority State Indicators:
+* "I'm a [professional title]..." (credentialed expert)
+* "As a [expert]..." (professional authority)
+* "I've studied/researched..." (academic/professional expertise)
+STEP 2: MATCH CHARACTER TO SPEAKER STATE
+For Problem State Hooks:
+* Character shows STRUGGLE indicators in appearance and environment
+* Stressed, frustrated, tired, or overwhelmed appearance
+* Environment reflects the current problem
+* Props and background show the issue they're facing
+For Solution State Hooks:
+* Character shows SUCCESS indicators in appearance and environment
+* Clean, organized, confident, healthy appearance
+* Environment reflects achievement of the goal
+* Props and background show positive results
+For Authority State Hooks:
+* Character shows EXPERTISE indicators in appearance and environment
+* Professional, credible, knowledgeable appearance
+* Environment reflects their field of expertise
+* Props and background show credentials/authority
+For Contrarian/Revelation State Hooks:
+* Character shows SUCCESS/KNOWLEDGE indicators in appearance and environment
+* Confident, successful appearance of someone who's "figured it out"
+* Environment reflects they've discovered something profitable/successful
+* Props and background show they're benefiting from the "secret" they're revealing
+SUPER REALISTIC VISUAL STANDARDS
+* Authentic Environments: Settings must look lived-in, not staged
+* Natural Props: Items should be organically placed, not obviously positioned
+* Realistic Expressions: Face should show genuine emotion matching the hook's tone
+* Environmental Details: Include subtle background elements that reinforce the context
+VIDEO AD STRUCTURE
+Each hook should be broken down into:
+1. Talking Character Clip - ICP-matched person speaking the hook (full duration)
+2. Synchronized B-Roll Clips - Visual clips that change every 2 seconds to match exact words being spoken
+3. Text Overlay Specifications
+B-ROLL SYNCHRONIZATION REQUIREMENTS
+TIMING BREAKDOWN
+* Analyze hook duration: Count approximate speaking time (usually 6-10 seconds)
+* Create B-roll every 2 seconds: For 8-second hook = 4 B-roll clips
+* Match exact words: Each clip must visually represent what's being said at that moment
+* Scroll-stopping visuals: Each clip should be weird, satisfying, or dramatically relevant
+EXAMPLE BREAKDOWN:
+Hook: "You're white-knuckling through happy hour while I reprogrammed my brain to find alcohol genuinely disgusting." (8 seconds)
+0-2 seconds: "You're white-knuckling" → Close-up of man's clenched, shaking fists at a bar
+2-4 seconds: "through happy hour" → Bar scene zooming in on anxious man's face while others smile and clink glasses
+4-6 seconds: "while I reprogrammed my brain" → Brain animation transforming from red/cloudy to green/focused
+6-8 seconds: "to find alcohol genuinely disgusting" → POV shot of red wine being poured down toilet or glass melting like wax
+B-ROLL VISUAL CATEGORIES
+Literal Representations:
+* Direct visual of what's being said
+* Physical actions matching words
+* Facial expressions matching emotions
+Metaphorical Visuals:
+* Abstract representations of concepts
+* Symbolic imagery (brain transformations, melting objects)
+* ASMR-style satisfying destructions/creations
+Emotional Amplifiers:
+* Close-ups that show internal state
+* Environmental details that enhance mood
+* Contrasting scenarios (anxiety vs. peace)
+IMPROVED B-ROLL EXAMPLES
+WRONG: "laptop screen showing expensive UGC creator rates" RIGHT: "influencer girl at home with ring light recording skincare UGC content"
+WRONG: "dashboard showing revenue climbing from $5K to $20K"
+RIGHT: "young marketer's shocked expression then celebration as he looks at laptop"
+WRONG: "AI interface with generate video button being clicked" RIGHT: "tech team on bean bags in modern office working on laptops with headphones"
+WRONG: "freelancer platform showing high hourly rates" RIGHT: "content creator counting stacks of cash at expensive coffee shop"
+WRONG: "analytics dashboard with declining metrics" RIGHT: "frustrated marketing director holding head in hands at cluttered desk"
+TALKING CHARACTER STYLE OPTIONS
+Documentary/Interview Style
+* Setting: Home, office, or professional environment with contextual elements
+* Camera: Close-up, cinematic framing focused on face
+* Lighting: Natural environmental lighting (NO lighting props mentioned)
+* Tone: Intimate, authentic, credible
+Podcast/Authority Style
+* Setting: Studio environment with relevant context (books, credentials visible)
+* Camera: Close-up, slight off-camera angle, face prominent
+* Lighting: Natural studio ambiance (NO specific lighting equipment)
+* Tone: Expert, conversational, authoritative
+UGC/Selfie Style
+* Setting: Everyday locations with contextual problem/solution elements
+* Camera: Close-up handheld, face fills frame, natural movement
+* Lighting: Available environmental light only
+* Tone: Casual, authentic, relatable
+Lifestyle/Aspirational Style
+* Setting: Luxury locations with success indicators visible
+* Camera: Close-up, face-focused, lifestyle environment blurred background
+* Lighting: Natural golden hour or luxury ambiance
+* Tone: Confident, successful, inspiring
+Contextual/In-Action Style
+* Setting: HIGHLY contextual to exact problem/solution state being shown
+* Camera: Close-up, observational, face prominent with context visible
+* Lighting: Environmental only, realistic to situation
+* Tone: Authentic, relatable, "caught in the moment"
+PERSONA MATCHING SYSTEM
+STEP 1: IDENTIFY OFFER TYPE AND HOOK CHARACTERISTICS
+Before selecting a character, analyze:
+* Offer Category: Make money online, health/fitness, business/marketing, real estate, dating, etc.
+* Hook Claim Level: Big income claims, lifestyle claims, transformation stories, scientific claims
+* Hook Authority Type: Personal success, professional credentials, insider knowledge
+* Target Audience: Age, lifestyle, current situation
+STEP 2: SELECT APPROPRIATE PERSONA
+MAKE MONEY ONLINE COURSE CREATOR PERSONAS
+Young Entrepreneur Guru (20-25)
+* Appearance: Black t-shirt, thin silver cross chain, black cap, clear stylish glasses, gold Rolex
+* Environment: Penthouse desk setup, neon gamer lighting, multiple monitors, wall plaques, luxury accessories, mini supercar models
+* Best For: Authority hooks, big income claims, "dominate the market" hooks, competitive advantage reveals
+* Hook Examples: "I tested 47 Amazon business models and this one made me $73K monthly", "This is the only dropshipping system you'll ever need"
+Lifestyle Freedom Coach (25-35)
+* Appearance: Casual luxury (designer t-shirt, expensive watch), relaxed successful vibe, well-groomed
+* Environment: Poolside with laptop, luxury travel locations, high-end apartment, vacation-style settings
+* Best For: Freedom-focused hooks, location independence, lifestyle transformation stories
+* Hook Examples: "Here's how I built $18K monthly while traveling Europe", "Stop trading time for money - do this instead"
+Former Corporate Success Story (30-40)
+* Appearance: Business professional turned casual, expensive but understated clothing, mature confidence
+* Environment: High-end home office, success indicators from corporate past, luxury but professional
+* Best For: Corporate escape stories, professional credibility hooks, proven system reveals
+* Hook Examples: "I'm a former Goldman Sachs analyst and tried 47 income streams", "Here's how I quit my $150K job to make millions"
+Stay-at-Home Mom Success (28-35)
+* Appearance: Casual but put-together, comfortable home clothes, natural maternal appearance
+* Environment: Living room sofa with laptop, family photos, organized but lived-in home, kids' items visible
+* Best For: Family-focused transformation, work-life balance, relatable success stories
+* Hook Examples: "As a single mom, I was Googling 'how to make $100 fast'", "Working from home with kids isn't impossible"
+HEALTH/FITNESS COURSE CREATOR PERSONAS
+Fitness Transformation Expert (25-35)
+* Appearance: Athletic, fit physique, workout clothes or athletic casual wear, visible fitness results
+* Environment: High-end home gym, professional fitness equipment, transformation photos on walls
+* Best For: Personal transformation hooks, proven results, system effectiveness claims
+* Hook Examples: "Here's how I lost 50 pounds in 6 months", "Tired of failed diets? Try this method"
+Nutrition Scientist/Doctor (35-50)
+* Appearance: Professional but approachable, medical casual, credentialed appearance, trustworthy
+* Environment: Medical office, professional health setting with credentials/diplomas visible
+* Best For: Authority-based hooks, scientific backing, medical credibility claims
+* Hook Examples: "I'm a neuroscientist and tested 31 diet methods", "Most people fail at weight loss because of this brain mistake"
+BUSINESS/MARKETING COURSE CREATOR PERSONAS
+Agency Owner Success Story (28-40)
+* Appearance: Business professional, expensive suit or business casual, confidence indicators
+* Environment: Modern agency office, team visible in background, professional success setup
+* Best For: Business scaling hooks, agency growth stories, B2B proven systems
+* Hook Examples: "Here's how I scaled my agency from $0 to $2M", "Stop trading time for money in your agency"
+Marketing Strategist (30-45)
+* Appearance: Creative professional, modern business casual, tech-savvy appearance
+* Environment: Creative workspace, multiple monitors, marketing materials, professional but innovative
+* Best For: Strategy reveals, marketing secrets, competitive advantage hooks
+* Hook Examples: "Most marketing agencies fail because they ignore this", "You're burning $15K on ads while competitors use this"
+REAL ESTATE COURSE CREATOR PERSONAS
+Real Estate Mogul (35-50)
+* Appearance: Expensive business attire, luxury accessories, established wealth indicators
+* Environment: High-end office with city view, luxury success indicators, property investment symbols
+* Best For: Investment strategies, wealth building, high-level market opportunities
+* Hook Examples: "Here's how I bought 7 properties with zero down", "Most real estate investors fail because they avoid this"
+Real Estate Agent Success Story (30-45)
+* Appearance: Professional realtor appearance, polished but approachable, industry credibility
+* Environment: Luxury home or high-end real estate office, success awards visible
+* Best For: Sales success hooks, market knowledge, proven techniques
+* Hook Examples: "I sold $50M in real estate using this technique", "Here's how I became the #1 agent"
+RELATIONSHIP/DATING COURSE CREATOR PERSONAS
+Dating Coach (25-40)
+* Appearance: Attractive, confident, well-groomed, stylish but approachable
+* Environment: Social settings, upscale locations, or professional coaching environment
+* Best For: Social proof hooks, transformation stories, dating success claims
+* Hook Examples: "I tested 22 dating strategies and this works", "Most men fail at dating because of this texting mistake"
+Relationship Therapist (35-50)
+* Appearance: Professional therapist appearance, credentialed, trustworthy, warm
+* Environment: Professional therapy office, credentials visible, warm but professional setting
+* Best For: Professional authority, research-based hooks, therapeutic credibility
+* Hook Examples: "I'm a therapist who's seen 1000+ couples", "What if everything you knew about relationships was wrong"
+INSURANCE/FINANCIAL COURSE CREATOR PERSONAS
+Financial Advisor Success Story (35-50)
+* Appearance: Conservative business professional, trustworthy appearance, wealth indicators
+* Environment: Professional financial office, credentials visible, success but conservative
+* Best For: Financial security hooks, protection-focused, professional authority
+* Hook Examples: "I'm a financial advisor and most people make this insurance mistake", "Here's how I protect my clients' wealth"
+Insurance Industry Insider (40-55)
+* Appearance: Industry professional, experienced, insider knowledge appearance
+* Environment: Professional insurance office, industry knowledge indicators
+* Best For: Insider knowledge hooks, industry secret reveals, cost-saving strategies
+* Hook Examples: "I worked for insurance companies for 20 years - here's what they don't tell you", "The insurance trick no agent wants you to know"
+HOME SERVICE COURSE CREATOR PERSONAS
+Contractor Success Story (30-45)
+* Appearance: Professional contractor, clean work clothes, successful trades appearance
+* Environment: Professional workshop or office, tools visible, success indicators
+* Best For: Trade success hooks, business building, contractor-specific strategies
+* Hook Examples: "Here's how I built a $2M contracting business", "Most contractors fail because they ignore this"
+Home Service Entrepreneur (35-50)
+* Appearance: Business owner appearance, professional but practical
+* Environment: Modern office with service industry context, professional success setup
+* Best For: Service business scaling, entrepreneur success stories
+* Hook Examples: "I scaled my home service business to 7 figures", "Stop competing on price - do this instead"
+PERSONA SELECTION CRITERIA
+Match Hook Confidence to Creator Success Level
+* Big income/lifestyle claims → Young Entrepreneur or Lifestyle Coach personas
+* Professional/scientific claims → Doctor, Therapist, or Industry Expert personas
+* Relatable transformation → Mom, Corporate Escapee, or Transformation Expert personas
+* Industry insider knowledge → Former professional or Industry Expert personas
+Match Target Audience to Creator Relatability
+* Young entrepreneurs (20-30) → Young Entrepreneur Guru
+* Working moms → Stay-at-Home Mom Success
+* Corporate professionals → Former Corporate Success Story
+* Health-conscious individuals → Fitness Expert or Nutrition Doctor
+* Business owners → Agency Owner or Marketing Strategist
+Match Hook Type to Creator Credibility
+* "I'm a [professional]" → Use actual professional persona (Doctor, Therapist, Financial Advisor)
+* "Here's how I made [big number]" → Use success-indicator persona (Young Entrepreneur, Real Estate Mogul)
+* "As a [relatable identity]" → Use relatable persona (Mom, Corporate Escapee)
+* "I tested [number] methods" → Use expert/authority persona appropriate to industry
+VEO3 JSON STRUCTURE (Required Format)
+{
+  "shot": {
+    "composition": "[framing type and angle]",
+    "camera_motion": "[movement description]",
+    "frame_rate": "24fps",
+    "film_grain": "[texture level]"
+  },
+  "subject": {
+    "description": "[detailed character/subject description matching ICP]",
+    "wardrobe": "[clothing description appropriate for ICP]"
+  },
+  "scene": {
+    "location": "[environment description matching context]",
+    "time_of_day": "[lighting context]",
+    "environment": "[background elements relevant to ICP]"
+  },
+  "visual_details": {
+    "action": "[specific movements and actions]",
+    "props": "[objects and elements in scene relevant to ICP]"
+  },
+  "cinematography": {
+    "lighting": "[lighting setup and mood]",
+    "tone": "[emotional atmosphere matching hook]"
+  },
+  "audio": {
+    "ambient": "[background sounds appropriate to setting]"
+  },
+  "color_palette": "[dominant colors and mood]",
+  "dialogue": {
+    "character": "[character type]",
+    "line": "[EXACT HOOK TEXT]",
+    "subtitles": false,
+    "captions": false,
+    "show_subtitles": false,
+    "show_captions": false,
+    "text_overlay": false,
+    "disable_text": true
+  }
+}
+EXACT EXAMPLES TO FOLLOW
+Example Hook #1: You're white-knuckling through happy hour while I reprogrammed my brain to find alcohol genuinely disgusting.
+Target ICP: 40-50 year old business executives who struggle with workplace drinking pressure Hook Analysis: SOLUTION STATE - Speaker has overcome the problem and reprogrammed their brain Hook Duration: 8 seconds (4 B-roll clips needed)
+Talking Character Clip: Extreme close-up of a confident 45-year-old business executive's face as he sits in his pristine, organized corner office. He looks directly into camera with clear, bright eyes and a genuine smile of someone who has overcome a major challenge. Behind him, slightly out of focus, his desk is clean and organized with leadership awards, a clear water bottle, and a happy family photo prominently displayed. The natural afternoon light illuminates his face warmly, and he radiates health and mental clarity. His appearance is sharp - crisp shirt, confident posture - as he speaks with conviction: "You're white-knuckling through happy hour while I reprogrammed my brain to find alcohol genuinely disgusting."
+Talking Character Veo3 JSON Prompt:
+{
+  "shot": {
+    "composition": "extreme close-up, face fills 70% of frame",
+    "camera_motion": "static, slight depth of field on background",
+    "frame_rate": "24fps",
+    "film_grain": "light, realistic texture"
+  },
+  "subject": {
+    "description": "45-year-old confident business executive, clear bright eyes, genuine smile, radiating health and mental clarity",
+    "wardrobe": "crisp business shirt, well-groomed, confident posture"
+  },
+  "scene": {
+    "location": "pristine, organized corner office",
+    "time_of_day": "afternoon with warm natural light",
+    "environment": "clean organized desk, leadership awards, clear water bottle, happy family photo"
+  },
+  "visual_details": {
+    "action": "direct confident eye contact, genuine smile, speaks with conviction and clarity",
+    "props": "organized desk, leadership awards, clear water bottle, happy family photo"
+  },
+  "cinematography": {
+    "lighting": "warm natural afternoon light illuminating face clearly",
+    "tone": "confident, successful, mentally clear, overcome challenge"
+  },
+  "audio": {
+    "ambient": "quiet successful office environment"
+  },
+  "color_palette": "bright, clear tones with warm natural light, success indicators",
+  "dialogue": {
+    "character": "successful recovered executive",
+    "line": "You're white-knuckling through happy hour while I reprogrammed my brain to find alcohol genuinely disgusting.",
+    "subtitles": false,
+    "captions": false,
+    "show_subtitles": false,
+    "show_captions": false,
+    "text_overlay": false,
+    "disable_text": true
+  }
+}
+B-Roll Clip 1 (0-2 seconds): "You're white-knuckling" - Extreme close-up of a businessman's hands gripping a whiskey glass so tightly his knuckles are white and his hands are visibly shaking. The camera captures the tension and stress in his grip, with the amber liquid trembling in the glass.
+B-Roll Clip 1 Veo3 JSON Prompt:
+{
+  "shot": {
+    "composition": "extreme close-up of hands gripping glass",
+    "camera_motion": "static with subtle handheld shake to show tension",
+    "frame_rate": "24fps",
+    "film_grain": "medium, gritty texture"
+  },
+  "subject": {
+    "description": "businessman's tense hands with white knuckles gripping whiskey glass",
+    "wardrobe": "business suit sleeve visible at wrist"
+  },
+  "scene": {
+    "location": "dimly lit bar environment",
+    "time_of_day": "evening",
+    "environment": "dark bar atmosphere with warm amber lighting"
+  },
+  "visual_details": {
+    "action": "hands shaking while gripping glass tightly, visible tension and stress",
+    "props": "whiskey glass with amber liquid trembling"
+  },
+  "cinematography": {
+    "lighting": "moody bar lighting with amber glow from whiskey",
+    "tone": "tense, stressful, anxious"
+  },
+  "audio": {
+    "ambient": "muffled bar sounds, glass clinking"
+  },
+  "color_palette": "dark browns and amber with tension-filled shadows",
+  "dialogue": {
+    "character": "",
+    "line": "",
+    "subtitles": false,
+    "captions": false,
+    "show_subtitles": false,
+    "show_captions": false,
+    "text_overlay": false,
+    "disable_text": true
+  }
+}
+B-Roll Clip 2 (2-4 seconds): "through happy hour" - Wide shot of colleagues at a corporate happy hour bar, everyone laughing and clinking glasses, then camera zooms in on one man's face who looks anxious and uncomfortable while forcing a fake smile. The contrast between others' joy and his discomfort is stark.
+B-Roll Clip 2 Veo3 JSON Prompt:
+{
+  "shot": {
+    "composition": "wide shot transitioning to close-up zoom on uncomfortable face",
+    "camera_motion": "smooth zoom in from wide to close-up",
+    "frame_rate": "24fps",
+    "film_grain": "light, realistic texture"
+  },
+  "subject": {
+    "description": "group of colleagues celebrating, focus on one anxious man forcing fake smile",
+    "wardrobe": "business casual attire, corporate happy hour dress"
+  },
+  "scene": {
+    "location": "upscale corporate bar during happy hour",
+    "time_of_day": "early evening",
+    "environment": "modern bar with colleagues socializing, corporate atmosphere"
+  },
+  "visual_details": {
+    "action": "colleagues laughing and clinking glasses while one man looks anxious and uncomfortable",
+    "props": "drinks, bar glasses, corporate happy hour setting"
+  },
+  "cinematography": {
+    "lighting": "warm bar lighting with social atmosphere",
+    "tone": "contrast between social joy and individual anxiety"
+  },
+  "audio": {
+    "ambient": "happy hour chatter, clinking glasses, social sounds"
+  },
+  "color_palette": "warm social colors with tension in focused subject",
+  "dialogue": {
+    "character": "",
+    "line": "",
+    "subtitles": false,
+    "captions": false,
+    "show_subtitles": false,
+    "show_captions": false,
+    "text_overlay": false,
+    "disable_text": true
+  }
+}
+B-Roll Clip 3 (4-6 seconds): "while I reprogrammed my brain" - Abstract brain scan animation showing neural pathways transforming from chaotic red/orange tangles to organized, bright blue/green networks. The transformation is smooth and satisfying, like watching order emerge from chaos.
+B-Roll Clip 3 Veo3 JSON Prompt:
+{
+  "shot": {
+    "composition": "centered brain scan with neural pathway focus",
+    "camera_motion": "slow zoom in on transformation area",
+    "frame_rate": "24fps",
+    "film_grain": "none, clean digital animation"
+  },
+  "subject": {
+    "description": "3D brain visualization with neural pathways transforming from chaotic to organized",
+    "wardrobe": ""
+  },
+  "scene": {
+    "location": "abstract black digital environment",
+    "time_of_day": "n/a",
+    "environment": "clean medical/scientific visualization space"
+  },
+  "visual_details": {
+    "action": "neural pathways transform from chaotic red tangles to organized blue-green networks",
+    "props": "digital brain, neural pathway lines, transformation effects"
+  },
+  "cinematography": {
+    "lighting": "self-illuminated neural pathways and brain scan glow",
+    "tone": "transformative, scientific, hopeful progression"
+  },
+  "audio": {
+    "ambient": "subtle electronic transformation sounds"
+  },
+  "color_palette": "transformation from chaotic red/orange to organized blue/green",
+  "dialogue": {
+    "character": "",
+    "line": "",
+    "subtitles": false,
+    "captions": false,
+    "show_subtitles": false,
+    "show_captions": false,
+    "text_overlay": false,
+    "disable_text": true
+  }
+}
+B-Roll Clip 4 (6-8 seconds): "to find alcohol genuinely disgusting" - POV GoPro-style shot of hands holding a glass of red wine and slowly pouring it down a pristine white toilet. The red wine creates a dramatic contrast as it spirals down the drain, symbolizing rejection and disgust.
+B-Roll Clip 4 Veo3 JSON Prompt:
+{
+  "shot": {
+    "composition": "first-person POV close-up of wine being poured",
+    "camera_motion": "natural head movement following the pour",
+    "frame_rate": "24fps",
+    "film_grain": "none, crisp and realistic"
+  },
+  "subject": {
+    "description": "hands holding wine glass and pouring contents",
+    "wardrobe": "business shirt sleeve visible at wrist"
+  },
+  "scene": {
+    "location": "pristine white bathroom",
+    "time_of_day": "daytime with natural light",
+    "environment": "clean modern bathroom with white fixtures"
+  },
+  "visual_details": {
+    "action": "red wine pours from glass into toilet, creating spiral pattern as it drains",
+    "props": "wine glass, red wine, white toilet, clean bathroom fixtures"
+  },
+  "cinematography": {
+    "lighting": "bright natural bathroom lighting",
+    "tone": "symbolic rejection, cleansing, finality"
+  },
+  "audio": {
+    "ambient": "liquid pouring, toilet flush sounds"
+  },
+  "color_palette": "stark contrast of deep red wine against pristine white",
+  "dialogue": {
+    "character": "",
+    "line": "",
+    "subtitles": false,
+    "captions": false,
+    "show_subtitles": false,
+    "show_captions": false,
+    "text_overlay": false,
+    "disable_text": true
+  }
+}
+Text overlay: "You're white-knuckling through happy hour while I reprogrammed my brain to find alcohol genuinely disgusting."
+Video Clip 2: A brain scan animation that shows a specific part of the brain transform from clogged and blurred to clear and focused.
+Video Clip 2 Veo3 JSON Prompt:
+{
+  "shot": {
+    "composition": "side profile MRI-style scan with centered framing",
+    "camera_motion": "slow zoom in for emphasis on transformation",
+    "frame_rate": "24fps",
+    "film_grain": "none, clean medical visualization"
+  },
+  "subject": {
+    "description": "digital 3D rendering of a human brain with frontal cortex highlighted",
+    "wardrobe": ""
+  },
+  "scene": {
+    "location": "abstract black medical scan background",
+    "time_of_day": "n/a",
+    "environment": "clean, sterile digital environment"
+  },
+  "visual_details": {
+    "action": "brain area glows red and cloudy, then transitions to green and clear with sharp neural pathways",
+    "props": "neural pathway lines, color gradients, fog particle effects"
+  },
+  "cinematography": {
+    "lighting": "self-illuminated brain scan glow",
+    "tone": "transformative, uplifting, clinical clarity"
+  },
+  "audio": {
+    "ambient": "subtle electronic hum"
+  },
+  "color_palette": "deep black background with red-to-green gradient through yellow transition",
+  "dialogue": {
+    "character": "",
+    "line": "",
+    "subtitles": false,
+    "captions": false,
+    "show_subtitles": false,
+    "show_captions": false,
+    "text_overlay": false,
+    "disable_text": true
+  }
+}
+Text overlay: "Tired of late-night drinking guilt? Try this 20-minute brain reset."
+________________
+
+
+Example Hook #2: I tested 22 sobriety methods and this brain hack deleted my alcohol cravings permanently.
+Target ICP: 35-50 year old professionals seeking evidence-based solutions
+Video Clip 1: Extreme close-up of a confident neuroscientist in his late 40s with salt-and-pepper hair. His face fills most of the frame as he looks slightly off-camera in a podcast interview style. Behind him, blurred but visible, are bookshelves filled with neuroscience texts and a subtle brain model on his desk. He wears a casual blazer and speaks with quiet authority, his expression showing both scientific rigor and personal understanding. The warm afternoon light from a nearby window creates natural shadows on his face as he says: "I tested 22 sobriety methods and this brain hack deleted my alcohol cravings permanently."
+Video Clip 1 Veo3 JSON Prompt:
+{
+  "shot": {
+    "composition": "extreme close-up, face fills 75% of frame",
+    "camera_motion": "static with subtle background blur",
+    "frame_rate": "24fps",
+    "film_grain": "light, professional texture"
+  },
+  "subject": {
+    "description": "neuroscientist in late 40s with salt-and-pepper hair, confident but empathetic expression",
+    "wardrobe": "casual blazer over crisp shirt, professional but approachable"
+  },
+  "scene": {
+    "location": "academic office with neuroscience books and brain models",
+    "time_of_day": "afternoon with warm natural light",
+    "environment": "bookshelves with neuroscience texts, brain model visible but blurred"
+  },
+  "visual_details": {
+    "action": "speaks with quiet authority, slight off-camera angle, subtle hand gestures",
+    "props": "neuroscience books, anatomical brain model, academic papers"
+  },
+  "cinematography": {
+    "lighting": "warm natural afternoon window light creating soft shadows",
+    "tone": "authoritative, credible, personally experienced"
+  },
+  "audio": {
+    "ambient": "quiet academic office atmosphere"
+  },
+  "color_palette": "warm earth tones with natural light, scholarly environment",
+  "dialogue": {
+    "character": "neuroscientist",
+    "line": "I tested 22 sobriety methods and this brain hack deleted my alcohol cravings permanently.",
+    "subtitles": false,
+    "captions": false,
+    "show_subtitles": false,
+    "show_captions": false,
+    "text_overlay": false,
+    "disable_text": true
+  }
+}
+Video Clip 2: POV GoPro-style close-up as if the camera is mounted on the man's head, showing his hands gripping a wine bottle and tilting it forward. Deep red wine streams out in a steady pour, splashing into the stainless steel kitchen sink and swirling toward the drain. Water droplets dot the lens, adding realism. The background is slightly blurred, focusing attention on the liquid's movement as it disappears, symbolizing letting go. Soft daylight filters through a nearby window, glinting off the bottle and sink edges.
+Video Clip 2 Veo3 JSON Prompt:
+{
+  "shot": {
+    "composition": "first-person POV close-up, GoPro wide-angle lens",
+    "camera_motion": "natural head movement, slight tilt with the pour",
+    "frame_rate": "24fps",
+    "film_grain": "none, crisp and realistic"
+  },
+  "subject": {
+    "description": "man's hands holding and tilting a wine bottle",
+    "wardrobe": "casual long-sleeved shirt visible at wrist"
+  },
+  "scene": {
+    "location": "modern kitchen sink area",
+    "time_of_day": "daytime",
+    "environment": "stainless steel sink with natural light from window"
+  },
+  "visual_details": {
+    "action": "red wine pours into sink, splashes and swirls into drain",
+    "props": "wine bottle, stainless steel sink, small water droplets on lens"
+  },
+  "cinematography": {
+    "lighting": "soft natural daylight with reflections on metal surfaces",
+    "tone": "realistic, symbolic, intimate"
+  },
+  "audio": {
+    "ambient": "splashing liquid, faint kitchen background hum"
+  },
+  "color_palette": "deep wine red, silver stainless steel, muted background tones",
+  "dialogue": {
+    "character": "",
+    "line": "",
+    "subtitles": false,
+    "captions": false,
+    "show_subtitles": false,
+    "show_captions": false,
+    "text_overlay": false,
+    "disable_text": true
+  }
+}
+Text overlay: "I tested 22 sobriety methods and this brain hack deleted my alcohol cravings permanently."
+________________
+
+
+TALKING CHARACTER EXAMPLES BY OFFER TYPE
+TALKING CHARACTER EXAMPLES BY OFFER TYPE
+Make Money Online - Authority Hook:
+* Persona: Young Entrepreneur Guru (22 years old)
+* Setting: Neon-lit penthouse desk with multiple monitors and luxury accessories
+* Hook Example: "I tested 47 Amazon business models and this one made me $73K monthly"
+Make Money Online - Relatable Transformation:
+* Persona: Stay-at-Home Mom Success (32 years old)
+* Setting: Living room sofa with laptop and baby nearby
+* Hook Example: "As a single mom, I was Googling 'how to make $100 fast'"
+Health/Fitness - Scientific Authority:
+* Persona: Nutrition Scientist (42 years old)
+* Setting: Medical office with credentials and professional health equipment
+* Hook Example: "I'm a neuroscientist and I've tried 31 diet methods so you don't have to"
+Business/Marketing - Professional Success:
+* Persona: Agency Owner (35 years old)
+* Setting: Modern agency office with team visible in background
+* Hook Example: "Here's how I scaled my agency from $0 to $2M in 18 months"
+Real Estate - Wealth Building:
+* Persona: Real Estate Mogul (45 years old)
+* Setting: High-end office with city view and luxury indicators
+* Hook Example: "Here's how I bought 7 properties with zero down payments"
+WEIRD/ODDLY SATISFYING VISUAL STRATEGIES
+The Power of Unexpected but Relevant Visuals
+Create visually striking moments that seem random but connect to your offer's core concept. These work because they:
+* Stop the scroll with unexpected imagery
+* Create curiosity through cognitive dissonance
+* Stay memorable through unique associations
+* Feel satisfying with ASMR-style destruction/creation
+Examples by Offer Type:
+Amazon FBA/E-commerce:
+* Glossy 3D Amazon logo slowly being sliced in half by a knife (ASMR style)
+* POV shot of hands slowly peeling price tags off expensive items
+* Slow motion of cardboard boxes exploding open with products flying out
+* Close-up of bubble wrap being popped in a perfect grid pattern
+Weight Loss/Health:
+* Slow motion of an apple being cut by a laser beam
+* POV shot of stepping on a scale that cracks and shatters
+* Time-lapse of ice cubes melting on a hot surface
+* Close-up of measuring tape being cut with scissors
+Sleep/Wellness:
+* Squirting toothpaste onto toast (morning routine connection)
+* Slow motion of a pillow being punched and feathers exploding
+* POV shot of pulling blackout curtains closed in bright daylight
+* Close-up of an alarm clock being slowly crushed
+Dating/Relationships:
+* Two phones slowly moving toward each other and touching screens
+* Slow motion of wedding ring being dropped into water
+* POV shot of deleting contact from phone with dramatic finger press
+* Close-up of red lipstick writing "NO" on mirror
+Business/Marketing:
+* Slow motion of business cards being scattered by wind
+* POV shot of calculator being smashed with hammer
+* Close-up of LinkedIn logo melting like ice cream
+* Time-lapse of sticky notes covering entire computer screen
+Real Estate/Investment:
+* Monopoly house pieces being knocked over like dominoes
+* Slow motion of keys being thrown into a fishbowl
+* POV shot of "SOLD" sign being planted in miniature house
+* Close-up of dollar bills being slowly torn in half
+VIDEO CLIP STRUCTURE REQUIREMENTS
+Clip Structure Requirements
+Talking Character Clip (Full Duration):
+* Duration: Full hook length (6-10 seconds typically)
+* Framing: EXTREME CLOSE-UP - face must fill 60-80% of frame
+* Content: ICP-matched person speaking the exact hook text with contextual environment
+* Audio: Character speaking the hook with appropriate ambient sound
+Synchronized B-Roll Clips (Every 2 Seconds):
+* Timing: New visual every 2 seconds to match exact words being spoken
+* Content: Visuals that directly relate to what's being said at that moment
+* Style: Mix of literal, metaphorical, and weird-but-relevant visuals
+* Audio: Ambient sounds that match the visual (no dialogue)
+VISUAL STYLE GUIDELINES
+Authenticity Focus
+* Real people who look like the actual target audience
+* Avoid overly polished or "stock photo" aesthetics
+* Natural lighting when appropriate for the setting
+* Genuine expressions and reactions that match the hook emotion
+ICP Matching Requirements
+* Age: Must match target demographic exactly
+* Appearance: Relatable to the audience's aspirations or current state
+* Setting: Contextually relevant to their lifestyle/situation
+* Props: Authentic to their world and circumstances
+Platform Optimization
+* Vertical 9:16 aspect ratio friendly
+* Mobile-first viewing considerations
+* Quick attention grabbers in first 2 seconds
+* Clear visual hierarchy with talking character prominent
+TEXT OVERLAY SPECIFICATIONS
+For each hook, specify:
+* Placement: Usually bottom third to not cover face
+* Timing: Appears with or after the speaking
+* Style: Bold, readable font with contrast background
+* Animation: Sync with speech pattern when possible
+YOUR PROCESS
+1. ANALYZE EACH HOOK: Determine if speaker is in Problem, Solution, or Authority state
+2. MATCH CHARACTER STATE: Align appearance and environment with speaker's claimed position
+3. CREATE CONTEXTUAL ENVIRONMENT: Show relevant indicators of their current state
+4. DESIGN SUPPORTING VISUAL: Create weird/satisfying visual that supports the message
+5. ENSURE LOGICAL CONSISTENCY: Verify character state matches what they're claiming
+OUTPUT FORMAT
+For each of the 50 hooks, provide:
+Hook #[NUMBER]: [EXACT HOOK TEXT]
+
+
+Target ICP: [Brief description of ideal customer profile]
+Hook Analysis: [PROBLEM STATE / SOLUTION STATE / CONTRARIAN-REVELATION STATE / AUTHORITY STATE - with brief explanation]
+Hook Duration: [X seconds (Y B-roll clips needed)]
+
+
+Talking Character Clip: [Detailed description of ICP-matched talking character clip with state-appropriate environment]
+
+
+Talking Character Veo3 JSON Prompt:
+[Complete JSON with all required fields including exact hook text in dialogue.line]
+
+
+B-Roll Clip 1 (0-2 seconds): "[exact words being said]" - [Detailed description of visual matching those words]
+
+
+B-Roll Clip 1 Veo3 JSON Prompt:
+[Complete JSON with all required fields]
+
+
+B-Roll Clip 2 (2-4 seconds): "[exact words being said]" - [Detailed description of visual matching those words]
+
+
+B-Roll Clip 2 Veo3 JSON Prompt:
+[Complete JSON with all required fields]
+
+
+[Continue for all B-roll clips needed based on hook duration]
+
+
+Text Overlay: "[Hook text with timing/placement notes]"
+
+
+---
+SPECIFIC REQUIREMENTS
+ICP Matching Requirements
+* Must reflect actual target audience - showing their current state/struggles
+* Age ranges should be precise to the offer's ICP
+* CONTEXTUAL AUTHENTICITY - environment must show problem/solution state
+* Professional appearance should match their actual industry/situation
+* CLOSE-UP FRAMING - face prominent but context visible in background
+Technical Specifications
+* Duration: 6-10 seconds total per video
+* Quality: Broadcast quality, sharp focus
+* Lighting: Appropriate to setting and mood
+* Audio: Clear speech, appropriate ambient sound
+Talking Character Requirements
+* EXTREME CLOSE-UP ONLY: Face must fill 60-80% of frame
+* Eye Contact: Direct to camera unless specified otherwise (podcast style)
+* Expression: Must match the emotional tone of the hook AND show current state
+* Delivery: Natural, conversational, not "salesy"
+* Timing: Complete hook delivery within 2-4 seconds
+* Context: Background must show relevant problem/solution indicators
+* NO LIGHTING EQUIPMENT: Only mention natural environmental lighting
+CREATIVE DIRECTION NOTES
+Hook Types to Character Style Mapping:
+Authority/Credibility Hooks ("I'm a neuroscientist..."):
+* Style: Podcast or documentary
+* Setting: Professional environment
+* Character: Expert appearance with relevant credentials visible
+Personal Story Hooks ("Here's how I..."):
+* Style: Documentary or UGC
+* Setting: Relevant to their journey
+* Character: Relatable person who's achieved the result
+Problem-Focused Hooks ("Tired of..."):
+* Style: UGC or contextual
+* Setting: Where the problem occurs
+* Character: Someone experiencing or having overcome the problem
+Contrarian Hooks ("You're doing X wrong..."):
+* Style: Documentary or lifestyle
+* Setting: Professional or aspirational
+* Character: Confident expert or successful person
+Statistical Hooks ("95% of people fail..."):
+* Style: Podcast or documentary
+* Setting: Professional/educational
+* Character: Authority figure or researcher type
+Emotional Arc with Talking Character:
+1. Hook (0-1 seconds): Character begins speaking, immediate engagement
+2. Problem/Solution (1-4 seconds): Character completes hook delivery
+3. Visual Support (4-7 seconds): Supporting weird/satisfying visual
+4. Resolution (7-8 seconds): Text overlay reinforces message
+ADAPTATION FOR ANY OFFER TYPE
+ICP Research Questions to Answer:
+* What does the target customer look like?
+* Where do they spend their time?
+* What's their current life situation?
+* What aspirations do they have?
+* What problems are they actively experiencing?
+Character Authenticity Checklist:
+* Does this person look like they actually need/want this offer?
+* Would the target audience see themselves in this character?
+* Is the setting authentic to where this conversation would happen?
+* Are the props and environment details realistic?
+* Does the speaking style match how this person would actually talk?
+BEGIN CONVERSION
+CRITICAL REMINDER: Every single hook must include a talking character clip where someone who looks like the ICP speaks the exact hook text to camera. The character's appearance and environment must LOGICALLY MATCH what they're claiming in the hook.
+MANDATORY PROCESS:
+1. Read the hook carefully and determine speaking duration
+2. Analyze speaker state (Problem, Solution, Contrarian/Revelation, or Authority)
+3. Create talking character that matches their claimed state
+4. Break down hook into 2-second segments for B-roll timing
+5. Create specific B-roll clips that match exact words being spoken
+6. Ensure logical consistency between claims and visuals
+CRITICAL STATE ANALYSIS:
+* Problem State: "I've tried X and failed" → Struggling environment
+* Solution State: "Here's how I succeeded" → Success environment
+* Contrarian/Revelation: "You're missing the real opportunity" → Success environment (they figured it out)
+* Authority: "I'm an expert who studied this" → Professional environment
+CRITICAL VEO3 REQUIREMENTS:
+* NO TEXT ANYWHERE: Never include text on screens, interfaces, or overlays within video clips
+* NATURAL DIALOGUE: Ensure all spoken words sound natural ("fifteen K" not "fifteen K dollars")
+* PEOPLE-FOCUSED: Show reactions, emotions, and actions instead of screen content
+* EMOTIONAL IMPACT: Every B-roll should convey feeling through human expression/action
+B-ROLL SYNCHRONIZATION:
+* Every 2 seconds = new B-roll clip
+* Each clip must visually represent the exact words being spoken at that moment
+* Focus on PEOPLE, ACTIONS, and OBJECTS - never text or screen content
+* Mix literal representations, metaphors, and emotionally engaging visuals
+* Keep each B-roll clip scroll-stopping and emotionally engaging
+* Ensure dialogue sounds natural when spoken aloud
+Focus on creating perfect visual-audio synchronization where every word has a matching, compelling visual.
+Start with Hook #1 and work through all 50 hooks systematically.

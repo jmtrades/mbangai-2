@@ -1,0 +1,24 @@
+Lesson: Creative Tracking Sheet
+Category: ads_creative
+Duration: 1.1 minutes
+
+Summary
+Google Sheet 'Creative Tracking Document' template.
+
+On screen
+- Columns: Launch Date | Creative (Name of Creative) | CTA | Link (link to creative) | Description & Hashtags | Type (dropdown: Regular / Spark Ad / Ad Only) | Ad Auth Codes (Spark auth code) | Used? (Yes red/No green)
+
+What good looks like
+- One row per creative with launch date, CTA, file link, caption+hashtags, post type and Spark auth code so nothing is lost
+
+Do
+- Log every creative in a tracking sheet including Spark Ad authorization codes and whether it's been used
+
+Visual-only (not in the spoken transcript)
+- Exact column set and the Type dropdown values Regular / Spark Ad / Ad Only
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:30 (show)
+- 00:50 (show)

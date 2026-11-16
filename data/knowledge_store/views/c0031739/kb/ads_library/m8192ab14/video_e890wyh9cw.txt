@@ -1,0 +1,39 @@
+[00:00:00]
+Now that you understand the idea of Google Tag Manager,
+I want to explain the difference between Google Ads,
+Tag Manager, and Analytics,
+and how they kind of all intertwine.
+It could be a little confusing,
+overlap in certain ways.
+Back in the day, there was really exclusively just Google Ads
+and then Analytics.
+As the main two platforms,
+Analytics was stored data,
+and they would feedback the triggers of conversions
+back to Google Ads.
+It was overcomplicated in the setup,
+but the premise of the two is simple.
+You'd have the platform that would collect data
+and send back the events,
+and then Google Ads would simply capture the events
+and then display within the campaigns.
+Only with just the scope of conversion actions,
+and then we can get a little bit more specific
+in the scenario,
+but once you get to the point
+to spend a lot more depth
+in the level of conversion.
+In the beginning though,
+I'd highly encourage
+just getting familiar with Google Ads and Tag Manager,
+which we explained throughout this course,
+and then once
+you get past that level,
+then as you develop your strategy,
+you can get deeper
+with offline conversion track,
+conversion track track,
+and a lot more things
+that allow you to trust the data to up to a much higher
+higher level and be able to scale
+confidently with that data.

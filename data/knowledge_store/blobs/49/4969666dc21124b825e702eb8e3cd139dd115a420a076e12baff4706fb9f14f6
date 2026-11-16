@@ -1,0 +1,24 @@
+Lesson: Combined Funnel Campaign
+Category: ads_manager
+Duration: 1.94 minutes
+
+Summary
+The Combined Funnel campaign puts remarketing in the same campaign as prospecting so testing audiences also feed a remarketing ad group. Ad groups: Broad, Interest/Behavior Stack, Lookalike Stack (A+B) for prospecting, plus Remarketing (A+B+C). Prospecting excludes 180-day BOF and X-day page views based on the remarketing ad group — the window must match (30-day remarketing include ⇒ 30-day prospecting exclude). Remarketing itself only excludes 180-day BOF. Use when budget allows you to test several audiences quickly and recycle non-converting visitors into remarketing. Remarketing AdToks should lean harder into objection-handling because the viewer is already aware.
+
+On screen
+- Google Sheet 'Combined Funnel Campaign'. One campaign 'Prospecting + Remarketing' with four ad groups: Broad; Interest / Behavior Stack; Lookalike Stack (A + B); Remarketing (A + B + C). Prospecting excludes: '180 Day – BOF Standard Events' and 'X-Day Page Views (Based On Remarketing Ad Group)'. Remarketing excludes: '180 Day – BOF Standard Events' only. Each group has AdTok #1–#3. When To Use: if budget allows, test multiple audiences quickly and feed interested-but-not-converted people into remarketing. Note: most powerful when Remarketing AdToks contextually address objections or questions. Tabs include Audience Rubric, Stable Fundamentals TOF/MOF/BOF, Ready Set Go, Combined Funnel (active), Duo Prospe…
+- Same workbook, tab 'Audience Rubric' (header spelling is 'Audience Rubric'). Columns: Ad Group / Include | Targeting | Location. Broad — Targeting: None, Location blank. Interest Stack — All General Interests / Grouped Interests / Single Interest, Location: Ad Group. Behavior Stack — Video Interactions / Creator Interactions / Hashtag Interactions, Location: Ad Group. Lookalike / Lookalike Stack (LAL or LL) — A) LAL based on Prospecting advertising objective; B) LAL based on existing custom audience, Location: Lookalike Audience. Remarketing — A) X-Day Page Views; B) MOF Standard Events; C) X-Day Advertising Objective (Based off Prospecting), Location: Custom Audience. Retention — X-Day BOF Standard Events, Location: Custom Audience.
+
+Do
+- When budget allows, run prospecting (Broad, Interest/Behavior, LAL A+B) and Remarketing (A+B+C) in one campaign, excluding 180-day BOF everywhere and excluding the same X-day page-view window from prospecting that remarketing includes
+- Write remarketing AdToks that handle objections for someone already in-funnel, and use the Audience Rubric location types (Ad Group vs Lookalike Audience vs Custom Audience) when building the includes
+
+Don't
+- Don't mismatch the page-view window between prospecting exclusions and the remarketing include — if remarketing is 30-day, prospecting must exclude 30-day
+
+Key frames
+- 00:00 (show)
+- 00:37 (show)
+- 00:43 (show)
+- 00:59 (show)
+- 01:04 (show)

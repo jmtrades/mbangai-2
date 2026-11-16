@@ -1,0 +1,35 @@
+Lesson: Hammer Them Ad Strategy Framing Content Client Example | 8-3-24
+Category: other
+Duration: 55.31 minutes
+
+Summary
+Weekly call on the Hammer Them ad strategy, using a client's framing-content account as the worked example. After discussing more aggressive, value-heavy email (not just reminders) and not cherry-picking only 'big dog' testimonials, Jeremy opens Ads Manager: about $6,300 spend into an audience that is only a couple of hundred people at a time, with 7,100 people at a frequency of nine — on average they have seen nine of twenty-four videos inside roughly seventy-two hours, inside a fourteen-day rolling window. The twenty-four videos are framing content sent after someone books and after the call, for a roughly $10k–$24k offer. He defines framing as teaching people ways to think that help the buying cycle, which is different from objection handling or testimonial dumps. Creative previews show talking-head Instagram ads (including a 'YOU'RE THE CEO' style frame).
+
+On screen
+- Zoom with a few member tiles on the right. Facebook Ads Manager for a campaign of many 'Vid 01…' ad sets, columns for results, reach, frequency, cost per result, budget, and amount spent (about $6,307 on 24 ad sets in the footer). Two almost-identical account views, then an 'Ad preview' modal that starts blank/white, then Instagram-feed previews of a woman talking to camera with on-screen lines such as 'WHY DO YOU' and later 'YOU'RE THE CEO' plus a Send Message button, with a 1-of-24 / 7-of-24 style picker down the left of the modal.
+
+Do
+- Build a small set of framing videos (here, about 24) that booked and post-call leads will actually see several times in the first 72 hours. Teach buying-cycle frames, not only objections and highlight-reel testimonials. Use a rolling time-boxed audience so frequency can accumulate. Pair the ads with a denser, sales-relevant email sequence rather than reminder-only mail.
+
+Don't
+- Don't treat reminder emails as a sufficient pre-call system. Don't cherry-pick only outsized testimonials. Don't confuse framing with objection handling. Don't republish the Ads Manager rows, spend totals, or the client's talent/creatives.
+
+Visual-only (not in the spoken transcript)
+- Ads Manager shows live spend, reach, and frequency for a real client account — do not republish the table or treat the $6.3k / frequency-9 figures as a template promise. The Instagram previews show a real person's face and offer framing; do not lift those creatives. Member tiles are visible. Only six selected frames; the first half of the call is not on the sheets.
+
+Spoken outline
+- 05:32 get more aggressive with email quantity; 07:04 reminder-only email/SMS is weak; 17:29 don't only show the big-dog results; 23:57–24:27 ~$6.3k into a few-hundred-person live audience, 7,100 people at frequency 9, about nine of 24 videos in 72 hours; 26:18–26:48 the 24 videos are post-book and post-call framing for a ~$10k–$24k offer; 28:18 framing = teaching people how to think in a way that helps the buy, not objection handling or testimonials; 33:48 fourteen-day rolling window is enough for this sequence; 50:47 from the second email onward it should not still feel like a 'you booked a call' reminder.
+
+Key frames
+- 00:30 (show)
+- 23:57 (show)
+- 24:27 (show)
+- 26:18 (show)
+- 26:48 (show)
+- 27:48 (show)
+- 28:18 (show)
+- 30:48 (show)
+- 33:48 (show)
+- 35:18 (show)
+- 39:49 (show)
+- 54:49 (show)

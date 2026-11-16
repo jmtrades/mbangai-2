@@ -1,0 +1,26 @@
+Lesson: Campaign Settings: Split Test
+Category: ads_manager
+Duration: 1.23 minutes
+
+Summary
+TikTok campaign Split test (A/B): toggle it on in Settings, build the control, then test one variable — at this time only Targeting, Bidding & optimization, or Creatives — and roll the winner out.
+
+On screen
+- Campaign Settings with Create split test still off; campaign name, Special ad categories ('No categories declared'), and Campaign budget optimization unchecked. Objectives visible above include Lead generation and Community interaction.
+- Create split test turned on. Left nav gains a 4th step, Split test. Copy: 'We'll show your split test to 2 separate audiences to give you data-driven results.' Three steps: 1 Complete the ad group and ad settings for your control; 2 Select a variable and create your test ad group; 3 View results for insights into your strategy. CBO remains off. Auto campaign name example: Conversions20220821042648.
+
+Do
+- Use a split test when you have a hypothesis (e.g. one creative vs another) and want to isolate that variable
+- Keep other variables controlled — unlike 'native' testing of many hooks and audiences at once — then lock in the efficient version across the account
+
+Don't
+- Don't expect to split-test every setting; only targeting, bidding/optimization, or creatives were supported at recording time
+
+Visual-only (not in the spoken transcript)
+- Enabling the toggle adds 'Split test' as wizard step 4
+- The in-product copy specifies two separate audiences
+- The special-ad-category certification (housing/employment/credit) sits on the same Settings screen and is not discussed
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)

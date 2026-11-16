@@ -1,0 +1,26 @@
+Lesson: View Data: Overall Trends
+Category: ads_manager
+Duration: 2.19 minutes
+
+Summary
+View Data > Overall Trends is the account/ad-group overview: total results, cost per result, total cost, impressions, clicks, CPC, CTR, conversions, CPA and conversion rate, plus a day-by-day 'listicle' table. On this Money Group example the date range is long, and he flags that the group did not exit learning in the first 7 days ('a slap on the wrist'). He watches CPM vs CTR: here CTR dove and CPM spiked, which he reads as tired AdToks; after they added new creatives, CTR recovered and CPM came down. Use the daily table (and, in a later video, a Sheets heat-map export) to see whether results and CPA are getting better or worse.
+
+On screen
+- Campaign list, Money Group on, richer column set visible in the table (Total cost 8,178.66, CPC 4.68, plus impressions/clicks/CTR/conversions/CPA/CVR; Result / Cost per result labeled Complete Registration). No drawer open yet.
+- View Data drawer on the same group: Total results 67, Cost per result 122.09, Total cost 8,178.91, Impressions 396,859, Clicks 1,748, CPC 4.68, CTR 0.44%, Conversions 67, CPA 122.09, CVR 3.83% (Complete Registration). Overall trends chart: Total cost (blue) vs Total results (teal), Day selected, early June–1 July 2022, with a late-June results spike. Detailed analysis daily table underneath.
+- Same drawer with the chart metric switched (CME/CTR-style series over the same dates) and the Detailed analysis table showing daily CTR, Clicks, Result (Complete Registration), Result +, Cost per result and Conversions — e.g. 2022-07-01 CTR 0.42%, 62 clicks, 4 conversions. This is the 'listicle' day-by-day view he prefers for 'are we getting better or worse?'
+
+Do
+- In Overall Trends, watch CPM against CTR — a CTR drop with a CPM spike is a cue to rotate in new AdToks — and use the daily table (or a later heat-map export) to judge whether CPA and conversions are improving
+- Treat a 7-day window with no learning-phase exit as a problem to fix, not a normal start
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 01:00 (show)
+- 01:10 (show)
+- 01:20 (show)
+- 01:30 (show)
+- 01:50 (show)
+- 02:10 (show)

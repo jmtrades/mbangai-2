@@ -1,0 +1,38 @@
+Lesson: Create Consistent AI Avatars
+Category: other
+Duration: 8.23 minutes
+
+Summary
+An 8.23-minute AI Mastery lesson, Create Consistent AI Avatars, from the same non-Jeremy instructor. To put one Midjourney or other avatar into new settings, use RenderNet, which he says can be used free, with a paid upgrade for more generations. Typography at 00:30: RenderNet, AI Characters, your way, Create character-driven images and videos. Captivate and connect with your audience, Create for free, plus a FLUX is now on RenderNet banner. Workflow: launch the app, new canvas, Applications / Characters, upload a face, realistic style, gender and age, Flux (also Magic and Pro), face strength up to 1 with hyper-real face, then generate. A generation is spoken as 5 credits; the free plan only goes so far, about four or five images before waiting a month. Later canvases show the same face in new shots, including one he made of himself for a webinar window. Do not copy the sample prompt. Keep 00:30.
+
+On screen
+- 00:30: RenderNet marketing typography, AI Characters, your way, with a webcam inset.
+- 07:38 and 08:08: RenderNet canvas with several generations of the same face in different settings; do not invent panel labels or copy prompts.
+
+Do
+- Upload one face into a RenderNet canvas, lock character strength, and generate the same person in new environments rather than starting over in Midjourney each time.
+
+Don't
+- Do not copy the on-screen or spoken prompts, and do not invent credit or plan figures beyond what is spoken.
+
+Visual-only (not in the spoken transcript)
+- Purple studio frame and a webcam inset. Prefer the 00:30 product typography.
+
+Spoken outline
+- 00:00: To put one AI avatar into new settings, go to RenderNet, which he says can be used free, create an account, and open a new canvas.
+- 01:00: Create a character, upload the face, choose realistic style, then a model such as Flux. Face strength up to 1 plus hyper-real face keeps the likeness. A run is spoken as 5 credits.
+- 07:15: Compare models, crop a talking-head if needed, and reuse the same method for other characters or for a still of yourself, for example in a webinar window.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 00:43 (show)
+- 01:25 (show)
+- 01:55 (show)
+- 02:55 (show)
+- 04:55 (show)
+- 05:25 (show)
+- 06:25 (show)
+- 07:24 (show)
+- 07:38 (show)
+- 08:08 (show)

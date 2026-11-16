@@ -1,0 +1,26 @@
+Lesson: Optimization Goal: Value - Minimum ROAS
+Category: ads_manager
+Duration: 1.63 minutes
+
+Summary
+Under a Value optimization goal (VBO), Minimum ROAS tells TikTok to find purchases at or above a floor — he types 2.0, meaning 2.0 ROAS or higher. It is not a guarantee; TikTok aims at an average around that number. If the ad group is not spending, the floor is probably too high — lower it until spend starts. If it is spending, you can raise the floor to tighten efficiency. If you do not know the number, average the same conversion objective's ROAS over the last 7, 14 or 30 days and start there. Prefer to set or tighten Minimum ROAS after you have exited learning and CPA has stabilised.
+
+On screen
+- Budget & Schedule + Bidding & Optimization, account Money Group. Daily budget 100.00 USD. Schedule Time Zone UTC-05:00, 'Run ad group continuously after the scheduled start time' selected, start 2022-06-29 03:15 (alternate: within a date range). Dayparting All Day vs Select Specific Time. Optimization goal = Value, with 'The event's attribution settings are based on your settings in Attribution Manager. Edit now.' Bid strategy shows 'Highest value' ('Spend your budget fully while maximizing purchase value'). 'Set minimum ROAS' is a checkbox and is still unchecked on this frame. Advanced settings collapsed. Right rail: Available audience Fairly Broad 126,293,000–154,365,000, plus a data-security note that the figure excludes under-18s. Targeting Summary. Pink Next. Left nav: Creative Type, Targeting, Budget & Schedule, Bidding & Optimization, Ad.
+
+Click-by-click
+- Bidding & Optimization > Optimization goal = Value > tick Set minimum ROAS and enter the floor (he uses 2.0 as the example) — the extracted frame is immediately before that tick
+
+Do
+- If the ad group will not spend, lower Minimum ROAS until TikTok has enough confidence to deliver
+- If it is spending, consider raising the floor; set the first number from the last 7/14/30-day ROAS of the same conversion event, ideally after learning is over
+
+Don't
+- Don't treat Minimum ROAS as a guarantee of 2.0 — he says TikTok averages toward it
+- Don't set an aggressive floor before CPA has stabilised out of learning, or the ad group may simply not spend
+
+Visual-only (not in the spoken transcript)
+- On this frame the bid strategy still reads Highest value and 'Set minimum ROAS' is unchecked — the 2.0 input field is not visible yet
+
+Key frames
+- 00:00 (show)

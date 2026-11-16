@@ -1,0 +1,1019 @@
+Week five. Unbelievable. Oh, okay. So we're just going to jump straight into things. Without further ado, let's begin.
+
+Again, you're in the thick of the master Internet marketing class at this point. You're going down the rabbit hole. Last week, we specifically talked and covered everything related to AI and marketing. We had an extensive homework library where we covered some Google Ads with Chasen.
+
+In addition to that, we had a lot that we told you in class to ideally go home and try as an exercise. So now that you're here and you're in week five specifically, this week in particular, everything, really starts, in my opinion, to tie together. We're going to talk about copywriting. We're going to talk the best practices of using AI tools in copywriting.
+
+We're going to tie together some best practices that allow you to use what you learned last week to a higher level, just from increasing the overall awareness. But to be clear, before we do, just some quick accountability, exercises, and did you do your homework from last week, including the video classes? Give me a one in the chat if you did your homework. Give me a two in the chat if you did not do your homework.
+
+I'd love to see. Let me get rid of this little guy. Again, one's in the chat if you did your homework. Two's in the chat if you did not do your homework.
+
+Let's see it. 1.64. That's very, very accurate. All right. So about splits here. Harley says he didn't do the homework, but he cut his cost per qualified book call in half.
+
+I'll definitely give it a consolidation prize, Harley. Very good. All right. So again, week five, we're going through copywriting and CRM best practices.
+
+We'll talk about some email marketing best practices in here as well. There's a lot to dive into. So without further ado, let's just jump straight into it. Don't overcomplicate copywriting for yourself.
+
+Okay? All copywriting is doing is just selling to people online with written words. It's very important that you foundationally understand how copywriting actually works and why. The reason being, a lot of people just outsource their critical thinking now to artificial intelligence.
+
+When you take what we talked about inside of week one, where I had you go through messaging best practices, that becomes hyper valuable in this particular week when you start to learn about headlines, body copy, the steps of agreement, where you start to learn about market awareness and market sophistication, and you tie all that together. You learn to articulate yourself. You get the power of the tongue. Okay?
+
+That's what actually gets you rich in a lot of instances, is being able to write the right things that actually persuade people enough to take the actions that benefit you and get you richer while you help the people that you're selling to. I can't stress enough. Copywriting is very simple. And with the best practices that you'll discover tonight, ideally you're going to be able to turn around and talk to AI at a greater level.
+
+You're going be able to audit what AI actually creates. You're going be able to create systems that help your AI agents audit your AI copy that was written by another AI. This is going to help you a lot. You understanding this, I can't stress enough, gives you the ability to ask better questions.
+
+It gives you the ability to audit everything at a higher level than what you likely are now. So without further ado, remember this. This is like the foundation of what we're going to discuss tonight. I need you to view it as this simple.
+
+All copywriting is doing is just selling people online with written words. Same general rules of in person sales would apply to online copywriting. I always like to joke. You'll hear this from me inside of week seven.
+
+People use words like B2B, B2C. It's always just person to person. 100% of the time, you're just a person selling to another person. There is different reasons that one market over another would care to convert, but those are just messaging best practices, problems, circumstances, and desired outcomes.
+
+People are people. When you learn to communicate effectively and you learn the ability to just be self aware, what would happen in a real life sales conversation if you tried to introduce somebody who's a potential customer that could buy the right type of person in the right type of problem situation or in the right circumstance or with a desire for an outcome, how would you in real life introduce them to whatever you're sitting there discussing? A lot of that type of thinking is going to be very beneficial for you to have top of mind when you're writing copy. It always is as simple as that.
+
+To be clear, with what we covered today and inside of your homework, you're going see a massive improvement in your copywriting skill set and in your ability to audit what AI writes for you. Again, with AI tools, it's obviously easier than ever before to write great copy, but with what we'll learn in tonight's class, you'll walk away with the understanding, of the main places you're going to write copy for, how to use AI tools for writing that copy. That way you don't have to spend the time and effort to do so. You'll also learn about some CRM best practices in tonight's class.
+
+CRM, for all those who, for some reason, are unfamiliar, customer relationship manager. This is like go high level, ActiveCampaign, HubSpot. Yeah. I'm gonna assume you already know what that is.
+
+But just in case you don't, that's all a CRM is, is a database of context where you get the opportunity to email people. Nowadays, especially with what you learned last week, that's also where we get to deploy our AI agents to manage our database and to be able to communicate to people, with great contextual emails based on where they're currently at, Email Marketing 2.0. But again, we're going to start with copywriting here tonight. After you understand how copywriting works and what to look out for, then we'll dive into some AI tools.
+
+So let's get started with all this. Two of the most common forms of copywriting all just boil down to two very simple things, headlines and body copy. You're going to come across that time and time again, so we're going to dive into headlines first because that's usually the most important part in copywriting compared to anything else. Inside of an ad placement like this, the headline is here.
+
+Inside of a landing page, as an example, obviously the headline would be here. Headlines matter so much that that's what allows a person to conclude that they're in the right place, looking at the right thing, seeking the help that they need or nurturing the interest that might have just been sparked. We have to reiterate to somebody, whether when they're scrolling in the news feed seeing a random ad or when they click to the page that, Hey, this is for you and I've got what you're looking for. But we have to do it in the absolute fewest words possible.
+
+So obviously there's an art to that. I like to remind you that the quality of questions you ask dictates the quality of the life that you live. The quality of the questions that you ask and the quality of the prompts you create are going to dictate nowadays the quality of your copy that the AI models produce. So I want to give you some great questions to ask when you're developing a headline.
+
+Ideally, you can write these down so you're considerate of them in the ideation process, the first of which is what is the mass desire? The other way to frame this is what is the majority hook? Okay, we're going dive into what's called mass desire here shortly, and I'll help you understand this more. But for now, I just want you to understand there's always something out of everything you could say that appeals to the most people at once in the market.
+
+That's what we're looking for. We're trying to find the majority hook. We want to try to intentionally stay away from extremely tiny minority hooks. Algorithmically in how meta works right now, with what you learned with that two retrieval and ranking algorithm, Andromeda and Lattice, you guys learned that tiny little minority hooks will go far nowadays.
+
+They will. They will, undoubtedly. But they'll be low their ability to scale. They won't absorb that much spend.
+
+When we start considering literally when we're in the creation process, what is going to appeal to the most people at once, that becomes a great way foundationally think with writing copy. Question number two, how much do these people know about the way your product satisfies that desire? This is what's referred to as market awareness. So when we're creating copy, as you're going to learn here in these next few moments, awareness is critical to determine how we're actually going to go about communicating with As an example, some of you, when I just explained what a CRM is and I had to articulate to you what those letters mean, you're saying, Oh, thank you so much for the opportunity of explaining that.
+
+I didn't know what the ******* three letters ever stood for. Some of you, on the other hand, are like, This guy's talking about what a CRM means? Holy ****. I mean, yeah, we've got a wide range of people here, so I talk to both.
+
+I usually always talk at a high level, my point is, if I built the entire class as though I treated you like you had literally zero awareness at all, right, and you had no clue about anything related to marketing, this would turn off a tremendous amount of the people that are actually here right now with us. That's called market awareness. When you write copy, that has to be factored into your decision making. And then the last question that I want you to be able to ask, how many other products has this person been pitched on?
+
+Right? How many times have they been pitched before yours? Because that's also going to determine the response. I like to put this in perspective with dating.
+
+Imagine there's an extremely hot woman, like the hottest girl you can picture in your head right now. She's going to have, in her lifetime, so many different men that approach her. She's going to have so many different women that approach her and try to get with her. And in that process, they become a little desensitized when it happens.
+
+To a girl that, let's use the example, just doesn't get as much male attention. You gave her some flowers. It might be an over the moon situation. You might be able to send 5,000 roses, to the extremely hot girl that has excessive male attention in order to really get the outcome and the response of what maybe one flower would do to, again, somebody who doesn't get as much attention.
+
+Now, this is important to consider. The way that you approach, the way that you talk, the way that you behave, you have to factor in how desensitized the other person is to getting pitched because that's going to determine how we go about pitching. And again, we'll dive more into this here shortly. So let's understand each one of these subjects collectively, the first of which, again, is called mass desire.
+
+You can also just put mass desire equals majority hook. Okay? I always frame it with a pie chart where I say usually there's half or more than half of the market that will respond to one particular main problem that they've all got in a given moment. Now, as an example, if you looked at selling cars, pretty much everybody who's probable to buy a car, already has a car.
+
+And if you assumed that in your marketing, you would sell the car in a way, you would introduce the car in a way that shows that it's better, more exciting, it gets all the outcomes in the boxes checked of what somebody would want to upgrade. I just saw with the new iPhone. I currently have the iPhone 17. The iPhone 18 just came out at the time that we're filming this.
+
+Dude, the phone looks literally the exact same as the 17. I don't think there's a lick of a difference that you can possibly tell besides color in the new device. Now, to be fair, I'm rich. I'll probably still buy the new one anyway, but I can't stress enough.
+
+There's not really that big of a difference to upgrade. Just due to the amount of money I make on my phone, makes sense to have the latest and greatest technology and hardware. Makes sense to be fair, but I can't stress enough. The majority of people who are going to buy a phone probably already have a phone, And so the reason that a majority of people would buy a new phone is it's better than whatever they've got now.
+
+That's a majority hook. There'd be a tiny little fraction of people that would convert because of some very niche reason. Like, let's use the example that you're a hyper hardware nerd, and you see that Apple specifically upgraded to a silicone chip, and in comparison to using an Intel chip for the first time, it's the Apple chip. If you specifically gave a **** about that extremely niche reason to convert, that would convert you.
+
+It's a minority hook. You'd agree that there's a tiny percentage of the market that cares about that. You know, I've had a ton of nice cars. A ton.
+
+I have no if somebody asked me, like, hey. What's the horsepower on this car? I'm like, dude. **** if I know.
+
+Like, I have no clue at all. Hey. What's the torque? I don't even know what that means.
+
+You know? What's the wheel horsepower? There's a difference? Yep. **** if I know. I buy the car because they're status cars.
+
+They're nice cars. They're great quality cars. Again, tiny little fraction of the market cares about wheel horsepower. So imagine on the front end of selling a car if the main marketing message that those manufacturers put out was, Hey, we have this wheel horsepower.
+
+And that was their leading reason to buy. They would convert so few people. Imagine Apple's billboard instead of what, if you notice, all the billboards actually are cameras. The main reason seemingly that Apple's found a majority of people will upgrade or a majority of people will buy their devices has clearly got to be because of cameras.
+
+That's damn near every single billboard you ever see. Now people hate Siri. People really never use Siri. Imagine a billboard that sold Siri as the main reason to buy the phone.
+
+It just doesn't convert people, right? So very commonly, again, when writing copy, most copywriters omit this completely. It has to be a foundational part of your decision making when you are writing or when you are having AI create for you. If not, you will naturally find yourself just thinking of random **** for why somebody would convert.
+
+You have to have the qualification aspect factored into your decision making that says, Is this a high probability a large quantity of people are going to respond to it, or is there a really high probability this is a tiny little minority hook? One's in the chat if you're picking up what I'm putting down. This is so important to understand. Very good.
+
+Very good. Good to see you guys are with me. Good. So, again, I be very want fair in saying that with Andromeda, minority hooks are doing great right now.
+
+I'm I'm not in disagreement of that, believe it or not. I I'm actually very aware of this. I think minority hooks still have their place. Like, will you eventually run a campaign that has a very specific minority hook in it that maybe you even create a page that, like, perfectly aligns to that little minority hook.
+
+Yeah, dude, that still makes sense. But imagine from the very beginning, if you manage to think with a majority hook, you manage to think and tap into the mass desire, you're just going to be able to scale a lot longer. Your costs are going to hold for a lot longer. Your ROAS is going to hold for a lot longer.
+
+Like, you're just going to be stable for a lot longer. You're not going to run into the scale ceiling nearly as fast if you have mass desire factored into the decision. So I'm not telling you to avoid minority hooks at all. They're definitely a part of a proper scaling strategy, and they're going to be a part of what you do.
+
+But just remember that. You still need to understand mass desire and find majority hooks, for other platforms, for Meta to successfully scale, for landing pages to have the highest conversion rates, for emails to have the highest open rates, like headlines and tying in mass desire. It's a foundation. Again, mass desire is just what the most people want more than anything else.
+
+Okay? What are the most people probable to respond to? Just like we talked about with Apple and their cameras, if you look at all the billboards, that's the feature, that's the function of the phone they sell the most compared to anything else. So again, back to if you're going to buy a car, a majority of people just want a car to go from one place to another.
+
+Tiny little minority want the car to be more comfortable than their current car. A small percentage of the market wants cars for status, like I was saying with the cars I've purchased. An even smaller percentage of the market wants to buy a car specifically for track days. Okay?
+
+So again, imagine if every dealership only marketed the cars to people who want to race them. The minority hooks matter, especially at scale. But again, to dominate a market and to tap into the largest buying pool to be the most profitable in most instances, you have to find the majority hook. It's a must.
+
+Mainly, we find it through testing. There is naturally some guessing to this process. I want to be very fair in saying that. If you remember what we talked about in our beginning weeks together, I discussed the idea that you're going to think like a doctor.
+
+You've got to think in bets. This is an example of one of those bets, but a lot of the times you're going validate this in reality, more so in opinion. A great example of this, have a client named Jamil. Jamil has this offer called Co Living.
+
+I'd personally never heard of Co Living when I was first introduced to this, so, just to be clear, it's a real estate investment. He teaches this through an education company. The whole thing here is you buy a single family home, and instead of renting it to a single family or one tenant, you rent the rooms. And then the shared things like a living room or a kitchen or a backyard, those become amenities that shared with everybody.
+
+And you just rent a room. It's like professional roommates. Believe it or not, it's very common throughout Europe. It's newer in America.
+
+It's been restricted because of zoning laws. But again, there's really all kinds of reasons that appeal to potential investors in this case. Here's a few of them. Okay?
+
+One single family home, can an example here typically produce six, seven, eight, nine, even 10 rent checks per month. That's a hell of a headline. That's a hell of a claim. Turn one single family home into a multi family property.
+
+Dude, that one I had a lot of confidence in that one. Multiple rent checks multiple rent checks for multiple tenants in one single family home. Little bit of a tongue twister. I don't think this one did well because of that.
+
+Interest rates are too high for single family homes. Use co living instead. It's a strong curiosity hook. Airbnb is getting too regulated and risky.
+
+Invest in co living homes instead. You can imagine that this would be a minority hook. It's a great example of being a minority hook. Really try to ask yourself, right, as you process this, I want you to be able to make decisions fast.
+
+I don't want you to be one of those dwellers. Dwellers are people who have to sit for a long period of time to wonder why they judge things successfully the way they do. You don't need to be highly successful in life. When you look at this right away, you and I both agree, it's like, dude, that's a minority hook.
+
+You guys talk about Airbnb instead of the market as a whole now. Want more rental income? Introducing co living. Right?
+
+You see how much broader that is comparatively to this? Right? Easy to see the difference. Now to be clear, you put in the chat, which one of these do you think was the winner out of all of them?
+
+Because once you guys put an answer in, take a guess. I know you might not remember them to the T, to be fair to you. I wanna see. I wanna see what you think.
+
+Let's see. 10 rent checks in a month, higher cash flow. Last one, one more income. So here's what I actually won.
+
+Ditch the single rent check. Multiply your income with co living. So ditch the single rent check. So to an existing investor who already has single family homes, who's only getting one rent check per property, that drove the most conversions.
+
+And then the sub headline, Turn your single family home into a multi family property. So out of all the ones that I described, that one ended up sticking as a sub headline. And again, ditched the single rent check. That ended up being the big claim that made that one rip.
+
+Finding the majority hook lowered our cost per lead to that webinar by 41%. It also got our opt in rage page, conversion rate up. Again, dude, majority hooks matter. They matter so much.
+
+And until you find them, you are only appealing to a very small percentage of the market at a given time. Again, nowadays, to be fair, algorithms are super dialed in. Minority hooks will still reach the right people at the right time with both organic and paid traffic sources. Both sides of the algorithm are very dialed in.
+
+Minority hooks will be limited in their scale potential. That's what I need to remind you. That's what you have to remember about all this. A minority of the market you're targeting responds to minority hooks.
+
+When a majority of the market responds well to a hook you're running, you'll get far more favorable stats across the board for everything. Okay? So what I want you to do, quick exercise, take a moment and type into the chat what your majority hook ideas are specifically for your business. Let's see what you come up with.
+
+Again, take a moment. Okay? Type into the chat. I want you to just ideate here.
+
+Okay? If you're watching me live, ideate with me in the chat in real time. If you're watching this at a later time, you're seeing this in a recording, still follow the exercise, man. Try to think.
+
+What are the majority hook ideas for your business? I'll give you a moment while you type this out. Try to put some real thought into it. Let's see what you guys come up with.
+
+You made the money, I have no time left to enjoy it. Tanita says headline on our webinar page, the five step ecommerce system that turned 3,000 plus first time founders into 7 figure brand owners without knowing what to sell or any prior experience. Andrew says, implement AI into your business while we're still early. I don't know.
+
+I don't know if people still agree that we're super early. Sean says, You want to look and feel comfortable in your clothes. Timeless. Phil says, Get qualified USA leads for less than $2 using AI.
+
+A little bit unbelievable. Alex says, get 15 referral partners in ninety days. For what? The Boldt says, here's how to create six to 12 high conversion reels per day in less than an hour for your high ticket business.
+
+An hour a day? That's a lot. Rico says, you are working out for twenty years and still getting **** results. There's no promise.
+
+Shannon says, scale your gym with simple systems and AI instead of expensive agencies. Yeah. Luke says, start your life coaching career now and get your first high paying client in thirty days. That's dialed in.
+
+Luke's that that makes sense, Luke. You're an inner circle member. I I I you should be dialed in. Anthony says increase your velocity while understanding your movement preferences.
+
+And he works with baseball pitchers. I agree. That makes sense, Anthony. Harley says, stuck at twenty to fifty ks months, break the ceiling in forty days.
+
+Working so far. Yep. Stuck at twenty to fifty ks months, break the ceiling in forty days. That's a very interesting time claim.
+
+I think forty days is very unique in that regard. Zander says, You just had your best year financially, yet you don't work on anything you truly want to do. That feels like a hook in a video. It doesn't necessarily feel like a majority hook.
+
+It feels like just a random thing you'd say in a video. Tom says, Get more subs for your fitness studio. The sub engine will get you 120 ks more a year. I don't disagree that that's realistically what they want, but I think it's written poorly.
+
+Tyler says lose 30 pounds as a law enforcement officer and keep it off in sixteen weeks without living in the gym or meal prep you hate. It's very specific. MG says add $2.50 ks a month in revenue using our lead acquisition system.
+
+Noncompliant? Probably going to flagged. Ashton says, want to make more money in your business? Find out how digital marketing will increase your sales.
+
+Yeah. I hope that by the end of this one, Ashton, after you find out more about market awareness and market sophistication specifically, you'll see why that's so retardant. That's communicating like if you're a car dealership saying as though you're telling people who know what cars are, you're introducing them in the headline as though they've never bought a car. They likely have way more awareness than what you consider and what you've wrote into that hook.
+
+You're communicating to a decade old version of your market is another way to articulate that. But again, stick with me in class. I bet by the end of this class, you'll be much more competent on this. Jacob says, Get 100 ks organic followers in ninety days using the Brand DNA system.
+
+Yeah, mean, don't have any idea whatever the Brand DNA system is. You'd have to hope that that creates a curiosity loop for people to satisfy, but that's realistically such an insane claim for most folks. Only two hours a week, ninety days, I get 100 k followers. Tell me, my account, I produce eight clips a day.
+
+That **** barely moved a couple thousand. They probably think that's very unrealistic. So you don't want to try to create skepticism in your majority hook. Remember that.
+
+To be clear, as a homework exercise, I want you guys all to go use Jeremy AI to help you find your majority hook. You're going to do a messaging exercise with Jeremy AI where you go into the platform, and I want you to specifically get Jeremy AI to help you finding what your majority hook likely is. Remember we talked last week about agents, right? AI agents are what's powerful about AI.
+
+They're able to use the internet, surf the web, do deep research, If I get Jeremy AI to do a web search, try to find where your people are talking online, feed your sales calls into it, feed your ad account data into it, connect the ad account. I have Jeremy AI do an analysis of what's actually worked and what hasn't worked. Try to find what's worked a majority of the time. To be clear, we're going to just move on from this now.
+
+We're going take a look at that next critical component. Remember those three questions that we wanted to ask when creating a headline, the first of which was desire, the second of which is, well, how aware are the people that we're pitching of what we're pitching them on? Because like I was just saying to Ashton in the chat, he had created a headline that was for a market that existed ten years ago. The people that are in his market now, I mean, they're not going to respond to that headline.
+
+They're going be very confused because they're extremely aware, and he's talking to them as though there's literally no awareness at all. Awareness is honestly very easy to understand. It literally just means how aware your market is of solutions like yours. Have they bought something before?
+
+Have they been pitched before? Are they simply aware of the problem but not of solutions yet? And so I'm going give you a great example, most of us are likely unaware of. Okay?
+
+So I've to be honest. Before I show you this and before I tell you this story, this is pretty ****** up. I've never seen anything like this before. Put it in the chat for me.
+
+Does anybody here have some kind of pain on their body? Something that, you know, you just deal with or you struggle with. You don't have to put what the pain is. Just put yes or no.
+
+You know, you have any, you have any pains yet. Tyler says, oh yeah. Sean says lower back. Harley says, you stabbed some **** ass back pain.
+
+Front left shoulder, abductor tendon is ****. Yeah. Maybe a shoulder, shoulder, an old injury that's just irritating you. I want to show you something.
+
+So there's a potential solution for that. Just, again, I just want to put a fair warning. This is kind of a graphic video to me. It's not like anybody's dying or something like that, but it's just grossing me out.
+
+It's a ****** up looking video. So here it is. This is a random post on this lady's page where she's just using a scraper technique, where she's aggressively digging into the skin of this woman's back, so much so it's creating a really, really nasty scar in real time. It's almost like she's creating an injury with this technique.
+
+That's how it looks for a few weeks after in most instances. She does a very aggressive set of cupping. Now, I've muscle scraping done, but I mean, it sure as hell hasn't ever looked like this. I've had cupping done, but again, like this lady seems like she really put you through the wringer.
+
+Now, I just want to ask you this. Were you aware of potential solutions for headaches like this? Because I get migraines, and my migraines have led me down some crazy rabbit holes looking for all kinds of solutions. And that's how I found that lady's page.
+
+She apparently sells the fact that you can use that insane scraping technique on the side of your head, on the back of your head, on the top of your head, on forehead. She claims that a lot of headaches are caused because of tension in the fascia that wraps around our head. So imagine she does that crazy ass muscle scraping technique we just saw as a solution for a headache. Most of us would just take Advil, something, drink some water.
+
+Some people, they're down bad enough they're getting recommended solutions like that. So we have no awareness of that in the context of it solving a headache. And so from what you have to understand is there's a lot of money that that lady has to spend to make us aware and then sell us on how and why that's a good solution for headaches. So again, I'm not going show you another video of that, but again, that woman will use that same scraper tool on the side of your head in different areas of your scalp to help solve the headache problem.
+
+Again, comparatively, how many are you aware right now of the car brand Rolls Royce? Put a yes in the chat if you're aware of Rolls Royce. Put a no if you're not. You can also just put a one in the chat if you're aware of a Rolls, two if you're not.
+
+So, yeah, you see everybody says yes. Everybody says one. Of course you're aware of what a Rolls Royce is. And so, again, when somebody is aware of something, brands get to communicate to you completely different compared to brands that don't have you aware.
+
+So when you're aware, they get to communicate to you like this. Just look at this ****. This is just Rolls Royce's Instagram. It's just like, look at the car.
+
+Look at the vibes. Look at the environment. Right? They don't have to sell you on ****.
+
+That other lady, I would need a full on breakdown. Rolls Rolls Royce, they could show you ice cream cones with the Rolls Royce badge. You already know what it is. You already know what's up.
+
+Right? They just gotta flash a little car to you here and there. Bam! Rolls Royce.
+
+Right? Now the other lady, I would want a full blown explanation of how that works, why that works, how long the scarring takes. She'd have to pay to make me aware in the first place. I'd probably be super turned off by it.
+
+It'd cost a hell of a lot more money to get that lady to convert me. Meanwhile, Rolls Royce, they don't have to tell you **** about ****. They don't gotta tell you anything. They could just show you ice cream cones and little b roll clips of the Rolls driving around.
+
+I could just show you like, hey, we put a brand new little thing in this person's backyard, did a little Rolls Royce event for the Spectre. It's completely different how you get to communicate when people are aware of you versus when they aren't. Now again, I want you to understand this. I want you to imagine communicating to an unaware audience as though they already know of what you do and how it helps them.
+
+Try to really picture that. That's where you get a headline like what Ashton wrote in the chat there earlier. You can't communicate to an unaware audience as though they already know something, and you can't communicate to an aware audience as though they don't know. It'll turn people off and it makes them think it's not for them.
+
+My IT guy recently, he tried to sell me something. Okay? He had told me, he said, Hey, this goes in your data rack and is standard for this type of rack to have. That's literally what he said.
+
+He named the most ambiguous **** I'd literally never heard of before. He's like, Hey, by the way, you need this thing for your rack. It's super standard for your rack to have. Like, you know that.
+
+You get want me it? What? Dude, I can't even remember the name or whatever that thing was called. The guy communicated to me like I already knew what it was, like I already knew what it does.
+
+They assumed that and they were very wrong. I didn't understand anything about what he was talking about, but he projected onto me like I did. Obviously, as a result of that, he didn't make the sale. And I can't stress this enough.
+
+This happens all the time. If your audience is unaware, you have to bring them to awareness. If your audience is already aware, you have to speak to them like they already know what you're talking to them about. Never break this rule.
+
+Put like a whole bunch of asterisks around this rule if you're taking notes. So again, some of you sitting here right now as an example, you have no idea what I'm talking about with some of these words I'm using throughout these seven weeks together. And although, again, I try to break things down to a really beginner level, a majority of you by far already have awareness on most of these terms and most of what we're talking about. And when a majority of the audience is aware, and some of your audience has lower levels of awareness, you have to pick whichever is the biggest half and play into that.
+
+Just because both markets are available at the same time doesn't mean you want to communicate to both. You want to communicate to the one that you want the most of showing up in your offers, showing up on your calls, buying your stuff. And again, if you pick the smaller half of the market, you're willfully shrinking your total buying pool. And I want you to remember this.
+
+You're only going to reach people that are probable to convert. So therefore, if you build messaging around those smaller audience pools, you're only reaching an even smaller portion of that audience. You never reach everyone. You remember this from week three?
+
+This is an example I'm talking about. We already talked about this, where if this whole thing represents your entire addressable market, Every person that you see here represents the total market. You don't reach everybody. You only reach the people that are probable to take the action that you're optimizing for.
+
+Right now I want you to picture. Let's say that we're optimizing something like lead. Let's say we're running a webinar and we optimized around lead. Dude, you don't get to target anybody over here.
+
+None of these people get targeted. You don't get to target anybody over here. Again, these people are off limits. You'll only get to target the people here.
+
+That's it. And then when you add messaging on top of that, just isolate your attention to this one little area of the entire market. Now I want you to picture like the messaging that you choose, that shrinks this market down even smaller. Right?
+
+We don't want to stack minority hooks. We don't want to communicate to an unaware audience as though they're aware. We don't want to communicate to an aware audience as though they're unaware, cause all that does is just chip this down to an even smaller number. It limits our scale potential.
+
+It limits our profitability potential, right, every time, because you're never going to reach everybody that there is to reach. And as a result of that logic, we always want to set ourselves up to speak to a majority. Okay? There are instances, to be fair, where the smaller pools make sense.
+
+Selling to rich people is a really good example of this. My YouTube videos, they are not for everyone. They are for rich people. I speak to business owners and marketers, ideally already making more than 100 ks a month in every video I have.
+
+To be clear, ideally they're already doing a couple $100 a month or even a few million bucks a month. I never speak to smaller people. Okay? I speak directly to the big dogs and they know it.
+
+This is really important you understand this. I get to sell to less people as a result, but the people that I talk to because I talk up here, the people underneath the entire umbrella pay attention still. So understand what I'm saying. When you talk to the floor, you only get the floor and people below the floor.
+
+When you talk to the highest part of your market, you naturally talk to everybody beneath it. I'll give you a great example. Put in the chat, Do you make more than 100 ks a month sitting here right now as you're in this class with me? Put a one in the chat if you do.
+
+Put a two in the chat if you're below 100 ks a month as you sit here and watch this with me, because I want you guys to see this. I want you guys to look at it live together. You see? There's about it looks like 30 ish percent of you guys sitting here probably do more than 100 a month.
+
+Most of you the other 60 ish percent are twos. Right? And that's an example of what I'm talking about. I wouldn't have converted the people who put a one.
+
+You understand? I wouldn't have converted those people if I didn't talk to the ones, but I'd still convert everybody else. Do you understand? Talk to the ceiling, not the floor.
+
+Again, back to the context of selling to rich people. Rich people pay well. So although it's a smaller audience, it offsets the amount of money I make because I get to charge more to a smaller quantity of people. It's a really important consideration that you have to make when you're writing copy.
+
+Now, if you don't consider this, you're just going to experience chaos, randomness, or simply put, just artificially inflated costs. Now, it is a self inflicted set of problems due to lack of intentional thinking when you're crafting your messaging. It's all about being intentional. It's all about trying your best.
+
+It's all about showing up and actually doing your all, because at the end of the day, why would you possibly take a financial bet that can turn money into more money if you aren't going to be your best and you aren't going be your most intentional self as you go through that process. Snap out of the automatic mode. Truly be present. Again, just real quick.
+
+You guys picking up what I'm putting down here so far? We're about to move into that next critical component, is referred to as market sophistication as it relates to headlines, but I just want to make sure we're all on the same page. Very good. Alright, let's move on to this next step, very critical, copywriting foundational knowledge, market sophistication.
+
+Okay, I'll summarize it with this meme. Never been pitched before, pitched twice, pitched six times, pitched a dozen plus times. Right? Eugene Schwartz, in the book Breakthrough Advertising, talks about this concept of there's four stages of market sophistication.
+
+People who have never been pitched, people who have been pitched somewhat, people who have been pitched a bunch of times, people who have been pitched a lot of times. And when you specifically isolate market sophistication to just the one variable of how many times have they been pitched, it makes it really easy to understand. So again, market sophistication is when people have never been pitched, you get the opportunity to simply make the claim. Here's how I can help.
+
+That's stage one of market sophistication. Because there's no times that they've been pitched, dude, you could just pitch them and just make the claim. If somebody's never been pitched, just make the claim. I can help you master Internet marketing.
+
+Right? Bang. When you get to stage two, which is where people have been pitched like maybe once to three times, all you really have to do is just outspend other businesses. So if there's not a lot of competitors inside of your niche, if people doing whatever it is that you do in your business or whatever you're helping people with, if you can look out there in the market and you're like, Yeah, I mean, there's really nobody that's pitching this, or there's like one other person that's pitching this, you're probably in stage one or stage two.
+
+Stage two still requires you to make the claim. You just simply have to outspend that other party that's making the same claim as you. Once you get to stage three, things get a tad bit more complex. Not hard to do, just a tad more complex.
+
+In stage three, you have to do what's called introducing a unique mechanism. So a unique mechanism is pretty easy to understand. In simpler words, it's just a differentiator. You have a specific way that you go about accomplishing the outcomes you help people with.
+
+That's all a unique mechanism is. I'll give you some examples. This is nitrogen ice cream. I honestly never been to a nitrogen ice cream place.
+
+I would just imagine that it involves nitrogen and all this smoke. It's probably a more crisp, I would imagine maybe like a more crunchy kind of ice cream. Sounds a little weird and freakish to me, but whatever. Here's another interesting one, rolled up ice cream.
+
+Again, I'm not certain how this gets into this form. I think I've seen this to where they pour a liquid onto some kind of like frozen plate looking thing, and then what they do is they roll it up. They take a little scraper and roll it up. Bam.
+
+Right? You get rolled up ice cream. You also just have classics done right. Sometimes you don't want all that funky ****.
+
+You just want to tried and true. And then in some instances, there's classics done better. You ever had gelato? The gelato is unbeatable.
+
+It's unmatched. It's inarguable. Okay? Every one of these that I just articulated to you, these are unique mechanisms.
+
+To be clear, Jeremy AI is an example of a unique mechanism. If you think about it, there's a whole demographic of people right now that instead of wanting consume information like what you are doing right now, they'd prefer to approach an AI model with their specific question they have or with what they want as an outcome because it's agentic and can help people. Right? Jeremy AI, as a standalone offer, is a buying preference of an entire demographic of people out there.
+
+It's a unique way to go about getting the same results that you're likely here to generate yourself too. Again, a unique mechanism is just the way you produce the outcome. And in a stage three market, it's pretty simple. All we've got to do is we have to consider communicating what our differentiator is.
+
+People officially care because they've been pitched a lot. As an example, back to Rolls Royces, dude, they're handmade cars. It's insane to even think that a car can be handmade, but it's a handmade car. Of course, there's a factory machining process involved for many steps of the process, like shaping the metal of the actual car's body.
+
+I'm sure there's plenty of steps that require I'm sure they're not making wires by hand, Right? But it's like a lot of the car is produced by hand. That's an example of a unique mechanism. Right?
+
+Rolls Royces, a car is also excessively comfy. The suspension is like riding on a cloud. A lot of people call it the Aladdin's carpet. Right?
+
+It's so smooth. You never feel a bump. I've gone over the little traffic humps before. It feels like you barely hit a tiny little pothole.
+
+You know, it's nothing. You have to be able to articulate these things. At stage III, people don't still necessarily care about the entire process though. That's the important consideration, a big difference between stage III and stage IV.
+
+Stage III, you just got to state, Here's how we do it differently. Here's the claim. Here's how we do it differently. Stage four, when you get to stage four of market sophistication, you actually have to articulate the process to producing the result plus the unique mechanism.
+
+You can't just make the claim. You can't just state the unique way that you also do the outcome. You have to make the claim. You have to reveal the unique mechanism, and then you have to show how it actually works.
+
+You have to show how you get the outcome if it's in stage four. So recently I've just bought about $300 in pinball machines. The collection has grown. It's a serious looking, place that we've got here.
+
+It's like almost in arcade fields. And, there are so many different pinball machines you could buy. There's ones that go all the way back to like the 1960s, the 1950s, I think, are the oldest ones. And then there's these new modern pinball machines that have a wide range of what's called mechs, which are little things in the game itself that do cool ****.
+
+Right? So as an example, you can no longer just make a game that you hit the ball around and do the classic things like you might think in old pinball games. In all these new pinball games, there's a reason I have so many, because they all do completely different unique ****, and it's really cool. So again, check this one out as an example.
+
+This is a machine from Stern, one of the more popular manufacturers, and this is their newest machine. We actually just bought this. They're showing all the unique things that are inside of this machine. So this game is themed on a video game and apparently a show now called Fallout.
+
+And one of the specific unique things is they put this little screen, it's called a Pip Boy, right inside of the playfield itself, which is where the actual pinball is bopped around. And you just see it shows you random **** going on in the game. It's like an indicator screen. Then they've got this thing.
+
+This thing's sick. They, they call it a fat man launcher, which is that little mini nuke that's in there. The pinball loads up into this thing and then boom, launches across the playfield. It's sick.
+
+That is a very unique way to go about building a pinball machine. And then they showcase to you here the rest of the playfield. They've got so many different things that happen here inside of this game. It's actually pretty interesting that they narrow it down to only three altogether.
+
+And then we'll see one of these next ones, which is called the vault. So on the very back wall, there's actually a physical device that when you hit the ball enough times, I think you hit it like five or six times, the vault literally pops open and rolls to the side, and then you can hit the ball inside of there. Pretty sick. Now, to be clear, notice that they can't just state, hey, this is what we've got.
+
+They have to show it to you. This little thing down here, this is beneath the main playfield. This is what they call a Magna Flip. So if you notice there weren't any actual flippers, it was using magnets to push the ball around down there.
+
+They can't just say, Hey, we've got magnet flippers. What the ****** that? You know how many pinball machines there are? You know how much awareness people who buy pinball machines have?
+
+You know how many times they've been pitched. There's a new pinball machine like every couple weeks. They get pitched a couple times a year at the minimum, if not more than that. You've got to show them how it actually works.
+
+Again, the company Stern here does really well. So again, when you get to stage four, the simpler way to articulate this is you have to be transparent and clear about how you actually produce the outcomes in this stage of market sophistication. There's a steakhouse referred to as Peter Luger. Now put a one in the chat if you've ever heard of Peter Luger.
+
+Put a two in the chat if you've never heard of this company before. I'd love to see what you guys have for your awareness on Peter Luger. So this is one of their famous things that they do. For some of you guys that are a little more visual, maybe this rings a bell.
+
+To some, it just looks like a T bone that's sliced on a white plate. To others, this is more of an iconic steakhouse from New York City, a very longstanding institution, if you want to call it that, that's done this exact steak preparation for a very long time. They could tell you things about it, and they do that in the form of a video. So when they show you this, what I want you to understand is the process that they have.
+
+So yeah, it's a T bone, which how many other restaurants on earth could sell you a steak? I mean, there's a ******* ton. What this company does is they take the plate, put the steak on it, right? They put a little bit of butter on there, they put it in a broiler.
+
+And then they heat the **** out of it on the plate, and they bring that plate right out to you. It's a very unique way to prepare and serve a steak. It comes out, as you can see, sizzling hot. I bet the butter's literally boiling.
+
+This is another place, if I'm not mistaken, called Cat's Deli. Cat's Deli is another very famous place inside of New York. It's just a pastrami sandwich. But at the end of the day, it's not because they have a very unique way of going about serving it, unique in the sense that you can just walk in, I'm sure, popular place inside of Manhattan specifically, so I'm sure they get a tremendous amount of foot traffic.
+
+You'll see how busy it is here. They have a unique way to buy it. They have lines, as you just saw, a number system. They have a unique way that they cook it and prepare it, so it makes it delectable.
+
+But these places, they don't just get the opportunity to state, hey, we make pastrami sandwiches, and we do it better than everybody else. They can't just state, hey, we make pastrami sandwiches. We do it better than everybody else. And by the way, the way we cook the meat makes it perfect.
+
+It's like, Dude, they're in stage four. There's so many places you can buy food, so they've got to show it to you nowadays. Again, finding out which stage of market sophistication that you're at is generally as simple as trying to determine how many times your ideal customer has been pitched on what you're doing. So again, this is actually very interesting.
+
+Look at this. Imagine as an agency owner, as an example, marketing the let me run your paid ads. So Ashton, that's a perfect example of what I was telling you earlier. Imagine an agency owner that just says, let me run your paid ads, and they're just trying to make the claim.
+
+Dude, you're going to have a terrible time. Again, not only have most businesses been pitched several times a week on this ****, they've also likely invested into a few agencies that have fried them. Okay? That's very clearly a stage four market.
+
+There's another example I'll show you. There's a bed company. It's called Hastens. Hastens makes beds like this.
+
+Maybe you've seen them before, maybe you haven't. This is the Drake bed, if you've ever heard of that. And Drake's bed, respectfully to him, is actually one level above the photo that you see here. Most of their beds, the cheapest, cost about $20,000 And most costly bed, the Drake bed, costs $400,000 plus.
+
+And they understand exactly how market sophistication works. They know for a fact they're in stage four, obviously. People have been pitched how many times on buying beds in their lifetime. They're fully aware that there's lots of different beds they can buy.
+
+They're likely even aware of all the different types of beds they could buy into. So Hastings, they do a very good job at stacking every layer of market sophistication together. So obviously they've got stage one coverage, which is simply make the claim. And here's how they make their claim right from their website, because you give your dreams the love you deserve, That's their claim, and they just show a bed, make it look all dreamy.
+
+Stage two for them is really easy. They just got to outspend their competitors. They have so much money from how long they've been around. Again, their beds are super costly, really easy for them to outspend everybody.
+
+Stage three for them, is great. Their unique mechanism is that they market horsehair and other organic materials as what makes up their bed. That's their unique mechanism. They show it to you like this in images.
+
+If you go to one of their stores in real life, they have this like in real life. They give you an opportunity to see like what each thing is made out of. By the way, all this is horsehair. All of this is horsehair.
+
+All of this in the topper is also horsehair. To be clear, they also cover stage four really well. So, again, unique mechanism. Hey, we put organic materials.
+
+We go as far as putting horsehair in the bed. It's one the coziest things you could sleep on. But stage four, they enable you to understand all of what actually goes into making their beds and how it works. They present it to you in videos like this.
+
+So they show how it's actually made. They start with that same branded fabric that they've got with that checkered pattern. As you can see there, it's the horsehair. They're building this by hand, by the way, if you can't tell.
+
+They actually do this on everything. They layer on the next level of horsehair. This, I believe, is in their box spring, if I'm not mistaken. They add their coils.
+
+You can see, by the way, they're building it by hand. They're trying to demonstrate to that point as well through and through. But they are. And so here they are just demonstrating their mechanism.
+
+They're showing you the process. By the way, I've laid on one of these. It's very cozy. I don't know if it's worth what it's worth.
+
+Hard to justify, but very cozy. There they are demonstrating the layering techniques. And you get the impression when you watch this, you're like, nope. I mean, again, I don't know if I'm necessarily justifying the excessive value of it, but you're noticing that there's there's no crazy chemicals inside of the process of creating their bed.
+
+Some of these things, if you saw how one of those foam mattresses was made, it's actually crazy to watch. They would do well to make that known too. Bang. And they also have this in person sales room where they allow you to schedule what they call a sleep appointment.
+
+Sleep appointments allow you to go in. You're in the store by yourself. They lock the door. They encourage you to take your shoes off.
+
+They give you little pair of slippers. I did go through this process, and they have you just go through the ranges. They start you on the cheapest, ********* bed, which I promise if you ever do this, that 20 k one, you'll say this too. You'll be like, Man, that was a ***** ** ****.
+
+I'd never spend 20 k on that. It doesn't even make sense. Y'all are ******* people. If that's the quality you're putting out, my God.
+
+And then you go lay on the $120,000 bed, you're like, I'm starting to get it. Simply put, market sophistication dictates how you actually communicate effectively to your audience. Okay. Now I want you to combine all these critical components together and you've got a really solid frame to understand how you want to be communicating with ideal customers.
+
+By the way, all three of those variables, they all come from a great book, Breakthrough Advertising by Eugene Schwartz. It was written back in the 1950s, very timeless advice. Let's take these three principles we just talked about, mass desire, market awareness, and market sophistication, and let's tie them all together. Let's look at them in a headline.
+
+Here's the headline: How Businessmen Can Stop Struggling with Alcohol Without Going to Rehab. The mass desire here is in the middle of the headline: Stop Struggling with Alcohol. That's the majority hook. That's what everybody in that market actually cares about.
+
+Market sophistication and market awareness are worked into the headline, too. So, Okay, stop struggling with alcohol without going to rehab. We're aware that you know what rehab is. We're aware that even if you've never gone or never considered it, you probably understand a bit about how it works.
+
+You're going to upend your entire life. You're going to drop down into some rehab facility who knows where. You're to have who knows who, doctors, psychologists, who? I don't know.
+
+They're going to be helping you. Does that sound attractive? Probably not. But we're acknowledging that you're aware of that.
+
+And then the market sophistication to it, that's the beginning of this. Businessmen specifically, how businessmen can stop struggling with alcohol, the reason that's market sophistication instead of just a callout is actually really important to understand. We're acknowledging that this market has likely been pitched so many times, and so we've taken the opportunity to niche it down to a specific demographic of people. That way we present this to them in a way where we say, hey, this is for you.
+
+It's not for everybody. Right? You've probably been pitched on cutting out alcohol all kinds of different ways. So how businessmen can stop struggling with alcohol?
+
+Again, once in the chat, if this is making sense to you so far, I want to make sure that you guys are picking up what I'm putting down here. There's so much that you guys can sit here and do with this information, but let's make sure that you're actually getting it before we continue. I'm going to take an opportunity. I also want to answer a question for you guys if you guys have one on this so far just to make sure that we're all staying on the same page.
+
+Glad to see all the ones. Do you guys have any specific questions? Drop it in the chat now. Brian says, was told to run problem solution and product aware ads to cold.
+
+Shouldn't I just stick with solution aware to stay in market and have congruent messaging across the funnel? Brian, that's a great question. When you look at what you should do in order, typically going after in market audiences, the people that are already solution aware, the people that are at the very least already problem aware, I just want you to understand one simple thing. That is a great, highly profitable place to start.
+
+It's not always that scalable depending on how big that market is. That's the main problem limit. Okay? You will naturally have to expand as time goes on.
+
+Thibault says, How often do you retest your understanding of the mass desire of your niche? I mean, once you get it tapped in, it's not like you have to test against it that often. You're still always going to be running new creatives. You're always going to be overcoming ad fatigue cycles.
+
+Mean, that kind of stuff happens all the time, but I can't stress enough. You'll naturally kind of test against it just through testing anyway. You'll see if something rips and has more scale potential and spend it can absorb. Okay, so real quick, we've been going at it for about an hour.
+
+Want to give you guys the opportunity to be as fresh as you can for this next section. We're going start going through rules of writing great headlines. We're going to dive more in-depth on this. But again, a quick break.
+
+I want you guys to take fifteen minutes, go to the bathroom, get some water real fast, stretch your legs, and then we'll continue from there. I'll see you all shortly. All right. Welcome back.
+
+We're going dive straight into it. Of course, we're going through all things mastering headlines now. Let me get this audio on my phone turned off. Excuse me.
+
+All right, so four great rules for writing headlines. Number one, first and foremost, you want to try to get self interest into every single headline you write. I was just talking to a new setter that I have hired. His name is Ben.
+
+Ben's a younger guy, and he's asking me a question about how he should go about responding to a person who asked if they have to get on a call to buy Jeremy A. Hunt. And he's like, hey, man. I've had, four or five people that I've got to this point, and then they just kinda stopped communicating with me after I tell them, yeah, they get on gotta get on a call.
+
+And I'm like, well, yeah, Ben. Of course, they're gonna say that. Why the **** would they wanna get on a call? You're not making it appeal to their selfish interests.
+
+And he's like, oh, we gotta make it about them. I'm like, yeah, dude. It's always about them. They're the buyer.
+
+I was like, We're delivering it. We live in our reality. I was like, But dude, everything we do is facilitated around the people that we're helping. So, we always have to work self interest into the headline, because you have to remember, you're doing all this for your self interest, but at the end of the day, you have to appeal to everybody else's self interest to actually get these deals done.
+
+That's how it goes. To be clear, rule number two, you want to make your headline suggest to readers, that, to be clear, you've got something that they want. It has to be a problem, a circumstance, or a desired outcome that actually has appeal to where they're currently at. Rule three, you want to try to leverage some kind of bias to help inspire action.
+
+Fun fact, if you go to Google and you type in list of cognitive biases, Wikipedia, you'll find a list of a few 100. Sometimes the list is a few thousand, depending on which site you look at. But if you go to Wikipedia, it's a little over 300 ish established, cognitive biases. Okay?
+
+And you can take that list. You can feed it into different agents. You can feed it into different AI models. You can go read that list yourself.
+
+I, as an example, I made flashcards at one point in my life with the cognitive biases on it to try to skill myself up to the point where I could remember them all. Leveraging a bias in terms of how people make decisions is a really profound way to be able to get outcomes. As an example, if you're selling to rich people, one of the things that rich people hate, they never want to experience this, is the fear of loss. A lot of rich people make decisions from a place of protection and defense rather than from a place of further expansion.
+
+At a certain point of getting rich enough, you go into protection mode rather than accumulation mode. There's plenty of people who are in accumulation mode comparatively to protection mode. Those people have different specific things they're concerned about. The people who are accumulating, their cognitive bias that you can leverage the most is what's called loss aversion, which is the idea that when we take risks, the downside is far greater than the upside.
+
+There's also cognitive biases that relate to loss that specifically make us think to ourselves, Man, I'm never going to be able to recover from what I just experienced if everything goes wrong. I would level down tremendously if things went bad. How can I prevent and hedge against that? Just being aware of cognitive biases and the ability to think with them or the ability to work them into different AI helps a lot with you scaling up to the point where you're more advanced than where you're at now.
+
+Number four, the headline's meant to capture attention and really just further the interest of the existing market. Now let's take a look at some specific examples of So I have a master messaging landing page here, and the headline says, If the wrong people keep showing up in your funnel, you don't have a traffic problem. You have a messaging problem. That's the majority hook that speaks as though I'm talking to the people who are aware they have that problem.
+
+Okay? It talks in a way where I'm also introducing a potential solution to something they've been looking for. I talk in both problems, circumstances, and desired outcomes in this particular headline. By the way, this is a video thumbnail.
+
+I just happened to grab the screenshot at the exact time I happened to be pointing up at it. No trickery there. Very simple, though. Very easy to understand.
+
+It leverages all of what we just talked about. Great headlines also incorporate news. So if you have news such as a new product, a new use for an old product, news is a great thing. You can work into headlines.
+
+I'll give you a few examples. So real estate agents are redefining how they show homes. Real estate agents are using MLS in a newly discovered way to get more deals. The vacuum cleaner redefined?
+
+This new feature is a game changer. All these are news based headlines. They just make an announcement of some kind and let you know there's some new ****** happening. You want to try to avoid headlines that merely provoke curiosity.
+
+Curiosity combined with news or self interest is a successful and excellent way to go about strengthening the power of your overall headline's ability to convert. Curiosity by itself usually isn't enough. So remember, curiosity on its own, no good. Curiosity in combination with one of these other tactics we're talking about, very effective.
+
+Let me give you an example of leveraging news and self interest. Moms love this newly released car seat for safety and features. Okay? The news announcement is there's a newly released car seat.
+
+The curiosity is, well, what's new? Right? There's more curiosity specifically with what are the safety and features? What could they be talking about?
+
+You want to avoid, when possible, headlines that paint a very doom or gloom or negative side of the picture. You always want to try to take a positive angle. Meta did a study where they just split the news feed in half. I believe this study was for a couple 100,000 people, if not a greater number than that.
+
+Out of respect for this study, I'm not sure off the top of my head. Know it was significant, though. They split the news feed fiftyfifty. Half were positive news feeds, half were negative news feeds.
+
+Picture like rage bait as an entire news feed as an example of the negative one, doom and gloom news events, ads that would serve like negative reasons to take an action instead of a positive reason to take an action. The other half of the people only got positive. Hey, this just happened in the world. Like, people are living longer.
+
+More people are graduating than ever before. There's less crime and less violent crime in your area where you live. Congratulations. The world is better.
+
+Climate change is solvent, right? All this kind of ****. To be rather direct, and this is really important to understand this, the people that Meta specifically served the positive stuff to, they used the platform more often. They logged in for longer durations of time.
+
+In addition to that, they also made sure that all those people who were using the positive ones, they tracked all this stuff, of course, they made sure that those people tracked and quantified how they were outside of the news feed as well, how their days went. They were happier overall. They reported more self happiness. What kind of algorithm do you think Meta tries to serve us in most instances?
+
+Right? They want us to log in more, but they'll tailor it for your interest. If you log on there a lot and you're getting served negative ****, they'll still serve you negative ****. This doesn't negate the fact that there's negative content on the platform that gets served to people.
+
+What this states is, is most people by default, they prefer a positive angle. So when you incorporate that into your ads, you'll typically reach more people because you'll play into what Meta's already done a study on that they've proven to work. Remember their bias. They want to keep people on the platform.
+
+Let's look at some examples of positive headlines. So consulting sucks. Learn to build a course so you can scale. Versus a positive one, how to scale your consulting business without investing more time into client work.
+
+Bang. Positive versus negative. You want to try to suggest in your headline that there's a quick and easy way for somebody to actually get what they're after. Let's take a look at those kinds of examples.
+
+Here's a quick way to solve this problem. Girls want quick curls? Admit it. You really want X faster and X can help.
+
+Anything where you can make it sound fast, people typically want outcomes fast. The only time you wouldn't want to make something sound fast is if it makes it sound unrealistic. Any time that we add something to our headlines that makes it sound less real, that makes it sound less probable, that makes the person come off, I'm skeptical of that. I don't think that's how it works.
+
+I don't think that's going happen. That creates problems. That will actually lower conversions. Only do this when people are actively seeking things that they believe are actually meant to take that speed.
+
+I wouldn't want to make an investment, as an example, sound like it's going to be fast. That would attract a bunch of poor people. Now to be clear, let's cover some, specific writing styles that just make headlines very easy. Number one, you want use AI tools.
+
+Jeremy AI, Chat, Claude, Gemini, Manus, there's a whole bunch of different unique locally hosted models you can use. The best thing that you typically want to do is, first of all, take all the rules like what we've talked about here today and build yourself a swipe file of content you can find out in the wild that follows these types of best practices, that inspires you, that provokes thought, that makes you say, Man, I bet if I use that as inspiration, I'd do well. I have a Top Hooks and Headlines copywriting swipe file that I'm going give to you. I've continued to accumulate more as time has continued to pass, so this document is hosted in Google Docs.
+
+I'd encourage keeping it there because that helps you keep, all of what I've managed to accumulate. To be clear, if you have any, you can always press File, Make a Copy once you get access to this, and you can add to it. You can, make my swipe file your own as time passes. Easy way to do this, search competitors inside a Facebook ad library.
+
+You can also use spyfoo.com. If you went through our homework library between weeks four and five, Jason and myself, we also talked about spy food as it relates to Google Ads. It's just a great spyware platform that gives a lot of organic SEO and also paid advertising, with Google Ads ad history from different major brands. Of course, again, just for the sake that there's some people who may not be aware.
+
+Just go to Google, type in Facebook ad library, you'll see something like this. Search for the page, make sure you press all categories, make sure you press the country you actually want to see the ads being served in, and then press search. There's also a great company. Most people are unaware of this.
+
+It's called the Wayback Machine, W A Y Back Machine. So Wayback Machine is an opportunity to type in a website and see all the past historical versions of that website. The Internet gets scraped routinely by scrapers like this, cataloged, and again, gives you the opportunity to just look back, see what people have used, see what they've split tested away from, and see what they've managed to move towards. A quick bonus rule, always simplify your headlines.
+
+I've kept this in here for years. This is timeless advice. Elon Musk created PayPal along with the other guys in the PayPal mafia, and if you imagine back in the day when they first rolled this out, picture the headline, We have a tightly integrated financial infrastructure that can process all your banking needs under a single financial institution. People would be like, What the ****?
+
+Instead, their main hook back in the day, their majority hook, was, We can send money to an email address. People were emailing out the wazoo back then. It was a new mechanism. People wanted a way to essentially peer to peer financially exchange money with one another.
+
+They framed it like that, simplified everything down. Headlines should always be simple. Headlines should always be easy to read. You can also use the tool, the Hemingway Editor.
+
+You can go on Google, type in Hemingway Editor. It'll grade your specific copy. That's like literally the only thing I like to use it for, just to see what level your specific copy is reading at. Ideally, the lower the grade, the better, believe it or not.
+
+Low level marketers, they really overcomplicate and look past all the simple stuff. They try to always make things way harder than it actually is. It's actually the opposite. You want to always try to make things easier for yourself rather than harder.
+
+You focus on these principles that we've talked about in these lessons that we've just covered, and then to be clear, try to add on top of what we're all about to cover next. Just again, foundationally what we just talked about, we're going to build on it now. Okay? So let's get into what's called body copy.
+
+To be clear, purpose of body copy is to make our reader more aware, interested enough to take the next action. Usually body copy nowadays is written a little differently than it was back in the day. Back in the day, we used to be able to write entire paragraphs. Now we do what's called texting body copy.
+
+To be clear, people are conditioned obviously to read text messages. They get dozens of text messages a day, whether it's in the DMs on their phone. If you really just think how text messages are usually formatted or how DMs are usually formatted, they're very short, very direct, they're very brief. Therefore, when we write body copy, you should try to break down longer sentences and paragraphs into very short, very easily digestible copy that can be considered, and excuse me, be consumed like text messages.
+
+And this will radically improve conversion rates. Every time we take somebody's, we don't even put two sentences in the same line. We go sentence line break, sentence line break. Okay.
+
+We'll take a look at this. Again, this is the body copy that we use. Sentence, line break. Sentence, line break.
+
+Sentence, line break. Sentence, line break. And you can see, look, this is three words. It doesn't matter we're putting it on its own line.
+
+Why? Because, dude, this is what texting looks like. Okay? Think about how Do you even read a whole text if it comes through and it's this long?
+
+Just one giant block of text? Ugh. Reminds you of like high school or something. That doesn't happen that often.
+
+Most of it looks like this, especially the richer you get. The richer your demographic, the shorter words they usually use. You've got to understand hooks to really be good at writing copy. A hook is just a simple message that grabs attention at the beginning.
+
+Some hooks, to be clear, that are very proven in sales especially, make more money, save money, retirement security, so like the security of a future, better health now, health care security, security in old age, advancing a profession or a trade, prestige, enjoyment, easier chores, easier life, gain more leisure, comfort, reducing fat, freedom from worry. These are just very common, very proven hooks. As a homework exercise, I get flooded the most out of anywhere else on Instagram with how to create hook content. I actually think it's, believe it or not, one of the best places to learn how hooks are being used.
+
+You're going learn it in the context of organic content because you'll see infinite people that satiate this search result, how to create a hook. You'll find them sitting there telling you exactly what to say at the beginning of all your videos, demonstrating it themselves, loading you up with a bunch of ideas. It gives you a way to be able to modernize what you're doing out there in the field. It gives you a way to see it in action rather than just in a list like this.
+
+So as a homework assignment, I want you guys to all actually do this. Go on Instagram. Just learn how to use the search function, how to create a hook, and I want you to watch just a fuckload of different pieces of organic content on this topic. That way you condition your news feed as time passes to get more and more of this actively in front of you.
+
+So again, if you're going to scroll, mean, hey, might as well be educating yourself at the same time. When writing body copy, always start with the hook. That's why I bring this up. Let's take a look at some examples of hooks at the beginning of copy.
+
+Sometimes they can be really simple, like just literally a few words. These are Fashion Nova ads, almost sold out. Get it before it goes. Save up to 30% off.
+
+The hook, almost sold out. That's a fear of missing out hook, right? FOMO. You look over here.
+
+Fashion Nova's flash sale. Save up to 60% off-site wide and free one day shipping on orders over $100 No code needed. That is a discount bargain hook. It's also an urgency hook.
+
+You could also argue it's a FOMO hook. This is my first client ever. His name is Lee Haight. Lee runs a roofing business.
+
+He operates nationwide, but this particular set of ads was geared towards homeowners in Jupiter, Florida, and it's just a call out hook. So attention, Jupiter homeowners. Right? That's just a context hook, right?
+
+Telling people, hey, I'm talking to you. Here you go, Florida homeowners. So you could do this in the context of a city or you could do this in the context of a state in this example. Here's another one.
+
+It's from one of our clients, Andrew Lam. What if you don't have to choose between profit and purpose? Satiates, this is called a legacy hook. We're trying to play into the people who try to virtue signal that they're not just in it for the money.
+
+They always are. We're trying to specifically talk to the people in this case who are in it for legacy more so than just the money. To be clear, after you get your hook, you want to work towards what's called increasing the believability of that hook. You want to make it more possible for your reader.
+
+How do you achieve believability is either through proof, statistics, testimonials, quotes from authority figures, tests, trends, seals of approval, awards won. As an example, have YouTube videos where the hook is I'm just now celebrating cracking a million dollars a month recurring. Right? And before I go on any further, let me just show you.
+
+So I pull out my Stripe payment processor, I'm like, look, here's this specific recurring revenue. And I move the screen around so I don't think it's just an old screenshot or something or a manipulated thing. And then I jump over to WAP, and I'm like, hey, look, here's the other part of our revenue. You can see if we add those two numbers together, it comes out to more than $1,000,000 a month in recurring revenue.
+
+Right? Then I continue from there. So it's like hook is immediately followed by believability. You want to remember that flow.
+
+So again, proof, statistics, sometimes a testimonial. So you could open up that same hook with let's use a different example. Let's say, my job is to help businesses scale, and then it immediately cuts to a testimonial of a guy saying, there's nobody better at helping you scale your business than Jeremy Haynes. If you've a high ticket product or service company that does lead gen, Jeremy is your guy, and then cuts back to me.
+
+Right? It's like that'd be an example of hook to believability. Quotes from authority figures. So let's use the example that, I just did two different videos with two different guys that in my specific industry are known guys.
+
+One of them's name is Eddie Malouf, and the other's name is Daniel Isles. Both of these guys are more than $5,000,000 a month earners in their respective businesses that they run. Daniel, according to him, is about to hit about 6 or $7,000,000 this month. I'm unsure of Eddie's exact revenue to be fair to him, but nonetheless, these guys are big dogs.
+
+They technically make more money than me. Both of these guys, I dropped a video with each one of them independently of each other. So Eddie's on my and then Daniel I dropped on his channel. And in this specific example, I have so many different little things that both of these guys said positively about me.
+
+So as an example, could take those little clips and I could say, I help high ticket product and service businesses scale. Hey, if you have a show rate issue, let me show you a system that I created that works perfectly for improving your show rate. By the way, it also helps improve close rate and shorten sales cycles. Here's what Eddie Malouf has to say about this system.
+
+Bam. Then it cuts to Eddie saying, Yeah, that's smart. It works really well. We've done it a few times.
+
+Boom. It's like just little things like that. Hook instantly moved to believability. Tests, we have a client that helps people cut out alcohol, as I showed you guys with the headline example that we just talked about, how businessmen are cutting out alcohol without having to go to rehab.
+
+We have a study that just was recently published by the University of Washington that shows that our specific process that we put our guys through produces a ninety four percent success chance of cutting out alcohol on the other side of the program. Trends. So if people are saying anything about artificial intelligence nowadays, it's really good to immediately work in something that improves believability. Right?
+
+So I I mentioned in the, the chat, said, hey, guys. Put what you think your majority hook is. And one of you said something about how we can help integrate AI into your business before it's too late. AI's been around for a few years now.
+
+Most people are very privy to it. Most businesses, especially for businesses that, be fair, depending on who you're targeting, they likely have already tried some stuff. They likely already used it. They likely already tested it.
+
+Unless you're going after the market that's aware but hasn't tested it yet, that'd be a different argument. But to be clear, it's like show the Google trend that AI is still on the up and up. Show me how much opportunity there is. As an example, if you go to Google Trends and you look up AI as a search term and then you also look up AI agent as a competing term, you'll see that AI dominates and AI agents are still very unknown.
+
+So as a result of that, if I wanted to sell people on integrating AI agents into their business, I'd first of all probably have to make them aware. But second of all, after I make them aware in my hook, in my headline, or in my body copy that I'm leading with, I'd want to reiterate. By the way, look at this Google trend for how much opportunity still exists to integrate AI agents into your business. Next to nobody knows about this stuff compared to how much they know about AI in general.
+
+Huge opportunity to outrun and outrank your competitors. Strengthens the claim of, Hey, do this before it's too late. Again, let's just take a look at some examples of increasing believability in action. Now, this is a client that sold an e commerce, info offer of some kind.
+
+This is body copy specifically. So the hook we started with, I want to introduce you to the world of selling products online. Okay? Billions of people are using the Internet to shop 20.
+
+By the way, this is like eight years old. Okay? This is a long time ago. I want to introduce you to the world of selling products online.
+
+Billions of people are using the Internet shop 20 fourseven. The statistics and the authority after we get past the hook, over $63,000,000,000 has been generated through an e commerce platform called Shopify, a tool that you can easily get started with to launch your own e commerce store today. There's more proof that we add right after that in terms of believability. We've used e commerce funnels to generate more than 27,000 customers with 30 different stores, and then again, more believability.
+
+So you don't just have to use one. You can use multiple. I've been leveraging Shopify and ClickFunnels to launch all of my ecommerce stores for years, and I found a lot of secrets along the way that can create buyer frenzies even on new stores that just launched. So again, instead of just thinking in the context of one specific believability asset, deploy multiple.
+
+Hey, body copy, you get the benefit of being able to talk for longer durations of times. Headlines have to be simple. You really have to be very intentional about headlines. With body copy, you just want to go hook believability, increase believability.
+
+Generally, after you get to the point where you've written out your body copy, which I do want to be very fair, you're probably like, Is something missing? Is there more before the call to action? No. You literally just want to go hook believability, and then call to action.
+
+A lot of people are overcomplicated beyond that. Body copy is very easy. Let's check out an example of a few call to actions because there's different ways you can do it. This is one of our old clients, Garrett J.
+
+White, who runs a company called Wake Up Warrior. This is how he closes out his advertising body copy on Meta. We always put a link to the site. He always ends it like it's, an email.
+
+This specific one, this is from Lee Haight, the first client that we talked about. Specific call to action is down there at the very bottom if you can read that. Click book now and schedule your free digital analysis. Let us give you a hand for free.
+
+Here's another one. So click the link below and see if you qualify. And then he also puts his contractor licensing number at the very bottom there. Also, tip, always put the link to actually click in the body copy itself.
+
+This makes a huge difference. We typically see a much higher link click through rate when possible. You've to remember on Instagram that it's not going to be clickable. We don't really give a ****.
+
+We still put it there anyway. It's okay. We try to share the copy, obviously, in placements. We're not necessarily going to create a placement and a set of copies specific to Instagram, so we optimize it as though it's running on both, and it's okay.
+
+Also, pro tip, if you can get people to press the See More button, so when you write copy and it's longer there's that little See More button that actually counts as interaction and engagement on the ad, which if you remember to week three, we talked about signals. You always want to have positive signals being sent off to the AI. This is an example of a positive signal, people engaging further with the ads. So again, quick recap so far.
+
+Headlines can be landing pages, ad copies, subject in an email. They can be a simple text. Body copy is more of the email itself or the ad copy or the landing page copy or in chat bots or sent via text. We're going to talk about landing page copy specifically now.
+
+So how to write a landing page that typically will do very well, generates a lot of customers and leads for the business. If you remember, I told you at the very beginning of this, I said writing copy is very similar to how an in person sales process works. It's really no different than how you'd flow in like a natural conversation. And when you really think about it that way, it simplifies everything down to making writing copy like so easy.
+
+I also told you, don't think in B2B, don't think in B2C. Just think like I'm just talking to people. It's just human to human interaction here. Okay?
+
+So again, all we really have to do to successfully replicate the flow of real life sales conversations, would just be to kind of think of how we talk in real life. I call this steps of agreement. Okay? Step one for typically how you want to start your page is what we call establishing context and interest.
+
+Okay, I'm going give you examples of all of these. Step two, explain the product in simpler terms. Step three, increase the product authority and establish social proof. Step four, handle objections and answer general questions.
+
+Step five, increase believability and inspire action. Now watch each one of these in order. So if I'm trying to sell you on master Internet marketing, would say, Learn how to master Internet marketing in just seven weeks. Interest there is, Oh, I can do this in only seven weeks?
+
+Like, that doesn't sound that hard for something that I'm going to get mastery level skills at. We take you through a seven week class where once a week you show up for a live training, three ish hours per class usually. Some of them are a little lighter, some of them are a little longer. You have homework libraries in between.
+
+You have exercises that we encourage you to do to help with retention. It's a final exam at the end that can certify you as a master of Internet marketing. We'll send you a little diploma if you pass our exam with an 80 plus percent score. Look at all these testimonials that we have.
+
+If you go to masterinternetmarketing.com, you could scroll for miles with the amount of testimonials that are on that page. To be clear, we also have what's called an FAQ section. So all the common questions that somebody would have that are far more detailed and don't deserve their own section, we just label each question.
+
+When somebody clicks it, it drops down the answer. Finally, we can increase believability and inspire action by demonstrating either very specific testimonials that are claims that have been satisfied, or we can showcase the success rate of how many people come out the other side and are actually certified as Masters of Internet Marketing. I'm more so than anything else would imagine people would want to know how the results are. Are people actually getting outcomes after they come out the other side of this?
+
+So we'd show more outcome based claims. So again, in simpler terms, your average landing page is really just made up of five sections. Okay? And those five sections, it's all just meant to mimic the flow that the brain would go through in order to confidently take an action.
+
+Okay? So let's look at a few different examples of these out in the wild. So again, this is my old master Internet marketing page. Master Internet marketing in just seven weeks.
+
+Here's another one. This one's from, 2016 or 2017. Without Spending Money on Ads. Again, immediately increased the believability of it with a screenshot of our original, this is called Invoice2Go, I think was the payment processor at the time that we had, $563,848.94
+
+with three fifty nine customers. Here's another one. By the way, you can go to JVZoo, like the letter J, the letter v as inviolin, and then zoo, like where they keep animals, jvzoo.com, and they have infinite pages of sites that are designed for affiliate traffic that they want people to help promote.
+
+I find a ton of really great headlines on that, especially for the ones that are doing well and having a lot of affiliates promote their stuff. So new software automates getting traffic, leads and buyers for you in just a few mouse clicks. Step two, you want to explain the product in simpler terms. So I think AG1 does this really well.
+
+Their headline here, the number one daily health drink. That's about as simple as it gets. I don't know if it gets simpler than that. They took it down to essentially four words and a number.
+
+That's really good. Again, here's another example from AG1. So explaining the product in simpler terms, Oh, it's a green powder. So I'm taking a green supplement.
+
+Fill nutrient gaps, energy production, regular digestion and less bloating, immune defense, healthy brain and mood. It's like, All right, yeah, makes sense. So it's a green powder. They also have tables.
+
+Tables can technically classify as a way to be able to explain products in simpler terms. So vitamins, minerals, prebiotics, probiotics, greens and superfoods, antioxidants, digestive enzymes, AG1 versus multivitamins versus probiotics versus greens by themselves. They claim they check every category. Again, step three, when we talk about increasing the authority and the social proof, right, this is just a bunch of testimonials, but notice the testimonials are believable.
+
+One of the most important things, and we'll talk about this way more in week six, is the believability of our believability assets. So we just pull screenshots from where people had actually commented on the positive things they say about us. We don't ever try to recreate them differently. We try to literally just pull them from where we actually got them from.
+
+Ag1 does this through studies as an example of their believability asset. Improves key nutrient levels within three months. Seventy three percent of subjects saw an increase in vitamin C levels. You want to handle objections and answer general questions.
+
+When I said I have an FAQ section, this is a visual of what it looks like. There's a question. When people click on it, it opens up and expands and shows the specific answer. Ag1 does this specifically.
+
+The next generation of AGI is clinically backed, right? And so if you ask yourself all this green powder ****, really think about it. It's just a green powder. But when you put it on a piece of scientific looking glass and a perfect little half dome and you put it clinically backed, what would you think clinically backed looks like?
+
+One product for four gold standard clinical trials. And then they have each one of their clinical trials here, so not just one, but four. Right? That would overcome the skeptic.
+
+To be clear, their research shows AG1 NextGen is clinically shown to fill common nutrient gaps even in healthy eaters. And then they show that a total of 94% of nutrient requirements were met with a proper diet and AG1 versus only seventy one percent of the placebo population with proper diet and no AG1 had their nutrients dialed in. Another example, AG1 Next Gen improves key nutrient levels within three months. Seven in ten subjects drinking AG1 Next Gen had an increase in RBC folate.
+
+Just look at all these stats. Thirty three percent increase in vitamin C levels, over 10x average increase in healthy bacteria in the gut. Then again, when we get to stage five, it is another opportunity to show testimonials, as I described, but it's also an opportunity to just inspire action. So if you look at these, this is telling you at this point, Hey man, look, this is diet friendly to everything.
+
+This is free of all this stuff that you don't want it to have. Remember all these numbers of the improvements that it has. Look at all the quality ingredients that we got. In addition to that, we got 50,000 verified five star reviews.
+
+All that factored in, those are the five steps of agreement. They're perfect for writing emails. They're perfect for writing ad copy. They're perfect for writing ad scripts.
+
+I gave it to you in the context of landing pages, but you need to remember the steps of agreement. The flow is so good. Okay. Again, real quick, we're not going to take a long breather.
+
+We're going take a quick little three minute breather. I want you to be fresh for our next set of lessons. So again, three minutes. Come back, head sharp.
+
+We're continuing to dive in. We'll continue talking shortly. All right, very good. Let's continue on.
+
+Hopefully, your quick bathroom break, you didn't trip on something. Simple copywriting tricks to accelerate skill set. I'm going to reiterate this again. You've got to have a swipe file.
+
+Every great marketer's got a swipe file full of great pages, ads, videos, image ads, emails. Like, you're going to have all of it. Ideally, again, it's not just single thing. It can even be social media posts too.
+
+Your saved folders on socials have a great purpose if you use them for that. To be clear, have a running Google Doc, ideally with offline access enabled, with everything in it and categorically organized. Just make sure with landing pages specifically, I mean, things change all the time on landing pages. Don't take like an ad URL and put it in a folder.
+
+Right? Like you need to actually grab the asset from the wild and document it with screenshots or a little video recording or something. In addition to that, templates can really help you write copy a lot faster by helping you get into flow if you're going to choose to write your own copy instead of AI nowadays. I'm going to give you guys I have four specific templates that just make writing copy really easy.
+
+One of them is for ad ideas, one of them is for email sequences, one of them is for advertising copy, and one of them is for funnel copy. So I'll make sure you guys get all four of these at the end of this. By the way, even if you're having AI tools right, these are great to just format, follow a consistency and how they're actually formatted when they're produced and given to you. Let's talk about the most important part of all this.
+
+Want to take literally everything that we just learned and obviously have AI do it all for us instead of us having to do it ourselves. For starters, we need to pick the right AI to use. There's a ton of **** that we can use to write with. As an example, in the chat, I was just reading right before this, somebody said, hey, you don't have to do this with Jeremy AI, but you have to do this with every other AI tool.
+
+You have tell it to write copy like this random guy or write copy following these rules of this random dude. It's very important to understand. Certain AI models are just built right out the box to be tremendously better and more optimized and geared towards a very specific outcome. To be clear, obviously, we've got big dogs like Chat, Claude, Grock, Gemini.
+
+And to be clear, Jeremy AI dude, specifically Jeremy AI's agent mode. Again, AI agents are like having somebody that can actually use the computer and just do work for you. Again, AI agents, they just do things for you. Okay?
+
+Research and obviously the actual copywriting. So here's what we do with Jeremy AI. We take a simple prompt, and we get very well written copy because it uses research to support the copy, and it uses all the principles that we literally just sat here and described. It's already trained on everything I'm sitting here saying.
+
+It's all about how you prompt it, and that's what actually dictates the quality that you're going out. Depending on what you put in depends on what you get out. Remember, the quality of questions you ask dictates the quality of the life you live. The quality of the prompts that you create dictates the quality of the output you get from AI.
+
+If you do choose to use another AI model, ideally what you would do is you'd feed it these exact slides and all the rules of copywriting. That way it's top of mind in the AI, like all that training material, so it references all that when it's actually executing the task. And then obviously, to be clear, at the end of this live presentation here tonight, we'll throw these specific slides at you. We'll put them, for the people that are watching live, into the telegram chat after this.
+
+And then the people who are watching this recording at a later date, you should find them below the video. When I say below the video, you'll notice that there's a list below this video in the recording library of everything, like, directly below it. There's actually a slightly separate section where there's, like, downloads. We'll put this as a download because we don't have the ability to link the file itself.
+
+Again, Jeremy AI has already trained on all this ****, so you don't have to upload the slides. You obviously wouldn't have to upload all this stuff and all these lessons. It's just already there. So again, no need to upload all my training material into my own stuff.
+
+Prompting really isn't tough, to be honest with you. A lot of people try to make it way more complex than it needs to be. I've seen I don't even know how many random people give advice on what prompts should look like and how prompts specifically should be written. Usually the simpler the better, believe it or not.
+
+You don't want to overwhelm it too much. You just want to be really clear on the outcomes and the parameters of how you want it to take the action, what kind of formatting you want it to follow, give it some rules. To be clear, they'll tell you that you need to do all the extra stuff and that the simple stuff won't get the outcome you're after. Here's what I specifically do to create great copy.
+
+This is an example of a prompt. So we're going to write some Facebook advertising and Instagram advertising copy for two offers, a VSL call booking funnel first and then a monthly live webinar second. We're going to knock these out one at a time. We're going to create a total of 10 different primary text variations and 10 different total headline variations.
+
+We need to make sure our 10 headline variations are optimized for the mobile news feed so they fit. We also need to ensure FTC compliance, so no over the top income claims please. In addition to that, we are going to optimize around successfully improving direct response principles in our advertising copy and are also going to ensure we write as though we are speaking to a financially well off rich business owner who wants to scale their business through acquisitions and roll up strategies to gain additional cash flow and add to their exit value on their company. We're going to reference the two attached documents for the VSL script that were used on the page we are driving the traffic to.
+
+So I gave it the VSL script. And for the ad script ideas we create together that were filmed that are going to pair with these videos. Again, to continue the prompt, you want to follow the format below for length references for the primary text variations you create and writing style in terms of one sentence per line and then a line break after. I then give it headlines and body copy examples.
+
+These are all just headlines and body copy examples. That produced a few variations that were far too short and honestly simply not that good. Here's what it wrote. And when you see these really tiny short pieces of body copy, it's not bad, but they just weren't elaborate enough given the sophistication of the market.
+
+So I said, make the primary text variations longer and more detailed based on the attached docs that give you additional data to leverage to be more articulate. And make sure you add a line break in between each sentence, not just down one line, but two lines so there's a space in between each line. That got me a slightly better result. It made the copy a little bit longer.
+
+It added the necessary line breaks in between it. This started to look good and shape up. To be clear, once you get something you can actually work with or use entirely, make sure you then do the following. So I took the specific ad copy that was just written, and then I said this.
+
+I said, very good. Here's how it turned out and what will end up being handed over to the client. Now we need to knock out this second task. It can be a very similar copy because it's for the same offer.
+
+The difference is we're pushing them to a master class. The master class is a webinar, but we don't call it a webinar. The user who opts in will learn a ton about how buying businesses to add to their current business through acquisitions can benefit them. We are pitching a 35 k offer, so we need to speak specifically to business owners who are liquid for at least that amount and have strong ambition to become a dominant player in their market by acquiring businesses that can strategically add value to their current operation, cash flow, exit value, assets, etcetera.
+
+By the way, this was Chad GPT. I want you to look at the difference with Jeremy AI as an example. Okay. So when I say that's how complex you have to be, that's how articulate you have to be, that's how ******* long and drawn out you have to be, I mean that's a lot of thought, honestly.
+
+It's a very exhausting amount of thought. This is all I did with Jeremy AI. Hey, make sure you do research on the ideal buyer demographic you think is best for this client's offer, following all the best practices in this attached week five, fifth cohort slides from Jeremy Haynes. I put add ideas that we've written for Cody in the past.
+
+There were three total docs that I had already written, and I just put the slides in there. Again, Jeremy AI got to work. Jeremy AI has what's called a computer mode, which is what you'll see on the right. This is where you can literally see what it's doing.
+
+In this case, this is a slightly older version than Jeremy AI, but this is what it looks like. This is what it's actively doing in real time. It's going through step by step. And I want you to see this.
+
+It's looking at data sources specifically. So it goes and finds a bunch of data. It's actually searching the internet in real time. This is an example of a bunch of the different websites it's pulling from.
+
+After you see it specifically go about searching from all these different places, it looks on social profiles. It looks on research findings. It looks at scholarly literatures. It looks at like, actual consensus data, demographic data, like hard data.
+
+It also looks at where people are actually talking. And then it gives you an outcome like this. So it gave me, to be clear, mass desire, state of awareness, market sophistication, the target audience. It wrote all the headlines great.
+
+It wrote the body copy perfect literally the first time around many times over, to the point where I didn't even need to have to go back and change anything. I didn't need to add all the elaborate ****. I was just able to say, hey, here's some ad ideas that we've written. Just make a bunch more.
+
+Write me ad copy that you think would do well based on this. Here's our ideal target demographic. That's the difference of what a great AI model can actually do that's built for, in this case, direct response ads, scaling, paid channels, organic channels, sales channels. I mean, you name it.
+
+It does an exceptional job. The very common theme amongst people with handi down beliefs is that Claude specifically does better for writing copy. I won't disagree if you compare Claude to chat, but they go back and forth. Different models produce completely different outcomes.
+
+As an example, like the Opus series of Claude models, those were great. I mean, terms of writing copy like those did really well. The chat models that are most recently produced, like as an example, Astra Soul, these are models that have done much better for writing copy compared to the mythos fable class of models in direct comparison. So it kind of goes back and forth.
+
+Can't stress enough. Jeremy AI has been the most consistent for me, and I know it sounds super biased because I'm the creator, but at the end of the day, this is a huge tool that we use internally in my organization repeatedly. And at this point, about half a thousand people use consistently as well. I hope you guys are the people using it and abusing it because it just makes everything a lot easier from what I've seen.
+
+Can just simply put whatever the hell gets you the better results because remember, I don't want to be right. I truly don't give a **** if it's Jeremy AI that you use exclusively, or if you end up using all these other tools instead based on your own preferences. I just want you guys to get the results you're after. I'd encourage personally that you test them all against each other rather than just bias them towards one or the other.
+
+Take the exact same prompt, put it into chat, put it into Claude, put it into Jeremy AI, put it into Manus, put it into Grock, put it into every one of them. See what you get as an outcome on the other side. Whatever you choose to use outside of Jeremy AI, what I would encourage you do is to add Jeremy AI into it. That way you don't get what's called yes man copy.
+
+Ideally, what you get as an outcome from doing this is you get Jeremy AI to debate whatever the other AI model is that you're using. That way you get the opportunity to avoid having to be the one to go back and forth. Have Jeremy AI do that for you. All you have to do is just connect Jeremy AI via the MCP to whatever your preferred AI model is.
+
+Remember, an MCP is just a way that AI models get to communicate with other AI models. In this case, it literally allows you to integrate Jeremy AI like directly into Claude, and you could just have Claude use Jeremy AI as a tool, and you could prompt Claude to use Jeremy AI as like a debating partner to strengthen whatever outcomes you're having it produce or any other tool for that matter. Again, I'm not biased towards any specific tool. I'm really not.
+
+I test against what I believe works regularly. I test against what I believe I'm right about regularly. That way I'm just ensuring I'm getting the most results. We don't want to be right.
+
+We just want to make money. Okay? Check this crazy prompt out. That's a link to a company site that we had as a client at the time.
+
+We need the right Facebook ad copy for this event coming up. You know the drill. That's it. That's all we had to throw in there.
+
+Eventually, can do this once you've trained your model well enough. Okay? That's the ultimate goal to get to from how routinely you use and abuse a specific AI model that you're leaning. First, getting started with having AI write your copy, be very descriptive, load it up with as much training data as you can, or you could just use Jeremy AI.
+
+Very good at writing copy. Again, quick little two minute breather. I'm incorporating a little bit more breaks into this one because I don't want you guys to get overwhelmed. I noticed last week specifically when we observed the moments, where seemingly we had some decline in the overall attention capture per person that sits here with us live that there was a need for a little bit more break.
+
+So, I'm just trying to be fair to you guys. Even if you don't have to go to the bathroom, just get up, stretch your legs, maybe do some squats or something, take a walk around your room, whatever you got to do. Quick three minute breather. I'll see you guys right back.
+
+Very good. Welcome back. Okay. To continue on, let's take a quick moment to talk about CRM best practices and email marketing in general.
+
+Both of these tie in to copywriting because naturally when you write emails, it's written words. We always want to be communicating what people actually want to know about us. You have to remember that lesson that I handed down to my setter, Ben. I was like, Ben, everything all the time should be geared towards the selfish interests of the people that we're selling to, right?
+
+What do they actually want to know? What does the other person actually want to hear? What is their interest that we can cater to them about? This requires us to think with providing value.
+
+If we don't keep that principle top of mind, communication gets very selfish. I'm introducing value dense email sequences. This is a huge core component of what I actively believe in and what I do. It's very simple to understand.
+
+All we're trying to do is send emails that are actually valuable to people. Okay. As an example of this, time and time again in my specific business, I get people that say something to me when they finally buy something along the lines of, man, I've heard so many different people say blah, blah, blah. I tried the stuff that you told me to do.
+
+It got me a result. That's why I'm here and I'm ready to buy. Or they had so many moments or epiphany moments that they ultimately came to the same conclusion. They were like, dude, you're my guy.
+
+All this stuff makes so much sense. Like, I want to take action on this. What do we need to do to get a deal done? Okay?
+
+You communicate in a way that actually demonstrates to people what they care about and what they want to know, that's all a value dense email sequence really is. As an example, I had a webinar. We had a 44% show rate on cold traffic to this webinar. The topic was very simple.
+
+It was how to get your show rate up, how to get your close rate up, how to shorten your sales cycle with back end selling systems. Okay? Soon as people opt in, the very first email starts going over the confirmation page that they just saw. It introduces them to one of the five back end selling systems.
+
+Confirmation page best practice. The email's like this long. It's very long. It's very well written.
+
+It even links to a video within it on my YouTube channel with the exact funnel they just opted in for teaching them more about confirmation page best practices. That's ******* sweet. The second email teaches them about to hammer them. The third email teaches them about setter best practices.
+
+The fourth email teaches them about AI models. The fifth email teaches them how we're going to take all of that, and we're going to actively try to make sure that we write great emails for them, too. And so what I'm trying to demonstrate to you is every single one of those emails was a reminder email for somebody to show up to a webinar. The reminder part of the email was literally the last sentence of the email.
+
+After a really long email that taught them what they were there to learn about, the very last thing said, By the way, don't forget this is on this time and date. We'll send you the link to join soon. 44% show rate on cold traffic. That's awesome.
+
+Usually a good show rate to shoot is about 30%, to be clear, on cold traffic for a live webinar broadcast. So understand what I'm saying. This is really important to get. Call funnels, webinars, low ticket to high ticket.
+
+Whatever it is that you're communicating to a person, what do they know? Want I always tell people when they get somebody to opt in, Look, don't get me wrong. Showing them the good things. Like, Here's all our great testimonials.
+
+Here's all the people that said great things about us. That's one way to approach testimonials. But what most people people use testimonials for is finding out how bad things could get. That's what most people actually care about.
+
+How ****** am I if this doesn't work? And so as an example of talking about what they actually care about, we'd communicate that in addition to all the positive testimonials. We'd show them the good, the great, the average, and the ugly. Obviously, when you're writing emails, you still want focus on what's called link click through rate.
+
+How many people can you get to click whatever it is that you put inside of the email itself? I just can't stress enough though, put the actual value that you want them to consume in the email itself. Open rates have actually been really high recently. People have been loving emails again.
+
+Usually, 50% to 70% is like the great range. 40 to 60% is what we tell people to shoot for, for email open rates. Usually people who have emails that need a little bit more dialed in than they are now are closer to the 20% to 30% range. Click through rates, though, they budged an inch.
+
+They're still really low. Usually, they're in low single digits for almost all brands. So again, I really want you to understand this. We want the emails themselves to be where we communicate the actual value.
+
+We don't want to have an email written that says, hey, go consume this, and it just makes them click to something because nobody in that example actually gets the value. We want the value to be in the actual email, written in the actual email. To be clear, there's a few types of brands or types of emails that do really well with this. Newsletter is typically optimized great for this.
+
+There's a specific newsletter called the Rundown AI. It's a great email newsletter that you can look at. They write the email well, but they also link to a bunch of the latest and greatest AI tools. Again, value dense e mails just straight up by themselves are also great.
+
+This is one from Ermozi, the subject line, How to do annual renewal fees. And then Ermozi calls his newsletter the Mosi Minute. He just writes out as you can see, by the way, he's following body copy text best practices. But nonetheless, when you look at this, this is just as straight to the point.
+
+Here's a business lesson for you. Even in order confirmation emails, believe it or not, they can also be value forward. So one of the best places on earth, if not literally the best place that you could ever buy a rug from, is called Benny Rugs, B E N I. I have no affiliation to Benny Rugs.
+
+I sure as hell wish I did. Their rugs are in sane. Okay? And when you buy one of their rugs, it can take an unbelievable amount of time to actually get the product and receive it.
+
+So here's what you have to understand. They say, Hey Jeremy, thank you so much for placing your order with us. We're excited to get your rug to you. Just a quick reminder, the magic of our rugs lies in the careful, deliberate process by which they are created.
+
+While this particular rug is in stock, each piece we make still carries the dedication of our team in Morocco, where everything is crafted by hand with minimal machinery, from the shearing of natural live wool to traditional weaving and our proprietary method of washing and drying under the desert sun. Every step follows a rhythm set by nature itself. And then they continue to articulate to you more about their process. They give you the opportunity to view the order.
+
+They give you expectations in the instance you ordered one of their rugs that weren't in stock, which is by far and large a majority of them. And it could take months. It could take like nine months to get one of these ******* rugs. Okay?
+
+You always want to communicate what the person actually gives a **** to read about. So if I place an order, I want to read things about my order that give me more awareness about my order, things that I care about, like the time it's going to take to get it. Right? If I'm opting into Ermozi's newsletter and I'm there to read a business tip, it's like, dude, just give me the business tip straight to the point.
+
+Nothing else to it. If I'm opting into a newsletter in general, like I just want a fuckload of different AI tools, and I want to know about industry AI news as a whole. Like, tell me what's good. Tell me what's going on.
+
+In the context of all these different examples I provided, all you're trying to do is just, We want to make the person reading just look forward to the next e mail they're going to get. It's not just about satiating the e mail they get now. It's about making them look forward to the e mail they get I just recently looked my name up on YouTube just to see what's going on, see what videos are populating. And I was also looking for a video.
+
+It was an older video of mine where I was talking about mitigating randomness. It had come up in an inner circle conversation, and I was trying to share it to a person. And in the process of looking at my name, I saw a random YouTube short posting from some dude. It said Jeremy Haynes exposed.
+
+And I was like, Oh, let's see what this guy says. So I click it, and it's a guy saying, Hey, Jeremy Haynes lied to us. Don't send six emails a day. I send like two to three emails a day.
+
+When I was sending six, I had people pissed off. And I was like, Woah, this guy's an idiot. Like, Dude, you don't send six a day straight away. That's insane.
+
+You have to make sure you communicate the right messaging first that people actually care about. If you just ramped up to sending six emails a day, which, by the way, you can get away with. You can get away with sending six a day, believe it or not. But they have to actually be emails that people genuinely want the information from.
+
+I commonly use this example where I was shopping for solutions to lower my tax burden. And this at this point is probably, I don't know, like four years ago maybe, somewhere in like 2021 to 2023, that general time frame. And I get targeted by an ad that told me we can offshore your United States profits to a Dubai corporation that will zero out your profits in The United States, and that will allow you to pay 0% taxes on the Dubai profit. And because your profit in The United States is $0, you'll owe no taxes in The United States.
+
+And I was like, Oh, it sounds sensible. Let's book a call with them. The call was nine days away from the day I booked. Okay?
+
+And I was very interested in this topic. I really wanted to understand it. It's not like I didn't understand anything about how I could reduce my tax burden. I understood all the traditional methods.
+
+Like as an example, if I invested a ton into real estate, the government wants me to provide housing. They don't want to have to provide housing, so they incentivize me. I understood that the tax system is cation system. It's like if I do selfish things, I'm gonna get the **** taxed out of me.
+
+If I do things that the government wants me to do with my money that they don't wanna have to do with their money, well, then I get rewarded. If I do selfish things, I get punished. Right? So I was aware, like if I invested into energy production like oil or renewable energy, again, I'd get rewarded.
+
+If I invested into charities, right, I'd get rewarded. But to be clear, it's seemingly, and this is really important to understand this, I wasn't certain this Dubai thing would work or not. Okay? I would have read eight emails a day that they sent to me if they were actually informative and valuable and helped satiate my need and my curiosity and my desire.
+
+There were so many questions I had, so many, and none of them went answered. As a matter of fact, didn't answer a single thing. And as a result of that, I didn't show up to that call. I did the research on my own, and I essentially came to the conclusion I'd probably go to prison if I did that.
+
+That's what I ultimately concluded. Now, who knows if I was right or wrong? But what we know for certain is I didn't show up to the call and I was very uneducated through the process. I would have enthusiastically looked forward to a bunch of education based emails, things that I actually would want to know.
+
+So again, this is very simple, but it's very commonly overlooked. You never want to overlook simple. One great way of thinking with how to create value in emails is by leveraging context. Context is when you communicate to someone's circumstances, conditions, or their position.
+
+Okay? We had somebody earlier today. They filled out what's called my Jeremy scaling plan. In the Jeremy AI scaling plan, we ask them like 20 different questions.
+
+We encourage them to answer with thorough answers. We want Jeremy AI to have all the data that it needs to be able to give them an actually valuable, here's the plan. Then from there, it's a pretty simple thing. All that data gets fed into our CRM, which is where my AI agent lives.
+
+And my AI agent's job is to create contextual emails that are personalized for each person based on the data that we have about them. And then it's meant to send them things from me like YouTube videos, blogs on jeremyhaynes.com, LinkedIn newsletters. I mean, you name it.
+
+It's meant to send them free **** that helps make them say, Dude, this is valuable. **** ****. Okay. Wow.
+
+We got a response from a guy earlier today. He said, This is the most well written and best use of context in an AI email I've ever received. Jeremy AI's AI agent that acts in our CRM sat there, used those 20 different answers, gave the guy free stuff. The guy was so amazed by it.
+
+Responded to us and talked about that. All we're doing in that example is just leveraging the data that we've accumulated. Sometimes it's really simple. I told you guys last week we use a tool called clay.com
+
+for data enrichment. This is a really simple thing. It just finds somebody's Instagram profile. It has a high match rate.
+
+The AI agent then goes to that Instagram profile and it'll pull things like what they're recently posting about or like what the link is in their URL or what their bio says. And if there's something in there that my agent can use to like say, Hey, I got some stuff that I think would help this guy, or, Hey, I've got a testimonial that I think aligns with who this guy is, it sends them stuff like that. Contextual value is even more powerful than just broadly communicated value. Where Okay?
+
+Someone is at in your sales cycle can easily determine context as well. It can determine how you communicate to a person. So imagine a sales call happens and your sales rep marks the lead and the CRM is unsold because of x. And then x topic is what the person receives as follow-up communication.
+
+Imagine somebody says, yeah, man, the cost is too high. Like, I don't really want to make this decision right now because of money. Right? Your salesperson loses the deal.
+
+They go into the CRM. They say lost lead because of cost. And then boom, all of a sudden they start getting communication that talks to them about how they could justify the money or about financing options or about people that thought, Hey, I don't know if this is worth this price. I pulled the trigger anyway, and bam, I got this kind of outcome or result.
+
+We have a client. They help people out with cutting out alcohol. They had a lawyer that came through their funnel. The company is no stranger to helping lawyers.
+
+Lawyers drink like a fish. My goodness. As a matter of fact, it's a very common type of buyer they get because of that. So they decided they have an entire marketing automation sequence dedicated to when a lawyer comes through their sales process.
+
+The center just marks them in the CRM as this is their profession. That's all the center has to do. And then bam, the lead starts receiving emails that tell that guy or girl, that lead, how this company's helped other lawyers. All the testimonials are from lawyers.
+
+All the communication is written about stories that would fit into a lawyer's day to day routine in life. Everything's written from the context of how cutting out alcohol will help them be sharper in court, win more cases, get more outcomes, get more settlements, etc. They tell stories of not being mentally sharp and out ****** over other lawyers who were hungover or drunk. Okay, now imagine, what that does to a lawyer that comes through the sales process and how much more probable he or she would be to actually read them all and be enthusiastic about it and look forward to the next one.
+
+Do you think they're enthusiastic about the next emails? Yeah, of course they'd be. Now imagine a business owner accidentally goes through that sequence. Imagine a business owner accidentally moves through that same process.
+
+The emails would damn near immediately get sent to spam or they'd be blocked. Okay? Context is everything when we are communicating with our leads and trying to provide value. It's everything.
+
+Put ones in the chat if you're with me right now. I want to see it. Give me some ones. Yeah, very good.
+
+Phil says I pushed to eight emails for a client, open rate unchanged. Dude, those got to be value emails with those kinds of numbers. Real quick, another great tip when creating value dense emails is to think with the conditions that they're going through. We rarely find that businesses actually leverage their application data.
+
+Let's be honest. Most businesses don't have AI agents actively using every bit of context in their CRM to create additional communication with leads. We had a Jeremy's Inner Circle member. They managed $23,000,000,000 in what's called AUM, assets under management.
+
+Now truly, as crazy as this sounds, they wanted to learn how to run paid ads in a cost effective way, and this inner circle offer was just perfect for them. They only needed a light amount of communication. They had an advertiser who's still in there today, by the way. Again, point I'm trying to make is they just wanted more leads to close.
+
+Now they are known as what's called an RIA. RIA. An RIA, I honestly have no idea what the hell that stands for. They just manage people's money.
+
+That's what I know they do. And again, they're not a hedge fund. They're not like a syndicate. They just manage people's money under the title financial services and RIA means.
+
+Their ideal lead had a minimum of $1,000,000 in equities and or capital for them to manage. That was their floor. But remember, we talked about this earlier. We never communicate to the floor.
+
+We communicate to the ceiling. Their lead form had up to $100,000,000 as one of the options in it and everywhere in between. So in simpler words, they have ranges of how much someone has that they'd consider an RIA to manage. How silly would it be for them to communicate to all these different leads in the exact same way?
+
+Dude, I promise you this. The guy who has 100 plus million would be so turned off and would never buy, would never let that company manage their money if you spoke to him like you only had a million dollars. They have completely different problems, completely different concerns, completely different desires, completely different outcomes. All the data is right there.
+
+It's coming into the CRM based on what they selected from the application software. Most businesses, they never use that actual data. So this specific company, they chose to leverage that data, and they created multiple paths of marketing automation sequences. So if you only had a million dollars, like you got communicated to about the things you likely give a **** about, this is a huge ordeal for you.
+
+It's first time you're giving up this money. The guy who has $100,000,000, he's more concerned about how he's going to even transfer you the ability to manage this. Right? He's probably already invested balls deep in a bunch of different equities and assets.
+
+How does that transfer work in a really safe way where you don't lose anything in the transfer? What do the fees look like? Right? What are the incentives?
+
+Again, they're completely different things that people care about. There might be some overlap, but for the most part they're very unique. This is an incredibly high leverage action when it's actually done properly. It increases show rates, shortened sales cycles, it increases close rates.
+
+You get a lot more piffs that come through when you use contextual communication. Usually it drives up your overall ROAS, it drives up your collected dollars per booked call. Again, when done properly, simply put, you just become far more profitable. So to be clear, I'm going to give this to you again.
+
+I believe I've already given this to you a few times throughout this class. Not today's, to be clear, the weeks leading up to this. It's this email matrix SOP. This is where I communicate about value dense email sequences.
+
+I I literally open up this document by talking about how important context is in email marketing. Again, if you're not going to have Jeremy AI write your emails, dude, take the email matrix SOP, throw it into whatever email, throw it into whatever AI model is going to help with creating your emails. Dude, unbelievable. This doc took me so long to manually type up and create.
+
+I dumped the best, the absolute best, best practice related to email marketing in there. Again, I really want you to understand this. Okay? The easiest way to think about what I just said is simply if this, then that logic.
+
+Okay? So if they only had a million dollars in the lead form, then we put them in that specific marketing automation sequence. If the guy had a $100,000,000 he wanted us to manage, then we're going to communicate to him like it. Right?
+
+So if they take this action, then we're going to do this. Or if they don't take this action, then we're going to do this instead. So my AI agent is responsible for sending emails at least three times a week to everybody in our list, and it rotates what the topics are. Okay?
+
+And if somebody's not opening one topic and they are opening another, the marketing automation says if they're not opening this, then we're going to try to communicate to them about other stuff. Right? And if they finally open one of those other stuff emails, then we're going to assume they care about that and communicate more to them about that. It's typically best to visually map out that kind of flow.
+
+There's a bunch of different ways you could do it. I mean, first of all, whiteboard, notepad, iPad notes. You could obviously go into whatever software or CRM you're specifically using. I'd encourage that because that gives you an idea of all the different triggers that you can use in your marketing automation sequence.
+
+That's what starts the marketing automation. This is from ActiveCampaign as an example. You can literally trigger things down to if they go to your website and they dismiss a little site message, then you have this. You can have if they click the link in an email, then do this.
+
+If they unsubscribe, well, obviously you don't want to communicate to them anymore. If they submit a new form, then do this. If a certain tag is added, then do this. Again, to get a trigger to fire, there's a whole bunch of different softwares you can use.
+
+You can use Zapier. You can use make.com. You can use N8N. Sometimes whatever tools you're using have natural and native integrations is what they're called.
+
+You can even build one of these nowadays with an agent if you want to. By the way, pro tip. One best practice that I take at least once a month with the people on my staff responsible for this, I encourage them to go into Zapier because that's a tool that we specifically use, and just look up. Look up the tools that we're using.
+
+Go type in. Like, we use Typeform as an example as an application software. Go into Zapier and just type in See if there's any new triggers added. See if there's any more if this, then that logic we could use.
+
+Go into the marketing automation and see like, hey, is there anything we're not leveraging right now that makes sense to use? So again, back to the story here. Moral of the story, value dense email sequences in the world of AI, they're easier than ever before to write. They're easier than ever before to leverage all the context that we have on everybody that comes through our funnels.
+
+You just need to take all this training material that I provided to you here, and you just need to prompt your preferred model well. Do not overcomplicate CRM best practices. Okay? You're just essentially leveraging a database of customers and leads to communicate to them contextually at scale so you drive more revenue into your business.
+
+And again, when you think about it in that frame, you'll unlock every idea you need. I want you to really walk away with this. You're just leveraging context that you have on customers and leads to communicate to them contextually at scale so you drive more revenue into the business. That's it.
+
+As long as you're thinking in that frame, everything changes. Okay? And one thing that generally holds back most marketers from truly exploiting the CRM for all it's worth is just really not understanding the tool and all its potential. I know it's a monotonous action.
+
+Right? It's one of those just trench level things that you occasionally got to do. Just log into the tool that you use, right? Like log in to Go Eye Level.
+
+Look at all the **** they got. Log in to ActiveCampaign. Look at all **** they got. Log in to HubSpot.
+
+You know, my very first that wasn't my excuse me, that wasn't my very first job. My second marketing job that I had, when way back in the day I'd worked for Mr. Grant Cardone, dude, that job, my very first role there, when I was just coming into the business was I was responsible for a CRM they had called Infusionsoft that had since got bought out and renamed to Keep. It's a junker software.
+
+I would not recommend using it. But I want you to understand something. I spent like eight hours a day in that job, just in that tool for the first like three months, just knowing the ins and outs of that platform, every possibility of it, testing random ****. Right?
+
+I was able to create the most sophisticated marketing automation sequences. Most people don't actually try to go that hard. And I'm not telling you you need to spend eight hours a day for three months in a row on familiarizing yourself with the tool. Just go look at the triggers.
+
+Just go look at the triggers. Go look at the if this, then we could do that. If you just integrate that type of thinking into your brain, you'll be able to ideate with your people better who execute this with you. You'll be able to do better in the trenches yourself on these types of actions.
+
+It ain't that tough. It's really fun, honestly. So again, just spend a few hours. Just go look and research.
+
+Spend a little weekend on it, you know, just a couple of hours on the weekend. Once you're aware of everything that's possible, you can actually think with it all. If you're not aware, how are you supposed to think with it? Makes no sense.
+
+So again, if you don't know a certain feature or a function exists, how are you supposed to think with it? Honestly, I think it's easy enough. I really do. I want you to remember something that we spoke about last week, which is, dude, have an AI agent in your CRM.
+
+Okay? Have that AI agent in your CRM. It makes such a significant difference. Again, for you best know what the agent is fully capable of, you likely also need to know the ins and outs of the CRM, because if you're going to just plop an agent in the CRM and just say, Hey, send emails to people, you might be missing out on a whole world of **** that it could do if you were aware of what was possible in the CRM.
+
+Give me some ones. Let's see some ones in the chat if you guys are with me right now. Hell yeah. Flooded.
+
+Very good. Tanita says, does the AI agent write three unique emails every week for each contact indefinitely? Yes. That's correct.
+
+Until they opt out. Or are they pre created and sent out based on different behaviors and triggers of the contact? As time goes on, Tanita, what we've seen the agent do for its own efficiency, it would have created, like, a lot of unique emails. We do find it categorically organizing them as templates as time goes on, but it did that on its own accord.
+
+Okay. Very good. All right. Let's wrap up class. Let's get you guys out of here and get into action.
+
+So first of all, you'll have some trainings to watch inside of your week five homework library. I also don't want you to forget about all these other exercises that I mentioned throughout class. Try to have Jeremy AI create some mass desire, some majority hooks with you. Try to have Jeremy AI analyze all of what you've already run and add your sales calls into it.
+
+Add your ad account data into it. Try to get it to the point where it has context about all your people. Give it a proper, well written prompt. This is like, hey, this is who I'm after.
+
+See if any of my messaging aligns or isn't aligned to that. Okay? It's pretty simple stuff. Ideally more so than anything else, what I'd love for you to do out of any homework piece that you possibly could consume, ideally you do all of them.
+
+But look, if you're just going to consume one or two, man, please read that Email Matrix SOP. It is un freaking believable how dialed in that SOP is, man. I promise it's so good with getting you on the same page with what value dense email sequences really are, how well they work, so many examples of them. It's a master lesson in itself that could take three to four hours to sit there and talk about.
+
+Let me see it in the chat, man. Let me see it in the chat. You guys doing your homework? One's in the chat.
+
+One's in the chat if you're doing the homework. Rico says, are the modules from AI engineer Nick still coming? Are. They are correct.
+
+Sorry. We're we're live in the middle of the class right now, Rico. Normally, I'd say the guy can just get it done. They're in the thick of it right now with Jeremy AI.
+
+They're in the thick of it. They re they launch as an example, just today, they cut the compression time for responses in half. So they were able to take the total response time on average to half of what it was. I have them prioritizing that.
+
+He's gonna get it done. If it takes him until the end of this, like, seven week period time and we end up putting in for after, that's fine with me. Ian says, Jeremy AI hates to see me coming right now. No, man.
+
+Use it abuse it. Use and abuse it. Again, guys, remember, you just finished week five, at least the live class portion of it. Make sure you go do your homework, of course.
+
+But look, dude, you got momentum right now. You got momentum. You're in the thick of it. Okay?
+
+You're more than halfway there. We got next week coming up, which is week six. We're going to be going through all things CRO, conversion rate optimization related and funnel strategy related. Next week's where we dive deep specifically on all the different funnel types, all the different best practices of all these different funnel types, when to do what in terms of funnels, and then what to actually do on those funnels to get the most conversion rate, that you can on every person that hits that page.
+
+Okay? So pumped to see you guys. So pumped to do this again this next week. I'll see you guys back here same time, same place.
+
+Looking forward to seeing you. Talk soon.

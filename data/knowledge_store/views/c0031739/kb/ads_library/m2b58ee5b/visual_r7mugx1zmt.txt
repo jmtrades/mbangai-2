@@ -1,0 +1,28 @@
+Lesson: Many Chat - Audience
+Category: ads_manager
+Duration: 6.34 minutes
+
+Summary
+Same ManyChat Audiences lesson as L4/L5, DSP cut (slightly longer intro: 'welcome in, hopefully got signed up'; no action required on this video). UI matches L5: Audience list with Bulk Actions open.
+
+On screen
+- 00:00 and 00:57: Studio talking-head, same MIM / Got Crypto Coin backdrop; 00:57 has the DSP watermark (blue shield). No product UI. 00:57 he is at the iMac.
+- 04:00: ManyChat Audience, 446 selected of 446 total, Bulk Actions open with the same seven actions as L5 (cursor on Set subscriber Custom Field). Same Widgets/Sequences counts. DSP watermark.
+- 04:25: Tight talking-head, DSP watermark; no UI.
+
+Visual-only (not in the spoken transcript)
+- On-screen UI is the same ManyChat Audience + Bulk Actions set as L5; only the DSP watermark and the 'no action required on this video' intro differ.
+
+Key frames
+- 00:00 (do-not-show)
+- 00:57 (do-not-show)
+- 01:43 (do-not-show)
+- 02:03 (do-not-show)
+- 02:33 (do-not-show)
+- 03:06 (do-not-show)
+- 03:38 (do-not-show)
+- 04:00 (do-not-show)
+- 04:13 (do-not-show)
+- 04:25 (do-not-show)
+- 04:46 (do-not-show)
+- 05:10 (do-not-show)

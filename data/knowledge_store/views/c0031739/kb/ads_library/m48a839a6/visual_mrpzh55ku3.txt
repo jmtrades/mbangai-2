@@ -1,0 +1,22 @@
+Lesson: Tracking
+Category: ads_manager
+Duration: 0.71 minutes
+
+Summary
+Ad setup Tracking section: which TikTok Pixel is on the AdTok, plus optional third-party impression and click URLs, and TikTok's supported measurement partners.
+
+On screen
+- Ad setup (Tracking selected): Call to action = Dynamic ('Automatically show different call to action text to different users to maximize performance') vs Standard; Disclaimer toggle off; checked 'you confirm that you have the right to use the music in this ad for commercial purposes.' Tracking (Optional): Use TikTok Pixel = 'Money Group - Main Pixel'. Third party tracking settings: Impression Tracking URL and Click Tracking URL (both optional empty fields). Ad preview 'Let's get those AdTok WINS', Ads List Total x 1, + Add, Submit.
+- TikTok docs page 'TikTok Ads Manager Supported 3rd Party Measurement': a table of partners vs Impressions / Clicks / In-App Events. Adjust, Branch, Singular, Kochava, Tune, Adbrix, myTracker and Tenjin have all three checks; AppMetrica, Party and F.O.X have an X for Impressions and checks for Clicks and In-App Events.
+
+Click-by-click
+- In the ad, confirm the TikTok Pixel on Tracking
+- If you use a TikTok-supported third-party partner, fill Impression Tracking URL and Click Tracking URL from that partner's docs
+
+Visual-only (not in the spoken transcript)
+- The partner table shows AppMetrica, Party and F.O.X cannot pass Impressions, only Clicks and In-App Events
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 00:40 (show)

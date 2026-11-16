@@ -1,0 +1,40 @@
+Lesson: Funnels - Squeeze Page Funnel
+Category: funnels_pages
+Duration: 27.08 minutes
+
+Summary
+Funnels - Squeeze Page Funnel (Week 6 MIM, 27.08 min). Builds a squeeze-page funnel in ClickFunnels, starting from a single 'offer page' step. Examples: a Funnel Scripts webinar registration squeeze, the same #1-trick report squeeze (green button), a Russell Brunson 'Step #7 - Training Programs' hero, Zapier CF integrations, and a DMM Manuscript page with student login.
+
+On screen
+- 00:14: Almost-empty CF funnel, TEST, one 'offer page' step, + ADD NEW STEP.
+- 02:44:  Empty HOUR/MINUTES/SECOND timer labels, red 'REGISTER YOUR SEAT NOW!!!', 'Free Webinar Demo Will Show You The NEW “Funnel Scripts” Software That Actually Writes Your Copy For You!', a row of stick-figure script sketches (headline scripts, emails, etc.), hosts Jim Edwards and Russell Brunson, Etison/ClickFunnels 2017 footer, 1380 N. Lakes Pl, Meridian ID 83646.
+- 02:58 / 03:05 / 13:08: Studio talking / filming.
+- 14:08: The dark '#1 Trick For Doubled Conversions' squeeze again, green 'DOWNLOAD THE FREE REPORT TODAY', lake/mountain wallpaper, ClickFunnels badge.
+- 18:46: 'Step #7 - Training Programs… Get coaching from Russell and his team…' with a blue 'Check Out Our Training Programs' button, a whiteboard photo, and Who Is Russell Brunson / Behind The Scenes / Work With Russell columns.
+- 22:51: Zapier ClickFunnels zaps — Gmail when contacts are added, MailChimp, SMS, Slack, Google Sheets, and others, each with Use this Zap.
+- 23:56: DMM page, 'Already A DMM Student? Login Here.', headline 'The “DMM - Digital Marketing Manuscript” Shows You What To Do When Starting & Scaling Your Digital Marketing Agency.', phone mockup, OVER +200. (He mentions the shark favicon in speech.)
+
+Visual-only (not in the spoken transcript)
+- Funnel Scripts squeeze: all-caps register CTA, stick-figure script art, dual hosts, Meridian ID address, empty timer shells.
+- Zapier recipe names and the DMM Manuscript / student-login hero are walkthrough-only.
+- Spoken pro tip at ~14:08: scale the page down and check the mobile layout (the green button can look too big).
+
+Spoken outline
+- 00:14: Start a squeeze-page funnel; first step is often just an offer/squeeze page.
+- 02:44: Example: Funnel Scripts webinar registration squeeze (register CTA, hosts, software demo promise). He likes Funnel Scripts' killer-headline scripts for this page type.
+- 14:08: Pro tip: scale the page down and check mobile; fix an oversized button if needed.
+- 18:46: A hero-style squeeze / training-programs page as another pattern (Russell Brunson example).
+- 22:51: Zapier is how he connects ClickFunnels contacts to other tools; he prefers setting zaps up in Zapier itself.
+- 23:56: Favicon (his is a shark) is a small brand detail on every page.
+
+Key frames
+- 00:00 (show): 00:14: Almost-empty CF funnel, TEST, one 'offer page' step, + ADD NEW STEP.
+- 02:58 (show): 02:58 / 03:05 / 13:08: Studio talking / filming.
+- 06:52 (show)
+- 10:20 (show)
+- 14:08 (show): 14:08: The dark '#1 Trick For Doubled Conversions' squeeze again, green 'DOWNLOAD THE FREE REPORT TODAY', lake/mountain wallpaper, ClickFunnels badge.
+- 15:00 (show): Pro tip: scale the page down and check mobile; fix an oversized button if needed.
+- 18:46 (show): 18:46: 'Step #7 - Training Programs… Get coaching from Russell and his team…' with a blue 'Check Out Our Training Programs' button, a whiteboard photo, and Who Is Russell Brunson / Behind The Scenes / Work With Russell columns.
+- 21:41 (show): Zapier is how he connects ClickFunnels contacts to other tools; he prefers setting zaps up in Zapier itself.
+- 23:33 (show): 23:56: DMM page, 'Already A DMM Student? Login Here.', headline 'The “DMM - Digital Marketing Manuscript” Shows You What To Do When Starting & Scaling Your Digital Marketing Agency.', phone mockup, OVER +200. (He mentions the shark favicon in speech.)
+- 26:40 (show): Favicon (his is a shark) is a small brand detail on every page.

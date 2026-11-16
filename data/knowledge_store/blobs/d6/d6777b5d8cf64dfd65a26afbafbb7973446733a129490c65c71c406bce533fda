@@ -1,0 +1,41 @@
+Lesson: Offline Conversions Data Tracking
+Category: other
+Duration: 8.26 minutes
+
+Summary
+An 8.26-minute DSP lesson, Offline Conversions Data Tracking. How to send phone, in-person or even ecommerce purchases back to Facebook when the pixel alone will miss them, including because of ad blockers. Opening example, as spoken: a client Mark, about $532,000 spent, a $3,000 programme, 756 sold, about $2.2 million generated. Path typography: Ads Manager menu, Offline Events under Measure & Report, then an event set named Test Offline Product 1 and Upload Your Offline Events, with Customer Details, Event Time and Event Details, data hashed with SHA256, and Select CSV File. Create one offline event set per product, assign the ad account, leave auto-tracking on, and give the right people Manage access. Catch up historical sales with a CSV, then automate from the CRM with Zapier, examples ActiveCampaign, Infusionsoft, HubSpot, Salesforce, Pipedrive and Close. Do not copy account IDs or table figures. Keep 00:41 and 07:42.
+
+On screen
+- 00:00: Talking-head intro at a laptop.
+- 00:41: Ads Manager All tools menu with Offline Events highlighted; a results table is partly visible underneath, do not transcribe the numbers.
+- 07:27: Send Offline Event / Facebook Offline Conversions sign-in dialog; credentials note is on-screen, do not copy it as a how-to secret.
+- 07:42: Events Manager, Test Offline Product 1, Upload Your Offline Events typography.
+
+Do
+- Stand up an offline event set per product, upload or pipe CRM sales into it, and use that attribution for phone, store and even pixel-missed online purchases.
+
+Don't
+- Do not lump every product under one event set, do not leave historical sales un-uploaded, and do not copy account ids or dashboard figures.
+
+Visual-only (not in the spoken transcript)
+- A business-manager name and event-set id are visible; do not copy them. Prefer the menu and upload typography.
+
+Spoken outline
+- 00:00: If you close on the phone or send leads to services or local businesses, you still need to attribute the sale to the ad. That is an offline event, also called an offline conversion.
+- 00:41: Example, as spoken: client Mark, about $532,000 spent, a $3,000 programme, 756 sales, about $2.2 million generated. Even ecommerce should add offline conversions because of ad blockers.
+- 02:47: One event set per product, as with custom conversions. Assign the ad account, keep auto-tracking on, and give users Manage Offline Event Set access.
+- 07:00: Catch up with a CSV of purchase data, then connect the CRM through Zapier so new sales flow in automatically. Best for phone and physical-location sales, still useful online.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 00:41 (show)
+- 01:11 (show)
+- 01:41 (show)
+- 02:11 (show)
+- 02:59 (show)
+- 04:20 (show)
+- 04:51 (show)
+- 05:21 (show)
+- 07:27 (show)
+- 07:42 (show)

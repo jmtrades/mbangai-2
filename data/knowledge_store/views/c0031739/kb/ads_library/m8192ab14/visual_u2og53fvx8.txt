@@ -1,0 +1,22 @@
+Lesson: Segment Campaigns by Intent and Category
+Category: ads_manager
+Duration: 4.43 minutes
+
+Summary
+Segment campaigns by intent and category, taught on a handwritten card (week-4 studio). Local captions are unusable, so the notes stay with the pad. He builds two columns — Intent and Categories — then adds 'Where to?', an example query 'Best Roofer', and finally 'Level?'. The card is the segmentation checklist: split campaigns by intent, by category, by destination, and by level, using a concrete service-keyword example.
+
+On screen
+- 01:00: pad overlay started, only 'Intent' written so far, while he writes on the tablet.
+- 02:00: pad reads Intent, Categories, Where to?, Best Roofer.
+- 02:30: completed card adds 'Level?' under Intent: Intent / Categories; Level?; Where to?; Best Roofer.
+
+Visual-only (not in the spoken transcript)
+- The segmentation headings (Intent, Categories, Level?, Where to?) and the 'Best Roofer' example exist only on the pad. The spoken walkthrough is not recoverable from the local transcript.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 01:00 (show)
+- 02:00 (show)
+- 02:30 (show)
+- 04:00 (show)

@@ -1,0 +1,24 @@
+Lesson: When There Are Spend Issues
+Category: ads_manager
+Duration: 2.12 minutes
+
+Summary
+If a new ad group has no spend after a few hours, there is no single diagnostic, but his workarounds are: (1) duplicate the ad group — the simplest reset; it sends the campaign back through review and usually starts spending, but only if the bid is actually reasonable; (2) if cost/bid caps are too tight, first loosen them, and if it still will not spend, switch the bid type to Lowest Cost; (3) the audience may be too narrow — duplicate and test similar interest/behavior/hashtag stacks, or open targeting with no interests at all; (4) if you are stuck on a BOF event, step up the funnel so some traffic can flow, building a warmer audience to retarget even if that was not the original intent.
+
+On screen
+- Title card 'When There Are Spend Issues' (Created By: Gabe Saga), presenter in the 'Be Yourself' cap.
+- Slide 'Duplicating The Ad Group': The simplest solution is to duplicate the ad group; This causes the whole campaign to go through the review process again and usually will result in it to start spending. DISCLAIMER: This is under the assumption that the bid set for the campaign is actually reasonable.
+- Slide 'Test A New Audience': One issue could be that your audience just isn't big enough for your campaign to start spending; Duplicate your ad sets and test new audiences with similar interests or even target a broader audience; Can even just do open targeting and have no interests selected.
+
+Do
+- When a new ad group will not spend, first duplicate it to reset review/learning, then loosen or switch tight cost/bid caps to Lowest Cost, then widen the audience (similar stacks or open targeting), then step up the funnel event if needed
+
+Don't
+- Don't keep waiting on a silent ad group if the cap is too tight or the audience is too narrow — those will not spend no matter how long you wait
+
+Key frames
+- 00:00 (do-not-show)
+- 00:20 (do-not-show)
+- 00:40 (do-not-show)
+- 01:00 (do-not-show)
+- 01:30 (do-not-show)

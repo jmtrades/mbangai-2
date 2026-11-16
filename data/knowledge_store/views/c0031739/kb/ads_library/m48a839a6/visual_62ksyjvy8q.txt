@@ -1,0 +1,29 @@
+Lesson: An "Everyday" AdTok Using A Proven Formula
+Category: ads_manager
+Duration: 2.71 minutes
+
+Summary
+Before the plug-and-play creative treasury, he lays out the Everyday AdTok Formula, sized to TikTok's stated average watch-time band (the slide footer says total time ~21–34 seconds). The timeline is Hook → Value → Re-Engage → Value → CTA. The hook is the first two seconds — the headline that gives people a reason to watch or care — and he says spend 90% of your optimisation time on this section. After a value beat, re-engage in the next 2–5 seconds with another question, more context, or an open loop, so they do not drop off; the goal is to grab attention again before the next value beat and the CTA.
+
+On screen
+- 00:00: black slide 'The “Everyday” AdTok Formula' with a five-beat timeline: Hook (pink) — Value (teal) — Re-Engage (pink) — Value (teal) — CTA (pink). Footer: Created by Gabe Saga; Total Time: ~21–34 Seconds. Presenter PiP on the right.
+- 01:00: Hook callout — 'The first 2 seconds'; 'This is the Headline / Hook'; 'Give people a reason to watch or care'; 'Spend 90% of your time optimizing this section of your AdTok'. Timeline zoomed to the Hook beat.
+- 01:50: Re-Engage callout — 'The next 2–5 seconds'; 'Re-engage them with another question, more context, or utilize this to keep the open loop going'; 'Goal is to grab their attention again'. Timeline shows Hook, a Value beat, and Re-Engage highlighted.
+
+Do
+- Build everyday AdToks on Hook → Value → Re-Engage → Value → CTA in about 21–34 seconds
+- Put most optimisation time into the first-two-second hook, then re-engage within 2–5 seconds so they do not drop before the CTA
+
+Don't
+- Don't spend the creative budget polishing mid-video value at the expense of the hook — he says spend 90% of optimisation time on those first two seconds
+
+Visual-only (not in the spoken transcript)
+- The five-beat Hook–Value–Re-Engage–Value–CTA diagram, the 21–34 second total-time range, the 90% hook-optimisation rule, and the 2–5 second re-engage window are on the slides (the spoken captions are a bit messy and say 'ad hoc').
+
+Key frames
+- 00:00 (show)
+- 01:00 (show)
+- 01:30 (show)
+- 01:50 (show)
+- 02:10 (show)
+- 02:30 (show)

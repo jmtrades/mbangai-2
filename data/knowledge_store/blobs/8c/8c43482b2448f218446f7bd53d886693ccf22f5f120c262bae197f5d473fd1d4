@@ -1,0 +1,42 @@
+Lesson: How To Set Conversion Campaign
+Category: ads_manager
+Duration: 12.82 minutes
+
+Summary
+How To Set Conversion Campaign (social-media), recheck. Office conversation between Jeremy and a blond colleague (info-products vs ecom: Jeremy would not run a cold conversion campaign — post-engagement then retarget; the colleague would). The official 12-frame sheet was almost all talking-head, but a side pass of high-white frames shows the Ads Manager walkthrough on 'Jeremy H Ad Account - Updated' (Megalodon Marketing LLC, 28 Nov 2017). Blended spend on the ads table is $437.48, which he punches into the on-screen calculator. They close on a $40.99 spend / six sales / ~$1,740 net example.
+
+On screen
+- Official sheet 00:04–08:44 and 12:41–12:48: High Ticket office talking-heads and two-shots only (white table, glass, brick, iMacs, 'dots' poster).
+- 00:57 (high-white pass): Ads Manager, Jeremy H Ad Account - Updated, 3 campaigns selected, Ad Sets for 3 Campaigns. Ad sets named Warm Audience / Warm Audience - Copy / Copy 2, Delivery Active, results event DMM Purchase. A calculator overlay reads 437. Date Wednesday Nov 28, 2017. Totals at the bottom of later ads view: $437.48 amount spent.
+- 02:16: Ads tab (1 selected), ads named 'Default name - Conversions' and Copy/Copy 2. Columns: Delivery, Results (DMM Purchase), Reach, Impressions, Cost per Result, Amount Spent, Relevance Score. Footer: Results from 28 ads — 18 results, 4,706 people, 11,740 impressions, $26.17 cost/result, $437.48 spent.
+- 02:56: Same table with a Mobile News Feed preview of a Jeremy Haynes 'Black November Sale' post — 'The 77k OFF Black November Sale ends in a few days… I'm now going to a cool $20 every day at midnight until the end of the year.' Creative: EVERY DAY TILL THE SALES CLOSE + Get The Full DMM - Digital Marketing Manuscript.
+- 04:25 / 05:12: Create New Ad Set, name 'US - 18+'. Some settings autofilled. Conversion destination Website (also App, Messenger). Audience Size fairly broad, Potential Reach 230,000,000. Conversion-event picker open: How To Level Up - Purchase; How To Level Up - Opted In For 3 Videos Free; DMM Purchase. Pixel 'Jeremy H Ad Account - Updated'. Offer slot visible: save-and-remind offers.
+- 06:52: Audience — Create New / Use a Saved Audience, US location, age 18–65+, gender All, detailed targeting with interest expansion on. Estimated Daily Results Reach 2,500–5,400, Conversions <10, 1-day click window.
+- 09:25: Ad Name 'Default name - Conversions'. Identity: Facebook Page Jeremy Haynes, Instagram 'Use the selected Facebook Page'. Format cards: Carousel, Single image, Single video, Slideshow (looping, up to 10 images), Collection.
+- 09:52 (kept from official sheet) / 10:02–11:53: Images — 'You can create up to 6 ads at once by uploading multiple images.' Specs 1,200 x 628, ratio 1.91:1, little or no overlaid text. Image Library / Stock / Upload. A later step errors 'Please specify an image to run with this ad.' Links: Website URL still  CTA Learn More, optional URL parameters, Conversion Tracking via the Jeremy H Ad Account - Updated pixel. Preview can be Mobile News Feed or Instagram Stories (1 of 13 placements). Messenger Setup is an alternative destination.
+
+Click-by-click
+- Open the ad account and start a conversion campaign (or duplicate a Warm Audience / Default name - Conversions ad set)
+- Ad set 'US - 18+': Website conversion, pick a pixel event (demo events: DMM Purchase, How To Level Up - Purchase, Opted In For 3 Videos Free)
+- Audience: US, 18–65+, fairly broad is OK; do not bid above your CPA (Average CPA averages to the target over time, not each day)
+- Ad: page identity Jeremy Haynes, pick a format (single image, video, carousel, slideshow, collection), upload images (up to 6 variants; 1200x628, 1.91:1), set Website URL + CTA and the pixel for conversion tracking
+
+Visual-only (not in the spoken transcript)
+- The Ads Manager UI never appeared in the official 12-frame diversity sheet except 09:52; the rest of the walkthrough (Warm Audience ad sets, $437.48 / $26.17 blended, Black November $20/day DMM creative, US-18+ ad set, pixel event list, format cards, 1200x628 specs) comes from a high-white frame pass of the same video.
+- Calculator overlay = 437, matching the $437.48 amount-spent footer on 28 Nov 2017.
+- Pixel events on this account include DMM Purchase and two How To Level Up events (Purchase and Opted In For 3 Videos Free).
+- Spoken $40.99 / six sales / ~$1,740 net is the close; the on-screen table is the older $437.48 / 18 DMM Purchase results view.
+
+Key frames
+- 00:16 (show)
+- 00:32 (show)
+- 00:37 (show)
+- 01:13 (show)
+- 01:19 (show)
+- 01:41 (show)
+- 02:16 (show)
+- 02:46 (do-not-show)
+- 03:21 (show)
+- 08:03 (show)
+- 08:24 (show)
+- 09:33 (do-not-show)

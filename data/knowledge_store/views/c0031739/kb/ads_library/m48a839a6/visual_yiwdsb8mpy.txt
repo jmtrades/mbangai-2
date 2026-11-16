@@ -1,0 +1,19 @@
+Lesson: How Identity Impacts Running AdToks
+Category: ads_manager
+Duration: 1.75 minutes
+
+Summary
+Identity is how the ad appears on the For You page. Spark Ads ('Use TikTok account to deliver Spark Ads') puts the organic profile behind the megaphone: a click goes to that TikTok, so pinned posts and the bio link can keep working, and you also get hashtags plus a longer character limit. If the Spark post is from another creator, their profile is what people see. A custom identity is a uploaded image plus a display name (40 characters); the profile click goes to the ad's destination URL, and you lose hashtags and some character count.
+
+On screen
+- Ad creation, Money Group. Ad name 'Creative name × 2022-05-01 01:01:00' with the note that after submit, the creative name is appended to the ad name. Identity: 'Use TikTok account to deliver Spark Ads' is toggled ON, with copy about running a TikTok account's posts as ads to build presence and long-term results. 'Set custom identity' shows an empty avatar and 'Enter a display name' 0/40. Ad format: Single video selected ('Create an ad with one video or multiple images') vs Collection ads. Ad creative: + Upload / + From library / + Create. Empty For You preview with Promotional Music. Ads List Total × 1, + Add. Pink Submit. Left rail Ad details / Tracking.
+
+Do
+- Use Spark Ads when you want the profile click to land on the organic TikTok (and when you need hashtags or the longer caption)
+- Use a custom identity only when you need a brand image/name and are fine with the click going to the destination URL, without hashtags
+
+Don't
+- Don't assume a Spark from a creator will show your business profile — it shows theirs
+
+Key frames
+- 00:00 (show)

@@ -1,0 +1,23 @@
+This lesson goes over the advanced form elements included in Clickfunnels. We explain how to use and change them.
+📌
+Video Chapters
+👉 [00:07] – SMS Opt-In Compliance: Required Disclosure Text
+👉 [00:51] – SMS Messaging Positioning: Don’t Sound Aggressive
+👉 [01:06] – Advanced Form Styling & Checkbox Options
+👉 [01:45] – Conversion Hack for Long Forms: Reveal Inputs on Scroll
+👉 [02:03] – Billing & Shipping Address Elements
+👉 [02:25] – Use Billing/Shipping Only on the Correct Page Type
+👉 [02:37] – Surveys Are Underrated (Still in Beta)
+👉 [02:49] – Surveys Enable Multi-Question Flows
+👉 [02:55] – Conditional Logic: Triggers & Outcomes
+👉 [03:22] – Survey Question Types: Multiple Choice + Images
+👉 [04:05] – Personalization & Routing: Send Users to Different Funnel Steps
+👉 [04:21] – Retargeting Segmentation from Survey Answers
+👉 [04:56] – Outcomes: Actions After Completion
+👉 [05:36] – Progress Bar Guidance
+👉 [05:47] – Pixels Must Be Installed Correctly
+👉 [06:25] – Advanced Forms Recap & Next Steps
+👉 [06:49] – Practice Prompt: Sandbox the If/Then Logic
+👉 [07:23] – Example Flow: Survey + Email → Name → Conditional Routing
+👉 [07:36] – Survey Funnel Concept: Data → Segmentation → Multi-Channel Follow-Up
+👉 [08:15] – Transition: Countdown Elements Next

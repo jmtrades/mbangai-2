@@ -1,0 +1,38 @@
+Lesson: Many Chat - Settings
+Category: other
+Duration: 9.58 minutes
+
+Summary
+A 9.58-minute DSP lesson, Many Chat - Settings, with a DSP badge. Same catalogue title as the earlier MIM Growth Tools lesson, but this is not that talk: it is about reconciling Facebook page messaging settings with ManyChat. Turn off Facebook’s response-assistant options that conflict, because ManyChat already has welcome, default reply and related automations. Greeting text and visitor prompts can stay; he does not use free appointment booking on his own page. Submit the bot to Messenger Discover, and a tip is to run Messenger ads to get listed faster. Opening screen typography is a dense Flows list; do not invent flow names or dates. Keep 01:17. Do not copy on-screen IDs or form answers.
+
+On screen
+- 00:00: A dense ManyChat Flows list; do not transcribe the flow names.
+- 01:17, 03:33 and 09:24: Studio talking-head with a DSP badge.
+
+Do
+- Reconcile Facebook messaging settings with ManyChat so only one system answers, and submit the bot to Discover if you want that extra traffic.
+
+Don't
+- Do not leave Facebook’s built-in assistant on next to ManyChat, and do not treat this as the same lesson as the MIM Growth Tools walk.
+
+Visual-only (not in the spoken transcript)
+- DSP badge, not a Master Internet Marketing bug. Same catalogue title as the MIM Growth Tools settings lesson, but a different talk. Prefer 01:17.
+
+Spoken outline
+- 00:00: Settings in ManyChat and on the Facebook page can conflict. Turn off Facebook’s response assistant when ManyChat already has welcome and default-reply automations.
+- 00:44: Prompts that invite messages can stay. He does not offer free appointment time on his own page.
+- 03:22: Submit the bot to the Messenger Discover page. A tip: run Messenger ads to get listed faster.
+
+Key frames
+- 00:00 (show)
+- 00:13 (show)
+- 00:43 (show)
+- 01:17 (show)
+- 01:22 (show)
+- 01:52 (show)
+- 02:22 (show)
+- 02:38 (show)
+- 03:11 (show)
+- 03:33 (show)
+- 04:12 (show)
+- 09:24 (show)

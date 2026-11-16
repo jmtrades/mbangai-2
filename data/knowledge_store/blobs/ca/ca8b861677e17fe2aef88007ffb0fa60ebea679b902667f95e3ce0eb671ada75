@@ -1,0 +1,35 @@
+Lesson: Openclaw (clawdbot, moltbot) Set Up & Q&A | 2-14-26
+Category: other
+Duration: 60.99 minutes
+
+Summary
+OpenClaw (also called Clawdbot / Moltbot) setup and Q&A. Jeremy does not walk a click-by-click install — he would rather people not miss steps and then ping him — and instead hosts an open discussion about what it is: open-source, local or self-hosted agents you can stand up with Claude Code, often on a Mac Studio or several Mac minis, with jobs isolated so one agent is not running a regulated brand and a low-level offer in the same context. Members talk through Slack-facing agents, ScreenPipe-style computer access, security and power-outage risk, not giving sales reps raw payment-processor access, and using it for reporting, UTM tracking, and CSM help in GoHighLevel. Selected frames are thin: one early whiteboard with a dollar-scale, then Zoom galleries. Treat members' payroll and profit anecdotes as theirs, not as a playbook, and be careful with anything that touches compliance (he flags GLP-1 / FDA risk) or Meta clicking.
+
+On screen
+- A messy yellow notepad with a blue-circled dollar line marked $0, then steps toward $50k/mo and a circled $100k/mo, plus stray notes about cars, lists, and a discovery call. Then three large Zoom galleries of many named members (TikTokWiz, Stamp Staff, Rocket Whales tiles, etc.). Only five selected frames in total.
+
+Do
+- Treat OpenClaw as a local/self-hosted agent you understand and then isolate by job (separate machines or instances for separate brands). Use it first for bounded work — reporting, tracking, drafting, helping CSMs — with human checks. Think about uptime, network, and who is allowed to see payment credentials. Prefer a proper app/API interface over brittle UI clicking, especially on Meta.
+
+Don't
+- Don't run every business and every regulated offer through one agent. Don't give the sales team raw processor access just because the bot can. Don't have the agent click around Meta developer/apps UI as if that were a supported integration. Don't publish attendee faces or repeat members' income claims. Don't expect this recording to be a step-by-step install guide — he refused to do that live.
+
+Visual-only (not in the spoken transcript)
+- Almost no teaching UI after the first board — do not invent a setup walkthrough that was not shown. Do not republish the named gallery or community logo tiles. Payroll-saved-in-two-weeks and 'twelve million profit, never a sales call' comments are member claims, not verified results. He explicitly does not want some regulatory topics on a recorded call.
+
+Spoken outline
+- 00:23–01:47 local/open-source agent, now easier to stand up with Claude Code; 04:14 he will not do a live setup walkthrough; 09:31 automate roles and also let staff text the agent in Slack; 12:20 ScreenPipe-style always-on screen context; 14:54 Mac Studio plus minis; 20:11 isolate brands and compliance-sensitive work; 21:11 uptime and not depending on a single machine if you are replacing people; 24:45 security from a prior AI-receptionist build; 35:29 a member says the payroll save covered the hardware quickly — treat as their claim; 38:41 don't just tell it to click Meta; start with data, reporting, UTMs; 42:32 another member claim of large profit with no sales calls; 55:11 keep processor access off the sales team; 60:06 office switch, machines for a sales rep, a marketing helper, and independent teams.
+
+Key frames
+- 00:30 (show)
+- 00:37 (show)
+- 04:23 (show)
+- 11:35 (show)
+- 17:53 (show)
+- 20:11 (show)
+- 29:26 (show)
+- 38:43 (show)
+- 40:05 (show)
+- 43:22 (show)
+- 60:06 (show)
+- 60:46 (show)

@@ -50,6 +50,8 @@ fi
 
 if [ -d "$KS" ]; then
   as_app "$PY" "$APP_DIR/scripts/ks_lfs_fetch.py" --store "$KS" || echo "entrypoint: LFS payloads still missing (the hydration check below will refuse the start)"
+  # Option B (16 Nov): the visual-frame stills are optional; fetched in the background, best effort, never blocking the start.
+  (as_app "$PY" "$APP_DIR/scripts/ks_lfs_fetch.py" --store "$KS" --optional-only >"$DATA/ks_lfs_optional.log" 2>&1 &) || true
 fi
 
 if [ "$(id -u)" = "0" ]; then

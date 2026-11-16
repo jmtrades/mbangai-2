@@ -1,0 +1,28 @@
+Lesson: Instant Form: Introduction
+Category: ads_manager
+Duration: 1.09 minutes
+
+Summary
+Instant Form Introduction block: use a profile photo instead of a logo, write the headline as a who-I-am / status pre-frame, and use the promotional slogan for urgency or scarcity (large top-of-form real estate).
+
+On screen
+- TikTok Instant Page / Advanced form editor, 'Untitled Form 7/7/22, 4:21 AM' with a 'Best practice' badge. Settings include Banner; Introduction toggle is on. Logo slot shows a profile photo (Recommended image size: 1080 pixels) with Update. Display Name filled. Headline: 'Not Your TikTok Guru, Mentor, Sifu, or anything... Just sharing what's worked for me…'. Promotional Slogan: 'Offer Expires Never'. Collapsed sections below: Question, Privacy, Review Screen, Customize, Thank You Screen. Mobile Preview 1/3 shows an Awareness Levels funnel (TOP / MOF / BOF), the same photo, name, headline, 'Offer Expires Never', an Email field and Next. Save / Complete. Behind the modal, a list of forms includes 'Best Money Form', type Instant form, status Ready.
+
+What good looks like
+- Put a person (profile photo) at the top of the Instant Form because people trust people more than a logo
+- Treat the headline as a pre-frame of who you are, the message, or a status
+- Use the promotional slogan for urgency, scarcity, or another highlight — it gets a lot of real estate at the top
+
+Do
+- Test alternate headlines and slogans; he says these are a preferred method, not a rule
+- Think of headline and promotional slogan in their traditional copy roles if you want a different result
+
+Visual-only (not in the spoken transcript)
+- The demo slogan is 'Offer Expires Never' — the opposite of the urgency/scarcity he recommends verbally, which supports his 'play around, not set in stone' point
+- Recommended logo/image size is shown as 1080 pixels
+- The mobile preview also contains an 'Awareness Levels' TOP/MOF/BOF funnel graphic that he does not read out
+- The form is tagged 'Best practice' in the editor
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)

@@ -1,0 +1,11 @@
+So let's start to create an instant form. Actually, before I click on that create button, I do wanna mention that at the time of this recording, you can actually not go back and edit an instant form. You cannot edit the name, you cannot edit any contents inside of it, and you can't even delete it. Get that right now.
+
+I of course know that TikTok prioritizes different features, but please, this is a more basic feature in my head to really edit stuff or at least delete it so that we have certain version controls. But alas, here we are at the state of the TikTok ads manager. Let's go and create and click advanced form because we want every option available to us when creating the instant forms. When clicking into this, we now see the base settings that set the foundation for the instant form.
+
+You would then go and select your language and then you have two different important form types. You have more volume and higher intent with more volume. It will prioritize the volume of leads because there's less friction steps in the form. When we click on higher intent, you'll see that the review screen portion of this instant form has now been generated.
+
+And we also add a third step to the instant form process. And this is typically what I'm running with, because instant forms are typically associated with sales teams in the back ends of the clients businesses that I work with. So when thinking through that, I want them to have a bit better lead quality than just running more volume. However, if they can handle it, by all means, use more volume.
+
+And then, of course, we simply have different color schemes. Typically, I'm running more of a dark color scheme on the instant forms that I'm creating only because it feels a bit more native to the app in general. And I don't want an instant form to pop up with someone potentially later at night and then completely blind them. And they just click out of the tick tock app in general.
+
+And then, of course, in the interim, we don't get that conversion or potential conversion for my clients. And then, of course, you could set a custom color scheme if you're working with certain branding colors that have established brand guidelines for yourself or your clients accounts as well.

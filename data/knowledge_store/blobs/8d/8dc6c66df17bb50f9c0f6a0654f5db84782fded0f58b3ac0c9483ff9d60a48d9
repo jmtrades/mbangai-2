@@ -1,0 +1,32 @@
+Lesson: How to Set Up Remarketing for Local Lead Gen
+Category: ads_manager
+Duration: 5.77 minutes
+
+Summary
+Local lead-gen remarketing: if a site visitor does not convert, keep them in a website-visitors segment until they do. After linking data sources, create a 'website visitors' segment with a membership window — the form prefills 30 days.
+
+On screen
+- 00:00: Google Ads Campaigns (account AdsBrin Instructional / AdsRonin). Empty: 'You don't have any enabled campaigns', Total Amount $0.00/day, Last 7 days May 6–12, 2024. Left: Overview, Recommendations, Insights, Campaigns, Settings, Change history. Campaign status Enabled. MDT time-zone + MRC accreditation notices. Presenter PiP.
+- 03:35: Audience manager → Your data sources. Link cards: Google Analytics (UA) — import UA goals/transactions and UA remarketing segments; Google Analytics (GA4) and Firebase — import GA4 conversions, transactions, and remarketing segments; App analytics — third-party / SDK user lists and app conversions; Google Play — current app users and in-app purchases as conversions; YouTube — channel interactors, post-view actions, CTA overlays; Ads Data Hub; Zapier — import customer lists from 3,000+ apps / CRMs. Left rail: Audiences, Segments, Your data insights, Your data sources. URL .../aw/audiences/management/datasources. Account AdsRonin Manager, 738-103-4631.
+- 04:18: New audience segment: website visitors (.../create?...templateType=website). Segment name (placeholder 'Audience segment name'). Segment members: Visitors of web pages. Actions: include Web page visit in the past 30 days (30 is the prefilled window he calls out). Add action (OR) / Add action (AND), Refine action. Exclude people who have taken the following actions → Add action. Account 448-924-3611, admin@adsronin.com.
+
+Click-by-click
+- Link a data source (Analytics / YouTube / etc.) under Audience manager → Your data sources.
+- Create a website-visitors segment: Visitors of web pages, Web page visit, set the day window (default 30), optionally OR/AND more actions or exclusions.
+
+Visual-only (not in the spoken transcript)
+- The full data-source catalog (UA, GA4+Firebase, App analytics, Play, YouTube, Ads Data Hub, Zapier) and the 30-day prefill on 'Web page visit' are on-screen only.
+
+Key frames
+- 00:00 (show)
+- 00:51 (show)
+- 01:21 (show)
+- 01:30 (show)
+- 01:37 (show)
+- 01:43 (show)
+- 02:13 (show)
+- 02:22 (show)
+- 03:05 (show)
+- 03:35 (show)
+- 03:43 (show)
+- 04:18 (show)

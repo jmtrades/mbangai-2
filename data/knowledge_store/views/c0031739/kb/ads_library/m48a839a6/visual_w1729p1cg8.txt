@@ -1,0 +1,30 @@
+Lesson: TipTop TikTok Metrics: Understanding Heatmaps For Ad Groups
+Category: ads_manager
+Duration: 1.48 minutes
+
+Summary
+TipTop TikTok Metrics Google Sheet: after you import a performance report, the Heatmaps For Ad Groups tab colours each metric over time so green (good) and red (bad) are obvious at a glance — e.g. low CPM and high CTR are green, high CPM and low CTR are red. Change the Ad Group Name (from the Import - Ad Groups tab) and the heatmaps recompute for that group.
+
+On screen
+- Sheet '[TEMPLATE] TipTop TikTok Metrics', tab Heatmaps For Ad Groups. Ad Group Name cell (yellow) = Follower Campaign. Daily rows 1/1/2022–1/31/2022. Visible columns: Date; Total Cost (green, mostly $50–$100); Conversions (all 0, red); Complete Payment ROAS, CPA, Total Complete Payment Value and Value per Complete Payment (all red / dashes because there are no purchases); Impression (mix of green and red); CPM (mostly red, about $6.70–$26); Click; CTR (mostly green, about 0.78–1.79); CPC; CVR; Average Watch Time (mostly green, about 6–8.7s); a further volume column. Other tabs: Import - Ad Groups, Import - Ads, Measuring Creative Fatigue, Mock Creative Fatigue, AIDA.
+
+Click-by-click
+- Export a TikTok Ads Manager performance report and import it on the Import - Ad Groups tab
+- Put the ad-group name in the yellow Ad Group Name cell and open Heatmaps For Ad Groups
+
+Do
+- Use the red/green heatmap instead of a raw numbers column when you want to see whether an ad group is trending good or bad over the exported range
+
+Visual-only (not in the spoken transcript)
+- This Follower Campaign sample has $50–$100 daily spend, 0 conversions all month, so cost is green but every purchase column is red; CTR and watch time stay green while CPM runs red
+- Sibling tabs already include Measuring Creative Fatigue, Mock Creative Fatigue and AIDA
+
+Key frames
+- 00:00 (show)
+- 00:25 (show)
+- 00:35 (show)
+- 00:40 (show)
+- 00:48 (show)
+- 00:58 (show)
+- 01:12 (show)
+- 01:22 (show)

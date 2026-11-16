@@ -1,0 +1,39 @@
+Lesson: How To Set Up Your Initial Tags in Tag Manager
+Category: other
+Duration: 4.0 minutes
+
+Summary
+A 4.00-minute Master Internet Marketing lesson, How To Set Up Your Initial Tags in Tag Manager, a different instructor. After the Tag Manager account exists, set conversion linker to fire on all pages, then the Google Ads global site tag from Tools and settings, Data manager, and then the remarketing tag from Audience manager so remarketing audiences can fill. Selected frames are dense Ads and Tag Manager UI, including an install-script panel. Do not copy any JavaScript or invent button typography. No frames are kept.
+
+On screen
+- 00:52: A Google Ads start-campaign screen, date range mid-April to early May 2024, instructor inset.
+- 02:03: An Install manually panel with a Google-tag script; do not copy the snippet.
+- 02:16: Audience manager, Reach people who have engaged with your business.
+
+Do
+- In a new Tag Manager container, add conversion linker on all pages, then the Google Ads tag, then the remarketing tag via Audience manager.
+
+Don't
+- Do not copy the on-screen install snippet, and do not skip conversion linker or the remarketing tag if you want those audiences later.
+
+Visual-only (not in the spoken transcript)
+- Do not copy the install JavaScript or invent UI typography. keep is empty.
+
+Spoken outline
+- 00:00: The Tag Manager account is set up and still bare. First add conversion linker on all pages and save.
+- 00:50: Then add the Google Ads global site tag from Tools and settings, Data manager.
+- 02:00: Last, set the remarketing tag from Audience manager so remarketing audiences can fill.
+
+Key frames
+- 00:00 (show)
+- 00:17 (show)
+- 00:47 (show)
+- 00:52 (show)
+- 00:59 (show)
+- 01:24 (show)
+- 01:54 (show)
+- 02:03 (show)
+- 02:16 (show)
+- 02:22 (show)
+- 02:52 (show)
+- 03:22 (show)

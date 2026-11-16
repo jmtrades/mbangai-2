@@ -1,0 +1,5 @@
+Next up, we have the call to action button, the least important button of them all. No. No. I'm totally joking.
+
+So, typically, I'm running with dynamic, and I click on this little button here, view selected text, and I deselect anything that doesn't really apply to the advertising objective that I'm doing. So for example, if it's an ecommerce store, then of course, I want stuff like shop now, visit store. However, if it's learn more, I potentially don't want that. And the same token, if I'm working more with influencers or a certain product or service based business, I don't want visit store or potentially shop now as the CTA.
+
+So I don't even want that to be a consideration that TikTok is testing when it's doing dynamic call to actions. The other thing is you can choose standard and just have one call to action for that specific ad talk that is displayed just all the time and it's not testing anything else. One thing I do wanna call out is for dynamic, I've seen when I make multiple ads, sometimes some of these options change, which shows me that TikTok is testing and thus we should be as well.

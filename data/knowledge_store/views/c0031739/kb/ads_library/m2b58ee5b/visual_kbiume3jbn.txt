@@ -1,0 +1,34 @@
+Lesson: Search: The Importance of Quality Score
+Category: other
+Duration: 2.53 minutes
+
+Summary
+A 2.53-minute DSP lesson, Search: The Importance of Quality Score. On Search, Quality Score (1–10) times max CPC is ad rank, which decides who shows and how high. Example from a screen we do not have as a selected frame: Acme will pay $6 with a quality score of 2; a better-optimized advertiser pays $3 with a quality score of 8 and still ranks higher, about half the cost. Higher quality score can win more impression share for less. The next video covers what determines quality score. No selected frames, so do not invent the auction table typography.
+
+Do
+- Optimize Search accounts for quality score so you can rank higher while paying less, and get more impression share.
+
+Don't
+- Do not try to win the auction on max CPC alone, and do not expect this video to explain the quality-score components; that is next.
+
+Visual-only (not in the spoken transcript)
+- Speech refers to an on-screen auction example; no selected frame, so do not invent the table.
+
+Spoken outline
+- 00:00: Quality score matters on Search. It is a 1–10 rating; ad rank is max CPC times quality score.
+- 00:20: Example: $6 at quality score 2 can lose to $3 at quality score 8.
+- 01:00: The same equation runs for every advertiser on the query. Higher quality score can mean more impression share at a lower cost.
+- 01:40: The next video is what determines quality score.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 01:10 (show)
+- 01:20 (show)
+- 01:30 (show)
+- 01:40 (show)
+- 01:50 (show)
+- 02:00 (show)
+- 02:20 (show)

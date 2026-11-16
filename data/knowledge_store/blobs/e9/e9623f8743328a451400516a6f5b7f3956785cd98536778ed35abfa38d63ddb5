@@ -1,0 +1,37 @@
+Lesson: How to Create a Google Display Campaign
+Category: ads_manager
+Duration: 7.4 minutes
+
+Summary
+How to create a Google Display campaign. Display is situational — rarely for cold traffic. Example starts from an existing Search campaign, then a new Display campaign at $25/day on Maximize conversions, then the Responsive Display asset form (up to 15 images, 5 logos, optional ~30s video, 5 headlines).
+
+On screen
+- 00:00: Google Ads All campaigns (AdsRonin Instructional 171-590-6549). Filters: Campaign status Enabled, Ad group status Enabled,Paused. One campaign: 'Search | High Intent | Cold | Hearing Aids', $50.00/day, Status No ads, Bid strategy Maximize conversion value, type Search. Total Account $50.00/day. Custom date Jan 1–May 13, 2024. Left also lists Auction insights, Landing pages, Keywords, Audiences, Locations, Ad schedule. PDT + MRC notices. Presenter PiP.
+- 02:18: New campaign, Display → Budget and bidding. Average daily budget $25. 'Most you'll pay per month is your daily budget times 30.4.' Focus: Conversions; How to get conversions: Automatically maximize conversions; Set a target CPA unchecked. Green note: campaign will use Maximize conversions. 'Or, select a bid strategy directly (not recommended).' Weekly estimates: Available impressions 10B+ (not budget-based, 0 since last update). Estimated performance at $25: Clicks 330–1.5K, Conversions and Avg CPA Unavailable.
+- 05:48: Ads → Ad creation. Modal 'Choose 15 images to use in your ad' on the Upload tab (also Suggested, Asset library, Website or social, Free stock images). Drag / Upload from computer / Add from; assets go to Asset library. Behind the modal: Add a final URL; Business name required 0/25; Images up to 15 (at least 1 landscape and 1 square); Logos up to 5; Videos optional (portrait and landscape around 30 seconds work best); Headlines up to 5, no suggestions yet.
+- 06:44: Same asset form, modal closed. Ad strength Incomplete — needs images, videos, headlines, descriptions (helper mentions 2 images, 1 headline, and 1 description). Headline field required 0/30. Preview: 'Add assets to your ad.' Review in the left nav has a red error. Weekly estimates not currently available. He notes a thin example store won't auto-pull many images; a video title must be yours or the picker fills with random videos.
+
+Click-by-click
+- From All campaigns, start a new Display campaign.
+- Budget and bidding: set a daily budget (example $25), focus Conversions, Automatically maximize conversions (don't pick a bid strategy directly unless needed).
+- On Ad creation, add a final URL, business name, up to 15 images (1 landscape + 1 square required), logos, optional video, and headlines until Ad strength is no longer Incomplete.
+
+Don't
+- Don't default to cold-traffic Display — he calls it very situational and rare.
+
+Visual-only (not in the spoken transcript)
+- The existing Search campaign name and $50/day Maximize conversion value, the $25 Display budget + 30.4× monthly cap, 10B+ impression estimate, and the exact Responsive Display asset limits (15 images with landscape+square, 5 logos, 5 headlines, ~30s video) are on-screen only.
+
+Key frames
+- 00:00 (show)
+- 00:18 (show)
+- 00:48 (show)
+- 01:48 (show)
+- 02:18 (show)
+- 02:48 (show)
+- 03:48 (show)
+- 04:18 (show)
+- 04:48 (show)
+- 05:18 (show)
+- 05:48 (show)
+- 06:44 (show)

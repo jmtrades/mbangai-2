@@ -1,0 +1,27 @@
+Lesson: How To Get TikToks Without Watermarks In HQ
+Category: ads_manager
+Duration: 1.17 minutes
+
+Summary
+Download clean, high-res TikToks without the bouncing watermark — TikTok will disapprove an AdTok that still has their logo. He uses qload.info (also mentions SnapTick).
+
+On screen
+- 00:00 is a talking-head intro.
+- qload.info: 'TikTok video downloader / Without watermark. All devices. For free.' URL field 'Put link to TikTok video' and a Download button. A 'Download video with watermark' checkbox sits above the field and is unchecked. Secondary link: 'You can also download TikTok songs and music'. Google Play badge and a 'How to download videos' section below.
+
+Do
+- Strip the TikTok watermark before running the file as an ad — a bouncing logo will get the ad disapproved
+- Prefer a downloader that keeps the highest resolution (his pick at the time is qload.info)
+
+Don't
+- Don't run an AdTok that still has the TikTok logo on it
+
+Visual-only (not in the spoken transcript)
+- The site's default is without watermark (the 'with watermark' box is off)
+- A Google Play app is promoted on the same page; he does not demo the app
+
+Key frames
+- 00:00 (do-not-show)
+- 00:20 (do-not-show)
+- 00:30 (do-not-show)
+- 00:50 (do-not-show)

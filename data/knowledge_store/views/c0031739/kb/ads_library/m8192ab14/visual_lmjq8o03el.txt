@@ -1,0 +1,36 @@
+Lesson: How To Set Up Google Merchant Center
+Category: other
+Duration: 4.48 minutes
+
+Summary
+A 4.48-minute Master Internet Marketing lesson, How To Set Up Google Merchant Center, a different instructor. Merchant Center is the hub for the store feed into Google Ads, including disapproved-product troubleshooting. Start at Google's retail page, use the legal business name and registered state, then set the account up manually rather than through Shopify's Google app, so it stays compatible with Simprosys (speech Symprosa) later. Verify the store by pasting a tag into the theme liquid file; do not copy that HTML from the video. Selected frames are dense Merchant Center and Shopify theme UI, including a hearing-aid demo store. No frames are kept.
+
+On screen
+- 00:00: Google Merchant Center marketing page, Drive sales and reach more customers on Google Search, instructor inset.
+- 01:27: Welcome to Merchant Center Next.
+- 02:28: A Shopify Themes screen for a hearing-aid demo store, typography too dense to transcribe faithfully.
+
+Do
+- Set Merchant Center up with the real legal entity, then verify the store and connect the feed in a way that still works with Simprosys, rather than through Shopify's Google app.
+
+Don't
+- Do not copy the on-screen HTML snippet, and do not skip the legal business-name step.
+
+Visual-only (not in the spoken transcript)
+- Do not copy the verification HTML or invent theme typography. keep is empty.
+
+Spoken outline
+- 00:00: Merchant Center is the hub for the store feed into Google Ads, including disapproved-product troubleshooting.
+- 00:40: Start at Google's retail page, and use the legal business name and registered state.
+- 01:40: Set it up manually rather than through Shopify's Google app, so it stays compatible with Simprosys later.
+- 02:20: Verify the store by pasting a tag into the theme liquid file.
+
+Key frames
+- 00:00 (show)
+- 01:00 (show)
+- 01:27 (show)
+- 01:40 (show)
+- 02:10 (show)
+- 02:28 (show)
+- 02:58 (show)
+- 03:28 (show)

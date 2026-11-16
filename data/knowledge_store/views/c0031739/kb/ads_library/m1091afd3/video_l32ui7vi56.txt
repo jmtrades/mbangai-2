@@ -1,0 +1,263 @@
+K. So, three different times this week, I've had one on one conversations with you guys. It seems like YouTube seems to be a hot topic right now for everybody wanting to diversify off of Facebook, Instagram, or considering TikTok is potentially gonna go down here in the United States. We got some people that are trying to divest away and get YouTube working.
+
+So long story short, I wanted to go through some of the best practices, what we'd consider the lowest hanging fruit on the Google AdWords platform specific to YouTube as a placement, and I figured I'd share those lessons with you guys on this weekly group call today. So for starters, there's obviously a lot of things that we can do on YouTube, including broad targeting. Broad targeting would be demographic interest and behavior targeting. Broad targeting could also be considered similar audiences, which is AdWords version of look alike audiences.
+
+Those are considered, like, the farthest, lowest probability of what's gonna work for you when you initially get on YouTube, especially. You have to understand that there are a lot higher probability actions that you could take that are lot higher up on the food chain in terms of odds of making you money. And they're very simple, but you just gotta understand the functionality and features of YouTube and a little bit of due diligence on what you can search and and once again what's possible. So to be clear, for starters, competitive research is a great way to start the ideation process.
+
+Okay? I'll give you guys an example with, one of the most recent conversations I believe I had yesterday with an inner circle student, Andrew. Andrew has an Amazon course. And Andrew targets two types of people.
+
+Andrew targets people who are looking to get started with an Amazon course. Andrew also targets people who are below ten k a month with their Amazon store looking to scale up. Andrew does about a hundred k a month himself with his Amazon business. So he doesn't wanna target people that are close to that and tell them that they can go higher.
+
+Pretty much anybody doing, let's call it, fifty k a month or less could be an ideal customer for Andrew, although he articulates it like it's ten k a month or less. So noobs and people looking to scale up. Now to be clear, right off the bat with both of those demographics, we can start to do some competitive analysis for who is likely out there already targeting these individuals. And the reason we wanna start off with competitive analysis is so we can go out there and gather some ads that are potentially already working for your competitors who are already spending money on the testing cycle.
+
+The one downside of YouTube in comparison to the other ad channels that are popular such as Facebook, Instagram, TikTok, even LinkedIn, you can throw shit at the wall and it sticks on those platforms with a very high rate of success. I've seen terrible ads perform exceptionally well on those platforms. That's not how it goes on YouTube. YouTube is a different game.
+
+Really, AdWords in general is a different game. It takes a lot more testing and creative iteration before it is probable to work. The good news is is that once you find the specific combination of creatives and targeting options that are gonna work best for you, it is very scalable, and it's also very transparent of how much more you can scale into that winning combination of targeting and creative. They have a statistic called impression share, which represents to you the total amount of impressions that are available for you to get in front of and the percentage of which you are already getting in front of out of that total available audience that you could target.
+
+It's a very transparent statistic that's very helpful in that regard. So moral of the story. When I say we start with competitive analysis, so we just wanna find some ads out there that are already working for people, that's because we wanna cut the learning curve. We wanna find an opportunity to essentially save ourselves or our clients money by gathering ads that other people have already spent money on, and we wanna assume that they're probable to already be working.
+
+Okay? So, obviously, when we start this process, just to give you a perspective on it, we wanna go to YouTube. And if I use Andrew as an example, what we wanna do here is we wanna search for let me make sure I just go to regular youtube dot com. We wanna search in this case as an example for some terms that people are likely to look up, how to start an Amazon business when they're trying to get started.
+
+Okay? And when we start to search for these different terms right away, we're obviously gonna see sponsored here at the top. Okay? Now to be clear, it's important to note.
+
+One very important metric that is factored in to Adwords in general is what's called relevance. Okay? Relevance for your ad group, the ads, and the landing page are all heavily weighted in terms of who is probable to get this top placement and this second placement here when somebody searches specific terms. Outside of that, there's a few other quality metrics that they factor in, of course, but bidding and your overall ad budget is obviously very factored into that as well.
+
+Now moral of the story, it's important to note that when I have a relevant group of people that I've lumped together and I have an ad that is specific talking to that group of people I've lumped together. And in addition to that, I have a landing page that is also relevant to what I talked about in that ad and that I've targeted towards that specific group of people, I get rewarded with one of these top two slots when people search for the different terms that I'm targeting. Obviously, I need to bid high as well to be fair. Point is, I wanna start once again competitive analysis.
+
+I wanna go search a bunch of terms. Let me just take a step back real quick so nobody gets lost in the sauce here. I start by defining my ideal demographics. In Andrew's case, it's people getting started on Amazon and people wanting to scale their existing Amazon store.
+
+That thing gives me an opportunity for some search terms that I can go look up, and I'm gonna just sit there and I'm gonna search and I'm gonna search and I'm gonna search, and I'm just gonna try to go through and literally watch a bunch of ads. And And I'm gonna try to compile a list of ad videos that competitors are using to target my keyword ideas. I'm just gonna compile a list. That way, I have some creative analysis that would give me an opportunity to to more easily create an ad that's more probable to work.
+
+While I'm doing that, I'm also taking note on what keywords I'm searching. So I wanna go through, and I just wanna make sure that I start list building with keywords. Because keep in mind, that's a huge advantage of what AdWords offers is I get the opportunity to target people based on searching this specific word, this specific sentence, this specific phrase. Okay?
+
+That's a huge advantage to AdWords that, obviously, the other other platforms typically don't offer. TikTok has their own version of it to be fair, but AdWords obviously has very high intense traffic that we get the opportunity to target. One thing that I also love to do is a tool called spy food dot com. Now SpyFu does not have specific analysis for YouTube videos.
+
+However, it does give us the ability to target people and look up who based on their domain and what keywords they're searching and targeting for. So as an example, let's see if I can take this very domain here, this master f b a dot com website. Let's see if I can pull it up. Okay.
+
+So we're gonna go over here to PPC research. Okay. So this person right here, this master f b a dot com website, and this is technically a subdomain as you could see. They're targeting about four hundred and fifty total keywords.
+
+They're only getting about seven hundred and sixty eight clicks per month. Doesn't look like they're a heavy advertiser. They're only spending a couple grand. But this is one thing that I love about spy food dot com.
+
+So in this case, this company in particular has four hundred and thirty four unique keywords that they're targeting. It'll also show me other websites, and you always wanna look these up. So, like, as an example, this one is the selling guys dot com. So if we go search that real quick just to make sure that it's an actual Amazon brand in this case, The selling guys dot com.
+
+Yeah. Tips and tricks to boost your Amazon sales. So that'd be a good one. And then this other one, James Cameron.
+
+Cameron James dot com. Cameron James dot com. See what this one pulls up. Once again, we're trying to see okay.
+
+Perfect. So I help entrepreneurs build sustainable Amazon FBA businesses. Perfect. So in this case, this is important to understand.
+
+This the selling guy's website has six unique keywords that they're targeting that these other two brands are not targeting. This Cam'Ron James person, he has twenty four unique keywords that the selling guys and master FBA aren't targeting. This little part of the Venn diagram, this is typically very valuable. This will show us the keywords that all three of them are targeting.
+
+In this case, it doesn't look like all three of them actually have any overlap. What we can see here is eight keywords that master FBA and Cameron James are targeting, and the vice versa for the selling guys and master FBA in this overlapping part of the Venn diagram, we can see what they're targeting. And then in this case, the selling guys in Cameron James have one keyword that they're targeting. And to be clear, when we click into these, it'll literally show us the keywords specifically, and it'll give us every single keyword that they're that they are targeting.
+
+And and to be clear, it also shows us the volume. Typically, it'll also show us an ideal cost per click. And in addition to that, it'll actually show how many ads are specifically being targeted towards that specific demographic or that keyword in this case, which are all really good in terms of compiling our list of potential keywords that we're gonna target. Now long story short, when we eventually find a bigger advertiser in our keyword research, what's really cool is we can also take note of them in this competitive analysis section.
+
+So, eventually, we're gonna find somebody who's a whale in comparison to this master f b a dot com. I wouldn't consider them a whale by any means, but they're definitely crushing these other people in comparison. So it seems like a very low competition demographic in terms of the word that we initially searched here. Now it's important to note, we also have the ability to do p p PPC keyword research, which is great in terms of its function.
+
+We have the ability to literally search different keywords inside of the platform, get additional ideas. Once again, just based on the domain research alone, we get a great idea of what keywords are probable to work and what keywords are typically the most profitable for that specific demographic. Now this video in particular, this is a two minute and two minute and forty five second video, and it doesn't look initially like it's for Amazon people. But, you know, here, we obviously can see that it is when we click through to the domain.
+
+I'm sure if we watch the video, we'd also find that to be true. Let's go over here to our PPC overview tab on SpyFu, and let's search up this brand and see if they're a little bigger. So this brand looks also very small, but they likely have a higher budget. I wanna be fair in saying, in some instances, and this is a low probability that this is the case, we might just have the wrong domain here, and you might not wanna search the subdomain.
+
+You might just wanna search, like, their main domain and see if you can get some additional data to pull through. But in this case, this is not a good advertiser. We're not finding a lot of data on that in comparison to what we saw with that master f b a dot com website in comparison. So just kinda keep that in mind.
+
+Now to be clear, this is two advertisers we found so far just based on searching this one specific phrase of how to start an Amazon business. Now there's obviously many variations. If we were all in this niche, just to give you an idea of a few others, it'd be like how to start an FBA business, how to start an Amazon FBA business. There might be also shorter terms that people search, like starting an FBA business, starting Amazon arbitrage, starting Amazon wholesale, start Amazon wholesale, literally just Amazon wholesale, Amazon FBA.
+
+Like, these are all terms, once again, that have different levels of varying intent, all of which are gonna have different advertisers. So how to start an Amazon FBA business? K. Boom.
+
+Now we get a different advertiser here. We get the same advertiser down here. So we know just based on that that this master FBA company and once again, we saw already with our PPC terms. They have four hundred and fifty different keywords.
+
+So it's very probable that they have a good Google AdWords advertiser on their side here. We scroll down a little bit further. We have this ecom authority website. If I'm not mistaken, I believe that this is one of those automated yeah.
+
+This is an automation store. So this would not be a course. This would not be automated yeah. This is an automation store.
+
+So this would not be a course. This would not be like a direct competitor of an Amazon course, but regardless, you know, we could look at their search terms as well. I believe ecom authority in terms of the automation space is one of the last standing. And there's a there considering their products are so high, simply put, we'd have a good chance of being able to, get some keywords out of them and see some heavier spend.
+
+So, anyway, moral of the story, good trend here. The moral of the story with this is when we look at this specific advertiser, we can see they're not even running a video here technically. They're just having an ad show up in the sponsored feed, and it's clicking straight through to the website versus this is an actual ad that has a video paired. I would say it brings customers to you.
+
+See. So, anyway, moral of the story, we wanna do a little bit of research. We wanna compile a list of video ads. While doing so, we wanna compile a list of landing pages that we could also potentially pull some inspiration from.
+
+We, in addition to that, wanna put together a keyword list by finding the different competitors using analytic tools, technically competitive analysis tools like Google AdWords. We have the opportunity to see what different people are targeting. Now this is one interesting variable that I like about spy food dot com, which is if somebody's doing PPC ads inside of Google AdWords, we have this ad history column here, which also gives us the ability to see headlines and the history of how long they've been running specific videos or how I'm sorry. How long they've been running specific, Google PPC ads.
+
+And whenever we see something that has a long history without the color changing, that means that ad's been running for a long time. You could see here without even logging in each one of these different colors how there's, like, one one one one one. That means that these people really haven't figured out what works yet on the PPC side of things. But one thing that we saw is that they have this running on multiple keyword variations right now.
+
+So there's a high probability that this specifically is likely working for them right now in comparison. So, anyway, long story short, the main thing I'm trying to articulate to you here in terms of YouTube success right off the bat is we wanna cut that learning process down to as short of a time period as we can and not burn as much money as the other people that had to figure everything out before us. And we do that by, once again, competitive analysis, looking at what other videos are potentially already working, looking at what keywords are high intent and worth targeting. And then what we have to do from there is we obviously have to go create some YouTube videos to be able to run as apps.
+
+Now when I say low hanging fruit actions, I wanna be very clear in saying this. The best thing to do that typically makes the most money first, if you have any type of YouTube presence or channel, is obviously just targeting all the people who have interacted with your channel in the past. You could do the same things as an example on Facebook and Instagram, which I encourage in our content ad strategies for retargeting. It's the same thing on YouTube.
+
+You have any kind of presence on YouTube, Literally, the number one action you could take is just targeting those specific people who have already watched your videos and interacted with your playlist, interacted with your channel, etcetera. Those are all great low hanging fruit actions. Now the second highest probable action is to target these high intent keywords. Now let me be clear when I talk about the relevance.
+
+Okay? Relevance means that we take the people and we lump them together into an ad group. An ad group is Google AdWords version of an ad set to simply put the place where we do the targeting. Long story short, if I take all the people who have search terms specific to starting an Amazon business, okay, and I lump them together into an ad group, and then I take all of the search terms that are specific to scaling an Amazon business, and I lump those together.
+
+Right off the bat, that's defining relevance and giving me an opportunity on the ad level to make videos specific to what those people are searching for. That is heavily favored in terms of algorithmic weight and distribution of our ad being rewarded with lower CPMs, being rewarded with higher placements outside of our bidding, of course, when we have ad relevance to the ad group that we've targeted. Okay? And then once again, we take that a step further by making a landing page that has relevance to our ad and that has relevance to our ad group.
+
+An example I always use, I talk about this inside of the master Internet marketing class, is if I go on YouTube and I search healthy dog food, okay, and then I see an ad that says pet food and pet supplies. It's like, technically, that's relevant, but it's not as relevant as the ad that says healthy organic dog food or healthy dog food for small dogs. You know? If I have that additional relevance over the other advertiser that has less relevance, it's a higher probability that my ad reaches people in that first slot there in comparison to being the second or even third slot on the page or worse back than that.
+
+So long story short, if I search dog food and I see an ad that says cat food, you know, that doesn't it not only doesn't provide me any relevance, that provides me a bad user experience. All of our ad groups in terms of the total search volume that we have the ability to target. We don't wanna all of our ad groups in terms of the total search volume that we have the ability to target. We don't wanna make it too small.
+
+So as an example, if I have specific ad groups defined by here's everybody who wants to start an Amazon business, and I pepper a few in there that are a little broader. I'll give you an example. Right? So if I say how to start an Amazon business, how to start an Amazon FBA business, how to start with Amazon arbitrage, how to start with Amazon wholesale, and then I start to add some of those broader terms, which are just the words like Amazon arbitrage, Amazon FBA, Amazon wholesale.
+
+Will those lose a little bit of relevance? Okay? It's it's obvious distinction there. I don't have the ability to speak to those people about starting as specific as I would for, obviously, all the terms that talk about starting.
+
+But if I isolate the ones that just talk about starting and let's say I only have a total keyword search volume each month of, like, a couple thousand, well, that's not gonna be a very scalable ad group. I'm not gonna be able to put a lot of money towards that through time, but I will be able to provide a lot of relevance to them. So we don't wanna make our ad group search volumes too small because then they're not gonna be scalable. But we don't wanna make them too broad that we lose the ability to have ad and landing page relevance.
+
+Put in the chat real quick if that makes sense. Just put a yes if that makes sense, and if you're picking up what I'm putting down. Feel free to unmute yourself if you have any questions on this so far. Good.
+
+Okay. Cool. So to be clear, all I'm really trying to articulate to you here is very it's very simple. Break out keywords first.
+
+Okay? Notice how I'm not talking about doing cold targeting with interest demographic and behavior traits. K? Those can be viable, and it can definitely work.
+
+Not saying they don't work. I'm just saying they're not as high of a probability to work fast in comparison to keywords with high intent search volume. K? Keywords with high intent search volume, much higher probability to work.
+
+So use competitive analysis tools. There's also great tools like Keyword dot I o that can function as very specific keyword, analyzers for ads to compile you lists a little faster based on terms that you search outside of what SpyFu SpyFu provides. SpyFu for me is much more of a competitive analysis tool. And then, obviously, just use YouTube itself.
+
+Go on to YouTube and just search all the different terms that you wanna compile with your keywords. That way you get creative analysis. K? Because once again, the creative analysis helps cut the edge of the creative iteration testing cycle that's necessary on YouTube.
+
+In terms of expectations, which are very important to set with YouTube, whenever we have a client or a student or anybody really that wants to get on YouTube, we always tell them the same thing. We're like, look. You you can't like, one of the worst things you could do is just roll whatever's working on Facebook and Instagram for you onto YouTube. That typically that typically has a very low probability of working, very low hit rate, very low hit rate.
+
+What has a higher probability to work is making YouTube specific videos. Okay? Now you have to keep in mind, typically, a good YouTube ad is anywhere from as low as thirty seconds all the way up to several minutes long. I've had clients that have ran thirty minute YouTube ads, but they're extremely valuable.
+
+They essentially take what the webinar would otherwise have been, and they put it right there into the YouTube video, and they do some hyper specific targeting. That way, once again, that long ad provides just as much value as whatever video that person was there to watch in the first place. Okay? Now the point I'm attempting to make, I typically tell clients, keep the YouTube ads under two minutes and thirty seconds.
+
+That seems to be the sweet spot historically for us where we get a good view rate, and it's important to note they're not there to watch the ad. If you do a good enough job with your YouTube video, you've essentially interrupted what the person was there to otherwise watch, and you've captured their attention to get them to watch your ad instead of the video that they were there to consume. And that's tough to do because, remember, you have five seconds in skippable ads before they jump over it to the next one. So a lot of the lessons that I've seen distributed about opening hooks on TikTok in particular, I think are extremely applicable to YouTube advertising.
+
+So if you've studied in any way, shape, or form how an opening hook should look to get people to sit there and consume a TikTok or a reel, then that that set of lessons rolls directly over to how the opening hook of a YouTube video should be. You have to capture people's attention. You have to remember. Think about your own behavior.
+
+You You know, if you don't pay for YouTube premium and you still have YouTube ads that get served to you, it's like most of the time when I'm there to watch a specific video, I'm just sitting there with my thumb hovering over the fucking skip ad button, and I'm ready to press that button as soon as I get the opportunity to do so. And that's how most people are gonna operate. They're hovering their mouse or their thumb right over that button ready to press it. So you're you're dealing with that level of behavior, and you've got that five second window to be able to capture their attention.
+
+So even though you have two minutes and thirty seconds, you know, for an average length of an ad that's typically gonna work well, you you gotta do the first five seconds exceptionally well. You really gotta capture the attention and sell them on continuing to watch that video. Okay? Now the worst things to possibly do just as a few, like, do not do these, Don't be one of those assholes that says, stop.
+
+Pay attention. That shit never works, and people get a dopamine rush from skipping a video like that. Okay? People fucking hate guys like you if you do that shit.
+
+Shit never works. Okay? It's annoying, and it has, once again, one of the lowest probabilities to actually get somebody to sit there and continue watching. You get somebody to stop and watch having a strong opening hook.
+
+So once again, back to the example I provided, which is Andrew's course on how to start an Amazon business. If I've searched how to start an Amazon business, what do you guys think would be the best opening hook to use in the first five seconds of a video for a person who's watching a fucking video about how starting an Amazon business works? It'd probably be smart for me to talk about starting an Amazon business and how it works. You know?
+
+I'm gonna give you another two minutes, five tips on how to start your Amazon business. Here's five mistakes I've made on starting an Amazon business. My Amazon business makes a hundred thousand dollars a month. Here's five things I wish I did differently when I was first getting started.
+
+You know? Like, five second hooks about what the person is there to watch. Contextual hooks. K?
+
+Do you remember that? Contextual five second hooks. That shit lands exceptionally well. And like I said, it's the same set of lessons that you'd otherwise apply to a TikTok.
+
+And, And, typically, to be fair with TikTok, you have less time than what you'd otherwise have on YouTube. At least on YouTube, they're forced to watch five seconds of it. So, anyway, I digress. Point I'm attempting to make, make sure that you do not roll your videos over from other ad platforms.
+
+You have to make YouTube specific creatives. A lot of businesses we work with, simply put, they don't necessarily prioritize making creatives as often as they should. And to be fair, they generally don't have to. You know?
+
+You could make five to six videos for Facebook, Instagram, or TikTok, and once again, there's a very high probability that they'll just work. You know? You don't get that benefit on YouTube. YouTube, you might create, like, five to six two minute videos, and you might have to refilm them again in, like, a week if they don't start hitting right away.
+
+So there's a much higher volume of creative that's typically necessary in order to maximize the revenue that you're gonna produce off of YouTube advertising efforts. Okay? It's a little bit more frustrating, and it takes a little bit longer and a little bit more of a burn in terms of money spent before it starts working in order to maximize YouTube. Once again, benefits of going through that cycle, soon as it starts to work, you get a very scalable channel that's very consistent and very rarely will fatigue.
+
+It's important to note that. Very rarely will you have to go through and change out your ads once you get something that lands and works, unlike the other ad channels where you have to typically cycle through new creatives on conversion optimized campaigns every month to maybe every three months max depending on levels of spend. Sometimes faster than that depending on levels of spend. So moral of the story.
+
+The other cool thing you could do on YouTube that I've really enjoyed, but they don't allow you to run it as a conversion event anymore, You can only run it as a video view event is being able to target specific videos and specific channels. This is another opportunity where I think it's a very undermined opportunity. I'd consider it the third highest probable action in terms of what can work, where it gives you a lot of creative freedom, and it gives you a lot of opportunity to be contextual because no other channel gives you the ability to target to a specific video. Okay?
+
+TikTok, in some instances, depending on the size of the channel itself, does give you the ability to target, like, a page. But it's important to note, YouTube, when you do a video view objective, okay, so unfortunately not a conversion objective, but a video view objective, will give you the functionality all the way down to a specific video or a specific channel to target videos onto that person's page or onto that person's specific video. Now, obviously, in terms of the exact same conversation I just had in terms of keyword ad group relevance, the same thing applies in terms of this video strategy.
+
+We get the opportunity here to clump together either a group of videos or sometimes one to two very high traffic single videos. And simply put, we get the opportunity to provide relevance on our ad and on our landing page specific to that person's videos. So this is also great when it comes to competitive analysis. It's it's another thing that you kinda get to do at the same time outside of just looking at ad videos, just compiling competitor landing pages, looking in SpyFu, looking in keyword dot I o.
+
+It gives you an opportunity to look at what organically is ranking high and potentially compiling a list of dozens or even just a handful of high traffic videos. And remember, a bunch of small videos in combination can still provide a good, healthy, you know, larger set of people to target on a month to month basis. And same logic. We wanna compile all those into a specific ad group.
+
+We wanna have ads that are specific to that specific set of videos or channels that we're targeting, and we just wanna make sure that we're compiling them in a way that's relevant. It's all it comes down to. Third highest probable action in terms of what works, very rarely used, once again, because it's under a video view objective rather than a conversion objective. So important to note, the video's creative performance obviously is dictated there, at a heavier weight because you're optimizing for video views rather than conversions.
+
+So same videos can be used in terms of typical direct response ads. You just have to make sure you're very heavy on the call to actions throughout it because it's not gonna get in front of people who are probable to convert. It's gonna get in front of people who are probable to watch the video. Now to be fair, in some instances, that's good because that gives us the ability to run longer videos.
+
+Anytime that we've historically done a video of the objective targeting specific videos or channels, we will attempt to test the same two and a half minute YouTube videos against some longer form videos. If we have a client that has a webinar or or some type of VSL that's very well run and optimized, What we will do is we will have a hook that we attach to the beginning of it, like a thirty second intro. And, great example of this, we did this with, Tai Lopez is a good example of this where I don't know if you guys remember this from a couple years ago where Tai has a video where, like, he's in front of his house, and he's saying something along the lines in the first thirty seconds of this YouTube video.
+
+Hey. I'm gonna teach you guys, like, the three tips about, you know, starting up a SMMA business, and, you know, these three tips are fucking things that I think would help you a lot if you're just getting started. We'll go inside. I got a nice whiteboard, and, you know, I'll go through all this stuff with you guys if you're interested.
+
+Just, you know, keep watching the video, and he's, like, slowly backing into the front door of his house. And then that's kinda where the ad ends. And then you click due to the page, and it's Ty in the living room there in the house with the whiteboard, and he just dives right into the content. That'd be an example of a way you could do that where you actually stitch both together and just run it as a video of you adding that example towards specific videos or channels.
+
+Point is, YouTube allows for a lot of creativity, a lot of contextual creativity. Okay? And when you or your clients are willing to go the extra mile to provide contextual videos that are relevant to the people that you're targeting, it performs exceptionally well. Simply put, it is not a lazy man's game.
+
+You cannot be a lazy advertiser and have a lot of success on YouTube. It's important to note, you can generate solid returns with some of the broad targeting options like demographic, interest, and behavior traits on YouTube just like any other channel. You gotta go through the same creative iterations that I just talked about. That expectation does not succeed by any means.
+
+However, one thing that's important to note, in terms like a fourth order action, if you're going through the creative cycle already and you have kinda maxed out those smaller subsets of search terms that people are looking for, the keywords, and you're ready to go a little broader, don't just go into broad demographic interests and behaviors next. What I'd encourage you to do is just look at keywords that are one step further away from what you're targeting. So as an example for Andrew's how to start an Amazon course how to start an Amazon business course, one step further away from literally searching how to start an Amazon business would be how to start an ecommerce business or, like, Shopify search terms, like how to do x y z on Shopify or how to start a Shopify business or why should why should I use Shopify versus fucking Magento or some shit?
+
+You know? The point is one step further away from your ideal high intent search terms are technically high intense search terms that just don't directly relate to what you do, where you get an opportunity to convince people on why what you're talking about is better than whatever it is that they're potentially searching for and trying to do. So if I wanted to start a Shopify business, I might be able to convince somebody who's searching that specific term why starting an Amazon business is a better opportunity, simply put. So moral of the story, don't go broad with demographic interests and behaviors first.
+
+Try to just take that step back with high intent keywords that just don't directly relate to your niche. And then remember, you still have to go through that same creative iteration process. You still have to go through the opportunity to cycle through some different videos, see what's gonna work, obviously, make specific videos for those ideas. And once again, for the for the ad group that you've chosen to target, you gotta make videos that are contextual to them to outrank everybody else.
+
+Just go the extra mile. Simply put on YouTube, the best thing that you can keep in terms of mental frame the entire time is I'm going to be working harder than the advertiser I'm competing against. I'm willing to shoot those extra videos that the lazy advertiser is not. Okay?
+
+I'm willing to go the extra mile. I'm willing to add a little more effort in comparison to what it otherwise have to do on other channels. You go that extra mile, I mean, you're gonna fucking own that specific subset and that niche from how few other advertisers out there are willing to compete against you, especially after they've already been in the game for a while and have got their campaigns, their ad groups, and their ads all set up. And, you know, once again, they've just kinda gotten a little lazy.
+
+They're not fresh and new where they're willing to put all that effort and intention into it. K. Does this all make sense? Does anybody have questions on any of this?
+
+Feel free to unmute yourself if you do. Cool. So just to reiterate, YouTube's a fucking phenomenal ad platform. By no means is it the first channel that we go after.
+
+YouTube's typically something we do when we're ready to scale. YouTube's something that we add in when we're already spending tens of thousands or or sometimes even hundreds of thousands of dollars a month nowadays. We typically go Facebook, Instagram, then TikTok, then we'll jump into Google AdWords with p p PPC ads and YouTube at the same time. We never use the display network.
+
+We think the display network's absolute trash. Historically, it has never done better than breakeven for, like, any business I've ever seen. I challenge you to show me an advertiser that's ever been highly profitable other than retargeting ads with the display network. I'd love to see them.
+
+But more of the story is typically a third platform that we'll that we'll spend into, And the main reason being, it just takes a little more effort. That's really it. Most clients aren't willing to put that effort in until they've got a strong ROAS otherwise, and they're ready to diversify away from being a one legged stool. So it's a great action to take if you're in that position.
+
+It's a great action to take if you're somebody like Andrew as an example. Andrew is making almost all his money from Instagram and even worse from Instagram DMs. And he had a competitor targeting his fucking page and taking it down every other day. Now it's been stable again, which is great.
+
+But at the same time, obviously, he has a strong incentive to divest away from it and make other things work. That could be a great opportunity once again in terms of why you should be taking action on YouTube now. And, in other instances, you just already got a strong YouTube organic presence, and you've just never tapped those channels, those remarketing audiences, and run ads towards it. That's also a huge opportunity in terms of some low hanging fruit ROAS right there that's right in front of your face.
+
+You're just not doing it. You have to once again, in terms of caveats here, you have to be willing to put in that additional effort. You have to be willing to put in the extra work on creatives. You know?
+
+You gotta be willing to film more often than what you otherwise are now. And, simply put, it's very important once again that your client or whoever is shooting the videos very clearly understands who those videos are gonna get in front of. Don't separate out the research that you've done as the advertiser from what the client is going to understand. You have to make sure that those two are on the same page.
+
+You gotta show your client, hey. This specific video we're about to that we're about to film is targeting these specific people who search these terms. Every time I do that, the videos come out a lot better than what they otherwise would have if we kept the client in the dark on them. Just keep all that in mind.
+
+Alright. Cool. Does this all make sense? Drop drop a one in the chat if you guys feel me.
+
+Yeah. Fuck yeah. Alright. Cool. Once again, any questions on any of this? Anything guys want clarity on?
+
+Any questions you guys have before we go? Cool. Well, I appreciate you guys joining in. Keep in mind, we got our, q three mastermind coming up.
+
+It is, July twentieth and twenty first. We're right here in the Miami sun. It'll be nice and cozy in the house. I got some fucking industrial AC units in that piece, so we're not gonna be hot unless you step outside.
+
+Got some great speakers lined up, and, really looking forward to the opportunity to see all you guys. And, per usual okay. James, you got a question. What do you got?
+
+Yeah. Thanks. My question's on a separate topic regarding business insurance. May I ask that question?
+
+Yeah. Go ahead. The quote that I've been given is about ten k a year for up to three million dollars in coverage and up to one million dollars per claim. And it includes a hundred thousand dollars of PR crisis management where there'd be no deductible.
+
+But for everything else, the deductible's five k. So you'd spend you'd pay the first five k, and then you'd cover it up to a million dollars per claim and up to three million dollars a year. And it's ten k a year that we'd have to put. Does that sound a high, reasonable standard to anyone here who's been looking at business insurance?
+
+It sounds a little high. Typically, every every, twelve hundred to two thousand dollars that you spend is about a million dollars in liability insurance with about the same deductible of about five grand. I've been quoted occasionally a deductible of seventy five hundred with that same price range of, like, the twelve hundred to two thousand dollars on an on an annual basis per million. It's not too far off, though.
+
+The reason that you might be at ten k, just a little higher than what I think it otherwise be, is that crisis management rider that it sounds like you talked about there. I mean, it sounds overall fair, but but, like, a little bit higher than what I've otherwise been quoted. Does anybody else have anything they wanna add who's recently gotten insurance? Alright.
+
+Yep. Alright. Alright. Thank you. Appreciate that. No problem. So it doesn't seem unreasonable. It seems reasonable enough.
+
+Yeah. Yeah. I mean, it's a little higher than what what I think you what you'd otherwise pay, but, I mean, at the same time, you know, it's not too far off than what you should pick for sure. It's not it's not it's not unfair where it's like, wow.
+
+Wow. That's crazy. Yeah. Okay. Thank you. Just another question that's relevant to the YouTube thing.
+
+I'm gonna be writing a book as a lead magnet self publishing, and I'm wondering whether I could use that same strategy that you just outlined in terms of keyword research to come up with the perfect name for the book, which would get the most number of clicks when I do advertising. Yeah. If, to to be clear, I've only had one person in, like, the history he he was like a he made almost all his money on ebooks, and he was mainly like an Amazon ebook seller. And one pro tip this guy gave me, and I've literally never seen anybody implement it since, was based on the search terms, that would be what the title of the book was.
+
+And since it was a digital cover of the book anyway and a digital copy of the book, the content of the book didn't change at all. Just the cover of the book, and he would, like, have a version of it that he'd be holding in his hand, and that was digitally altered every time based on what the search terms were inside of the YouTube ads that he would run. And it was it was, like, one of the most creative things I've ever seen. Obviously, he had a really high conversion rate because everybody who searched for whatever they were looking at, like, the name of the fucking book was pretty much exactly what they were searching for.
+
+So really, really high opt in rate. And then when the book showed up on their door, it would have a different title to it. So it just looks like But that's the thing. So, like, it was just a digital book for him.
+
+So the digital book, like, you know, it was it was able to get altered in real time. There was there was no physical book to it. Got it. Yeah.
+
+I'm I'm looking to do a physical book. I remember Tim Ferris talked about the fact that he tested twelve different book titles before he realized that the four hour work week is the one that got the the highest click through rate by a lot. So Yeah. I'm just trying to figure out, as I set forth here, how I would do something similar to to test, book titles ahead of time so I can come up with the book title which would give us the most traffic.
+
+Yeah. Keep in mind, it'll be a little skewed if you if you, you know, create audiences and then book titles specific to those audiences because then you're really just playing into the audience in general and not doing, like, a true split test of what everybody would otherwise respond to. You know? Yeah.
+
+And then just back on the YouTube stuff that you just presented, The third version you said, which was target key videos or target channels. Yep. You said that that is the third most effective. So it's not the most effective.
+
+It's kind of down the pecking order. Is that right? Yeah. Because the objective that you have to select is a video of your objective and not a conversion objective.
+
+So sometimes that one nuance difference in how you actually optimize a campaign gets you in front of a completely different demographic of people that aren't otherwise probable to convert. Got it. So for example, mate of mine, Mark Manson, who wrote The Subtle Art of Not Giving a Fuck, sold twenty million copies. He just did a video a couple months ago about his two years not drinking, and it got, like, a a jillion views.
+
+So I could then go and target that particular video and say, show my ad to anyone who watched that video. Yeah. Exactly. And you and anybody who goes and watches that video in the future, your ad would be in front of it.
+
+Yeah. It's really cool. I mean but it's very heavy on the creative in order to get it to work. So simply put, you just have to keep in mind, like, sometimes there's very high traffic single videos that you can run by itself.
+
+Other times, it's like there's, you know, three dozen little tens of thousands of views videos that might get, like, ten k views between them in a month that you've gotta you you know, you can't be as specific as you otherwise would with a video that's got, you know, fucking twenty million views and and continues to get more and more viewership, you know, by the week and by the day. Those videos allow a lot more creativity when they're, like, the single high traffic videos because you know exactly what the video is. You know exactly what people are there to watch, or or at least you know the hook that's getting them to click to watch the video, and you get an opportunity to have a contextual ad right in front of that.
+
+Works exceptionally well, once again, with the right creative person who's, you know, fucking really good at making videos, simply put. Likewise, if my target audience of clients are entrepreneurs and executives over forty, if I found out from them which YouTube personalities they watch, I could then just target those YouTube personalities like Jordan Peterson, Andrew Huberman, for example. I could run ads in front of anyone who's ever subscribed or engaged with Andrew Huberman or Jordan Peterson. Yep.
+
+That's exactly right. Or, you know, as an example, like, even just keyword search terms like, men over forty health tips. You know? And then, like, you could target that keyword.
+
+Just have a video. You know, the number one health tip for men over forty is to stop fucking drinking. You know what I mean? That'd be great.
+
+Yeah. Cool. Okay. Okay. Thanks, Jeremy. Appreciate it. Thanks. Yeah. No problem. Alright. Cool. Anybody got anything else?
+
+Anything else you guys wanna add? Any any other questions? Alright. Cool. Well, it was great talking with all you guys.
+
+And, per usual, you guys got any further questions, just shoot me a DM. Talk soon.

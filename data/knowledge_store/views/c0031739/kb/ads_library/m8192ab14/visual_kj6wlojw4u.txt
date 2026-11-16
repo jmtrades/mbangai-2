@@ -1,0 +1,35 @@
+Lesson: Match Types
+Category: other
+Duration: 2.58 minutes
+
+Summary
+A 2.58-minute Master Internet Marketing lesson, Match Types, the follow-up on when to use each type. Broad, phrase and exact sit on a spectrum from widest to tightest. Default start is phrase: middle control, high-intent traffic, still room to scale, and the algorithm can surface extra terms. Broad also hits synonyms and variations and often burns money on the front end without tight controls; later strategy lessons cover when it is useful. Exact stays close to the term, with small plural or word-order shifts, and is useful when one keyword is clearly profitable and should be pulled out of a phrase or broad set. iPhone Pro Max ten is the phrase example. No selected frames.
+
+Do
+- Start Search campaigns on phrase match. Use exact later to isolate a clearly profitable term, and treat broad as higher risk until you have controls and a reason.
+
+Don't
+- Do not start on broad by default, and do not tighten to exact on every term at the start or you will limit scale.
+
+Visual-only (not in the spoken transcript)
+- No selected typography; the iPhone Pro Max ten examples are spoken only.
+
+Spoken outline
+- 00:00: Match types layer on keywords and set how much control you give Google: broad, phrase, exact.
+- 00:30: Usually start on phrase: middle ground, quality traffic, still scalable.
+- 00:50: Broad includes synonyms and variations and often burns money early; later lessons cover its uses.
+- 01:20: Phrase stays on the term and words around it (iPhone Pro Max ten examples). Exact is tight and useful to isolate a winner. Start phrase.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:10 (show)
+- 01:30 (show)
+- 01:50 (show)
+- 02:10 (show)
+- 02:20 (show)
+- 02:30 (show)

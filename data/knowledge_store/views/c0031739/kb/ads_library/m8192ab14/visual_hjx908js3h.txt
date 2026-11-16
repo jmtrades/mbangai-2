@@ -1,0 +1,27 @@
+Lesson: Lead Gen Local Targeting
+Category: ads_manager
+Duration: 2.02 minutes
+
+Summary
+For local lead-gen, start location targeting close to the business (people nearby convert first) and expand later. Options: a radius (he cites a 15-mile example), ZIP codes, counties, cities or states. Broader is generally better because it averages lead cost and avoids a tight, expensive pocket — counties, cities or a radius are what they use for most clients. Use ZIP (or a tight city) only when you can service only those ZIPs; it will be precise but may not spend as aggressively. Two location settings: presence in the location vs interest in the location — use presence in almost every case, otherwise someone in Florida can see an LA clinic ad.
+
+On screen
+- All three selected frames (00:00, 01:00, 02:00) are talking-head only: Jeremy at the desk in a black tee, lamp, keyboard, landscape painting, bookshelf, closed MacBook. No Google Ads location-targeting UI, radius map, presence/interest toggle, or slides appear.
+
+Do
+- Start with presence-in-location targeting close to the business (counties, cities or a radius such as 15 miles) and only tighten to ZIPs when that is literally the service area
+- Prefer a slightly broader area so lead cost averages out, then expand from the locations that convert first
+
+Don't
+- Don't use 'interest in the location' for local service businesses — it will show the ad to people who are not actually in the service area
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:10 (show)
+- 01:50 (show)
+- 02:00 (show)

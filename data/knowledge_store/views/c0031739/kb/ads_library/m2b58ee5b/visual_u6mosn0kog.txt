@@ -1,0 +1,42 @@
+Lesson: Membership Pages
+Category: funnels_pages
+Duration: 9.47 minutes
+
+Summary
+Membership Pages (DSP, 9.47 min). Same teaching as the masterclass cut (k6p62foyec): ship both a members area and a Member Access login page (ClickFunnels warns if the access page is missing). He personally hosts this course on Kajabi, but still walks the CF templates. Keep the access page simple (logo, no top video) for load speed; memberships get separate URLs. Three URLs matter: normal, login, and secret signup. Categories sit on the left, the lesson/video on the right; the members editor uses the classic right-hand rail. Add a lesson section (category) first, then lessons under it, and upload files at the lesson level. Gate a category by products from any funnel in the account. Drip by setting days between videos. Next: affiliate pages.
+
+On screen
+- 01:11: Membership tab with Member Access Templates (Simple Member Access, Simple Membership Access, Video Explainer Login, Gradient Member Access, Simple Flat Login, Narrow Photo BG Access) — same picker as the masterclass cut.
+- 01:51: 'Create Your Account' access page (email, confirm password, CREATE YOUR ACCOUNT) with the Member Access settings rail.
+- 04:21: Lesson template: Your Logo, category nav, 'Example of Lesson Headline', video player, and Download MP4 / Worksheet links.
+- 07:02: Classic / Backpack-style editor with Add New Lesson while he covers drip timing.
+
+Do
+- Always ship both a members area and a Member Access page; keep access simple and set SEO plus the already-logged-in state.
+- Add lesson sections first, then lessons, and upload files at the lesson level. Gate a category by the ClickFunnels products that unlock it, and drip by days between videos if you want.
+- Use the normal, login and secret-signup URLs in post-purchase emails. Expect the classic right-rail editor.
+
+Don't
+- Do not launch a members area without the access page, share one URL across memberships, or upload lesson files on the category instead of the lesson.
+
+Visual-only (not in the spoken transcript)
+- Selected frames in this DSP cut match the masterclass membership screens (template names, Create-Your-Account fields, lesson-page chrome); no additional unique layouts appeared in the selected frames.
+
+Spoken outline
+- 00:02: Same as the masterclass cut: members area + access login (he uses Kajabi for this course). Keep access simple; memberships are separate URLs.
+- 02:09: Normal, login and secret-signup URLs. Categories left, lesson/video right. Classic right-rail editor.
+- 04:48: Lesson sections then lessons; gate by CF products; drip by days; both pages required. Next: affiliate pages.
+
+Key frames
+- 00:20 (show)
+- 01:11 (show)
+- 01:15 (show)
+- 01:51 (show)
+- 01:55 (show)
+- 02:52 (show)
+- 03:05 (show)
+- 03:35 (show)
+- 03:51 (show)
+- 04:21 (show)
+- 04:30 (show)
+- 07:02 (show)

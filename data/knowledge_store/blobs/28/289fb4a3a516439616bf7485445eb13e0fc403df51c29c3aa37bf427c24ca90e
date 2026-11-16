@@ -1,0 +1,40 @@
+Lesson: Lead Gen Setting Up Conversion Actions
+Category: other
+Duration: 9.75 minutes
+
+Summary
+A 9.75-minute Master Internet Marketing lesson, Lead Gen Setting Up Conversion Actions, taught by a man who is not Jeremy, after Tag Manager is already in place. In Google Ads, the two main actions here are website phone calls and form submissions. For calls, Google’s free website-number tracking only sees Google traffic; for all sources he recommends a tool such as CallRail. Typography at 01:30: Phone Calls From Website, Primary action, value and count options. Use a name that is not just Phone Calls, because more than one call action will exist. A minimum call length, often at least 30 seconds, keeps short spam calls from counting. Later: Form Submission, and a Tag Manager tags list; do not copy workspace IDs or trigger names from the dense UI. Keep 01:30.
+
+On screen
+- 01:30: New conversion action typography, Phone Calls From Website.
+- 06:28: Form Submission conversion details; do not invent every field value.
+- 06:42: A partly covered enhanced-conversions screen.
+- 08:39: Google Tag Manager tags list; do not copy IDs or names.
+
+Do
+- Create separate Google Ads conversion actions for website calls and form fills, add a minimum call length, and use dynamic call tracking if you advertise on more than Google.
+
+Don't
+- Do not name every call action only Phone Calls, do not count sub-30-second rings as conversions, and do not copy Tag Manager IDs.
+
+Visual-only (not in the spoken transcript)
+- A different instructor in the corner. Prefer the 01:30 typography. Do not copy account or tag IDs.
+
+Spoken outline
+- 00:00: With Tag Manager in place, add Google Ads conversion actions for website calls and lead forms.
+- 00:24: Google’s free call tracking only sees Google traffic. For all sources he recommends something like CallRail. Name the action Phone Calls From Website, not just Phone Calls.
+- 02:58: Set a minimum call length, often at least 30 seconds, so short spam calls do not count. Then add a form-submission action and finish the Tag Manager tags.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 01:30 (show)
+- 02:00 (show)
+- 02:30 (show)
+- 03:00 (show)
+- 03:55 (show)
+- 04:19 (show)
+- 04:49 (show)
+- 06:28 (show)
+- 06:42 (show)
+- 08:39 (show)

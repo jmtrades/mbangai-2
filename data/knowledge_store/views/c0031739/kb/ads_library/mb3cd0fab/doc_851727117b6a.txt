@@ -1,0 +1,362 @@
+﻿The Tornado Ad Strategy 🌪️
+Presented By Jeremy Haynes
+
+
+  
+
+
+
+Made For...                                        
+Personal Brands, Ecommerce Stores, Lead Gen Businesses, and Anyone with High Quality Social Media Content That Wants To Generate As Many Qualified Leads And Sales Per Day As Possible.
+Ad Strategy Background…
+Over the last several years sales people have lost me tremendous amounts of money. They always say things like, “the paid leads aren’t warm enough to close yet,” and many variations of this same rhetoric all intended to convey the same message.
+Sales people want lay up deals, they want to be cashiers and have an easy time selling.. And why shouldn’t they?
+Instead of being enraged with the current state of the average sales person which lead me to many time and effort intensive solutions that only marginally improve the return on ad spend. Some of the solutions included proper sales management being established, consistent sales training, role playing sessions, “game footage” sessions where the team collectively listens to recorded sales calls and talks through what worked and what didn’t, making sure salespeople follow up in value driven ways, secret shopping the sales teams, etc.
+These are for sure best practices, however sales people kept giving the same feedback on almost every deal we’ve done over these last few years. They’d compare paid leads to organic lead quality and would struggle to close paid deals. 
+With organic leads they’d get the benefit of talking to the sales rep AFTER the lead had consumed an untold amount of organic content along with who knows how many more potential key touch points like referral based conversations, search engine research, long form content consumption via youtube, etc
+With paid advertising, the sales rep is having the conversation FIRST and then all of the content and framing consumption typically follows. 
+This gives the sales rep an impression that the leads are “cold” and because the same sales people are typically dealing with both organic and paid advertising leads they naturally have a polarizing bias of how lead quality is. It’s an understandable yet frustrating problem to deal with when you want to run traditional direct response advertising and are working with these types of sales reps. 
+So I decided instead of attacking the salesperson skills, to instead play into what they wanted.  I concluded that I’d go into every deal thinking I’m working with the worst of the worst sales people and that I needed to make their role into that of a cashier. 
+The Tornado is intended to replicate the organic sales process. We are going to take the same ideal customers we’d normally target with direct response ads, and instead we are going to target them with hundreds of pieces of content. 
+In an ideal scenario, our leads and potential customers are going to get hit with 5-12+ pieces of content per week while simultaneously being targeted by direct response ads for any number of options. We’ve tested this with live webinars, evergreen webinars, call funnels, lead forms, ecom offers, high ticket offers, low ticket offers, you name it. It works.
+I’ve also prior to writing this SOP taught this strategy to the highest level group of students I have known as my Inner Circle students and they all experienced similar great results deploying it.
+It’s time to turn your sales reps into cashiers giving them exactly what they want; lay up deals that are as easy to close as the organic ones they know and love but at the scale and consistency that paid advertising can provide. 
+The Process…
+Here’s a visual of the process:
+  
+
+
+
+The Tornado starts with identifying the organic content we are going to use in our cold content campaigns and then our warm content campaigns. 
+
+
+For reference, cold meaning people who do not know us yet (the same people we’d target with our normal direct response ads/ideal future customers), and warm meaning 365 days of instagram social interaction + 365 days Facebook page social interactions + 180 days of all website pixel activity + all emails in our lists.
+
+
+Where the content comes from matters, we ideally are pulling from Instagram reels. Huge bonus if those reels were cross posted to Facebook as well automatically because then we can run both instagram and facebook placements rather than being limited to instagram placements from only having the videos posted on reels. All good if you didn’t cross post them automatically, and a great time to go into your instagram settings to get the auto cross posting to your brands FB page so you can leverage all of your content on both placements moving forward. 
+
+
+We want to select instagram reel content and/or videos posted to tik tok because these placements (where you can reach people; stories, feeds, explore page, reels, in stream video ads, banners, etc) are currently the most cost effective and they are also getting the most attention right now in platform compared to all the other places users could be otherwise hanging out in the social media apps. 
+
+
+I like to use ALL of the content available to me. Almost every company that we work with whether it’s an information product business, B2B business, lead gen company, ecommerce store, agency, etc are posting organic content that helps influence their sales cycles in a positive way. 
+
+
+We rarely see a company that is posting random content that has no use to their business goals and revenue objectives. When you are considering the content that should be used in The Tornado we want to be thinking with selecting content that helps frame the right views in the potential buyers mind about our company, products, services, customer experiences, brand experiences, potential objections and removing any friction in the buying cycle that will otherwise come up later on when the user starts to see our direct response ads where they have a buying opportunity presented. 
+
+
+The goal of the content distribution is to:
+
+
+* establish familiarity bias
+* overcome potential objections
+* reduce the sale cycle timeline
+* increase ROAS
+* increase average order value and lifetime value
+* Reduce churn
+* create and plant the right beliefs/views on the company/product/service
+* increase the company's overall reach to potential buyers for far less spend
+* create a massive retargeting list of warm buyers
+* Ideally sales people are giving feedback that leads are just as warm, if not warmer compared to organic leads they regularly sell to
+* Generate large social proof on all content posted
+* Generate followers
+* Etc
+
+
+Whenever I go to set up The Tornado, my intention simply is to select every single reel/tik tok that isn’t holiday themed dating as far back as the company thinks. Some companies we work with have always posted great content that can help with the outcomes we’re looking for, and others can define a specific time when they started posting content they’d consider worthy of using in a distribution strategy like this one.  
+
+
+The first step before we go and create the campaigns themselves is to make sure we have our warm audiences defined. 
+
+
+We are going to head into the audience section on the ads managers, and get the following audiences created:
+
+
+  
+
+All of these audience selections above will be considered “warm.” Make sure you are selecting every potential warm asset you have for the max length of time the audiences can be selected back to.
+
+
+For example, for the instagram page and facebook page audience options, we can select as far back as 365 days for each option, the same goes for video views. Whereas website pixel interaction has a hard limit of 180 days of historical data available for retargeting. You can upload the lifetime of your email lists history. Lead forms (instant forms) have a limit of 90 days.
+
+
+Make sure you are adding all the available options too for interaction options into a single audience to make targeting a bit easier:
+
+
+
+
+  
+
+	  
+
+	I name these audiences “FB - 365 - All,” and “IG - 365 - All.” For our other audiences we want to make sure we get those created as well, such as the website visitors 180 days, lead form interaction (if any) 90 days, and our email lists uploaded. We do not need to select video viewers here because they will fall into those instagram, facebook and tik tok account interaction audiences that we created. 
+
+
+Now we head back into the ads manager and start getting the campaigns built out. We’re going to start by building out the cold audience content campaign first. 
+
+
+Here’s few technical questions that may come up I’d like to answer now for convenience:
+
+
+* We’re going to select as many pieces of content that we can here from reels or from tik tok videos depending on where you are building these out from, go as far back as you see fit
+* The minimum amount of content for this to be ideal is 50-100 unique pieces of content, ideally reels and tik tok length short form videos
+* We have an ideal frequency on this campaign week over week of 3-12, meaning we want someone every week to see at least 3-12 pieces of unique content
+* Keep in mind ad limitations per account:
+   *      * this means if you have never spent $100,000+ in a given month in the ad accounts history, you can only have up to 250 active ads running at once which will mean even if you have 500+ pieces of content you COULD select, you cannot do that because you have to consider the direct response ads and anything else you have going in your ad account running at the same time. Once an ad is turned off, it doesn’t count towards this limit anymore - the limits are only for active ads currently running with the toggle switch on)
+   * If you are a big company, a good test budget for this ad strategy should be $30,000 over 30 days, so $1k/day spread between the different campaigns I’m about to instruct you to create. 
+   * If you are a smaller brand, I’d encourage you to spend $10,000 over 30 days for the testing of this ad strategy, meaning ~$333.33 per day spread between the different campaigns I’m about to instruct you to create. 
+   * No, I would not encourage you to spend less than that - it doesn’t make sense with a campaign of this size, check out some of my other ad strategies that might be more appropriate for you like The Reverse Fly Trap or even just standard direct response advertising. 
+
+
+Ok, let's now get into all the technicalities of setting this up. Here’s an overview of how many your campaigns will look when finished:
+
+
+  
+
+
+
+If you’re doing just lead gen for your sales team, then you only need that lead gen campaign and the engagement objective optimized campaign.
+
+
+If you are a company that can run lead gen and sales, then this IS how it will look in its final form. 
+
+
+If you are only running for purchases, then you will not have the lead gen campaign and will also only have 2 campaigns, the purchase direct response campaign and the engagement campaign. 
+
+
+AFTER you have your engagement campaign running that we are about to set up, you can dupe it out and change the newly campaign objective to Thruplay which optimizes for 15 second video views. 
+
+
+This can help widen the reach you’re getting with the content since the objectives we optimize our campaigns for limit our reach to users are the most probable to do that action we are optimizing for and not the entirety of our audiences we are targeting. 
+
+
+
+
+In that case, you’d end up with 3-4 total campaigns depending on the brands needs:
+
+
+  
+
+
+
+Time to create the first campaign and cold audience ad set. 
+
+
+We are going to select “engagement” as a campaign objective, and then on the ad set level we are going to make sure “post engagement” is selected.
+
+
+  
+
+
+
+In terms of targeting, we are going to select the same audience stack that we would otherwise target for our cold audience direct response campaigns. I typically optimize with a demographic, interest and/or behavior targeting stack along with my age range and geographic locations I want to be targeting.
+
+
+Make sure you EXCLUDE your warm audiences from this cold audience ad set so we ensure we are only reaching people here who truly don’t know you yet. 
+  
+
+
+
+On the ad set level, if your brand has only posted your reels on instagram reels and not had the automatic cross posting feature turned on where it auto posts reels to your company Facebook page as well, be sure to navigate down to the placements section and ensure instagram reels, instagram feed, instagram stories, and the instagram explore page are selected as placements. 
+
+
+If you did have the automatic cross posting feature turned on and your instagram reels have been successfully posting on your facebook page for each piece of content you are about to select, then you can simply uncheck the audience network and leave every other placement for instagram and facebook selected. 
+
+
+On tik tok when you set this up make sure you don’t have Pangle or the Global App Bundle selected, only have the Tik Tok native placement options selected. 
+
+
+Now, onto the ad level to execute the tedious work.
+
+
+Within each ad set on Facebook/Instagram, we are limited to only 50 pieces of content (“ads”) per ad set. So we want to ensure we get 50 unique ads within that 1 ad set we just set up. From here we are going to select an existing post on the ad level, and get 1 piece of content (ideally a reel) per ad selected from the instagram account. 
+
+
+It’s important to note that longer form videos also work great for content distribution, I’d encourage if you have anything that is longer than your standard reel or tik tok length that you separate out those pieces of content into their own ad set. Otherwise the shorter form content will always outperform and out distribute the longer form content that you have even if it’s just a minute or two longer. 
+
+
+As an example: I have a cold audience ad set with 50 pieces of content that are all originating from instagram reels, they all have a length between 60 seconds to 90 seconds. They are all very evenly matched in length, so they will all likely experience relatively equal reach.
+
+
+I then have another cold audience ad set targeting the exact same people, but instead of using reels as a placement I’ll stick to just the newsfeed since I’m going to run longer form content that’s been posted on my pages, and I lump together all of my podcasts that are 1-2 hours in length. Let’s say I have 50 podcasts between that threshold of 1-2 hours and they are all now operating within their own ad set within that same engagement campaign,
+
+
+Because I’m using ad set budget optimization, I control the reach of both the short form and long form content distribution and can increase or throttle the budget as needed. 
+
+
+With longer form content you can expect to pay about the same cost per engagement, the important KPI (key important metric) to look at on the longer form is under the “video performance” column reporting option. Here you’ll be able to see how many people are seeing 15 seconds, 25%, 50%, 75%, 95% and even 100% play through rates. 
+
+
+This is the magic KPI with long form, I routinely see cost per 95%-100% video views on 2 hour long pieces of content for ~$1.05 each long view, which is incredibly valuable.
+
+
+Whereas the short form content will average much higher total video play throughs compared to the long form content, therefore you’ll likely average ~$.01-$.10 per 100% playthrough on a 60-90 second piece of content by comparison. 
+
+
+So it is good to run both long form and short form if you have both, simply put just make sure to separate them out into different ad sets targeting the exact same people that way you ensure they both get the reach they deserve. 
+
+
+From here, depending on how many pieces of content you want to select, you’ll likely need to create more ad sets by simply duplicating out the existing one you already created and selected your 50 ad limitation for. Once you’ve made an ad set that has the 50 pieces of content in there, go to the ad set level, duplicate it out, in the newly duplicated ad set you just created go to the ad level and select 50 new pieces of content or as many as you have left.
+
+
+As an example, I have a client that I wanted to select 383 pieces of content for. This client routinely spends $300k+ per month, and is a content machine. Everything was also in reel format already. 
+
+
+I got my campaign created, optimized it for engagement, went to the ad set level and selected on ad and engage on post for my conversion optimization, defined my ideal cold audience of future customers I wanted to put content in front of, defined my audience placement to only be instagram reels, feed, stories and the explore page, and then I created 50 ads and out 1 piece of content by selecting existing post, clicking instagram at the top, and then going backwards in time from the current days reels all the way back to September of 2022 one post being selected at a time. 
+
+
+Every time I’d hit the 50 ad limit per ad set, I’d go back to the ad set level, dupe out the ad set, go back to the ad level and select 50 pieces of content that I hadn’t used yet. I had to just keep mental tabs of where I was in the existing post video selection timeline by remembering the date range I was in.
+
+
+I’d repeat that process another few times until I ended up with 8 total cold audience ad sets within this engagement campaign. 7 of those ad sets had the max of 50 pieces of content per ad set, and the 8th had the remaining 33 pieces of content totalling 383 pieces of content all together now targeting cold audiences and excluding my warm audiences. 
+
+
+At this point, you can publish that initial cold audience engagement campaign and get all those ads into review. You might, especially if you are operating at a similar scale as I just described there have some glitches that appear, it’s all good just refresh the page a few times as needed and keep publishing until everything goes through.
+
+
+From here, you can set up the warm audience targeting two different ways. 
+
+
+Path 1 will be the easiest, and the fastest.
+
+
+Path 2 will be much more work and is tedious, but this path ensures once a piece of content is viewed by your audience that they never see that piece of content again and get targeted by another piece of content guaranteed.
+
+
+I’ll describe Path 1 first:
+
+
+For setting up your audience the easiest way possible, you’re simply going to duplicate out your cold audience ad sets that you just created, remove the cold audience targeting, remove the warm audience exclusions and switch them to the custom audiences that you are now targeting.
+Your targeting for this would look like the following plus or minus a few more warm audience lists you might be adding:
+
+
+  
+
+
+
+And make sure that checkbox for reaching people buying your cushion audiences is NOT selected, make sure it’s unchecked that way you are only targeting the warm audiences. 
+
+
+In path 1 this is all you simply need to do, just dupe out the cold audience content ad sets, change the targeting from cold to warm, and then press publish. 
+
+
+The pros are obvious, this path takes 1-5 minutes depending on you and your internet speeds. 
+
+
+The cons are that you can’t ensure the same piece of content doesn’t hammer the person again and again and again and again, which can for sure happen but won’t always happen to everybody.
+
+
+It’s an unknown unknown for how many people are probable to see multiple pieces of content versus just the same piece of content again and again and again with path 1, and I won’t be the one to make up the fake % of how many people it happens to.
+
+
+This uncertainty and unknown probability for the % of people that was potentially happening to led me down Path 2 eventually in then way I set up eventually. 
+
+
+Path 2 requires we go into the audiences section of the ads manager, and select a 3 second video view audience for EACH video that we are going to use in our content distribution campaign. 
+
+
+As an example, if I had the same 383 pieces of content I described above for the client that I intended on using for targeting my warm audiences now, I’d need to go into the audiences section in the ads manager and create a single video 3 second view threshold audience per video, totalling 383 unique audiences with that 1 video per audience. 
+
+
+This would then enable me to go back to the ads manager, set up a campaign optimized for engagement, selecting the same on ad and post engagement conversion optimization on the ad set level, then go down to my audience targeting and select all my warm audiences, and EXCLUDE my 1 piece of content I’d be using for that ad set. On the ad level, I’d only have the 1 existing post selected that matches up with my single video 3 second view threshold audience that I am excluding in that ad set. 
+
+
+From there, I’d need to dupe out that 1 ad 382 more times and do the same tedious thing of selecting video 2 on the ad level, excluding that video 2s 3 second view through threshold audience on the ad set level, and then do it again in the 3rd ad set for video 3, and then again for 4, and then again for 5, etc all the way until I have my 383 pieces of content inside of their respective ad set out of the 383 total ad sets.
+
+
+The targeting inside all of them would be the exact same with the differing factor being the videos exclusion audience, and the piece of content within that ad set by itself would also be unique.
+
+
+Path 2 doesn’t take forever, but it does typically take 1-4 hours depending on the amount of content that you have to do this for. The less content the faster, the more content the longer. 
+
+
+However the pros of Path 2 are you ensure that once a piece of content is viewed, that it will no longer be distributed to that same person again and again and again. Which means they will see one of the other X amount of pieces of content you have for them that all help aid your sales cycle.
+
+
+The cons are it just takes several hours to set up.
+
+
+It’s important to be clear on why we don’t need to do this for the cold audiences. The cold audience content objective is to bring as many people who are ideal customers and clients who don’t know you yet into our warm audience retargeting bucket. 
+
+
+Whereas the warm audience content objectives are to hammer the person with dozens of pieces of content within a month so the content aids our sales process. 
+
+
+I prefer and take path 2, however I sympathize for the marketers out there who prefer path 1.
+
+
+Also an important caveat to mention for the technical way you choose to set this up is you can separate out the warm audiences from the cold audiences by campaign if you prefer. You can still dupe out everything very easily into a new campaign instead of the existing campaign. Up to you for how you want the data organized. 
+
+
+If I’m going for data simplicity I like to put the warm audience targeting ad sets into their own campaign and the cold audience ad set targeting into their own campaign. Once again just a chose for being able to easily see the data breakdowns on campaign level for viewing my week over week frequency stats along with general KPI stats like average view through duration costs. 
+
+
+The rest is downhill from here. We just need to set our direct response ads from this point. 
+
+
+Some of you reading this are doing lead gen, some of you are optimizing for purchase, and some are doing both.
+
+
+You’ll execute this step how you’d normally do it, get your campaign created optimized for leads, or sales. Make sure to optimize it for ad set budget optimization (ABO).
+
+
+You’ll have 2 ad sets, your cold audience ad set and the 2nd ad set will be for the warm audience targeting. Your cold audience ad set should be targeting the same stack of targeting options that you selected for your cold content campaigns. The intention of having this is to split test against our warm audience direct response ad set to ensure our warm audience is generating us cheaper cost per results and better returns. Make sure to exclude the warm audiences from your cold audience ad set.
+
+
+The 2nd ad set targeting warm audiences will target the same warm audience targeting options you selected for your warm audience content ad sets. Here we are ensuring our cost per result and ROAS is greater than that of our cold audience split test we are running. 
+
+
+If you are a rare brand that sees your cost per results over time and enough scaled ad spend see a reduced cost per result from your cold audience targeting, congratulations you’ve won the direct response lottery and can shut off all the content targeting campaigns and warm audience parts of your direct response ads. 
+
+
+If you are in the majority of companies and brands that will see a lower cost per result from your warm audience targeting you’ve now implemented, be sure to start scaling it and making more content to add into the warm audience content bucket! If you took path 2 you’ll eventually run out of content for the targeted user to see!
+
+
+Naturally the first group of marketers and business owners I exposed this strategy to were my Inner Circle Members. One of them said it best with the expectations for this type of campaign and how you need to be thinking with it: 
+  
+
+This simply means that you will see no direct analytic tie to the content influencing your stats. 
+
+
+You have a high probability to see a reduced cost per result for your warm audience targeting the direct response you run. 
+
+
+You have a high probability to hear your sales people giving feedback that leads are warmer and closing faster.
+
+
+You have a high probability for a lot of improvements to occur all miraculously at once like an increase in show rates, lift in email open and click through rates, more followers, more organic sales from every organic channel, more organic search volume, more like/comments/shares, more DMs, etc.
+
+
+None of it will be able to have the finger pointed at the content campaign directly though through an analytic attributing it to that monster content campaign you have running. But you will see the difference, especially if you ever convince yourself or have that rouge executive convince you to turn it off. 
+
+
+Here’s another inner circle students result after only a few days running it for ecom stores:
+
+
+  
+
+
+
+I had another inner circle student set up the campaign for an info product he has, and he allotted a $10,000 marketing budget that he made back within 72 hours of The Tornado launching for him:
+
+
+  
+
+
+
+The Tornado works great, I’ve mainly run it at scale for clients with test budgets of $30,000-$100,000 and have seen a few great results. We have an info product client advertising a $5,000 offer through a live webinar hosted every wednesday that is getting a 50% reduction in cost per webinar registrant from the warm audiences, and we’ve seen a ~28% lift in show rate for the live webinars in addition to a ~2,8% increase in webinar conversions so far. 
+
+
+There have also been significant lifts in webinar recording viewers as well as lifts in webinar recording sales which have been historically very low since the client runs live webinars every week.
+
+
+The same client saw 17% lifts in email open rates, 4.5% lifts in email click through rates along with elevated instagram follower growth and DMs.
+
+
+We have clients running call funnels with this strategy, and they sell products ranging from $5,000-$125,000 depending on the client,
+
+
+All have reported the same of warmer leads, shorter sales cycles, lifts in show rates and conversion rates on the phones. This leads to a greater ROAS for those clients and everyone being a lot happier with paid advertising lead quality.
+
+
+Overall I’ve very sold the effectiveness of The Tornado, and am excited to see what you do with it! Feel free to DM me on instagram @Jeremy or shoot me an email ceo@jeremy.expert if you have any questions I can answer for you!

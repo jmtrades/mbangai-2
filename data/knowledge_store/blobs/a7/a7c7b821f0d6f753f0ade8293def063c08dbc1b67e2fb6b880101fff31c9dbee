@@ -1,0 +1,20 @@
+Lesson: Campaign
+Category: ads_manager
+Duration: 0.83 minutes
+
+Summary
+Day-to-day TikTok Campaigns table: create/edit, bulk create, automated rules, default columns, and on/off plus delivery metrics per campaign.
+
+On screen
+- Ads Manager > Campaign tab (Ad group and Ad tabs beside it). Suggestions (0), Filters, search. Actions: Create, Edit, Bulk create/Edit, Automated rules, Default columns, 20/page.
+- Rows: 'AL - Prospecting' Inactive (all zeros); 'Conversion - Broad - LC' Active, Budget All, Total cost 1,372.60 USD, CPC 2.25, CPM 18.99, Impressions 72,273, Clicks 609, CTR 0.84%, Conversions 23, CPA 59.68 USD, CVR 3.78%; 'Interaction - Open - LC - 2' Active, 587.45 USD, CPM 10.03, Impressions 58,589, Clicks 0; two more Inactive campaigns at $0 including '(Del) Reach - Open - LC'. Footer Total of 5 Campaign(s): 1,960.05 USD, CPC 3.22, CPM 14.98, Impressions 130,862, Clicks 609, CTR 0.47%, Conversions 23, CPA 85.22 USD, CVR 3.78%.
+
+Click-by-click
+- Open Campaign, use Create or Bulk create/Edit to build, toggle On/Off per row, and use Default columns / Automated rules for the daily read
+
+Do
+- Read Active vs Inactive and the default metric columns (cost, CPC, CPM, impressions, clicks, CTR, conversions, CPA, CVR) as the daily campaign check
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)

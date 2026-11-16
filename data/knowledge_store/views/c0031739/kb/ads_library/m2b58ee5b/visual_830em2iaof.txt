@@ -1,0 +1,33 @@
+Lesson: IOS 14 Impacts To Facebook - Conversion API, Attribution
+Category: ads_manager
+Duration: 31.49 minutes
+
+Summary
+IOS 14 Impacts To Facebook - Conversion API, Attribution (DSP, 31.5 min). Studio walkthrough of Facebook's iOS 14 prep: Business Help Center 8-event/domain-verification rules, Events Manager diagnostics, DNS TXT/HTML domain verify, Ads Manager Resource Center checklist, the Apple ATT prompt (9to5Mac, Dec 2020), a Mark Jennison 2 audience library, and a Conversions API setup prompt on the pixel.
+
+On screen
+- 00:00 / 02:53: Studio talking-head intro (Jeremy's Inner Circle set, gold horse statue).
+- 03:43: Facebook Business Help Center 'Facebook Pixel Updates for Apple's iOS 14 Requirements.' Three mandated steps: (1) complete domain verification at eTLD+1; (2) plan to operate with 8 conversion events per domain — ad sets optimizing for an event that's no longer available will be paused; (3) Facebook will initially configure the 8 events it believes most relevant; other events become inactive for campaign optimization (editable in Events Manager). Mentions Aggregated Event Measurement.
+- 04:03: Events Manager Diagnostics while searching business.facebook.com/settings/owned-domains. Active issues: 'Total TypeformSubmit events received dropped by 94%' and 'Domain blocked from sending data to Facebook' (81% of events affected, first detected 72 days ago).
+- 07:29: Facebook for Developers domain-verification docs. DNS path: add a TXT record facebook-domain-verification=…, Host '@' if required, wait up to 72 hours, then Verify. Alternative: upload an HTML verification file to the site root (example path on fisherbooks.com) and confirm in Business Manager.
+- 11:10: Ads Manager Resource Center for Mark Jennison 2 (1610766619118200). 'Prepare for iOS 14 changes' with Tasks: 'Verify your website domains' already green-checked. Updates: audience sizes may decrease; some campaign results will be counted differently; new limit on web events. Help pane tells advertisers to update the Facebook SDK for iOS 14 to version 8.1.
+- 16:20 / 16:34: 9to5Mac (Chance Miller, 23 Dec 2020) — 'Some iOS 14 users now seeing Apple's new tracking pop up, full rollout expected in early 2021.' The ATT dialog: 'Allow “Facebook” to track your activity across other companies’ apps and websites?' with a placeholder 'Facebook can explain why users should allow tracking,' and buttons 'Ask App not to Track' / 'Allow.'
+- 23:09: Mark Jennison 2 Audience library. Lookalikes: 95% video-view LAL 3,000,000; All Clients csv LALs 2,300,000–2,900,000; Complete Registration 180d LAL 2,400,000; Financially Qualified Only Leads YTD LAL 2,300,000; Booked Calls YTD LAL 2,300,000. Source audiences: 95% video view 415,000; iamacomeback email list 26,000; Complete Registration 180d 1,800; FB Super Fans 365 1,400; FB 365 All 680,000; IG 365 All 14,000; All Video Views 365 3,200,000.
+- 30:42: Data Sources / Mark Jennison's Pixel. Yellow banner on Aggregated Event Measurement and the 8-event default. Modal: 'Finish setting up your Conversions API connection.' Event table already shows Initiate Checkout, Complete Registration (42 ad sets, Browser + Server, Event Match Quality 8.1/10), Start Trial (4 ad sets, Browser), Purchase (3 ad sets, Browser). Totals in the 10.2K / 1.3K / 605 / 263 / 153 range.
+
+Visual-only (not in the spoken transcript)
+- The live diagnostic on this account is already ugly: TypeformSubmit down 94% and a domain blocked for 72 days at 81% of events — shown while teaching the iOS 14 prep, not as a hypothetical.
+- Complete Registration is the only event already on Browser + Server (CAPI) with a 8.1/10 match quality; Purchase and Start Trial are still Browser-only.
+- IG-365 is only 14,000 vs FB-365 680,000 and All Video Views 3,200,000 on the same account, which is why the 95% video-view lookalike (3M) dwarfs the IG-engaged pool.
+
+Key frames
+- 00:00 (show): 00:00 / 02:53: Studio talking-head intro (Jeremy's Inner Circle set, gold horse statue).
+- 03:52 (show): 03:43: Facebook Business Help Center 'Facebook Pixel Updates for Apple's iOS 14 Requirements.' Three mandated steps: (1) complete domain verification at eTLD+1; (2) plan to operate with 8 conversion events per domain — ad sets optimizing for an event that's no longer available will be paused; (3) Facebook will initially configure the 8 events it believes most relevant; other events become inactive for campaign optimization (editable in Events Manager). Mentions Aggregated Event Measurement.
+- 06:25 (show)
+- 08:49 (show)
+- 13:23 (show)
+- 16:24 (show): 16:20 / 16:34: 9to5Mac (Chance Miller, 23 Dec 2020) — 'Some iOS 14 users now seeing Apple's new tracking pop up, full rollout expected in early 2021.' The ATT dialog: 'Allow “Facebook” to track your activity across other companies’ apps and websites?' with a placeholder 'Facebook can explain why users should allow tracking,' and buttons 'Ask App not to Track' / 'Allow.'
+- 19:26 (show)
+- 23:09 (show): 23:09: Mark Jennison 2 Audience library. Lookalikes: 95% video-view LAL 3,000,000; All Clients csv LALs 2,300,000–2,900,000; Complete Registration 180d LAL 2,400,000; Financially Qualified Only Leads YTD LAL 2,300,000; Booked Calls YTD LAL 2,300,000. Source audiences: 95% video view 415,000; iamacomeback email list 26,000; Complete Registration 180d 1,800; FB Super Fans 365 1,400; FB 365 All 680,000; IG 365 All 14,000; All Video Views 365 3,200,000.
+- 27:35 (show)
+- 30:42 (show): 30:42: Data Sources / Mark Jennison's Pixel. Yellow banner on Aggregated Event Measurement and the 8-event default. Modal: 'Finish setting up your Conversions API connection.' Event table already shows Initiate Checkout, Complete Registration (42 ad sets, Browser + Server, Event Match Quality 8.1/10), Start Trial (4 ad sets, Browser), Purchase (3 ad sets, Browser). Totals in the 10.2K / 1.3K / 605 / 263 / 153 range.

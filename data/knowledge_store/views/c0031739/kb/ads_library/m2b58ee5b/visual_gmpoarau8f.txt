@@ -1,0 +1,38 @@
+Lesson: #18 High Data Security
+Category: other
+Duration: 2.59 minutes
+
+Summary
+A 2.59-minute DSP lesson, #18 High Data Security. Google Ads will not show, or will penalize, a site that is not HTTPS / SSL (the lock). A split test of a paid third-party green lock or trust badge in the top left beat a standard free SSL and lifted conversions on high traffic. Also use recognized badges where they fit the industry, especially finance or personal data: McAfee, BBB, PCI compliant. Do not turn the page into an airport-security wall of badges; keep them subtle and split-test size and placement. Speech is messy on some brand and HTTPS wording; do not invent typography. The only selected frame is a talking-head with no badge art.
+
+On screen
+- 01:50: Instructor at a laptop with an Aloha sticker, hands up, no on-screen typography about SSL or badges.
+
+Do
+- Run the site on HTTPS, and split-test a clear trust badge (green lock, McAfee, BBB, PCI) in a subtle placement, especially on pages that take personal or financial data.
+
+Don't
+- Do not run ads to a non-SSL page, and do not cover the landing page in so many security marks that it feels like airport screening.
+
+Visual-only (not in the spoken transcript)
+- The selected frame has no badge or lock typography; SSL, green-lock and McAfee / BBB / PCI points are from speech only.
+
+Spoken outline
+- 00:00: Secret 18: high data security. Ads need an SSL / HTTPS lock.
+- 00:25: A paid green third-party lock in the top left beat standard SSL in a conversion split test.
+- 01:00: Finance and personal-data pages also benefit from McAfee, BBB and PCI marks.
+- 01:30: Keep badges subtle, not like TSA, and split-test size and placement. Security also lifts conversions.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:50 (show)
+- 01:20 (show)
+- 01:30 (show)
+- 01:50 (show)
+- 02:00 (show)
+- 02:10 (show)
+- 02:20 (show)
+- 02:30 (show)

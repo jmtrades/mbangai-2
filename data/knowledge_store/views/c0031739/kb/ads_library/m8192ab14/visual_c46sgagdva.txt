@@ -1,0 +1,28 @@
+Lesson: Set Up a Search Campaign
+Category: ads_manager
+Duration: 5.59 minutes
+
+Summary
+Search-campaign setup taught on a handwritten pad (captions on this file are garbled/untimed). The pad builds a settings checklist: start with Goal, then Networks (Search vs Display), Locations (shorthand 'in' / 'int.'), then Schedule.
+
+On screen
+- 01:01: Dark studio, Gabe at a lit tablet. Overlay pad has only 'Goal' written so far.
+- 02:21: Pad now reads: Goal; Networks < Search / Display; Locations < in / int.
+- 03:51: Same pad with 'Schedule' added under Locations.
+
+Visual-only (not in the spoken transcript)
+- The whole lesson's structure is the pad: Goal → Networks (Search vs Display) → Locations (in / int.) → Schedule. Captions failed, so these labels are visual-only.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 00:43 (show)
+- 01:01 (show)
+- 01:23 (show)
+- 01:51 (show)
+- 02:21 (show)
+- 03:21 (show)
+- 03:51 (show)
+- 04:21 (show)
+- 04:32 (show)
+- 05:32 (show)

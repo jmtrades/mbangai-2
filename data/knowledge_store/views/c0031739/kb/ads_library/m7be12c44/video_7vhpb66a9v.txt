@@ -1,0 +1,271 @@
+Yo. What's up, ladies and gentlemen? We're gonna go into creating an We're gonna, in this specific section, rip into three different objectives. In this first one, we're gonna talk about engagement campaigns.
+
+We're gonna go into some retargeting campaigns. We're also gonna talk about some conversion campaigns. And then from there, you guys will have three different examples in each one of these for different types of targeting. So we're gonna go through how we would target people that we just randomly think of that people have given us as examples and questions.
+
+Because once again, we're creating this specific course because so many people said, hey, we want to understand how to do Facebook advertising, and we wanna learn from you guys on how to do it because we understand your experience and how you guys can teach us on it. So we're gonna give three examples that people have asked us on. And then From those, We'll then just, you come up with some random ads. We'll kinda go through it, maybe what we have in some of our existing accounts or, you know, what we what we might do in those examples or just how to do it.
+
+And so this first one, let's rip into an engagement campaign. Let's just both go and do it and both create an ad and see if we can pull Yeah. Absolutely. So we're both we're both on our screens here, and so we're gonna start by clicking create a campaign.
+
+And the objective for this one, we're gonna click on engagement, which means we're telling Facebook's algorithm, we want you to bring us people who are going to engage. Like, comment, share, watch, or take an action on a specific post that we wanna promote. Yeah. The campaign name is just something that you can reference off of.
+
+No one's gonna see this. So if you're using it for a client, you know, you can note that as well. Absolutely. I I like to use specific dates so you can run engagement, because I I do like to label my objectives within my own campaigns for organization as I'll run many different variations of objectives.
+
+And then I like to use the date specifically for engagement campaigns, and then I like to name the specific post. So if you're running an engagement campaign at this point, you should have already posted something on a page that you can promote from in your ads manager. And what that means is your ads manager has to be connected to the page that you just posted something from. Cannot be a personal page.
+
+Posted something on a public figure page, your company page, whatever it is, you then go in and you're able to select an engagement campaign. And so when you do this and, you know, if you haven't set up your ad account, it's gonna ask you to set up it right here by selecting your currency or your fiat of your choice, At which point you would go into the ads set. So on this level, do you wanna explain what ad set is for the people? Yeah.
+
+So, of course, so there's different ad sets in every single campaign. You can have multiple, multiple ad sets, and then again, multiple ads in each one of those ad sets. Yeah. Let's just jump right in.
+
+What's the intention of an ad set? Yeah. So the intention is actually just to go after your ideal future customer, And then as well lay out the placement you want. So if you want Instagram stories or just Instagram or Facebook by itself So essentially the who and the where.
+
+So, like, who are you putting in front of and then where are you are you getting it in front of them. Yeah. Whether it be one of the mediums that Facebook owns, the audience network, Facebook, or Instagram. You can also upload that custom file that you guys might have created into this now to retarget your customers.
+
+Absolutely. And without even creating an example first, let's just go through, like, what it is and, like, what what's here. So ad the ad set name, as he said, he can create more than one ad set. So for example, you would name this.
+
+Maybe it's maybe it's a cold audience, and then you can name it a specific variation that you guys want to name it, you know, if you're going after some specific whatever. And then, what you can also do is on the right hand side immediately understand this a spectrum here from specific to broad, a little green in between, little arrow pointing to different dynamics. Potential reach is an important number. It's the total people out of who you're targeting that you can reach.
+
+This can go down to below a thousand at the minimum and then up to the maximum amount of people I think is, almost We're right here at two hundred and twenty. Oh, it's just in the US here, but I believe in the entire world, it's almost it's almost three billion if I'm not mistaken. But you actually can target worldwide in Facebook, so don't be mistaken. We can just click on it.
+
+It's one point nine billion people that are targetable on Facebook, So you got some pretty good odds here. And that's that's just eighteen to sixty five year olds. If we drop it down to thirteen to sixty five year olds, you have the ability to reach a full two billion people. You're How much money do think it would take to reach that one?
+
+Well, I mean, you can technically quantify it if you put in the right number here because what you can do is below location and below your targeting options is you can you can obviously, and Ryan knows this, go right down to the section below edit placements to edit your budget. So if you really wanted to figure it out, I mean, you know, let's see what a thousand dollars a day does. You know, that only that only reaches a hundred and eighty thousand, one point one point one million of them. So maybe if and maybe if we spent added a couple zeros on that, a hundred thousand dollars a day Yeah.
+
+I mean, nothing too hopeful. It doesn't even look like the number registers right away. We'd spend seven hundred we'd spend seven hundred thousand dollars a week, though, and we still we still don't look like we'd make too big of a dent on that whole sub two billion people thing. But nonetheless, right up here, guys.
+
+Once again, you got targeting options. You can include and exclude. You got your age. You got your your gender.
+
+Language is pretty important. If you do target worldwide, I like to target English US speaking only. For everybody who is worldwide watching this, so we are not excluding you. You wanna use that for your specific country, your specific language, your specific targeting.
+
+No specific biases from our perspective on that. Just just an example. Under the detailed targeting, do you wanna speak to them specifically on anything that relates to targeting for more research? Below or excuse me.
+
+Above detailed targeting, we can actually come here to the custom audience. I just wanna show you guys. This is where you'll actually import those custom audiences Correct. You've already made to retarget for purchases, add to carts, whatever it is.
+
+Yep. This is where you'll add that in. And you won't even need to add any detailed retargeting after that if you don't want to. So pretty simple.
+
+But, yeah, let's dive into the detailed retargeting. This is One sec. So there's three main things you can go after in Facebook ads. One, demographic, two interests, and three is behavior.
+
+You wanna touch on Demographic are the things you'd find in the census, like height, ethnicity, schooling, financial conditioning between income, net worth, and liquidity. Can you even be targeted underneath demographic, working condition, employer status, employee status, things like that. Interest Liquid assets. Yeah.
+
+Liquid liquidity is pretty awesome. Yeah. Interest, pretty sweet as well, but things that people are actively expressing interest in openly and saying, hey. This is something that, you know, I like or that I want to keep my eye on, whether it be, in a news source that Facebook has access to or, you know, from the articles that you read or from what it is you're even saying around your phone nowadays is tracked, of course, as as we all know.
+
+If you haven't known that, test that one out. YouTube that. But long story short, Facebook's really awesome. It gives you the NSA at your fingertips as I like to call it.
+
+And more importantly, this is where you get to do that stuff. Behaviors, though, is my favorite. Yeah. Do you mind if know my behaviors?
+
+Mine and mine is behaviors as well. Just because this book is tracking Trackable actions. Tracking people purchasing online. Not things they say, but things they do.
+
+Yeah. Which is huge. Do you wanna go more into behaviors? Yeah. Behaviors is really awesome.
+
+If we actually dive down, we just look on the screen here at some of these things. Mean Figure it. We we can track people based on not just, like, automotive. We can track people based on, like, if you're, for example, targeting automotive clients or want to target people who want to buy, like, aftermarket accessories or things like that.
+
+Many things based on the actions they take around automotive. B to b means business to business. You can target people based on the company size. Those are based on actions once again.
+
+So current actions. So if you wanna target people not on what they express, but what they actually have in their industries, that's where you'd go. Seniority, c level executives, mid management, same things based on actions, not what they say, which is great for negating people who, for example, we ran in my sales division, which you were a part of at the time, a list for for somebody calling presidents, and fifty percent of them ended up being SoundCloud rappers. So that would have been a great qualification if we could have targeted people that are real c levels or management if we were doing Facebook advertising.
+
+Financial spending methods, banking investments, targeting people based on credit lines open, based on using primarily cash cards, primarily premium premium credit cards, so things like black cards, both Visa and American Express, things like that, job role. What what are your favorites here? Do you wanna actually create a a cool example in person for, let's just say, going after a demographic, plus an interest, plus a behavior. This is a cool thing about Facebook is you can narrow down your specific, ideal future customer.
+
+You don't have to just go after one thing. You can say this and this and this I'll tell you what Like, you can you can dive real deep into it. Let's come to agreement on one that we should we should utilize right now based on some of the things that we've heard of that Do you wanna do, like, exotic cars? Exotic car rentals?
+
+Yeah. Sure. So if we if we go in, where's the exotic car rental place at? Well, Beverly Hills.
+
+Okay. Perfect. So if we go in, maybe you do yours, and I do mine. And then I like that.
+
+How how about we kind of, like, as we're going down it, explain what we're doing in real time. Of course. So I'm gonna start location. Yep.
+
+That's great. And then I'm gonna target Los Angeles specifically, and I'm gonna go all of Los Angeles. Okay. And when I target it, I'm not gonna target the DMA, although that would give me a wider range because I'm just gonna target LA and then go to a fifty mile radius.
+
+You wanna do fifty? I'm gonna do also everybody in the location, and that that's my combination so far. What'd you do up doing? So I'm at Beverly Hills, fifty mile radius.
+
+Yep. Everyone in this location, I could switch that if I wanted to people traveling us in this location. Yeah, which could also be very effective for different ad sets. We can target and talk to our customers differently than people that are actually living there.
+
+Yeah. Very true. And then age, I think I wanna go and qualify. I don't wanna I don't wanna limit it too young, but I definitely need to have sixteen year olds, obviously.
+
+And then anybody above sixty five is also fine. I don't necessarily need to limit it to just English, though, because I need to ask you. If they're in Beverly Hills in Los Angeles, do are they bilingual? I mean, do they speak English and Spanish?
+
+Do you know? I don't know. We could go after both for sure, though. Okay. Perfect.
+
+And then you could always ask your potential client or, obviously, if you know, you you know, and then you could target from there. But now, just based on targeting people in Los Angeles actively within a fifty mile radius between sixteen and sixty five or older, both male and female, no language barrier. We have twelve million people so far that are targetable. How many do you Right now, let me switch this down to sixteen because I like that.
+
+Yeah. Perfect. So I'm at three hundred and fifty thousand with people traveling in this location. Three point five million or three hundred fifty thousand?
+
+Three hundred fifty thousand. So so what do you have targeted so far that made your number a little slower? Did you target language? Did you target age?
+
+Or what do It's really this where it comes down to people traveling in this location. It's a lot slimmer of a number than people actually living and in this location. Nice. So he's doing targeting once again people traveling into Los Angeles.
+
+Yeah. So that's why he's a little slimmer so far. So big difference as you can see already just in the expansive targeting options. But the cool thing about this too is you could create two ad sets within that campaign, one going after people that are in this location and the second going after people traveling.
+
+What we're doing within morning count. Yeah. Very effective. We go down to detailed targeting. So you said no.
+
+No. You only wanna do one demographic, one interest, and one behavior, or do you do you just wanna go with the perfect customer? Yeah. I wanna go with the perfect customer, but I know we'll be able to touch on most of the Things that Yeah.
+
+Perfect. You know, Facebook allows us. Yeah. So so right away, if I'm if I'm targeting people who I I personally always like to start with financial qualifications.
+
+Yeah. And so I go right down to my demographics. I go to financial, and then I'm rolling right into income because I need these people to have an active income one hundred and two hundred fifty thousand plus. Well, I mean, I like to think that people making a little bit more than a hundred k like to be a little fruitful sometimes and spend money because this is an exotic car rental.
+
+Right? Yeah. Yeah. So so this this could have the fake ballers in it, some of those Internet marketers out there that are just wasting money on, you know, fake cars and stuff like that that aren't really All types of stuff.
+
+And then as as we get down in the two hundred and fifty k range for mine specifically, why don't you go ahead and comment on what you're doing while while I'm loading mine? So I'm going two hundred and fifty thousand plus. No. And then what I'm also gonna add here is another type of financial qualifications, which is a a liquid asset.
+
+So we're going to go after people making or have a liquid asset of a million plus in the bank. Yeah. Great. So we're gonna come here to net worth, Scroll down.
+
+Liquid assets. One million plus. Yep. I I I firmly agree with that, actually. And I'm also gonna do the same.
+
+I'm gonna go between, one million and then three million plus. Yep. And then I'm not gonna I'm not gonna fret here. I think I'm gonna go a little below that as well as I I feel like people with that amount of liquidity especially based on what I know I'm about to target, are definitely gonna be incentivized to want to spend some of that liquidity on some exotic cars because the ads that we're gonna put in front of them will be absolutely sensational.
+
+What else is it that you're gonna be targeting? I mean, are you just doing the financial qualifications of that? And then also, read read out your number to people so far of how much your potential audience is at. Yeah.
+
+So let's go over this again. People traveling in this location, fifty mile radius of Beverly Hills, English and Spanish speakers. We're going a hundred and fifty thousand plus now. Yeah.
+
+Agree. Play. With a million or above in the bank liquid assets. Yep. So with that, we have eighty seven thousand people who are financially qualified to be renting these exotic cars.
+
+Now we just need to narrow the audience further to make sure they're interested in actual exotic cars. Yeah. I agree. And, you know, big differences so everybody knows who's who's unaware, net worth and liquidity are completely different.
+
+Liquidity means they have the cash And they have it on hand, where network just means they haven't invested maybe in a real estate or some other asset of some kind. So Yeah. So big difference. So just based on financial qualifications, interesting we both started that.
+
+We recommend you do the same because, obviously, you're doing things on Facebook, and this is an engagement campaign. Keep in mind, we're not even trying to drive customers yet. We're following an age old principle of following what's called a real life sales cycle where you educate people first, build trust, let them get to know you, then you go after the leads and sales out of the people that you get to engage out of those targeted. So we start with financial qualifications.
+
+Right below this, exclude people and narrow audience. Do you wanna go ahead and touch on that for the people so they understand what the differences are and why this is so important? Yeah. So first off, you can exclude people.
+
+So if you don't want a specific number, let's just say anyone making less than a hundred thousand a year, I could put that in the exclusion just to make sure they're not receiving this bat. Now I could narrow the audience by saying, alright. We have this box set up. Let's go ahead and narrow that down to people who Also, like, let's just say exotic cars, Ferraris, Lamborghinis.
+
+So that that way, we know they like this, and they're also financially Qualified. The cool thing about that is you can narrow it as far, down as you want until you get that really, really niche customer. And that's important because if you put it only in the first box, meaning if you just load up all the stuff you wanna target, like exotic cars, Ferraris, Lamborghini, all in that first box on top of the financial qualifications, you're literally just telling Facebook, Hey. Go target anybody who meets any of these criteria.
+
+Not if they meet this criteria and meet this criteria, show them the ads. You're just saying, if they meet any of this, go show it to them. That's a huge mistake. It was very, very wrong.
+
+Yeah. A lot of people do that. They just throw it all in one box and like, what are you doing? Like, they like cats and this is like super random stuff.
+
+And like, if you want that, narrow it narrow it narrow it. Don't just throw it throw it all in one. You know? Absolutely.
+
+And then I like to also to to talk about the potential reach. Mine's narrowed down to about three point six million. What are you at right We're at eighty seven thousand. Nice.
+
+And it's very important. The narrower you go, the more contextual you are depending on the type of targeting that you are able to do. And that's very important because the less people you target, the money you have to spend to get in front of those people. The average brand is remembered.
+
+And the third to fifth impression, the average close will happen, my opinion, between the seventh and the twelfth nowadays, sometimes between the eighth and the fifteenth depending on what type of campaign it is. And also, when they get there, they're doing fifty percent plus conversions on my lead campaigns, but this is an engagement objective once again. So, anyway, long story short, narrow campaign still are effective. Sometimes though, since this could be my cold audience I'm creating, which in this case it is, you know, we're doing it for exotic cars.
+
+So although I want to go narrow because I want to get in front of their perfect ideal future customer, you know, just for the views or just for the additional fluff, maybe you create an ad set where it's a little more expansive so you can get people who engage with it. That way you have the sheep effect occur where you get all of that engagement and you're getting people who also are the most qualified because it seems like we're gonna get very specific here and get to a very small audience, which I'm excited to do. So let's narrow the audience here, guys. Let's do it.
+
+So we narrow the audience. We have another box pop up. Interest. Let's go ahead and drill down.
+
+Next off is interest, we've gone after our demographic. Next on the list is obviously interest, which could be Ferraris in this instance. You can start tapping that in. I'm going after exotic cars.
+
+I'm not following you. Alright. So for me, let's just I'm gonna start tapping my name. Yeah.
+
+So we'll see what we're exotic cars. I went Ferrari. I also noticed that, Ferraris popped up. I'm sorry.
+
+Ferrara. You guys can also click on the Is it a Ferrara car? Excuse me. For all the car people out there, I apologize.
+
+A Ferrari? I don't know. That's like a Porsche. Yeah. I I got this right. Hey, bud.
+
+The cool thing is you can go after suggestions. So if you're going after a similar thing, if you see I click on suggestions, it's bringing up Porsche, Mercedes Benz, Bentley. So Facebook knows. It's just easier for you to find your interest as well.
+
+Okay. So Now as you guys can see on mine, I've gone down to three hundred and forty thousand. And so this is important. Now I can also click on suggestions, and I can start to see different car options that can come up here.
+
+It's very important because different car options based on what you click, is gonna be based on what comes up next, and I'm looking for people who are in the high end side of wanting to rent an exotic car. So I'm looking for people that are that are interested in this case in high end brands. And we're able to see it's an interest by going down this right hand side. If it was a behavior, we would see behaviors.
+
+If it was a demographic, we would see demographic. Some of these cars aren't necessarily as qualified, though, to get into the category I'm looking for. But what is it you're finding over there? So right now, when I actually narrowed this down, I'm down to nineteen thousand people now.
+
+So now we know they're financially qualified, and they're they're also, you know, Aston Martins, Bentleys, Lamborghinis, Maseratis, AMGs, all the good cars. Which is awesome. So what do you have? Now I'm up to seven hundred and ninety thousand, but that's also because I'm currently still actively targeting a lot of different cars at this point.
+
+I have exotic cars. I have all the different models and makes. Yep. And then all of that being said, I know that I'm gonna do some narrow audience criteria.
+
+Yeah. But so far, people who are financially qualified with an active income over that actively in Los Angeles, you might have a wider audience than you. Now I'm gonna narrow the audience down. Doing pretty well.
+
+Nine I'm sorry. Eight hundred and ten thousand people so far is what I'd be reaching. You guys keep in mind, his is that much bigger just because of the location, and I'm targeting people try. In the location where he's doing everybody in.
+
+Just to note that once again because that's huge. Just one little thing can change Yeah. Absolutely. No.
+
+I'm gonna add some more financial qualifications on the mind. So I'm actually gonna go down to behaviors now, and I I clicked on narrow audience. I'm gonna go to financial. I am gonna go to spending methods, and I want people who have premium credit cards.
+
+I want some people who have black cards. And then also, to take that a step further. You can see right away that knocked it down to three hundred and twenty thousand people, which is still a pretty good range if you really consider the type of person that we're targeting once again being as financially qualified as they are. A lot of people don't think that this is possible, but this is possible.
+
+In this case, I think that that is a pretty good area to qualify. I'm gonna go to narrow audience. One more time, and I'm actually gonna go to purchase behavior. I'm then gonna go down I'm gonna try to actually go to travel.
+
+I apologize. And underneath travel I'm gonna be able to see a real qualified one here. I'm trying to I'm trying to look for something. Go ahead.
+
+What's the I would I would go in in browse just When you're you're new to this, go look at every type of demographic, every interest, every behavior. There are so many cool things in Facebook business manager that you guys can target. It's pretty ridiculous, but it's awesome. So Definitely go do your research on all this stuff.
+
+Now now check this out. So I have three hundred and twenty thousand people right now actively using premium credit cards, actively interested in the types of exotic cards that this place is gonna be renting For our client that we are we are doing this for. And then we're also, right now, targeting people who are financially qualified. However, now I'm gonna also, under the purchase behaviors, target people who have a history because all of your banking companies that you guys work with, every single one of them, all of your credit card companies, every single one of them, all sell the data to Facebook, And they have the data right here to target you when you have upscale travel and services.
+
+And so if I ping that, I'm now down to sixty thousand people. And to me, that's what I what I call the honey hole. Yeah. And so I found the honey hole, guys, which is the ultimate sweet spot where the honey is at the at the most concentrated, purest form, and we're about to get into the honey hole.
+
+Yes. I'm gonna I'm gonna So this would be perfect for me. I'm gonna also click on this upscale travel services to see. Great.
+
+So I'm at sixteen hundred. Now that's a that's that's a honey hole. That's a deep like, my honey is pretty sweet. That's some sweet honey.
+
+That's some sweet honey right there. So Which is crazy. If you if I delete this, let's say I don't want that purchase type, I'm gonna get eighty eight hundred people who, you know, have premium credit cards. Still good.
+
+I mean, that's a whole different asset alone too. You could just Very pure honey. Take that one purchase behavior off, and you're still gonna get great honey. You you can you can also do an AB test here.
+
+You could also do AB ad sets. You could save one ad set and duplicate it and then remove that one option. Now check this out. Yep.
+
+I think that because this is such a honey hole, I would save this audience. And then when I save that audience, you know, I would I would name it something like exotic car rental honey hole, And then I would I would do, like, the number of the people that were in the audience. So Sixty thousand people, I'd press save. And then upon saving it, that's now gonna give me the option to use this same audience that I just created in the future for any other ad set that I create across any campaign.
+
+So very effective once again when you're doing lot of stuff for a lot of people. And this is just an engagement objective once again on the campaign types, and we will be creating more campaigns. And so if I wanted to use this as an example, which I will in the next videos, where we, talk about some conversion campaigns, you know, know, we can go into some more targeting options there as number two, but let's continue. Hundred percent.
+
+So placements? This is this is a really cool thing. Yeah. So there's automatic placements. Facebook is just gonna throw your stuff wherever they think it will be best.
+
+And they have a lot of stuff. Yeah. I like to actually go to edit placements. Right?
+
+So you'll see in here there's all these check marks. You can go after just Facebook feeds if you'd like and just uncheck all these. You could go after just, an actual Instagram stream videos. They have they have instant articles.
+
+Insta stories now. Feed. Yep. But a cool thing I like to I like to know, I told Jeremy about this recently.
+
+You come down here to specific mobile devices and operating systems Great trick. Click on only when connected to Wi Fi. So now when people are on their phones, they're more likely to probably see your stuff because they're probably at home, their office, where they're actually really looking at their phone, not just on the street or, You know, just scrambling through it, which is huge if you're advertising. You want your marketing dollars to be most effective.
+
+And I found that when you are only connected to WiFi, your customers are a lot more likely to buy or engage with your actual ads. Yeah. Very true. And then you could also go in here and you could select if you're just targeting Insta Stories, it'll automatically wipe out all the other checks upon clicking Insta Stories.
+
+Yeah. Then the creative on the next page will enable you only to use an image or a fifteen second or less vertical video nine by sixteen. And then below this, right after you go to your placement section, you will have the opportunity to mess around the daily budget. Now if you're running an engagement campaign, your bid amount, I would recommend leaving to automatic because it's gonna optimize to get it more cost effective.
+
+Facebook is on your side with helping you obtain your objective, helping the people who you are targeting be the best people to target with that specific material. And then also in your daily budget here, you can see right here in these blue bars, depending on how good of of a targeter you are, your budget level is gonna depend drastically on the amount of people that you can reach. Now I myself, I do not like to run more than a simple five dollar daily budget on the engagement campaigns. Then I do truly like to continue adding more and removing different objectives and I'm sorry.
+
+Different interests, different demographics, removing things. I also go in and you know, let me give you a good example. If I'm if I'm within my targeting and I wanna get these blue bars to shoot up, I can go in and I can also exclude people. I want you guys to see how effective this is for helping Facebook recognize who is the right type of person for you.
+
+And so if I go down to the financial methods, it's like, I'm sure that these people don't want people coming up that are primarily cash, and I would I would be sure that they wouldn't want anybody who, by any means, could walk up and now would have a prepaid debit card of some kind. And so if I if I just simply deduce that Even having those those things right there Let me let me get this out of here. Trying to get this honey even sweeter. Yeah.
+
+Absolutely, guys. And so if I if I remove those two options, simply put, and I go back and I update my audience, I should have an opportunity just once again through continuing this. I now have fifty two thousand people. I I removed a few out of that sixty thousand honey hole that I had, which is very important, eight thousand of them would have been unqualified.
+
+You see you see what that can do right Yeah. But the blue bars can shoot all the way up. And if you continue messing around with it, which we want for the time management, you can get a really cost effective and and expansion of your dollar. I get my average engagement.
+
+I'll show you guys some screenshots. Point zero zero zero five cents or point zero zero zero one cent. Incredible numbers, not even a penny, deduced from being able to sit here and kinda mess around this. So don't give up on that stuff.
+
+It is possible. Awesome. Anything you wanna add to it? Think you covered it all. Just don't don't set your daily budget too high when you begin with these ad sets.
+
+You really wanna test it five to ten dollars a day, and then from there, definitely scale. Yeah. Perfect. And so let's now go into the ad level.
+
+So if we click on continue in the bottom right here, we are now at the ad level guide. And this is where you're able to select whatever page you are currently once again, you just posted something before you came in and created this campaign. Now that you've done that, you've gone in, you've selected engagement objective, you've now created your targeting, you have your first ad set. You go in here, simply put, if it is a sixty second or less video and you have a business page hooked up to that Facebook account or that ad account that is, you're able to target it and you're able to do whatever Facebook page you wanna run from.
+
+You just go in at that point, select the page post. Do you wanna give them the the the trick that you had on the page post ID? Yes. I have a a pretty cool trick.
+
+If we go ahead let me just duplicate very effective. I'm just gonna duplicate this real fast because I don't wanna leave this page open. I'm actually gonna go to this top drop down bar and go into page post. Let me just So what he's teaching right here is actually gonna enable you if you run multiple ad campaigns Yeah.
+
+With the same exact ad creative. It's gonna enable you to carry the creative comments engagement over to all the other ad sets, whereas most of the time, even I myself amateurously was running ads with different amounts of engagement coming in on each of the different posts because each ad you run, including engagement campaigns, will run as a different post type, not all accumulating the same exact engagement if you're not using the same post ID. Pretty incredible. So when you come to page post, you're gonna see there's ad post and then published Post.
+
+So the published posts are already gonna be on your Facebook or Instagram page. You can come here if you've already published them. If not, this is called a dark post actually, which is running an ad behind the scenes. It's not actually on your Facebook page or on your Instagram, which is pretty cool actually.
+
+So if we go ahead and just copy this ad ID up here, You can just copy that, come back to the ads manager, enter post ID. Let's go ahead and enter that there and submit. That ad is going to pop up here. Hold on one second.
+
+It was found at the selected Page. So I was with the wrong page. Let me just go back to the other page. Actually, I'm gonna switch my ad accounts because I'm on one ad account here and one here.
+
+But, basically, what's gonna happen is when you do that, it's just gonna full year actual ad content right here directly through it. The cool thing about it is it's just gonna transition transition all of your actual comments, likes, and shares. That way when you're duplicating all these, you don't wanna have a fresh new ad. You want it to go viral.
+
+Check this out. So any any engagement you already have, you can also see it's gonna do in the preview here, and you're able to go in, select the most recent post, Anything that has this little hazard sign in the top left is something you cannot run on Instagram because it's either too long, doesn't fit the formatting qualities, or, whatever criteria, once again, you do not fit specifically. So womp womp. However, if it does fit sixty seconds or less for videos, you can run it on Instagram.
+
+If it's just an image, you can run it on Instagram, and depending on the formatting of the ad itself or, in this case, the Post itself, you're able to do that. Once again, you go to page post, select either existing ad post that you've ran as dark post historically or different published posts, select the ad ID, post it in here. I I went back here into the actual ad account that I was running the ad for. I just copied that ID, went back in here.
+
+This was off my Instagram. Free plug. Sorry, Jeremy. Nice. Yeah. It just pretty much submits right in here, and that'll go directly on Facebook and Instagram.
+
+Nice. And at this point, guys, you just simply go down. I do not recommend adding a button to them. However, you can.
+
+It'd be kind of amateurish depending on what you guys are doing, but, you know, whatever. If you want to, you can. You can then add a link to it. At this point, if you are running a video, you can have captions.
+
+Eighty percent of videos are viewed without sound, so make sure that you add captions to it. You can use, services like Rev dot com, scripted dot com. All enable you to submit a video, get a script back, aka a set of captions or an SRT file. You can then upload it to here.
+
+Facebook will also do it automatically for you and generate it themselves with a human reviewing it under three minutes or less. At which point, if you have a pixel set up just in case any traffic ever does come from this ad, specifically to any landing pages and converts, can track it, and then you press confirm. Boom. You got an ad up.
+
+You can duplicate it, create an AB test from here, and then same thing. Go back to ads manager, duplicate ad sets, and then treat tweak the targeting as we as we told you guys, at which point you could just save the campaigns, create a bunch of ad sets, at which point you've now created your first engagement campaign. You've you've seen some variations for a specific exotic car dealership. Now hop onto the next video.
+
+Yeah. Do you wanna add anything to that before we hop in? No. Just create this.
+
+Remember, this is only going after one objective, so every campaign is gonna be after a new objective. So you're gonna have a lot of different ad sets inside, a lot of different campaigns. Create them. Just keep creating them, keep testing, and you'll definitely get to where you're looking to go.
+
+Absolutely, guys. We'll see you in the next video, and we're gonna be covering conversions in the next campaign.

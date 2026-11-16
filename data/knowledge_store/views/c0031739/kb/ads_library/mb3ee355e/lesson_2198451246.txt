@@ -1,0 +1,29 @@
+📌
+Video Chapters
+👉 [00:02] – Introduction: Why This Call Exists
+👉 [00:41] – Defining Cost Caps in Simple Terms
+👉 [01:35] – Where Cost Caps Are Set in Meta Ads
+👉 [01:40] – Cost Caps and the Auction System
+👉 [02:22] – Why Costs Naturally Fluctuate Over Time
+👉 [05:10] – Platform Incentives vs Advertiser Incentives
+👉 [05:18] – Why Automated Bidding Often Fails
+👉 [09:11] – What Happens When Auctions Run Out
+👉 [10:40] – The Four Inputs Meta Uses for Financial Modeling
+👉 [11:56] – Why Campaigns Don’t Spend Their Full Budget
+👉 [12:30] – Two Solutions When Spend Is Too Low
+👉 [13:28] – How Creatives Affect CPMs
+👉 [14:37] – Improving Variables Instead of Raising Cost Caps
+👉 [17:52] – Historical Data Bias and Fresh Starts
+👉 [18:46] – Changing the Standard Event to Unlock Auctions
+👉 [21:55] – Why Cost Caps Still Inflate Sometimes
+👉 [24:55] – The Three Levers That Expand Auction Volume
+👉 [26:23] – Foundational Campaigns for Scaling
+👉 [31:05] – When to Use Cost Caps vs Automated Bidding
+👉 [34:04] – High-Trust vs Low-Trust Platform Periods
+👉 [34:21] – Cost Cap Strategy for New Campaigns
+👉 [34:48] – Real Webinar Case Study (Cody Sanchez)
+👉 [35:17] – Inflationary Periods and Auction Spikes
+👉 [36:32] – Why Cost Caps Protect You
+👉 [41:12] – Competitive Intensity by Campaign Objective
+👉 [43:27] – Cost Cap vs Bid Cap Explained
+👉 [51:09] – Bottleneck Analysis as the Core Decision Tool

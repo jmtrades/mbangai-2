@@ -1,0 +1,37 @@
+Lesson: Sales Pages There are 4 types of sales pages. Learn when to use which and what their purposes
+Category: funnels_pages
+Duration: 14.1 minutes
+
+Summary
+Sales Pages (FBM, 14.10 min). Near-duplicate of the already-watched week-6 lesson Pages - Sales Pages (e8p1fi8cem, 14.05 min, 3119 words vs 3123 here) — same talk, HIGH TICKET AGENCY bug instead of MASTER INTERNET MARKETING. Four CF sales-page types: add-step modal, a VSL with editable headlines and a Disqus block, a story-style External/Internal Struggle → Wall → Epiphany page, and a coming-soon notify-me template.
+
+On screen
+- 00:49: ClickFunnels 'NEW STEP IN FUNNEL' modal — name, path, Create Funnel Step, over a TEST funnel.
+- 03:50: VSL-style page. Yellow 'Create Your Account' over a video, 'Brand New Headline To Edit', a 2×2 of 'Video Preview Headline' placeholders, Disqus comments at the bottom.
+- 05:47: Story page with icons: External Struggle, Internal Struggle, The Wall, then 'Then, as if by chance, something amazing happened…' and The Epiphany.
+- 09:44 / 13:01: Standing-desk studio, HIGH TICKET AGENCY bug. At 13:01 the 'clickfunnels Basic & Advanced / @Jeremy' pad sits behind the book stack.
+- 10:11: Coming-soon template. 'SIGNUP TO BE NOTIFIED FIRST!', quote 'I can't wait for this product to launch. It's going to be so awesome!' — John Doe, Director of XYZ. A 'Do you want to delete this element?' modal is open.
+
+Visual-only (not in the spoken transcript)
+- Same four layouts as the week-6 copy. The product bug is HIGH TICKET AGENCY rather than MASTER INTERNET MARKETING. The open delete-element modal on the coming-soon page is UI-only.
+
+Spoken outline
+- 00:03: Four sales-page types, starting with video sales pages. Personality fit matters — he uses Jake Paul's VSL merch engine as the video-native example, vs a podcast host whose audience is more auditory (VAK).
+- 03:34: The 2×2 headline block is a Funnel Scripts 'Brunson bullet' slot, plus a Facebook/Disqus comments element. This VSL usually sits after a bridge or offer-wall click and converts lower than a warmer page.
+- 05:41: Long-form sales-letter script. In his own VSL set the first three videos are not the pitch — they are course content; the ask is later (or you can send people straight to the pitch step).
+- 07:51: Product-launch pages in ClickFunnels are very video-heavy because the visitor has usually already opted in.
+- 10:55: The order form collects payment and then sends them to an OTO (next lesson).
+
+Key frames
+- 00:23 (do-not-show)
+- 00:49 (do-not-show)
+- 01:05 (do-not-show)
+- 01:42 (do-not-show)
+- 02:09 (do-not-show)
+- 02:26 (do-not-show)
+- 02:31 (do-not-show)
+- 03:50 (do-not-show)
+- 05:47 (do-not-show)
+- 09:44 (do-not-show)
+- 10:11 (do-not-show)
+- 13:01 (do-not-show)

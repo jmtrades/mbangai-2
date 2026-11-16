@@ -1,0 +1,45 @@
+Lesson: Application Funnel Discover the 3 steps of commonly used application funnels.
+Category: funnels_pages
+Duration: 14.08 minutes
+
+Summary
+Application Funnel (Funnel Building Masterclass, 14.08 min). Same three-step 'finesse' pattern as the DSP cut, with a clearer walkthrough of the click-pop and the application canvas. Step 1: squeeze or reverse squeeze (he prefers a reverse with video) collects the email; the button must be set to open a click-pop that collects a second field, then that pop-up button submits and goes to step 2 — or a Go To URL if you are sending them to Typeform. Integrations need a green check first; icons on the fields have helped his conversions. Step 2 is the application: do not re-ask the first two fields; left-align, tighten padding, a video at the top is more effective; 2–3 questions, five at most; custom answers need matching custom values in the CRM (Infusionsoft names, or numbers in some tools). For only three answers he would rather use the survey element (and warns it can be flaky). Step 3 is a thank-you offer wall built from a three-step thank-you template: 'we've got your application, we'll reach out; in the meantime here are related offers' — products, blogs, videos, social or lead magnets. Typeform is the pro tip for if/then logic and even payment; his Internet Earners Summit (twice a year, Beverly Hills) routes ticket interest there so he can refuse unqualified attendees. Also a separate DSP Typeform video. Save, SEO, Facebook, Google and GA goal tracking. Next: the Ask campaign funnel.
+
+On screen
+- 00:30: Same studio wide shot as the DSP cut, starting the build.
+- 01:07: Same close-up talking-head on the click-pop.
+- 01:39: Internet Earners Summit page with a top login bar ('Already Have Access To Past IES Event Footage? Login Here') and nav (DMM Homepage, Phase 1 Preview, 50k Agency Training, DSP, Connect With Jeremy).
+- 03:07: ClickFunnels 'Creating Page…' state for a reverse-squeeze step, with the Funnel Step URL visible.
+- 06:16: Editor with a click-pop open over the squeeze: 'Large Call to Action Headline,' a 'Click to Sign Up' button, Show vs Leave Page links, and a video plus email field on the page behind it.
+- 09:07: Same application canvas as the DSP cut: 'The Simple Trick To Insane Conversions,' three fields, and 'Bumped My Conversion By 465.34% In 2 Hours!'
+
+Do
+- Step 1: squeeze or reverse squeeze, email first, button action = open click-pop for the second field, integration green-checked. Funnel Scripts for the pop-up copy.
+- Step 2: application that does not re-ask; 2–3 questions, max five; custom values in the CRM; a video at the top helps. Use Typeform (Go To URL) when you need conditional logic or payment.
+- Step 3: a thank-you offer wall from a three-step thank-you template. Save, SEO, and Facebook/Google/GA conversion tracking.
+
+Don't
+- Do not submit the page on the first button (open the pop-up instead), re-ask the first two fields, or pile more than about five questions onto the application.
+- Do not skip the thank-you offer wall, or the pixels and goal tracking, after someone has just applied.
+
+Visual-only (not in the spoken transcript)
+- This masterclass cut uniquely shows the IES login/nav bar, the in-editor click-pop ('Large Call to Action Headline' / Click to Sign Up), and the 'Creating Page…' reverse-squeeze state.
+
+Spoken outline
+- 00:01: Three steps. Step 1: squeeze or reverse squeeze, email, then a click-pop for a second field. IES (Beverly Hills, twice a year) uses Typeform to qualify tickets. More fields usually lower conversions, so finesse the data.
+- 03:10: Green integration check. First button opens the pop-up, not submit. Funnel Scripts for the headline. The pop-up button then submits or uses Go To URL (Typeform).
+- 06:29: Step 2: application, 2–3 questions (max five), custom CRM values, optional video; survey element is an alternative for a short set. If Typeform, the CF application step can be skipped. Step 3: thank-you offer wall. Next: Ask campaign funnel.
+
+Key frames
+- 00:22 (show)
+- 00:26 (show)
+- 00:30 (show)
+- 01:07 (show)
+- 01:33 (do-not-show)
+- 01:39 (do-not-show)
+- 01:43 (do-not-show)
+- 01:47 (do-not-show)
+- 01:55 (do-not-show)
+- 03:07 (show)
+- 06:16 (show)
+- 09:07 (show)

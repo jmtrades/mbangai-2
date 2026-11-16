@@ -1,0 +1,517 @@
+Well, everybody. Today we're gonna be going through how to escape testing mode fast. So long story short, we're in a position where there's a few of you guys that stay in testing mode far longer than what I'd ever like to see, and so I want to make sure that you can get out of it sooner than later. Without further ado, let's just jump straight into it.
+
+So the first thing to understand is is that you want to realize the timeline of just how all this works. When you start, you're technically testing. And the goal after testing is to get into scale mode. Okay?
+
+And too many people stay stuck, unfortunately, in this phase. Sometimes it's willful, which I just wanna address straight away. You need to stop trying to become perfect and realize you need what's called a trigger. Okay, a trigger that starts this transition bridge to get into scale mode.
+
+Most of the time, this is left undefined. Sometimes it's a net ROI. Sometimes it's a collected dollars per booked call. Put what your trigger is.
+
+And if you don't have a trigger, put that you don't have one. Let's see it in the chat. I wanna see what your trigger is. Wake the **** up.
+
+So okay, majority of you by far and large don't have a trigger. So again, before we can do anything else, we have to define what the trigger is. So when I say what is the trigger that starts the process of scaling, there has to be a number. Okay, now I want you to think to yourself real quick that if I started spending money on paid or I started any test for that matter, organic or otherwise, what is it that officially says I'm gonna put more dollars into this?
+
+Sometimes instead of the ones that return, like as in these, these are all money, like you actually collected cash. Another version of triggers that you can successfully use is what's called leading indicators. Okay, leading indicators is everything pre revenue. Okay, this would be things like your cost per call, your cost per lead, lead quality.
+
+Like if I have salespeople that are just saying really good things about the people showing up and that they're all probable to close, I'm happy with that. I'm happy to keep that. As an example, I want to fill up the calendars as fast as possible. A lot of you guys sit on lump sums of cash inside of your accounts that would make better sense to risk.
+
+And as a result of that, some of you have a longer sales cycle than normal, and so therefore you wait longer than you should when there's already signs of life, there's already leading indicators that would make sense to otherwise just start pressing the gas and filling up your closers' calendars. Remember, the sooner that you fill up your closers' calendars, typically the better they perform, typically the more data that you acquire, and the faster you can end up scaling. It's a very positive cyclic process to feed the system. In other instances, it's just again sales team feedback that defines when we can scale before we actually get the revenue.
+
+Now, again, this is a very interactive process. Okay, I want you to understand your feedback is for you. Watch this. Okay, out of all of these, you officially have seven different things that you can select.
+
+What is going to be the trigger that defines when you start to spend more money? Put something to it right now in the chat. Let's see what you come up with. Are you gonna judge your scale off ROAS?
+
+Are you gonna start the scaling process because of collected dollars per booked call? Are you gonna go pre revenue and enter something like, hey, have a good cost per call? Are you gonna do a combination where you have a cost per call plus positive team feedback? Right?
+
+When are you going to press the gas? This is what I want you to answer. Okay? That's the goal of this because I want you to recognize something.
+
+There's a reason that so many of you don't scale and there's a reason so many of you just stay in test mode and you can see it yourself in the chat. Many of you are just a number one. You just say, yeah, I don't have a trigger defined. So, you never start to scale.
+
+Okay, so I'm going read a few of these just so you guys can see each other's feedback. Axel says team feedback. Patrick says Patrick, what's this? What are these ******* letters?
+
+CPQC. Qualified call. Okay. Qualified call. Cost per qualified call. Got it. ROAS. Cost per call.
+
+Cost per show plus team feedback. Combination and sales feedback. Cost per call and sales feedback. And I see a lot of that.
+
+Pretty much all of you are saying cost per something, cost per lead or cost per show or cost per qualified call or cost per call plus team feedback. I want to be very clear with you. I completely agree. And I want you to now ask yourself another simple question so you can continue with this exercise.
+
+I want you to then ask yourself, would you actually scale based on that? Because as an example, although yes, most of you left your answers undefined. You said, Hey, I don't have a trigger yet. Maybe this actually has been the trigger you've been operating on and maybe you already have these positive indicators and maybe you're still not scaling.
+
+And so, the question becomes, even if this is all new to you, would you actually take action based on what you just put as feedback? That becomes the next most important question. Because we have to have confidence in the trigger. Have you guys ever watched a movie where the United States or another country was about to nuke somebody And what they do in the movie is they create a sequence of each character and they show you the perspective of the guy who has to turn the key with the other guy.
+
+And then they give you the perspective of somebody reading off some nuclear codes they never thought they'd have to read in their lifetime to authenticate something. And then there's the guy who has to launch the actual missile and press the button. And then there's all the individual perspectives that lead up to that moment you can look through. It's a scary process, but in theory, since there's so many fail safe steps, that nuke would get launched if it needs to get launched.
+
+But there's a lot of preventative measures to prevent it from actually happening. So when it comes to going from testing to scaling, we don't want it to be like launching a nuke. We don't want thirty ******* steps and multiple people would have to turn keys at the seat. We just want to get into scale mode because that's where actual money's made.
+
+Okay, so don't make going from testing to scaling like launching a nuke. There's no need to have a fuckload of friction in going from testing to scaling. Okay, it is genuinely as simple as a confidence indicator. That's all we need.
+
+We don't need **** else. Okay, we want a hairline trigger on going from testing to scale. Because let me tell you something. This is the other very important thing to understand.
+
+Testing KPIs. Excuse me, don't why the **** I drew a letter H testing KPIs. Are an illusion. Understand that with the utmost clarity, okay?
+
+Utmost clarity, you are hallucinating if you think that the stats that you get while you're testing are what hold when you scale. And this could be the inverse of what you might think I just said. You might think that implies that your testing numbers are actually going to get worse as you scale. And that could be true, but you know what?
+
+You won't find out until you actually try to scale. The inverse is also true. We've had many brands that have scaled and seen reduced cost as a result of scaling. We've had many brands and businesses that after they get past scaling, they remove randomness.
+
+Meaning as a result of just staying in testing for too long, all their numbers just keep changing. The types of people that come through the funnel keep changing because they can't get out of learning mode. The stats literally are random. Like one week, there'll be one set of stats, the next week, there'll be another.
+
+You're running around like a ******* chicken with your head cut off trying to figure out and optimize around these stats. And then the next week they all just, again, randomly change like a random number generator. And that's because the audience coming through keeps changing because you're not getting enough data back to stay in the same audience pocket. So, the testing KPIs arguably, for the most part, are an illusion.
+
+So, single person here who put the sales team feedback as an example of the trigger that you would go off of, I completely agree. I completely agree because that's real. We know that with certainty. Out of everything that we have as an indicator, this is actually one of the highest quality ones that exist.
+
+Or let's say you're doing webinars and you have a directed checkout as an example. No problem, you're the person who's getting the feedback in that example based on what you see in the chat and the answers that you receive. And you can export that chat afterwards of course and have AI do an analysis to help with at scale webinars, especially for some of you in particular in here. The moral of the story is, I'll give you a perfect example of this with numbers when I say randomness.
+
+We had a specific client, his name was Preston. And Preston had a webinar for like two years in a row that he ran weekly. And he had all this data that he exported. Now out of all this data that was exported, we had a huge and very interesting situation that occurred.
+
+We had any dollar below fifty thousand dollars in spend was in all scenarios unprofitable or break even. Every dollar that was spent above fifty thousand dollars in ad spend, so any webinar that had more than fifty ks in ad spend, more than eighty ish, it was like eighty and some change, like it was like eighty four, eighty six percent, something like that. Of the time they ran a webinar, it was at least a three to one ROAS. So any webinar they'd run where they were trying to be conservative and test, what happened was they had a dramatically higher probability that they would lose money or break even.
+
+Any dollar they spent above fifty k, so and this was thankfully for them, like more than half their webinars, were profitable by a minimum of three to one ROAS. That's an example of what I'm talking about. They spent above a certain threshold and removed randomness. The other super gay and whack part about testing is that you acquire data like a turtle.
+
+You are not getting enough data to make decisions when you do small tests. Let me help you understand something very important. I have made at your disposal through your investment into this group, class proven data, strategies, tactics, tools, combinations of actions that are the utmost proven. You sit amongst right now more than sixty people that have come in here at a lower level and made a dramatic amount of additional cash.
+
+That's the active people in here. I couldn't even tell you how many more people we've had come to this group with the most crazy ******* wins. And by wins, we obviously all know what I'm talking about, cracking a million bucks or a couple million bucks a month. Every one of those people, they've gone through the same information you have and they've reformed and made dramatic change across their business.
+
+They build systems that test quickly because of the confidence they already have in the systems they created. And I want you to understand this. Okay, this is like the chicken or the egg when it comes to which one you choose to believe in. And you really need to understand what I'm about to say.
+
+You either have confidence in your system or you have confidence in your data. And one or the other is what you end up leaning into for the start. So let me help you understand something. If I launch something and I look for data as the what specifically is going to show me that I can scale, right?
+
+What's showing me in my data what I should do next? The system that you'll build will be weaker if you if you seek that first and don't think with how I'm gonna say this. Okay? A system on the other hand, if I think to myself, okay, I'm gonna build the most baller system I can to turn dollars into more dollars.
+
+I'm going to use all the information that Jeremy's made available to me. I'm gonna actually ******* try hard. And I'm going to put my all into building out a specific funnel type that I'm gonna fully commit to immediately. I'm not gonna do this half assed, I'm not gonna do some ****** MVP, I'm not gonna build a half assed webinar, or I'm gonna do one out of five of the back end selling systems.
+
+You're just being ******* lazy. Right? You call it all to go to like, the necessary data. Right?
+
+But it's like, dude, that's the ******* rackest tank ever. Really think about what you're saying. You're going to put together the ********* system ever to launch with. Then you're to wait for the data to come through.
+
+Dude, the data is going be ****. It's going be a **** set of data. It's going be nothing good to execute on if you don't start with the system, right? You could all technically argue whether it's chicken or the egg.
+
+Honestly, who ******* knows? I don't know if anybody actually knows, but we all have our argument of which one we think it is. In the context of what I just said, a hundred percent of the time, you need to start with the system. I want you to really assess this real quick because this is really the problem of everybody who stays stuck.
+
+You are not trying. You think you're trying, you're not trying. Dude, if you spend way more money than what you're actually thinking you should spend, like an uncomfortable number, not a number that's gonna financially wreck you, a number that's gonna make you try hard. Okay?
+
+A number that's not gonna make this so passive for you. A number that's actually gonna make you say, you know, if I did spend that amount of money, it's actually very obvious what Jeremy's saying. I would naturally try way ******* harder. I'd build a way better funnel.
+
+I'd build a way better VSL. My webinar, I'd actually give a **** of that. I would watch the footage of my webinars. I would go watch other people's webinars before I make my webinar.
+
+I would try more than once. It's like this is the issue with so many of you. You literally just don't try. And then you try to convince yourself of every reason of why you don't try.
+
+You say things like, oh, well, I'm gonna wait until the data comes in to determine what to and you, again, you launch with the ********* funnel on Earth, dude. You launch with the *********, most obvious, not probable to work funnel ever. And it just doesn't make sense. You have so much at your disposal to be the best.
+
+Literally the best amongst people in your industry, the best amongst people who make money online, period. This is not in any way, shape, or form a question of, are you going through a system here that is questionable, uncertain, probable to work, not probable to work? It's like, no, dude. Every single quarter, there's a handful of people that sit right here with you right now that hit a million a month for the first time or hit million a month for the first time with the same exact **** you get exposed to right now.
+
+And then the other half of you do football because you don't try. You convince yourself you try. You try to come to me and tell me you try. Right?
+
+And I wanna be clear when I say this. Benchmark your testing off of determining whether you truly are trying your best or not. Because if you wanna escape testing and get to scaling mode faster, that's what it takes. I'll give you a perfect example of this.
+
+Brian Mark. He was in this group. He still is right now. He got a million dollar a month trophy, and he finally started dialing in his webinars.
+
+Dude, it took him six months. He in the literal chat that you can look up and read this exact message if you want to see it yourself, said it took him six months because he didn't ******* trial. We finally got it to crap. He hit like seven to nine extra turns.
+
+His worst webinars are like a three to one now. In his own words, it took him six months because he wasn't trying for five and a half months. You know what Brian does now? Brian's paid like two people this week to go and give him a take on his on his webinar.
+
+He's gotten on calls with me and had me re review his webinar. He's watched the footage of his webinar and other people's webinars. He has us, in this case, us, my team, that's actively doing a ton of **** for him on webinar split testing when it comes to the opt in pages, the ads. Every week Brian shoots new ads.
+
+We don't have to tell Brian, Hey, Brian, shoot new ads. Brian looks at the ads, looks at what's good and what's bad, goes and films new one and proactively sends them over to us. You know how few clients I've literally ever worked with that proactively do stuff like that? I genuinely think it's like nine point nine out of ten clients would never do that.
+
+Brian literally might be a single hand that I can count over a decade career that proactively does that, because he tries. You're not a human. You have money. So that means that testing exhaust our effort.
+
+We must gently into it. And then as soon as we see that our system is working, we look at for our trigger. We just wait for the trigger. And then we go all in and we determine what we do next after testing.
+
+Okay. So let me be clear. Do I need to turn this call for you into every other call that I've done extremely in-depth where I've said, okay, here's how you fix your opt in. Here's the best way to launch your ads.
+
+Here's the best ad strategy. Here's when to pick the best funnel and win based on your sales team, strengths and weaknesses. Here's every ******* individual strategy you could pick under this. You want me to turn it into that kind of call and sit here and just tell you it's because your ads currently suck or your page currently sucks.
+
+Like, no, you know what sucks because you know if you actually tried to invest on it or not. And then on top of that, you probably launched it and got some data that also tells you it's soft. Okay? Understand the words I'm saying.
+
+If you look at something that sucks, what's your data gonna tell you? Put it in the chat. What's the data tell you sucks? Your data's gonna ******* suck.
+
+Right? And so really think about that. What does that actually tell you? What does it tell you when your data sucks?
+
+Like you barely got any ******* leads. Your cost per lead was super high. Your cost per call was super. Your link click through rates suck.
+
+Your conversion rates suck. Yeah, what you need sucks. Right? It's that easy. Go train and do better.
+
+Right? It's like you wanna be amongst the population on earth. Point zero zero something one percent of business owners that exist. You're gonna try hard, dog.
+
+You're actually gonna put your arm into this ****. You understand what I'm saying? It's like, yeah, dude. Guess what?
+
+If you launch something and you attract the wrong people, you know what to do to change your messaging. So much training available to you from some of the best and most frequent messaging. I'm gonna give a good example of that. We had a guy named Adam Bunnell.
+
+He gets a million dollar a month trophy at our q three mastermind in July. Adam came into this group at barely a couple hundred grand a month that dog. He cleared six dollars last month. He's been in the year.
+
+Adam specifically took pain based messaging and ran with it. He was getting an unqualified person coming through prior that had low urgency and low intent. He solved his problem by diving into what needed fixed the messaging and bam kids out the other side and makes monumental growth and returns as a result, right? Like, you know, what your problem is.
+
+You're if you launch a ****** funnel, if you launch ****** ads, you've been trained to do the bottleneck analysis. You to look step by step by step and determine where the contraction is. All the data sucks ass. Right?
+
+What you want sucks ass and it all must change. Cowles. There's no place on right now that I can't get a ******* drone to drop off ten thousand calories to me. There's no energy conservation.
+
+There's no need to sit around and act like you don't have the energy, the bandwidth to overhaul what means overhauled and to make the necessary change. You know, your offer sucks ass. You know, it's gonna suck to have to change it and to put what into what comes next. You do it anyway because that's what needs accomplished.
+
+Right? Some of you guys, it's embarrassing to watch. You show up to calls with me, and you literally say it out loud. What do you need to do?
+
+And then like another couple weeks later, you show up and you've done a gate shoot in between the last call and the next call where you've done nothing. You've acquired X to no additional data. Right? You show up with the same call, *******' about the same stuff.
+
+Right? It's like take action. Right? What is your data currently scream at you to do?
+
+Ask yourself that and bring it to self awareness literally right now. What is the data screaming at you to do? Hire and spend more is what Audrey says. Right now, want you to ask yourself this.
+
+Ray says to spend I want you to ask yourself this genuinely, okay? Why don't you do it? This is one of those things you have to understand. The people I want you to picture my perspective real quick, right?
+
+Try to act like you're watching a movie and you just jumped into my head. Imagine you run a group of people where every single three months, you hand somebody a trophy that for the first time hit a million bucks a month or hit five million bucks a month and you not only get to see the outcome picture being me, you jump on calls with people and intimately understand what holds them back and what moves them. You get to see some people go through the training like a ******* killer dude that just take it the utmost serious. You see some people implement at the speed of lightning.
+
+Meanwhile, you witness other people that you might think are retarded or you're like, what is going on? You kick some people out of the group from how retarded you think they are. Right? Because you lose belief in them because you see it, you know what it takes, you witness it, you do it yourself.
+
+Right? And then you see people who stay stuck, who who think they've spent enough money where it should have started working out, right? Who think enough time has passed where it should all of a sudden start working out. That's not how it works.
+
+That's an illusion. How it actually works is you need to spend enough to take it seriously. You need to be in enough where there is enough on the line, where you finally figure it out and actually try hard. Right?
+
+Think about the creativity that's come to your mind as pressures surmounted in your life. Now I want you to this is the situation that most of you are in. You are rich. You've officially accumulated some cash in your accounts.
+
+Yeah, sure your revenue might go up and down but like, you know, you don't feel like you felt when your back was against the wall. You're just doing this to get richer. You want to make even more money. And what you lack is the same level of exhaustive effort that you'd put out if your back was against the wall.
+
+And for some reason you fail to just try as hard as you would if that was the case. And so what you have to learn to do is you have to learn to risk enough to pull that same version of you out of yourself. None of you, not one of you is retarded. Not one of you is a loser.
+
+Not one of you is a regular person. One hundred percent of you sitting here right now are the exact type of person that can actually make this possible for yourself. You can absolutely be rich as **** like you intend to be and you're seeking some very specific thing that you think is going to be the difference. Every million dollar month earner I've ever given a trophy to is a completely different person when I hand them the trophy compared to when they started talking to me.
+
+It's like a it's like a Pokemon evolution. They're still the same Pokemon, but they're evolved. I need you to understand it's the simplest thing here. You have to find what the trigger is that makes you actually try to build the best system possible.
+
+Then look at the data and let me be quick, me be very technical on this, now that we've gotten that out of the way. When I officially get a system set up that actually works and looks good, okay? I believe in it and I'm going to risk enough dollars. So, the process here.
+
+A system, I believe in. That's what comes first. We then move into an uncomfortable test budget. Something that's not going to financially ruin us, but something that's going to bring the potential out of us.
+
+You know what I'm talking about. Once we get that done, we officially launch. Once we've launched, we need to determine how much time passes before we go to our next step. The time consideration is how much time needs to pass to accumulate enough data.
+
+That's the goal of allowing time to pass. Ideally, we want as little bit of time as possible, which means that we spend more money to collapse the cycle of time. Some of you ***** about things like, Oh, this much time has passed. Right?
+
+And Oh, I've spent low tens of thousands of dollars. Yeah, congrats. There's another guy in the group I talked to in ten minutes from now that spent that same amount within a week. And he accumulated the exact same amount of data it took you to accumulate over months and you both had the ability to risk it at the same timeline as what the other one did.
+
+One of you chose to acquire data sooner, so you got to make decisions sooner, right? So once you've got accumulated data, we analyze it. Okay? This is the most important step.
+
+This is where we want to officially determine. If we continue to believe, This is what happens. This is where morale either goes up or it goes down. This is where it all starts.
+
+This is where most of you collapse. What most of you do is you'll just build a system period. You won't build a system you truly believe in. You'll just build a system.
+
+You won't launch with an uncomfortable budget. You'll launch with a test budget. You'll then launch, you'll then accumulate enough data, you'll get that far. And then when you go to do your analysis, what happens is your morale goes down dramatically because you look at your ****** data from your ****** funnel and you're like, Dude, there's nothing really here to believe in.
+
+And then what happens is, is you continue to spend but your morale is low and so you're not taking the level of enthusiastic action you should to actually improve things. And so listen listen to me loud and clear. Recently, it was the NBA finals. It was the New York Knicks versus the San Antonio Spurs.
+
+And dude, the Spurs in one of these games was kicking the living **** out of the Knicks. The Knicks were down by like twenty nine points. They're playing in MSG at the Knicks Stadium. The cheapest Knicks ticket for that game in the ******* nosebleeds was like eight grand.
+
+All of the richest people in Manhattan, dude, four seats were going for like two fifty grand, dude. Game four is the exact game I'm talking about, Eric. They were down by twenty nine points, dude. And you know what happened if you're sitting there watching?
+
+The whole arena was flat. Not a single person who paid eight grand for nosebleeds or five hundred ks for a floor seat was happy about what was going on. But the players, they didn't give a ****. The Knicks, they continue to believe that they could come back and win.
+
+And they actually were down in that game ninety nine percent of the time in that game. They were at a loss. They were only winning for one percent of the game but that allowed them to win the game. And I want to be really clear.
+
+If you go through your testing process and you get to the stage where your morale starts to drop, you have to be self aware of that and you have to understand even when you're losing, you still have to try your absolute best to have a chance to win. If you allow yourself to be a victim of morale, what do you think would happen to the Knicks? That game would have gotten to a blowout stage. They could have been down by fifty, sixty if they would have let morale affect them.
+
+They're in an arena full of people, guys, that are all looking at them with low morale. Some of you have had positions like this where your sales team has low morale. Your other staff have low morale. Somebody has to stay with time around to turn it around and that person's obviously you.
+
+Okay? You don't have to look around. You don't take the risk that you as rich as what you can ever be. That's that that's for the people.
+
+Even if they're above average and a good employee, they're a ******* employee. Of course, they're gonna be susceptible to that. Now you you must be the ***** where you're surrounded by tens of thousands of people watching you with them getting up late, and you are still playing the ******* desk to win the game. You understand?
+
+So many of you, you allow it to affect you, and then the cycle from there is It is terrible to witness what happens after that. You you watch the Mike Tyson fight with Jake Paul? That's one of the saddest things I've ever witnessed in my life. Mike Tyson bit his glove the whole time.
+
+I've never felt to a sport with my entire life. I couldn't believe what I was seeing. It was sad and devastating to witness. Mike still fought that entire ******* set of of rounds.
+
+He didn't stop fighting even though it was terrible to watch. He still tried his best. Okay? Even if you're physically unable, you still try the absolute ******* best to win.
+
+Even if the odds are against you, even if you're Mike Tyson at sixty something years old, dude, and you're fighting a twenty year old who's taking tests and all kinds of other ******* peds. Right? It's like, you still have to go in there with the most insane mindset of like, I'm gonna ******* win this thing, I'm my best, I'm the best I've ever been. You must overcome the conditions at hand.
+
+Because what happens from here is terrible, dude. If you go through this process where you have low morale, and then it's like, dude, you'd be better off to stop, just literally stop the ******* test. Just cut it off if you're like that. I mean, my god.
+
+So, the testing continues at that point if you're low morale and then things just get worse. What happens when things get worse and you don't accumulate enough data fast enough? This is the important thing to understand. If you didn't accumulate enough data or make serious change, then what happens is things get worse.
+
+And then you go through a cyclic process where the testing continues, things get worse. The testing continues, things get worse. And like I said, all you're doing that entire time. You guys ever see one of those one of those things where it's like negative HP, negative HP, negative HP, like you're in a cloud of ******* poison in a video game, you know?
+
+Negative HP, negative HP, negative HP. It's like you just keep taking ******* negative hits and you slowly die. Right? Get out of the ****.
+
+Yeah. Right? It's like what you have to go do is make serious change. That's what breaks the cycle.
+
+That's what breaks the whole cycle. That's why I say you have to go back and you have to realize when a test is. Okay? So again, here's the alternative.
+
+Here's the opposite of what can happen depending on how you actually execute and do things. You can get into a position where you're testing and you launch with a system that you do believe in. Like everything right away is much more probable to work. When you actually have a system you believe in that leads to an uncomfortable test budget that you're going to try to spend with.
+
+You then launch, you determine an amount of time that needs to pass. After that time passes, congratulations, you've officially accumulated enough data. Now what you do is, is you analyze the data, and you say, okay, I gotta remind myself, even if something's not working while I'm testing, what I'm doing is, is I'm accumulating data that signals to me what I do or don't need to do. One of these Jeremy Center Circle members right now, his name's Peter.
+
+Peter's been getting smoked, just getting smoked. He had like a sixty percent qualification back in the day, now he's getting like ten to thirty percent qualification. He's out here questioning whether he should change his offer, whether he should change his message, And then out of the blue, Peter sends me this message the other day after like probably three weeks of just getting ******* smoked. Peter sends me this message.
+
+He goes, dude, I think I found the golden nugget. I think I found the high leverage data. I was like, what is it? He said, look what my top closers just said.
+
+He relied on, by the way, the number one thing that you can rely on in your testing phase. His his top salespeople said a hundred percent of people that have closed are above fifty five. Peter's selling an offer, teaching people how to get into e com. Would you by default think that a fifty five plus year old person would be the person that would buy the most from you?
+
+Sure as **** Peter didn't. Peter thought a completely different type of demographic would buy from him. Peter thought his entire business was built around another demographic. In Peter's mind and in Peter's messaging, he was going after what he kept calling financially qualified professionals.
+
+People who are like high paid working jobs, but in reality, an occasional glimpse of light would burst through the clouds before the clouds would close again. And a fifty five plus year old person would buy his **** and he didn't realize it. I want you to understand why he didn't realize it. He didn't spend an uncomfortable budget fast enough to accumulate enough data.
+
+He was only able to accumulate that data after about three weeks of running the test, which is still, it could have taken months to be fair to Peter's situation. Three weeks is arguably still a good amount of time. Ideally, would have worked out sooner though is my point. But either way, it took three weeks to figure this key point out.
+
+Peter then sees he's gotta build everything around that additional demographic. Dude, that was yesterday he found that out. So now at this point, I don't have any good news to report to you for whether Peter's entire business has officially been saved, but arguably it will be. It's a high probability that things are gonna rebound for Peter because he found the key piece of leverage.
+
+That's what I want you all to understand. When we accumulate and then analyze our data, what we're looking for is something that lifts the morale and something that continues the belief. I know this might sound a little woo woo, but bear with me, I swear to God this will change your testing forever if you actually do this. When I say that you need to look for signs of life in the data, we're trying to strategically find things that make us say, dude, that could be the thing I need to lead into all the way.
+
+Or hey, out of all the things I've acquired in data, this line of messaging so far is like, hear me out, Okay? I want you to picture that we have a treasure map, Okay? And X marks the spot and that's where we're trying to get to. We're trying to get way over here.
+
+And let's say we're on like a weird little island and again, like the treasure is buried like on the other side And we got dropped off over here in the water and we had to swim ashore and then okay, now we're on this little beach. And in between us and that treasure, all we have we don't have a treasure map. We don't even honestly ******* know where to go. All we have is a clue.
+
+When we stumbled onto the beach, we found something that just gave us a general idea that there might be treasure around here somewhere, right? And then scattered throughout this island. There might be, I wanna put this in perspective for you like this because this will really help you understand how testing works. There might be like ******* forty clues before we eventually get the final step where we're like, there's the treasure.
+
+In other instances, some of you have it easier. Some of you in comparison to having forty clues, you literally might have the easiest journey ever where it's like three clues, and then all of a sudden you're at the treasure and everything's good and you're done. I want you to understand this. Every additional clue I find is what lifts my morale and is what continues to allowing me to believe.
+
+It's when we're not finding clues that are leading us to the treasure, or when we feel like we're moving backwards on the journey. Picture this, we find the first clue. We work our way over here to this part of the island and we find the second clue. And then from here, we have no ******* clue where the third clue is.
+
+And eventually we somehow make it all the way back to where the first clue was. And we're like, ****, what happened? Like what happened? We have to remember that we just got off course.
+
+In that case, if I'm testing a whole bunch and I get away from whatever was just working, I just need to get back to baseline. I need to get back to where I found the second clue and then start on my journey again to the third clue. What that means in practical action, just to be very, very clear with you, is sometimes something will start to work, but it's not working all the way yet, so you can't scale yet. You're still in test mode.
+
+You see the light burst through the clouds where you're like, that's the direction I need to go. I know what I must do next. There's a key piece of data here, like what we talked about Peter. Peter found a key piece of data that if he built his entire messaging at this point forward around the fifty five plus year old demographic, dude honestly, I think that's the last clue for Peter.
+
+I think that puts him one step away from the treasure. We have to know though whether we're one step away from the treasure or maybe a few steps away. That way we don't get too excited, because when we find the next clue, it's not a demoralizing thing. When we find the next clue, it's actually one of the most uplifting things that should happen.
+
+Like if you're watching a movie, right? When they find the next clue, you're not like, oh ****, they didn't find the treasure yet still, **** this movie. You're like, oh my God, yeah, they found the next clue, dude, I wonder where the next one is. That's what you're doing in testing.
+
+You're on the pursuit of clues. You're attempting to find and sifting through the data you have available to you. Directionally go next. What is the key piece of data that when you see it next, you directionally headed the right way again.
+
+That's what you're attempting to do when you're driving through fog, trusting that the next two hundred feet of road comes next and that it isn't just a dead end that makes you fall off the edge of the earth. Okay? We want to continue to trust that the road is on until we actually show up to the destination. Change your expectations to I'm going to launch an immediate end for the money to I'm going launch.
+
+I'm going to find clues. The clues are going to keep the direction ahead of the room. The speed that I want that is the speed that I give to the treasurer. That's the actual expectation of testing is the pursuit of the claims in the until we get a brief call.
+
+Please unmute yourself. Reyes. Hello. Unmute yourself. Yo, with your business, you had a strategy that you were implementing for clients that was getting a thirty percent success rate.
+
+You became aware as an example of that clue that you needed a set of strategies for the people who are gonna sell to you that had a way higher success rate. So you had far better retention. And so you obviously were able to get more referrals. So you're able to get more rooms.
+
+You're able to build a business around this new system. But the next clue in that example simply tells you that you just have to have another strategy. What do you do after you find that clue? After I find that clue, just keep going down that path, I guess.
+
+What do you do specifically after you the current strategy you're implementing for your clients sucks ass, and it's very obvious that you must do another strategy? What did you do? It's been, like, two weeks since you found that clue. Oh, what did I do?
+
+Yeah. We would pivot we pivot their campaigns to different strategies, like lead forms and stuff like that. And so in this clue, you have the ability to watch that video that I sent to you that said, based on the strengths and weaknesses of the sales team determines what funnel you run next. And out of all the strategies to pick, it's probably the absolute lowest intent leads to your people.
+
+And I told you, I said, do they have the most dialed in setter team ever? If the answer is no, that strategy is not probable to work for them. We've already had that conversation. Are you still doing the same thing?
+
+No. Well, I found out that they do door knocking and stuff. So I I watched that video you said, and that's kinda, like, related to how their strengths are with the sales. Thanks.
+
+So with those people What did you acquire next with data? Yeah. They got they got lead forms coming in right away as soon as we did that, and then their teams was closing them, so they were excited as soon as we did that. At this.
+
+Look at this. Did any of that make you say, a start scaling the **** out of it? I mean, I launched three more ads. Yeah.
+
+See, now to be clear, can you aggressively start scaling that? Because you have Do you have rev shares with these people? No. So you just have flat fees with them.
+
+So you don't give a **** to scale it for them. Can you scale it for yourself now? Because you now have the confidence indicator that you've got a strategy that efficiently works. Have you started to scale getting more people you can sell that to?
+
+Yeah, I already launched in three other cities this month. How much additional cap? What did you do to scale? How much?
+
+Is it fifty percent more, one hundred percent more, ten percent more than what you were previously doing? I doubled revenue. I doubled my ad spend. Good.
+
+That's putting your nuts on the table. And that's the exact path I'm talking about. You traversed the path successfully and you did it in a rather short period of time. If I'm not mistaken, are you within your first month, or are you going into your second?
+
+Yeah, I just started this month, yeah. That a ******* boy. That's what I'm talking about. Good job.
+
+This is what I'm trying to put on example for you guys. This man came into this program selling services to the people that he was selling to with a thirty percent success rate. Seventy percent of his people would be like, I'm not getting results and outcomes. He needed to change his strategy.
+
+I sent him a video, which you guys all have access to as well, which funnel to pick banks based on the strengths and weaknesses of your sales team. He then assessed all these people I'm working with are knocking doors. It's just like what I told him where I said, hey, we had a guy who's doing cold calling here in the group for his main mechanism. I told him to turn on the Hydra, a lean form strategy, because that'd be a blessing to the people who do cold calls And Duke Van, highest probability to work, it starts working for him, and then he immediately doesn't spend all within the first month.
+
+Danny's a man who takes to the treasure. That's what I'm talking about. Comparatively, some of you have really long cycles of time. This is what I want you to start judging yourself on.
+
+Judge yourself on the speed between clues. That is what measures the speed in which you're probable to get to the treasure. Because as an example, I want you to picture this. Right?
+
+For Reyes, he needed Reyes, how many clues was that? Was that, three clues or four clues? Yeah, about. That's not a lot of clues.
+
+That ain't a lot of clues to get to the glory. He goes start scaling now, he's gonna launch more clients as long as that continues to hold, like he's in scale mode. His biggest problem for there is just gonna be getting more salespeople and then fill in the calendars of those sales. You see what I mean?
+
+That's exactly where you wanna be. I already got the second closer started. That ******* boy. That's what I'm Dude, you see, it's like we're gonna give that man a million dollar monthly trophy sometime, for sure, because that's what I'm talking about.
+
+That characteristically is what I'm talking about, to the T. And that's what I'm trying to put on display for you guys, is all it takes. That's literally all it is. Find a clue, rush to the next clue.
+
+Like, we're not trying to make a ******* ten season TV show here of how long it took you to start washing a shirt and then move to the treasure. Okay? We don't miss the beat like a ******* show. Alright?
+
+Where you show them, you're out for sure, and we grow up. You're like, Jeremy, I'm ****** up and thirsty. I'm like, I got you. Look.
+
+You're this is it. This is your first clue. And you're like, perfect. Right? And then you start the relentless pursuit to get to the treasure.
+
+You start the relentless pursuit of change because I I this is what this is most important I need you to understand. You would hundred percent have the data To determine what the clue is. Really understand what I just said. Right now, you're probably sitting on the obvious clue if you feel stuck.
+
+There's always something screamingly obvious. I ask you the same question again. What is screamingly obvious? Right?
+
+Tim, can you unmute yourself? Did you hear Tim, where were you having joined in the group? One hundred ks a month. It was under a year?
+
+A little bit over. It's like eighteen months or something, right under eighteen months. Tim's story took eighteen months to go from one hundred ks a month, we're giving him a million dollar a month trophy in July. One of the key things he did in his business, which undoubtedly would be one of those higher friction clues to find.
+
+You ever watched some crazy ******* movie where one of the clues leads them to a Mayan temple that nobody's been in for thousands of years, it's got booby traps every three steps? That'd be the equivalent of what Tim had to do. Tim had to change his offer. Tim tried every other ******* thing under the sun.
+
+Tim, describe everything before the offer change that you did. Rapid fire him. Mean, price change, webinar. We paid for, like, three in person events that we spoke at.
+
+We tried going after a completely different audience. We changed the offer probably, like, three or four different times, introduced, like, three or four additional products. I think at one point, we were spending, like, two hundred and fifty k a month on ads. And so we kinda just, like, made all the mistakes super quickly and then realized what we were doing sucked, and we needed to just completely change it.
+
+I even started selling Legion to lawyers at one point. I mean, I did ******* everything, dude. He makes that joke because that's a completely different niche than what he regularly operates in. That's a forty clue story.
+
+You understand? You think, dude, I remember ten at one point, Tim, if I'm not mistaken, you were at like four hundred ks a month and you were talking about stopping scaling from like a profit margin thing. And I remember other points in your story, were just so low morale and like arguably considering giving up. No.
+
+I never considered giving up, but we were, like, we were, like, six figures in credit card at one in credit card debt at one point because we scaled too hard and the, like, the offer was just ****. So, yeah, we just, like, we just took aggressive action, arguably too aggressive action, but it was the right attitude because now that we found the right thing, it's just been a rocket ship. That a ******* boy. Forwarding clue story.
+
+Ten season TV show. Yeah, it was Lost. The TV show Lost. Yeah, like I said, that's why I compared it to Washington Short.
+
+It ain't a fun journey, guys. Some of you guys land on islands that are snake infested islands with spiders too. Okay? And then others, it's just a ******* lollipop.
+
+It's like, some of you, I just need to say spend more money. And it's a three clue story. Some of you, it's a forty clue story with like booby traps and chill along the way that don't feel good to run into. Okay?
+
+Here's what Tim did the entire time. There was never a call that I got on with Tim that was repetitive. There was one time where I think I had to yell at Tim. Tim, did I have to yell at you more than once?
+
+You did yell at me more than once. I don't know that you had to, but you definitely did. He needed it. Yeah, he needed it.
+
+Was big time for sure. Let me be clear when I say this. You guys. Have to recognize you always have the clue.
+
+That's the most important part. If you feel stuck is because you forgot that there's a clue in the current data you've got that's telling you what to do next and it should be screamingly obvious. It's not like you're in a ******* puzzle room and escape room that you have to find a way out of. It's like no.
+
+If you just actually looked from this intentional perspective of find the clue. It's always right there. It's always telling you what to do next. Some of those things though, I'm gonna tell you now, you're not gonna like doing them, dude.
+
+Nobody wants to walk in the booby trap Mayan ten thousand year old temple that nobody's been in for that long. Nobody really wants to do that. It's scary and you could die. The equivalent of that is like, look guys, some of these things that you literally are being told you have to do by your data when you analyze it, just because you don't like the clue doesn't mean it's the clue.
+
+If you're taking notes, write that **** down. Okay, just because you don't like the clue doesn't mean that it's not the clue. Okay, you must do what is screamingly obvious to you to get to the treasure. Ain't a ******* cakewalk.
+
+It's what it is. Put one in the chat if you're picking up what I'm putting down here today. If you're with me. Very good.
+
+Very good. Okay. This may not have been what you anticipated or expected, but it's absolutely what y'all needed to hear. Is there anything specific that you guys have questions on that you feel like I should cover here?
+
+Anything y'all want to add to this for perspective for people that are either on their journey or have gotten to the other side and on the next treasure map now? Any questions, comment? Go ahead, Eric. You can unmute yourself if you want or you just type it into the chat.
+
+Oh, can you hear me? Yeah, what's up? Cool. So we made a big, I guess you could say clue discovery yesterday and I guess this is an ad creative question.
+
+So for the past few months, we've been running, like, straight testimonial ads, like a cut up Zoom call. And the metrics on Facebook crush, you know, high CTR. It's kinda what you saw the other day. Like, high CTR, a lot of leads, you know, running purchase ads.
+
+Like, we thought it was good. And we were running some, like, educational ads. So, like, we teach people how to make money buying and selling sports cards. So, like, you know, if you're a white collar professional, this is a sports card.
+
+This is how to make money, blah blah blah. And most of the money was going to the testimonials, yet most of the booked calls and the sales, like eighty percent of it actually, was from educational ads. And my appointment setter started to complain that I'm calling these people. They're they're, like, qualified.
+
+They're normal people, but they don't know what the **** is going on. And it's because, at least my theory, is that, like, people are just seeing a Zoom call. This guy's saying he made five k last month, but it's like, what how do you make five k? What the hell is going on?
+
+So we made this huge discovery, and, like, I'm starting to realize that testimonials should probably be used for retargeting, not, like, top of funnel. But at the same time, like, testimonial ads, because we have so many good ones of, like, really qualified guys, they crush on Facebook. So, like, in my head, I'm trying to, like, somehow, like, combine it, like, an educational ad so people know what the hell is going on, but also include the testimonial. I don't know.
+
+What's your opinion on that, if that makes any sense? Now, I want to help you thank you. Okay? You had discovered what sounded like a major clue.
+
+Yeah. Which is a very clear data correlation. It's like Peter uncovering that fifty five plus year olds are who actually buy his ****. Yep.
+
+It'd be silly for Peter from that point forward to say I'm gonna build my system around anybody other than fifty five plus year olds. He knows in that case he needs to abandon what he might think he needs to do and literally just exclusively do what the dad is screaming at him to do, what the clue's telling him to do. And anything else would be a diversion from that. It would just lengthen the path between one clue and the next unnecessarily.
+
+It's very obvious that the testimonial ads should be abandoned and that the other one should be what you lean into. However, what you wanna do is you wanna include the testimonials either just because they're there or because you've seen some positive data in the past from it. I want you to answer this one question, okay? Yeah.
+
+Just because a specific thing you were doing in the past with the data you reflected on worked, it didn't get you the outcome you were after. Otherwise, you wouldn't be talking to me right now. Correct. Yes.
+
+So why not abandon it? Because it's so much easy. Because, like, it's then you convince yourself whatever the **** *** guys say, Rick, it doesn't even matter. I'll give a **** what you're gonna say.
+
+You shouldn't give a **** what you're gonna say either. That's the most important part. That's what I mean. It's like, you have a clue telling you what to do, Eric.
+
+But for some reason you're not listening to the ******* clue. You're right. You see what I mean? You're trying to convince yourself of like, it didn't ******* matter.
+
+It's like, It's Why not do it? Right? That's the better question. Why not do it?
+
+Right? Why why wouldn't you listen to the clue? That's the better question to ask. And that specifically will lead you to evolve your character.
+
+That's what I'm telling you as an example. There'll be things along the way that are not what you want to do. Like the clue. Right?
+
+The clues genuinely don't give a **** about your opinion. The clues don't care about what your preferences are. The clues telling you what to do and you either do what the says or you don't. And then you either stay on the journey of trying to get to the treasure longer.
+
+Remember some to Max? True deal treasure. Right? So again, remember, if the answer is as simple as let's run that test, let's cut off what can increase our belief further, right?
+
+What can continue to lead to higher morale on the journey? The outcome's obvious, let's ******* cut the testimonials. But here's the thing, Eric, you can still include them in other ways. So as an example, you can run a hammer them strategy with the testimonials.
+
+You can have a whole sales asset that you build, just a ******* infinite testimonial page where you send those out as a pre call asset, whereas a trust asset. You can still use those in emails and highlight them. You can still use those for follow-up. But do they need to be the ad if they bring in the wrong person and that's what the clue is telling us?
+
+No. Does that make sense? So you can still satiate that potential desire in you to use that as an asset and discharge that desire because that's important. I agree with the fact that along the way we're not trying to accumulate a bunch of charged up emotion of things that we didn't get to do that we thought we should have done along the way.
+
+When in test mode, we just want to move quickly between clues. That's the most important part. And if there's something that your opinion is telling you you should do and you have data already that validated your opinion is wrong, make sure you remember this is a key belief that we hold within this group. It's benefited me and many others very well.
+
+We don't wanna be right, we just wanna make money. That allows us to detach along the way from the opinions we've had that we were wrong. I don't wanna be right. I don't wanna be right in opinion.
+
+I want to be right in reality. You understand? Yeah, so **** those testimonials. Lean into the clue.
+
+Lean into the clue. Let's see what happens because here's the most important thing to understand as well, right? If I have a clue that directionally tells me that I need to head a particular way, okay? And let's let me show you this clearly so you can see what it actually looks like.
+
+Let's say the clue tells me head this direction. And instead. I had this direction. Right?
+
+Here was the next clue. But I I didn't see that clue because I didn't head that direction. I went where my opinion told me I should go instead. Now over here I didn't find a clue.
+
+So if that happens, as an example, if you let your opinion in this case of what you think you needed to do rather than what the clue told you to do, You need to go back to where you just were. Right? This is the most important thing to understand. When you officially go the wrong direction and you ignored your clue, you go back to the last clues base camp and make the decision to head directionally where you actually should have that entire time.
+
+That way you can get to where the next clue actually exists and then continue your path to the treasure. This, there's no clue here. So I'm not going to know where the **** to go next because this led me to the wrong place. This is where the clue is.
+
+I gotta go back where the clue was. Gotta get back to baseline and then I continue forward. If I tested, as an example, what we just talked about and I cut the testimonials and I experienced a negative outcome from it, what can I do, Eric? If I chose to test cutting the testimonials and I experienced a negative outcome from cutting the testimonials, what would I do?
+
+I'd cut them. Yeah. Go back to what you were doing before. That's exactly right. So, it's not like there's a very important concept in decision making which you have to understand.
+
+Most decisions we make are reversible. If I go outside right now and I just ice cold murder somebody, that's not a reversible decision. I'm gonna go to jail, okay? I'm done.
+
+That'd be it. That's not a reversible decision. If I go cheat on my wife viciously, it's like, again, that's not a reversible decision. But in comparison, if I have the wrong food for lunch, I can eat the right food for dinner.
+
+Like that's a reversible decision. If I test cutting off the testimonials, I can always turn them back on. Right? And so what want to learn when you're trying to go into the pursuit of the next clues, we want to understand that sometimes, yeah man, look, if you're really sold on something, look man, we're on treasure hunt.
+
+We don't know exactly where the **** the treasure's at. We're trying to listen to the clues. Sometimes we read the clues wrong. I've seen that in plenty of Indiana Jones movies.
+
+Sometimes they just read the clue wrong. What they do is they go back to where they got the last clue afterwards. They just undo it. They just walk backwards.
+
+That's it. Right? You could do the same thing at any point. What we want to make sure that we judge ourselves on is the speed that we move between the clues.
+
+So, remember this, remember this part of the equation, right? Eric, is it that tough to cut the ******* testes for what period of time just to see? Oh, no. It's it's it's easy.
+
+It's just now that I'm thinking about it logically, it's probably a source of laziness because any time we just let a testimonial rip, all the metrics are off the chart. Leads come in. It's just it's much more of a grind to find, like, educational based ads that do well, but it's probably because I haven't been crafting the ads, which I'm gonna go back to as of yesterday. Start going back to them.
+
+So, yeah, that's why I bring that up, I guess. Oh, man. You know? When I say that none of y'all are lazy, right?
+
+Like, imagine we're at this little house and that's where we found our clue. And then like the next the next clue led us to like the middle of that little mountain up there. Right? It's like you're not wrong with what you said.
+
+What you said is actually the most important part about clue pursuit. What you essentially just said out loud is what differentiates people who actually achieve these outcomes thereafter or not. Like, dog, the next clue might tell you, sorry buddy, you gotta go climb the mountain. You gotta go climb that hard looking mountain over there.
+
+You know? And you had a clue that which which again, arguably because we're doing something that a majority of the population. That's what you gotta remind yourself. The odds are the odds.
+
+You are quite literally doing something that most people on Earth never achieve. Okay, but they don't do it. Like we're not talking about the, what's that giant Mount Everest Mount Everest. Has lines from how many people can actively go and climb Mount Everest.
+
+We're not talking about mountains like that. We're talking about like ****** up mountains that like a couple hundred people in all history have gone and touched. It's like, yeah, sometimes not going be pleasant. Like I said, the clue is not just, hey man, you're going to that part of the field over there to the right part of the field and never actually have to climb the mountain.
+
+Like some parts of it are gonna suck ass. I'm not saying it's fun. Some some some journeys are great. Some journeys and you'll be envious of these journeys.
+
+I just, hey man, you just got across this little Creek right here. That's barely moving. Like some of y'all gonna have to swim across the Atlantic to get to your goal based on how far off you are from it. You know, it's just it's unfortunate, but it's true.
+
+There's not a static number of clues. I've seen in between everybody's journeys. Some of y'all like one of my favorite mastermind talks. I was in the back crying a little bit from this mastermind talk.
+
+It was Cam and Cam that he got in front of us. He was talking about he was in a bankruptcy attorney's office. He was staying in a hotel with points from how down bad and in debt he became. And then it was April, not a year later dude.
+
+It was in September in the bankruptcy's office. And then by April of the next year, dude, he had gotten a million dollar munch over. Right? Like, there's nothing there's nothing good about that journey.
+
+It's it's a ****** journey. And there's others there's others in this very group that like you join in and I gotta tell you like two things. And then like bam. You know?
+
+Don't compare your journey to others, what I'd tell you for that. You'll eventually pride yourself when you achieve the mountain. But you gotta gotta be willing to hike it. Otherwise, you might as well just **** *** and go back to doing something else instead.
+
+Stop wasting your money with me. Stop wasting your money with ******* ads. Just go **** ***. Just settle for a lower goal.
+
+Not everybody's got the nuts to climb the mountain. You understand? Oh, yeah. That's all it is.
+
+When you approach a hard thing, you either have the willingness to do the hard thing or you don't. That's it. Sometimes people ask Donald Trump about his figure. They say Donald, you're pretty fat.
+
+Yeah, Donald, he just openly admits. He's like Yeah, man, I never had the desire or the I I just I don't know, man. I got a lot of discipline in my life, but I don't got discipline for that. I just don't have the willingness to pursue the highest physical version of myself, but I've at least admitted that is what he says.
+
+Are you still the president? Are you still technically the ******* man? He's still super rich. Right?
+
+You don't gotta climb every mountain you come across but I'll tell you now, If you wanna if if that's where the clue leads, that's what you gotta do. Yeah. Okay. Anything else?
+
+Nah. Makes perfect logical sense. Alright. Very good. Ain't gonna be nothing logical about climbing the mountain.
+
+You're gonna need to climb it, like I said, with the utmost, the absolute utmost ******* desire perpetually and morale. Your morale's gotta stay out. Imagine climbing a mountain with low morale. That depletes as time goes on.
+
+****** journey. ******, ****** journey. Like I said, I wanna really remind you of this. Try hard.
+
+Okay? Try hard. No matter how down bad you feel, try hard. Act like you're gonna win.
+
+Focus on the clues. K? Pursue to win. When you come across a hard clue, the clue doesn't give a **** about how hard you think it is.
+
+The clue is the clue. You gotta do what you gotta do. And that's it. That's honestly all it is.
+
+Every other individual thing I could sit here and talk to you about when it comes to the funnels you should choose, when it comes to what to do with ad creation, when it comes to what to do with organic, literally every single individual tactic and strategy you got inside the weekly group calls, the SOPs, the group chat, the mastermind talk vaults, one on one calls with me, DMs, this call ain't about that. This call is a reminder of what it actually takes to escape test mode. And the layers of the decision making behind how to escape it. How to get to the other side.
+
+But just remember, I I just wanna remind you the simplest thing that I started this whole thing with. You gotta define what the trigger is for when you're gonna scale. But I do just wanna remind you, as soon as you do actually get to the treasure, the treasure is usually like a tiny chest that at that point, you get to use magic on to make it grow. When you find the chest, make she make it bigger.
+
+Don't forget the most important part. Some of y'all land on the chest and then you show up on a call and I'm like, dog, you're standing on the treasure right now. You tripping. Scale up.
+
+You know, you make a fuckload more money and you're like, oh, I didn't even know that, right? To be fair, most of you aren't in that situation, but nonetheless, if you are, that's all you gotta do. Lot lot more you are on the clue pursuit. Alright, sounds good.
+
+Anybody else got questions? Anything? Not very good. Talk soon y'all have fun. Remember, it's a fun journey.
+
+It's a treasure hunt. It's a fun time. Alright, bye.

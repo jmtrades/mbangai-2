@@ -1,0 +1,13 @@
+📌 Video Chapters
+👉 [00:09] – Introducing Flows: The Heart of Marketing Automation
+👉 [00:30] – Flows Folder = Your Automation Control Center
+👉 [01:56] – Using Flow Builder: Design Conversations Visually
+👉 [01:57] – Flows Are Versatile: Use Them Everywhere
+👉 [03:44] – Why Build Flows (Not Just Sequences)?
+👉 [05:19] – Add Context, Polarity, and Human Emotion to Your Flows
+👉 [06:45] – Incorporate Emotional Leverage and Motivation
+👉 [07:53] – Use Open-Ended Questions + Custom Fields to Capture Data
+👉 [10:40] – A/B Test Your Flows to Compare Emotional Triggers
+👉 [11:34] – Real-Time Flow Optimization Using Live Feedback
+👉 [12:10] – Your Daily Mindset Evolves—So Should Your Flows
+👉 [12:20] – Flows = Modularity, Reusability, and Scale

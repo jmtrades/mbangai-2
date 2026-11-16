@@ -1,0 +1,35 @@
+Lesson: Creator Marketplace
+Category: ads_manager
+Duration: 2.69 minutes
+
+Summary
+When you need UGC, TikTok centralises outreach in Creator Marketplace. He walks the Creator search tab: filter by creator or audience country/region, followers, average views and engagement rate, then opens More filters — All / Expert / Emerging, 'Only show fast growing creators', a Topic tree (Beauty & Fashion through Vehicles & Transportation, with Family & Emotion highlighted in this walkthrough) and Audience Gender. Creator cards show followers, an engagement-style rate, a 'From X USD' or 'Negotiate a price' line, and Add to campaign. Opening a creator shows Core Metrics vs similar creators (e.g. 799.8K, 16.49%, 26.49% with percentile ranks), followers growth rate, average shares/likes, and a Sample Videos tab with an engagement-vs-views chart plus branded-content examples — use this to see which of that creator's videos took off in the niche or subculture before you reach out.
+
+On screen
+- 00:00 talking-head intro in the neon-chevron / YouTube-plaque set.
+- 00:59: TikTok Creator Marketplace, Creator search. Top filters: Creator Country or Region, Audience Country or Region, Followers, Average Views, Engagement Rate, More filters. Cards (e.g. Gary Vaynerchuk 13.7M / 299K / 11%, others from 50.00 or 200.00 USD) with Add to campaign or Negotiate a price. Right-hand filter: All / Expert / Emerging, 'Only show fast growing creators', Topic list with Family & Emotion highlighted, Audience Gender All / Male / Female / Customize, Cancel / Apply. Presenter PiP top-right.
+- 02:19: a creator profile — 1.3M / 800K / 16%, From 500.00 USD, Add to campaign, top audience segments. Tabs: Core Metrics, Sample Videos, Audience Demographics, Performance Trends, Similar Creators. Core Metrics 799.8K (Top 22% vs similar), 16.49% (Top 12%), 26.49% (Top 42%); Followers growth rate +9.05% (Top 4%), Average shares 452.5, Average likes 130.3K, Average 1.1K. Sample Videos scatter (engagement vs video views) and branded-content thumbnails.
+
+Click-by-click
+- Open Creator Marketplace → Creator search, set country, followers, views and engagement filters
+- Use More filters (Expert/Emerging, fast-growing, topic, gender) to narrow
+- Open a creator, compare Core Metrics vs similar creators, and check Sample Videos / branded content to see what is already working before adding them to a campaign
+
+Do
+- Use Marketplace filters and the creator's own sample-video performance to pick UGC partners in the niche or subculture you want
+
+Visual-only (not in the spoken transcript)
+- The Marketplace filter chrome (Expert/Emerging, fast-growing toggle, topic tree, audience gender) and the creator-profile Core Metrics / Sample Videos layout with percentile-vs-similar-creators comparisons are on-screen only.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:39 (show)
+- 00:49 (show)
+- 00:59 (show)
+- 01:19 (show)
+- 01:39 (show)
+- 01:59 (show)
+- 02:09 (show)
+- 02:19 (show)

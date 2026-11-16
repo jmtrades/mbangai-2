@@ -1,0 +1,29 @@
+Lesson: Bidding Strategies Overview
+Category: ads_manager
+Duration: 7.77 minutes
+
+Summary
+Same bidding-strategy walkthrough as L3, facebook-scaling-system cut. Adds the campaign-objective picker (Conversions selected) and a talking-head beat on Bid cap controlling cost per impression, not only CPA.
+
+On screen
+- 00:30: Campaign: Choose your objective. Awareness: Brand awareness, Reach. Consideration: Traffic, Engagement, App installs, Video views, Lead generation. Conversion: Conversions (selected), Catalog sales, Store traffic. Conversions blurb and campaign name 'Micro Budget Ad Set Scaling Strategy' already filled. HIGH TICKET AGENCY watermark.
+- 01:00: Same bid-strategy dropdown as L3 (Lowest cost, Cost cap, Minimum ROAS, Other options → Bid cap / Target cost), CBO on.
+- 01:30: Same as L3 — Cost cap selected, $100 daily, CBO on, Continue, optional Campaign Spend Limit.
+- 02:00: Talking-head only (no UI) while he explains Bid cap as a bid on the impression, not only cost per purchase/action.
+
+Visual-only (not in the spoken transcript)
+- The objective taxonomy (Awareness / Consideration / Conversion, including Catalog sales and Store traffic) is on this cut and was not on L3's sheet.
+
+Key frames
+- 00:30 (do-not-show)
+- 01:00 (do-not-show)
+- 01:30 (do-not-show)
+- 02:00 (do-not-show)
+- 03:00 (do-not-show)
+- 03:30 (do-not-show)
+- 04:00 (do-not-show)
+- 05:00 (do-not-show)
+- 05:30 (do-not-show)
+- 06:00 (do-not-show)
+- 07:00 (do-not-show)
+- 07:30 (do-not-show)

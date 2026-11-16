@@ -1,0 +1,44 @@
+Lesson: Countdown Timers Clickfunnels comes with 3 options for timers. Here’s what they are useful for.
+Category: funnels_pages
+Duration: 10.31 minutes
+
+Summary
+Countdown Timers (Funnel Building Masterclass, 10.31 min). Three ClickFunnels timer elements. The calendar Countdown is a one-time date and time (example: tickets end 5pm Pacific on 4 April 2018) and does not recur — on expiry you either redirect (e.g. a missed-offer URL) or show/hide sections so a hidden 'page' can float in on the same URL. The Minute timer (hours:minutes:seconds) and the Day timer both show a recurring symbol, so you must set two actions: what happens when this run ends, and what happens when they come back (reset, or block for X days and forward, or show/hide). Minute example: an 8-minute timer that starts on page load. Day timer: a sale that ends at the same time every day (example: 8pm after 3pm/6pm automated webinars). Themes matter: he balances 'male' rectangles (a video) with a circular timer, and mentions the golden ratio. Color psychology as he teaches it: blue = trust, green = rooted (he dislikes the default green and says he has never used green on a funnel), red = scarcity/action but also negative — keep red off prices and anything you want a positive association with. Also set size, alignment, label color, and animation (on page load vs when they reach the section). He frames timers as loss-aversion tools; day timers are common on webinars, event tickets, and high-ticket courses with a ~72-hour / three-day consideration window. Next: miscellaneous / content blocks.
+
+On screen
+- 00:11: Blank editor canvas with the Add Element rail open (text and media groups visible) as he starts the countdown section.
+- 01:22: A compact hours:minutes:seconds timer on the dark canvas.
+- 01:34: A larger four-block timer (days plus hours:minutes:seconds) with the element rail still open.
+- 03:56: Studio talking-head on color psychology (blue / green / red) and shape balance.
+- 09:57: Closing studio shot at the desk, recapping that the two recurring timers need both an expiry action and a return action.
+
+Do
+- Pick the right timer: a one-time calendar Countdown for a fixed deadline; a recurring Minute timer for a short on-page clock; a recurring Day timer for a sale that ends at the same time every day.
+- On expiry, either redirect or show/hide sections on the same page. For the two recurring timers, also decide what happens when they come back (reset, block-and-forward, or show/hide).
+- In Themes, balance shapes (e.g. a circular timer under a rectangular video) and use color on purpose: blue for trust, red for urgency (not on price), and he personally avoids green on timers. Set size, labels and animation, then preview.
+
+Don't
+- Do not use a recurring minute or day timer without setting both the expiry action and the return visit action.
+- Do not put a red timer around price or other things you want a positive association with, or treat a calendar Countdown as if it will reset itself — it does not recur.
+
+Visual-only (not in the spoken transcript)
+- The two on-canvas timer treatments (compact HMS vs larger four-block) are only in the selected frames; theme/color options are discussed, not clearly shown.
+
+Spoken outline
+- 00:02: Three timers. Minute (H:M:S) and Day (adds days) have a recurring symbol. Calendar Countdown is a one-time date (event, ICO, etc.) and does not recur.
+- 01:46: Countdown example: 5pm Pacific on 4 Apr 2018, then redirect or show/hide a hidden section on the same page. Themes: circle vs rectangle balance, golden ratio. Color: blue trust, green rooted (he avoids it), red scarcity — not on price.
+- 05:45: Minute example: 8 minutes from page load; set expiry and return (reset or block for X days). Day timer: ends at the same time every day (e.g. 8pm after automated webinars). Loss aversion; common on webinars, tickets, ~72-hour course carts. Next: content / miscellaneous elements.
+
+Key frames
+- 00:06 (show)
+- 00:11 (show)
+- 00:35 (show)
+- 00:47 (show)
+- 01:22 (show)
+- 01:34 (show)
+- 01:53 (show)
+- 02:25 (show)
+- 02:47 (show)
+- 03:21 (show)
+- 03:56 (show)
+- 09:57 (show)

@@ -1,0 +1,40 @@
+Lesson: Find and Fix Tracking Problems
+Category: other
+Duration: 3.33 minutes
+
+Summary
+A 3.33-minute Master Internet Marketing lesson, Find and Fix Tracking Problems, a different instructor. Captions were empty and early speech is garbled. First problem is double attribution: stacked conversions. Mark every action secondary except the one main qualified conversion. For lead gen, duplicate the landing page or funnel so Google traffic has its own URL and you can compare page conversions to the platform. Ecommerce sites usually cannot do that. If you cannot segment, subtract other channels from a shared total: pad typography, finished, Double Att. / Segment → Conv. Action / Dupe / 100-60=40-20=20 with a star on 20 (100 conversions, Facebook 60 leaves 40, organic 20 leaves 20 that may be Google). Not the most reliable method. On Shopify he again recommends the Simprosys app (speech Sim process); Shopify's own channel revenue is often 20 to 30 percent off, but good enough to watch for huge gaps and then scale. Prefer the finished 02:54 pad.
+
+On screen
+- 00:40: Pad only has Double Att.
+- 02:02: Double Att. / Segment → Conv. Action / Dupe.
+- 02:54: Finished pad, including 100-60=40-20=20 and a star on 20.
+
+Do
+- Keep one primary conversion, duplicate a lead-gen funnel for Google traffic when you can, and if you cannot segment, subtract other channels to sanity-check the leftover against the platform.
+
+Don't
+- Do not leave multiple primary conversions stacking, and do not scale when platform numbers and site numbers are wildly apart.
+
+Visual-only (not in the spoken transcript)
+- Exact typography is Double Att., Segment → Conv. Action, Dupe, and 100-60=40-20=20 with a star. Prefer 02:54. Captions were empty.
+
+Spoken outline
+- 00:00: Bad data can make or break campaigns. First problem: double attribution, stacked conversions.
+- 01:20: Mark every action secondary except the one main conversion. For lead gen, duplicate the page or funnel for Google traffic so you can compare.
+- 02:20: If you cannot segment, subtract other channels: 100 minus 60 Facebook minus 20 organic leaves 20 that may be Google.
+- 02:50: On Shopify, use Simprosys. Shopify channel revenue is often 20 to 30 percent off, but watch for huge gaps before you scale.
+
+Key frames
+- 00:00 (show)
+- 00:40 (show)
+- 00:46 (show)
+- 01:06 (show)
+- 01:15 (show)
+- 01:52 (show)
+- 02:02 (show)
+- 02:10 (show)
+- 02:20 (show)
+- 02:30 (show)
+- 02:54 (show)
+- 03:10 (show)

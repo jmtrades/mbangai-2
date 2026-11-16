@@ -1,0 +1,41 @@
+Lesson: Analyze and Improve Demand Gen
+Category: other
+Duration: 6.25 minutes
+
+Summary
+A 6.25-minute Master Internet Marketing lesson, Analyze and Improve Demand Gen, the last part of a YouTube ads introduction. Captions were empty; this uses the extract transcript. 00:19 is a mostly blank inset; 00:58 and 01:28 are mid-write; 04:08 typography: KPIs; E.R. CTR; 1%. and .1%. .3%.; 2%. and 1-3%.; Final KPS / CPA Roas; CPM 10-20; Watch 25-50-75-100, as written, including KPS and Roas. Leading indicators: engagement rate, about 1 percent is a strong average; 0.1 or 0.3 percent means the audience is rejecting the creative — shut it off. CTR averages about 2 percent, often 1–3 percent; at 1 percent you need cheap traffic or a very strong conversion rate, and going from 1 to 2 percent CTR can halve CPA. Final KPIs to decide on: CPA / cost per conversion for lead-gen or book-a-call, ROAS for ecom; you can have a weak leading indicator and still a strong final number, so decide on the qualified conversion if the leading figures are in range, and cut sooner if engagement or CTR is terrible. Honorary: CPM often $10–$20, and a high CPM can mean Google is punishing the content; watch-time brackets 25 / 50 / 75 / 100 percent to see where people drop and to remake the creative; frequency above 1 is fine, but 3–6 is where burnout and high CPMs show, often because the audience is too small — expand targeting or pull back target CPA. Testing order: same creatives across audience categories first, then new creatives and hooks into the winning audience, while still running new audience tests on the side. Prefer 04:08.
+
+On screen
+- 00:19: Mostly empty inset, he is writing on a tablet.
+- 00:58, 01:28: Mid-write KPI figures.
+- 04:08: Finished pad typography as quoted.
+
+Do
+- On YouTube, watch engagement and CTR as leading indicators, decide on CPA or ROAS, use watch-time drop-off to remake ads, and test audiences first, then creatives in the winner.
+
+Don't
+- Do not keep a 0.1–0.3 percent engagement ad running, and do not silently correct KPS or Roas on the pad.
+
+Visual-only (not in the spoken transcript)
+- Exact typography includes Final KPS, CPA Roas, E.R. CTR and Watch 25-50-75-100, as written. Prefer 04:08.
+
+Spoken outline
+- 00:00: Last part of the YouTube ads intro: leading-indicator KPIs, then what to optimise toward, then the testing order.
+- 00:30: Engagement rate: about 1 percent is a strong average; 0.1 or 0.3 percent means the audience is rejecting the creative — shut it off. CTR averages about 2 percent, often 1–3 percent.
+- 01:40: Final KPIs are CPA / cost per conversion for lead-gen or book-a-call, and ROAS for ecom. Decide on the qualified conversion if the leading figures are in range.
+- 03:10: CPM often $10–$20; a high CPM can mean the content is being punished. Watch-time brackets 25 / 50 / 75 / 100 percent show where people drop. Frequency above 1 is fine; 3–6 is burnout, often from too small an audience.
+- 04:50: Test the same creatives across audience categories first, then new creatives into the winning audience, while still testing new audiences on the side.
+
+Key frames
+- 00:00 (show)
+- 00:19 (show)
+- 00:28 (show)
+- 00:58 (show)
+- 01:28 (show)
+- 01:43 (show)
+- 02:02 (show)
+- 03:15 (show)
+- 03:52 (show)
+- 04:08 (show)
+- 04:57 (show)
+- 05:57 (show)

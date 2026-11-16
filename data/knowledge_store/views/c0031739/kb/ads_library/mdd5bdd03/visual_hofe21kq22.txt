@@ -1,0 +1,46 @@
+Lesson: Tim Burd
+Category: other
+Duration: 35.82 minutes
+
+Summary
+A 35.82-minute Successful Entrepreneur Eavesdropping Sessions copy of Tim Burd's IES 2018 Facebook-scaling talk — the same session as L8, with cleaner timed captions. Same title card and IES room. He covers three named methods: the Bully Method (bid high enough to win newsfeed placement rather than starve the algorithm with tiny ad-set budgets), Surfing (incrementally increase budgets during the day, often 50–100%, only if you already have about 8–10 sales by ~8am; optionally again around noon if ROI holds; reset toward the prior budget overnight), and Shotgun (start with many ad sets, cut losers at staged times so you end the day on a smaller profitable set). An Automated Rules slide lists Stop-Loss, Noon Cut Off and Safety Net at ad-set level, plus Trim the Fat and Restart Everything; he mentions Revealbot but a coupon line is not fully readable. In Q&A he flags keeping auction overlap under about 20%, and using engagement campaigns to build retargeting pools. Keep 00:05, 11:29 and 24:50.
+
+On screen
+- 00:05: the colourful-triangle Internet Earners Summit title card.
+- 00:11, 01:38, 05:40, 09:51 and 20:13: the IES room, Tim on stage, Mastership/MMM banners, a raised-hand audience.
+- 11:29: Bully Method Benefits with the three money-bag graphic.
+- 16:12: Scaling with the Surfing Strategy and the wave photo (same typography as L8 15:42).
+- 20:50: Shotgun Strategy; body type still small from this seat.
+- 24:50: Automated Rules — 1. Stop-Loss (ad set level), 2. Noon Cut Off (ad set level), 3. Safety Net (ad set level), with Trim the Fat and Restart Everything in the right-hand column. A Revealbot / enter-code line is not fully readable.
+- 27:35: audience mid-Q&A; he says on-screen dollar figures came out as percentages and not to trust that formatting.
+
+Do
+- Surf only ad sets that already have roughly 8–10 sales by mid-morning; bump during the day, then return toward the prior budget overnight so tomorrow can be re-surfed if that set is hot again.
+- Cut unprofitable ad sets at staged times (morning, around noon, mid-afternoon), and automate stop-loss, a safety net that can turn a profitable paused set back on, and a midnight restart.
+
+Don't
+- Do not raise budgets 10–20% a day as your only scale plan when you need to move from hundreds to thousands a day, and do not bully or surf with so little budget that Facebook never gets data.
+- Do not ignore auction overlap (he uses a ~20% rule of thumb) or invent unread rule thresholds from the slide when he also gives spoken examples that may differ by account.
+
+Visual-only (not in the spoken transcript)
+- Prefer 11:29, 16:12 and 24:50. Same talk as L8; use this copy for speech. Do not invent unread Shotgun bullets or the Revealbot code. He verbally warns that some dollar amounts on a later slide rendered as percentages.
+
+Spoken outline
+- 00:05: Same IES talk as L8, cleaner captions. Facebook scaling for ecom, lead gen, webinars, info and events.
+- 11:29: Bully method: bid high enough for placement and data, rather than many tiny ad sets Facebook cannot optimise.
+- 16:12: Surfing: intra-day 50–100% bumps after enough sales, optional noon bump, then reset for tomorrow.
+- 24:50: Shotgun cuts through the day, then automated rules: stop-loss, noon cutoff, safety net, trim, restart. Q&A on overlap and retargeting pools.
+
+Key frames
+- 00:05 (do-not-show): 00:05: the colourful-triangle Internet Earners Summit title card.
+- 00:11 (do-not-show): 00:11, 01:38, 05:40, 09:51 and 20:13: the IES room, Tim on stage, Mastership/MMM banners, a raised-hand audience.
+- 00:41 (show): 00:11, 01:38, 05:40, 09:51 and 20:13: the IES room, Tim on stage, Mastership/MMM banners, a raised-hand audience.
+- 01:38 (show): 00:11, 01:38, 05:40, 09:51 and 20:13: the IES room, Tim on stage, Mastership/MMM banners, a raised-hand audience.
+- 05:40 (show): 00:11, 01:38, 05:40, 09:51 and 20:13: the IES room, Tim on stage, Mastership/MMM banners, a raised-hand audience.
+- 09:51 (show): 00:11, 01:38, 05:40, 09:51 and 20:13: the IES room, Tim on stage, Mastership/MMM banners, a raised-hand audience.
+- 11:29 (show): 11:29: Bully Method Benefits with the three money-bag graphic.
+- 16:12 (show): 16:12: Scaling with the Surfing Strategy and the wave photo (same typography as L8 15:42).
+- 20:13 (show): 00:11, 01:38, 05:40, 09:51 and 20:13: the IES room, Tim on stage, Mastership/MMM banners, a raised-hand audience.
+- 20:50 (show): 20:50: Shotgun Strategy; body type still small from this seat.
+- 24:50 (show): 24:50: Automated Rules — 1. Stop-Loss (ad set level), 2. Noon Cut Off (ad set level), 3. Safety Net (ad set level), with Trim the Fat and Restart Everything in the right-hand column. A Revealbot / enter-code line is not fully readable.
+- 27:35 (show): 27:35: audience mid-Q&A; he says on-screen dollar figures came out as percentages and not to trust that formatting.

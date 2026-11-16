@@ -1,0 +1,22 @@
+Lesson: Campaign Types- PMAX
+Category: ads_manager
+Duration: 1.86 minutes
+
+Summary
+PMax replaced much of the old Shopping-ads role: it still places products on the Shopping network but also runs across Search, Display, YouTube and other PMax surfaces, and he finds it far more scalable than standalone Shopping. It is asset-driven — better images, YouTube videos and search ads give the algorithm more to optimize with. Audience signals (site converters, in-market, affinity, custom audiences) hint where the algorithm should start instead of from scratch. The goal is Facebook-like algorithmic reach: once it hooks into converters it keeps finding more, unlike Search where you must keep building keywords. Relaxed recheck confirmed talking-head only; no PMax campaign builder, asset-group UI or network diagram appears.
+
+On screen
+- Relaxed recheck kept 3/4 extracted frames and selected 2 (00:00 hands clasped at desk; 00:30 gesturing). Both are talking-head only in the same studio (black tee, lamp, keyboard, landscape painting, bookshelf, closed MacBook). No PMax campaign builder, asset-group UI, network diagram, or slides appear.
+
+Do
+- Feed PMax strong image, YouTube and search-ad assets, plus audience signals (converters, in-market, affinity, custom) so the algorithm is not starting cold
+- Treat PMax as the scalable, multi-network successor to Shopping rather than running Shopping alone
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:50 (show)
+- 01:20 (show)
+- 01:30 (show)

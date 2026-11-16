@@ -1,0 +1,34 @@
+Lesson: Avatar Mixing Explained
+Category: other
+Duration: 1.96 minutes
+
+Summary
+A 1.96-minute AI Mastery Course lesson, Avatar Mixing Explained, from Jelani. Avatar mixing means creating several instant avatars (he mentions HeyGen; ASR is Hey Jin) in different rooms, lighting, locations or shirts so it looks as if you filmed on different days. If you already have a uniform — his is a black shirt and orange lights, including when he is on camera himself — the audience gets used to it. If you do not have a uniform and every clip uses the same clothes and room, it starts to look fake. Start with one AI avatar if you are new; as you expand, introduce three or four looks and mix them.
+
+On screen
+- No selected screen frames (n_screen 0).
+
+Do
+- If you use AI avatars and do not have a fixed on-camera uniform, mix three or four looks (shirt, room, lighting, outside) so the feed looks like different shoot days. A consistent uniform can stay consistent.
+
+Don't
+- Do not post the same unmatched outfit and room on every avatar clip if your audience is not used to a uniform — it will look fake.
+
+Visual-only (not in the spoken transcript)
+- No typography in the selected set.
+
+Spoken outline
+- 00:00: Avatar mixing: several HeyGen-style looks (room, light, shirt, location) so clips feel like different shoot days. A real uniform can stay consistent. Beginners can start with one avatar and add more later.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:10 (show)
+- 01:20 (show)
+- 01:30 (show)
+- 01:50 (show)

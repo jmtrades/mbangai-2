@@ -1,0 +1,36 @@
+Lesson: How To Create A Business Center
+Category: ads_manager
+Duration: 3.73 minutes
+
+Summary
+How to create a TikTok Business Center and land in Ads Manager. Go to ads.tiktok.com, Create now, then complete Create an Account with Country/Region, the legal business name, phone, industry, and the Commercial Terms checkbox. After the Business Center is linked, Ads Manager opens by default on the campaign builder (Create New, Advertising objective). Later videos cover each Business Center section. The billing-address / automatic-vs-manual-payment step is spoken but not on this sheet.
+
+On screen
+- 00:25: ads.tiktok.com marketing page. Headline 'Ads that entertain. Campaigns that connect.' with a white Create now button, four UGC-style video thumbnails along the bottom, presenter PiP top-right.
+- 00:55: TikTok For Business 'Create an Account' (greeted as user1888163318786). Fields: Country/Region United States; Business Name (placeholder 'Legal Name of Business'); Phone US +1. Industry dropdown open: Games, Media & Content Creation, Offline Retail, Other (highlighted), Services, Sports & Entertainment, Utility Software, Sensitive Industries. Checkbox agreeing to TikTok Commercial Terms of Service, pink Register button, footnote 'Currently only businesses can register for TikTok For Business.' Presenter PiP.
+- 02:35: TikTok Ads Manager already linked to the Business Center. Campaign create wizard, step 1 Advertising objective (Create New selected, Use Existing available, Simplified mode off). Objectives: Awareness — Reach; Consideration — Traffic, App installs, Video views, Lead generation, Community interaction; Conversion — Conversions. Continue. Top nav: Dashboard, Campaign, Assets, Reporting. Presenter PiP.
+
+Click-by-click
+- Go to ads.tiktok.com and click Create now.
+- Fill Create an Account with country, legal business name, phone and industry, accept the Commercial Terms, and Register.
+- Ads Manager opens already linked to the Business Center; start a campaign from Create New and pick an advertising objective.
+
+Do
+- Use the legal business name on the account.
+
+Visual-only (not in the spoken transcript)
+- The exact Create-an-Account fields and industry list, and the Advertising-objective taxonomy (Reach / Traffic / App installs / Video views / Lead generation / Community interaction / Conversions) are on-screen only.
+
+Key frames
+- 00:00 (show)
+- 00:25 (show)
+- 00:35 (show)
+- 00:55 (show)
+- 01:25 (show)
+- 01:35 (show)
+- 01:45 (show)
+- 01:55 (show)
+- 02:05 (show)
+- 02:25 (show)
+- 02:35 (show)
+- 02:55 (show)

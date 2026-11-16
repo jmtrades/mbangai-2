@@ -1,0 +1,31 @@
+Lesson: Accessing Leads From Instant Forms
+Category: ads_manager
+Duration: 1.34 minutes
+
+Summary
+Manual Instant Form lead export: Assets > Instant experience > Download Lead Data, with separate US and non-US files. Dashboard columns are a different export (custom columns, far-right button). Automation is covered later.
+
+On screen
+- Ads Manager > Instant experience list. Tabs All 7 / Customized 0 / Instant form 7 / App profile 0. Create and CRM setup buttons. Table of Advanced forms (named Instant Form - VSL V5, Booking V4, VSL V4/V3/V2, Documentary, VSL), all Status Ready, each with a 'Download Lead Data' link, plus CVR/Conversions/CPA/Page Views/Form columns (zeros in this snapshot). Banner: performance data only from 2021-12-01 (UTC+0).
+- A spreadsheet of a downloaded lead-data file with one row per submission and columns for contact fields plus the form/quiz answers (not the on-screen dashboard columns).
+
+Click-by-click
+- Assets > Instant experience (or Instant forms)
+- In the Download Leads column, click Download Lead Data
+- Choose US leads or non-US leads if you are targeting multiple regions
+- To export the dashboard columns you see on this page, set custom columns and use the separate export on the far right — that is not the same as Download Lead Data
+
+Do
+- Pass the lead-data file to the client/sales team; do not assume the on-screen table is what gets downloaded
+
+Visual-only (not in the spoken transcript)
+- Forms in the demo are mostly VSL/booking/documentary Instant Forms, all Advanced form / Ready
+- A CRM setup button sits next to Create and is not used in this manual-export lesson
+
+Key frames
+- 00:00 (show)
+- 00:26 (show)
+- 00:36 (show)
+- 00:46 (show)
+- 00:53 (show)
+- 01:03 (show)

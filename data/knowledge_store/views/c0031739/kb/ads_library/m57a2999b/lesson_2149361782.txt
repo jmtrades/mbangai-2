@@ -1,0 +1,12 @@
+📌
+Video Chapters
+👉 [00:08] – Introduction to Countdown Timers
+👉 [00:16] – Minute Timer (Recurring by Interval)
+👉 [00:47] – Day Timer (Recurring Daily)
+👉 [01:40] – Countdown Timer (Fixed Date)
+👉 [02:44] – Design and Visual Customization Tips
+👉 [03:21] – Balancing Visual Elements for UX
+👉 [06:47] – Dual-Layer Timer Settings: Expiry + Revisit Logic
+👉 [08:34] – Strategic Scarcity and Urgency
+👉 [09:02] – Creative Use Cases for Timers
+👉 [10:07] – Conclusion and Transition

@@ -1,0 +1,35 @@
+Lesson: Building Out The 6 Emails Per Day Hammer Them Sequence | 12-7-24
+Category: other
+Duration: 73.43 minutes
+
+Summary
+Building the six-emails-per-day Hammer Them pre-call sequence. The point is to put the sales-call considerations in front of the lead with a high volume of content and email before the closer ever talks to them. A member screenshares an 18-email capital-raising outline and the ChatGPT prompt that drafted it from two sample emails plus the strategy brief; Jeremy then shows a reusable Hammer Them email-sequence template and, later, a client resources library (Asphalt Kingdom) as the kind of deep asset you can point those emails at. Open rate is treated as a function of list health and IP, not a magic number; whether to add more volume is a ROAS question.
+
+On screen
+- Named Zoom galleries. A Google Doc title slide for the Hammer Them Ad Strategy SOP ('Presented by Jeremy Haynes,' 'Made For…' personal brands / high-ticket). A member's 'Win the Pre Call Email Sequence' doc with a long Email #1… list and a Buy-vs-Rent outline, Google-account chip visible. ChatGPT with a long brief about framing a real-estate/capital-raising audience. A mostly blank tab, then a 'Venus Fly Trap' blog article on the public site. A 'Hammer Them Email Sequence Template' doc (Get Confirmed, General FAQ, and further emails with subject / body / sign-off placeholders). Asphalt Kingdom marketing and Resources pages. Closing Zoom tiles.
+
+Do
+- Before the sales call, run a dense Hammer Them email/content sequence that answers the questions the call would otherwise have to cover. Feed an LLM your strategy SOP plus a couple of real sample emails rather than a generic 'you are an expert copywriter' prompt. Keep a reusable sequence template you can find-and-replace. Point the emails at a real resources library, not empty promises. Judge added volume by incremental ROAS, not by a universal open-rate target.
+
+Don't
+- Don't chase a static open-rate number regardless of list or IP reputation. Don't send a thin sequence and expect the closer to do all the framing. Don't paste private account emails or full client lists into notes, and don't republish attendee faces or Haynes title-card branding.
+
+Visual-only (not in the spoken transcript)
+- Do not republish named Zoom faces. Do not transcribe the visible Google account email or any private CRM/list contents. Do not present the SOP title slide, MHM marks, or 'Presented by Jeremy Haynes' as member-facing branding to copy onto a client site. The member's 18-email outline is an example structure, not a list to republish in full.
+
+Spoken outline
+- 01:00 put sales-call considerations in front of the lead first; 04:35 prerequisites, then use an LLM to draft; 17:11 no static open-rate target — list and IP matter; 19:41 add volume only if the hammer-them spend still returns; 25:07 use the Hammer Them SOP inside the LLM; 25:43 member screenshares an 18-email capital-raising sequence; 27:43 ChatGPT prompt built from the brief plus two sample emails; 35:35 reusable email-sequence template; 58:03 Asphalt Kingdom resources library as the asset behind the emails; 63:24 set cost/expectation in the application too.
+
+Key frames
+- 01:00 (show)
+- 04:35 (show)
+- 17:11 (show)
+- 19:41 (show)
+- 25:07 (show)
+- 25:43 (show)
+- 26:13 (show)
+- 27:01 (show)
+- 27:43 (show)
+- 30:43 (show)
+- 30:47 (show)
+- 34:56 (show)

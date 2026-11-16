@@ -1,0 +1,42 @@
+Lesson: Thank You Pages
+Category: funnels_pages
+Duration: 22.09 minutes
+
+Summary
+Thank You Pages (DSP Digital Skill Pack, 22.09 min). Same teaching as the masterclass cut (0yg296442t): ClickFunnels has four thank-you types, and you never just say thanks and stop. (1) Classic thank-you — a video or image that acknowledges the opt-in or purchase, tells them what to do next, and carries one further CTA (another funnel, a Facebook group, ManyChat / Chatfuel). (2) Offer wall — acknowledge at the top, then three (or more) columns of next offers: upsells, cross-sells, downsells, lead magnets, affiliates or content. A three-step thank-you template is already an offer wall; he builds one by adding a three-column row under the social icons of a basic template. Keep the row symmetrical (google the two-thirds / golden-ratio rule); mismatched headline lengths or random stock photos read as conflict and people tune out. A survey element on the thank-you can also route them like a mini-bridge. (3) Bridge page — Frank Kern's move (he was one of Infusionsoft's biggest affiliates): prime them with a short story or Funnel Scripts bridge / short-form / expert-story copy before the next offer. Typical length is two to four paragraphs, but his DMM 11-video lead-magnet thank-you is a long-form exception: written 14 September 2017 from 8:09pm to 3am, it acknowledges the login email, then tells how he quit Grant Cardone's office, made $500k at 22 with no ad spend, and relates as 'the same 99 percent.' People who finish the bridge are more qualified for what's on the other side — in his case a webinar (EverWebinar, automated, not staged-live, plus a 24-hour sale) and a sales page. That one opt-in already hits Infusionsoft, Kajabi, Actionetics, Facebook and Google pixels and Lucky Orange; the bridge adds still more data on who continues. Build the bridge on a real thank-you step so the next page can inherit contact data. (4) Share page — acknowledge, deliver, ask them to share. Swap ClickFunnels' default Google+ / Twitter / Facebook icons for current ones; outdated Facebook trademarks have shut ad accounts, and if you use the word Facebook add a 'not affiliated' disclaimer for the crawler (not legal advice). Thank-you pages also live under Sales (order confirmation: price paid, access URLs, next steps — skip the Armando templates at the bottom), Webinar (confirmation is a different code path that needs the webinar opt-in data, so don't grab it just because it says thank you), and Miscellaneous (a Contact Us template can become an event-ticket thank-you with the address and map). Don't sleep on the Funnel Marketplace. Homework: build one classic thank-you, one three-column offer wall, and study bridge pages from Frank Kern, Brunson and his long DMM example. Next: sales pages. This DSP cut uniquely keeps the Miscellaneous template grid (404, resume, privacy, squeeze) while he makes that point.
+
+On screen
+- 01:01: Office talking-head, books and mic, introducing the four thank-you types.
+- 07:17: ClickFunnels editor uniquely kept in this cut — funnel steps Thank You / Offer Wall / Bridge Page / Share Page, plus the Miscellaneous template grid (404, resume, privacy, squeeze, 'Uh Oh, 404 Error!').
+- 11:51: The offer-wall build — 'Thanks! Here Is The Report' / Download Now, social share icons, then three equal 'Large Call to Action Headline' + Demo Image + Click to Sign Up columns.
+- 12:28: His long DMM bridge: '$600 Billion Dollars Was Spent In 2015 On Advertising Online… It's Gone Up 2X Since. That's An Opportunity.'
+- 12:34: Further down the same bridge — three phone mockups, 'Here's The Perfect Solution If You Want To Repeat The Successful Actions An Expert Has Already Spent Time, Energy And Money Proving Works,' and a Watch 11 Video Courses button.
+- 13:25: The bio block on that bridge — formal portrait, 'Meet Your Agency Teacher And Mentor: JEREMY HAYNES,' Magnetism Marketing presents, 2018 copyright and a Facebook disclaimer in the footer.
+- 19:16: A bare share-page template — 'YOUR LOGO' and 'Once you've shared with your friends.'
+
+Do
+- Always acknowledge the action at the top, then move them: one CTA (classic), three congruent offers (offer wall, keep the columns symmetrical), a priming story (bridge — usually short, built on a real thank-you step so data carries forward), or a share ask with up-to-date icons and a Facebook disclaimer if you use that word.
+- Reuse order-confirmation, miscellaneous (e.g. Contact Us as an event thank-you) and marketplace templates, but only use a webinar confirmation when the previous step actually passed webinar data.
+
+Don't
+- Do not say thank you and stop, grab a webinar confirmation just because it is labelled thank you, ship an imbalanced offer wall, or leave stale Facebook trademark icons on the page.
+
+Visual-only (not in the spoken transcript)
+- This DSP cut uniquely keeps the Miscellaneous template picker (404 / resume / privacy / squeeze) at 07:17. The offer wall, long DMM bridge (ad-spend hero, phone mockups, bio + Facebook disclaimer) and empty share-page template match the masterclass screens, at slightly different timestamps.
+
+Spoken outline
+- 00:13: Four thank-you types: classic (acknowledge + one next CTA, maybe a group or chatbot), offer wall, bridge, and share. Never just stop.
+- 07:17: Offer walls are a basic thank-you plus three balanced columns. Thank-you pages also hide under Sales (order confirmation), Webinar (different code path) and Miscellaneous (e.g. Contact Us for an event).
+- 12:28: A bridge primes them with story (his long DMM example, written overnight in 2017) before the next offer; people who cross are more qualified. Share pages need current icons and a Facebook disclaimer.
+
+Key frames
+- 00:00 (show): Four thank-you types: classic (acknowledge + one next CTA, maybe a group or chatbot), offer wall, bridge, and share. Never just stop.
+- 02:41 (show): Four thank-you types: classic (acknowledge + one next CTA, maybe a group or chatbot), offer wall, bridge, and share. Never just stop.
+- 05:01 (show): Offer walls are a basic thank-you plus three balanced columns. Thank-you pages also hide under Sales (order confirmation), Webinar (different code path) and Miscellaneous (e.g. Contact Us for an event).
+- 08:28 (show): Offer walls are a basic thank-you plus three balanced columns. Thank-you pages also hide under Sales (order confirmation), Webinar (different code path) and Miscellaneous (e.g. Contact Us for an event).
+- 10:14 (show): A bridge primes them with story (his long DMM example, written overnight in 2017) before the next offer; people who cross are more qualified. Share pages need current icons and a Facebook disclaimer.
+- 11:51 (show): 11:51: The offer-wall build — 'Thanks! Here Is The Report' / Download Now, social share icons, then three equal 'Large Call to Action Headline' + Demo Image + Click to Sign Up columns.
+- 13:18 (do-not-show): 13:25: The bio block on that bridge — formal portrait, 'Meet Your Agency Teacher And Mentor: JEREMY HAYNES,' Magnetism Marketing presents, 2018 copyright and a Facebook disclaimer in the footer.
+- 16:11 (show)
+- 20:00 (show): 19:16: A bare share-page template — 'YOUR LOGO' and 'Once you've shared with your friends.'
+- 21:47 (show)

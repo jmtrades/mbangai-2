@@ -1,0 +1,33 @@
+Lesson: Filter
+Category: ads_manager
+Duration: 1.1 minutes
+
+Summary
+Campaign-list Filters are underused: filter by Active (and by objective, placement, targeting, age) instead of scrolling to figure out what each campaign is.
+
+On screen
+- Ads Manager Campaign tab, unfiltered. +Filters and Search by name or ID at the top. Columns: On/Off, Name, Status, Budget, Total cost, CPC, CPM, Impressions, Clicks, CTR, Conversions, CPA, CVR, Result. Five campaigns with a clear naming pattern: 'AL - Prospecting' (Inactive), 'Conversion - Broad - LC' (Active, 1,372.60 USD, 23 conversions, CPA 59.68, CTR 0.84%, CVR 3.78%), 'Interaction - Open - LC - 2' (Active, 587.45 USD, 0 conversions), plus two Inactive Interaction/Reach rows. Footer: Total of 5 Campaign(s) 1,960.05 USD, 23 conversions.
+- Filter applied: chip 'Campaign Status: Active' with Clear All and Save. The table is in a grey skeleton/loading state after the filter is set.
+
+Click-by-click
+- Campaign view > +Filters
+- Add Campaign Status = Active to hide inactive/deleted rows
+- Stack more filters (objective, placement, targeting, age range) when the account has many campaigns
+
+Do
+- Filter by objective so traffic campaigns and conversion campaigns are not mixed even if both are Active
+- Use filters on large client accounts instead of scrolling and reading every row
+
+Don't
+- Don't scroll a long campaign list to guess the objective or status when a filter can isolate it
+
+Visual-only (not in the spoken transcript)
+- Campaign names encode objective + audience + bid style (Conversion - Broad - LC, Interaction - Open - LC, (Del) Reach…)
+- The Active filter is shown as a persistent chip with Save, so a view can be reused
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)

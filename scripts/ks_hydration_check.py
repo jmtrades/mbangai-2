@@ -24,6 +24,10 @@ REPO = Path(__file__).resolve().parent.parent
 DEFAULT_STORE = REPO / "data" / "knowledge_store"
 LFS_POINTER_PREFIX = b"version https://git-lfs"
 DEFAULT_EXPECT_LFS = 8
+# Option B (16 Nov 2026): .gitattributes LFS lines AFTER this marker are OPTIONAL at start (the programme-library key-frame stills;
+# operator_ai/visual_knowledge falls back to text while one is still a pointer). They are reported, never block the start, are not
+# hashed here, and do not count towards --expect-lfs. scripts/visual_lfs_rules.py writes them; keep that section last in the file.
+OPTIONAL_MARKER = "# visual-frame stills: optional at start (visual_knowledge falls back to text)"
 
 
 def store_root(explicit=None):
@@ -136,8 +140,29 @@ def lfs_payloads(store, repo=REPO):
     return [(r[len(store_rel):], oid) for r, oid in rows], src
 
 
-def check(store=None, repo=REPO, deep=False, lfs_hash=True, expect=None, lfs_rows=None):
-    """Returns the report dict; report['ok'] is the go/no-go. `lfs_rows` overrides the LFS list (tests)."""
+def optional_oids(repo=REPO):
+    """sha256 names of the LFS payloads listed after OPTIONAL_MARKER in .gitattributes (OPERATOR_KS_LFS_LIST in the container)."""
+    listed = os.environ.get("OPERATOR_KS_LFS_LIST")
+    ga = Path(listed) if listed else Path(repo) / ".gitattributes"
+    out, on = set(), False
+    if not ga.is_file():
+        return out
+    for line in ga.read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.strip() == OPTIONAL_MARKER:
+            on = True; continue
+        parts = line.split()
+        if on and len(parts) >= 2 and "filter=lfs" in parts[1:] and re.fullmatch(r"[0-9a-f]{64}", Path(parts[0]).name):
+            out.add(Path(parts[0]).name)
+    return out
+
+
+def split_optional(rows, optional):
+    """(required_rows, optional_rows) for [(rel, oid)]."""
+    return [r for r in rows if r[1] not in optional], [r for r in rows if r[1] in optional]
+
+
+def check(store=None, repo=REPO, deep=False, lfs_hash=True, expect=None, lfs_rows=None, optional=None):
+    """Returns the report dict; report['ok'] is the go/no-go. `lfs_rows` / `optional` (a set of oids) override the lists (tests)."""
     root = store_root(store)
     expect = dict(expect or {})
     for k in ("entries", "view_files", "blobs"):
@@ -191,7 +216,17 @@ def check(store=None, repo=REPO, deep=False, lfs_hash=True, expect=None, lfs_row
     if blobs == 0: P.append("no blobs")
     # LFS payloads
     rows, src = (lfs_rows, "given") if lfs_rows is not None else lfs_payloads(root, repo)
+    rows, opt_rows = split_optional(rows, optional if optional is not None else optional_oids(repo))
     lfs = {"source": src, "expected": expect["lfs"], "found": len(rows), "files": []}
+    ostate = {"listed": len(opt_rows), "hydrated": 0, "pointers": 0, "missing": 0}
+    for rel, oid in opt_rows:   # optional stills: existence + pointer test only (no hashing at start; readers verify sha256 themselves)
+        fp = root / rel
+        if not fp.is_file(): ostate["missing"] += 1; continue
+        with open(fp, "rb") as f: head = f.read(len(LFS_POINTER_PREFIX))
+        ostate["pointers" if head == LFS_POINTER_PREFIX else "hydrated"] += 1
+    lfs["optional"] = ostate
+    if ostate["pointers"] or ostate["missing"]:
+        rep["warnings"].append(f"{ostate['pointers'] + ostate['missing']} optional visual-frame still(s) not hydrated yet (answers fall back to text)")
     for rel, oid in rows:
         fp = root / rel
         item = {"path": rel, "oid": oid}

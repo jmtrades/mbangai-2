@@ -16,3 +16,5 @@
 {"blobs":11558,"checked":"2026-11-03T23:24:28+00:00","entries":16376,"ok":true,"problems":[],"warnings":[]}
 {"checked":"2026-11-06T14:23:12+00:00","ok":false,"problems":["mirror: 1 mirror pack(s) not in the primary's pack log (e.g. p000028-000016404-000016434.tar)"]}
 {"checked":"2026-11-06T15:23:13+00:00","ok":false,"problems":["mirror: 1 mirror pack(s) not in the primary's pack log (e.g. p000028-000016404-000016434.tar)"]}
+{"blobs":11751,"checked":"2026-11-07T22:13:30+00:00","entries":16622,"ok":false,"problems":["no mirror HEAD.json"],"warnings":["ledger is not append-only flagged (+a)","only 0/200 sampled blobs carry the immutable flag","no replica yet"]}
+{"blobs":26866,"checked":"2026-11-16T17:58:44+00:00","entries":31739,"ok":false,"problems":["no mirror HEAD.json"],"warnings":["ledger is not append-only flagged (+a)","only 0/200 sampled blobs carry the immutable flag","no replica yet"]}

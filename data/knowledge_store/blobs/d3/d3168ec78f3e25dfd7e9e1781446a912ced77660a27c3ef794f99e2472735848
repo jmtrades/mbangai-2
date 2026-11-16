@@ -1,0 +1,27 @@
+Lesson: Web Events
+Category: ads_manager
+Duration: 0.91 minutes
+
+Summary
+Events Manager > Web Events: install a TikTok pixel before creating conversions. Connection Method is TikTok Pixel (events via the browser — Haynes' default for most people) or Events API (NEW: events from your server — for developers, more data, advanced matching across devices/browsers/sessions).
+
+On screen
+- Ads Manager > Assets > Events Manager: two cards — App Events 'Share events that happen on your app' and Web Events 'Share events that happen on your website', each with a pink Manage button.
+- Web Events > Pixel: 'In order to create conversions, you need to install a TikTok pixel first' with a pink Create Pixel button. A slim 'Set Up Web Events' bar is open. Body: 'Track website activities' — track conversions and site activity and use the data to create retargeting audiences. Top banner about an Events API endpoint update.
+- 00:12 is a nearly black interstitial, no UI.
+- Set Up Web Events modal, Connection Method: 'Choose how data from your website will be sent to TikTok.' Two radios (neither selected): TikTok Pixel — 'Send events and parameters through web browsers'; Events API with a red NEW tag — 'Send events and parameters directly from your server.' Footer: 'By clicking Next, you agree to TikTok Business Products (Data) Terms.' Cancel and pink Next.
+
+Click-by-click
+- Assets > Events Manager > Web Events > Manage > Create Pixel > Set Up Web Events > choose Connection Method (TikTok Pixel or Events API) > agree to terms > Next
+
+Do
+- Choose the native TikTok Pixel unless you have a developer and need Events API / advanced matching
+
+Visual-only (not in the spoken transcript)
+- The Connection Method modal labels Pixel as browser-side and Events API as server-side, and marks Events API as NEW — that comparison is only on screen at 00:42
+
+Key frames
+- 00:00 (show)
+- 00:07 (show)
+- 00:12 (show)
+- 00:22 (show)

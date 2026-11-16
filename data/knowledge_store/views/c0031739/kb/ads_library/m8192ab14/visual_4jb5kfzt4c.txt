@@ -1,0 +1,27 @@
+Lesson: Campaign Types- YouTube
+Category: ads_manager
+Duration: 1.89 minutes
+
+Summary
+YouTube is the scalable Google placement because you can stay on YouTube's network (unlike Display, which goes everywhere) and are not capped by search volume. Targeting includes videos watched, channels, interests and demographics — a mix of intent and some breadth, but not as broad as Facebook. It needs strong video plus other conversion assets because the traffic is harder to convert than traditional PPC. Two placements he uses most: pre-roll (before the chosen video; a skip before the charged threshold gives free branding) and Discovery (YouTube homepage suggestion inventory, seen before someone picks a video). Relaxed recheck confirmed talking-head only; no YouTube campaign-type picker, placement UI or skip-button example appears.
+
+On screen
+- Relaxed recheck kept 4/4 extracted frames and selected all 4 (00:00 hands clasped; 00:30–01:30 gesturing). All are talking-head only in the same studio (black tee, lamp, keyboard, landscape painting, bookshelf, closed MacBook). No YouTube campaign-type picker, pre-roll/Discovery placement UI, skip-button example, or slides appear.
+
+Do
+- Use YouTube when you want scalable, network-contained reach with video, channel, interest or demographic targeting
+- Prioritise pre-roll (and the free-branding skip window) and Discovery homepage placements, and bring conversion assets as well as the video itself
+
+Don't
+- Don't treat YouTube like Search (it is not volume-capped) or like Display (it should stay on YouTube, not the whole network), and don't launch weak video or conversion assets
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:10 (show)
+- 01:30 (show)
+- 01:40 (show)
+- 01:50 (show)

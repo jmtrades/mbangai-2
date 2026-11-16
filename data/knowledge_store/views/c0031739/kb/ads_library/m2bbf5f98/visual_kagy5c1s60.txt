@@ -1,0 +1,36 @@
+Lesson: Opt In Pages There are 4 types of sales pages. Learn when to use which and what their purposes
+Category: funnels_pages
+Duration: 25.43 minutes
+
+Summary
+Opt In Pages (FBM, 25.43 min). Near-duplicate of week-6 Pages - Opt In Pages (ydbbz062g8, 25.38 min, 5547 words vs 5535 here) — same talk, HIGH TICKET AGENCY bug. This frame set missed the howto1up.com two-column form and the typo-ridden local-consultation template already kept on week-6, and instead kept the Email Optin template grid, a three-phone social-proof lead-magnet layout, and the Funnel Scripts Quick Start / Blueprints members area.
+
+On screen
+- 00:04 / 10:21 / 11:15 / 24:58: Standing-desk studio, HIGH TICKET AGENCY bug, flipchart and book stack; at 10:21 the iMac shows a template grid.
+- 01:34: Dark squeeze — 'Discover The #1 Trick For Doubled Conversions', 'This Report Reveals Everything - Get Your Copy Today', email field, blue 'DOWNLOAD THE FREE REPORT TODAY', 100% safe note.
+- 02:51: ClickFunnels Email Optin template grid (2 Step Video Optin, Light Blue Box Optin, Classic Blue / Green / Red Optin, Dark Two Headline, Dark Option Box, Simple Two Col. Optin, Clean Box Optin, and more).
+- 05:02: Lead-magnet-style layout: three phone mockups of Facebook comment threads, headline 'Here's The Perfect Solution If You Want To Repeat The Successful Actions An Expert Has Already Spent Time, Energy And Money Proving Works', green 'WATCH 11 VIDEO COURSES', footer 'Entrepreneurs Currently Getting Ahead With The Best Agency Resource On Earth.'
+- 12:40: Funnel Scripts member area — left nav of scripts (Expert Secrets, Who/What Statement, Opportunity Switch, Headline, ASK Campaign, etc.), main 'Funnel Scripts Quick Start, Blueprints, and Training' with Step 1 Quick Start Video and Step 2 Blueprints Training.
+
+Visual-only (not in the spoken transcript)
+- The Email Optin template names, the three-phone Facebook-comment social-proof layout / 'WATCH 11 VIDEO COURSES' CTA, and the Funnel Scripts Quick Start members-area nav were not in the week-6 keep set. The #1-trick squeeze on this sheet uses a blue button (week-6 also had a green-button version).
+
+Spoken outline
+- 00:04: Opt-in pages are the first step of many funnels, listed alongside squeeze, reverse squeeze, lead magnet and coupon.
+- 01:34: A simple dark report squeeze: killer/millionaire headline from Funnel Scripts, a subhead that restates the asset, one email, one download — just capture the email, typically for a PDF or free video course.
+- 02:41: A reverse squeeze is the same page with a video above the form (he uses Vimeo, logo in the corner, embed settings). Conversions are usually lower because of the video.
+- 04:52: Squeeze uses curiosity; a lead magnet leans on testimonials and social proof. CF has abundant lead-magnet templates — preview them, sort by top-converting pages or marketplace.
+- 12:21: He pushes Funnel Scripts hard as a working tool, not just an upsell: question-and-example scripts plus training videos, especially useful when a lead magnet needs more copy.
+- 24:35: The next step must acknowledge the opt-in ('thank you, it just got sent — you're not finished yet') and give a complementary reason to stay. That follow-up is the next section.
+
+Key frames
+- 00:00 (do-not-show): 00:04 / 10:21 / 11:15 / 24:58: Standing-desk studio, HIGH TICKET AGENCY bug, flipchart and book stack; at 10:21 the iMac shows a template grid.
+- 02:41 (do-not-show): A reverse squeeze is the same page with a video above the form (he uses Vimeo, logo in the corner, embed settings). Conversions are usually lower because of the video.
+- 03:57 (do-not-show): Squeeze uses curiosity; a lead magnet leans on testimonials and social proof. CF has abundant lead-magnet templates — preview them, sort by top-converting pages or marketplace.
+- 06:16 (do-not-show): Squeeze uses curiosity; a lead magnet leans on testimonials and social proof. CF has abundant lead-magnet templates — preview them, sort by top-converting pages or marketplace.
+- 09:31 (do-not-show): He pushes Funnel Scripts hard as a working tool, not just an upsell: question-and-example scripts plus training videos, especially useful when a lead magnet needs more copy.
+- 12:19 (do-not-show): He pushes Funnel Scripts hard as a working tool, not just an upsell: question-and-example scripts plus training videos, especially useful when a lead magnet needs more copy.
+- 17:29 (do-not-show)
+- 20:12 (do-not-show)
+- 21:23 (do-not-show)
+- 24:58 (do-not-show): 00:04 / 10:21 / 11:15 / 24:58: Standing-desk studio, HIGH TICKET AGENCY bug, flipchart and book stack; at 10:21 the iMac shows a template grid.

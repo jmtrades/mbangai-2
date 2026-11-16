@@ -1,0 +1,24 @@
+Lesson: Disclaimer
+Category: ads_manager
+Duration: 1.22 minutes
+
+Summary
+Ad disclaimer for legal/compliance text at the bottom of the AdTok. A Clickable disclaimer can also be used as a 'special offer / tap for details' — he has heard it works but has not run it for clients because of the risk.
+
+On screen
+- Ad details with the Disclaimer toggle on the same CTA/destination form (Website vs Instant Page, Dynamic CTA, For You preview).
+- 'Add a disclaimer' modal with two tabs: Standard (selected) and Clickable. Text field 'Enter disclaimer'. Cancel / Confirm. Preview of the AdTok stays visible on the right.
+
+Do
+- Add a Standard disclaimer when you need to disclose something that could create legal liability — a legal fight would destroy ROAS
+- Know that a Clickable disclaimer can sit next to the CTA as a strong callout (e.g. special offer → offer page), but treat that as an untested-by-him tactic
+
+Don't
+- Don't ignore disclaimers on claims that could get you into a legal battle
+
+Visual-only (not in the spoken transcript)
+- The modal is explicitly Standard vs Clickable; he describes the clickable-offer tactic but does not fill or demo it
+
+Key frames
+- 00:00 (show)
+- 00:18 (show)

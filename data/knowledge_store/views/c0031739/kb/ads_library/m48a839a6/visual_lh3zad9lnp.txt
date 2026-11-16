@@ -1,0 +1,28 @@
+Lesson: How To Make A Custom Identity
+Category: ads_manager
+Duration: 0.97 minutes
+
+Summary
+Custom identity (when Spark Ads is off): upload and crop a profile photo, enter a display name (0/40). The name should match the landing page or ads can be disapproved; tapping the profile goes to the website URL, not an organic account. The identity is saved as a reusable sandbox.
+
+On screen
+- Ad creation, Identity section: 'Use TikTok account to deliver Spark Ads' is off. 'Set custom identity' shows a placeholder avatar and 'Enter a display name' 0/40. Ad name / Creative name '2022-05-01 01:01:00'. Ad format Single video selected ('Create an ad with one video or multiple images'); Collection ads available. Ad creative: + Upload / + From library / + Create. Phone preview (For You, Promotional Music). Ads List Total x 1 with a pink error card '1 errors in submitting'. + Add and pink Submit. Left nav Ad details (warning) and Tracking.
+- Image Crop modal: circular crop over the uploaded profile photo, Cancel / Submit.
+
+Click-by-click
+- Turn off 'Use TikTok account to deliver Spark Ads' > Set custom identity > upload profile photo > crop (circle) > Submit > type a display name (max 40) that matches the landing page > the identity is reused on later ads
+
+Do
+- Make the custom-identity username consistent with the landing page
+- Reuse the saved custom identity rather than rebuilding it every time
+
+Don't
+- Don't use a wild or unrelated username — Haynes has seen those disapproved against the landing page
+
+Visual-only (not in the spoken transcript)
+- Display name is capped at 40 characters; the preview and 'errors in submitting' card are on the ad-creation screen
+
+Key frames
+- 00:00 (show)
+- 00:44 (show)
+- 00:54 (show)

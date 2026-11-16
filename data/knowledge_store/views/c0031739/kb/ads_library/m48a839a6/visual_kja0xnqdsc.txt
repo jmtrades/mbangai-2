@@ -1,0 +1,22 @@
+Lesson: Measure: Desire
+Category: ads_manager
+Duration: 0.98 minutes
+
+Summary
+AIDA Desire = did the AdTok make them click, measured as CTR. Haynes' ranges: under 1% needs work; 1–1.5% is pretty good; above 1.5% is killing it. A low CTR does not automatically mean bad ROAS — it is a baseline to improve via CTA framing.
+
+On screen
+- Talking-head lesson only; no CTR dashboard in the selected frames.
+
+Do
+- Use CTR as the Desire metric and treat <1% as a CTA/framing problem to fix, 1–1.5% as solid, and >1.5% as excellent
+
+Don't
+- Don't assume a sub-1% CTR means ROAS will be negative — improve the CTA if other metrics are already healthy
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)

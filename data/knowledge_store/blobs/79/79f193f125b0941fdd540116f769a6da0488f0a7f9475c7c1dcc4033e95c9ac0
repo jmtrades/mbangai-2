@@ -1,0 +1,35 @@
+Lesson: How Tom Makes $1M/mo With AI Setters And 0 Human Sales People | 2-28-26
+Category: other
+Duration: 64.48 minutes
+
+Summary
+Weekly guest talk on how Tom runs a high-ticket hyperbaric-chamber business (Oxycell / OxyCel) with what he presents as AI setters and no human salespeople. His slides claim a best month of $1.6M+, about $10M in a year, zero human employees, $0 payroll, and six digital employees, after a first million-dollar month in May 2025 (business started October 2024). The operating idea is ScaleX, a 'franchise system' of agents behind the product, analogized to Ray Kroc: the asset is the system, not the chamber. He wants OKRs (a few objectives, measurable key results, humans and AI aimed at the same targets) and shows a Hyros-style dashboard, an inbound-call workflow, and a live iMessage/BlueBubbles-style setter named 'Tom' that updates Salesforce and can send a quote — with real message threads and a visible phone number that must not be republished. Local models (Qwen, Ollama) and OpenClaw come up as the messaging stack for high-ticket. All revenue, ROAS, and 'zero payroll' figures are his claims.
+
+On screen
+- 'About Oxycell' product slide with a seated chamber and big $1.6M+ / ~$10M / 0 employees / $0 payroll / 6 digital employees claims. 'Private Aviation & High-Ticket Experience' over a cockpit photo (sell expensive things to rich people, CAC attribution since the 2000s, 80/20). 'The Ray Kroc Paradigm' — restaurant (Oxycell) plus franchise system (ScaleX). 'Oxycell Agent Network' of six named agent personas (Ed Jarvis 'Original Set,' etc.). 'Measure What Matters' with a John Doerr book cover and Clarity / Alignment / Accountability bullets. A Hyros dashboard with spend, revenue, and ROAS tiles. Later a desktop: Hyros plus 'Oxycell OS — Inbound Call Workflow,' then a messaging UI with chat bubbles, a contact card, and a phone number, plus a scenic wallpaper and a code/terminal pane. Closing Zoom gallery of named members.
+
+Do
+- If you are going to use AI setters, design a real operating system: a small agent team with roles, OKRs that are inputs not only lagging revenue, a speed-to-lead workflow, and a human check on quotes and CRM updates. Attribute to CAC, not vibes. For high-ticket messaging he prefers an agent with memory (he cites OpenClaw) over a stateless chat window, and he is honest that iMessage sending has failure modes (AppleScript vs SMS fallback, BlueBubbles vs other tools).
+
+Don't
+- Don't present 'zero human salespeople' or the on-slide revenue as a typical or guaranteed model. Don't expose customer chats, phone numbers, or Salesforce. Don't hide send failures or skip qualification. Don't copy agent photos or the Hyros account. Don't publish the Zoom gallery.
+
+Visual-only (not in the spoken transcript)
+- Do not republish the iMessage/Salesforce demo, the on-screen phone number, chat text, or agent face tiles. Do not repeat the $1.6M / $10M / $0 payroll / ROAS dashboard numbers as facts or promises. Hyros and the workflow diagram are his account. Member faces in the closing gallery should not be shown. Book-cover and cockpit stock are third-party.
+
+Spoken outline
+- 04:37–04:39 Oxycell origin, first million-dollar month claim, About slide; 06:54 aviation background, CAC, 80/20; 09:51 ScaleX as the system behind the product, Ray Kroc analogy; 12:02 local models and a 24/7 workforce idea; 13:53 OKRs, measure what matters; 19:34 Hyros / CAC dashboard (figures are his); 22:05 OpenClaw for high-ticket messaging and memory; 28:44 speed-to-lead workflow; 45:30–48:05 agent 'war room,' six agents on one machine, a decisions log; 56:23–58:23 inbound call OS, 'Tom' the setter, Salesforce opportunity and quote; 60:23–60:35 iMessage failures, AppleScript vs SMS, BlueBubbles vs alternatives; 64:28 close.
+
+Key frames
+- 04:39 (show)
+- 06:54 (show)
+- 09:51 (show)
+- 12:02 (show)
+- 13:53 (show)
+- 19:34 (show)
+- 22:05 (show)
+- 28:44 (show)
+- 45:30 (show)
+- 46:23 (show)
+- 47:35 (show)
+- 48:05 (show)

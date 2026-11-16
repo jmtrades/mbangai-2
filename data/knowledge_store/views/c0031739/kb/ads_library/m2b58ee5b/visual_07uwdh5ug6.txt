@@ -1,0 +1,39 @@
+Lesson: Media Elements
+Category: other
+Duration: 19.79 minutes
+
+Summary
+A 19.79-minute DSP lesson, Media Elements, the DSP twin of L6. Same Pingdom, Auto Minify, Polish, Railgun and DMM typography, without the Master Internet Marketing bug in these frames. Keep 04:46 and 12:50.
+
+On screen
+- 00:04: The same For This Example Headline typography.
+- 00:55: A thumbnail and video placeholder.
+- 02:58: Auto Minify, Polish and Railgun typography.
+- 04:46: Pingdom Website Speed Test typography.
+- 06:13: The Psychology thumbnail and publish dialog.
+- 09:35: The angled office shot.
+- 12:50: The same DMM typography.
+
+Do
+- Use the same media-elements path as the MIM twin, including a speed test and a DMM offer block.
+
+Don't
+- Do not treat the two cuts as different talks.
+
+Visual-only (not in the spoken transcript)
+- Prefer 04:46 and 12:50. DSP product, no MIM bug in these frames. Do not copy emails or URLs.
+
+Spoken outline
+- 00:04: The same media-elements talk as L6, in the DSP product, with the same Pingdom and DMM typography.
+
+Key frames
+- 00:00 (show): 00:04: The same For This Example Headline typography.
+- 02:03 (show): The same media-elements talk as L6, in the DSP product, with the same Pingdom and DMM typography.
+- 05:07 (show): 04:46: Pingdom Website Speed Test typography.
+- 06:13 (show): 06:13: The Psychology thumbnail and publish dialog.
+- 08:07 (show)
+- 10:34 (show)
+- 13:11 (show): 12:50: The same DMM typography.
+- 15:06 (show)
+- 16:35 (show)
+- 18:57 (show)

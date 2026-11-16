@@ -1,0 +1,22 @@
+Lesson: Consideration: App Installs
+Category: ads_manager
+Duration: 0.38 minutes
+
+Summary
+TikTok Ads Manager campaign-creation screen: Advertising objective picker, with App installs under Consideration.
+
+On screen
+- TikTok Ads Manager, step 1 Campaign > Advertising objective (current), then Settings; step 2 Ad group; step 3 Ad. Tabs: Create New (selected) | Use Existing. Simplified mode toggle is off.
+- Advertising objective: 'Choose the best advertising objective based on your campaign goals.' Three columns: Awareness — Reach ('Show your ad to the maximum number of people'). Consideration — Traffic ('Send more people to a destination on your website or app.'); App installs ('Get more people to install your app.'); Video views ('Get more people to view your video content.'); Lead generation ('Collect leads for your business or brand.'); Community interaction ('Get more page follows or profile visits.'). Conversion — Conversions ('Drive valuable actions on your website or app'). Pink Continue button.
+
+Click-by-click
+- Create New campaign > Advertising objective > pick App installs under Consideration > Continue
+
+Do
+- Use App installs when the goal is getting people to the app store / install events (he notes he personally has little experience with this objective; it is for mobile-app companies)
+
+Visual-only (not in the spoken transcript)
+- Full objective map and helper text; App installs is listed but not yet highlighted as selected in this frame
+
+Key frames
+- 00:00 (show)

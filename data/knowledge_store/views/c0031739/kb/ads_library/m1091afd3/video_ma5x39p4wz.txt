@@ -1,0 +1,269 @@
+Bang. Alright. So there was a few different things this week that prompted me to help you guys understand how to deleverage your risk as you continue to scale up and get richer. I'm gonna give you a few of these examples, but I'm gonna start with a simple story.
+
+It's two thousand and nineteen. I'm dating this girl who had flew in from London named Anastasia. And Anastasia, you know, didn't have her financial life, together as well as it should have been is a nice way to say it. And she had asked me like, I'm banned on PayPal.
+
+K? I made ninety thousand dollars in a day on PayPal. Some of it was through friends and family. So PayPal just banned me and kept my money.
+
+This is important caveat of the story. Anastasia asks me, hey. I have money in PayPal. Can I send it to you, and can you take it out in cash so I have it while I'm here in the US?
+
+And I was like, yeah. But I don't have PayPal. So here's what here's what she did. Okay?
+
+She sends the PayPal money to my video guy slash marketing helper, Jay, who some of you may have met. Jay then sends that money to my bank account, and then simply put, I take that money from that just got into me, and I go to the ATM, and I just take out cash. I don't think anything's wrong with this. However, remember, Anastasia is from London.
+
+Okay? And in the banking world, the banks don't know that I'm dating Anastasia. So they just see money route from a girl in London to a guy in Washington here in the United States to me, all within, like, three minutes, and then they see me take out the cash. Now I wake up the next day to the most unpleasant surprise I'd ever gotten from the banking industry here in the United States.
+
+I woke up to my six different bank accounts, negative eight hundred and eighty eight hundred thousand dollars, just all negative eight hundred eight eight eight eight eight eight eight eight eight eight. And I'm like, what in the fucking world did I get hacked? Did I get robbed? Is my identity stolen?
+
+Like, what in the fucking shit is this? So I call Bank of America, and I get the most menacing explanation you could possibly receive in such a dire circumstance. Your money evaporates. Okay?
+
+Literally gone. And then I call Bank of America. I'm like, what in the fucking world is happening? And they in a very menacing way.
+
+Sir, I can't give you any answers. You're under investigation. And I'm like, oh my god. Like, what did I do?
+
+Like, what the fuck the fuck did I do? And, you know, anyway so regardless of that answer, I immediately spring into action. You know, I got, I think, like, maybe thirty ish thousand dollars in Stripe payouts that's about to get routed to that set account. So I immediately head over to, out of all places, Wells Fargo, set up a business bank account, come back home with my business account information, enter it into Stripe before the payout gets routed anywhere.
+
+And, you know, I'm essentially working with, like, the next day after I wake up, like, thirty thousand dollars. You know? That's my new all the money I had. I call Bank of America again the next day, and I'm like, guys, what the like, seriously, like, what the fuck is going on?
+
+You know? And I tell them. I'm like, does it have anything to do with this fucking girl that I'm dating here, like, who wired money here and then that money got wired to me, then I took it out as cash? And they seemed very interested in the fact that I was bringing that up.
+
+So I just explained. You know? I was like, yeah. I'm dating this girl. And they were like, okay.
+
+So you know this girl. I was like, she's literally in my house right now. You know? She's fucking sleeping here.
+
+And, anyway, moral of the story. That day in particular in two thousand and nineteen woke me up to the fact that I gotta fucking spread the money around. You know? Can't just have it all in one place.
+
+What a scary situation to say the least. And, moral of the story remains the same. I ended up obviously getting the money back, but it was an important lesson of risk. Okay?
+
+And how even just something as secure as your bank can one day from, you know, something that you don't view as an issue, get your accounts negative eight hundred and eighty eight hundred thousand dollars. Okay? So this leads to some things that I noticed this week that I just wanted to cover here with a few different examples of things that I think that you all should be taking seriously. So one of you guys, not on this call right now, messaged me yesterday and said, you know, hey.
+
+I just got all my I just got told by AmEx that, like, I am not compliant, and they shut down all my AmExes. You know? Now this particular person doesn't have the largest bank balance currently, and this absolutely stunts the growth of this individual immediately because all of their business credit was centered around AmEx. Okay?
+
+That is a tough situation to wake up to where you're ready and willing to take risks to turn money into more money, but all of a sudden, you get rugged by AmEx, and you don't have business credit anymore. And you're only left with whatever other little cards that you have and the bank balances that you've got, which obviously, for most of us who are used to credit cards, drastically changes the cash flow and how you operate as a business. So moral of the story, something as simple as only having credit lines with AmEx is a huge risk, and you've got to have other places, banking institutions or credit companies that have open credit lines with your business that you can tap into and leverage at any given time.
+
+It can't just be AmEx. You have to have, like, some Chase business cards peppered in there. You have to have just some bake basic business credit lines. You have to have enough business credit cards opened up at a given time that you have, let's say, tens of thousands of dollars at least spread between them that you can leverage and tap into when needed.
+
+Totally cool to be clear to use AmEx as your main place where you spend all your money. I got no issues with that. I do that myself. I have, like, fucking eight AmEx cards.
+
+But I also have, like, three dozen different other business credit cards. God forbid, Amex wants to fuck me like they did to one of you yesterday. Okay? And guess what?
+
+That happened because AmEx reached out to this individual and said, hey. We wanna just audit what's going on in your business. Send us over all your financial statements from your bank. And after that, they concluded that this guy was noncompliant.
+
+Just shut his fucking accounts down. You know? I, at one point, was spending upwards of, like, three hundred thousand dollars a month on AMX. And simply put, one day, they did the same thing to me.
+
+They limited my two top cards to forty k a month each, one card to fifteen k, and one two personal cards they left unlimited with, like, that no limit bullshit they do. But more of the story remains the same. I went from having, you know, unlimited ability to spend money to chop down to, like, ninety five k essentially that I could spend in a given month, which, you know, obviously isn't nearly as detrimental as just getting rugged by them completely with no ability to spend. But I digress.
+
+My point remains the same. I already had other credit lines opened up and I could use that wasn't gonna fuck me on the other, you know, two hundred and five thousand dollars of spend that I was already putting up on a month over month basis in this example via credit. So banks. Okay?
+
+Just like I gave you the example. How many of you right now have one fucking central bank account that you keep all your money in? Terrible play. Okay?
+
+Great online banking institution. I'd encourage that you consider a company called Mercury. They're really good. Obviously, go with a few big banks.
+
+Here in the United States, we have the FDIC insurance, which insures up to two hundred and fifty thousand dollars per account. If any of you at any given time have more than two hundred and fifty thousand dollars in a given account, that is retarded. You should not do that. You should spread that money around to other banking institutions.
+
+You should also understand how FDIC insurance works. Is it per account that you have with the bank, or is it just that bank only insures up to two hundred and fifty k for all of your accounts collectively? This is why you wanna start spreading your money around. You know?
+
+Have a Bank of America account. Have a Chase account. Have a fucking Wells Fargo account. Have some credit union accounts.
+
+You know? Have a Mercury account. Spread money around so you have active accounts that you're actually using at different banking institutions for different purposes. K?
+
+Make use of them. Keep them active. Don't just open them and not fund them. You know?
+
+Actually use them. That way you have some activity there. Because like I said, god forbid, you date a random girl from London, and she sends some money to one of your friends via PayPal, and then that money goes to you, and then you get fucking banned from that bank. Okay?
+
+God forbid that happens to you. But the point is it could, and it could happen for all kinds of different reasons. K? To be clear, I get a random call yesterday.
+
+The call is a scammer. They leave a voice mail on my phone, and the voice mail sounds rather menacing, but totally fake. To notify you that we're attempting to serve you in order to appear in court regarding preliminary investigation against your social and your active access. Okay.
+
+In order to change the status of the lawsuit, immediately call our firm at one eight eight eight six nine four seven three Some bullshit about, oh, we're gonna we're in the middle of trying to serve you. You know? Like, you got a lawsuit pending against you. You know?
+
+Call us back to change the status of the lawsuit. Total frivolous bullshit. But the point is, if you get a call like this and it's real, you know, or somebody walks up to you and hands you some paperwork and serves you a lawsuit, Let's look at your asset protection right now and how your current entities are set up. K?
+
+Do you have a trust structure? Do you have what's called a spin thrift trust? Do you have a trust here in the United States? Do you have offshore trusts?
+
+How are your assets held? You know? As an example, if somebody just sues the shit out of me right now, they're not getting fucking shit. They're not getting a thing because there's nothing that I owe that can be taken away from me.
+
+If a judge orders my trust, hey. You gotta give us the money. That trust is gonna tell them to get fucked because they don't follow the jurisdiction of the United States where my trust is set up. You know?
+
+My point is, how are your assets protected? K? And I'm not just saying you need to go around fucking people to get sued and avoid them taking anything from you. I'm saying, guys, what if, like Tom just said, he has a Airbnb.
+
+What if somebody slips at Tom's Airbnb and Tom has an opportunity to do what's called piercing the corporate veil where that LLC that the Airbnb might be in, hopefully, he has it set up that way, has some type of banking records that show that Tom's dibble dabbling in that bank account for personal usage. Now they do what's called piercing the corporate veil, and that entity let's say Tom doesn't have business insurance on his Airbnb for the godforsaken instance where somebody sues him and the insurance company would cover it instead of him. They're coming after Tom's shit now. They're coming straight for Tom shit right off the rip.
+
+Tom's personal home, okay, is now up for grabs. Tom's cars that he owns, Tom's bank accounts that he owns. Anything Tom's got as an asset. First, he's bought his girl.
+
+Jewelry, he's bought his girl because they're married. All are open up to all of a sudden creditors who are gonna come in there and rob him dependent upon how it's set up and structured. K? When it comes to deleveraging risk, I just wanna be very clear.
+
+There's many, many, many, many ways to deleverage risk. The first topic I'm talking about here is very important to understand. Multiple bank accounts. Understanding the concept.
+
+Put in the chat right now. Yes or no. Do you know what piercing the corporate veil means? Yes.
+
+You do know. No. You do not know. Put it in the chat. Right? Tampa Nick says no.
+
+It's like, guys, yes. Good. No. No. No. Yes. No. So, guys, just to be clear, like, these are things that you've got to know.
+
+These aren't, like, passive things that you get the opportunity to kinda dibble dabble and hear about and then not actually research and and figure the fuck out. Everybody who says no, you need to Google and watch some YouTube videos after this what piercing the corporate veil means specific to the business entities that you have set up. Just like I gave the example in Tom's case. It's It's the one example of if you have your business bank account and you've ever used it for anything that can be considered personal usage.
+
+A lawyer then sees that, solicits those documents in court. You're fucked. That's an example of piercing the corporate veil. That then means, simply put, that your business entity won't protect you anymore from personal liability.
+
+It means that you then open yourself up to personal liability, and your personal assets are open to forfeiture or to creditors to take away from you to pay for whatever liability you've opened yourself up to in the business entity that's being sued. It essentially means you've created a nice, friendly, little bridge for a creditor to come and cross over and fuck you personally instead of just being able to fuck your business entity. So to be clear, deleveraging risk. Right?
+
+How many of you put yes or no in the chat real quick? How many of you have business liability insurance? Put a yes if you do. Put a no if you do not.
+
+Do you have business liability insurance? As an example of this while we get our answers here in the chat, if you are giving financial advice to companies as an agency or consulting company or an education company, anybody who says, okay. Well, hey. This guy gave me advice, and it didn't work.
+
+They can sue you. Okay? They can sue you. And if they do and you don't have business liability insurance and they win or you have to settle because you don't wanna go through the trial process, what happens?
+
+What do you think happens? Who pays that? You do. Your business does. If you have business liability insurance, it literally protects you against lawsuits up to the dollar value that you pay to insure.
+
+You can insure, as an example, like a million dollars in losses for, like, twelve hundred twenty two thousand dollars a year. So, like, a thousand to, like, maybe at most, like, three thousand dollars a year depending on the business that you operate, get you insured up to a million dollars. So, like, Mason, you go out there as somebody who said no. You give some advice to somebody like that new whale client that you just talked about in Australia who's got a lot more fucking money than you.
+
+They're legally savvy. You give them some dumbass advice or even just some advice that they didn't follow to be clear. That's good advice, and it loses them money, and they choose to sue you over those losses. Like, dude, you're paying that out of pocket.
+
+You know? You're paying that settlement out of pocket or you're paying the actual trial. This is the amount you owe loss out of pocket versus if you just had business insurance, you paid, like, two grand a year. Okay?
+
+Up to a million dollars is about two grand a year typically. You just pay two grand a year. You just add it to the expenses, a hundred percent write off. And then, god forbid, somebody sues you for some fucking bullshit reason, you're covered for up to a million dollars.
+
+Does that make sense? Dude, it's sweet. Obviously, for those who've been in here long enough like Tom, I've been bringing this shit up for years. Tom says he's says he's had it since twenty twenty one.
+
+Good. Way to take action, Tom. Point is, business liability insurance is another way to deleverage risk. Okay?
+
+We talked about it with the bank accounts. We talked about it with our payment processors. Okay? How many of us right now just have one payment processor?
+
+Put in the chat how many payment processors you currently have access to where you could process payments today. How many payment processors do you have access to? Three. One three two two three two.
+
+Good. Two three. This is good. Good to see that you guys are on top of it when it comes to a payment processor perspective.
+
+Obviously, you shouldn't just have Stripe. Okay? You shouldn't just have one fucking payment processor. I'm sure many of you have heard horror stories about Stripe, and you think to yourself, well, it could be me.
+
+And it seems like most of you here, congratulations, have taken action to avoid such liability of getting fucked by Stripe one day. K? Good. As many payment processes you can get, I encourage about three personally.
+
+I think everybody here who has at least three are doing things right. And to be fair, just like I talked about the bank accounts, make sure you use them. K? Occasionally run a transaction through them.
+
+That way, god forbid, while your main one goes down and you all of a sudden just migrate to that new one, it's a high probability that that one that you're not using, you have on backup on ice. It's just all of a sudden gonna throw a reserve on your account when you kick up the activity out of nowhere. You know? You need to kind of same logic.
+
+De leverage risk by moving money between all the different payment processors. Don't just solely focus on one. Good way to good way to ensure that you, if and when have to move your main payment processor into a backup one that you don't get fucked. K.
+
+To be clear, let's talk about home redundancies as an example of deleveraging risk. K? So as most of you know, I have a dedicated fiber optic line ran to the main compound over there that we do our masterminds at. But what most of you don't see at that same property is the ten thousand dollar generator in the back that, god forbid, the power goes down, kicks on immediately, That keeps my Internet up.
+
+That keeps my power on. That maintains my ability to continue doing what I do, which is work from home and making money on the Internet. Okay? Right now, your storm comes along.
+
+You got a big thing that you gotta launch or something happens, and your power goes out. Are you fucked? Yes or no. Put it in the chat.
+
+Are you staying online, or are you fucked? Yes if you're fucked. No if you're not fucked. K?
+
+Bunch of yeses there. It's like just simple home redundancies, guys. Like, as an example, your current Internet provider has an outage today. Do you have backup Internet?
+
+You know? Every house I have, I have three Internet services. K? To be clear, Starlink is an incredible backup Internet provider.
+
+Obviously, whatever main Internet services that you have available to you, ideally, you get more than one. So, like, here at this new house, I have AT and T as the main five gigabyte fiber optic line ran to the house. But in addition to that, I signed up for Xfinity, otherwise known as Comcast, and I also have a backup Starlink device here. You can fuck me twice, but you can't fuck me three times with my Internet services.
+
+Okay? I'm staying online. To be clear, I do not have my backup generator at this property yet. I've ordered one, but it takes until early June to come to the house and be installed.
+
+So I could technically get fucked there for about a month. However, I have two homes in the same exact city. So if this house goes down in the next month, it doesn't matter to me. I'm just driving forty minutes down the road going to my other house.
+
+You see? Point is, I'm not losing money. Okay? I'm not. You're not fucking me. You're not coming at me like that.
+
+This goes as far as passports. K? How many of you have one citizenship and that's it? You know?
+
+The, opportunity and I to be fair, like, I did not do this intentionally. This is just an additional benefit through marriage, Argentinian citizenship, and also, believe it or not, Italian citizenship. So moral of the story, I got South America and I got Europe. I got a EU passport coming my way here pretty soon, in addition, obviously, to my United States citizenship.
+
+Without doing it through marriage, to be clear, there's plenty of ways to buy a citizenship or just moving to a country for a sustained duration of time, establishing residency, obviously, going through normal multiyear processes to get your citizenship without having to buy one. But regardless, two great opportunities. Just like what Jonas was saying. Dude, he's getting absolutely hammered fucked over there from taxes in Norway.
+
+Think about Canadians right now. I talked to a fucking potential client the other day on a sales call. This guy was telling me he's moving to Malta from Canada. He's like, yeah.
+
+Me and my billionaire friend, we have daughters that go to the same private school. He's moving to Malta. I figured it was a good opportunity too. They just raised capital gains here to sixty six percent.
+
+They can get fucked. We're leaving. It's like, he doesn't give a shit. You know why?
+
+Because he's got a citizenship in Malta. He says, I don't give a shit to be Canadian. He just leaves. Okay?
+
+My point being, there are many, many, many, many things that like, that doesn't really matter until it matters, does it? Like, I don't need to be Italian, or I don't need to be Argentinian until it matters. Right? Who knows if and when it will matter, but guess who's not gonna get fucked when it does matter?
+
+Me. Okay. Point is, I also want you to consider when it comes to the obvious things. Like, as an example, we've talked about this one for years.
+
+You're an advertiser. Right? You got your main ad account. We just had an inner circle member the other day hit me up, a newer one that said, hey.
+
+My pixel just got blacklisted. So he wakes up one day, and all of a sudden data is no longer attributing to his pixel. He has to start a brand new ad account in a different business manager, and, thankfully, that new pixel he created in that new backup ad account works and is not banned, and he doesn't have to change pages or anything like that. He just had to create a new ad account and a new pixel.
+
+The unfortunate thing, though, is all of the data from years and years and years and millions of dollars in ad spend is now vaporized, and he has to start completely over again with pixel conditioning. The quality of lead that he had coming into the business as soon as that happened dropped overnight. Fucked the business. Just having something as simple as a backup business manager with a backup set of ad accounts with a backup pixel on the page at all time that you're running traffic to.
+
+Makes a ton of sense to deleverage risk. Does it not? K. How many of you just have one computer in your house right now that if your computer just all of a sudden gets zapped by a lightning bolt and gets fried, you're fucked, and you gotta run down the road to Best Buy real quick?
+
+Just little redundancies is my point. Okay? Redundancies. Simply put means if one thing gets fucked, we're still not fucked because we got backups on backups on backups for all ways that we could get fucked.
+
+K? Payment processors, banks, credit lines, citizenships, fucking opportunities to deleverage risk in ad accounts. We've talked about this before with avoiding being a one legged stool. Right?
+
+Andrew here made damn near all of his money on his Instagram account for how long, Andrew? How long do you make all your money on Instagram? For about, like, eight, nine months. Eight, nine months in a row.
+
+And what did you do the entire eight, nine months? Milk the fuck out of Instagram or delever the risk and try to figure something else out at the same time? I didn't, deleverage risk. That's for sure.
+
+Yeah. And to be clear, I just wanna be very, very direct on this. Okay? Some of the most successful people on earth, they encourage the opposite of diversification.
+
+They encourage going all in. And I, to be fair, am generally in the same boat, but we can still do that in a relatively safe way. Andrew over here could still milk the fuck out of Instagram while it's hot. But at the same time, he could take a little bit of his attention and put it into other things that could potentially deleverage the risk of making all the money on Instagram at once.
+
+Instead, he wakes up one day to some cocksucker on planet Earth paying to take his Instagram account down. What'd that do to his revenue? You know? All of a sudden, when does it become a priority to deleverage risk and diversify away from Instagram?
+
+You know? Is that the appropriate time to diversify away from it? It's a force it's like forcing his hand. You know?
+
+It's just simply put, it's not the healthiest mindset to operate in when it comes to, well, I'm just gonna try to make money in these other places too at the exact same time. It forces him to do those things. So this is an opportunity, simply put. It's a wake up call for you.
+
+Just do a risk audit. That's all I want you to do, a simple risk audit. Where do you have too much risk right now? Okay?
+
+Things that you just generally don't think about, and what could you do about it now before you get fucked? Like I said, if I get a real phone call from somebody one day that's like, hey. We're suing you. You know?
+
+Like, we're gonna freeze your personal asset. I don't feel anything in my chest. You know? Nothing comes up because I have that protected.
+
+If you got that kind of phone call, how would you feel? You know? Would you be fucked? You know?
+
+If Nick's driving down the road in his Corvette, and he has it in his personal name, and he fucking slams into somebody on accident that pulls in front of him, and they die, and the family members of that individual choose to sue Nick. Okay? What happens to Nick? Have you deleveraged that risk?
+
+Have you even thought about that kind of risk? You know? If you get sued, do you have business insurance? If your bank account goes down, do you have more than one bank account?
+
+If your credit cards if Amex calls you and says, hey, man. You're noncompliant. We're cutting your cards. Get fucked.
+
+Do you have more credit lines available? Just little things. Okay? Little things. Just try to do a risk audit today.
+
+Just take a little bit of passive action towards it. That's the best part about when you do it now instead of when you have to do it. Okay? It's way better, and Andrew's case is an example, to start running ads while Instagram is already working like a motherfucker.
+
+Okay? It's way better to do it then than it is to do it when he has to do it when Instagram no longer works anymore. Okay? It's way better to try to get more credit lines before AmEx tells you you can't use them anymore.
+
+Okay? My point being can you guys think of anything else that you consider a high risk that we could all consider, something we need to diversify away from here? Anything you guys collectively wanna contribute to this? Any ideas or something you may have done?
+
+Anything you guys wanna add, questions on this? You understand the importance of it? Yeah. Right?
+
+Hopefully, you don't understand the importance through a hard lesson. Like, I had to when I woke up with negative eight hundred and eighty eight hundred thousand dollars, that would hurt. It's like a kick to the chest. Getting funded when it's not needed to build relationship with banks.
+
+Yeah. It's a big one for sure. True. Yeah. So look. Point is, guys, you wanna make sure that you practice what a lot of race very successful people on Earth have always talked about and encouraged, which is, look.
+
+Go all in on stuff that works. Okay? But just make sure at the same time that you have something else that you can immediately pivot to and maximize to the same level of what your main thing is currently doing. God forbid, the main thing goes down.
+
+That's all it comes down to. If I have to switch banks right now, the bank I switched to is not gonna fuck me because I already have some activity in there. If I have to move all my activity in there, they're cool with that. You know?
+
+Credit lines, cool with that. Ad accounts, cool with that. Okay? Liability protection, we're good. Just little things.
+
+They help you sleep better at night. And then like I said, the best thing to have occur is think about it like this. Right? You're in a car.
+
+You're on the coast of Italy. Your car on a narrow little road has another car coming right at you, and you instinctively swerve off the edge of a fucking cliff right into the water. Car starts to drown with you inside of it. When is the best time to have one of those little fucking hammers that breaks a window?
+
+You know, is that the best time when you're sinking in the fucking ocean to go on Amazon and buy the little hammer? You know? No. Obviously, fucking not.
+
+But for some godforsaken reason, that's how some of you think when it comes to the things that you actively make a fuckload of money doing. You you find yourself drowning in a car and you, you know, at that point, start to try to deleverage the risk. I assure you it's way more comforting in that situation to already have the little hammer right there and just break the window and swim up. Right?
+
+Do you really wanna think about that, though, when you're on the coast of Italy driving in your little fucking car? Do you wanna think about the hammer at all? No. But how often did you have to think about it?
+
+You just had to think about it one time. That's it. You just had to put a little bit of thought into it, buy the hammer once, and just make sure it's in the car. That's it.
+
+Right? You don't have to think about it otherwise. That's the same thing here. We're not trying to freak out, you know, throw our mojo off or some shit like that.
+
+We're just trying to deleverage risk. All it takes is a little tiny bit of intentional thought like buying the hammer. It might take hours of attention to to successfully deleverage a monumental fuck up where you'd otherwise be fucked in the instance that, like I said, you went flying off the cliff and didn't have the aim. Alright.
+
+Cool. Hope this makes sense. It's, good lesson, you know, after what I saw this week from a few of you guys. Like I said, one of you guys, ad account went down.
+
+You you make millions of dollars in a year literally more than a million a month, and you didn't have a fucking backup ad account. Didn't have a backup pixel. You know? And you probably didn't think you needed it until all of a sudden you need it.
+
+You know? And then the other one of you had a monumental amount of money you were able to spend on AmEx, didn't have any backup credit solutions. You get fucking rugged by AmEx, and you don't have huge bank balance at the exact moment. And now you are fucked until you get more credit lines opened up, which even then, you don't just get to max out right away.
+
+That could take a full week, and a week of downtime can really make or break a lot of revenue for you in the momentum of the business. So just, like I said, take a moment to think of these things. Take action on it. Don't just let this be a fucking topic that makes you feel good.
+
+Go out and take some kind of action this week. Even if it's just one or two things, deleverage some risk in your business and life. It'll feel a lot better when you do. Alright.
+
+Cool. Talk soon, everybody. Bye.

@@ -1,0 +1,43 @@
+Lesson: Introduction To Funnel Building Discover the basics of Clickfunnels. This is the best tool to go online, no developers needed.📌 V...
+Category: funnels_pages
+Duration: 7.68 minutes
+
+Summary
+Introduction To Funnel Building (Funnel Building Masterclass, 7.68 min). Course opener: he will cover every ClickFunnels element, page and funnel, crediting Russell Brunson (he is careful to say 'taught by Russell' means Brunson's programs and YouTube, not one-to-ones). ClickFunnels is positioned against WordPress/Marketo chaos and named competitors (Leadpages, Optimizer/OptiPress). His claimed results: ~900% faster page turnaround than WordPress, no waiting on developers, he teaches the whole agency the tool. Integrations via dozens of native connections plus Zapier; premium/Actionetics for email automation and Backpack for affiliates. Course map: elements, then ~37 page types, then funnels and funnel-hacking (pull apart front and back end, then rebuild). He says Russell dubbed Megalodon Marketing one of the Design-a-thon top-30 ClickFunnels designers; two staff were invited to Idaho, one went, later left and he says stole the funnels. New users: $97 plan, 14 days free via his link, or a link that skips the trial and gives starter funnels. Existing users: open the account and take notes. He is not ClickFunnels support — use the in-app Get Help button and the 100k+ Ask ClickFunnels group; agency/advanced questions go to the DSP group.
+
+On screen
+- 00:04: Desktop monitor showing a ClickFunnels account (funnel list on the left, large ClickFunnels logo) with a Blue Yeti in the foreground.
+- 00:25: Studio wide shot, Jeremy gesturing under blue office lights.
+- 03:20: Over-the-shoulder at the standing desk with the ClickFunnels dashboard still on the monitor.
+- 04:08: Talking-head beside a 'Basic & Advanced' / @Jeremy whiteboard and a stack of business books (visible spines include Winning and Tribe of Mentors).
+
+Do
+- Treat this course as elements, then the ~37 page types, then funnels — including funnel-hacking: pull apart someone else's front and back end and rebuild it.
+- If you are new, start a ClickFunnels account ($97 plan, 14-day trial via his link, or the alternate link that gives starter funnels). If you already have one, open it and take notes as you go.
+- Use ClickFunnels' own Get Help button and the Ask ClickFunnels group for product support; take agency or advanced marketing questions to the DSP group. Pair native integrations (payments, email, Actionetics, Backpack affiliates) with Zapier for anything not native.
+
+Don't
+- Do not read 'taught to me directly by Russell Brunson' as one-to-one coaching — he means Brunson's programs and YouTube.
+- Do not use Jeremy as ClickFunnels support, and do not stay on WordPress/plugin stacks if your pain is slow turnaround and things breaking when plugins update.
+
+Visual-only (not in the spoken transcript)
+- The ClickFunnels account/funnel-list UI on the monitor, the whiteboard wording, and the book spines are only on screen.
+
+Spoken outline
+- 00:02: Course covers every CF element, page and funnel, from Brunson's method. CF vs WordPress/Marketo chaos and competitors (Leadpages, OptiPress). He claims ~900% faster page turnaround and teaches the whole agency the tool.
+- 02:03: Native integrations plus Zapier; Actionetics and Backpack on the premium/Edison suite. Support is 24/7. 'Taught by Russell' means his programs and YouTube, not 1:1.
+- 04:07: Map: elements → ~37 page types → funnels and funnel-hacking. Russell dubbed Megalodon a Design-a-thon top-30 CF designer; he says a former staffer later stole the funnels. New users: $97 / 14-day trial or starter-funnel link. Use Get Help / Ask CF, not him, for support. DSP group for agency questions.
+
+Key frames
+- 00:04 (show)
+- 00:25 (show)
+- 00:58 (show)
+- 01:15 (show)
+- 01:55 (show)
+- 02:11 (show)
+- 02:28 (show)
+- 02:55 (show)
+- 02:59 (show)
+- 03:20 (show)
+- 03:41 (show)
+- 04:08 (show)

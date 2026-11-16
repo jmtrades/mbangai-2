@@ -1,0 +1,34 @@
+Lesson: Using Custom Projects In ChatGPT
+Category: other
+Duration: 6.42 minutes
+
+Summary
+A 6.42-minute AI Mastery lesson, Using Custom Projects In ChatGPT. No selected frames, keep=[]. The instructor, not Jeremy, says he prefers Claude for content and ChatGPT for data analysis and custom GPTs, which he compares to Claude projects. Captions garble ChatGPT as CHaDTP, Claude as Cloud, Jeremy's inner circle as Germany's, and VSL as via cell; prefer those plain names. He argues against one long thread: build custom GPTs with a name, description, instructions, conversation starters, optional knowledge files, and optional web search, Canvas, DALL-E or code interpreter. Demos: a customer researcher GPT that asks for niche and audience first, a blog-writing GPT with a guidelines document, then @-mentioning a sales-letter GPT from inside the research thread (he calls it GPT inception). Do not invent other GPT names or transcribe the instructions.
+
+Do
+- Build a custom GPT for a job, give it instructions and only the knowledge or tools it needs, and you can @-mention another of your GPTs in the same thread to hand work on.
+
+Don't
+- Do not rely on one endless chat thread as your system, and do not invent GPT names or copy the on-screen instructions the extract did not keep.
+
+Visual-only (not in the spoken transcript)
+- No selected frames; talking-head and UI shots were filtered out.
+
+Spoken outline
+- 00:00: He prefers Claude for content; ChatGPT is strong at data analysis and custom GPTs, which he compares to Claude projects. A conversation at Jeremy's inner circle was still using one long thread.
+- 01:20: Create a GPT under My GPTs: name, description, instructions, conversation starters, optional knowledge, and tools such as web search, Canvas, DALL-E or code interpreter.
+- 02:40: Customer researcher example: instructions start by asking for niche and audience; web search only, no knowledge file required. Blog-writing example includes a guidelines document.
+- 04:20: From the researcher thread he @-mentions a sales-letter GPT so it can use the frustrations and fears already gathered. That hand-off is the point of the lesson.
+
+Key frames
+- 00:00 (show)
+- 01:30 (show)
+- 02:00 (show)
+- 02:30 (show)
+- 03:00 (show)
+- 03:30 (show)
+- 04:00 (show)
+- 04:30 (show)
+- 05:00 (show)
+- 05:30 (show)
+- 06:00 (show)

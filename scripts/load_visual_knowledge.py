@@ -2,7 +2,7 @@
 
 Reconstructed on the Windows box from the record shape in the brief (the pack's own load_visual_knowledge.py was not on this machine);
 the work is done by operator_ai.visual_knowledge.ingest_haynes_visual, which keeps the pack's rails: read-only on the pack and the
-frames tree, never writes under /workspace/{course,sops,operator-ai,growthops,haynes}, 10 GB free-disk floor, and refuses a primary
+frames tree, never writes under the protected trees (knowledge_store.VISUAL_FORBIDDEN), 10 GB free-disk floor, and refuses a primary
 store (data/knowledge_store) unless --ingest-checkout on a jmtrades/mbangai-2 checkout.
 
   python scripts/load_visual_knowledge.py --dry-run --pack <pack> [--frames-root <visual tree>] [--store <store, read-only>]

@@ -1,0 +1,25 @@
+Lesson: Display: Advertising ROI Hierarchy
+Category: other
+Duration: 0.65 minutes
+
+Summary
+A 0.65-minute DSP intro, Display: Advertising ROI Hierarchy. No selected screen frames. He calls display the bane of many advertisers' existence and says he will show how to take full advantage of it and make money without losing your shirt, as most people have on the Display Network. First he will talk about the ROI hierarchy, as he did for search: when you go in to build display campaigns, which to build first, why those first, then expanding outward. This clip only tees that up.
+
+On screen
+- No selected screen frames (n_screen 0).
+
+Do
+- Expect a display-campaign build order (an ROI hierarchy, like the search version): which campaigns to build first and why, then expand. Treat display as easy to lose money on if you skip that order.
+
+Don't
+- Do not take this intro as the hierarchy itself — he has not listed the campaign types yet.
+
+Visual-only (not in the spoken transcript)
+- No typography in the selected set.
+
+Spoken outline
+- 00:00: Display is where many advertisers lose money. Next: an ROI hierarchy for which display campaigns to build first and why, then expand outward, as he did for search.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)

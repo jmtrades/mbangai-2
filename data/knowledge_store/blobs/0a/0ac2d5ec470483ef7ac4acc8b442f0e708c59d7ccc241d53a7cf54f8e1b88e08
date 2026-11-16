@@ -1,0 +1,24 @@
+Lesson: Ad Details: Text
+Category: ads_manager
+Duration: 1.54 minutes
+
+Summary
+Ad text is sourced differently by identity: Spark Ads inherit the organic or ads-only post (including hashtags); a custom identity lets you type the text but with fewer characters and no hashtags. Use the text for a CTA. Music sharing is a rights check against TikTok's commercial library — a popular track without rights can cause disapprovals and legal risk. He typically leaves Stitch and Duet off.
+
+On screen
+- 00:00 is the empty Ad Details state before a post is attached, not the populated Spark ad he describes next. Ad format: TikTok post or single video selected vs Collection ads. Post: + TikTok post / + Video, with red 'Please set the creative of your ad'. Text placeholder 'Please insert creative text for your ad'. Destination Website selected vs TikTok Instant Page. URL field is red: 'Please insert a URL starting with http:// or  Preview is a blank For You phone (@Gabe Sega, Promotional Music). Ads List Total × 1 with 'Errors: 2 errors in submitting'. Pink Submit. Left rail Ad details has an error mark.
+
+Do
+- On Spark Ads, write the CTA and hashtags on the TikTok post itself — that text is what Ads Manager inherits
+- Use Music sharing as a rights check and only run tracks that are cleared in the commercial library
+
+Don't
+- Don't count on hashtags or the longer character limit if you are on a custom identity — those are Spark-only
+- Don't leave Stitch/Duet on by default; he typically keeps both off
+
+Visual-only (not in the spoken transcript)
+- The opening frame is the unpopulated custom/unset state with two blocking validation errors (missing creative and missing http/https URL). The later populated Spark post, Music sharing toggle, and rights-warning state were not extracted.
+
+Key frames
+- 00:00 (show)
+- 00:40 (show)

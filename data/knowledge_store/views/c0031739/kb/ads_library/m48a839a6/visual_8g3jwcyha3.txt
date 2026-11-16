@@ -1,0 +1,22 @@
+Lesson: Events
+Category: ads_manager
+Duration: 0.46 minutes
+
+Summary
+Lesson is titled Events and he starts talking about the Assets tab as the central database, but the only captured frame is the Ads Manager Dashboard overview — not the Events or Assets library.
+
+On screen
+- Dashboard: Today's Spends 233.41 USD, Account Balance 0.00 USD, Payment button. Counts: 2 Campaign, 2 Ad group, 12 Ad. Create an Ad. Suggestions: 'Only some of your ads can be delivered' — 1 ad not delivering; 2 ad groups and 7 ads partly delivering.
+- Trends 2022-06-14 to 2022-06-20: Cost 1,731.15 USD, Impressions 118,806, Clicks shown as 5.39, Conversions 2.3. Campaign table: 'Conversion - Broad - LC' cost 1,212.65 / 65,627 imp / clicks 5.39; 'Interaction - Open - LC - 2' 518.50 / 53,179 / 0. Gender donut of cost 1,731.15 USD.
+- Promo card: 'Protect Your Account with 2-step Verification' with Try Now and Learn More.
+
+Do
+- He describes Assets as the central database for the things you use to run ads — this frame does not yet show that tab
+
+Visual-only (not in the spoken transcript)
+- Captured frame is Dashboard, not Events/Assets. Account balance is $0.00 while today's spend shows $233.41 and period cost $1,731.15
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)

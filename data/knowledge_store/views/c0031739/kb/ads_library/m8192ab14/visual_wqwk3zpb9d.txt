@@ -1,0 +1,23 @@
+Lesson: Ecom Bidding Models
+Category: ads_manager
+Duration: 1.52 minutes
+
+Summary
+Ecom Google bidding: start almost every campaign on Maximize conversion value. The algorithm can already use Google's cross-store purchase data, so you no longer need to feed it conversions before turning automation on. Target CPA (tCPA) can come later once you have a lot of conversion flow, but it often tightens the net too much and stops Google spending on traffic it thinks will convert. Relaxed recheck confirmed talking-head only; no bid-strategy picker appears.
+
+On screen
+- Relaxed recheck kept all 4 extracted frames; all are talking-head only. No Google Ads bid-strategy picker, campaign UI, or slides appear.
+
+Do
+- Start ecom campaigns on Maximize conversion value so you can use Google's existing buyer data from day one
+- Only move to a targeted strategy such as tCPA after you have a lot of conversion flow and you know the most you will pay
+
+Don't
+- Don't jump to tCPA too early — he says it usually makes the net too tight and blocks spend on traffic Google already thinks will convert
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 01:20 (show)

@@ -1,0 +1,34 @@
+Lesson: TikTok Budget Calculator - 3. Understanding How To Use Your Budget (Ad Groups)
+Category: ads_manager
+Duration: 2.55 minutes
+
+Summary
+TikTok Budget Calculator section 3: how many ad groups your budget can actually take through learning (50 conversions in 7 days). The sheet first turns CPA into a locked minimum weekly budget (CPA × 50), monthly (weekly × 4) and daily (weekly / 7). In the worked example, CPA $63.29 → $3,164.50/week, $12,658/month, $452.07/day, which supports a Recommended Number Of Ad Groups of 1.00. To run two ad groups you must roughly double daily budget (he demos ~$400 → ~$900). Caveat: the recommendation is a guiding post, not a binary rule — if you launch more ad groups than recommended but they are efficient enough (good CTR, funnel conversion rate, low CPMs) to still clear 50 conversions in 7 days, you are fine. His usual practice is to get one ad group working well first; adding another too early can steal budget and stop both from exiting learning. Section 4 then lists top-of-mind tests once budget allows: Prospecting Broad → All General Interests → Specific Interests (Narrow); Remarketing Page Views 30–90 days and MOF standard events; Retention BOF standard events (180 days) to maximize LTV.
+
+On screen
+- Google Sheet '[TEMPLATE] TikTok Budget Calculator', section '3. Understanding How To Use Your Budget (Ad Groups)'. Intro: after calculating daily budget, see where spend should go and how many ad groups you can create; you may want multiple ad groups/objectives, but budget may not allow it — be smart and efficient. Rows: Daily Budget $452.07; CPA $63.29; Conversions Per Day 7.14 (locked — raise budget or lower CPA to increase); Conversions Per Week 50.00 (locked, ×7); Recommended Number Of Ad Groups 1.00 (locked — weekly conversions in sets of 50, the learning-phase minimum per ad group). Section 4 'Top Of Mind Ad Groups To Test / Optimize Next': Prospecting (green) Broad, then All General Interests, then Specific Interests (Narrow), with copy to start broad for reach, then refine; Remarketing & Retargeting (blue) Page Views (30–90 Days) and MOF Standard Events, for warm visitors once the list is large enough; Retention (yellow) BOF Standard Events (180 Days) to maximize LTV with last-180-day purchasers.
+- Same calculator scrolled to also show section 2: 'Now that you know your CPA… calculate your minimum required spend in a week in order to get out of the learning phase (50 conversions in 7 days)'. CPA $63.29; Minimum Weekly Budget $3,164.50 (locked, CPA × 50); Minimum Monthly Budget $12,658.00 (locked, weekly × 4); Minimum Daily Budget $452.07 (locked, weekly / 7).
+
+What good looks like
+- Funding at least CPA × 50 per week per ad group ($63.29 CPA → $452/day supports one ad group) and only adding a second ad group once daily budget roughly doubles — or once efficiency is clearly high enough to still clear learning
+
+What bad looks like
+- Launching three ad groups on a one-ad-group budget and starving all of them out of the 50-conversions-in-7-days learning window
+
+Do
+- Treat Recommended Number Of Ad Groups as a guiding post, then watch CTR, funnel CVR and CPMs; if efficiency is already beating the model you can run more
+- When budget allows, test prospecting in the Broad → All General Interests → Specific Interests order, then page-view/MOF remarketing and 180-day BOF retention
+
+Don't
+- Don't edit the locked calculator fields (weekly/monthly/daily minima, conversions per day/week, recommended ad-group count) — they are derived from CPA and the 50-in-7-days rule
+
+Visual-only (not in the spoken transcript)
+- Worked numbers: $63.29 CPA, $3,164.50/week, $12,658/month, $452.07/day, 7.14 conversions/day, recommended 1.00 ad group
+- The colour-coded section-4 testing ladder (green prospecting three ways, blue remarketing 30–90 day page views + MOF, yellow 180-day BOF retention) appears only on the sheet
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:25 (show)
+- 00:35 (show)
+- 00:45 (show)

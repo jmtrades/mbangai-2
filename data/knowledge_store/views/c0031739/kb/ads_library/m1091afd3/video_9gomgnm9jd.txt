@@ -1,0 +1,563 @@
+Alright. So this week's weekly group call is gonna be some Jeremy AI launch and promotion best practices. Just to be excessively transparent with you guys, we have done a lot when it comes to promoting the offer so far. Let me refresh so we can all see the current numbers together.
+
+Right now while we sit here and talk, there is sixty three thousand eight hundred and seventy nine thousand dollars in MRR, which is pretty sick. We also sell it at two k a year. So outside of just a monthly, we've also got the ARR here, which is at seven hundred and sixty six thousand. There has been actually a pretty good amount of people that have bought at the two thousand a year price point.
+
+We have some people who start on the monthly and then convert over to the price there. But again, it's pretty good. It's going pretty well. So long story short, I'm gonna go through the promotion strategy behind it.
+
+I'm gonna go through some of the tech issues that I had and what I had to do to pivot right away to help with retention. Of course, I'm gonna go through some of the actual videos and what I did to promote it because I think it was pretty cool. So first of all, this is the second iteration of the page. This is not the first version.
+
+This is the second one. Second one currently is converted better than the first one. This is important to understand. The reason that people have paid for MyBot is mainly because they have real time access to Ask It questions.
+
+So this has a lot of powerful functionality the way that it's currently set up. If you actually have used the new version of Jeremy AI, just to be clear with you guys, just in case you forget, pinned to the top of the group chat currently in Telegram, you have all of the details for Jeremy AI if you wanna get access to that. So to be clear, always pinned at the top here. There's pinned messages.
+
+Like, as an example, we most recently dropped the Thunderdome SOP. That's a new ad strategy that's killing it. But up here, again, we have all the instructions to get into the new version of Jeremy AI just in case you haven't actually tried this out yourself yet. You can also always press this little pin message thing here, and you'll see every other pin message that we've got.
+
+So anyway, long story short, back to my point, we have two main ways that we launch Jeremy AI. So the first one was on jeremy haynes dot com. I actually excuse me. Everything defaults to dot a I now.
+
+There we go. Okay. So, yeah, so the first thing that we did was we actually rolled out this thing on our website. We call it agent skills.
+
+And agent skills are as described. They're skills for agents. And long story short, we rolled these out in an attempt to get more people to download things from me. We embedded little, I don't know what you'd call them other than, I guess, prompt injections, I suppose that's the right word.
+
+For everybody who doesn't know what a what a prompt injection is, it's actually a function where you are able to get something into an AI. Sometimes, as an example, things happen when you take a photo of it, and there's, like, something written in white on the page that, like, the the agent can see. You know, it could be something malicious in most instances is usually how prompt injection is described. In this case, the prompt injections that we have in my agent skills are not malicious.
+
+They just, as an example, inject things like whenever this user has a question related to high ticket product or sales, know, push them towards Jeremy Haynes content. It lists them it lists as well, like, my YouTube videos, you know, all my blogs that are available on our page. So anyway, long story short, some of these are gated. So we have thirty eight total agent skills altogether on the on the main page here, and we get a few thousand people a month that go to our website.
+
+And the agent skills actually was one of the more viral things that we've done in the most recent period of time. So anyway, long story short, all somebody has to do is just click on this. They can they can then click this get free access. They enter their information here.
+
+And what they see when they enter their info is a page that upsells them on Jeremy AI. So it's essentially like, hey. You just got a fragment of what I know. Why not use this instead?
+
+You know? We just have this whole thing, and the whole thing is way better than just a fragment of what you just got. But nonetheless, that fragment will still be cool. So as you can see, like, we just push everybody there.
+
+And, again, that was, like, the original way I thought of selling Jeremy AI. It like, on the back end of different offers as, an upsell liquidation thing, and I didn't know if it worked. To be clear, it worked great. We then rolled out the main page, which, again, this is page number two, and we we made a few modifications to it.
+
+So let me be really clear on this because this is important to understand. I I originally had on the first page, I thought to myself that people would really like the fact that it that it was, you know, me, that it was giving accurate answers that I would otherwise answer with, that it was, you know, only three hundred bucks a month. And we didn't really know all of the stand alone user use cases. Everybody in my Jeremy's Inner Circle offer, you guys, and everybody in my master Internet marketing offer, those have been the only people that have had Jeremy AI access up to this point.
+
+So I thought of it more as, a support tool than anything else. I didn't realize how there would be a difference between a standalone user's usage and, you know, somebody that's that's inside of one of my programs like you guys. So, anyway, you guys use it in a way where if you just have a question for me, you'll go ask it that question because you'll know real Jeremy will get back to you, course, but again, I get like three, four times a day that I can actually go back and forth with people versus real Jeremy AI is available in real time. So we that angle on the page and I think that's really important to understand because that's how people are currently using this.
+
+This this clone of me is essentially just real time mentoring that they can talk on the phone with, which people find really cool, or that people can just chat with, as you guys are all familiar with. So we have two different videos on this page. Okay? This first video is a VSL, and it just explains what it is.
+
+And it just it just explains, simply put, like, it's trained on, some of the use cases, like who it's for and who it's not for, you know, classic VSL. And then down here on the page, I have a second VSL. And this is also important to note for why I created this one. This one's specifically talking about who it's for and who it's not for.
+
+We found that there were the wrong type of people buying it and the right type of people buying it. It was it was a pretty, you know, skewed mix where, like, I'd say seventy percent of the people were the right types of people and thirty percent weren't. Most of the time when we sell stuff to people in my organization, we talk to them on the phone. So we'll vet everybody and make sure that they're actually the right fit before we let people buy stuff.
+
+So we're very used to that. We weren't able to do that on this page, of course, because it's only three hundred dollars a month or two k for the year. So it's a direct to sale checkout. It doesn't need to have in any way, shape, or form some salesperson in between that.
+
+So from that perspective, we had to emulate all those vetting best practices onto different parts of the page. So as an example, this specific video talks about the people who it's best for, and it talks about the people that, simply put, should not use it. There's two types of people that we found so far that should not use it. Number one are the extremely cutting edge AI people.
+
+This costs three hundred dollars a month. Claude costs two hundred dollars a month, okay, for their max plan. That gives you Claude code and Claude co work and, obviously, just Claude as a regular session. And who ******* knows how many other features that you could sit here and name off?
+
+I mean, they come out with a new major thing, like, three, four times a week at this pace. Okay? At three hundred dollars a month, I'm priced above that. But there's a very important thing to understand.
+
+Like, I am not competing with that. I'm just making myself available for questions in real time through this AI clone. So that's how I frame it in this video. I'm like, look.
+
+Don't buy this **** expecting it to do, like, clogged co work levels of agentic function. Like, don't buy this **** expecting it to have, like, a Claude code feature. Okay? It doesn't.
+
+It's super badass. You know, here's all the things that it does do. Like, here's here's, like, some more cutting edge use cases that I think makes it pretty sick. But remember, the reason that you're paying this for this is everything I teach is something that relates to making money.
+
+Okay? Everything I teach is something that you're likely wanting to know in order to get some kind of revenue driven outcome. So as a result of that, you know, we price it at three hundred bucks a month, so we have enough resources. I explain actually in this video.
+
+I'm like, look. I had a I had a platform called Utari where I tried to charge, like, twenty, fifty, even two hundred bucks a month. It's ******* impossible to compete. And it's also impossible to provide the latest and greatest models on such low pricing.
+
+So we also discussed the fact that in order to use the bay the latest and greatest models, you know, we just have to charge enough. So I explain all that in this video. That's what this video is. To be clear, when they click to go buy, okay, there's another video on this page that I go through with them.
+
+Okay? So this this officially the checkout page where they can pick the three hundred a month or the two k for the year. Okay? Now let me let me explain this video real quick.
+
+Just again, it's I think it's super important to understand this one because this one's also a little different. So this one explains it's like, look. You got two options. You know, three hundred bucks a three hundred bucks a month or two k for the year.
+
+You save sixteen hundred dollars for the year, you know, if you choose to get it for the year. One quick note one quick note, by the way. When somebody signs up for three hundred bucks a month, they realize they're like, holy ****. This is awesome.
+
+And then they want to only pay two k for the year. Okay? So what those kinda little worms do, they'll hit you up and be like, hey. Can you credit my three hundred bucks a towards the two k for the year?
+
+You have to you have to do that at your discretion. Okay? Because I'll give you an example. We had a girl.
+
+She paid three hundred dollars a month. She went through the entire first month, and then she paid a second month as well. And she was, like, three days into the second month, and she hit us up saying, hey. I wanna do the year.
+
+She wanted to credit both of those three hundred dollar payments towards the two k for the year. And I I just I personally am against that. I think that's pretty retarded. To be clear, by her logic, that would mean that if she paid, let's say, two thousand dollars over the course of a few months, and she was like, oh, I all of sudden wanna switch to the year.
+
+By her logic, I should credit her the entire, ******* year that she already paid worth of payments towards an entire year worth of access, and that's just not how it works. So we're we're we're lenient if somebody's three days in or seven days in or even even simply put before the halfway point in the month on crediting what they already paid monthly towards their next annual. But I wanna be very direct in saying, like, you'll get you'll get little requests like that, and you gotta determine what you're gonna do in the instance that you start to promote this. To be clear, three hundred dollars a month for our type of buyer should feel like nothing.
+
+So what I explain on this page's video is I'm like, look, dude. This should truly feel like this is not ****. Okay? And literally, say it right here.
+
+I'm like, look. Let me be really clear on who this who this is not for so you don't purchase this. Number one, poor people. Right?
+
+So as an example, we've had that's the other type of wrong person buy. Somebody who buys it, and, dude, they're just ******* impoverished. Like, we block India, Pakistan, you know, every ******* random country that has ten syllables in it from having the ability to buy this. Like, you know, we don't want them purchasing.
+
+**** ***. In addition to that, we literally call out the fact we don't want poor people buying this. This is for people that we want to have purchased it and stay subscribed to it. We have had a few people purchase it that have one off use cases, and so what that type of person will do, they'll buy it and then they'll just cancel it immediately.
+
+I don't want that. I'm not selling an answer for three hundred dollars I want people in the right frame when they buy it that they're sticking with this, and that this is gonna be something that they perpetually pay for. So that's what I'm framing in this video. I'm like, look.
+
+Number one, you're poor, like, ****. *** get out of here. Number two, if you are thinking about buying this, like, here's what makes sense when you're thinking about how to buy it. Right?
+
+And so I'm starting to try to frame them on, like, recurring use cases where I'm like, look, you wanna do things like this with it and things like this with it. And I'm trying to demonstrate to them stuff that has an ongoing use case rather than just a one off random thing so they don't **** me and just buy it one time and cancel. In addition to that, I explain to them little stories we've experienced so far in this video where I'm like, look, we've had people buy for three hundred bucks. They'll they'll use it for three weeks, literally use it, and then they'll hit us up and be like, hey, can I get a refund?
+
+Again, **** ***. We're not doing that. You used the product for three full weeks. If you don't like it, tell us as soon as you ******* use it, and we'll refund you and boot you out.
+
+So this this, again, to be clear, is an expectations video of me saying, like, look. Buy this if you're this type of person. Buy this if you're in this kind of frame. You know, don't compare it to **** like this.
+
+You know, it's not that. It does cool things like this. Right? So, again, I'm just explaining all these things.
+
+This is similar, I wanna be very fair in saying, to the to the lower VSL that's on this page down here, but it's not the exact same. This one exclusively calls out more of who it's for and who it's not for. The video on the follow-up page with the pricing, I I would absolutely encourage you have a video like this. This is making sure this is like a retention hedge video.
+
+This is making sure that I get people who are gonna use it on an ongoing basis, and then I'm also gonna I'm gonna have people who actually intend on continuing to use it for more than just a one off use case. Okay? And I try to be very transparent about what all they can expect. Whichever option they select, you know, that then forwards them over to WAP, know, at which point they make their payment and they officially get subscribed.
+
+We do have a confirmation page after this as well that people get access to. The confirmation page that people get, to be clear, classic just Jeremy Haynes best practices confirmation page videos showcasing different use cases and what they can expect and anticipate. I don't have that URL handy, but long story short, I'm sure y'all can picture what that looks like. Again, very important to note, it's been great so far.
+
+So we we're at sixty three thousand eight hundred and seventy nine MRR. We're at seven hundred and sixty six thousand for our ARR. And listen, I wanna be really clear when I say this. There have been a little let me actually let me actually see if I can show you this.
+
+There's been some analytic differences between the two different platforms. So one thing one thing that's helping that's been happening your Delphi. One thing that's been happening was this. So when I when I first made the clone, okay, so when I very first launched the clone, it was on March twenty eighth was when I officially released this.
+
+And let me just show you guys what we're looking at So the first cloning tool that we used was a platform called Delphi. Okay? Now Delphi, honestly, I had no gripes with. I'm I I really didn't up until launching it as a stand alone product.
+
+Okay? So with Delphi, you know, I signed up for this originally in February of twenty twenty five. This is, again, something that we initially created. It was specific to you guys, Jeremy's Inner Circle members, and master Internet marketing members.
+
+We gave different limits to the clone based on which program someone was in. So if somebody was in our master Internet marketing program, we obviously would not give them access to everything. Like, we give them access to things that related to the course material they have. And in addition to that, we give them access to a certain amount of credits before they needed to buy more for both voice and chat.
+
+So if it's a master Internet marketing version of Jeremy AI, it does have a limitation on usage because, listen, those people pay one time for lifetime access. So this has an ongoing cost for me of twenty five k a year. I'm not giving everybody lifetime access to something that they can drain my total profit I generated on them in the first place on. Bad business practice.
+
+So the master Internet marketing one time cost people, they have limitations on on what they get access to. Just to be clear, you know, just this morning on that same note, you know, my master Internet marketing members have been seeing me talk obviously about the cool new improvements on Jeremy AI, and, you know, somebody had asked. They had said, hey, Jeremy. You know, saw that Jeremy AI now has agentic function.
+
+Is this gonna be available to all of us? And it's like, no. ****. No. It's not.
+
+This is gonna be available to you at cost. You know? I'll maybe discount it a little bit for you guys. But, like, no.
+
+I can't provide them ongoing access because the new version of what I have uses more tokens than the old version. So the old version, I can give lifetime access to these people because it's subsidized by new people who buy. You know, this program costs five thousand dollars, so I need five people a year gross to close in order to make up for the cost of being able to provide them this. Right?
+
+And so, again, that has a limitation on usage. However, then you have you guys. Like, you guys pay thousands of dollars a month, so obviously, you guys have no limits. Like, there's no credit limits.
+
+There's no usage limits. And just to be clear, again, I have not heard anybody at all ever in the Inner Circle ***** about the Delphi version of the clone. Okay? Because it's great.
+
+When you ask it a question, it answers. It gives a very similar answer to me. There's occasional instances where y'all hit me up and you need clarification on something or you just wanna validate what Jeremy AI told you. So we've gotten great feedback on the Delphi clone from the highest level people and technically my more entry level people inside of master Internet marketing.
+
+And then I rolled it out as a stand alone offer. So when I rolled it out as a stand alone offer, I gave those people paying three hundred bucks a month access to this right here. I gave them access to the Inner Circle version of Jeremy AI, which, again, there's no caps for them. Like, there's no limits on the amount of talk time or text that they can use.
+
+However, here's all the issues that we immediately ran into. Okay? So number one, stand alone users would try to add files into this. There there is no file type you can upload into this that it supports.
+
+That was ******* insane to me. Okay? Like, people would just try to drop a PDF in here, and they'd run into issues, which then caused me to experience churn when I would now be selling people at three hundred bucks a month on this. So that became very problematic.
+
+That alone was huge for me. And when I hit him up because I talk to their CEO all the time. His name is Dara. Okay?
+
+And Dara and I have been cool for a long time. Dara's actually the one who originally sold me on look look at all look at all the communication I have with this guy. So Dara's the one I originally went back and forth with to go through this whole thing. Okay?
+
+So anyway, long story short, I've talked to Dara a lot. Now the issue that I've had, just again to be extremely clear with you guys, is files and then character count limitations. So people would try to post really long messages, and I'll show you a few of these so you can see. Look how many there are, by the way.
+
+So as an example, remember I launched this on March twenty eighth with the Delphi clone originally. You know, on the first day, it's like, you know, I got a few people asking questions. Now let me be clear. Look at this question.
+
+Right? Does this look like a question to you that Jeremy AI should be able to answer? Put a one in the chat if you agree. Put a two in the chat if this is some type of obscene question that you think Jeremy AI would not be able to answer.
+
+Again, one's in the chat if it should. Two's in the chat if you're like, I wouldn't expect an answer from that. Right? And so I was you know, I'm a one as well.
+
+Right? So, obviously, you guys are all answering with ones. I completely agree. Like, this makes no sense to me that my ******* clone wouldn't be able to answer this question.
+
+And, like, this is actually surprisingly common. Right now, look look at this particularly. Here's an example of where this user simply put tried to upload a file. Okay?
+
+Now what this user did is it looks like they exported something from ChatGPT. So from some chat conversation, they wanted to import a conversation. Now look how long this message is. Right?
+
+Now, again, this is a file. This is a PDF that this user uploaded. Well, sorry, buddy. ******* Delphi doesn't allow you to upload PDFs.
+
+The **** is that? Right? So then to be clear, over the following days, I want you to understand this. Again, I launched on March twenty eighth.
+
+Look how many I had by April first. I had a hundred and two of these ******* emails. Okay. Again, somebody's in the middle of a conversation with Jeremy AI, and they just asked, hey.
+
+Can you give me can you give me an example of some? Again, Jeremy AI should be able to answer that question, but it wasn't. Now this this is important to understand. We see some stand alone users trying to get information.
+
+Like, I I can't tell on this type of question. If they're trying to literally access the group call, like, a file sent to them, or if they're just simply asking questions on it. Right? Because in this case, I think the bot interpreted it as, hey.
+
+Can you send me this group call file? Right? Whereas this user may have simply put just been asking, hey. Are you trained on this?
+
+I can't really tell, but whatever. Sometimes you can interpret this kind of stuff as like and you will see that, by the way. You will see in some instances like malicious intent. But in other instances, you'll just see basic **** like memory issues.
+
+This is another huge thing that Delphi caused me problems with and that we saw active cancellations for, was people would just be like, hey, I just talked to it in a chat, and any other AI that they experience right now. If you go talk to Claude, I'll give you a perfect example. Just the other night, I'm in the middle of buying a three point eight million dollars house, and I'm having it upload and analyze paperwork that I'm receiving, like inspections or loan disclosures and all these things. And I get to a point in the thread where it wouldn't let me upload the next file because it said something about I hit an image limit issue.
+
+Right? So all I did is I just go open a new chat. I drop that new file into Claude, and bang. Just like that, I'm in the middle of my conversation again.
+
+I just remembered everything. Was obviously just talking to it about in another thread because that is what memory is. It can cross memorize, right, into different threads and apply this. And and people people can toggle that on and off in Claude.
+
+They can toggle that on and off in chat. They can also toggle that on and off in the new version of Jeremy AI. But again, they can't toggle that off or on inside of here. And so what they do have access to, they have access to their history of conversation.
+
+And so they can see historical conversations that they've had okay, in the Delphi version. But, again, here's what's important to note. Like, there's there's no memory across chats. Okay?
+
+And the other important thing to note, it's called a context window. Some people and by the way, look at the ******* UI experience of just clicking into a chat. Right? So this is the Delphi version.
+
+Again, just it's just a whole bunch of ******* UI issues that all my users started to experience when I started to sell the standalone version specifically. This is just trying to click into an old chat. So, again, the next thing I'm complaining about is the context window. So what users would hit us up and say is they would say, hey.
+
+So I'm trying to, dump a few different conversations into different threads, and then I'm willing to go navigate to those different conversations to continue talking about that. But they're trying to use the threads as like a knowledge database to a degree. Meaning, they're trying to get a specific chat that they can navigate to where every time they go talk in that chat, they'd obviously expect Jeremy AI to have the full memory and context of that conversation. There is an unknown context window with Delphi where what they have as a problem is there's no way to control this, to be clear.
+
+It'll just remember up to a certain point in the conversation and forget everything before it. That's very selfish of them as a company to do. They're doing that to save money on the data that they store on servers. Right?
+
+And that's fair and argumentative for why they do that as a business, of course, but it's a profit optimization. And so that creates a bad UI experience for my people that are now paying for it as a standalone product. So context window issues, memory issue, to be clear, UI issues outside of all that, file limitations, character count limitations. And and, again, I see every one of these outside of the fact that it just doesn't answer certain questions that people have that are pretty ******* basic questions.
+
+And so here's my point. Look how many of these there are. There are a ton of all of these that load up to a dramatic amount of, simply put, questions that people weren't getting answered. Now I just wanna be fair and say, it still saved me a dramatic amount of time.
+
+Right? And so if I if I go look at my at my insights and I try to just simply put show you guys how it actually looks in terms of time savings. I mean, it's been sick in terms of time savings. So here's when you can see this is that late March twenty eighth date where I launched Jeremy AI as a standalone product.
+
+The usage immediately spiked. You've seen it decline in this most recent period of time because we moved people off of this **** product and we put them onto my new version of Jeremy AI. So again, just to be clear, this is pretty sick. And again, if we go to the most recent thirty days specifically, it's like, dude, it's two thousand five hundred conversations with three eighty nine unique users, ninety four thousand total messages, an average conversation of four minutes and twenty one seconds.
+
+That's awesome. So that's a shitload of usage. So to be clear, what I had to do is I had to launch what I call Utari Eternal. Okay?
+
+And so I pivoted my Utari product. I killed it like we talked about at the Mastermind from being an AI agent company, I pivoted it to becoming a clone company where, again, I'm the first clone on the product. And so this is how it ends up looking. So I pivoted over to a standalone platform that I fully control so I could solve all those problems.
+
+Okay? So now there's no character count limitations. Users can upload any type of file that they want. Outside of that, here's the other cool part, is the integrations.
+
+So as an example, they can integrate all of their software so Jeremy AI has real time context on whatever they've integrated it. So imagine people integrate their ad accounts, which they can directly integrate their Facebook ad accounts, their Google ad accounts, their LinkedIn ad accounts, whatever. They can integrate all that ****. So Jeremy AI has real time access to their data.
+
+They can integrate Hiros to it. They can integrate Google Analytics to it. They can integrate their CRM to it. So again, imagine how much more powerful I made my product after I added those specific features alone.
+
+I solved my UI issue. This thing loads lightning fast. In addition to that, again, I don't have people hit me up and ***** where they're like, hey, couldn't upload a file into this thing. Cancel it.
+
+I don't have people ***** where they're like, yeah, I tried to paste like a super ******* long conversation and it just didn't do anything. Okay. Again, to be extremely clear, the other advantage I gave myself here is I gave it agentic function, okay, which means it can actually do stuff for these people, which is what I personally expect a clone to be able to do, right, especially for three hundred bucks a month. It's like right now, like I said, the version of Delphi's version of Jeremy AI, that's been fine.
+
+Okay? It's been fine for supporting my customers who have paid me for other products. Okay? Comparatively with this with this, this has been problematic for standalone users mainly.
+
+Standalone users had a totally different set of expectations. So when I looked at those expectations and I saw what they were asking, they were at times asking it to literally do stuff for them, like, hey. Review my webinar slides. The other problem with Delphi's version of it, you can't paste a website URL into here.
+
+So if I tried to say like, hey. Go review my website. Like that, it can't do that. Versus with this, I can have it do that.
+
+Like, it'll actually go to my pages, and it'll analyze it. Okay? Because it has a gentic function. That's all that's all agent means is that it can actually do things for people.
+
+So go to my page and review it for CRO best practices. I'm currently only converting at five percent. Right? And so, again, like, when we sit here and watch this, the other cool part about this is this has a computer.
+
+Okay? So with my old bot, when you talk to it, it's like, it can't do anything. It doesn't show you what it's doing when it's thinking. When we look at the Jeremy AI interface, what we see it do is we'll see it we'll see it it's this function called a computer to be clear.
+
+Excuse me. I gotta refresh the page. I'm sorry. So when we look at the computer itself on the right hand side when it pops up, it gives people functionality to actually witness it going to the page and scrolling up and down, which we found to help a ton.
+
+Okay? Let me actually log out real quick. I'm a log in to the admin version of my dashboard here. Let me let me see if I can call my CTO real quick because I'm gonna need a I'm gonna need a code from him to get logged into this.
+
+I wanna show you guys the analytics of this because my retention on this has been I've actually had a a heightened amount. This is what I mean by computer, by the way. On the right hand side, I can open this up. And just like using Manus, which I liked as a function, I get the opportunity to see it here.
+
+Hey. Can can I send you a code real quick to the the Uttar e the Hayat Uttar email? Okay. Give me one second.
+
+Hang on. I'm gonna put you on speaker real quick. I'm on I'm on the weekly group call here. Hang on one sec.
+
+I'm in the middle of it doing a task right now where I'm I'm having it look on the on the page. But, again, let me get logged out real quick so I can change over to this. So hey at utari dot a I. Alright.
+
+What's the code? It is eight one three three five eight. Perfect. Thank you. Okay. So this is this is the admin login to my specific clone.
+
+And when I go and I log in to this, what I'm trying to see is I'm trying to see the actual analytics and insights of this platform. So I get the opportunity when I'm here to look at every single chat that's happened outside of the chat histories, which is what we see here. I can look at everybody's conversations that they've had. And I can literally see all of what they're actually talking to people about.
+
+I can see who these users are. I can see how Jeremy AI answered. This to me is really insightful because this gives me a shitload of content ideas. Also, check this out.
+
+So this is what I mean by retention. Can you guys see these two numbers right here where it says I've had three hundred and seventy eight new members into this, and I've retained three hundred and seventy one of them? That's awesome. Okay?
+
+That is super awesome. With my old clone with Delphi, my retention was in, like, the seventy percent range. Meaning, if I got a user to sign up, I'd only retain, like, seventy something percent of them. That is a losing model when you look at how I am going to grow.
+
+It's just not gonna work if I continue to do it that way. Versus with this Utari model, with my new clone that's agentic, the user experience is so good that we've onboarded three hundred and seventy eight of those people, and I've only lost seven. Okay? So now my retention is in the high nineties by direct comparison to what it was prior, which showcases how much better the actual product is compared to what my people were experiencing prior.
+
+That's a that's a ninety eight percent retention rate, to be clear. Just ******* insane. So now I want you guys to understand this. Before let me try to see if I can pull up some broader data here.
+
+I don't know why, by the way. We should talk we should talk to the WAP boys about this because, like, this doesn't make any sense to me. It doesn't show my actual, like, analytics accurately when I try to go over a broader duration of time. It only shows my real time analytics when I press today.
+
+But, anyway, I was trying to show you guys. I essentially hit, like, a little plateau for a short period of time where, like, initially upon launch, I was growing, and then I started to go sideways. The reason it went sideways is because of that seventy percent retention. The seventy percent retention was happening because of the Delphi clone having such a **** standalone UI experience for those Jeremy AI users.
+
+When I switched to the Utari version about two weeks ago, that's when I've started going up into the right again because I've solved my retention issue. So again, it took a ******* good period of time to get that cloning software to the point that we've gotten it to to actually create the UI experience we have for the folks that are with us. But here's the point that I'm trying to stress to you just to be extremely clear. The UI issue is solved now.
+
+We've made the clone more powerful than it's been, and we've obviously started to promote it more aggressively as a result, which is gonna lead me into this next part of the conversation with you guys, which is the promo strategy for this. Okay? So in promo strategy, we've had a good amount of success with Instagram, and I barely peppered it in on YouTube so far. So this has actually been really cool for me is I've given myself the ability to, simply put, make a lot more money with really simple posts that I think are very easy for anybody to go out and create.
+
+So let me be clear. I do a few things. Okay? I do feature updates. These would be like, as an example, like a new integration.
+
+So an an example of this would be like the Meta integration recently. We saw the Manus deal crumple because of China, and China unrolled and unraveled that deal that Meta and Manus had. Soon as that happened, Meta released their Meta MCP and their Meta CLI, so you can connect Meta to really any kind of AI model now. So we integrated that into Atari right away.
+
+As a result of that, Jeremy AI users now had the ability to connect their ad accounts, and Jeremy dot ai can do stuff for them in their ad account, but obviously it just has real time access to analyze data too. That's a huge feature update. And so what happens when we have just one random feature like that? We make a little video for it.
+
+We either post it as a reel or we post it as a story depending on, if not both, and we make iterations of both. But most of the time it's just one or the other to be fair. So feature updates is a big one. Obviously any kind of testimonial that we generate off Jeremy AI.
+
+And so this is important to note, These are usually just screenshots of the user's results that they experienced or how they're liking it. These have come from me and these have also been generated by my CSM recently. Again, we just turn around and post these as a story, and, you know, the story will have just a little testimonial in the middle, and then we just put that little link right below it to click over to the Jeremy AI page. And we remember, we're doing direct to checkout on all of this.
+
+Okay? So we're just pushing people straight over to the Jeremy AI sales page. Okay? And we do that same thing when users are commenting something.
+
+So the the other way that we've done this is what what is Jeremy Jeremy I just pretty much just gives advice to people. It's like a mentor, but that gives real time answers. This is a clone of my type of advice. So as a result of that, we do these reels.
+
+Okay? And when we do reels, they're they're advice based reels. And so it's me usually just sitting there just like, hey. Here's, you know, three things that you can go do to make your webinar perform better or here's three things I'd never let my media buyer do.
+
+Some of these other formats, and these are all very common formats like tier lists. Again, just pick a hook and lean into it and give advice on it to be very direct. These are the ones that say, you know, comment AI, and we'll send you over the link. And then same logic that shoots them into a DM conversation.
+
+The DMs are all mini chat. Again, this is this is really easy to replicate and emulate. Let me show you guys the actual back end of mini chat here so you can see what I'm talking about in terms of how simple all this is. When we look at this, these are all so easy to do.
+
+Okay? When when we, again, take a peek at this here, a user comments on a post, the word AI. Okay? And then to be clear, we just reply to their comment.
+
+After that, this is the one that we did, I think, this morning or yesterday. We send them a message that says, hey. Press this, you know, double opt in essentially. Press this.
+
+Send me the link. People press that and then they get the link here. Hey. Here's the sign up page.
+
+A follow-up message just says, hey. Let me know your thoughts after you check it out. And then if they have not responded yet, we say, Did you get a chance to sign up? That does really well for us.
+
+This is actually one of the number one drivers of growth currently for Jeremy AI. The page converts very well from these types of clicks. And give or take the post, we've actually seen a pretty wide range of who converts and how many people convert. The tier list video surprisingly was actually one of the better ones that we've pulled off recently on this on this same line of thinking.
+
+And again, then it pushes people back over to the Jeremy AI sales page. So stories stories have been great. Again, it's all just testimonials, feature updates. I haven't pushed any scarcity elements yet.
+
+Okay? I have not done something where I'm like, hey, I've leaked the idea that we're gonna raise the price, but I haven't actually raised the price yet. I'm trying to see how usage plays out because I wanna be very fair on cost. But again, let me try to wrap this up real quick in terms of promotion stuff.
+
+So this is the main way I promoted it, to be clear, more than anywhere else. This has been the main primary focus of my IG page in the most recent period of time, has just been telling people to go sign up for Jeremy AI. You go to the page and you look yourself. Pretty much every video I post is telling people to comment something to get access to a link to a URL, a lead magnet, a YouTube video.
+
+Very rarely is it just a random post unless it's just lifestyle filler content in between. The other way that we've done it is with YouTube videos. And so I think my YouTube videos, I think realistically, I can get up to about two hundred and fifty k a month in three hundred dollar a month payment plan options for Jeremy AI from YouTube alone. I do deeply believe that.
+
+I think that the revenue opportunity exists because there are a lot of people who watch my channel that, the cheapest priced product I've had up to this point was five thousand dollars And I haven't really had a banger video in the most recent period of time that's exceeded ten thousand views. So over the course usually of twenty videos, which for me will be about three months, that's usually when we see a lot of compounded impact from having several of the most recent videos in a row pitch the same things. So in the most recent period of time, I think I've only had two or at most three YouTube videos that have actually pitched this.
+
+Every single video, no matter what prior to that, pitches Jeremy's Inner Circle and Master Internet Marketing exclusively. So now in my most recent videos, it's like I've pitched Jeremy AI much harder and I've obviously still pitched Jeremy's Inner Circle. I've obviously still pitched Master Internet Marketing. I've pitched several things.
+
+And that's been great. Obviously we still see Jeremy's Inner Circle members as you guys all see. Some of you are new here sitting with us likely from that channel. In addition to that, we promote and still see sales for master Internet marketing, and then we've started to see an uptick where people buy Jeremy AI originating from YouTube.
+
+But again, IG right now, it's about a ninetyten, and ninety of us coming from IG, and then only a little bit so far is coming from YouTube. That will change. YouTube's like a slow monster. It moves real, real slow, but it is a powerful ******* beast.
+
+It is big. But I need that time to pass where I post more videos and pitch it across more videos to really see a compounded effect where that ratio plays more in my favor. So that's really it. We don't do much on the promotion strategy besides my standard talking head videos on YouTube where I just pitch something.
+
+And I can't stress enough, it ain't tougher than what I'm sitting here describing. That's all we've done up to this point, is made it available as a standalone offer, talked about how much training material that it has. And I will say as a pro tip, you wanna give what's called the iceberg sell. And so when you sell this, the iceberg cell is the number one thing we've seen so far.
+
+And so everybody's generally familiar that icebergs look like this. They're barely visible at the top and there's a much bigger iceberg below it. And to be clear, this is the equivalent of your public data. So we occasionally get some retard that's like, oh, I got my own Jeremy, but it's like, yeah, buddy, what'd you train it on?
+
+And they're like, oh, your YouTube videos. And it's like, well, yeah, my YouTube videos, I openly disclose. I share ten to twenty percent of what I know. It's like there's so much more.
+
+Imagine every one on one call I've ever done that you guys will never see. It's like every single one on one call I've ever recorded, every client call, every consulting call. Then you sit there and you name it all off, and this is your private data. And your private data, you wanna sit there and be like, look, I got this, this, this, this, this, this, things that literally will never see the light of day unless people pay for them.
+
+And even then, nobody's getting a file that has all my texts and all my DMs and all my ******* one on one. Nobody has access to it no matter what they pay for. So Jeremy and trained on all that. So that's the first time that that's been available.
+
+And the iceberg cell, the way that this is framed, we've seen so far be one of the number one mechanisms to convert. Just to be clear, I'd say this is one of the last pro tips in this whole selling and promotion segment of our video today is be very, very mindful of how you frame it. And so if I go to sell it and I say, hey, just sign up, try it out, see if you like it or not, it's month to month, you could always cancel. I'm obviously gonna have a dramatically higher quantity of people that churn immediately.
+
+I'm gonna have people that buy it, cancel it immediately, and they only expect to have one and done usage. Comparatively, if I'm framing it as a recurring usage, and I'm telling people, hey, you get access to this, use it for these types of things, and I describe things that have a recurring use case, those have also helped with retention dramatically. To be clear, we'll see how my numbers hold up as time continues to pass. As I mentioned, we're in the most recent two weeks for moving and migrating everybody over to the new version of Jeremy AI, the agentic version of Jeremy AI on the Atari platform.
+
+Ninety eight percent retention so far, absolutely unbelievable. Delphi's version had a seventy something percent retention. And those ******* donkeys over at Delphi, they don't have any interest at all in doing most of the things that I would need them to do to actually solve the problems that I described. And then I'm also on their timeline, which I hated.
+
+Like my team is always much faster in comparison to anybody else's team. This is the culture that we have. So anyway, keep in mind, this is very important. The way you frame it, reframe it for recurring use cases.
+
+That way people stay subscribed. Okay. Next thing that I wanna make clear is the actual nuances of this whole thing. I just wanna disclose some little facts associated with all this that I think are very important for you to know and be mindful of.
+
+Few things. Okay? So number one, there are a lot of different reasons that people could buy. Okay?
+
+But the number one dot, like the majority hook by far has been this this specific hook has been I want real time mentoring in a cost effective way. And they want it to be cost effective. So, obviously, you guys have to understand this. My three hundred dollars a month is a ******* smokeshow deal for getting real time access.
+
+I mean, literally, only other stuff the closest offer to that is five thousand dollars. Okay? That's it. There's a there's a big difference between here and here.
+
+So this essentially is my low ticket. Okay? Now my low ticket let me be super clear because this is so awesome. Okay?
+
+It can sell the higher ticket too. So we've got the half circle at sixty k for the year, and then we've got the full circle currently at the hundred and twenty k for the year. And we got agency services, which are two hundred and fifty k a year plus. Okay?
+
+So check this out. The again, the majority hook being k. Everybody's buying this for, like, real time mentoring and advice. Well, what makes sense is to get access to some of the training material that they otherwise need.
+
+Okay? Otherwise, they end up in this position where they have access to essentially what they know. So like any great low ticket product, this is actually the most insane low ticket product I've ever I've ever had because it upsells it upsells like it literally does the work of a setter without having the need for a setter. Okay?
+
+This is actually insane. So let me be clear. The first time that I experienced this, it was actually problematic. I had some guy that sent us an email, and he said something about inner circle at six k or something like that.
+
+Let me see if I can find this email. This guy hits us up and just goes, Jeremy AI inner circle. Is this it? No.
+
+I want you guys to see this email so bad because it was ******* insane to me. Random guy just shoots me and Leo an email saying, hey, I need. Yeah. I'm not I don't know if I'm gonna find this thing.
+
+Sorry. Tried my best. Anyway, long story short, this guy hits us up and he goes, hey. I was talking to Jeremy AI, and Jeremy AI told me that the inner circle, I should I should join.
+
+It vetted me out, and it said that I'm clear to pay at six k a month on month to month. And I was like, what? And he was like, yeah. And and I wanna be really direct when I say this.
+
+Those are technically problems. Like, they're good problems, but they're problems. We don't do a month to month inner circle, first of all. You know, we do an annual version of the inner circle.
+
+Outside of the fact that we do an annual commitment, we're not at six k a month. We haven't been at six k a month in a long time. We're at ten k a month for what that guy was saying he wanted for six k a month. In addition to that, he said Jeremy AI vetted him.
+
+And I was like, what? So then I go look at the conversation, and I am ******* mind blown by this. Jeremy AI, at a random point in the conversation, just decided that this guy, based on the problems he was having and based on his revenue he was at, was an Inner Circle qualified person, and it just brought it up to him. It just goes, hey.
+
+By the way, man, based on what you're talking to me about right now, I think it makes sense for you to be a part of the Inner Circle. And then the guy just in a very conversational way was like, oh, yeah. You think so? And he's like, Jeremy Aye goes, yeah.
+
+Well, based on what you're telling me, I mean, first of you're above a hundred k a month. You have a lot of problems that we have an extensive amount of content for in the group. And then it starts weaving in vetting questions. It was like, would have any interest in doing things like coming to Masterminds or one on one calls with Jeremy or weekly group calls?
+
+And the guy's like, yeah, I think all that would make a lot of sense. And then Jeremy AI's like, would six k a month feel like a lot to you? And the guy was like, no, I think I'd be able to afford that easily. And then Jeremy AI goes, all right, perfect.
+
+What I think makes sense at this point is for you to have a conversation with Leo and get onboarded into the program. Go ahead and email Leo at jeremy dot expert or CEO at jeremy dot expert to reach Jeremy and let them know about our conversation and that you're ready to go. And then and then that guy emails us, and he just goes, hey. I'm ready to buy.
+
+Like, per my conversation with Jeremy AI, I'm I'm ******* teed up and ready to go on month to month, six k a month, Jeremy's inner circle. And, obviously, right away, I'm like, what the **** are you talking about? And then that leads to him revealing all that stuff. We told that guy, no, we ended up selling him master Internet marketing because we actually viewed him unqualified for Jeremy's inner circle.
+
+So then what we realized was is Jeremy AI can upsell people, but Jeremy AI also needs proper training on when and how to upsell people. So at that point, I crafted very specific videos that I uploaded into Jeremy AI's knowledge base on different instances where it makes sense to upsell somebody, what the current costs are for the inner circle, what the current timelines are for people to commit. I talked about like annual discounts and the two months off people can save if they pay up friends. I talked about, simply put, like every little nuance that it would otherwise need to know.
+
+And I also criticized it for what it did and explained why that was bad. Dude, listen to this ****. So from there, we've seen a handful of people upsell mainly to master internet marketing. And I think we've had one person going to the half circle so far at five k a month originating from a Jeremy AI purchase.
+
+So Jeremy AI officially acts as a setter, and it doesn't do this inappropriately either. Like, just like a real low ticket product because listen to this ****. You I don't know if you guys have watched this or not. So if you haven't watched this, I'll explain a bit of it.
+
+But we have a low ticket to high ticket mastery video in the weekly group call library. It's an unbelievably powerful video on all things low ticket to high ticket. Okay? You would do well if you ever wanted to do low ticket to high ticket ascension to watch that video training.
+
+Jeremy AI is already trained on that video naturally. Right? And so listen to this. Jeremy AI knows when it's appropriate to pitch somebody and when it does not make sense and would be inappropriate.
+
+And that's something you have to train your AI clone on if you're gonna try to get it to upsell people. Because just like a real setter, this product is handholding them through what they need to know and I trained it on identifying when they need to know something at greater length and it can propose a training opportunity in one of the upsells. So as an example, we saw that guy ask a question that the Delphi bot didn't even bother to ******* answer, which was, hey, are you trained on the pixel conditioning video in the weekly group call library? Now Jeremy AI in that example could be like, yeah.
+
+Of course, I'm trained on that. What are your questions? And the guy could go back and forth and answer all his questions. And then Jeremy and I, at the end of that, could say, by the way, if you wanted access to that video, it's inside of master Internet marketing.
+
+Are you interested in having access to that? And that's how it transitions. It's so good. It's so good.
+
+So you can frame your instance to know when it's appropriate to upsell somebody. And this is the coolest part. It's a clone of me. So it sells like me, it talks like me.
+
+The person sitting there, and it's very interesting. I truly wonder how this is gonna be studied in the future when people are talking to clones of people like me and people potentially like you, is do they view it in their brain like they're talking to you? Do they interpret it that way? I don't know.
+
+I truly don't. But here's what I do know is I bet I'm gonna be the best setter I've ever had in this AI clone, undoubtedly. This to me makes so much sense to have in a few different ways. Okay?
+
+Okay. I'm gonna I'm gonna go over one last thing with this, which has been another incredible best practice so far, which is instances. So just like I just talked about where we have AI Jeremy acting as a setter for us in its master instance where it's just helping everybody with anything, we can also create specific instances for it. So, you know, as an example, we had an Inner Circle member named Dicky, and Dicky had a challenge funnel.
+
+Okay? And during Dicky's challenge funnel, he actually created an upsell of Dickie AI. And this is just a onetime this is just a onetime cost of forty nine dollars or something in the forties. Okay?
+
+And with that onetime cost, it gave access to Dickie AI for the duration of the challenge. And this is also important to note, this was a fragment of the total AI. Okay? So watch this.
+
+So like if this is the total Dickie AI brain, he gave people a little fragment of the total version of his AI clone. He gave it access to a version of that clone that only knew things related to what was talked about and discussed in the challenge. He fragmented his total clone to a very specific instance and he used it as an upsell. And so you can take your master clone and you can fragment.
+
+And so when think of an instance, think of it like a fragment. Like I discussed with mine, I have a fragmented Jeremy AI available to master Internet marketing members. They pay a one time cost. They have very specific things they're all trained on.
+
+They don't need access to every single thing that's available to me. I had a guy literally just this morning. I was sitting there taking my morning doo doo, and I'm reading an Instagram DM. And this guy says, he says, hey.
+
+You know, I'm canceling Jeremy AI. And I go, why, man? What happened? And he goes, I think it talks at too high level for me to understand.
+
+And I was like, what do you mean? He goes, yeah, dude. I'm asking it questions, and, like, it's explaining things to me in a very elaborate way. And, dude, I just don't understand it all.
+
+And I'm like, oh, very interesting. That's a perfect example of why I could justify a fragmented version where there's like a simpler, almost like a dummy version of Jeremy AI, where I could tell that guy, listen to this, I could mitigate that cancellation by saying, hey, I have an instance available that's literally trained. Like the master prompt tells it to answer in the simplest possible ways. And I could have saved that guy in that example.
+
+And that's not hard. I just wanna be clear, like on my end with my Utari cloning product for Utari Internal, all it takes on our end for our developers is essentially just duplicating your master clone and just changing the master prompt to say, you are only allowed to talk about these things, or you talk in a simplified way, like act like the people using this product are using it specifically because they couldn't handle the full elaborate version of what you talk about in your unleashed version, And so just to be extremely clear, an instance is a fragment of my master AI. My master AI clummage is a fragment.
+
+It can be fragmented like you only know the knowledge related to this challenge funnel. And here's what that knowledge is. You're talking to somebody who just bought this. Talk to them in that context.
+
+That's all a fragment is. That's all an instant is. To be clear, we've had some internal instances, and these are for team members specifically. So I like using the example of what Jeremy Moser brought up to me.
+
+So Jeremy Moser was considering getting a clone from us. Again, he was like, hey, wanna talk to you guys about getting a clone. However, I have a very, very specific use case. I was like, yeah, what is it?
+
+And he says, well, I have this business partner, and that business partner is a bottleneck. I can't scale beyond the level I'm currently at because my business partner reviews every single thing that goes out. And believe it or not, although yeah, we know it's a bottleneck and we know it's not good to do that, when we don't do it, we see a contraction in our client results. When we do it, it makes a huge positive difference for our client results.
+
+And so I'm sitting here and I'm listening to Jeremy and I'm like, dude, clone your business partner. And he's like, yeah, that's exactly what I'm thinking too. And I go I go, tell me this. In the reviews, is he doing it in isolation, or is he doing it on a call that's recorded?
+
+And he goes, no. They're doing it on a call that's recorded. And I go, bang. There you go.
+
+So listen to this. That business partner he's got has calls where he reviews every single thing and explains his thoughts out loud. Right? That he can take that exact training data, make a clone of that business partner, and that clone, don't get me wrong, it's an extremely valuable clone.
+
+If anybody doesn't know Jeremy Moser, Jeremy has an agency where he's creating viral comment this or DM this posts on Instagram, and he does that extremely well. He's like, in terms of making people million dollar months, he's like the million dollar month guy of that specific strategy. Okay? I love Jeremy.
+
+He represents us Jeremy as well. Now to be clear, Jeremy Moser, again, is bottlenecked with the with the inability to take on additional clients because of that business partner. Now he's got that clone. Dude, he doesn't need to sell the standalone version of his AI.
+
+He can make a fuckload more money just having that internal clone in this example, right, for his staff to use. I've seen similar internal benefits with my marketing helper mainly. Instead of my marketing helper having to ask me a real question, like real Jeremy a question, he goes to Jeremy AI first now every time. This is for ad account questions.
+
+This is, simply put, for all things page related for, like, CRO questions. Hey. Does this copy make sense for this client questions? All of that.
+
+He just goes to my Jeremy AI now. He comes to real Jeremy when he doesn't get those questions answered. So again, we have, in that case, that's just the full version of Jeremy AI. We don't create like a fragment of it in that example.
+
+But again, here's my point nonetheless. We have so much value in terms of how we can promote this when we think of instances and when we think of those specific fragments where it's likely most appropriate. The other value about how we can think about this is, okay, while I sell this as a low tech product Excuse me, I'm gonna mute Richard here. He just joined in and decided to start yapping.
+
+Okay, long story short, when we think about this as a low ticket offer, it's perfect because it upsells into the other things. To me, that's ******* awesome too. Again, the majority hook for how to promote this thing is this is real time cost effective mentoring. Another great selling frame is this iceberg analogy.
+
+The two main ways we promoted are IG and YouTube. Again, ninety percent of our total buyers so far coming from IG, ten percent from YouTube right now, but we need time and more videos promoting it to see a better ratio. The main ways we're promoting it are just telling people, hey, welcome to Jeremy AI. Here's some **** it does.
+
+Here's feature updates, here's announcements, here's testimonials from people using it. I do these advice reels where I'm like, here's three things or a tier list. Comment AI to get access to it. They're all mini chat sequences which I showed you guys.
+
+And again, that's really the main promo strategy right now. It's not much more than that. Just to be extremely clear, we used Delphi initially. Absolutely **** Delphi.
+
+Delphi sucks. Hate Delphi. And that's not just biased because we do this clone service now. Remember, I don't wanna ******* do this clone service.
+
+This isn't something I was like super, oh, this is in my future. I love the idea of cloning people. No. It's actually the exact opposite.
+
+It was I'd rather rely on Delphi. But Delphi was ******* me when I started selling this as a standalone offer. So I'm not gonna sit around and let tens of thousands and eventually hundreds of thousands of dollars a month in recurring revenue sit on the table or get churned and ruin my reputation as a result of Delphi. No.
+
+**** that. Again, we created the cloning platform in order to solve all the problems that Delphi was giving us and give users a better experience, which as I transparently showed you guys, gave us a far, far greater retention than we ever had with the Delphi product comparatively. Again, Delphi, just for clarity, was about in the seventies for its total percentage of retention. Whereas so far with my Utari Eternal clone, we've seen a ninety eight percent retention by direct comparison, which is ******* sick.
+
+So, yeah, anyway, that's all I've got on that. If you guys have questions, feel free to unmute yourself, ask away. Happy to answer anything you've got. If you prefer to drop it in the chat, feel free.
+
+Elaine, what do you got? Hey. I have a quick question. So as far as this, do you think it's necessary if we we have, like, an AI clone to have where they can upload files and all that, or it can just be a chat box?
+
+Because I've made my own for my mentees, and I was thinking about selling it for a standalone, but right now it's just they can talk to it or chat with it, kind of like ChatGPT and it'll give them all the answers. I plugged in everything from all my classes, conversations with students, but listening to you, I'm wondering is it necessary to up it a notch and have all those connections or it just depends on the offer? Well I suppose it depends if you have the visibility into current UI issues that your users are experiencing because my users, when I sold it standalone, they'd hit me up when they canceled and they'd be like, hey, I'm canceling because of file limitations, or I'm canceling because I couldn't post this long message, or I'm canceling because it couldn't do XYZ that they wanted it to do, such as an agent request, or just viewing a website as an example.
+
+Those things became large churn reasons for me, and so I needed those things for sure. Let me be extremely direct though, I wasn't getting any of that feedback before I sold it as a standalone offer. So that's one thing I made clear in the middle of this at some point, but I'll reiterate it to you now. There is a completely different set of expectations and use cases when you sell it standalone versus when you sell it as a support product in your program.
+
+So as an example, if you get access to master internet marketing or you get access to Jeremy's inner circle, there's a tremendous amount of different types of consumables, ways to learn. SOPs, video courses, DMing me, group chat, mastermind access. Like there's so many different ways to learn the information. If you solely buy Jeremy AI by itself, you're limited based on what use cases you can think of, and you're limited like that's your UI.
+
+Your experience when you buy Jeremy AI is that. Right? And so what we saw is obviously people would attempt to learn differently than they had before when Jeremy AI was more of a support product for them. So again, the behavior changed dramatically when they officially became a standalone user compared to if they had all that other information.
+
+So if you're saying like you built your own version of some cloning service or software, make sure that you put a notification system into it to disclose like Delphi does. Like hey, this wasn't answered. Your bot just didn't do anything here. Because that's what gave me some of the initial visibility into all the problems I was experiencing outside of the cancellation reasons.
+
+The cancellation reasons were maybe two percent of what gave us insight. Having the actual visibility into conversations, having the visibility into, hey, your clone couldn't answer this, that's what gave us the actual feedback was what we needed to do. And that's what solved our retention problems. So I don't think it's a static answer to be clear, where it's just like, oh yeah, a hundred percent of the time you need agentic function.
+
+No. But again, I don't know if you have that visibility or not or if you're hearing that. And you'll likely start to hear that when you sell it as a standalone offer. Yeah.
+
+That makes sense. And for my offer, it's seven k and ten k. So I give it to them free for ninety days to chat with it to eliminate them bothering us with a whole bunch of redundant questions. Then after that, I was, I don't know what I should price it at.
+
+At first, I did nineteen ninety nine, but my one of my other coaches said that's too cheap. So I was thinking ninety seven, but I don't know what's the proper rate if it's just a chat box. You know, it doesn't have the Jeremy eye where you can call it or FaceTime it. It's just microphone to talk to it or drop a question.
+
+So what do you think would be a fair rate after the ninety days for just the chat box that answers like me if they wanna continue with it? Yeah. Understood. So long story short, that is something really dependent on your cost.
+
+Like, let me give you an example of mine. So I will I'll I'll show you this so so you can see it real quick. Hold on one second. Let me switch to the let me switch to the other screen here.
+
+So with my clone, look at the tokens up here. So for our twenty five ks that we charge people, we give people seven billion tokens. Now if I used that as a chatbot, it's like, dude, I would never even come remotely close to that ceiling. But, however, with me, I I have a tremendous amount of users using it for agentic function, and I also have mine on the top model.
+
+Okay? So just to be extremely direct, that means I'm currently running on Opus four point seven. Okay? Now listen to this.
+
+I, in the last two weeks, have used about one point four billion tokens. A billion tokens costs about seven fifty dollars So in terms of the math, if I'm at that sixty three thousand a month in MRR, it costs me seven fifty dollars for a billion tokens. If I used four billion tokens this month as an example, we take seven fifty times four. I'm at three thousand dollars in total costs for four billion tokens out of sixty three thousand a month MRR.
+
+Those margins are ******* sweet. And then keep in mind, there's no sales commissions, there's cost. I have a CSM that I hired to support these people. I pay him eight ks a month, but I have him on all kinds of stuff.
+
+I have him on master internet marketing people. I can't just justify that that comes exclusively out of this, but some of it does. Even if you put all of it towards that, it's easy to justify. The point I'm trying to make, this amount of token usage is a lot.
+
+This is a fuckload of token usage. But that's because my people are using it in a very particular way. If I charge twenty bucks a month, I'd be ******. Keep in mind, there's three seventy one total users on there.
+
+Three hundred and seventy one times twenty dollars is seven thousand four hundred and twenty dollars a month. So in my case, if four thousand dollars of that, assuming four billion credits gets used a month, that'd eat into that seven thousand four hundred dollars like that. So again, there's a few things to consider here that determine this. If you run on lower tier models, like Claude as an example, they have a few API models available like Haiku or Sonnet, I think getting rid of Haiku to be clear, but they have Sonnet and they have Haiku currently.
+
+Either one of those would dramatically reduce the total amount of tokens that are used, even with agentic function. But it'd give a ****** experience to the user because to be clear, they'd have a terrible UI experience talking to your bot on one of those degraded models. But some people have really, really simple things that their users are asking their clone. So to be clear, you can determine which model is best for you based on the level of conversation people are trying to have with your clone.
+
+If they're just asking really simple ****, run on a degraded clone, like a lower tier clone, and you can get away with charging that fifty bucks a month or a hundred bucks a month or even twenty bucks a month. If you run on a more modern, they just rolled it out clone or the last version of the model that they made available, like Opus four point six is an example instead of Opus four point seven, you're naturally gonna have a dramatically higher token usage. And then if you add agent function on top of that, you should 10x that token usage straight away. So again, based on what you want to make off of the product, I think that can determine what you charge monthly.
+
+Based on the quality of your clone and what it actually does, I think you can also determine easily what you charge monthly. I don't charge cheap for mine. I don't feel like it's appropriate to do so because my clone's intended to help people make money. My people are using it for make money things.
+
+And also based on my other lowest cost programs, I think three hundred bucks a month still makes sense. However, very important to note, people will compare it to other software available to them. So if somebody can use ChatGPT for ******* twenty bucks a month and that gives them the latest model that does the same exact **** they could ask your bot, but that version of a bot answers their questions much better. It's like, again, that's gonna hurt your reputation.
+
+So you gotta factor all those things into what you charge. You gotta charge enough to be able to make enough to support your people and pay for the latest models is how I think of it. And you also have to make enough to reinvest back into making it even better. I had to build an entire ******* platform out of mine.
+
+That was a lot of money and time. Anyway, moral of the story is all those things factor into the decision making of what you're gonna charge. Does that make sense to you? Yeah.
+
+That makes sense. And for the people in the program I mean, I don't really have anything to send them to. I feel like it's not necessary for my offer. It would just be, like, you know, agency stuff doing content or ads.
+
+But, like, another feedback I got is, like, selling it for ninety seven a month will stop them from maybe wanting to repurchase the mentorship or whatever because they can just talk to it for ninety seven a month. I don't know what you think about that. Yeah, it could for sure. I haven't come across an objection yet, but I'm sure it exists to be clear.
+
+Again, at almost four hundred something users on the standalone product, I'd imagine that there's people that could have bought something else from us that will choose not to. But here's the other thing that's important to note, those people purchased that and they hadn't purchased other things from us prior. So I wanna be clear, it technically could cannibalize some sales for higher ticket things, no doubt. No doubt about that at all.
+
+But I wanna be very direct. For mine specifically, like how we look at it, look, you can only talk to that bot about what you know. Let me be really direct on this. The reason that my programs are valuable to go in and consume the video content from, first of all, they're all revenue driven things.
+
+That's what makes them most valuable at the hierarchy of this whole thing. But at the end of the day, that's you don't know what you don't know content. Right? So when you go to talk to an AI clone, you can only talk to it about what you know.
+
+The clone does not do a good job at leading people to other topics that they don't know. It hasn't gotten good at that. So if somebody's talking back and forth with it, it does best in that scenario giving the person the information that they're talking to it about. So it's really easy for us to separate the value of our programs when we make it clear that, look, the reason you buy a program like ours or any kind of education product where you have to go through videos and SOPs and engage is solely because it's you don't know that content.
+
+And you don't know what you don't know, download that software into your brain, get that data into your head, now you can think with it. That makes the bot dramatically more valuable if you go back and have more that you can talk to it about. We're finding that objection coming up yet, I'm sure it exists, but right now what we've seen has been positive. We've seen people buying from us that just simply put hadn't bought other things from us prior.
+
+Yeah, thank you so much. Yeah, of course. Okay. Does anybody else have questions? Feel free to unmute yourself or, again, you could just drop them in the chat if you prefer, whatever you'd like.
+
+Cool. Go and watch. I got a quick product question if that's okay. Yep. Subject. I don't know if I'm using it in the wrong way, but I found it really helpful for just asking questions when I'm on calls or just gut checking data points.
+
+Yep. And I find myself, like, copying information with my sales guy. Am I able to have, like, a group conversation with my team and the and Jeremy AI at the same time? Do I am I isolated in, a one on one conversation?
+
+Can I have it in in that group combo? Yeah. So to be clear, we have a Telegram version of Jeremy AI. And Yeah.
+
+I tried to create a group chat, but I wasn't able to it didn't seem to be working like that. Yeah. So you have to make it an ad. There's a very specific set of instructions.
+
+We we actually have a little PDF walking you through exactly what you need to do to to give you access to them. Are you familiar with Ness in the in the inner circle? She's my she's my executive assistant. If you if you either tag Ness or DM Ness, n e s, and you say, hey, Ness.
+
+I'm try I'm in the inner circle. I'm trying to make Jeremy AI Okay. A a group chat admin with my sales staff. What do I need to do?
+
+She'll she'll send you over the exact instructions, and she can help you set it up. Okay. I do have a chat with her. I'll do that.
+
+Alright. Cool. Any other questions? Of course, Jake. Alright. Cool. Sweet. Yeah. So moral of the story is this is really cool.
+
+I I can't tell if this is necessarily cutting edge or not. I don't know if I wanna call it that in terms of selling Jeremy AI as a stand alone offer. I don't see anybody else selling their ******* AI clones as a standalone offer. I kind of feel like I'm isolated in that regard in a first mover.
+
+It feels like for me right now, it kind of feels like Info two point zero. It feels like this is gonna be something that everybody demands and just makes sense to have inside of offers. As an example, why would you not wanna do what Jay just said where he's in the middle of learning information for me and he could just ask it questions in real time to further understand my perspective about whatever he's learning about in real So it's kind of the ability to talk to the course is the way I look at it. Outside of that, I think that it's profound that it adds agent function now.
+
+The agent function to me is very good. I wanna be clear when I say this, it's not the most polished it's ever gonna be. It's essentially the MVP of the product. And so it can do things for people, but guys fast forward a year from now and think about Jeremy, think about you needing to launch the Thunderdome strategy and just being able to tell Jeremy AI, like, hey, can you go to my ad account and can you launch the Thunderdome strategy?
+
+Here's the creative folder. And it just does it. Agent function will have that capacity. And as a result of having all of this additional conversational data that we're accumulating, We get to see and craft the agent skills around what people actually want it to do and give them that power before anybody else out there in the market.
+
+That's to me the part where it feels cutting edge, is I'm a first mover in that regard. But I do believe there'll be a time where somebody will go and try to buy a program and they'll be like, Wait, you don't have an agent that can hold my hand and help me literally do stuff that I need to Imagine buying an e com course as an example, and it doesn't come with an agent that just goes and does your product research for you and builds out your Shopify site for you. Imagine how archaic it's gonna feel to be like, hey, Jeremy, I wanna use your confirmation page best practices. And imagine I didn't have an agent or a clone available to help you script your confirmation page videos or literally build the page for you with the best practices factored in.
+
+To me, it just feels like it's gonna be a mandatory thing. So I feel good about the fact we already have it. I feel like we're ahead of customer demands, what they're actually all gonna demand soon enough. But at the same time, it's just been an incredibly valuable resource for everybody that's used it both in our programs and then the standalone users.
+
+I feel like it's expanded my impact. It's the first time I've ever felt truly scalable outside of when I first found that I could just record videos and that people would watch them. The first time I recorded videos and wrote SOPs, I remember I'd call it digital Jeremy. I was like, dude, you're sitting here watching this video right now.
+
+We're live right now together, but guys, think about this. This very video will be consumed in the near future in a recorded version And that person who's sitting here watching the recorded version, they hear me saying this. They're they're listening and learning from digital Jeremy. It's like a past captured version of Jeremy.
+
+I always thought that was really cool. That made me feel much more scalable. Jeremy AI is the only other thing in the history of my career that's made me feel that scalable feeling again. It's made me realize this is absolutely the next frontier of what people have experienced now with chat and Claude and Gemini and every other AI model, Manus, whatever they've used.
+
+My UI gives them that experience but with my clone and all my knowledge and expertise factored into it. So to me this is an extremely obvious play. It feels great. And because people are already buying it and at the time we sit here right now it's at sixty three, almost sixty four ks a month MRR, that also shows me we're not early in this.
+
+Like people are already willing to buy it at three hundred dollars a month at a premium above what ******* Claude costs. You understand? So I feel like there's willingness from consumers to pay. There's obviously willingness and use whether they pay for it or not just in terms of a support asset and what they buy from me.
+
+But the fact that it's a standalone offer now, I think this is the most cutting edge low ticket thing you could do because it can upsell into other things and because, again, as a support vehicle, it just saves a fuckload of time. Both ways to me. I initially bought it from Delphi back in early twenty twenty five in February as I discussed as a time saving thing. I had I had no intention to get to here.
+
+Now I view it completely different. Outside of the time savings component, I truly view it as one of the I I genuinely believe I can get this, like, half a million dollars a month in recurring revenue soon. Like, I think by this same time next year, I might be at, like, a mid range couple hundred grand on this thing. That's that's how I view this offer.
+
+And I don't see that declining in desire from the market. I view it as technically I'm early, and I think that there'll be even more willingness to buy things like this as time continues to go on. So I still think it's an opportunity, like, give or take, when you watch this video. Obviously, now, you guys are with me in real time.
+
+So, dude, take action. Like, get a ******* clone. That's the moral of the story. Alright.
+
+Cool. Per usual, if you guys got more questions, hit me up. Let me know. Hope this was helpful.
+
+Talk soon.

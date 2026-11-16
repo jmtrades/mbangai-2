@@ -1,0 +1,22 @@
+Lesson: Campaign Considerations When Launching
+Category: ads_manager
+Duration: 3.27 minutes
+
+Summary
+Three-slide TikTok launch-considerations deck (Created By Gabe Riego), recovered on a relaxed recheck — the main filter had kept only the last slide because these are dark slides with a presenter PiP (low global white). Launch: align the campaign goal with the business (reach / consideration / conversion); do not over-narrow the audience at the start; only create multiple ad groups when they target different audiences or different goals (avoid overlap); size budget to exit the learning phase. AdToks: 3–5 unique creatives per campaign (the same set can be reused across ad groups); iterate the winners; refresh every week, especially once fatigue hits, so you take new creatives back to the auction. Maximize & Improve: lowest cost for effective budget consumption; cost caps if the client is cost-sensitive; stay conscious of 50 conversions/week; if you cannot hit 50 (e.g. complete payment), switch to a higher-funnel objective such as initiate checkout or add to cart; change no more than one campaign setting per day so you can read the impact.
+
+On screen
+- 00:00: talking-head only in the neon-chevron studio (suit, YouTube plaque, marble laptop). No slide yet.
+- 00:20: black slide 'Launch'. Bullets: Make your campaign goal aligned with your business; Be careful of over-narrowing your audience; Only create multiple ad groups for targeting different audiences or optimizing for different goals; Aim your budget to get out of the learning phase. Teal/pink quarter-circle decorations, presenter PiP.
+- 01:20: black slide 'AdToks'. Bullets: Have 3–5 unique creatives for each campaign running; Focus and iterate on successful creatives; Refresh creatives every week, especially when experiencing ad fatigue.
+- 02:20 and 03:00: identical black slide 'Maximize & Improve'. Bullets: Use lowest cost for effective budget consumption; If client is cost-sensitive, utilize cost caps; Be conscious of achieving 50 conversions; Switch to higher-funnel objectives if struggling to reach 50 conversions in one week; Be patient and avoid adjusting more than one campaign setting per day to accurately assess impact.
+
+Visual-only (not in the spoken transcript)
+- The three slide titles and their exact bullet wording (Launch / AdToks / Maximize & Improve) are on-screen only.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 01:20 (show)
+- 02:20 (show)
+- 03:00 (show)

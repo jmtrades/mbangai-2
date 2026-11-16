@@ -1,0 +1,48 @@
+Lesson: Call Funnel CPA's | 8-24-24
+Category: funnels_pages
+Duration: 47.59 minutes
+
+Summary
+Call Funnel CPA's | 8-24-24 (Inner Circle weekly group call, 47.59 min). The topic came up three times this week: members acquiring customers at about $3k–$4k with $15k–$25k AOVs. That is not automatically bad — first calculate the minimum front-end ROAS that is still profitable after commission, ad spend and cost to deliver (many service businesses land around 3:1; ecom members hear the same number and still get pushback). Then map every conversion point and look for the contraction — his childhood 'Adventure Time' tank metaphor: water only overflows into the next compartment when the wall in front is lowered. A typical call funnel is headline plus a VSL, usually a Mini Webinar 1.0 or 2.0 (or a standing VSL if the talent can talk), then the ask. He combines Typeform and Calendly into one step so the application and the scheduler are not two costs; a partial Typeform still leaves the email if they never book. Adding a separate opt-in and then an application before the calendar can roughly 3x cost per scheduled call, and he sees no reason to split the two tools just because you dislike Calendly or want a financial-qualification wall. Line items to watch: ad spend (CPMs/CTRs), optional opt-in, cost per app, cost per scheduled call, show rate to the setter, setter-to-closer, show to closer, close. Front-of-funnel numbers (CPC, early CTR, cost per scheduled call) are faster for the marketer to move and hurt ROAS more when they break; late close rate still matters but is often outside the marketer's direct control — don't neglect it, just don't ignore a leak at the start. A whiteboard example asks what is easiest to double: 0.5% vs 1% CTR, $200 vs $100 CPC, a 60% show rate, a 20% close — doubling an early lever often beats squeezing the close. A member (dentil / Cyncoed Dental as shown: 'Dental practices with 2 or more chairs — we'll guarantee you to rank on page 1 of Google in 90 days or less or we work for free') asks whether an opt-in in front of 'claim the SEO guarantee' feels scammy and whether the CTA should be 'book a strategy call' into Typeform then Calendly. Jeremy: a standalone opt-in to watch a pitch with no perceived value on the other side does not make sense, especially to a wealthy demographic; opting in for something that actually feels valuable (a useful video, claiming the guarantee) is fine, and Typeform→Calendly still captures the lead if they stop short of the calendar. His own Inner Circle page adds an opt-in before the application because 1:1 time is limited and he only wants high-level people ('limited to 50 members'). Communicate from their perspective, not Instagram-DM 'selfish central.' The Deck Sales Letter SOP in the library links out to the Mini Webinar 1.0 and 2.0 courses. A 'Mini Webinar Financial Model' sheet (Andrew Pighin in the file name) is used to walk net profit across scenarios.
+
+On screen
+- 06:30: Notepad 'Call Funnels – CPA' — $3k–$4k cost to acquire, $15k–$25k AOV, ad spend into a page with headline, VSL or Mini Webinar 1.0/2.0.
+- 13:50: Same board with the longer path: ad spend → opt-in → cost per app → cost per schedule, then a bucket for scheduled call, show rate and close.
+- 20:50: 'Be aware of conversion points' / 'reduce the steps, reduce complexity.'
+- 21:50: Google Sheet, Mini Webinar Financial Model (Andrew Pighin), three scenarios with ad spend, close rate, commission and net operating income highlighted.
+- 24:11 / 24:23: Zoom gallery, including a name plate for Nick Theriot, mid-discussion.
+- 26:23: Curve sketch — rising CPC (with red X marks) and falling ROAS / close rate.
+- 30:13 / 30:43: Two tracks: a short path (ad spend → cost per scheduled call → show → close) vs a setter path (show to setter, set to closer, show to closer, close).
+- 32:43 / 33:43: Numbered leak map (1 ad spend, 2 CPC, 3 show rate, 4 close rate, 5 upsell) with red arrows showing where a bottleneck hits CPA.
+- 36:43: 'Easiest to double?' — 0.5% vs 1% CTR, $200 vs $100 CPC, 60% show, 20% close, each marked x2.
+- 39:29–39:38: The member's dental guarantee page — 'Dental practices with 2 or more chairs: we'll guarantee you to rank on page 1 of Google in 90 days or less or we work for free' / Claim the Patient Guarantee.
+- 40:55: Jeremy's Inner Circle opt-in — 'How to Scale Your Businesses to the Next Level,' VSL, name and email, 'Limited to 50 members.'
+
+Do
+- Know your minimum profitable front-end ROAS, then map every conversion point and fix the contraction. Run headline + VSL (or Mini Webinar 1.0/2.0) and combine Typeform with Calendly so application and booking are one step — you still get the email if they don't finish the calendar.
+- Watch early metrics (CPC, CTR, cost per scheduled call) first; they are faster to move and do more damage when they leak. Only put an opt-in in front if there is real perceived value on the other side, or a genuine scarcity/qualification reason (as on his limited Inner Circle apply).
+
+Don't
+- Do not treat a $3k–$4k CPA as automatically bad without AOV and minimum-ROAS math, add a separate opt-in and application that triples cost per call, split Typeform and Calendly just because you dislike one tool, or make people opt in solely to watch a pitch with no value behind it.
+
+Visual-only (not in the spoken transcript)
+- Almost all selected frames are the live notepad CPA boards, the financial-model sheet, the dental guarantee page and the Inner Circle limited opt-in. The Typeform+Calendly wiring is explained, not screencapped in the keep set.
+
+Spoken outline
+- 02:38: Call-funnel CPAs of $3k–$4k against a $15k–$25k AOV are not automatically bad. First know the minimum front-end ROAS that is still profitable after commission and delivery.
+- 06:30: Map every conversion point and find the contraction. His page is headline + VSL/mini-webinar, then Typeform and Calendly as one step so you don't pay twice and you still keep a partial email.
+- 30:13: Front-of-funnel levers (CPC, CTR, cost per scheduled call) are easier for the marketer to double than close rate. Skip a valueless opt-in-to-watch-a-pitch; a valuable video or a limited, qualifying apply can stay.
+
+Key frames
+- 00:00 (show): Call-funnel CPAs of $3k–$4k against a $15k–$25k AOV are not automatically bad. First know the minimum front-end ROAS that is still profitable after commission and delivery.
+- 04:09 (show): Call-funnel CPAs of $3k–$4k against a $15k–$25k AOV are not automatically bad. First know the minimum front-end ROAS that is still profitable after commission and delivery.
+- 08:54 (show): Map every conversion point and find the contraction. His page is headline + VSL/mini-webinar, then Typeform and Calendly as one step so you don't pay twice and you still keep a partial email.
+- 12:42 (show)
+- 18:10 (show)
+- 23:06 (show)
+- 27:18 (show): Front-of-funnel levers (CPC, CTR, cost per scheduled call) are easier for the marketer to double than close rate. Skip a valueless opt-in-to-watch-a-pitch; a valuable video or a limited, qualifying apply can stay.
+- 30:43 (show): 30:13 / 30:43: Two tracks: a short path (ad spend → cost per scheduled call → show → close) vs a setter path (show to setter, set to closer, show to closer, close).
+- 36:43 (show): 36:43: 'Easiest to double?' — 0.5% vs 1% CTR, $200 vs $100 CPC, 60% show, 20% close, each marked x2.
+- 39:29 (show): 39:29–39:38: The member's dental guarantee page — 'Dental practices with 2 or more chairs: we'll guarantee you to rank on page 1 of Google in 90 days or less or we work for free' / Claim the Patient Guarantee.
+- 41:31 (show): 40:55: Jeremy's Inner Circle opt-in — 'How to Scale Your Businesses to the Next Level,' VSL, name and email, 'Limited to 50 members.'
+- 46:10 (show)

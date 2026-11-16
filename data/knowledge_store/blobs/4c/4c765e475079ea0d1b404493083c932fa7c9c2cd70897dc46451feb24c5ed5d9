@@ -1,0 +1,26 @@
+Lesson: TikTok Budget Calculator - 2. Finding Your Suggested Minimum Daily Weekly Budget
+Category: ads_manager
+Duration: 0.86 minutes
+
+Summary
+TikTok Budget Calculator step 2: enter CPA; weekly budget is CPA x 50 (50 conversions in 7 days to exit learning), monthly is weekly x 4, daily is weekly / 7. Step 3 then divides weekly conversions by 50 to recommend how many ad groups that budget can support.
+
+On screen
+- Google Sheet '[TEMPLATE] TikTok Budget Calculator' with columns Metric / Value / Explanation.
+- Section 2 'Finding Your Suggested Minimum Daily & Weekly Budget' (50 conversions in 7 days). Example: CPA $63.29 (input). Minimum Weekly Budget $3,164.50 — DO NOT TOUCH, CPA * 50. Minimum Monthly Budget $12,658.00 — DO NOT TOUCH, weekly * 4. Minimum Daily Budget $452.07 (green) — DO NOT TOUCH, weekly / 7.
+- Section 3 'Understanding How To Use Your Budget (Ad Groups)'. Daily Budget $540.14 (yellow input) and CPA $44.82 (input). Conversions Per Day 14.28 and Conversions Per Week 99.98 are DO NOT TOUCH (daily/CPA, then x7). Recommended Number Of Ad Groups 2.00 (green, locked) — weekly conversions in sets of 50. Note in the Daily Budget explanation: if you use the minimum daily budget, max ad groups is 1 because that budget only funds 50 conversions once.
+- Section 4 header 'Top Of Mind Ad Groups To Test / Optimize Next' with Campaign and Ad Group Audience columns, mostly below the fold.
+
+Do
+- Plug in your real or estimated CPA only; leave the weekly/monthly/daily and conversions/ad-group formula cells untouched
+- Plan one ad group per 50 conversions per week; a minimum daily budget funds only one ad group, and a higher daily budget is what allows a second
+
+Don't
+- Don't treat the step-2 minimum as the whole-account budget — it is sized for one ad group exiting learning in a week
+
+Visual-only (not in the spoken transcript)
+- Exact calculator math and the DO NOT TOUCH / color-coded input (yellow) vs output (green) cells are only on the sheet, not spoken as the full table
+- Sheet states that a minimum daily budget always caps you at 1 ad group
+
+Key frames
+- 00:00 (show)

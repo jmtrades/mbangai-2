@@ -1,0 +1,25 @@
+Lesson: Targeting: Hashtag Interactions (Behavior)
+Category: ads_manager
+Duration: 2.84 minutes
+
+Summary
+Hashtag interactions are his favourite behaviour-targeting option. In the ad-group Targeting step, under Interests & Behaviors, you can stack interest categories, video interactions, creator interactions, and 'People who've watched videos with the following hashtags'. He types 'anime' into the hashtag box (already has #gamer x) and the typeahead returns #animeworkout, #animelifting, #animefitness, #animemailart, #animephysique, #animeearrings, #animefighters — he is hunting the anime subculture on TikTok. The same canvas shows Top-performing categories based on recent campaigns (housekeeping, bin, herbal supplements, holly, payment card, +9 more), Targeting suggestion off, Budget & Schedule, and an Available audience estimate of Balanced 69.87M–85.40M.
+
+On screen
+- 00:00 and 01:50: TikTok ad-group Targeting, Interests & Behaviors. Top-performing categories chips (housekeeping, bin, herbal supplements, holly, payment card, 9 More). Include people with any of the following interests (1 general interest selected); Or: interactions with videos; Or: interactions with creators; Or: 'People who've watched videos with the following hashtags' expanded and outlined in pink, #gamer x already added, search 'anime' with typeahead #animeworkout / #animelifting / #animefitness / etc. Left nav: Creative Type, Targeting, Budget & Schedule, Bidding & Optimization, Ad. Right rail: Available audience Balanced 69,869,000–85,398,000, Estimated Results, Targeting Summary. Presenter PiP top-left (white shirt in this clip).
+
+Click-by-click
+- In the ad group go to Targeting → Interests & Behaviors
+- Open 'People who've watched videos with the following hashtags', type a subculture term (e.g. anime), and add the matching hashtags
+- Optionally stack with interest, video-interaction and creator-interaction rows
+
+Do
+- Use hashtag-interaction behaviour to reach a subculture (he uses anime as the example) rather than relying only on interest stacks
+
+Visual-only (not in the spoken transcript)
+- The hashtag-behavior row, the anime typeahead suggestions, the top-performing category chips, and the Balanced 69.9M–85.4M available-audience estimate are on-screen only.
+
+Key frames
+- 00:00 (show)
+- 01:20 (show)
+- 01:50 (show)

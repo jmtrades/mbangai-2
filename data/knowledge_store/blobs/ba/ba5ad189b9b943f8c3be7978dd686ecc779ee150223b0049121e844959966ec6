@@ -1,0 +1,37 @@
+Lesson: Duplicate With Accelerated Cost Cap
+Category: ads_manager
+Duration: 2.43 minutes
+
+Summary
+Duplicate With Accelerated Cost Cap: accelerated spend forces TikTok to spend the whole budget as fast as possible to get results. Big disclaimer — only do this on an already winning ad group where you already know the dialed-in CPA and cost-cap numbers; otherwise you can burn a lot of budget very quickly. Set the cost cap at the lowest profitable bid, and set the daily budget in the 20–50× range of that bid (the same range as the original winning ad group) so the algorithm has enough room to scale into low CPAs at speed. If it will not spend, raise the cost cap in $1–2 increments. When you duplicate the ad group multiple times, test different cost caps and different daily budgets to find efficiencies and how the algorithm uses accelerated spend.
+
+On screen
+- Blank on-screen whiteboard (left) beside the presenter in the 'Be Yourself' cap, holding a phone and the marble laptop — he is about to sketch the structure.
+- Whiteboard: a hand-drawn rectangle (the duplicated ad group) with 'Bid' and a downward arrow to the right — the cost cap set to the lowest profitable bid.
+- Same sketch with an upward arrow on the left of the box, '20–50x' to the right, and the 'Bid' downward arrow still under the box — budget at 20–50× the bid so accelerated spend has room to scale.
+
+What good looks like
+- Duplicating a proven winning ad group onto Accelerated + a lowest-profitable cost cap, with daily budget at 20–50× the bid
+
+What bad looks like
+- Turning on accelerated spend on an unproven ad group or without known CPA/cost-cap numbers — it will burn budget fast
+
+Click-by-click
+- Only start from an already winning ad group with a known profitable CPA/cost cap
+- Duplicate it, set Cost cap to the lowest profitable bid, set daily budget at 20–50× that bid, and turn on accelerated spend
+- If it does not spend, raise the cap in $1–2 steps; duplicate further copies with different caps and budgets to test efficiency
+
+Do
+- Keep the duplicated budget in the same 20–50× bid range that already worked, so the algorithm can still hit low CPAs at speed
+
+Don't
+- Don't use accelerated spend as a discovery tool on unproven ad groups
+
+Visual-only (not in the spoken transcript)
+- The live whiteboard sketch is the only on-screen visual: a box, Bid arrow down, 20–50x, and an upward scale arrow — no Ads Manager accelerated-delivery or cost-cap UI is shown
+
+Key frames
+- 00:00 (show)
+- 01:00 (show)
+- 01:30 (show)
+- 02:00 (show)

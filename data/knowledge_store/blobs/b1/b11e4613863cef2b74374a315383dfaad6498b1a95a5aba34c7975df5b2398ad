@@ -1,0 +1,29 @@
+Lesson: Dashboard
+Category: ads_manager
+Duration: 1.58 minutes
+
+Summary
+The Ads Manager Dashboard is a quick overview, not where he spends most of his time (that is Campaign / ad group / ad data). Top row: today's spend, active campaigns / ad groups / ads, and Suggestions — take those seriously, because TikTok is aligned to get more spend from you, and partial delivery can mean a disapproval in only one area. You can toggle trend metrics, set custom columns, and break down campaigns, gender (cost or CTR/CPA), placements (he typically runs TikTok only, not Pangle), operating system, and dayparting spend.
+
+On screen
+- Dashboard (top nav Dashboard / Campaign / Assets / Reporting). Today's Spends 209.05 USD, Account Balance 0.00 USD, Payment. Active: 2 Campaign, 2 Ad group, 12 Ad, plus Create an Ad. Suggestions 1/1: 'Only some of your ads can be delivered…' with '1 ad(s) are not delivering' and '2 ad group(s), 7 ad(s) are partly delivering'. Trends 2022-06-14 to 2022-06-20: Cost 1,706.82 USD, Impressions 116,871, Clicks 533, Conversions 23 (each series can be disabled). Campaign table: 'Conversion - Broad - LC' cost 1,195.59 / impr. 64,518 / clicks 533; 'Interaction - Open - LC - 2' cost 511.23 / impr. 52,453 / clicks 0. Gender donut on Cost (1,706.82 USD). Right-rail promo: 'Protect Your Account with 2-step Verification' (Try Now / Learn More).
+- 01:00 — scrolled further. Same campaign table. Gender widget metric dropdown open on CTR (also lists Cost, Impressions, Clicks, CPC, CPA, Conversions, CVR); the Female/Male CTR bars are flat/empty at this zoom. Placements is a single teal donut, Cost 1,706.82 USD (all spend in one placement, matching 'TikTok only, not Pangle'). Operating System bars with Cost / Conversions / CVR; CVR labels 4.57%, 0.00%, 0.00%. Custom Columns is available on the campaign table. Dayparting is spoken but not on these frames.
+
+Do
+- Read Suggestions and partial-delivery warnings — a disapproval may affect only some ads or placements
+- Use the Dashboard for a scan, then do real diagnosis in Campaign / ad group / ad data
+- Keep placements on TikTok unless you have a reason to add Pangle or others
+
+Visual-only (not in the spoken transcript)
+- This sample day: 209.05 spent, 0.00 account balance, 2 campaigns / 2 ad groups / 12 ads, 1 ad not delivering and 2 ad groups + 7 ads partly delivering
+- Week trend 14–20 Jun 2022: 1,706.82 cost, 116,871 impressions, 533 clicks (all from Conversion - Broad - LC), 23 conversions; the Interaction campaign has 0 clicks
+- Dayparting, which he says appears on this dashboard, is not in the extracted frames
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:10 (show)
+- 01:20 (show)
+- 01:30 (show)

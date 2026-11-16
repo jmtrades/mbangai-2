@@ -1,0 +1,27 @@
+Lesson: Create URL Events
+Category: ads_manager
+Duration: 2.76 minutes
+
+Summary
+Setting up URL events so the TikTok pixel tracks specific website steps. In TikTok Ads Manager → Assets → Events Manager, after Install pixel code is checked, you are on Create events. Choose URL events (visit to a specific page, e.g. a product or order-confirmation URL) via Enter URL Keywords, not Click events (add-to-cart or form-button clicks via Add Web Elements / Pixel Helper) unless that is what you need. In the event form he selects Event type Complete Registration, Destination URL 'URL contains thank-you', and opens Advanced settings: Event alias (your own name instead of the standard event name), Measure return (a value plus currency, here USD), and Statistic type Every vs Once. A blue notice says pixel-code installation is required to track a page.
+
+On screen
+- 00:00: ads.tiktok.com Events Manager, Create events (step 2; Install pixel code is checked). Card 'Create events to track actions' with URL events — 'Track every time someone visits a specific webpage, like a product details page or an order confirmation page' + Enter URL Keywords — and Click events — 'Track every time someone clicks on a webpage element, like an add to cart button or a form submission button' + Add Web Elements and Install Pixel Helper. Presenter PiP top-right.
+- 01:40: Events form, Event type Complete Registration, Destination URL 'URL contains thank-you', blue notice 'Pixel code installation is required to track a page.' Advanced settings open: Event alias, Measure return (value + USD), Statistic type Every (selected, pink) vs Once. Buttons + Enter URL Keywords and + Add Web Elements at the bottom.
+
+Click-by-click
+- Ads Manager → Assets → Events Manager, finish Install pixel code, open Create events
+- Choose Enter URL Keywords (URL events) to track a page visit
+- Set Event type to match the funnel step (here Complete Registration), Destination URL e.g. 'URL contains thank-you', and optionally Event alias, Measure return, and Every vs Once
+
+Do
+- Match the URL event type to the funnel step you care about, and use a URL-contains rule (e.g. thank-you) so the pixel fires on the right page
+- Use Event alias and Measure return in Advanced settings when you need a custom name or a value
+
+Visual-only (not in the spoken transcript)
+- The Events Manager two-card chooser (URL vs Click, Pixel Helper link) and the Complete Registration form with 'URL contains thank-you', Event alias, Measure return + USD, and Every/Once statistic type are on-screen only.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 01:40 (show)

@@ -1,0 +1,40 @@
+Lesson: Transitional Elements To Use For Better Flow
+Category: other
+Duration: 3.51 minutes
+
+Summary
+A 3.51-minute DSP lesson, Transitional Elements To Use For Better Flow. Same talk as the PWM twin later in this batch. Use typeface, size, color, bold, italic, underline, and images so long-form copy does not overwhelm, and so a scanner who reads only the large breaks still gets the story. Examples: Personal Brand University (speech also personal. Brandeis University) and 50kagency.com. On the 50k page, visible typography: PRESENTS, HOW I QUIT MY JOB & MADE $500K ONLINE AT AGE 22 WITHOUT SPENDING MONEY ON ADS., and a merchants.2go total of $563,848.94 circled, 359 customers, matching his first-year figure after $50,000 in the first 45 days. Later frames stack a glitchy WHO IS JEREMY HAYNES? layout; skip those. Designer Ty Trischuk, who had worked with Dan Lok, helped the PBU layout; Haynes wrote the copy. Study the layouts, do not copy them. Prefer the clean 02:27 50k frame.
+
+On screen
+- 01:49: A messy, overlapping long-form page; typography is not reliably readable.
+- 02:27: 50kagency.com/training. PRESENTS, then the $500K at age 22 headline quoted above, plus the circled $563,848.94 and 359 customers.
+- 03:21: A stacked, glitchy WHO IS JEREMY HAYNES? layout; skip for keep.
+
+Do
+- Break long-form copy with size, weight, color and images so a scan of the large lines still tells the story, as on the 50kagency and Personal Brand University pages.
+
+Don't
+- Do not copy those pages, and do not leave a wall of type with no typographic breaks.
+
+Visual-only (not in the spoken transcript)
+- Prefer 02:27. Exact typography includes the quoted $500K headline, $563,848.94 and 359. Do not invent body copy from the messy frames. This DSP cut is a twin of L10.
+
+Spoken outline
+- 00:00: Transition in body copy with typeface, size, color, bold, italic and underline, plus images, so the page is not overwhelming.
+- 01:40: If someone only reads the large breaks, those lines should still tell the story. Example sites: Personal Brand University and 50kagency.com.
+- 02:20: First 45 days $50,000; first year $563,848.94, shown on the 50k page with the quit-my-job $500k at 22 headline.
+- 03:20: Ty Trischuk helped design Personal Brand University; Haynes wrote the copy. Study the layouts, do not copy them.
+
+Key frames
+- 00:30 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:10 (show)
+- 01:20 (show)
+- 01:30 (show)
+- 01:40 (show)
+- 01:49 (show)
+- 01:59 (show)
+- 02:09 (show)
+- 02:27 (show)
+- 03:21 (do-not-show)

@@ -1,0 +1,489 @@
+Alright. So this week, we got a request from Jesse that won the, weekly topic vote, mini webinar, our pre call homework sequence. Jesse, you wanna describe the issue so we make sure we hit it on the head? You're muted.
+
+Thank you. So what I was, what I was gonna go into or what what originally spurred the question was you know, I was just saying we had the setter booking show rate at, like, ninety six percent. That was the the last week and over ninety percent average. But then our self booking show rate was forty eight percent last week.
+
+And over with cancellations and everything, it's, like, around fifty percent, which is just not good. So we're looking at how do we increase that because, yes, Satter show rates are great. But even if we go to a triage call, we have to, you know, get people to show up to the triage call. So, essentially, right now, I'm seeing that the main like, the Band Aids are, yes, triage or more set or whatever, but the big root, you know, root cause here to solve for is the show rate.
+
+So right now, our show rate is currently meh. It's it's not bad, not great. It's obviously not great because it's not working very well. And that was what prompted me to ask for the the MiniWeb because I think it not only gets people excited, raises perceived value, but also raises the intent overall, not only just to show up, but to buy.
+
+Right? So, that was what that was the context for that. Nice. Great prompt. To be clear, what is your process currently that's only producing a fifty percent show rate?
+
+Yeah. So currently and we we had switched before we had, like, a pre call flow that was kind of like your cliche, you know, testimonials. Just basically, like, you're about to get sold on something. Right?
+
+Essentially, like, you know, that's the kind of vibe it gave. It worked okay before, like but I think that the reason it worked well before wasn't because of the short. It was because of the infancy of the offer and, like, the excitement in the industry since it is all organic, and I have a pretty big following. It was like the cult like following was the first fuel.
+
+So anything worked. Like, we had shit closers, shit show rate. I mean, shit, pre call. So anything worked.
+
+Then once that died down, that pre call flow stopped working. So we tried a new one, which I got from someone that, you know, the it's kinda like whenever, you get advice that may work for someone else, and it's from somebody who knows legit, but it just didn't work for you. So we've used that. And, essentially, right now, what it has is it's, like, confidential it's like a subject line attention, confidential information inside, something like that.
+
+It has a Loom video. Like, it's like, here, view a walk through of the the the community, and then it kinda shows, like, inside the the Discord. And that we have some, like, you know, indirect testimonials, so to speak, just showing, like, the win channel where people make money. Like, yo, here's where you're gonna ask me questions.
+
+Here's where our students are are killing it. It's not, like, bad, but then there's that. Then there's a free video from, like, one of our most favorite, like, all inclusive training, so to speak, from the the paid program. There's, like, a free lesson.
+
+And then, there is there's, like, an our team page, which I think is completely useless. I could be wrong. Now it's, like, it's one of those ideas that sounds great. What I was gonna do is split test this mini webinar with also another one because I have tons of live tradings where I've just made, like, crazy money on stream.
+
+You know, like, make here's us making twenty thousand dollars in twenty minutes. Like, that's gonna excite people more than view our team page. Like, you know what I mean? Strategy directors and all that.
+
+So I'm gonna split test a bit of, like, a really good testimonial. Like, hey. We're excited for your call, so we can potentially take you in the same journey that, you know, John went on, and he went from because I had this one where this guy's like, yo. I was inconsistent before.
+
+I'm a new trader, and now I made eighteen thousand bucks. So that's, like, a good one. It kinda shows the journey. And then here's also a look at some of the live trading calls you'll get to come on or whatever.
+
+And then, basically, it's like an I'm gonna have it edited. So, like, in the intro, it shows the profits. It shows the TP hitting and, like, the the discord all hyped up. But, essentially, I I'm gonna make it way better.
+
+So that that's one way, and then I wanna test that with the the mini webinar or maybe somehow incorporate both of them to get people to just be like, damn. I wanna show up to this. I don't wanna cancel this. I wanna buy this.
+
+Like, holy shit. These guys are killing it. So, What's a better way to think about it? Hell, yeah.
+
+Thank you. Alright. Cool. Well, to be clear, all that's done that you just talked about via email.
+
+Yeah? Email and text. So it has we have a email well, right now so the the main thing is there's just that one email that has the first stuff. It's all located in there, and then every other text and email is just pointing to that email.
+
+Got it. Okay. Alright. So, typically, when we come into a sales team and we see a fifty percent show rate, we know that there's a bunch of stuff that's broken and needs fixed.
+
+I will say, you can successfully scale a profitable business with a fifty percent show rate, so it's not necessarily a totally fucked situation. It can be a lot worse. I've had, in the most recent times, an offer that had as low as a thirty five percent show rate. But to be fair and disclose, it was a fifty thousand dollar offer, so that substantially increases their probability of being profitable with such a low show rate.
+
+Okay. Now to be clear, every client that we have that has a sixty five to eighty percent show rate in twenty twenty four, literally right now, has dialed in what I'm about to talk about. Okay? So number one, you have to get a lot more aggressive with the quantity of emails that you're sending to people.
+
+In addition to that, the quantity of text reminders that you're gonna send to people. So the worst thing that you could do is just use a reminder based sequence and increase the frequency of it. That is not what I'm talking about here. To be clear on that, reminder based, emails and texts are, hey.
+
+You gotta call at this time. You know, make sure you show up. That is not what I'm talking about. Okay?
+
+You really have to master being able to sell each step of the process. So look at it like this. And this is this is the deficiency in thinking that most people have that suffer with low show rates. They think because somebody booked the call that they are sold on showing up for that call.
+
+That's not true. Okay? Here's what is true. You were able to sell the person on booking a call.
+
+Now you need to sell the person on showing up for the call. Okay? When you master that specific way of thinking about your show rate sequences and what you do to attack people to get them to show up, everything changes. The show rate improves dramatically, and the sales team has to be with the same exact thinking.
+
+It starts with the owner, of course, transitions into the sales manager, and it has to carry over to the salespeople and the setters. Okay? You cannot neglect all the best practices that have to be implemented across the board here, But it starts with that mental frame, okay, of everybody has to be on the same page. This person is not sold yet on showing up.
+
+Okay? Now to be clear, right away when you start thinking that way, one of the first things that becomes very obvious is that the standard reminder based email and text sequences are essentially worthless. Okay? Yeah.
+
+They don't really do a lot. Somebody doesn't need reminded fucking twenty times to increase the probability of them showing up for when they book. Okay? If anything, that's just gonna be annoying.
+
+Yeah. Exactly right. It increases the probability of cancellations, of no shows. It actually increases the probability of no shows.
+
+It doesn't decrease it. And, that comes from testing to be clear, not some made up shit. Okay? Now to be clear, you do wanna get aggressive on increasing the frequency of I'm trying to sell you on showing up type communications.
+
+Okay? Now here's how those look. And Jesse named a few of them towards the tail end of what he was describing. So he's you're totally right in saying that your, you know, our team page is worthless.
+
+That does not mean anything to people. So to be clear, in Jesse's particular case, he's teaching people how to trade on prop firms. And it might be broader than that now to teaching people to trade in general, but that's the main thing he's currently known for. Okay?
+
+So you're gonna you're gonna see Jesse if you look him up online, teaching you trading strategies, you know, and simply put, trying to teach you how to become profitable, consistent, and funded on these prop firms. K? And to be clear for everybody who doesn't know, prop firms are people who give you money to trade with. They typically keep ten percent of the earnings that you generate, and they pay you out.
+
+So a really good proposition if you're a new trader. Okay. Now to be clear, the the tail end of what you talked about, Jesse, was very good in terms of what you'd wanna follow for the entirety of your sequence, which is, first of all, what are the things you're selling people on? Okay.
+
+Number one, consistency. K? What does that look like? Well, I'm sure you're familiar with all the different trading softwares out there that you can upload as a trade journal so you can visualize how your trading actually looks.
+
+So as an example, what's that what's that one's starts with a z? Zelle zelle? Listen. Trade I literally am best friends with Umar.
+
+I have, like, a code. Everybody gets that for for a month when they join my thing for free. So trade trade Zelle is what it's called. Right?
+
+Trade Zelle. Yeah. TradeZelle is the example. Go ahead. Bye bye. I was gonna say, as you were talking, I wrote down trade journal.
+
+That's a part of my offer. I have a trade journal template in Notion that I give people that that we can review. So I don't wanna go off track, but I was gonna say I was gonna ask you maybe to pepper that in and be like, you know, this is the trade journal. You can go ahead and have it, but we're gonna be reviewing your trades through this or something like that.
+
+Well and you see, they don't give a fuck about a trade journal right now for their own usage because it's only gonna show them how inconsistent and unprofitable they are. They don't they don't wanna look at that kind of stuff. What they wanna see is what consistency looks like, and a trade journal typically allows you to visualize that very easily. So as an example, when Jesse's selling somebody on becoming a consistent trader, that means that you typically have a higher win rate than lose rate.
+
+It also means that you have a very consistent amount that you win daily. It also means that you have a very consistent conservative loss when you have your losing days. Now if Jesse can visually demonstrate, hey. Just to be clear, we're gonna help you become a consistent profitable trader.
+
+Just to be transparent with you, here are my literal trades that you can see for yourself. I am on average profitable eighty six percent of my total trades. You can see right here, here's the last most recent month, and you literally wanna update this at the beginning of every month after the previous month finishes just as an example of transparency real time information showing people here is, you know, my daily wins, my daily losses. And people wanna be impressed by that.
+
+So to be clear, when you're selling people and being consistent, you quite literally wanna demonstrate what that looks like. Okay? Because they then look at that. And what do they think to themselves, Jesse?
+
+They think, well, I mean, dude, this guy's doing it. Like, he's literally doing what I want to achieve. So I'll give you another example. We have a guy, we just started working with him, so I'm not gonna sit here and say his name.
+
+I don't really wanna flex the results yet. We just got started, like, a month ago. The, the guy's out there teaching people how to trade, but he has what he calls a set it and forget it strategy. Okay?
+
+If you're if you're saying I know who it is. Yeah. Don't say don't say that. So long story long story short.
+
+Okay? This particular guy has a he's done a webinar in the past where he had thirty eight thousand registrants. He made seven million dollars on that specific webinar. Okay?
+
+Seven million dollars in one webinar. Now long story short, I by the way, I don't wanna say his name just so I can say that specific piece of data because he doesn't want that being shared. So okay. Now long story short, the, the point is this guy did a challenge where he turned a hundred dollars into a million dollars.
+
+Now in that challenge, he only got it up to three hundred and seventy nine thousand dollars. Just to be clear for everybody who's not a trader on this call, is turning a hundred dollars into three hundred and seventy nine thousand dollars within three months impressive. Right? And by the way, he transparently did it.
+
+He'd stream every time he traded. He would document it on reels, shorts, TikTok. He documented on YouTube live, and you can go literally watch every single individual trade that he made. That's about as transparent as it gets.
+
+That's why he got thirty eight thousand registrants to a webinar. That's why he was able to get seven million dollars off of a thirty five hundred dollar product, by the way. So just to be clear, that was all in one webinar, that whole seven mil. When you put on display your skill set, it's like just you're attempting to articulate to people, you know, I can help you become a consistent, profitable, funded trader.
+
+Well, you have to meet all three of those pieces of criteria yourself. Okay? Now here's here's the good news. When you do that successfully yourself, that in that alone could be three separate emails, proving consistency, proving profitability, and proving that you're funded.
+
+Okay? Those are three emails, but those are all we want. We didn't wanna take the level of that lesson to a to a higher level, and we wanna start incorporating some potential objections that come up on sales calls that we can weave into some additional email communications that go out to our our people who are gonna show up to a call. Now when we start looking at the objections the sales team has, let me just give you one right off the bat that those three emails we just talked about would create.
+
+I get this shit all the time from little fucking nerd losers that hate themselves and don't see their own potential. They say things to me like, oh, Jeremy, well, you can do it because you're an anomaly. I can't no. I can't do that.
+
+Nobody else can do that, Jeremy. I can't get a hundred thousand dollars off of an agency deal. You know what I mean? You're you're you're an anomaly, Jeremy.
+
+So why did they think that? Well, to be fair, I mean, you know, I'm the fucking man. So I I get where they're coming from when they look at me, and they think to themselves, well, I mean, this guy can do it. I'm completely different than that guy.
+
+Like, look how polished that guy is in comparison to me and my life right now. There's a huge wide gap between where they're at and where I'm at. Okay? And perceptually, I don't see all this to be pretentious just to be clear.
+
+Okay? Don't think of it this way. I'm saying perceptually from this person's mind, that's what they're thinking. They're thinking to themselves, there's just such a wide gap.
+
+They don't see all the steps that literally I myself went through to get to where I'm at and how they could take those same steps too. So what do I gotta do? Well, I gotta show somebody else who's closer to where they're at that started to take the steps and is experiencing the initial results of what I claim I can help them with. Okay?
+
+So in Jesse's case, once again, consistent, profitable, funded trader. When somebody is none of those things, and Jesse's way over here getting who knows how much money from those things, we have to show people who are closer to where that person's starting at. So as an example, we can cherry pick some testimonials from our student communities or from our client base that specifically talk to those objections just like that one. Oh, when I was first getting started, honestly, man, I didn't think I could do this shit.
+
+I looked at Jesse and I thought to myself, I don't know. No. Just it's like, yeah. Sure.
+
+He could do it, but I don't know if I could do it too. And, you know, I I had I had a piece of advice that I learned, which was don't allow skepticism to hold you back. You know? You gotta take risks in life to get rich.
+
+Risk equals getting rich. So I took the dive anyway. You know? I jumped in. I started the process.
+
+And within weeks, I became consistent. My losing days no longer ate up the entirety of my profits. I blew barely any accounts. And if I did, it was my fault.
+
+You know? I I was still getting control of myself in the first couple weeks of doing all this. I actually got funded faster than I ever passed any other eval account up to this point in my trading journey. And in addition to that, I managed to get a payout for three thousand dollars.
+
+I can see clearly how I can get to Jesse's level now. It's amazing. And, you know, I'm very grateful that I joined this program. And it's like, yeah, the guy, he made three thousand dollars, and, yeah, he's still struggling with some stuff.
+
+But as an example, that guy is only a few steps ahead of the person who's considering buying, and it's still an incredible testimonial to shine. Most of the testimonials people pick are really close to where Jesse is. Yeah. I'm guilty of that.
+
+Okay? I got testimonials I could sit here and flex from this very inner circle group to a person who doesn't even have an agency yet. Like, I could sit here and say, oh, well, look at Robin over here who just got his first hundred thousand dollar payout. Look at Julian who just got his first hundred thousand dollar payout.
+
+Look at look at, like, this guy and this guy and this guy who are all doing a hundred k a month per deal. But that's way too far along. That's way too far along. Those testimonials are good for this type of offer.
+
+Okay? For my general offer where I am selling people into starting a marketing agency or into digital marketing. Okay? I can't use the farthest along testimonials.
+
+This is this is this happens all the time. If you go to almost any fucking website for any program on Earth, they pick people who have already achieved a, like, the most substantial result out of everybody who's ever bought from them. They don't ever highlight the people who are only a few steps away from where the person buying is at. Those testimonials have a substantially greater impact than the ones that are closer to where you are.
+
+Does that make sense? So to be clear, you cannot pick you cannot cherry pick the big dogs. You cherry pick the people that are just getting started. And, ideally, they're overcoming objections in their testimonial that the person who's considering buying has right now.
+
+Okay? So let's give some other examples. So in trading, one of the most common things is either number one, emotional trading. Number two, revenge trading.
+
+Okay? Let me give you examples of those. If you're sitting there trading and you lose money, alright, sometimes the loss is bigger than what you wanted it to be. Or sometimes even if you just lose in general, you carry over some general good business principles.
+
+Like, well, I'm not gonna walk away a loser. You know? I'm gonna put in the work necessary to get back to my positive position. That is terrible mindset when you're trading.
+
+That can fuck you tremendously. Okay? Now to be clear, revenge trading in its simplest form is, okay. You lost money.
+
+You're gonna try to trade to get it back, and you end up getting deeper and deeper in the hole. And then when you trade with these prop firms or, technically, even with your own money, you have the ability to blow your account, which means you lost enough to have to start the whole process over again. So that's a very common thing that Jesse's buyers are gonna deal with. So same exact logic.
+
+If I can sit there and cherry pick, okay, a testimonial that's only a few steps ahead of where the buyer is that says you know, before I bought Jesse's program, my most common reason I blow accounts was I just I had no control over myself. I would be emotionally erratic. Like, I was all over the place. When I was down, I would revenge trade, and I would just bury myself into a deeper hole and blow so many accounts.
+
+When I would be up, I would keep trading, and then I'd actually lose what I made because I just I thought it could get better and better and it and it just wouldn't. And that would that would screw me over. And, you know, I I kept blaming other people. I kept break blaming the prop firms.
+
+I kept I you know, I just blamed everything by myself. I blamed my connection with the fucking brokerage accounts. Like, any anything else I could point the finger at, I would. And, you know, then then I saw a few Jesse videos, and, you know, I took the risk.
+
+At that point, I I had nothing to lose. You know? I decided to pull the trigger on it. And, you know, I'm pleased to say I've been in the program for about six weeks now, and, I've gotten almost full control over myself.
+
+I never revenge trade anymore. I'm no longer emotional. I I'm patient. I wait for the right setups.
+
+I have a clear set of defined rules. I I've honestly become very disciplined very quickly, and it's kinda shocking to me. And that's that's a huge win for me, and I'm on my way to becoming a a profitably funded, consistent trader. In that example, I didn't even say the person made money.
+
+I I literally just said they got control over one of the most common issues that a potential buyer of Jesse's is gonna deal with. That's another example. I want to cherry pick results and testimonials of the most common reasons that hold people back from achieving the outcome I can provide them. Think about that.
+
+Yeah. You're right. I have so many of those too, and I always am like, oh, here's the guy that made twenty grand on his payout or whatever or something like that instead of just doing that. And to be clear, that's that's that's why you wanna highlight once again.
+
+You wanna cherry pick the objections. And to be clear, depending on how many objections your sales team relays to you and there's all kinds. There's simple stuff like, you know, I was, really on the fence about buying this offer because, you know, it cost a good amount of money. I mean, a couple thousand bucks it costs, like it's tough for me to justify because I was already in the hole on so many accounts that I purchased and blown.
+
+And, you know, I I managed to get the money together. I bought it anyway. It was some of my last dollars, and I am fucking pumped that I did because it didn't even take me more than two accounts to actually pass them, become qualified. I'm now a funded trader.
+
+I play all the rules that Jesse taught me, and I actually got my first payout for two thousand dollars. I'm on my way to earning what I invested into this offer and starting to make back all the money that I lost on blown accounts. I I'm really excited to become profitable soon. You know?
+
+Same thing. Not a huge crazy win. Just an example of a money objection turned into a you know, I'm really glad I I I invested into this. I mean, this this made a tremendous difference in my life after pulling the trigger on it.
+
+And, yeah, it made me a little uncomfortable. But, dude, on the other side of this fence, like, I'm fucking pumped that I did it. I really would've kicked myself if I didn't pull the trigger on this. You know?
+
+It would've it would've screwed me over. I have a lot more confidence now that I invested into Jesse's program. You see what I mean? So to be clear, we wanna have however many fucking emails we can get.
+
+Like, dude, I just wanna put into perspective. If I have, like, fifteen to twenty emails that go out to somebody in seventy two hours, you all might look at that as ridiculous, too excessive, far too many. And I look at it like that is the perfect amount. I look at it like I wanna I wanna attack these people like a fucking hornet's nest from every possible angle.
+
+I wanna come at them in always possible because I'm selling, showing up for the call. And I don't know which particular angle is gonna hit. You know what I mean? Like, it might be the big dog testimonial.
+
+It might be the fucking person who's two steps ahead of where they're at. It might be the specific objection handler sequence that we cherry picked. It could be a framing video. Okay?
+
+So to be clear, outside of emails, allow me to demonstrate to you the, the content side of things, because I like to hammer people with content in addition to emails. Okay? Now the content, to be clear, is usually a little different, but they follow the same principles. Okay?
+
+Because this is usually stuff that you are posting organically, and it becomes an evergreen part of your sales process when you use it the way that I'll demonstrate to you here. So to be clear, in this example, we have about sixty three hundred dollars in spend towards an audience that is no bigger at a given time than a couple hundred people. Okay? We have an eighty nine cent cost per through play, which means a cost to get somebody to watch fifteen seconds of a video.
+
+And we see since the launch of this campaign days ago that we have seventy one hundred people and a frequency of nine. Okay? So what does that mean? That means that out of twenty four videos that I'll show you here shortly, Seventy one hundred people have seen nine different videos within about seventy two hours.
+
+Okay? Now to be clear, just right off the bat, do you think that that positively or negatively impacts my probability of getting somebody to show up? So let me put this in perspective. This is a dynamically updating audience.
+
+In a CRM, in this particular case, HubSpot, we have an audience that when somebody books a call, they get added into. And then about fourteen days after they booked that call, they get removed from the audience. So this is a fourteen day rolling audience that people get added to and removed from. I widened it to fourteen days so I had enough people to be able to target.
+
+If I had it within seventy two hours or a day or two days or whatever amount of time your calls might actually be taking place, I might not have enough people to be able to actually run because some of you aren't operating where you have hundreds of calls within seventy two hours. Some of you guys are operating where you have, like, fucking ten or twelve. You need at least a hundred just to just to get the audience. And so to have at least a hundred, you might need, like, you know, two hundred or three hundred in the actual list because you have a match rate that's typically lower than whatever the amount is in the audience that you've uploaded in the first place.
+
+So just to be clear, just do me a favor. Drop a drop a one in the chat if you understand what I just said. Feel free to unmute yourself if you do not understand what I just said. Okay.
+
+Cool. Bunch of ones. Great. Okay. So to be clear, in this particular case, I added twenty four total videos.
+
+Okay? Allow me to demonstrate to you what these twenty four total videos are so we're on the same page. Okay? These videos are all framing videos that go out to people when they booked a call and after they had their call.
+
+These are all intended to increase the probability of somebody showing up, and in addition to that, increasing the probability somebody buys. For everybody who doesn't know this particular client, her name's Cody. She teaches people how to buy businesses. Okay?
+
+The offer is, a pretty significant offer of ten k to twenty four k, give or take the, the offer that they purchase. And long story short, each one of these individual piece of content allow me to just break down a few of them for you. So to be clear, remember, somebody's booking a call to talk about getting into a program that teaches them to buy businesses. Okay?
+
+In this particular piece of content, she's giving some general rules for what not to do. So she says, alright. My number one piece of advice for a new business buyer, you know, don't buy an unprofitable business. You know, here's what type of business I would encourage you to buy.
+
+K? Two, this particular piece of content talks about a framing mindset that I want people in. Okay? So what she's talking about here, she's talking about four zero one k.
+
+She's talking about stocks. She's talking about real estate. She's talking about making, like, your first significant amounts of money. She's talking about the fact that it doesn't take a significant amount of money to be able to make a lot of money.
+
+You know? This helps a lot in terms of framing because she teaches seller financing. So when you're gonna buy a business, you don't have to buy it in cash, like, in full upfront. You can you can sell or finance it.
+
+And long story short, that in itself is directly addressed in one of these twenty four pieces of content. But I also just need people to be thinking in general when I talk about the mental frame I need people in. This is different than objection handling. This is different than showcasing testimonials.
+
+Framing is trying to teach people ways to think that benefit your buying cycle. K. I'm a say it again. Framing is teaching people how to think that benefits your buying cycle.
+
+K? Let me give you some examples of that. If I have a piece of content that encourages action taking k? One thing I see all the time in people who suck in life is high levels of skepticism.
+
+So I always say skepticism ruins your life and your potential. K? It's one of the number one things that holds people back from making a lot of money. Being skeptical.
+
+K? Now being skeptical had its evolutionary place in our lives. If we were gonna eat a berry off of a bush, that shit could be poisonous and kill us. It's good to be skeptical about a berry on a bush that we've never eaten before.
+
+Right? But when I have an income opportunity that could potentially change my life and generations of my family's lives to follow, I wouldn't wanna allow skepticism to potentially hold me back there, would I? So as an example, I could literally make a content piece just like that, where I'm like, look. I could start the video by saying, hey.
+
+Skepticism ruins your life. It will ruin your potential. You know, back in the day when we were a fucking caveman and we were gonna eat like a like a fucking raw piece of stinky meat, you know, off a dead bird or something, like being skeptical about if that would get us sick or not, yeah, It's a it's a good idea. I mean, that's a good time to allow skepticism to creep in.
+
+You know? But, like, dude, if you have an opportunity where, let's say, you're already an agency owner, you're already making money, and, you know, you're just not making as much as you want. You see a guy like me come along and say, hey. I'm getting a hundred k a month off a deal doing rev shares.
+
+Like, yo, look. Skepticism aside, it's probably a good idea for you to hear me out and at least consider what I'm talking about and not allow skepticism to block you from even hearing it. You know? Don't be skeptical.
+
+Like, be curious, and then the video ends, and that's it. Okay? That'd be a great example of a framing piece of content that when a buyer gets on a call with my sales team and skepticism starts to creep in, they will remember. Do you get what I'm saying?
+
+Framing content. Okay? Now this one in particular, let's see what this one's about. Oh, the American dream.
+
+So some people are pessimistic, and I like to attack pessimism. In this particular case, it's a relatively broad video, but same thing, it follows the logic of the framing that I just laid out. I'm just trying to sell people on the fact that the American dream is alive, that it's possible, that people are out there doing it. Trying to have essentially Cody here be a voice for, you know, that side of the argument rather than there's a lot of people that, you know, they get caught up in politics and the news and, like, all these crazy shit going on in the world.
+
+And, you know, through time, pessimism develops, and they just think to themselves, like, yeah. I I don't know if I don't know if what I previously viewed as possible is still possible for me or not. You know? So we really wanna sell people once again on the idea that it is.
+
+This one in particular, very direct. What three businesses she would buy. Okay? So that's a numb that's another big, you know, question.
+
+Not necessarily an objection, but more so a question, something that could hold somebody back. If you were considering buying a program about buying businesses, it would make a lot of sense if you had a few businesses that make sense to go out and buy. You know? You probably have no fucking clue what businesses to buy.
+
+If I can plant in your head, like, hey. Here's three good ones I would buy. You'd think that'd help. Right?
+
+K. Next one. Let's see. High money, low money. What do you typically think on average is the lowest okay.
+
+Here you go. So this is her essentially selling people on buying what she calls boring businesses. So boring businesses to her are, you know, like, she lists out here, laundromat, car washes, pressure washing businesses, like blue collar businesses, like, you know, not necessarily like sexy businesses. So long story short, a lot of the businesses that she'll encourage people to buy are, you know, things that a lot of people won't otherwise start up or hear ads for on the Internet about business opportunities for.
+
+You know what I mean? So long story short, same kinda logic. Selling people on what types of businesses that she's gonna encourage you to buy before you even buy from her. Okay.
+
+This one's a good one. This one is I'd consider it like a motivational piece of content. Every one of these little comments that you see here are essentially haters saying, like, you know, something nasty about her. And she's essentially saying, like, look.
+
+I'm glad I'm a fucking action taker, and, you know, look at how great my life is now in comparison to what it could have been if I was like you and sat there and fucking hated on people on the Internet all day. So this is a good example of, same kind of logic. I'd consider this a framing piece of content in terms of the bucket that it'd fall under. Because like I said, you gotta be able to show people the transition and make them think, like, I can do it too.
+
+You know know what I mean? Okay. Seven. Okay. Four states sports plan for the next week, Jeremy.
+
+I'm just jotting down these ideas. They're gold, man. They're gold. So what was what was the first part of what you said?
+
+I'm sorry. I was interrupting. Giving me my reels content, topics for the next week or so. Yeah.
+
+You don't need a ton. You know? You need this this specific set of twenty five piece or twenty four pieces of content, I mean, like I said, on average, somebody's seeing nine within the first seventy two hours. And long story short, this, you know, they have fourteen days where they could technically get exposed to all twenty four.
+
+But, you know, you don't need a ton. You know, you don't need a ton for this specific sequence because it's, you know, in this case, a fourteen day rolling audience. Just kinda keep that in mind. This doesn't have to be as broad as the tornado.
+
+This is specifically what we call the hammer them strategy. So the hammer them strategy is is, what I'm going through here where you just have a very tight audience of people that already took a specific action. They're further down the sales process. And long story short, you are, you know, getting them to take action and, you know, just sit here and and become framed a little better prior to the call.
+
+Okay. Chris asked in the chat, you still keep the send message thing? So, Chris, this specific content that I'm pulling from is organically posted on her page. All these captions I know I I know you can't read the caption to this preview that you see here, but all the captions say, like, comment a specific word or something like that.
+
+So I'm not opposed to be clear of having that send message option. Generally, I will not add any type of, like, call to actions or anything inside of these content pieces because all they're intended to do is just be watched and help with the framing process of the sales team. But to be fair, once again, like, you know, if you wanna add some call to actions, you can. I'm, I'm not opposed.
+
+So, one question I had is the comment. Does that have something to do with ManyChat? Like, do you automate, like, a delivery of ads? Or She she has all that set up for these some of these, not all of these, just some of these specific posts they did that on.
+
+And, yeah, that's already all connected. I didn't I didn't have to set any of that up in this particular case. Cool. Awesome.
+
+And then I have some questions on the the ship the, show rating too just in general. I don't know if you want me to wait to ask those. Or Oh, sure. Go.
+
+What do you got? So, like, what's the frequency? Because I know we said, like, be aggressive. So, like, you know, let's say, you know, how would we set the flow up?
+
+Just sort of high level overview. Like, how many emails and texts should they be getting? You know what I mean? So I I like doing anywhere from, like, ten to fifteen at a minimum.
+
+What happens if they book and it's, like, only within two days? Like, it's still I'm I'm hammering them ten to fifteen times in two days. How frequent, like, in between each one? Couple hours tops.
+
+I mean, you don't have that much time. I like that. Okay. Cool. So, like Just take forty eight hours divided by ten or divided by fifteen, and that's your answer.
+
+I was gonna say yeah. That's what I was gonna say about, like, four three or four hours. I like to stack them more during the daytime, to be clear, rather than I rather than at nighttime. That way, they don't wake up to, like, four emails.
+
+So the frequency is much higher during the day than it is, like, overnight hours. I like that a lot. Ever okay. Cool.
+
+Yeah. That I mean, that's gonna be a fucking night and day to what I'm doing. It's we're literally sending them, like yeah. I I won't bore you the details, but not that.
+
+Yeah. And so look. Moral of the story, there's, there's a very important bias that I'm attempting to establish, which I which I prioritize, which is familiarity bias. Okay?
+
+I want within about forty eight to seventy two hours from the time the person books the call to the time they show up to the call. I want a frequency in email, and I want a frequency with the content that I can reach them with on Facebook and Instagram above eight. I ideally want them to see at least eight things per channel. So I want them to see eight things via email at least, and I want them to see eight things via Facebook and Instagram with the content at least.
+
+Lose in you, mate, unless it's my Internet. Alright. We we can hear you, Chris. You're fine.
+
+Okay. Am I am I good now? Can you hear me? There you go. Yeah. Yeah.
+
+Yeah. A little break. Okay. Sorry about that, guys. Where where did I break up? Just so I don't repeat myself.
+
+I I think we we heard the most of it. But Yeah. About the frequency of the I I want a frequency of at least eight, simply put. I want a frequency of eight on the, on the on the Facebook and Instagram channel with content.
+
+I want a frequency of at least eight via email. That's why I try to always do more than that. So to be clear, that helps establish familiarity bias. That helps put the person who booked a call in a position where we've attacked them, like I said, like a hornet's nest.
+
+Like, they have they've gotten so many different angles that could potentially overcome objections that would hold them back. And that's the main thing you gotta understand about why the show race suffers. When I say they're not sold on showing up, it means that there's something in their mind. Hear me?
+
+No. Fuck. Not sure why. Yeah. Am I good? Am I good now? Good or no?
+
+It's like, a sentence. Am I am I good now? So bad. It seems like it, but I thought every time doesn't it happen?
+
+Like, is that, like, just the universal thing? Like, and you're on a Zoom, it's like, am I good now? It's like, yeah. And then it just starts doing but it seems good.
+
+It seems good for now. Yeah. Like, you're moving. So Yeah. That's good. Is it, like, glitchy or laggy or something?
+
+Or, like, what goes on with it? Perfect. Yeah. Yeah. Yeah. Yeah. Like it was it was the Chinese that Chinese spyware rabbit thing must be hacking into your your system.
+
+I paid I paid for five gigs in this size of AT and T. They're getting a call from me after this. Okay? Oh, shit, dude.
+
+I do that to Xfinity all the time. I think we got most of it, man. If we got time, Joe, can you go back and just break down a few more of those content pieces, please? Because they're I think they're, like Jesse said, super fucking helpful just for organic framing.
+
+Yeah. Sure. I got you. Thanks, man. Okay. So long story short, these are five different reasons that make sense.
+
+Like, these are, like, five, indications for what you wanna look for when you're buying a business. And, essentially, this this could be rolled out for anything really, but you're essentially listing, like, what people should look for in a sense. Okay. Nine.
+
+This is one of the framing pieces of content, that you got lucky. So like I said, we're trying to make, in this case, Cody, like, more pulled down to where they're starting at and just breaking down kinda, like, what it takes to get lucky, you know, which is a very common thing that people use as an objection. Okay. Not gold.
+
+What was that? Gold. This is gold, man. I'm like, wow. I'm fucking dropping the ball on show rate.
+
+Like, no one at a show rate is fifty percent. Yeah. It's insane this. Yeah. And to be clear, the, okay.
+
+I was I was making a point before I broke up, by the way, which I wanna make sure I reiterate, which is listen. The show rate suffers because there's something specifically that does not get addressed before the call that holds them back. That's why we wanna have all these specific angles that we use to attempt to get in front of the person and overcome pre call because we don't know what the reason is. I use this example where, you know, I was at a point.
+
+I I look. I fucking hate taxes. Okay? I've I've gotten hypnotized to attempt to, like, taxes, and I just get fucked every single year.
+
+Okay? Now long story short, at one point, I kept seeing these specific, companies that would essentially say, hey. We can we can move your corporation from whatever country you're in into Dubai, and you will you will have essentially your money flow through Dubai, and therefore, you will report, you know, zero dollar earnings in whatever country you're in. You'll be exposed to Dubai corporate tax rates in comparison to the corporate tax rates of your country instead.
+
+And I saw that, and I thought to myself, I'm like, great. I fucking hate taxes. It sounds awesome. I'm gonna book a call.
+
+Okay? Now their call window was really wide. It was, like, seven days from the day that I booked. K?
+
+Now listen to this. When you don't give them the propaganda to think with, they will look up propaganda to think with from other people instead. Okay? Your buyers don't sit there and just wait.
+
+What do they do between the time they book a call and the time the call happens? What do they do? They're researching. That's exactly fucking right.
+
+So what did I do? Well, I didn't get any information from that company. I didn't get any framing material. I didn't get any objection handling material.
+
+I didn't even get any testimonials. So I just sat there fucking sitting on my hands for seven days. No. That's not what I did.
+
+I when I looked up, I'm like, okay. Is this possible? Is this realistic? Am I gonna go and get fucking scammed by doing this shit?
+
+Like, what's the reality of this situation? And almost every single thing I found was the same thing. It said, you still have to report your earnings as an American citizen even if they flow through an entity that's offshore. And as long as you're a United States citizen, you're gonna get fucked, and you're gonna have to pay those taxes.
+
+Now whether that's true or untrue, that's all the information that I found in my research phase between the time that I booked and the time that my call happened. Do you think I showed up for the call? Yeah. Exactly.
+
+No. Why? A thousand reasons why not to. You know, at that point, you had found them all.
+
+That's right. So to be clear, I did my research, and I found out, well, this probably isn't true. It's a waste of my time. That's it.
+
+That's all it was. Propaganda. You have to take responsibility for being the propaganda. Okay? Now to be clear, I'm gonna use, an example.
+
+I won't say these people's names just out of respect. But, you know, long story short, I had I had an inner circle student recently that has a client, and their show rate was struggling. And they had done every best practice under the sun in their own words. And all we did was just Google the company's name and the word Reddit.
+
+Okay? And what came up was a Reddit thread on Reddit entrepreneur that was, like, the top ranked thing because that's what people do. Who here on this call? Put in the chat.
+
+When you wanna look up unbiased reviews, you search for it and use the word Reddit after to see what real people are talking about. Do you guys do that? Mhmm. So two out of three of the people with their cameras on say, yeah.
+
+You do. So to be clear, that's sixty six percent right there with this sample size. Imagine once again, three fourths or two thirds of the people who are gonna buy stuff from you will look up your company name or your name and the word Reddit and see what real people are talking about because it's an unbiased perspective from real people. And this particular company, when you look up their name and the word Reddit, on Reddit entrepreneur, there's, like, twenty fucking comments literally about the the product and the call and just showing up for the call.
+
+It's like the perfect piece of propaganda. I would show it, but, you know, I I just you guys will all know who they are right away, and I don't wanna I don't wanna, you know, throw them out under the bus like that because it doesn't look good. But, anyway, long story short, all twenty comments were like, no. Don't show up to the call.
+
+That's a scam. No. Don't buy the product. That's a scam. You can literally find all that for free on YouTube.
+
+Like, no. That doesn't make any sense. Like, don't do it. That was all twenty comments.
+
+There wasn't a single thing that was positive propaganda in any of that. To be clear, what's a great thing for that company to do? Take that Reddit thread, post it into their student community, and say, hey, guys. For anybody that's got a good result with us or just, you know, wants to give their two cents, can you guys go if you got a fucking Reddit account and just respond to these people and, like, tell them how it really is?
+
+Because there's a high probability none of those people are students. None of those people bought that person's program. None of those people are clients. They're just the classic cliche, like, you know, oh, no.
+
+Don't do it. It's a fucking scam crowd. Okay? Not even real people. But it's like that's do you think that's a part of the research phase that a potential person showing up for a call that's gonna cost twenty four thousand dollars is gonna go out of their way and look up?
+
+If it's not before the call, it's after the call when they're considering buying for sure. You see what I mean? You have to be your own company's positive propaganda machine. When you fail to do that so let me give you another example.
+
+I think, Jeremy too, because you mentioned at the mastermind, the book propaganda as well. Yeah. So the people weren't there just in case Jeremy recommended it. So great.
+
+Talks a lot about this as well. Now to be clear, it's it's important to note. Okay? How many times have you bought something in your life where you've seen maybe one or two negative things, but you've had an overwhelming amount of positive things that you've seen in your consideration phase, and you bought it anyway.
+
+Oh, yeah. I'd I'd say almost everything to be quite fair in some way. It's like, you know, there's people okay. I'll give you an example.
+
+How many of you have heard terrible things about McLarens? Like, Like, McLarens are pieces of shit. McLarens break down all the time. McLarens are always in the shop.
+
+How many of you have heard similar things like that? How many people still buy McLarens? Yeah. Why do those people still buy McLarens?
+
+Because the lure it gives are fast. Well, no. No. Break it down on a more technical level.
+
+They likely have seen more positive things than negative things about McLaren. Right. Yeah. So look at it like a scale.
+
+Okay? If neutral falls into a particular category, meaning they don't see anything, I technically want you to count that as the bad part of the scale. Okay? You have to be your own company's positive propaganda.
+
+That's why the email frequency is so high. That's why our frequency on Facebook and Instagram with our content remarketing has gotta be high because we wanna have a far greater impression count of positive propaganda impressions comparatively to the handful of things they might see of skeptics, nonbuyers talking shit, you know, or potentially even bad things that your company's done in the past. You know? Because not every company has a perfect record, especially at scale.
+
+There's a good quote. Half the country has to hate you to be the president. You know? You might be one of those companies.
+
+You know what I mean? So, anyway, my point being positive propaganda machine. Okay? That's where all this comes in.
+
+Does that make sense? A hundred percent. Yeah. No. This is gold. Absolutely fucking gold, man.
+
+Okay. Do you guys have any questions? I, I've gotta go look at that penthouse here shortly, and I've gotta dish out a hundred g's to fucking move. So, yeah, it's a lot Just quickly, Jeremy, do you ever alter the amount you slam them on emails based on market sophistication, like, if they're a higher level buyer?
+
+I will not do that for, investment companies that we raise capital for. I will do that at a much lower frequency, and I will increase the sophistication of the communications. Yes. With a a lower financially qualified demographic, I will I will typically be more aggressive on the frequency, and I won't be as, proper versus, you know, once again, as a direct example specifically with the raising capital crown.
+
+Like I said, I mean, when I when I use the word sophistication, it simply means, like, the vocabulary is different. We might we might send them over, like, fucking PPMs or decks. We might not have as, like, you know, I I might not even have video testimonials to use. I might not have, like, any kind of testimonial I can use.
+
+I might have some specific way I could demonstrate, like, historical annualized returns. I might I might have, like, some kind of visuals for, like, numbers and shit like that. There's a lot of SEC compliance I have to follow as well in the investment, Kerab. So, yeah, to your point, I can't, I can't communicate the same way for a more sophisticated demographic.
+
+It's important to note, though, even in a demographic where I'm teaching people to buy businesses, that's still at a ten to fifteen thousand dollar price point, something that I would consider as, like, lower sophistication because I'm not teaching existing business owners how to go buy more businesses. I'm teaching people how to buy one of their first businesses. And my point being, that that crowd is, like, the busier a person is, in my opinion, the frequency needs to elevate. The less busy a person is, my frequency minimum is the ten to fifteen.
+
+Cool. Two quick questions. Just either and you can say, hey. Save it. I gotta go to the penthouse.
+
+What does the email consist of, and do you do the same exact sequence through SMS? No. I do not do the same exact sequence through SMS. SMS, I try to stick to, one sentence with links to videos, and then reminders via text.
+
+And, email I mean, look. The first email is typically gonna be something along the lines of, like, hey. You booked your call. You know, here's all the data.
+
+Here's a button added to your calendar just in case it didn't populate in there. And then immediately go into all the framing content I just articulate. Right. Yeah.
+
+I meant that I guess, I should have said second because, like, that's like I look at yeah. So so, basically mean, dude, you you'd be surprised. Like, the second email and beyond, like, they don't even look like you booked a call. They just look like I'm fucking hammering you with ways I want you to think.
+
+Gotcha. Gotcha. Alright. And then, SMS frequency. I know you said just one sentence and then So to be clear, when it comes to booking a call, I try to be a little lighter on SMS.
+
+I I find people get far more annoyed on SMS, and I I I, I try to be lighter. Specifically on texting, let's use the example. I have seventy two hours. I might try to text, like, four to six times max.
+
+Cool. Okay. Cool. Awesome. Dude, yeah. I'm sure that I'll have some questions, like, in Telegram after this, but they would fucking I need to start showing up for these more.
+
+I've been so locked the fuck in. It's been a menace. I've been on here, and I missed missed you guys at the mastermind. So I'm gonna, yeah, I appreciate the value.
+
+I appreciate the, directed help. And I'm gonna There's one more thing. If you look into the Zoom chat, just click on that link. That's the show rate and best best I'm sorry.
+
+Show rate and connection rate mastery SOP. And that specific SOP, I'll post into the the Telegram chat as well for everybody watching the recording. We didn't get to talk about it much, but simply put, I always make sure that the sales guys follow those best practices. So in addition to everything I talked about on this call, I have the salespeople doing manual outreach, pre call.
+
+And the manual outreach, the main thing that drives up the, show rate is the salesperson being able to establish communication via text, pre call. The best way to do that, selfie videos and texts that do not look automated. I need them to text from an iPhone. Do not ever fucking text from a CRM phone number.
+
+Do not ever text from an Android. I need an iPhone in a salesperson's hands, and I need them to text and establish communication prior to the call. That will dramatically improve the show rate. Okay.
+
+Cool. I love it. Hey. Just to be clear while I got you guys on the call, did you guys did you guys get a chance to look at that one penthouse?
+
+Did you like it? It looks fucking sick. Yeah. It looks sick. Okay. Cool. Do you think, just to be clear, like, I'm gonna go look at it and see if we might be able to do the mastermind inside of it or not.
+
+But regardless, we'll have that entire floor. Like, there's an entire floor dedicated to event space there. Do you think that's a good flow? Like, we'll we'll have, like, the event part and some of the networking during the day, like, in that in that space, and then we'll, like, go upstairs at night into the penthouse for, like, a networking and at least dinner.
+
+Yeah. You know what I'm saying? Yeah. I think that would be perfect. And it's also probably, like, easier to, like everybody's kinda congregate.
+
+Where where is it's in I saw it was, like, it's, like, downtown area. Right? Yeah. Correct.
+
+That that particular one's at this building called the Paramount, which is right in downtown. I think I know where that is, actually. You should it's essentially parallel to the, basketball arena there. Like Yeah.
+
+Yeah. Yeah. Okay. So I have a friend that lives there, actually. That's why I know where that is.
+
+It's, like, literally right there, and you could see the bridge going and then the the That's right. Yeah. Yeah. Cool.
+
+The in this particular case, this unit is, like, at the literal top. That, yeah, that's puppet's sake, Rob. That that that's perfect. I think it'll be easier for people to get there and, like, then everybody can migrate downtown and do whatever the hell shenanigans they're doing.
+
+Right? Yeah. He's closer to Nobu. That's right. It does. Yeah. So what Miami is your fourteenth, actually.
+
+We'll have to try to do that damn pod. Well, I've, if I gotta go if I gotta lock this thing in, I'm gonna have to start it in September and, off the dish out. It's it's it's twenty five k rent times four to move in, so I'll dish out a hundred k just to get the lease started. And long story short, we won't even need it until fucking January anyway.
+
+So I we'll just have an extra penthouse until then. Hey. Hell, yeah, man. Well, good luck with that.
+
+They they put they put bugs in your house because you were literally researching it when we were there. Remember? You were showing us the the properties that were like, had a lot of land mass. Yeah.
+
+The worst part is, like, those those people at the mansion, they, we negotiated our next year's lease, like, last week, and we had, like, everything good to go. And then they just randomly called Marina yesterday at three in the afternoon because they always speak Spanish, and they were like, yeah. We're gonna sell it. Do you wanna buy it?
+
+We were like, what the fuck, dude? Like, you guys just negotiated with us, like, last week on this shit. Like, what happened? Happened?
+
+And, like, yeah. I mean, you know, we just wanna sell it now. So, yeah, anyway, we got our, long story short, we got our last mastermind at that house in q four for October. We'll go out with a bang.
+
+I got a great speaker lineup already already lined up, dude. It's gonna be fucking badass, and, I'm really excited for it. So make sure you're there. The last ones at whatever house we're always at are always a banger.
+
+So looking forward to seeing everybody. Alright. Cool. Wish me luck. Talk soon. See you, brother.

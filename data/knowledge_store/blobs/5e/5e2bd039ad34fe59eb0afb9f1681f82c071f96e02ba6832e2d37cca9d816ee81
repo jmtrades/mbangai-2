@@ -1,0 +1,24 @@
+Lesson: TikTok Budget Calculator - 4. Top Of Mind Ad Groups To Test / Optimize Next
+Category: ads_manager
+Duration: 1.17 minutes
+
+Summary
+TikTok Budget Calculator section 4: after daily budget is set, it tells you how many ad groups you can fund (learning phase = 50 conversions/week/ad group) and which prospecting/remarketing/retention audiences to test next.
+
+On screen
+- Sheet '[TEMPLATE] TikTok Budget Calculator', section 3 'Understanding How To Use Your Budget (Ad Groups)'. Worked example: Daily Budget $452.07, CPA $63.29, Conversions Per Day 7.14 (locked), Conversions Per Week 50.00 (locked), Recommended Number Of Ad Groups 1.00 (locked). Notes: if you use the minimum daily budget, max ad groups is always 1 because that is what is needed to achieve 50 conversions once; weekly conversions / 50 = ad groups, and 50 conversions per ad group is the minimum to exit the learning phase. CPA can come from prior ads or from Step 1 (also comparable to Facebook/Google). To raise conversions/day, raise budget or lower CPA — do not type over the locked fields.
+- Section 4 'Top Of Mind Ad Groups To Test / Optimize Next'. Prospecting (green): Broad (most reach first) → All General Interests (interest-attributed users) → Specific Interests (Narrow). Remarketing & Retargeting (blue): Page Views (30–90 Days) and MOF Standard Events — retarget warm visitors if the list is large enough. Retention (gold): BOF Standard Events (180 Days) to maximize LTV with last-180-day purchasers.
+
+What good looks like
+- Size the number of ad groups to weekly conversion volume in sets of 50 so each group can leave learning
+- Test prospecting audiences in that Broad → All General Interests → Specific Interests order when budget allows
+
+Do
+- Only add remarketing (30–90 day page views / MOF events) and 180-day BOF retention once the list and budget support them
+
+Visual-only (not in the spoken transcript)
+- Daily Budget and CPA are the only editable (yellow) inputs in this block; conversion counts and recommended ad groups have lock icons
+- The 50-conversions-per-week learning-phase rule is written explicitly next to Recommended Number Of Ad Groups
+
+Key frames
+- 00:00 (show)

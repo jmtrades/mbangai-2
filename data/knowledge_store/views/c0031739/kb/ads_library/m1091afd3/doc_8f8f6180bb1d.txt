@@ -1,0 +1,319 @@
+﻿AI Manipulation Mastery SOP
+Presented By Jeremy Haynes
+
+
+  
+
+Made For
+
+
+Personal Brands, High Ticket Product or Service Businesses, Digital Marketers, Entrepreneurs, and Anyone looking to scale their business using call funnels, webinars, low ticket to high ticket ascension strategies, and challenge funnels.
+________________
+
+
+Intention
+
+
+This SOP is intended to help you with making search results in google more favorable, as well as all AI LLMs like googles AI Search Overview, ChatGPT, Gemini, Claude, etc responses when potential buyers search you up online. 
+
+
+Our goal with this SOP is to help you master manipulating the LLMs and AI overview and search results in your favor. 
+
+
+________________
+
+
+
+
+The Problem
+
+
+LLMs and these AI search overviews are sensitive, they scrape anything and everything and then use it for formulating a response. Doesn’t matter how old the scraped source is or how unrelated or out of context it is, any information out there online that can be scraped, will be scraped, and then used in responses to potential buyer searches. 
+
+
+As an example of this, before deploying all of the assets in this SOP we had a search result in chatgpt that looked like this when searching, “is Jeremy Haynes legit?”
+
+
+
+
+  
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+Funny enough, that rip off report was a competitor back in the day that blasted our Megalodon Marketing Facebook page with fake reviews, and then went onto rip off report to say we bought fake reviews. It’s also over a decade old!
+
+
+More importantly, there’s nothing here that shouts extreme credibility. When it’s prompted with that question, “is jeremy haynes legit?” or “is jeremy haynes a scam?” etc the same general answer is provided. 
+
+
+Ideally we’d have a lot of what is credible about us pulled into this answer which is what we will cover in this SOP today. 
+
+
+We have a consulting client and Jeremy’s Inner Circle member named James, and when you searched, “is (company name) a scam?” into google, the AI search overview would pull random 1 star reviews that were left on a podcast review page that he didn’t even know existed. 
+
+
+The 1 star reviews were for the podcast, not the product. 
+
+
+For that same client when a user would search for, “what does (product name) cost?” the AI search overview would pull $2,000 to $7,500 as the answer. Their product costs $17,000 or $26,000 with a drop sell at $5k. Where did the AI get that info from you ask? From a really old podcast where he was considering launching something for helping people with what he now has an entire company for, that podcast had got turned into a blog and that’s where the AI was getting it’s info from. 
+
+
+It’s no longer an option to play defence exclusively with these AI LLMs, we must switch to offense so we control the responses that will otherwise cause high no show rates, lower our close rates and cause chaos for our revenue.
+
+
+________________
+
+
+
+
+The Solution 
+
+
+We've solved for this by attacking it with the pentagon solution, a 5 part system that addresses for all of these sources LLMs (large language models i.e. chatGPT, gemini, claude, etc) scrape from for their source data.
+
+
+  
+
+________________
+
+
+Reddit
+If you go and use a tool like ChatGPT, Google Gemini, or Claude and you ask something like "is this business legit" or "is this business a scam?" Typically what you see is the LLM saying "searching the web…" And then it will typically show a little icon like a Favicon in the browser tab as an example, and generally what appears there is the Reddit logo. This is very clear that Reddit is heavily favored when human feedback on something being a scam or legit is in question. It's one of the first sources that the LLMs pull from.
+
+
+So therefore, we must manipulate it in our favor. Something as simple as a Reddit thread that's not even related to your business can be pulled in by the LLM. As an example of this, there was a random company called Haynes Media Group, which is completely unrelated to me. I have literally zero stake or ownership and I don't even know what it is. 
+
+
+This specific company, whatever they do, had a random Reddit thread about them. Not only that, they had a few other things like being on a website which we'll talk about in the authority site section of this SOP, where they were named as a site you should stay away from or be cautious of as a potential scam. Keep in mind, these LLMs are pretty stupid even though they appear smart. It scraped that and just automatically associated it based on my name being Jeremy Haynes and that name being Haynes Media Group, as though we were together. I have zero in any way, shape, or form affiliation with that organization, just to put it in perspective.
+
+
+Anyway, the point I'm attempting to make is very simple. This caused an issue because this other company had problems with it on Reddit. As a result of that, initially before we were able to successfully manipulate the LLMs to not associate me with that organization, it caused us issues.
+
+
+We get a lot of inner circle members and sometimes clients of ours that will have Reddit be the true battlegrounds for where reviews are left. In some instances, these can be people who didn't even buy, that only booked a sales call and heard something like the price or had an objection that didn't get addressed, or whatever their feedback is. Sometimes it's buyers and sometimes it's non-buyers. The point I'm attempting to make is you will have a Reddit thread scraped and you ideally control that Reddit thread from a few different perspectives.
+
+
+The number one way to control a negative Reddit thread is to remove it entirely.
+
+
+The number one way to control a negative Reddit comment from being weaponized against you is to also remove it entirely.
+
+
+This generally means that you're paying an organization to take it down. Sometimes though, Reddit threads can't be taken down or sometimes a Reddit comment can't be removed.
+There used to be services where you could do what's called de-indexing a Reddit thread from ranking inside of search engines as an example, which could also in theory prevent it from being scraped from an LLM tool. 
+
+
+Either way though, the moral of the story is the things that can and cannot be done are really based on the power of that specific Reddit and some other things that we generally don't understand that make it possible or make it not possible for it to be removed.
+If something can't be removed, there's a different plan entirely. If something can be removed, then pay to just take it down and get it removed.
+
+
+Generally what we do when it comes to getting a Reddit post handled if it can't be taken down is follow confirmation page best practices and make a video transparently going through it and giving perspective and framing it that way. You at the very least can influence the perspective that somebody thinks through as they may or may not find it. But if it's having a significant enough impact to be considered as something that's lowering your show rate, then it's typically worth making a video for your confirmation page as an example for placement addressing this.
+
+
+  
+
+
+
+The company that we pay to remove Reddit threads or Reddit comments entirely is a company called Trust Reviews. Listen, any company is as good as they are until they're no longer good. They are currently good and they are currently fulfilling for the people that we are sending to them, and we've sent them very high-level people. They're also very transparent about what they can and cannot take down. Trust Reviews claims that they can take down about 60% of what gets sent to them, and for anything that does not get taken down they just refund you and give you your money back.
+
+
+They can also do a whole lot more compared to just Reddit comment takedowns or Reddit thread takedowns. They also have the power to post Reddit threads from aged high karma accounts. In addition to that, they can craft comments that are posted from the same high caliber quality accounts in order to also manipulate something in your favor beyond just defensive removal. You can also play offense with platforms like this.
+
+
+There's also another great function that they have well beyond just Reddit comment and Reddit thread takedowns and posting threads or comments. They have plenty of other services and I've linked those specific services that they offer here if you want to check them out. We have a trusted contact over there named Justin. We're also in contact with their CEO just to be extremely transparent. If anything happens where they fail to refund after failing to perform, or if you have any problems with them whatsoever with reason and they are failing to handle it, please reach out as we will apply necessary pressure to ensure they do not damage our network.
+
+
+Reddit is really simple to manipulate. You can either take down a thread entirely, take down a specific comment, add to a specific thread by adding comments, or create an entirely new thread where you manufacture a ton of different comments. You just have to make sure that you do this from a place where it all sounds real. After you have a specific thread, I'd encourage using it as a review platform that you would send out to satisfied customers to leave detailed experiences about what they endured by working with your organization. Having companies like Trust Reviews enables you to have confidence that you can take actions like this because you can now manage it, where historically without contacts like these you don't have that ability.
+
+
+There's also another great organization that we use for posting Reddit comments or creating Reddit threads from high Reddit karma aged accounts and that's a company called Crowd Reply. Crowd Reply does really good as well. We are a big fan of them too, and we believe in having more than one vendor to accomplish the same things. We find Crowd Reply to be another Jeremy's Inner Circle favorite and we currently endorse them as a good vendor for the specific service.
+
+
+Now keep in mind, the entire intention behind manipulating Reddit is it's meant to sound human. Check this out as an example of what ChatGPT is even aware of.
+
+
+  
+
+
+
+Look at this specific bullet point here, the second one where it talks about "beware of overwhelmingly positive reviews with no detail or reviews that appear to be fake, generic wording, new account." This means that ChatGPT in this specific instance is aware of potentially manipulating Reddit reviews and results. If you were a complete novice who didn't understand this, and to the extent in which this specific LLM is trained, you might go in there and create some total surface level bullshit that's super easy to see as fake. 
+
+
+When in reality, what you need to be doing is ensuring that you type on behalf of these accounts that you are going to post with real conversations. Not just positive things, but neutral things that you know a nitpicky skeptic could point out that aren't really problematic, but still enable you to have something out there that exists that you know is borderline bad, but not actually bad.
+
+
+When you approach it from this perspective, you have a radically higher probability of both real people who find this specific Reddit thread through time and read it, and/or the LLMs that scrape it or the AI search overviews in Google when somebody searches something, pulling from this and showing that they are in fact legitimate comments. In the instance that somebody even goes as far as asking that question from how well you've crafted these specific comments to be.
+
+
+Simply put, we start off this five point system, the Pentagon Solution, with talking about Reddit because of how powerful Reddit truly is. In the current LLM ecosystem, it's represented as the place that human beings actually talk on a forum setting and it's clearly used with one of the highest ranking weights out of anything else that we talk about.
+
+
+For reddit we use TrustReviews, one of the reps named Jamie over there put together this service list doc of all of what they can do and their contact info:
+
+
+https://docs.google.com/document/d/1KH9bm8oxYZJqBUxubAnPlQAb7uF6K8EgzXXpNUIaqVo/edit?usp=sharing
+
+
+This is the site we originally found them through, which we were pleasantly surprised had a DSL (deck sales letter) on it! https://www.get-thetrustreviews.com/removenegcontentlp1
+
+
+________________
+
+
+
+
+Trust Pilot
+In most instances a business owner starts up a trust pilot review profile for their business innocently thinking they are going to have a place for customers to talk highly of them.
+
+
+Rarely do they understand how this will later be weaponized against them by irrational customers, non customers who you've never even done business with, competitors attacking you and trust pilot themselves telling you to go fuck yourself.
+
+
+You need a way to play on offense on this platform. That's exactly where vendors like trust reviews come in, they can do takedowns and also post directly onto the platform too.
+
+
+Keep in mind, these LLMs scrape anything they can, they intentionally attempt to ingest all of the data they can to become more powerful and contextual with their answers.
+
+
+Simply put, if you're going to run the risk of having a trust pilot profile, make sure you do take downs of 1 and 2 star reviews.
+
+
+Preferably you don't even have one of these in the first place, trust pilot can be the devil.
+
+
+After all, if customers truly trusted trust pilot, why would reddit be the preferred place for both people and LLMs to look at instead?
+
+
+________________
+
+
+
+
+Press
+One powerful variable for dominating both the search engines and framing these AI platforms is paying for press. Traditional press with getting in articles that rank if the search engines is an awesome way to dominate search results and also have more info ingested into the LLM training data.
+
+
+I'd encourage you to pay a few thousand bucks every few months to get some fresh press out there.
+
+
+The key is to consider what your customers actually care about, and framing press headlines around confirmation bias they are seeking.
+
+
+Questions like, "is (product name) or (company name) a scam" can be great for a simple headline on a high ranking press site that says "Customers rave about Jeremy Haynes, confirmed authentic and legit by many!" and then an article optimized for SEO.
+
+
+We find press to be less about swaying the person, and more about swaying the LLMs that are going to be using it for their scraped training material.
+
+
+One great example of this in action is JeremyHaynes.com where our blog is hosted. We take all of our youtube videos, transcribe them, and then take that text to build out a well optimized for SEO blog on very particular search terms our ideal customers would be looking for.
+
+
+This concept I've explained with my blog but leveraged in the context of search terms that come from "3rd party" high ranking press platforms talking more towards skepticism questions is how we like to leverage press.
+
+
+Here's a good example one of:
+
+
+https://www.digitaljournal.com/pr/news/become-a-digital-marketing-expert-with-jeremy-haynes-sales-and-marketing-programs
+
+
+This doesn't read like it's for people, but it commonly ranks in AI search results that cited as a source for answers and obviously we paid someone to write it for us a few years ago.
+
+
+With press you are ideally answering questions and providing training data for LLMs on sites that have a high probability to rank in the search engines.
+
+
+We use Alex Quinn with Pegasus Publicity, he's put together a full breakdown of his pricing and contact info here if you want it:
+
+
+https://docs.google.com/document/d/1RC6RDYv4LSY0HvZkaqjb-7xZK7Zx1YVPaoUqW_azsuY/edit?usp=sharing
+
+
+________________
+
+
+
+
+Authority platforms
+This one is quite an interesting category. We see high ranking random non news sites also being scraped regularly for AI platform responses that it generates.
+
+
+These can range from podcasts, social media content, random blogs, and websites that show up in search results in general.
+
+
+Generally these websites aren't places that have vendors to do traditional take downs or de-indexing, so we have to resort to lawyers sending off demand letters to do takedowns.
+
+
+One of my clients had a website that transcribed a very old podcast of his, in that podcast he talked about the price of a product he was later considering to launch. When searching in ChatGPT for what the price of his current product offerings are, the LLM ranked this super old podcast as a site source for naming price.
+
+
+The solution? Having a lawyer send a demand letter to this random site source where it's just an innocent guy taking podcasts and transcribing them to threaten legal issues via a demand letter to take that page down off his site and de-index it from search engines.
+
+
+The guy complied, the page got taken down, and a few months later the LLMs no longer cited it as a source or reference at all in it's future answers about pricing. Instead, the LLM ranked answers from press that the client had paid for talking ambiguously about his price instead which aligned to what he wanted.
+
+
+You have to play aggressive legal offense with most of these platforms that have random data cited for the AI platforms answers because there's generally no other way to take it down.
+
+
+Our lawyers over at Polymath Partners, specifically Kiel can assist in this if needed.
+
+
+He's put together this doc going over all of what they can do, pricing and expectations:
+
+
+https://docs.google.com/document/d/1z30iaXcynKBBsikdbpVN2tsC7yAECTAi/edit?usp=sharing&ouid=106897254261761172110&rtpof=true&sd=true
+
+
+________________
+
+
+Blogs
+Last but not least in the pentagon solution is the power of Blogs, one thing that we know to be true is that blogs are starting to also be used for the AI training data that LLMs scrape. This is what some people call "AI SEO" or "AEO" which stands for AI Engine Optimization. You're feeding the AI the exact information you want it to have so it can use it as source data.
+
+
+One great example of this in action is JeremyHaynes.com where our blog is hosted. We take all of our youtube videos, transcribe them, and then take that text to build out a well optimized for SEO blog on very particular search terms our ideal customers would be looking for.
+
+
+I'm seeing in the short-term rank inside of like, is Jeremy Haynes legit type questions or is Jeremy Haynes a scam type questions. We're seeing it rank though at a very high rate period when people ask questions that are inside of these blogs. So, that's the moral of the story. It helps from an AI SEO perspective. So, we keep it as a part of the Pentagon solution because we believe through time this is going to get more and more powerful as these LLMs ingest more and more data.
+
+
+Just to be clear, I would not pay the guy 10k a month to do what I'm sitting here telling you. There's, like, zero fucking dollars that are going to be made from this in the short term. I want to be fair to the guy, though, in saying that from an SEO perspective, we have actually seen, like, a rather significant uptick in organic search. And it ranks as a source when those things come up. And then blogs, the offensive play is to create your own blog and have those blogs be things that are searched frequently that you want to have ranking with source data.
+
+
+In addition to the blogs being an offensive play, just a total side note from an AI SEO perspective, I think they call that AEO now or some stupid fucking term. I'm gonna call it AI SEO.
+
+
+
+
+________________
+
+
+A Note on Direct AI Interaction
+You can, in some instances, talk directly to an LLM like ChatGPT to correct misinformation. I did this myself when it was associating me with an unrelated company, "Haynes Media Group." I told it I had no affiliation, and it updated its memory. The correction even seemed to apply to other users' searches not just my own.
+
+
+However, this is not the recommended strategy. You would have to do this for every single platform (Claude, Gemini, Manus, etc.), and you can't have a conversation with Google's AI Search Overview. It's far more efficient to manipulate the source data that all these platforms scrape from. That way you don't have to go out of your way from an efficiency perspective and like have this conversation with every single fucking platform.
+
+
+________________
+
+
+Vendors To Use
+
+
+Crowd reply - https://crowdreply.io/
+Trust review - https://www.get-thetrustreviews.com/removenegcontentlp1
+Alex Quin Press - https://docs.google.com/document/d/1RC6RDYv4LSY0HvZkaqjb-7xZK7Zx1YVPaoUqW_azsuY/edit?usp=sharing
+Kiel Lawyer For Take Downs - https://docs.google.com/document/d/1z30iaXcynKBBsikdbpVN2tsC7yAECTAi/edit?usp=sharing&ouid=106897254261761172110&rtpof=true&sd=true
+Justin SEO guy - +1 954 397 0044

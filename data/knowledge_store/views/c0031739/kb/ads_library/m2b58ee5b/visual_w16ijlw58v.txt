@@ -1,0 +1,35 @@
+Lesson: Introduction to Gmail Ads
+Category: other
+Duration: 3.29 minutes
+
+Summary
+A 3.29-minute DSP lesson, Introduction to Gmail Ads. Speech says G.M. ads, later messy as jema / jihads. They sit on the display network but the metrics look odd: opens can count as clicks, so CTR can show as more than 100 percent. He treats them like display, with the same remarketing-first then customer-intent audience hierarchy, and you can reuse those audiences from display and YouTube. Traffic can include a lot of irrelevant or bot activity, so start with a low budget and stay targeted. You can upload a customer or email list once the account meets Google's spend threshold, build similar audiences from it, and use that list across Gmail, display, YouTube and search. No selected frames.
+
+Do
+- Start Gmail ads with remarketing, then customer-intent audiences, a low budget, and, when the account qualifies, a customer-list upload.
+
+Don't
+- Do not trust the raw CTR at face value, because opens can count as clicks, and do not start broad with a large budget.
+
+Visual-only (not in the spoken transcript)
+- No selected typography. Speech names are messy (G.M., jema, jihads) for Gmail ads.
+
+Spoken outline
+- 00:00: Gmail ads are a display placement with odd metrics: opens can count as clicks, so CTR can exceed 100 percent.
+- 00:30: Treat them like display: remarketing first, then the same customer-intent audiences you use on display and YouTube.
+- 01:10: Traffic can look botty or irrelevant. Start with a low budget and stay targeted.
+- 01:50: Once you meet the spend threshold, upload a customer or email list and build similar audiences for Gmail, display, YouTube and search.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:30 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:30 (show)
+- 02:00 (show)
+- 02:10 (show)
+- 02:20 (show)
+- 02:50 (show)
+- 03:00 (show)
+- 03:10 (show)

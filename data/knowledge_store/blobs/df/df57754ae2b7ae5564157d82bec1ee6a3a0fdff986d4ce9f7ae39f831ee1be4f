@@ -1,0 +1,20 @@
+Lesson: Optimization Goal: Conversion
+Category: ads_manager
+Duration: 0.84 minutes
+
+Summary
+Ad-group Bidding & Optimization with Optimization goal set to Conversion; bid strategy is Cost cap or Lowest cost.
+
+On screen
+- Budget & Schedule: Daily budget 100.00 USD, Time Zone UTC-05:00, 'Run ad group continuously after the scheduled start time' from 2022-06-23 05:00, Dayparting All Day.
+- Bidding & Optimization: Optimization goal = Conversion, with 'The event's attribution settings are based on your settings in Attribution Manager. Edit now'. Bid strategy: Cost cap ('Keep your average cost around or lower than your bid') or Lowest cost (selected; 'Maximize your number of results'). Advanced settings, Back / Next.
+- Right rail: Available audience 'Fairly Broad' 116,409,000–143,280,000, note 'Includes potential users reached through targeting expansion.' Estimated Results Daily impressions 'Calculating…' with a disclaimer that estimates are not guaranteed. Targeting Summary.
+
+Click-by-click
+- Set Optimization goal to Conversion, pick Cost cap or Lowest cost, then Next
+
+Do
+- Set the optimization goal to tell TikTok's machine learning which customers to go after — Conversion when you want on-site or in-app actions
+
+Key frames
+- 00:00 (show)

@@ -1,0 +1,28 @@
+Lesson: Lead Gen Tracking and Bidding Models
+Category: ads_manager
+Duration: 2.17 minutes
+
+Summary
+Lead-gen tracking is simpler on the front end (you only need to know who outreached — usually a form submit or a phone call) but messier to set up than ecom app pixels. Easiest form path: send every successful form to one thank-you page and fire the conversion there. For calls, use dynamic call tracking (he recommends CallRail) so each traffic source (Google, Facebook, Instagram, etc.) gets its own number; Google's built-in call tracking only sees Google Ads calls. Bidding: once tracking is right, start lead-gen campaigns on Maximize conversions immediately — Google already knows who is likely to outreach from partner-network behavior, so you no longer wait weeks or months for campaign-level data before turning automation on.
+
+On screen
+- All three selected frames (00:00, 01:30, 02:00) are talking-head only: Jeremy at the desk in a black tee, lamp, keyboard, landscape painting, bookshelf, closed MacBook. No thank-you-page walkthrough, CallRail UI, call-tracking number map, or Google bid-strategy picker appears.
+
+Do
+- Send every form submit to one thank-you page as the conversion URL, and use dynamic call tracking (e.g. CallRail) with a unique number per channel
+- Start lead-gen campaigns on Maximize conversions from day one once tracking is in place — do not wait for the campaign to accrue its own history
+
+Don't
+- Don't rely on Google's built-in call tracking if you also run other channels, and don't cheap out on a call-tracking tool that may not attribute correctly
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 01:10 (show)
+- 01:20 (show)
+- 01:30 (show)
+- 01:40 (show)
+- 01:50 (show)
+- 02:00 (show)

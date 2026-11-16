@@ -1,0 +1,25 @@
+Lesson: How To Upload A Spark Ad
+Category: ads_manager
+Duration: 1.42 minutes
+
+Summary
+He almost always uses Spark Ads over a custom identity so people can open the organic profile, see pinned posts and the bio link, and convert there too. In the ad builder, turn on 'Use TikTok account to deliver Spark Ads', link/authorize the organic account into the Business Center (login popup is off-screen), then any post with an authorization code can run in ad groups.
+
+On screen
+- Ad creation, Ad details step (Tracking is the other left-nav item), account Money Group. Ad name prefilled '2022-05-01 01:01:00' with note that the creative name is appended after submit. Identity: 'Use TikTok account to deliver Spark Ads' toggle ON — helper 'With Spark Ads, you can run a TikTok account's posts as ads, helping you build the account's presence, increase engagement, and achieve better long-term results.' Set custom identity is the alternative (empty display-name field 0/40). Ad format: Single video selected ('Create an ad with one video or multiple images'); Collection ads unselected. Ad creative Video: + Upload, + From library, + Create. Preview of a For You player with Promotional Music; note 'Video looks different in preview? Video Optimization Tool is applied to make your video meet the requirements of the specific placement.' Ads List Total x 1 and + Add. Pink Submit. The account-linking login popup he describes is not in this frame.
+
+Click-by-click
+- In Ad details, turn on 'Use TikTok account to deliver Spark Ads'
+- When prompted, log in and authorize the organic TikTok account into the Business Center (popup not shown)
+- Generate an ad authorization code on posts you want to run, then use them in the ad group
+
+Do
+- Prefer Spark Ads so paid traffic can also follow the organic profile and convert from pinned posts or the bio link
+
+Visual-only (not in the spoken transcript)
+- Custom identity is the clearly separated alternative under the Spark Ads toggle
+- Single video vs Collection ads, the Upload / From library / Create source buttons, and the Video Optimization Tool preview disclaimer are on this screen and not spoken
+
+Key frames
+- 00:00 (show)
+- 00:40 (show)

@@ -1,0 +1,103 @@
+Alright. So I'm assuming you watched the video. So now you wanna learn how to actually build your own apps. So what I wanna do is take that ad compliance checker that we built and take it to the next level.
+
+So take it to one step further than where it was, And we're gonna do that using a AI tool called Bolt. Now Bolt dot new is a AI tool that acts as an AI agent. So you can talk to it in natural language, and it's going to code on your behalf. So you don't necessarily need to learn how to code.
+
+So what I'm going to do is just quickly build out an app that we could then deploy and use our own domain and essentially build an asset that we own and can utilize. So let's get started. So the first thing is I'm gonna go to bolt dot new, and, obviously, you're gonna need an account, but, sign up. They can give they give you free tokens, so you you should be fine to play around with it.
+
+But if you wanna follow along, feel free. But in this chat window, I'm just going to have a conversation with it just like I would have a conversation with Chad GbT. Right? So I'm just gonna say, I want to build a modern app that is a direct response marketing ad compliance checker.
+
+And I have a, like, an idea of how I want it to look. So I built something like this in the past, so I have a a decent idea of how I want it want it to look. Alright. So, basically, I just kinda mapped out, like, how I want the ad to look or how I want the app to work.
+
+So there's gonna be an original ad that would be entered in one column, the new ad that will be generated in another column. And then in the third column, there is gonna be reasons in cards why the ad wasn't compliant and what we did to make it compliant. So, essentially, the the user can insert an ad just like we were talking about earlier, and we'll run an LLM call or we'll call to Chat GPT or call using the API, which is basically just a way to connect, and I'll show you what I mean in a second. And we're gonna be using make dot com to kinda connect all the pieces, but we're going to send this.
+
+And you'll see what happens when I make this message. Essentially, what it's going to do is analyze my message, and then it's gonna start writing code. So very similar to how we did the cloud artifact, except, again, the cloud artifact was specific to cloud. Right?
+
+You can't add a back end or you can't add automations or you really can't take it really a step further. So it's very simple. Very, very simple. In this case, we could do a bunch more functionality here.
+
+So let's just take a look at what the version one of the UI looks like, the user interface, and let's just take a look here. So it looked like it made it all so that it's backed. So let's just open this up a little bit. Okay.
+
+So that that's fine. Okay. So this is pretty good. So what we can do at this point is we can basically give it a make dot com URL by plug URL.
+
+So I'm gonna go to make, and I'm going to log in. And let me just make sure I'm in the right account. Alright. So what I'm gonna do is create a new scenario, and I'm going to start by clicking on webhooks.
+
+Okay? And then I'm going to do custom webhooks. And then I'm going to create a webhook. So I'm gonna click on add, and I'm gonna give it a name.
+
+So I'll just say Jeremy Bolt new test, and then I'm gonna click on save. And then I'm gonna copy this webhook URL, and then I'm gonna go back to Bolt and provide this. So I'm gonna say, when a user clicks on check compliance, please call this make dot com web now if you're not technical, all that I'm saying is, basically, when I click this button, I wanna start this process of an automation. So if you're familiar with Zapier, it's very similar to Zapier in in the sense that with in Make, you're just adding different nodes or different programs that you want to interact with.
+
+Right? So, essentially, what I'm saying is inside of Bolt, inside of my my app, I want to press that button that says check compliance when I add my ad in there. It will have rules and and whatnot. I have a prompt already mapped out, and then it's going to create this it's gonna create this.
+
+So what I'm going to do is I'm just gonna say test and just click on I'm gonna click on save here and then click on run once just so that we can test to make sure that it's connected. So I'm gonna click on check compliance. And then we got we got the green. Like, this is all green.
+
+Don't worry about the error here. That's that's fine for now. So we got this to work. So now that we know this is working, we can continue with the process.
+
+The process is going to be as follows. When I enter some ad copy here, I'm gonna click on check compliance. It's going to analyze if this ad is compliant or not. If it's not compliant, then it's going to write a compliant version here and also lay out what, weather issues.
+
+So we actually need to make sure that in our prompt, we list this all out. So what I'm gonna do now is I'm going to click on this little plus icon here, and I'm going to search for Claude. So I'm gonna click on create a prompt. I I already have my account connected, but if you are new, you just click on add and then connect your account.
+
+Very, very simple. I'm gonna choose the model that I wanna use. In this case, it's going to be SONNET three point five. And then for max tokens, I'm just gonna put eight thousand for now.
+
+I'm gonna click on add message. The role, I want the I want the role to be user, and then I want this to be a text. And then I want the I'm gonna add my prompt here. So, basically, what I'm going to say and let me just write this out.
+
+So I'm gonna put docs dot new real quick. And this is the entire prompt. So it's a rather large prompt, but what we wanna do is basically check based off all the different meta requirements and also Jeremy's requirements as well be laid out too and just make sure that it's all good to go as far as things that we can't promote, things that we can promote. And I'm just gonna go into I just wanna go to the bottom here, and then I'm going to just add this here.
+
+So say, alright. Cool. Now what we wanna do is I just need to just modify this prompt slightly. And don't worry about this prompt.
+
+It's basically away. So, basically, what I'm gonna do is say analyze where it says body dot response right here at the end. I need it to basically take in what we put into the ad. Right?
+
+So the original ad. So we got our prompt now. Like, this is the entire prompt. I'm not gonna go over this prompt because it's very long, and it took me a while to build this.
+
+But I can certainly provide you this prompt as well. No worries. Alright. So I'm gonna scroll up, and we're going to just get this going.
+
+So I'm gonna go back in here, and let's see if this actually works, though, because this is a very, very, very, very long problem. So let me just go where it says let me make sure we got that. Okay. So it's, like, right somewhere around here, around this area.
+
+I just gotta look for it. Basically, what I'm looking for is to replace that the thing we searched for before the body dot response, and we're going to basically let me just see if I can find it. Body. Oh, okay.
+
+Here it is. So now analyze this ad. So let me say if so I'll say please so, basically, what I need to say is please respond with the compliant version and the ways in which and the issues on why it's not compliant. And then I'm gonna say, please output the response in JSON format so that it can be used in code.
+
+Basically, I'm just saying where you need it to be in a certain format so that we can display the response within bolt dot newt. So what I'm gonna do here is I am going to just copy this. I'm gonna actually go into chat g p t for this. So let me just go chat g p t because we have to do something here that will that we need help with.
+
+We give it a help from AI to finish this off, and I'll explain what I mean in a moment. But let me just log in to my account here. Okay. So what we need to do is basically get some type of response back from this so that we can tell Bolt, like, every single time it's gonna be like, the response is gonna come like this.
+
+So, actually, what we could do, though, we might not need Chargebee. So let's save this real quick, and then we'll we will do webhooks and then webhook response. And then we'll just do the text response, I believe. Let's just save this and save this.
+
+It might run into error. Let's just check this out real quick and then click run once. And I'm gonna go back to ChatJPG because we're gonna use that ad that we created before that was not compliant and see if we can get this to compliance. So this is the one that we were talking about, ten thousand dollars in just thirty days.
+
+So let's just input this, click check compliance, and it's writing. So let's see. Okay. So let's see the response in here.
+
+Okay. So okay. This is perfect. So what we wanna do actually is tell Bolt we have to tell Bolt, like, how to actually place it.
+
+So let's just copy this and then come in here and edit this and just say when I said output the response as JSON, the JSON format should always reference or should always be like this. And then I'm just gonna paste that there. And the reason why is so that we can every single time, it's gonna it's gonna have that same exact format. So every single time the response comes back from Claude in the middle, it's gonna have that exact format every single time.
+
+So let's just make sure we say that, though. So let's see. This is respond to a plan where there's an issue. Why is it not gonna please output the the response to JSON format?
+
+The j should always be like this. Yes. Okay. Perfect. So save. Save. And then in bold, what I'm gonna say is the JSON format will come back like this.
+
+And then so please place the information properly in its respective boxes slash yeah. Boxes. Okay. So now Bolt and its AI agent is going to take all this information and essentially it's going to when that response comes back from make in here, it's gonna basically allow us to get that response back and place it properly within here.
+
+So you can see here it's updating the compliance response handling, which means as that response comes back, it's gonna place it properly. So you see here it did all this stuff. So now what we can do is go back here, copy that ad, and then try this one more time. So let's run once and then see if we get anything back.
+
+So check compliance. It's running. It's going through Claude right now, and we should get a response back. And then boom.
+
+There we got the response. So now we got the it's non compliant. So this is the compliant version that Claude created for us. So interested in building your own online business, we offer professional training and digital marketing and business development.
+
+And if we open this up a little bit, you should be able to see so let's actually just run this again. So we'll check oops. So I gotta run this once. So, honestly, we could turn this on now.
+
+So you can delete old old data, delete, and save this. And now we should be able to check compliance again, and it should run. It should take about, like, two seconds, two minutes. Not two seconds, but two minutes.
+
+And there we go. Okay. Perfect. So there we go. We got the key violations, and I would probably make some adjustments as far as, like, the UI goes, like, making this longer so that it's not like this I don't have to scroll down.
+
+So So let's just say that. I do like that the key violations are there, the policy sections that were violated, tips for compliance. But let's just say, for the boxes, can we make them longer so we don't have to scroll desktop specifically? There's some other issues, but let's just leave it at there because this video is getting quite long.
+
+So let's just fix that. And as you can see, I'm just talking to it in natural language, just like ChatTreePT and just, like, talking to it to figure out, like, what I want to happen, and it will do as I say. And this is technically an AI agent because it's analyzing code and it's figuring out what places does it need to improve the code or remove code or add code and just contacts in general. Right?
+
+Like, what is these the app actually doing? And I don't have to do anything. So let's just preview this again, and let's see if this is looking good. So we'll click on check compliance now and see and our area looks longer, so that's great, but it might not be the yeah.
+
+So there it's still some scrolling, but we could potentially fix this later. But you get the idea here. So now we have an app that we could potentially host somewhere. So we have the original ad compliant version, and then we have some compliant analysis using Cloud API.
+
+So now what I can do is I can click on deploy, and it's gonna deploy to my Netlify account. And now I could technically add my own domain to this application and host it. It's gonna be hosted on Netlify. And see here, it has a URL.
+
+I can click on that URL, and now I have it. So, technically, I could, like I said, put a URL, jelani dot com, right, slash compliance checker, whatever. And now I just have a simple app that integrates nicely with Make, very simple Make automation. You can get more complex, obviously, but you don't really need to.
+
+And we have a very simple app that actually solves a problem. And this is why prompting and the the skill set of understanding outcomes and understanding constraints and understanding just how these AI models work is really powerful. Because when you combine prompting, you combine AI agents, and you combine the ability to create really quickly, it just opens up and unlocks a whole new world of opportunity. So I wanted to show you this because it is something that I teach other people how to do.
+
+And if you are someone who wants to build a tool or just wants to talk about AI, doesn't necessarily have to be about Bolt or AI agents or anything like that, just AI in general, I would love to talk to you. So I'm gonna put a link down below where you can book some time with me. Just book, like, a short fifteen, maybe thirty minute call with me, and we could talk about AI and just how AI can help you and your

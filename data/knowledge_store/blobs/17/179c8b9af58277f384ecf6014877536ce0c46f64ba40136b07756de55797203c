@@ -1,0 +1,19 @@
+Lesson: Duo Prospecting + Remarketing Campaign
+Category: ads_manager
+Duration: 1.7 minutes
+
+Summary
+Duo Prospecting + Remarketing splits the combined funnel into two campaigns so you can test remarketing (objection-handling AdToks, budget, windows) without touching prospecting spend. Prospecting ad groups are Broad, Interest/Behavior stack, and Lookalike stack (A+B), excluding 180-day BOF standard events and 30-day page views. Remarketing includes 30-day page views and MOF standard events, and excludes 180-day BOF events. Use it when you are ready to scale past a single prospecting campaign, especially on higher-ticket or longer-cycle offers. If you change the remarketing window (30/60/90), the prospecting exclusion must match.
+
+On screen
+- Google Sheet 'Launch Strategy Playbooks', tab 'Duo Prospecting + Remarketing Campaign'. Prospecting row: Ad Groups Broad, Interest / Behavior Stack, Lookalike Stack (A + B); Exclude 180 Day – BOF Standard Events and 30-Day Page Views; three AdTok slots per ad group. Remarketing row: Ad Group 30-Day Page Views and MOF Standard Events; Exclude 180 Day – BOF Standard Events; AdTok #1–#3. When To Use: 'Utilize when starting to scale campaigns beyond the main prospecting campaign but want to focus on remarketing. Best used to maximize the potential conversions out of the current audience. This works well for companies that have longer sales cycles or higher ticket products as the remarketing AdToks help address objections and questions that are keeping prospects from converting and becoming a customer.' Notes: most powerful when remarketing AdToks address objections; if testing different remarketing day windows, the exclusion in prospecting needs to match (30, 60, 90-day, etc.). Other visible tabs: Stable Fundamentals MOF/BOF, Ready Set Go, Combined Funnel, Duo Prospecting + …
+
+Do
+- Split remarketing into its own campaign when you want to test objection AdToks or windows without disturbing prospecting budget
+- Keep the prospecting exclusion window identical to the remarketing include window (30/60/90) and always exclude 180-day BOF events from both
+
+Visual-only (not in the spoken transcript)
+- Each prospecting ad group and the remarketing campaign is drawn with three AdTok slots; Combined Funnel is a neighbouring tab but is not opened here
+
+Key frames
+- 00:00 (show)

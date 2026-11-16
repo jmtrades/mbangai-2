@@ -1,0 +1,31 @@
+Lesson: Live Chat
+Category: ads_manager
+Duration: 8.82 minutes
+
+Summary
+ManyChat live-chat automation (chatbot-advertising-masterclass). After a Facebook-integration test-message intro in the High Ticket / MIM step-and-repeat studio, he shows the Keywords rule list (including a just-published 'Legend' rule) and a published '30 Day Sales Challenge' flow, then returns to camera.
+
+On screen
+- 00:29: Studio talking-head at a white desk (salt lamp, ring light) in front of a High Ticket Agency / Master Internet Marketing / Got Crypto Coin / Digital Marketing Manuschrip / Internet Earners Summit backdrop. HIGH TICKET AGENCY bug.
+- 05:59: ManyChat > Automation > Keywords, account Jeremy Haynes, + New Rule. Live Chat badge 12. Enabled rules and replies: Message is yes; get started; ?; contains Thanks or thank you → Thanks; contains enroll, buy, check out or purchase → enroll; contains PayPal; Message is 30 day / '30 Day' / 30 days (1 action); contains CANCEL, quit or stop sending messages; contains New year, new years, nye or 2018; Message is help, menu, hello or help me; contains job, hire or hiring; contains Legend → Send Message is Legend (the rule he just published). Left nav also has Default Reply, Welcome Message, Sequences.
+- 07:35: ManyChat Flows > '30 Day Sales Challenge - …' > Edit. Status: Saved, Preview, Published. 'Tap some step to edit' / Go To Basic Builder. A wide published flow of linked message columns (day-two path visible as a check then a long branch, matching the spoken walkthrough).
+- 08:29: Back to the same studio talking-head and step-and-repeat wall.
+
+Visual-only (not in the spoken transcript)
+- The flow title on screen is '30 Day Sales Challenge', not a 365-day title.
+- Full keyword list is visible: yes / get started / ? / thanks / enroll-buy-checkout-purchase / PayPal / 30 day / CANCEL-quit-stop / New year-nye-2018 / help-menu-hello / job-hire / Legend.
+- Live Chat badge shows 12 open conversations in this account.
+
+Key frames
+- 00:29 (do-not-show)
+- 00:56 (do-not-show)
+- 01:20 (do-not-show)
+- 01:26 (do-not-show)
+- 02:46 (do-not-show)
+- 02:59 (do-not-show)
+- 03:11 (do-not-show)
+- 03:45 (do-not-show)
+- 04:01 (do-not-show)
+- 05:59 (do-not-show)
+- 07:35 (do-not-show)
+- 08:29 (do-not-show)

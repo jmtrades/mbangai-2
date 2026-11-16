@@ -1,0 +1,25 @@
+Lesson: Lead Gen Scaling Campaigns
+Category: ads_manager
+Duration: 2.91 minutes
+
+Summary
+Scaling local lead gen is different from ecom because the data is different — in ecom you see exactly how much people spend with you, whereas lead gen is a different signal. Still watch the data. He says you can make heavier daily increases than you might in other models: 50% per day, even 100% per day, as long as it is relevant to how the campaign is performing. When you scale horizontally, you figure out what works, and at some point you will cap out keyword-wise; leave that campaign running and go find new keywords, then new keywords again. All 10 extracted 10s-floor frames are talking-head only in the dark studio (black tee, piano, landscape painting, bookshelf, lamp, open laptop). No budget-ladder, keyword or campaign UI appears. A pre-existing keep_face regex bug (ad\b matching the end of 'Lead') is why the talking-head frames were not filtered out; it is now fixed. Marked talking_head_only.
+
+On screen
+- 00:00, 02:20 and 02:40 (and the other seven 10s-floor frames, reviewed from a sidecar extract): talking-head only in the dark studio. No scaling-ladder diagram, budget UI or keyword lists appear.
+
+Do
+- In local lead gen you can test heavier daily budget increases (he cites 50% or even 100% per day) if the data still supports it
+- Scale horizontally: when a keyword set caps out, leave that campaign running and add new keywords rather than only pushing one campaign's budget
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 01:30 (show)
+- 01:40 (show)
+- 02:10 (show)
+- 02:20 (show)
+- 02:30 (show)
+- 02:40 (show)
+- 02:50 (show)

@@ -1,0 +1,21 @@
+Lesson: Payments
+Category: ads_manager
+Duration: 0.41 minutes
+
+Summary
+TikTok Business Center > Finance > Payment: balance, payment method, and per-ad-account allocation.
+
+On screen
+- Red banner: 'Your Business Center has run out of balance. Add funds to avoid your ads being paused.' Header: Manual payment USD, company 'Gabe Sage LLC Team', Account balance 0.00 USD (0.00 USD available).
+- Tabs: Balance allocation (selected), Business Center account history, Advertiser account history. Search, Filter, Custom Columns, Export.
+- Table: Account name | Account status | Time zone | Account balance | Available balance | Balance status. Row: Alpha Group (ID 711077883593827614…), status In review, (UTC-05:00) America/New_York, 0.00 USD / 0.00 USD, Sufficient.
+- Left nav: Overview, Users (Members, Partners), Assets (Advertiser accounts, Audiences, TikTok accounts), Finance > Payment (current), Activity log, Business settings (Settings, Verification).
+
+Click-by-click
+- Business Center > Finance > Payment > Balance allocation to see payment method and each ad account's balance and status; use the history tabs for in/out payments
+
+Visual-only (not in the spoken transcript)
+- Demo account is funded at $0.00 and shows the out-of-balance red banner plus Alpha Group 'In review'
+
+Key frames
+- 00:00 (show)

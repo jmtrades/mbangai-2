@@ -1,0 +1,29 @@
+Lesson: Duplicate With Cost Caps
+Category: ads_manager
+Duration: 2.91 minutes
+
+Summary
+He sometimes duplicates an ad group and puts a cost cap on the copy to cut wasteful spend and raise efficiency. He treats the cap as a gate on a funnel of 'orbs' — each orb is a potential user, and a bigger orb means a higher CPA. A high cap (or no cap) lets large and small orbs through; lowering the cap lowers the bid, so only the smaller orbs fit through the gate and you acquire a lower CPA range. If nothing is getting through, the cap is too tight and you have to raise it. He draws this on the tablet: a V-shaped funnel of mixed-size circles, then highlights the smaller (yellow) orbs draining out the bottom with an arrow.
+
+On screen
+- 00:00: blank tablet canvas, presenter in a black 'Be Yourself' cap, neon chevrons, marble laptop, holding a tablet.
+- 00:30: funnel outline filled with mixed-size orbs (larger = higher CPA) sitting in the V; he is talking to camera.
+- 00:50: smaller orbs highlighted in yellow, draining out the bottom of the funnel with a downward arrow — only the lower-CPA 'orbs' fit through the lowered cost-cap gate. Larger unhighlighted orbs stay stuck above.
+
+Do
+- Duplicate a working ad group and add a cost cap to filter out high-CPA spend once you know a tighter CPA range
+- Think of the cap as a gate: lower it to let only lower-CPA users through
+
+Don't
+- Don't lower the cap so far that nothing fits through the gate — if delivery dies, raise it
+
+Visual-only (not in the spoken transcript)
+- The cost-cap-as-funnel-gate sketch (mixed-size CPA orbs, then only the small yellow ones passing through a lowered gate) is drawn on screen.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:10 (show)

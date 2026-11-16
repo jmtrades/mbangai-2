@@ -1,0 +1,34 @@
+Lesson: How To Rapid Scale | 11-30-24
+Category: ads_manager
+Duration: 81.72 minutes
+
+Summary
+How To Rapid Scale | 11-30-24 (Inner Circle weekly, 81.7 min). Ultrawide Zoom with iPad notes plus two Numbers sheets ('Copy of Model example for call funnel - Jeremy YouTube'). He starts from a $200–300k/month ad-spend stack (VSL / mini webinar / mini webinar 2.0 into Typeform + Calendly), contrasts one funnel at $4M/mo with a 2–3 funnel 'chunk method' (call, webinar, VSL), then stress-tests call-slot math and a 'KPI = Hold / quantify the tipping point' graph. Late frames are the Zoom gallery (company-narrative Q&A). 00:41 is a black frame.
+
+On screen
+- 00:30 / 48:08 / 48:38 / 71:48 / 74:18 / 76:18: Zoom gallery (Elliot Gran, Ash Golesiani, Michael Supina, Ash, and others). 00:41 is a black frame.
+- 00:46: Header 'qualified … calls per day'. Spend band '$200,000–$300,000 / ad spend month'. A page mockup with a headline / play area and an 'opt' block. Arrows: VSL, mini webinar, and mini webinar 2.0 into the video; Typeform + Calendly into the opt.
+- 11:46 / 14:16 / 14:46: 'Funnels' — 1 funnel (green arrow) versus '2-3 funnels chunk method'. Top bar is a single green $4M/mo capacity. The lower bar is split green / blue / purple: call funnel, webinar, and VSL, each labelled with a figure that reads like $1.6m. A 0→X timeline sits under the bars; 14:46 adds a small fork off the origin (attention splitting across the three).
+- 22:33: iPad Numbers, 2 Call Close Model, top spend/CPC rows scrolled off. Visible: show rate 1st call 70% (438), book 2nd call 65% (284), show rate 2nd call 60% (171), close rate 38% (65), cash collected per sale $7,500 ($488,281), Megalodon fee $15,000, sales commission $97,256. He is typing 250000 into the Ad spend cell (the $250k scale case from the talk).
+- 41:06 / 44:50: 'Simulate' / 'maxing out' with a red question: operations, marketing, sales, risks, feedback. A red ceiling line sits on a rising left-hand curve. Caption: 'KPI = Hold' and 'quantify the tipping point'. By 44:50 the right-hand $ / time graph has three green humps with down arrows (scale up, pull back, repeat).
+- 42:36: Numbers workbook 'Copy of Model example for call funnel - Jeremy YouTube', both models at $120,000 ad spend, $225 cost per call, 533 calls. 2 Call Close Model: show 1st 60% (320), book 2nd 65% (208), show 2nd 60% (125), close 38% (47), cash collected per sale $6,500 ($308,256), Megalodon fee $15,000, sales commission $61,651, gross profit $111,605. 1 Call Close: show 1st 60% (320), close 15% (48), cash $6,500 ($312,000), fee $15,000, commission $62,400, gross profit $114,600.
+
+Visual-only (not in the spoken transcript)
+- The $200–300k/month rapid-scale stack is drawn as VSL + mini webinar + mini webinar 2.0 into a Typeform + Calendly opt, not a single page.
+- One-funnel capacity is written as $4M/mo. The 'chunk method' is a second bar split across a call funnel, a webinar, and a VSL (each labelled about $1.6m), with a fork under the timeline to show the attention split.
+- The 42:36 YouTube call-funnel model on screen is $225 CPC, 60% first-show, $6,500 cash collected — not the spoken $200 / 70% / $7,500 example. At the same $120k spend, 1-call close at 15% ($114,600 GP) slightly beats 2-call close at 38% of the second-shown ($111,605 GP).
+- The operating rule is written on the graph: 'KPI = Hold' and 'quantify the tipping point'. After the hold, the $ / time side is three green humps with down arrows — scale, pull back, repeat — not a straight line up.
+
+Key frames
+- 00:00 (show): 00:30 / 48:08 / 48:38 / 71:48 / 74:18 / 76:18: Zoom gallery (Elliot Gran, Ash Golesiani, Michael Supina, Ash, and others). 00:41 is a black frame.
+- 05:47 (show)
+- 11:46 (show): 11:46 / 14:16 / 14:46: 'Funnels' — 1 funnel (green arrow) versus '2-3 funnels chunk method'. Top bar is a single green $4M/mo capacity. The lower bar is split green / blue / purple: call funnel, webinar, and VSL, each labelled with a figure that reads like $1.6m. A 0→X timeline sits under the bars; 14:46 adds a small fork off the origin (attention splitting across the three).
+- 18:08 (show)
+- 27:18 (show)
+- 39:21 (show)
+- 48:02 (show): 00:30 / 48:08 / 48:38 / 71:48 / 74:18 / 76:18: Zoom gallery (Elliot Gran, Ash Golesiani, Michael Supina, Ash, and others). 00:41 is a black frame.
+- 52:49 (show)
+- 60:52 (show)
+- 68:57 (show)
+- 73:50 (show): 00:30 / 48:08 / 48:38 / 71:48 / 74:18 / 76:18: Zoom gallery (Elliot Gran, Ash Golesiani, Michael Supina, Ash, and others). 00:41 is a black frame.
+- 81:03 (show)

@@ -1,0 +1,67 @@
+Now that the base of tag manager is set up, we can actually get in and set up the conversion actions with Google Ads. So what you're gonna do is you're gonna have Google Tag Manager and Google Ads open, and you're gonna click on tools and settings and go to conversions. Once you're here, we're gonna click on new conversion action. There's gonna be two main conversion actions that we wanna focus on this case.
+
+It's gonna be people calling in or people submitting a lead form for your business. When it comes to, calling, there's two two main options here. You can either use on platform call tracking, which will be from the website or funnel you're using, or you can have dynamic call tracking that integrates with Google. If you need a second layer of data, dynamic call tracking is very cool because what it'll do is it'll base the phone number that somebody sees based off their traffic source.
+
+So if you're using a lot of marketing and people are coming from Facebook, Google, organic, whatever it is, it might be worth investing in a third party software like CallRail. We use that with a lot of clients. It's very, very consistent, and that integrates very seamlessly with Google Ads as well. What that'll do is it'll track all sources of calls instead of just Google.
+
+If you wanna use the Google call tracking, which is free for the website or funnel, you can use that as well. It'll only track the phone calls from Google, though. So relevant if you're just doing Google Ads, but if you're doing other areas of ads, recommend doing the dynamic with, CallRail. That being said, we're gonna show you how to set up one with, Google.
+
+So on phone calls, we're gonna do, calls to a phone number on your website. We're gonna click continue. We're gonna call this we can call phone calls from website. We don't wanna just call it phone calls because there's gonna be two, phone call conversions we're gonna be setting up.
+
+Next is gonna be do not use a value. We don't need to assign a monetary value to this because it's very hard to gauge unless you have, offline conversion tracking, which we can talk about later. But if you don't have anything that's that in-depth based off of deals being closed for the business, it's gonna come back as data to the account. We're just gonna use, you know, value, no value in this scenario.
+
+Next thing is gonna be one, you know, you don't want a ton of conversions coming in if somebody calls a bunch of times. If somebody calls, we really just wanna call it count it as somebody coming into the business as an outreach of phone call, one conversion. That way you don't over inflate your conversion numbers. This is gonna be, where you put your destination number, display number.
+
+Destination number is gonna be the actual phone number you want the calls being forwarded to. Because what's gonna happen is whenever somebody comes from Google Ads, it gets to your website or funnel. It's gonna show it a forwarding number, which will allow to track into Google Ads, and then it'll put the line directly to the number that needs to be called anyway. So ask me the number here.
+
+And then you're gonna wanna make sure the display number is the actual way the number shows on your website or funnel. What that's gonna do is it's gonna allow Google to target that with a code and then swap the proper number for, the forwarding number that'll be there. Last is gonna be call length. So call length is a little bit subjective.
+
+You know, if you have a business where somebody might call and say, you know, hey. Where are you guys located? I wanna come in. That's only a thirty second conversation.
+
+That can happen. That being said, if you have a, business where a lot of the front end sales process is handling over the phone and you don't wanna count a conversion where somebody just calls quickly and might be a junk number or somebody, reaching out very shortly and being spammed, whatever it is, you can you can shield that by having a minimum amount of seconds that has to happen for the call for, the call to be counted as a conversion. In a lot of cases, this will be at minimum thirty seconds. I wouldn't go lower than that because that's when you start getting a lot of, like, spam calls coming in being counted.
+
+And then if you have a business that has a longer conversation that would be a qualified lead, you can make this longer as well. But I would do at minimum thirty to sixty seconds, and then you can leave this as thirty days and data driven. Once that's submitted, you're gonna use Google Tag Manager. This is gonna be very, very easy with what we've already set up.
+
+So we're gonna copy the conversion ID. We're gonna go to Google Tag Manager. We're gonna click new. We'll call this, Google conversion call from website tag configuration.
+
+You're gonna click Google Ads. Once you click Google Ads, you're gonna click Google Ads calls from website conversion. And then we're gonna click, right here, and we're gonna put in the same phone number that we did, through the conversion setup. So we'll just put a chunk number for this example.
+
+And then this is where you're gonna paste that conversion ID. We'll go back to Google Ads. We're gonna copy the label, and then we're gonna paste this in here. Last thing, we're gonna want it to trigger on all pages because any page someone comes to the website on and makes a call, we're gonna wanna track that and then click save.
+
+Once that's done, we're gonna set up another, Google call action. This one's gonna be a bit simpler. So once you click done on that, you're good to go. And we're gonna do phone calls, and we're gonna do phone calls from, call extensions.
+
+Click continue. We'll do phone call from ads here. So this is basically gonna track when somebody actually clicks on the number in the ad. It's gonna drive them to give you a call instead of people going to the website.
+
+These will happen, so you wanna make sure to track them. Don't use a value. We're gonna click one again. Same thing.
+
+Same amount of seconds you'd wanna put in the other conversion actions, and then you can create and continue. You don't have to do any other setup for that because they're clicking from the actual Google Ads. It's gonna track that properly. And then the last is gonna be a form submission.
+
+So form submission can be tricky or hard depending on how you have your website set up. The best and easiest way of doing this is making sure every single form you have on your website or funnel goes to a thank you page. So what's gonna happen is anytime somebody hits a thank you page, which they would do only if they came to that form, we're gonna track them landing on that thank you page, which makes the conversion action tracking very, very simple. So we'll click new conversion action.
+
+We're gonna click website. It's gonna make you put in your website to potentially use Google's newer school, builder, which is not as intuitive as you hope it'll be. So we're gonna do it manually, but you have to do this to get to that stage. If this pops up, you can just click recommended.
+
+Not a big deal either way. And then we're gonna do add a conversion action manually. Once we have this opened, we're gonna consider this a contact or submit lead form, whatever you like to do. It doesn't really matter too much.
+
+We're gonna call this, form submission. Same thing. You know, you can eventually get into using values for this, but it's only on the premise that you're actually gonna get data feedback if you're using a CRM that'll push, people who make a purchase or become a client back to Google as a platform. If you don't have that in place, you're gonna wanna use don't use the value.
+
+And then we're gonna wanna use one as well, and we can leave, the rest of these as is. So click done. We can leave on enhanced conversions. This is gonna change a tiny bit how Google bid on people who are more likely to convert.
+
+It'll actually increase how much the platform is willing to bid on certain targeting if it thinks it's more likely to convert. So we'll click on agree and continue. And then once we're here, we're gonna wanna set it up, of course. So we're gonna use Google Tag Manager.
+
+We're gonna click conversion ID. Copy that. We're gonna code to new. We'll call this Google conversion form submission.
+
+Tag configuration. We're gonna do Google Ads, Google Ads conversion tracking. Important not to get these confused. This is for calls.
+
+This is for general conversions. And then we're gonna paste everything in here. We have the conversion ID, and then we have the form submission label. Leave all of this, as is.
+
+We don't need to change anything there. This is the very important part because this is gonna be based off of how the actual tag fires. So this is where you wanna be very specific to your thank you page. Thank you page can be, really anything that happens after the form submitted.
+
+So if you have a multistep funnel and you're not just a local business, it might just be the second page in that funnel. So it's really just where they land after they submit the form. So what we're gonna do is we're gonna click plus here. We're gonna put thank you page submission or however you'd like to label your thank you page, and then we're gonna do page view.
+
+We're gonna do some page views, page URL, and then contains. And this is gonna be where you wanna make sure you have wording that's in the actual URL or the path of the thank you page. In most cases, that's gonna be just thank you. But in some cases, you might have unique unique paths there.
+
+But once again, just make sure this is, whatever is included in the actual path of that thank you page, and then you click save. Once that's saved, you're good to go. But just as I mentioned before, you're gonna wanna make sure to click submit on these so they're actually active on the website. Do this updated tracking.
+
+This really just lets you document changes in the platform. Not always super necessary, but better be safe. And then at this point, we're gonna have all tracking set up, for most businesses in most cases to actually track phone calls that come in the business and then form submissions that trigger based off of people reaching out to the business from a form from your website. If you want to build this out more, if you have multiple funnels, if you have multiple websites, you can build out on the same account different triggers based off of unique pages.
+
+So if you wanna segment conversions based off of different types of funnels that you have or different website pages, you can create, let's say, form submission from x page, form submission from y page, form submission from z page, and that'll allow you to see the conversions that come from those unique paths. But if you have one website and you're tracking all forms that come in, in most cases, you can get away with form submission. But just so you know, you can get more granular with this if you need to. It just depends if you have that need.

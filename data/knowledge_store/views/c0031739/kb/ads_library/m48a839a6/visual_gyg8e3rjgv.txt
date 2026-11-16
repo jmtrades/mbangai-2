@@ -1,0 +1,22 @@
+Lesson: When To Turn Off A Campaign
+Category: ads_manager
+Duration: 0.54 minutes
+
+Summary
+Title slides on when to turn a campaign off, including how to change Campaign Budget Optimization on a live campaign.
+
+On screen
+- Title card: 'When To Turn Off A Campaign'
+- Title card: 'Turning On Or Off Campaign Budget Optimization' with bullet 'Also if you need to switch on or off Campaign Budget Optimization for a running campaign'
+
+Click-by-click
+- Turn the campaign off when that advertising objective is no longer needed
+- To enable CBO on a campaign that is already running: duplicate the campaign, turn CBO on in the new one, then turn off the old campaign
+
+Do
+- Duplicate first if you need CBO on a running campaign; do not expect to flip CBO on the live original
+
+Key frames
+- 00:00 (do-not-show)
+- 00:10 (do-not-show)
+- 00:20 (do-not-show)

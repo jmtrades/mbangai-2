@@ -1,0 +1,32 @@
+Lesson: Target Expansion
+Category: ads_manager
+Duration: 2.41 minutes
+
+Summary
+Target Expansion loosens the edges of TikTok targeting so the algorithm can find users just outside your strict filters and also broaden reach. In the builder it is a toggle under Device; once on, four dimension checkboxes appear (Audience, Gender, Age, Interests & Behaviors) — expansion is only available on dimensions where you already set at least one criterion. He almost always expands Interests & Behaviors; he typically leaves Age off because he already targets 18+ and does not want underage delivery; he is cautious with Audience because those lists were built for a reason (prospecting vs retention) and he does not want the algorithm leaking out of that. Use it almost all the time unless inclusions/exclusions are very strict. TikTok pushes more impressions than other platforms, so small audiences deplete quickly — expand and go broader (in a funnel-appropriate way). The expansion keeps refreshing as the machine learning improves day by day.
+
+On screen
+- TikTok Ads Manager (account 'Money Group'), Targeting expansion toggle OFF. Helper text: 'Enabling targeting expansion will increase your chance of reaching a broader audience and achieving more conversions.' A hashtag/behavior targeting row is visible ('People who've watched videos with the following hashtags', '1 behavior categor[y/ies] selected'). Budget & Schedule: Daily budget 'At least 20' USD; Schedule 2022-06-23 02:05 UTC-05:00 continuous; Dayparting All Day; Optimization goal Conversion. Right rail: Available audience Balanced 69,869,000–85,398,000; Estimated Results asks you to set a budget to see the estimate.
+- Same builder with Targeting expansion toggled ON. Additional copy: 'Targeting expansion is only available for settings which you've selected at least one targeting criteria for.' Four checkboxes appear: Audience, Gender, Age, Interests & Behaviors.
+
+Click-by-click
+- In the ad-group targeting step, turn on the Targeting expansion toggle (under Device)
+- Check Interests & Behaviors (his default); leave Age unchecked if you are already 18+ so it cannot expand into underage users
+- Use Audience expansion only with care — usually leave it off so a prospecting or retention list stays that list
+
+Do
+- Turn expansion on for most prospecting ad groups, especially when the audience is small and will be depleted quickly
+- Let it keep running — he says the expansion/ML refreshes and improves daily
+
+Don't
+- Don't expand Age if your range is already 18+
+- Don't expand a tightly built remarketing/retention audience just because the toggle is there
+- Don't skip expansion when inclusions/exclusions are not strictly required — you are leaving reach on the table
+
+Visual-only (not in the spoken transcript)
+- The four expand-by checkboxes (Audience, Gender, Age, Interests & Behaviors) and the 'only available for settings with at least one criterion' rule appear only in the UI after the toggle is on
+- Exact rail values: Balanced 69.9–85.4M, daily budget still at the $20 minimum, start 2022-06-23 02:05 UTC-05:00
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)

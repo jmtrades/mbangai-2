@@ -1,0 +1,149 @@
+So So what's up? So we're gonna go into navigating the ads manager now. Check this out right away depending on where you're at. Know, I think we should actually just discuss before we even start, like, how they can get to the ads manager.
+
+So you go you obviously log in to Facebook. You can you can press on the arrow in the top right hand corner. It's literally the top right little arrow that's, I think, pointing downward. When you press on that, you can go to create ads or if you already have created ads in the past, you go to manage ads or create ads.
+
+Also, on the left hand side, some of will have a shortcut going down the left hand side. It says ads manager. Do you know of any other ways You can just go to business dot facebook dot com. Sign into that exactly how you sign to Facebook.
+
+Same email, same password. And it'll take you right to this screen which you can then, you You know, start doing what we're doing. And then so once you do one of those things, like magic, you get here. So on Ryan's screen, you have how you would come in if you already have ran ads historically.
+
+And then if you just created your ad account, if you just started and you just signed up, may take you right here that's on my screen, which is in this case, I just created a brand new ads account, sort of Ryan, for you guys. And this is what your screen could look like. Now we're gonna cover in this specific video just the general navigation of All the different things and all the different viewpoints and just all all of the general topical what's going on inside of the ads manager so you don't get confused with all this stuff right away. If you've never been in here, might be a little overwhelmed, but just take a breath.
+
+We'll go through everything with you guys. It's really pretty simple. Let's sanction this thing off, I mean. Let's just break it down for him.
+
+So right away, you you need to understand one thing to understand everything, and this this is pretty simple. Once it starts filling up with data, this is just like an Excel sheet here at the bottom. So as you see, like, overview, campaigns, ad sets, and ads, pretty simple, guys. It's just it's just the categorization or the organization for you.
+
+It's just like different Excel sheets. It's just like different Excel tabs, but Just kind of Facebook branding on it instead of Excel like Microsoft. How would you describe Just that that section right there that they're gonna see. Yeah.
+
+So if they're in campaigns, campaign is a folder for each objection that we were actually going over earlier. Objectives. Excuse me. And the ad sets, we come over here, are different folders inside of one folder, and then if we come into ads.
+
+Folders inside of folders inside of folders. So it's like it's like a campaign is an objective. It's just a folder. Right?
+
+And then an ad set is where you do your targeting. So it's where you select who you wanna get in front of. You set budget levels on an ad set level. You can have more than one ad set within a campaign.
+
+Yeah. So that's why these are that's why these are broken down. Your campaigns will be singular. You can have multiple ad sets that can target different people.
+
+They can have different budget levels on. They can have placements. That's what an ad set is. And ad sets are within folders that's that are called campaigns.
+
+And then once again, ads are within the ad sets. So it goes campaign, ad sets, and then ads. You can have one ad in an ad set. You can also do an a b test.
+
+You can have two ads in each ad set, or you can do an a b c test, do three ads. But we'll go over some of that. Yeah. Just general understanding once again.
+
+Campaigns, singular folder, ad sets, or folders within that folder, the ads are Technically, folders within that folder within that original folder. But You can only have one campaign going after one Objective. Like, we would have done it earlier. Just So so multiple campaigns would mean, you know, multiple objective that you guys could be running, targeting the same people.
+
+So different different ways you can use the algorithm to your benefit. But, anyway, long story short, to navigate this stuff, depending on how many ad accounts you have or if you're an agency owner, this is also where you can start going into kinda organizing. You can click here on the top left. Start start scrolling through all the different ad accounts that you have or all the different ad accounts you have access to.
+
+You can also right away Right here, click on the create a campaign button. So when you click on create a campaign, that actually takes you right into your objectives, which is where you're selecting, you know, what type of objective you want the algorithm to benefit you with, and then you're creating that initial folder here. So once you select whatever objective you wanna run, it then gives you the ability to to create a title for it. That's when you then get to go and use the ad sets, and then you get to select what ads you want.
+
+But, anyway, back back to the main ads manager. That's how you would get to the point where you can create a campaign or go into some of what you just saw us go over in the last in the last video. So What what is it you wanna show them? If we come up here to the top drop down bar, this is actually where you can go and see a lot of other data.
+
+For example, audience insights, audiences, you have assets. You can measure and report. You have create, manage, and plan as well. So pretty cool things that you can go in here as well, and the settings, of course, where you We'll see all your settings for your Facebook's business manager.
+
+Yes. There's there's a lot that you guys can do in here and and throughout this specific part of the Facebook course. We're we're going over right now the topical viewpoints for what you guys need to know just so you have general navigation. We will have individual videos covering each one of these individual components.
+
+That way, you guys have the information on what they do, how they work, and navigating that specific part since this is the navigating the ads manager section. As as Ryan's saying, whenever you wanna get to different sections of your ads manager, in the top left here, right next to the Facebook icon, you click on the little three lines next to each other. It'll list wherever you're currently at, at which point you guys can actually go in and click on any specific area that you would like to navigate to within the ads manager. Main main list, main way to get to this viewpoint once again is when you click on ads manager.
+
+Power editor. Let's just briefly cover some of these. Power editor Yeah. Is a way that kinda it kinda enables you to do more within the ads manager at one time.
+
+Although Power Editor and ads manager are said to be being integrated together, and a lot of what they're currently doing is currently integrated. Power Editor just simply takes off the ability to make real time changes inside of the ads manager. It gives the ability to kinda build up a lot of changes and kinda do things behind the scenes and then launch them all. So you kinda build things up and then launch whenever you're lot more power inside of Power Editor.
+
+Audiences, we're gonna go into specifically, but this is where you can store data. You can upload customer lists. You can you can group engaged Audiences from your Instagram and from your Facebook profiles. Can also in a group to retarget your website traffic from all your different URLs wherever you have your pixel located.
+
+And you can also create the lookalike audiences in here as well Correct. When you're gonna create those and, you know, Your pixel has enough Data. Correct. Lookalike audiences is Facebook saying, hey.
+
+You have this list that you've selected. What country do you wanna go after? And we'll identify everybody who has the same demographic interest and behavioral traits as those people that you've selected as your source audience. And a lookalike audience identifies those people, puts it into an accumulated list.
+
+Takes about twelve hours, sometimes twenty four hours to build up, but then retargetable in the audiences section. So Yeah. And a cool thing, little sidetrack, people don't know is you can actually create a lookalike off of your email list. If you have a big email list of, you know, women and men, Facebook will pull that data and do a lookalike of all these customers that you're already acquiring, which is pretty powerful.
+
+Absolutely. And we'll we'll cover a lot of that in the individual things that you guys can use when we cover in the navigating the ads manager section, the audiences tab specifically. But for now, let's continue. We also have the audiences insights here where you guys can get data on the people that are within your audiences so you're allowed to see the demographic interest and behavioral traits of people, I believe, more than a thousand in list size.
+
+Creative Hub, really awesome component of the ads manager. You guys can go in and in detail, actually show potential clients, show yourself, just build out What you are actually gonna be launching into the ad space specifically. You can also share with different individuals, but this is where you can kinda test the creative before you send it out. Underneath the create and manage section, you have the business manager, your ads manager, the power editor, page post.
+
+You wanna go over what page posts are for the people in a brief way? Yeah. So page posts, if you're doing any ads, you can actually come back in the page post. So this is huge if you're duplicating ads.
+
+You can actually take a specific post and put it into your new ads so that it takes all of the data from your last, you know, post, all the shares, comments, likes. It'll go right directly into that new ad. Yeah. Great ad hack.
+
+So cool thing, you can just manage all of your posts on here as well. If you have Instagram, you can actually connect this to this as Well, You know, Just all integrates in one. Nice. App dashboard.
+
+I'm actually not familiar with myself. I believe you're starting to integrate third party applications such as different marketing partners at Facebook. You can use the app dashboard. I myself, I use third party software for that kind of Yeah.
+
+Task specifically. But Facebook does have an integration app ads helper. It's kinda like Facebook's app support. However, it's just it's just q and a online.
+
+No nobody ever comes actually, you know, to the support lines. Takes a while, and most of the time you get generic responses if they do. Automated rules, absolutely awesome. So automation, we're gonna drill down on a little bit, but you have an opportunity to set if then logic or and or logic or if this happens in that automated rules in my favor, definitely, especially when you're trying to scale or just get simple notifications when different events are occurring.
+
+You know, highs and lows are going on. You know, whenever you need to get your attention drawn into this, you can set automation and notify You wanna go over some of the measurement reporting activity? Yeah. Of course.
+
+We've come up here to ads reporting. Bless. Get this lower. Yeah. You can pretty much just see, you know, obviously, once you have data to actually manage what's going on behind the scenes and just read the data because data is powerful.
+
+Like I said Generator reports. Data is king. So then you can kinda split test, okay, what's working, what's not. The Invisibility.
+
+Scale. Yeah. Exactly. And and I I love the, the ads reporting section because if you guys are ever running ads for clients, for your digital agencies, or for anything that you guys are doing or even for your boss, You guys can go in and actually run a report and then give it to the person.
+
+That way they can see the ad spend, the conversions, impressions, reach. It also gives you some visual data depending on what you guys want to, you know, show. You guys can control the KPIs as well. So great way to go about that.
+
+Huge for social media marketing agencies. Yeah. Absolutely. A lot of businesses obviously don't know what's going on behind the scenes.
+
+So if you're just showing this report, it's like, oh, okay. Yeah. Absolutely. It makes a little bit more sense.
+
+Absolutely. Analytics tab, great tab depending on how deep you wanna go. Depends on how much we could explain this. In the analytics tab, I've been able to look at all the way down to the specific bids and the auctions that I see the ads going up against my competitors.
+
+That's how deep the analytics tab can go. It it also shows you a really good perspective. It has this grid what'll give you an opportunity to say, well, how many people convert into your your conversion objectives and the custom events that you're gonna set up for conversions? And it and it tells you from the point of initial exposure how many weeks it takes on average with percentiles and different color codes of blue, darker blue being the more heavily converted areas more concentrated points of conversion, if you will.
+
+I found that in four to six weeks is typically when my conversion window occurs after somebody's initially exposed my content. Great data to have to know when to market what to your ideal customers. All looked at through the analytics tab. Just comes back to data.
+
+Yeah. Absolutely. And there's also marketing partners now through Facebook. Facebook's opened up their API, so you can use a lot of different software outside of Facebook for analytics.
+
+I think that that's a great advantage that Facebook allowed their developers conference. They've announced that at f seven and f eight, are the developer conferences in San Francisco, that the analytics tab specifically was kinda undermined. And they wanted to make sure that through developer partners who were able to use that and create maybe more more beneficial platforms in order to see data. Report Garden being one of them.
+
+It sends an autonomous report on a week to week basis, but you can also do that now, like I said, through ads reporting. Events manager, pretty important. Events manager manages Your pixels. You wanna explain a pixel?
+
+Or do you want would you like me to Yeah. So pixel is a piece of coding that actually goes into someone's website, and you can then track what's going on. A lot of businesses, if you're a social media marketing agency. Yep.
+
+They're not using utilizing this correctly. Yeah. There's actually a Facebook pixel helper you can install to show businesses, hey. Look.
+
+You're not see Google Chrome. Yeah. Facebook pixel helper is what that's called. And it's huge just to show businesses if you're a social media marketing agency that you're not utilizing a pixel, which is huge because you can actually retarget and put these So it's like if somebody goes to a website, you can actually say, hey, Facebook.
+
+I want you to collect that person, put them into a bucket that I can then later follow-up with. So a lot of businesses, once again, imagine you just have a thousand people walk into a store, all of them leave, you have no ability to follow them up. Whereas if you had a pixel within that store, a thousand people show up, it'd be like putting a little piece of tracking code or a LoJack in each one of their pockets. And when you leave your store, get to watch where all of them go, you get follow-up with them and put messages A lot of businesses are not doing that.
+
+Maybe you included. This is great for your own businesses, your own ventures, your your clients' ventures, and then also seem to provide value. But Pixels where it starts. Just a simple piece of code.
+
+You put it in the header of the website. Very simple to do. ClickFunnels has a section for it. Specifically, WordPress has, you know, how to articles on this.
+
+Facebook has videos on this. Very very supported because like I said, it's a very lucrative Yeah. And another thing about Pixel real quick is if you've ever heard the term heat up your pixel like we're talking before. Facebook will start optimizing with what your pixel is doing and how it's converting.
+
+So basically, the more you spin, obviously, the more data the pixel has, the better it will optimize. That's a good part of how it That's very true. Offline events, I think, really cool. It actually gives you the ability to map, like, literally track on a map people physically showing up.
+
+So if they show up with the devices or or anything that identifies them to be associated with a Facebook account, it could be any device, honestly. Maybe even their voice note is. Pretty crazy. Anyway, offline events, pretty cool.
+
+Trackable for any any in person business, so no excuses anymore not to be advertising. Custom conversions is where you're actually gonna set up specific events where let's say you have a pixel on a website, specific URL would represent a specific conversion occurring where you can then set up the custom conversion. You can go in and track it. You can look at analytics around that conversion.
+
+You can also set specific events to fire off the values of conversions in there. Partner integrations is also pretty effective as I described. Facebook, through their developers conferences and their APIs, allowed people to integrate So you as well can submit to become a partner if you have an app software agency of some kind depending on, believe, they have a minimum spend of five hundred k a month in order to really qualify for that. But, anyway, under the assets tab, you got audiences.
+
+We lightly covered that. It gives you the ability to organize data, where people are, store them from websites, customer files, being email list. You can also use phone numbers, addresses, first name, last name is highly recommended. And then you have the option as well to store engagement that you're acquiring from video views.
+
+Yeah. People just it's just visiting your Facebook and your Instagram pages all the way up to the video. And tagging your Instagram. Yeah.
+
+Messaging messaging the profiles, all types of stuff. Huge ways to to retarget Customers For sure. Images images tab is pretty cool. Keep in mind, this is under the assets tab.
+
+So you're you're able to go into the images tab, and you're able to literally just upload all the different images you wanna run. So great if you just wanna do a bulk upload or, you know, if you just had a bunch of stuff you're pulling off an SD card maybe. Catalog is very effective for uploading all your Files you have. Business location is great for setting up the offline events and where your different locations are for when you just need to tag them really fast.
+
+Videos, same thing. You're just uploading a lot of videos, and then settings, business settings, billing, just general information about your business. I I do recommend going back into settings, though. I've I've found a lot of different settings that you can tweak back there, like the conversion window, like seven days to twenty eight days, you know.
+
+Or the general business like having an EIN setup or address setup that helps your ad account not get disabled whenever it has different questionable things that may be going on in There's a lot. Yeah. Anything Go in here and look at your settings, look at your billing, tweak your thresholds as well if you want, you know, to be billed once every five hundred dollars or once every twenty five dollars. Right?
+
+You can do a lot of things in there as well. It starts at twenty five. Right? Yeah.
+
+Starts at twenty five. The more you spend, you'll be able to increase your threshold. Correct. But it's nicer just to get You know, big bill.
+
+Like, some some there were some days where I was getting charged multiple five hundred dollar charges per day. So during those times, I would, for example, increase my threshold to three thousand dollars. That way, I could spend up to three thousand dollars before my card would get charged. That way, you never have any suspension occur from your card maybe getting frauded if you're spending a lot of money in the day or multiple twenty five dollar transactions, for example, if you're not aware of Yeah.
+
+Besides that, in the ads manager Anything specific that you think we should cover for the people that that's just general navigation as we're about to drill down on each specific asset now? You guys are gonna have to import your business Facebook page into here. So could actually do that in your settings as well. Yeah.
+
+Good morning. Come in your settings. Do have any Instagram as well? Yeah. Instagram is huge because then you can obviously That'd Instagram business profile, which you can also convert in the Instagram settings.
+
+Other than that, I really don't have anything else. We went over everything. Yeah. Nice. Part.
+
+I mean, top right here, you know, you got navigations for, like, when ads get approved, when things need your attention. You're also gonna have notification for pages here. Same thing. Setting tab can take you right over to the settings for your page for your business managers specifically.
+
+And long story short, guys, we're gonna go into each specific component of the ads manager now so you guys can see an in-depth viewpoint on what everything does, how it works, and so you guys can master Facebook. You guys can make some leads and sales possible. This is what I've been waiting for at the six seventy. I think they should probably click next.
+
+Know what to do, man. Press the button.

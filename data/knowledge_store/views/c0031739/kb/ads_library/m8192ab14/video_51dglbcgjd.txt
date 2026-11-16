@@ -1,0 +1,27 @@
+I know we've already talked about the different bidding models in separate videos, but I really wanna put an emphasis on it because these are these are gonna be the engines to the car per se of the campaigns that are running. And the bidding model that you use can greatly or adversely affect the results of the actual campaign. So just wanted to walk through, the the main types of bidding models that you can check out. And like I said in the past videos, we always recommend using maximize conversions, maximize conversion value.
+
+It's almost always gonna steer the campaigns in the best direction based off of Google's data that will never even know the depth of how much data, you know, Google has. So very important to leverage that. So there's a couple other different types of bidding models. Really, they split into two categories.
+
+One's gonna be more of a manual bidding model. The other one's gonna be more algorithm based. So when it comes to manual, you're gonna see maximize clicks, target impression share, and manual CPC. What maximize clicks does is, in essence, it's going after as many possible clicks for your target market as possible.
+
+Generally, this means that the CPC of the market you're going after, it's gonna be very expensive because you're telling Google, I don't care how much it costs. I want as much of this traffic as possible. That can get risky because it's not gonna be so much fixated on the type of traffic that converts. It's gonna be I'm gonna try to get them as much traffic as they can.
+
+So really, we'll use this. There are situations where you might wanna use this if there's a keyword that you know always converts and you wanna get as much of it as possible. That might be a good use case for it. That's gonna be a very late game optimization trick.
+
+So the next two are gonna be maximized conversions, and maximized converted value, which we've talked about quite a bit. These are the tried and true. You know, whether you're doing lead gens, it can be maximized conversions. If it's gonna be, ecom, it's gonna be maximized conversion value.
+
+Like I've said, this is very catered towards Google's data, the data in the account. It's gonna go after the segments of the target market you go after that are most likely convert based off that data. So we almost always start campaigns with these. Next is gonna be target impression share.
+
+This is gonna be going after a certain amount of impression share of a market. Similar kinda idea to maximize clicks, but you're going after more people seeing the ad, on the algorithm instead of the actual clicks to the ad. So it is a cheaper form of a manual bid strategy, but, there aren't a lot of use cases for this. You know, sometimes you might wanna test it.
+
+You know, I wouldn't recommend it as far as, like, a starting bidding model or really even a late game one. If you've, like, maxed out all possibilities, you could play around with it, but there aren't many use cases that we use this. Last is gonna be manual CPC. This is gonna let you control, the cost per click of where you're going after target wise or keyword wise.
+
+What that means is if you don't wanna pay, for example, over five dollars, you might set the manual CPC for five bucks. It's basically a cap to how much you're willing to pay for clicks. This does help with scenarios of, like, branded targeting, for example, where you want to really go after, cheap cheap traffic. Right?
+
+And, you might see in certain industries, especially in, like, lead gen niches, there could be huge, huge, crazy cost per clicks. You know, we've seen, when we run campaigns for, like, lawyers, for example, you might see a cost per click anywhere from fifty to three hundred dollars. You know, of course, the squeeze of that will, like, equal a lot more if they close a deal and it's a, you know, big law firm. They might make hundred k on the deal.
+
+Right? So a super high cost per click might make sense in that scenario. But this could be a way to, kind of safely go after traffic and make sure you don't get charged a huge amount. You know, if the industry doesn't make sense to be going after expensive traffic, do the math and make sure it makes sense.
+
+But it's a good way to, put kind of a safety net there and make sure you don't spend over a certain amount. It does not focus on, you know, the traffic within the traffic like the maximize conversion maximize converted value does. So one thing to be careful of is we'll generally only use manual CPC if you know you're going after specific traffic, whether it's branded, you know, exact or phrase match branded, whether it's certain long tail keywords. This that's an example of where you might wanna use it.
+
+If you're using anything broad, you're almost always still gonna wanna use more algorithm based targeting because it's going to, drill down more on what converts. But manual CPC does have its cases. It's once again more of a late game type of targeting. But if you do wanna play around with it, see if you can get traffic cheaper that, you know, converts, you can always use use this and, test it out next to what you're doing on the the maximize automated bidding models.

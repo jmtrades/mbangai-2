@@ -1,0 +1,25 @@
+Lesson: Build a Clear Search Campaign Structure
+Category: ads_manager
+Duration: 6.78 minutes
+
+Summary
+Clear Search campaign structure, taught on a handwritten pad (captions garbled/untimed). Opens by isolating Branded as its own bucket. Later, three upward arrows of different heights: ad groups in the same product/service/category are split only by intent level, with the first ad group as the highest intent.
+
+On screen
+- 01:00: Dark studio, Gabe at a lit tablet. Overlay pad has only 'Branded' written.
+- 05:59: Pad now shows three upward arrows — a short and a medium arrow stacked on the left, one tall arrow on the right — i.e. intent-height differences across ad groups. No other labels.
+
+Visual-only (not in the spoken transcript)
+- The only on-screen structure is the word 'Branded' and the three intent-height arrows. Captions failed, so those marks are the visual record.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 01:00 (show)
+- 02:16 (show)
+- 03:16 (show)
+- 04:46 (show)
+- 04:59 (show)
+- 05:29 (show)
+- 05:59 (show)
+- 06:36 (show)

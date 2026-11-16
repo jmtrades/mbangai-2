@@ -1,0 +1,35 @@
+Lesson: Josh Troy
+Category: other
+Duration: 50.76 minutes
+
+Summary
+Josh Troy on-stage talk about CRM and sales-ops first principles (he notes their configuration SOP is 92 pages, so this is the compressed version). Tech stack: they push HubSpot when they can. Stage names should describe the completed action ('First Call Completed,' not a vague 'First Call'), with holding stages such as follow-up or funding called out as holds. Setters need a clear who-to-call-when system: he shows priority buckets / smart views, and says they later moved past purely manual smart views. Must-have fields for reps are listed (product/value, probability, expected close, first-call meeting date, demo, collected amounts, remaining balance, lost reason). Prevent revenue leakage with reports and management views, not only rep self-report. Setter Smart Views (Priority Buckets): active conversations, P1 Hot App No BACs, P2 Hot New Leads, P3 Warm Leads, P4 No Shows, P5 Upsells, plus upcoming scheduled calls. Pipeline management reports and a dashboard of close-date and past-expected-close work. Don't recycle unqualified leads onto the calendar; support the CRM with training, playbooks, audits, and culture.
+
+On screen
+- Josh (white cap, grey shirt, '@troy.joshua' on later slides) on the Inner Circle stage. Readable slides: a close-up about event leads / not building a function for a one-off report; 'The biggest mistake…'; a wide 'Automated Dialing Logic' slide that is too small to transcribe safely; 'Must Use Functionality For Reps' checklist (WFS GROUP footer); Setter Smart Views (Priority Buckets) with the P1–P5 list; a dense 'Pipeline MGMT Reports' bullet list (upcoming calls, deals won in last 7 days, hot list, neglected deals, lost deals, activity reports); a Pipeline Management dashboard with tables and a 'Past Exp. Close Date' count visible as 683 and a 33,817 figure on a related widget; audience-wide shots with the Inner Circle seal. Some mid-shots crop the slide text.
+
+Do
+- Name CRM stages after the action that just happened. Give setters a priority-bucket view (hot new, warm, no-shows, upsells, today's calls) so they are not guessing who to hit. Require a short set of fields at each stage, and give managers a view of neglected deals and past-expected close dates so leakage is visible without waiting for reps to self-report. Train and audit; the tool alone is not the system.
+
+Don't
+- Don't republish the Inner Circle stage or attendee faces. Don't dump unreadable report bullets as if they were transcribed. Don't treat HubSpot as mandatory when he only says they push it. Don't claim the 92-page SOP is in this video — he only mentions its length.
+
+Visual-only (not in the spoken transcript)
+- Do not show the Jeremy's Inner Circle seal, the audience, or unreadable cropped bullets. WFS GROUP is third-party — describe the bucket and report ideas, don't present their dashboard as MBang's. Don't invent the automated-dialing rules from the unreadable slide.
+
+Spoken outline
+- 00:53 92-page SOP, so this is first principles; 04:18 they push HubSpot; 07:25–08:33 stage names = completed actions, plus holding stages; 11:51 setters must know who to call over a 4–6 touch / 4–5 day cadence; 13:28 map seven days but capacity-optimise the first four; 16:25 must-have fields; 19:22 capture/conversion vs pipeline management; 20:08 don't keep rebooking unqualified leads; 24:33 systems to prevent revenue leakage; 27:17 priority buckets; 28:47 pipeline reports; 31:04 don't hide bad data from reps, but don't wait on them to move every deal; 32:17 manage the managers.
+
+Key frames
+- 01:12 (show)
+- 05:38 (show)
+- 07:42 (show)
+- 12:16 (show)
+- 12:46 (show)
+- 16:25 (show)
+- 19:09 (show)
+- 25:17 (show)
+- 27:17 (show)
+- 27:47 (show)
+- 28:47 (show)
+- 32:35 (show)

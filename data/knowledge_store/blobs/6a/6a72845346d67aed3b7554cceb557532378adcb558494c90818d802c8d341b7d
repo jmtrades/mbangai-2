@@ -1,0 +1,25 @@
+Lesson: Custom Column: Reach
+Category: ads_manager
+Duration: 0.9 minutes
+
+Summary
+Custom columns for a Reach / Community interaction (follower) ad group: include reach, impressions, CPM, paid social actions, video-view quartiles and frequency; skip conversion columns because they are not useful on this top/mid-funnel objective.
+
+On screen
+- Ads Manager Campaign table, Ad group tab, 1 selected. Ad group 'More Money Followers' (warning icon), Status 'Not Delivering' / 'Ad group out of bud[get]', Advertising objective Community interaction, Date Created 2022-02-25 14:58:38, Bid 'Follow', Budget 75.00 USD Daily, Total cost 14,346.51 USD, Result 105,235 Follows, Cost per result 0.13 USD / Follows. Filters, Create / Edit / Bulk create / Automated rules, Disapproval reasons, Reach dropdown, 20/page.
+- Same row scrolled right: Reach 850,205; Impressions 1,758,619; CPM 8.04 USD; CTR 0%; Paid Followers 105,235; Paid Likes 169,304; Paid Comments 1,749; Paid Shares 5,513; Paid Profile Visits 24,190; Paid Profile Visit rate 1.38%; Video views 1,653,966. Totals row mirrors these.
+
+Do
+- For reach/follower campaigns, build a custom column set of reach, impressions, CPM, paid followers/likes/comments/shares/profile visits, video views, 2s/6s and 25/50/75/100% view-through, average watch time, and frequency
+
+Don't
+- Don't lean on conversion columns for a reach or community-interaction campaign — Haynes calls that data mostly useless here
+
+Visual-only (not in the spoken transcript)
+- Worked example at $75/day / bid Follow: 105,235 paid followers at $0.13, 850,205 reach, 1,758,619 impressions, $8.04 CPM, 1,653,966 video views; CTR shows 0% on this column set
+- Voiceover also lists 2s, 6s and quartile view metrics that are just off-screen in these two frames
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:40 (show)

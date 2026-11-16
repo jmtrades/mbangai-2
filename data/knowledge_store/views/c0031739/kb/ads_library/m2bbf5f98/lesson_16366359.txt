@@ -1,0 +1,23 @@
+Funnel media elements include images, video and audio. Learn how to use them here.
+📌
+Video Chapters
+👉 [00:07] – Media Section Overview: What “Media” Includes
+👉 [00:53] – Adding All 5 Media Elements for Practice
+👉 [03:14] – Image Element Basics: Upload vs External URL
+👉 [03:45] – Speed Optimization Tip: Compress PNGs
+👉 [04:21] – Page Speed Testing for Actionable Fixes
+👉 [05:51] – Alt Text for Image SEO
+👉 [07:25] – Image Linking & Click Actions
+👉 [07:50] – “Open in New Tab” Strategy
+👉 [08:19] – Image Styling Controls
+👉 [09:38] – Image Pop-Up Behavior Clarification
+👉 [10:25] – Note on Platform Policy: “Thumbnail Must Match”
+👉 [11:21] – Video Element Sources & Embeds
+👉 [11:27] – Video Best Practices: No Autoplay, Keep Controls
+👉 [13:20] – Video Speed Tip: Use Lower Resolution When Needed
+👉 [13:27] – Don’t Stack Too Many Videos
+👉 [14:14] – Video Pop-Up: Thumbnail + Pop Video URL
+👉 [15:41] – Audio Player: Control, Loop & Disclosure
+👉 [17:31] – Workflow Tip: Preview + Save (SEO Prompt)
+👉 [18:46] – Practice Assignment: Sandbox Time
+👉 [19:15] – Transition to Next Module: Form Elements

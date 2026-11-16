@@ -1,0 +1,39 @@
+Lesson: Funnels - Application Funnel
+Category: funnels_pages
+Duration: 14.07 minutes
+
+Summary
+Funnels - Application Funnel (Week 6 MIM, 14.07 min). Collect in stages: email on a squeeze or reverse-squeeze, more fields in a ClickFunnels click-pop, then a longer application (he uses Typeform for events such as the Internet Earners Summit). Step 3 is a thank-you or a saved offer-wall template. Require fields; set the button and integrations first; use a survey, not an application, if you only want a few questions.
+
+On screen
+- 00:00: ClickFunnels TEST map. A selected 'other page' / 30-day-sales-challenge style step with Start Split Test / + Create Variation and a dark page thumbnail.
+- 00:30 / 01:06: Studio standing-desk and close talking-head.
+- 01:42: Live page 'THE INTERNET EARNERS SUMMIT' (letters slightly clipped) with 'How Every Entrepreneur Can Repeat The Successful Actions Experts Have Already Spent Time, Energy And Money Proving Work' and a YouTube embed still loading.
+- 09:06: Editor. Left: bullets about a report on conversion rate, 'the #1 thing to change on your page', 'three simple words can make a 20% bump'. Right: 'The Simple Trick To Insane Conversions' with required first-name / email fields in error state, and a testimonial 'Bumped My Conversion By 465.34% In 2 Hours!'.
+- 10:50: Cleaner view of the same form: 'Small Call to Action Headline', three inputs (two showing required errors), blue 'Click to Sign Up', same 465.34% quote attributed to 'Mister Man'.
+
+Visual-only (not in the spoken transcript)
+- The 30-day-challenge step label, Summit headline, report bullets, required-field errors, 'Click to Sign Up', and the 'Mister Man / 465.34% in 2 hours' template testimonial are page-only.
+- That testimonial is clearly stock/fake placeholder copy with an extreme percentage — useful as a 'what not to ship' example, not as a result to repeat.
+
+Spoken outline
+- 00:00: Application funnel: collect information in stages, not all at once.
+- 00:29: Step 1 is a squeeze or reverse squeeze that takes an email, then a ClickFunnels click-pop for a second field. The application page then gathers more on top of those two.
+- 01:34: Internet Earners Summit: he qualifies people on purpose (Typeform, because it has more application options).
+- 03:07: Set integrations first, then point the button at the first data capture. He likes icons on the page; he has seen them help conversion.
+- 08:20: If you only want a few answers, use a survey form, not an application. Reduce padding around the inputs. Require the fields on a real application.
+- 11:23: Step 3 is the thank-you page — or reuse a saved offer-wall template. Save, fix SEO, and (in Typeform) show or hide later questions based on earlier answers.
+
+Key frames
+- 00:00 (show)
+- 00:22 (show)
+- 00:26 (show)
+- 00:30 (show)
+- 01:06 (show)
+- 01:32 (do-not-show)
+- 01:38 (do-not-show)
+- 01:42 (do-not-show)
+- 01:46 (do-not-show)
+- 01:54 (do-not-show)
+- 09:06 (show)
+- 10:50 (show)

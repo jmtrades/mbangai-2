@@ -1,0 +1,35 @@
+Lesson: Module 3 - BONUS - B2B Foundation Class
+Category: other
+Duration: 119.98 minutes
+
+Summary
+A bonus B2B foundation class for closers who already know a consumer script and need the language and questions of a company deal. The first half is a shared glossary — deal flow, decision maker, conversion rate, MQL vs SQL vs non-sales activity, ACV / MRR / ARPA / ARR, CAC (with a worked fully-loaded example), LTV, cross-sell, fiscal year, ICP, KPI, margins, MoM / WoW, and NPS — with a standing rule to define terms on the call rather than assume. The second half translates consumer pain/goal questions into company needs, must/should/could-haves, decision-making and stakeholders, budget and prior spend, last comparable purchase, fit, next steps, and obstacles, plus the concerns other decision makers will have.
+
+On screen
+- Clean white slides with a thin teal/orange rule and a small HTC/UHTC mark, shared over a Zoom strip. Opening: 'What This Is NOT' (death by PowerPoint, a UHTC class, A–Z of B2B) and '3 Things to Cover' (B2B sales talk / lingo; posturing, framing and confidence; crucial B2B questions). A run of 'B2B Sales Talk' definition slides (deal-flow, decision maker, CR; MQLs, SQLs, NSAs; ACV, MRR, ARPA, ARR; CAC with ($10k ad spend + $15k commissions + $8k office)/100 = $330 over 30 days; CLTV formula, cross-selling, fiscal year; ICP, KPI, margins; MoM, WoW, NPS). Then large-type question slides: NEEDS — top challenges, results you want, must/should/could-haves; Decision Making — your role, all stakeholders, later 'what concerns will these decision makers have?'; Budget — what's your budget, have you invested in similar solutions and how much, when was the last purchasing decision; Closing — is this a good fit and why, what steps make the deal happen, what obstacles could prevent it. An opening talking-head before the deck.
+
+Do
+- Learn the terms and say them the way the buyer says them, or stop and define them. Calculate CAC fully loaded, not as media only, and know LTV and the contract language (ACV, MRR, ARR). On the call, translate consumer pain/goal questions into company needs, must-haves, and results. Always map role, stakeholders, budget, last similar purchase, fit, next steps, and obstacles — including concerns you will not hear from the person on the line alone.
+
+Don't
+- Don't assume the person on the call is the decision maker, or ask 'what's your budget?' with no framing. Don't import a consumer income-goal question unchanged into a company deal. Don't treat the $330 CAC sketch as a benchmark you will hit. Don't skip notes; this class is a foundation, not the full UHTC curriculum. Don't republish attendee faces.
+
+Visual-only (not in the spoken transcript)
+- Do not republish the Zoom participant strip or faces. The CAC arithmetic is a teaching example, not a client ledger or a target you are promised. Do not treat the small HTC/UHTC corner mark as member-facing Haynes title-card branding.
+
+Spoken outline
+- 00:30 why a B2B foundation class exists; 01:36 what this is not; 03:06 three things to cover, take notes; 16:26 deal flow and related terms; 17:56 MQL vs SQL vs NSA; 23:26 revenue language, ACV/MRR/ARR; 28:26 CAC worked example and clarifying 'predictable'; 35:56 LTV, cross-sell, fiscal year; 39:56 ICP, KPI, margins; 43:56 MoM/WoW and NPS; 70:52 NEEDS questions from a consumer script into company language; 90:22 decision-making role and stakeholders; 99:52 budget questions and tonality; 102:22 prior investment and last purchasing decision; 106:52 closing questions — fit, steps, obstacles; 115:09 Q on what to do if they will not answer.
+
+Key frames
+- 00:30 (show)
+- 01:36 (show)
+- 03:06 (show)
+- 16:26 (show)
+- 17:56 (show)
+- 23:26 (show)
+- 28:26 (show)
+- 35:56 (show)
+- 39:56 (show)
+- 43:56 (show)
+- 70:52 (show)
+- 75:22 (show)

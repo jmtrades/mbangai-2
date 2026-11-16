@@ -1,0 +1,51 @@
+Lesson: The VEO3 Rapid Hook System- How to Generate 50 Scroll-Stopping Video Hooks Using AI
+Category: ads_creative
+Duration: 24.0 minutes
+
+Summary
+The VEO3 Rapid Hook System (with Ewan, 24.00 min). A screen-share walkthrough of generating ~50 scroll-stopping video hooks with Claude, rendering them in Google Flow / Veo 3, replacing the voice in ElevenLabs, and assembling hook + body in CapCut with captions. The demo offer is the MakeViralAds.com page: 'How 8-Figure Brands Are Beating $45+ CPMs with AI Video Ads That Scale to $20K+/Day at 4+ ROAS,' $297 Viral AI Video Ads System. Give Claude full offer context before you hit enter; he gets fifty hooks in about 30 seconds, then a second Claude pass turns each hook into Veo 3 JSON production specs (problem / solution / authority / contrarian states). Upscale or download original size, run the clip through ElevenLabs Voice Changer (he picks 'Brian' because native Veo voice quality is often poor), drop video + new audio in CapCut, set b-roll speed, add a caption preset, and name files hook 1, hook 2… so you can staple a new hook onto an existing ad body and launch many creatives fast.
+
+On screen
+- 01:13: makeviralads.com landing page. Headline 'How 8-Figure Brands Are Beating $45+ CPMs with AI Video Ads That Scale to $20K+/Day at 4+ ROAS'. Breaking bar about an AI video ad system scaling brands to 8-figures. Left: '12,000 customers in 24 hours + $1 billion acquisition' with a video still. Right: Viral AI Video Ads System $297, 4.8/5 from 392+ brands, GET INSTANT ACCESS, as seen in Daily Express / Forbes / Entrepreneur / Independent, plus on-page comments. Sidebar tabs: Viral AI Ads System, CLAUDE PROMPT #1 and #2, Voice Changer | ElevenLabs, Claude. Ewan in a corner PiP; menu bar Sunday 10 Aug.
+- 02:31: Claude on the left, a 'Video Ad Hooks Generator - Veo3 Production Specs' document on the right (YOUR NEW ROLE, CRITICAL CHARACTER STATE MATCHING, EXAMPLES IN CORRECT STATE MATCHING). PiP of Ewan.
+- 06:29: ElevenLabs Voice Changer — dark UI, a clip loaded, a long list of voices in the right rail, PiP still on.
+- 10:56: CapCut (or similar) editor. A fire/campfire b-roll clip, Speed tab open, Duration 8.5s, speed slider around 2.8%, 'Change audio pitch' off. Slack/sidebar shows CLAUDE PROMPT #1 / #2, Voice Changer, Flow, 'AI Video Ad Hook Gene…'.
+- 12:18: Claude chat: 'I'll now convert all 50 ad hooks into detailed video production specifications with Veo3 JSON prompts…' Critical Analysis Framework — State Matching for problem / solution / authority / contrarian-revelation hooks, then 'Production Specifications Include: Talking Character Clips'.
+- 12:48: NLE timeline (Premiere-style) with a finished hook frame: a man in a suit, monitor graphic 'CPM $25', plus a bin of other takes. PiP of Ewan.
+- 16:41: Dark captions workspace, cursor on a Text / Auto captions control, 00:00–07:18, 'Detect accent captions' visible.
+- 19:44: Caption-style panel — Blend, Opacity, Stroke, Background. Cursor on an 'ABC 2' / 'ABC 3' background preset. Preview is a cracked-glass black-and-white portrait of a woman with a small white label ending 'days'.
+
+Do
+- Before you generate hooks, paste full offer context into Claude (the live landing page, who it's for, the CPM/ROAS claim). Then run the hooks-generator prompt — he gets ~50 hooks in about 30 seconds.
+- Send those hooks through a second Claude pass that outputs Veo 3 JSON production specs, with state matching: problem-state (stressed environments for 'Tired of…' hooks), solution-state, authority-state, contrarian/revelation-state.
+- Generate the clips in Flow/Veo 3, download original size (or 1080p upscale if you can wait). Because native voice quality is often poor, run the file through ElevenLabs Voice Changer (he demos 'Brian') and, in CapCut, stack the new audio, extract and delete the original Veo audio.
+- Edit: adjust b-roll speed (he uses a slow ~2.8% on an 8.5s fire clip), add captions with a saved preset, and export named files (hook 1, hook 2…) into an 'ad hooks' folder. Put the hook at the front of an existing ad body so one body can support many new creatives — 'You're burning $50k monthly on video ads while your CPMs hit $45' is the worked line. Do all 50 if you can; a few is fine, volume is the point.
+
+Don't
+- Do not hit enter in Claude without offer context — the hooks will be generic.
+- Do not ship Veo's raw voice if it sounds bad; replace it in ElevenLabs before you cut.
+- Do not skip naming/foldering (hook 1, hook 2…) or you will not be able to swap hooks onto a common body at scale.
+- Do not treat captions as optional; the last assembly step in the demo is a styled caption preset on the hook.
+
+Visual-only (not in the spoken transcript)
+- The live offer math and logos on MakeViralAds.com ($297, 4.8/5 on 392+ brands, 12,000 customers in 24 hours, $1B acquisition, Daily Express/Forbes/Entrepreneur/Independent) are on the page; he uses it as context for Claude rather than reading every badge.
+- Document headings (YOUR NEW ROLE, CRITICAL CHARACTER STATE MATCHING), the exact Speed 2.8% / 8.5s duration, Slack tab names (Flow - Aug 10, CLAUDE PROMPT #1), and the caption-preset labels (ABC 2/3) are UI-only.
+- The 'CPM $25' monitor graphic and the cracked-glass 'days' portrait are the finished-hook visuals, not described in full in the voiceover.
+- Menu-bar date Sunday 10 August and the PiP of Ewan at a desk with a boom mic are unspoken.
+
+Spoken outline
+- 01:13: Demo offer is the MakeViralAds.com $297 system (beat $45+ CPMs, scale to $20k+/day at 4+ ROAS). Give Claude full offer context, then generate ~50 hooks in about 30 seconds.
+- 04:51: Render each hook in Flow/Veo 3 from the JSON specs. Download original size. Native voice is often weak — Voice Changer in ElevenLabs (e.g. Brian), then CapCut: stack new audio, drop the original, set b-roll speed.
+- 12:18: Claude converts all 50 hooks into Veo 3 production specs with state matching (problem / solution / authority / contrarian). Add captions with a preset, name files hook 1…n, and put each hook on the front of an existing body so you can launch many creatives fast. Worked hook: burning $50k/month on video ads while CPMs hit $45.
+
+Key frames
+- 00:00 (show): 16:41: Dark captions workspace, cursor on a Text / Auto captions control, 00:00–07:18, 'Detect accent captions' visible.
+- 02:47 (show): 02:31: Claude on the left, a 'Video Ad Hooks Generator - Veo3 Production Specs' document on the right (YOUR NEW ROLE, CRITICAL CHARACTER STATE MATCHING, EXAMPLES IN CORRECT STATE MATCHING). PiP of Ewan.
+- 03:33 (show): Render each hook in Flow/Veo 3 from the JSON specs. Download original size. Native voice is often weak — Voice Changer in ElevenLabs (e.g. Brian), then CapCut: stack new audio, drop the original, set b-roll speed.
+- 04:51 (show): Render each hook in Flow/Veo 3 from the JSON specs. Download original size. Native voice is often weak — Voice Changer in ElevenLabs (e.g. Brian), then CapCut: stack new audio, drop the original, set b-roll speed.
+- 07:18 (show): 16:41: Dark captions workspace, cursor on a Text / Auto captions control, 00:00–07:18, 'Detect accent captions' visible.
+- 12:12 (show): 12:18: Claude chat: 'I'll now convert all 50 ad hooks into detailed video production specifications with Veo3 JSON prompts…' Critical Analysis Framework — State Matching for problem / solution / authority / contrarian-revelation hooks, then 'Production Specifications Include: Talking Character Clips'.
+- 14:59 (show): Claude converts all 50 hooks into Veo 3 production specs with state matching (problem / solution / authority / contrarian). Add captions with a preset, name files hook 1…n, and put each hook on the front of an existing body so you can launch many creatives fast. Worked hook: burning $50k/month on video ads while CPMs hit $45.
+- 17:15 (show): 16:41: Dark captions workspace, cursor on a Text / Auto captions control, 00:00–07:18, 'Detect accent captions' visible.
+- 19:44 (show): 19:44: Caption-style panel — Blend, Opacity, Stroke, Background. Cursor on an 'ABC 2' / 'ABC 3' background preset. Preview is a cracked-glass black-and-white portrait of a woman with a small white label ending 'days'.
+- 22:54 (show)

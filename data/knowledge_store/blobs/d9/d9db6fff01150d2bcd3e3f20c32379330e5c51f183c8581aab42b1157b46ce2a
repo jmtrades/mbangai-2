@@ -1,0 +1,23 @@
+Lesson: View Data: Ad Groups (Campaign Level)
+Category: ads_manager
+Duration: 0.59 minutes
+
+Summary
+View Data changes with the level you are in: at campaign level the third tab is Ad groups (needed for CBO spend split); at ad-group level it is Ads / Placements.
+
+On screen
+- 00:00 Ad-group View Data: breadcrumb Campaign / Ad group, ad set 'Money Group', Total Budget 10,000.00 USD. Totals: Total results 67, Cost per result 122.10, Total cost 8,180.41, Impressions 396,896, Clicks 1,748, CPC 4.68, CTR 0.44%, Conversions 67, CPR 122.10 USD, CVR 3.83%. Right-panel tabs: Overall trends | Placements | Ads. Day chart of Total cost (TikTok) mid-June to early July 2022, spike near 27 Jun. Detailed analysis by Placements: TikTok 8,180.31 / 396,889 / 1,748 / 67 / Result 67 / CTR 0.44%. Left list: Campaign | Ad group (selected) | Ad, row Money Group On, Total cost 8,178.66 USD, CPC 4.68, CPM 20.61.
+- 00:30 Campaign View Data: breadcrumb Campaign, name 'Conversion - Broad - Money - CC', Total Budget Unlimited. Same totals (Total cost 8,180.38, CPA 122.10, CPC 4.68, Impressions 396,896, CTR 0.44%, Clicks 1,748, CVR 3.83%, Conversions 67). Tabs switch to Overall trends | Placements | Ad groups. Detailed analysis by Ad group: Money Group 8,180.41 USD, 396,896, 1,748, 67, Result 67, CTR 0.44%.
+
+Click-by-click
+- Open View Data from the campaign row to get the Ad groups tab and compare spend across ad groups (especially on a CBO)
+- Click into an ad group to switch the third tab to Ads / Placements; there is no Ad groups tab at that level
+
+Do
+- Use campaign-level View Data when running CBO so you can see which ad groups are spending
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)

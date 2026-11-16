@@ -1,0 +1,23 @@
+Lesson: When There Are Lots Of Scheduled Calls, But Few Closes - Framing
+Category: ads_manager
+Duration: 1.74 minutes
+
+Summary
+When calls book but don't close, first walk the sales process as a prospect: would you buy, and was there enough value before the call, or are you assuming people will just show up? Then audit nurturing — handle common objections before the call (not only reminders and VSLs) and look for drop-off points where more value would help. Third, run Awareness and/or Consideration & Interaction campaigns to get attention, warm the audience, and remarket the people who were highly interested in your direct-response AdToks.
+
+On screen
+- 00:00 title card 'When There Are Lots Of Scheduled Calls, But Few Closes - Framing'.
+- 01:30 slide 'Having Awareness and Consideration, & Interaction Campaigns': 'This is where you run an awareness campaign or consideration and interaction campaigns to garner attention from your audience.'; 'Warm them up to you or your business'; 'Then retarget those who were highly interested with your direct response AdToks.' Created By: Gabe Saga.
+
+Do
+- Go through the sales process as a prospect and fix anything you would not buy, including thin pre-call value
+- Warm with Awareness / Consideration / Interaction campaigns, then remarket the highly interested with direct-response AdToks
+
+Visual-only (not in the spoken transcript)
+- The prospect-walkthrough and nurture/objection points are spoken only; the extracted slide covers only the awareness/consideration/interaction remarketing step.
+
+Key frames
+- 00:00 (do-not-show)
+- 00:10 (do-not-show)
+- 01:00 (show)
+- 01:30 (show)

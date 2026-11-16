@@ -1,0 +1,23 @@
+In this live demo Jeremy shows you all the text elements included in Clickfunnels.\
+📌
+Video Chapters
+👉 [00:02] – Why He Dislikes the Paragraph Element
+👉 [00:06] – Headline Element: Fast Inline Editing
+👉 [00:38] – Spacing Control: Margins at Multiple Levels
+👉 [01:38] – Font Strategy: Element-Level vs Global Settings
+👉 [02:10] – Mobile Optimization Workflow Preference
+👉 [02:57] – Styling: Color, Bold Color, Opacity, Hex Codes
+👉 [03:30] – Icon Settings Explained: “Icon Color”
+👉 [04:36] – Borders, Radius & Element Framing
+👉 [05:28] – Advanced Typography Controls
+👉 [05:49] – Speed Hack: Text Transform as an Efficiency Tool
+👉 [06:37] – Depth & Layering: Using Text Shadow
+👉 [08:25] – Animations: Time Delay & Scroll Reveal
+👉 [09:48] – Subheadline Element: Same Settings, Different Default Styling
+👉 [10:59] – Subheadline Purpose: Reiterate + Add CTA Context
+👉 [11:08] – Warning: Autoplay & Popups Can Hurt SEO
+👉 [12:20] – Alternative: Duplicate a Headline & Style Like Paragraph Text
+👉 [13:07] – Bullet Lists: Themes Make Them Look “Fancy”
+👉 [13:27] – Bullet List Customization: Icon Color + Advanced Icon Selection
+👉 [14:54] – Learning Method: Build by Playing
+👉 [15:15] – Transition: Moving Into Media Elements Next

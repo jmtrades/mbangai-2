@@ -1,0 +1,543 @@
+Alright. Welcome in. So one problem that you guys all consistently struggle with, and I mean truly, holy fuck, are you absolutely awful at this, is attracting, managing, and training top closers. Okay?
+
+These make all the difference in the world. I'm gonna tell you the story of Ed Lloyd, who's one of our most recent million dollar a month winners. He's getting his million dollar a month trophy at this upcoming Q1 Mastermind here next weekend. To be clear, Gabe, what are you talking about?
+
+Sounds a bit off. Does it sound a bit off for anybody else? Yeah. It just sounds like a little more echoey than usual on your spot.
+
+Yeah. Yours sounds a bit off. You sound like you're talking to a fucking tuna can with a wire attached to a pole. Alright.
+
+Alright. Yeah. Sounds perfectly fine to everybody else. Alright. My bad. Fix your shit. Alright. Thank you for the interruption.
+
+Alright. Long story short, back to my point. Ed Lloyd, when he first joined into it, Ed's also one of our older people in the group. Okay?
+
+Ed's probably no offense to Ed if I get this wrong. I think in his fifties. I think Ed could be sixty for all I know. Okay?
+
+And when Ed first came in, he he didn't even believe he could hit a million dollars a month. He has a twelve thousand dollar AOV. Okay? His twelve thousand dollars AOV is for helping wealthy wealthy tax clients save money on taxes.
+
+He's kinda like Carlton, but a lot less pizzazz. Like, Carlton's got a crazy personality, really dialed in. Ed's just a fucking really sharp dude that knows a lot about taxes, right? He's not the best person at personal branding.
+
+He's not the best person at making content on earth. He has to sit down and script everything out and read from teleprompters when he films anything. Moral of the story is, I say all that, again, not to disrespect Ed, just kind of put it in perspective. He's not out here with a major personal brand to act as an attraction mechanism for his closers that he ends up recruiting and bringing into his business.
+
+His top closer, when Ed very first got started in the inner circle, bringing in roughly like thirty k a month. This is somebody from his network is what he called it, which is probably just a friend of a friend, you know, like asking around and saying, hey, you got a closer or two. Today, like literally in the most recent month in December when he cracked a million plus a month. By the way, he net more than a million dollars in profit in December.
+
+So, Ed grew well beyond just gross million dollar month And you know, literally the only thing that made the difference was the fact that he got top closers finally in the game for what he does. His top closer cash collected a little over two hundred k in the month of December. So hopefully, Ed gives us some insight into that for his upcoming q one talk here this next weekend. But in the meantime, here's my point.
+
+It's like, I watched Ed go from low couple hundred grand a month thinking a million dollars a month wasn't even possible for him to Now he's focused on the five million dollar a month trophy all because he managed to figure out an attraction mechanism, a training system for being able to successfully replicate top closers. Okay? Now let me be very direct. I'm gonna talk about recruiting and I'm gonna talk about attracting them and all that fun stuff.
+
+But I really wanna start with where you have to have a lot of self awareness in this whole process here. Okay? Because there's a very important part of the process most people skip, which is getting on the phones either yourself or having actual top closer already in your business that's on the phone that's gonna record a fuckload of sales calls. Okay?
+
+You need training data. Alright? Training data is gonna be very important for you. And I don't mean it in the traditional sense.
+
+I'm not talking some shit that you're gonna talk to staff about and train them on. What I'm talking about is you need a lot of call recordings on closers who have really good close rates. So ideally on these calls, the close rates are all high. K?
+
+Ideally, the average cash collected Elliot, shut the fuck up. Ideally, cash collected is high. K? Like AOV is high.
+
+Okay? And, ideally, these people also come across sales that, you know, are tough, like, not just all lay down deals. We want some objections handled. You know, like, we we want truly good calls.
+
+We want this person to, like, actually be good. Okay? Again, not just a bunch of lay down deals. Okay?
+
+Now when we get these types of call recordings, let me just put it in perspective in terms of numbers. Let's say I get, like, two hundred call recordings like this. Okay? Then what I have the opportunity to do is I have the ability to transcribe all of these calls.
+
+Okay? And through the transcriptions, this is very important you understand this. Okay? Because we're gonna leverage the fuck out of AI for pattern recognition.
+
+Okay? We're gonna take all these call recordings that we've got from either ourselves or from our top closers, and ideally, we already have all these, and we're gonna put them all into a transcription tool. This is a really easy thing for a VA or an EA to do. In my business, we have our EA do this.
+
+We just dump all our calls into a drive folder. We send them over to our EA. She then takes them to be clear, and she'll use Wistia specifically to upload them all, generate the transcripts, take all those transcripts, put them into one big Google Doc. Is there potentially a more efficient way to do it?
+
+Maybe. I don't care. I don't have to do it. My EA does it. So I could then get this massive Google Doc, and that's what I want as the outcome of handing all those calls over to the EA.
+
+I now got a transcript of every single sales call that's gone good or slightly bad from my top closers. I then want to take that. Okay? All of this data is what's going to give me my pattern recognition.
+
+So we want AI to be our sales manager. This I think is where a lot of people really fuck up. I don't believe in the capacity of a human being to properly manage a sales team beyond narrative management, motivation, morale. I believe in a human being for those components of sales management.
+
+I believe that there's obviously still a lot of potential in human sales managers when it comes to sales training and, again, just monitoring the teams. But when it comes to at scale pattern recognition, no possible comparison between AI and as a sales manager versus a human being as a sales manager. So I'm gonna take all those transcripts. I'm gonna throw it into my preferred LLM.
+
+Okay? So I want to be fair in saying like this exact moment I filmed this, Utari is launched for you guys. I mean, but I still myself have issues with Utari occasionally when I try to do things like this, so it's not a hundred percent of the way there yet. It has the capacity to do this.
+
+And if it works, it's gonna be fucking awesome. You can use Utari. You can use Manus. I would I would encourage a credit based LLM for this.
+
+I would I would not necessarily encourage chat or Claude or something that's just a default like standard billing on a month over month basis. It's always gonna bias towards its own efficiency when you do that. It'll summarize this document rather than reading it word for word. A credit based LLM will read it word for word like Utari or Manus as an example.
+
+Anyway, back to my point. What we're going do, we're going to dump all that data into there. And we're going to ask it with a simple prompt. Okay?
+
+The prompt is very important. Ideally, the prompt essentially says, here's all the top call recordings from my best closer or from me. I need you to recognize patterns that make me close at higher rates comparatively to my average or my subpar closers. Here are the call recordings from me as the best closer or my top closers.
+
+Here are the call recordings from my worst closers who have failed to get deals over the finish line. This separation in the document is very important. You want, like, the good transcripts, and then you want the shitty closer transcripts. And you want to say, I want you to tell me the clear difference that's going to help me in my interview process identify who is the top closers before I even hire them.
+
+And by taking all transcripts, again, both the good ones and the bad ones, and dumping them into the AI, we're going to get an at scale pattern recognition for traits and characteristics, specific talk tracks, ways that certain objections are handled. And sometimes I wanna be clear in saying this. Like, as as I've given you guys this advice and you guys have taken action on it, I've seen a pretty wide range of results that come from it. Okay?
+
+Sometimes the pattern recognition is as simple as your top closers have specialized knowledge that the bottom closers do not have. And sometimes it's the simplest thing. It's just there's this clear training gap where your top closers are able to answer sophisticated questions that get asked on the fly. And then your terrible closers that you have, they can't answer anything that's sophisticated.
+
+And so it makes your organization look poorly. It makes it look like you don't know what you're talking about, then the person doesn't close as a result of that. Sometimes it's that. In other instances, it's different.
+
+In other instances, what you're gonna see is it's something as simple as like a particular set of objections comes up, and your top closers will do things like share their screen, or if they're on the phone, they'll text over links like sales assets and trust assets, and they'll go through something with somebody. I saw a very interesting one recently, which was your top closers rely on factual, irrefutable third party data that does not come from your organization to prove their points, whereas your bottom closers essentially try to argue against the point without leveraging any kind of data to prove that the point is real and irrefutable.
+
+It's like there's all kinds of little things that you're going to recognize in this report that whatever your preferred LLM, your AI tool is going to produce for you, whether it be you TAR, your Manus. And here's my point. Okay? What we're then gonna get is some self awareness.
+
+Okay? So the prompt essentially produces a way for us to see what is happening in our best closers calls and what's happening in our worst closers calls. We then have to take all this, and we have to produce an interview process that can put the potential candidates through the ringer so we can see their traits and characteristics before ever hiring them. And we wanna pattern recognition.
+
+We wanna match the potential interview candidate to our top closers' transcripts and reports. So essentially, the interview process becomes a little bit of a role play. And then in addition to that, it's a q and a that's prompted by what we get in this report from our AI sales management. Okay?
+
+So our AI sales manager, when we take all those transcripts that are good and all those transcripts that are bad, after we get to the point where we start asking these types of questions where we just say, hey, what specifically is working for my top guys? What's causing my worst guys to fail to close? What are the clear patterns? What should I ask as role play questions in my interview process?
+
+What types of questions should I ask in my interview process to expose whether somebody's gonna be a top closer or one of my poor closers? And you're gonna get AI to do all this fucking work, dude. You're gonna get all these AI tools to do all this work for you and hand off to you the clarity that you lack in the interview process. Your interview process is currently likely random.
+
+You likely go by gut feeling more than anything else. And let's be honest, this is gonna dramatically change the most important part of the process, which is being able to select candidates ahead of time that have a high probability to actually get plugged into your system and work well, okay, and be a true top closer. By direct comparison, most of you guys just hire random people. You take a shot on them.
+
+You risk cash to fill their calendars up. They fail. You let them go. A month goes by, and you gotta do it all over again.
+
+And then you look over the course of a year. You're just stagnant. You're just stagnant and you fail to ever grow because you're going through this repetitive cycle. I just want be transparent in saying Ed's incredible story of going from low couple hundred grand a month to a million a month, thinking it wasn't possible to making it real as fuck, all because of the closers that he started hiring and figuring it out.
+
+That process took him about eight to nine months. That was a long drawn out period of time for Ed to work through to get to the point where he had a repeatable system. Okay? And this part of the process is, in my opinion, a mandatory part of the process.
+
+This will give you the self awareness you need because then you gotta look at the attraction. Okay? So what you gotta do from there is you gotta look at who you're hiring. Okay?
+
+And just like any great role that you're ever gonna hire for, the self awareness of characteristics and traits in the individuals that we want to hire, what needs to be present, we need to know. Like, let me give you a great example. We have a guy here in the inner circle, and he's historically sold himself on the idea that specialized knowledge inhibits him from ever hiring closers and taking himself and his business partner off the phones. Doesn't believe it's possible to have anybody else do calls.
+
+And just recently, same great story as Ed, starts the process of finally hiring the right people. But here's what was really interesting about what he became self aware of. He requires specialized knowledge. The people that he hires as his closers, if he just hired some random person who's technically a potentially good salesperson, but they lack the specialized knowledge, it's gonna take a really long, drawn out period of time for him to actually get to the point where that closer is effective.
+
+And so, it doesn't make any sense for him to endure that process and hire just anybody and everybody. In his attraction mechanism of the proper traits, he has to disclose that they need specialized knowledge. He has to pull people that are from his industry already that are just doing everything right with sales but everything wrong with everything else. So, his case, he has a very interesting model.
+
+Let's use the example that somebody is highly familiar with your niche. Like, I I got a great example for you with watches. Right? There's people all over the world that are absolutely fucking diehard watch fans, but they aren't out here swinging four hundred grand on fucking one of twenty APs.
+
+They aren't out here swinging a couple hundred grand on Richard Mills. They aren't out here buying the nice Pateks. They aren't buying the special Rollies. They're still getting like Grand Seikos and Casios because they're too poor, but they're highly educated, highly educated on watches.
+
+They could tell you things that people like me would never fucking know about my watches. They'll tell you about the movements, they'll tell you about how long it takes, they'll tell you how many hours, they'll tell you all the intricate little things like how many jewels there are in a specific movement, they'll tell you where a specific brand with a specific one of their model sources their movements from, case materials, band materials, fucking gold ratios to different metals within certain watches. Here's my point. They have specialized knowledge, but they aren't using it.
+
+They're essentially just like fans of watches. That person, as an example, would be one of the best possible people to hire as a salesperson if you were in a high end watch selling business. Right? It's like that makes a lot of sense to hire that type of person.
+
+That'd be an example of a trait and characteristic that you would want to vet for. You wouldn't want to just hire some Joe Schmoe off the street that you have to train all that shit on. Okay? So to be clear, the attraction when I say that you start here with all this training data, it's to bring yourself to the self awareness of what proper traits actually look like for your type of rep.
+
+Because some of you, you can take a regular person who's good at sales, doesn't matter what niche they come from, and plug them into your niche. That's great. I made this mistake as an example back in twenty twenty one. I had a guy, his name was Josh.
+
+And Josh characteristically was awesome as a salesperson. In twenty twenty one, it was during COVID. I lived in this little beach town about four hours north in Miami here. And the only the only fucking shops that were open regularly were gun shops.
+
+And so I found a gun range, and I just started buying a fuckload of different guns and going to the gun range and just shooting guns. And then long story short, this guy who was there, his name was Josh, he was just like that watch snob I was telling you. This guy was one of the most educated people on guns I've ever seen in my life. He sold me on so I'm talking damn near almost a hundred grand in guns over the course of a couple months.
+
+Just guns and ammo. And I had a ton of fun buying. And I remember asking one day, was like, how much money do you make here? You know, this is like a little city in Daytona Beach called Ponce Inlet.
+
+And this kid was making fifteen hundred bucks a month. I remember thinking to myself, I'm stealing this fucker. You know? Like, he's mine.
+
+So I told him, I'm like, bro, I'll fucking pay you a base of fifteen hundred bucks a month, which I which I never do with closers. And long story short, I'll fucking give you commission. And I think I think what this kid was subscribed to twelve gun magazines. His knowledge was fucking infinite with guns.
+
+And and you could tell he was so passionate about it. And I figured I was like, I could redirect this guy's passion from this to marketing and I could make this guy into a fucking monster of a closer as time continues to pass. Well, I mean, boy, was I wrong. That passion didn't transfer into marketing.
+
+It didn't transfer into what we do. He didn't go out and just all of a sudden take infinite courses like he did with guns. He didn't go out of his way to subscribe to him. I don't even know if there's magazines for marketing, but, you know, the equivalent of that would be like, I imagine reading a bunch of online articles and following a bunch of people and consuming a fuckload of YouTube videos in today's day and age.
+
+He didn't do any of that shit. Right? Matter of fact, he just stayed more educated about guns, okay? This guy was a dud, right?
+
+And none of what I did transferred into him. It's like my stick rate of information I could hand down to the guy was maybe ten percent, Okay? And so as an example of that, it's like I don't need somebody to come in and have world class specialized knowledge. But again, I do need them to have a base.
+
+So what I found as an example is some of the best salespeople we ever hire are failed agency owners. Right? If I take somebody who's just educated, invested into themselves, sucks ass at fulfillment, doesn't want the risks of entrepreneurship, but is very educated about how marketing works, has specialized knowledge is awesome. And again, it's a requirement for us in our business.
+
+In other instances, it's like you need more characteristics and traits besides specialized knowledge. As an example, some of you have roles where you have nontraditional hours that somebody would need to work. As an example, if you're selling to nine to five people, the worst possible time frame to have a closer take calls is nine to five. You would need somebody to take calls in the earlier morning, you would need somebody to take calls into the evening.
+
+You understand? It's like so as an example of that, I would need somebody who's just comfortable from that kind of trait and characteristic perspective. And then from there, I want to be very direct when I say this just like marketing, the messaging acts as one of the main attraction mechanisms. When we successfully articulate what our people want as outcomes who work with us, which in a sales role, commission based sales role, is money and typically personal development growth.
+
+Those are two main things that we wanna be very vocal about that we will help people with. Some people also love structure. Okay? So obviously, we have money.
+
+That's that's a demanded characteristic. The personal development opportunities are also critical from what we've seen. And then in some instances, we also see that people want structure. Depends on what kind of animal they are.
+
+We've talked about this extensively when it comes to a talk that one of my past event speakers had given. His name's Anthony. And we had an event called the Internet Earner Summit. This is in twenty eighteen, I believe.
+
+And Anthony was one of one hundred million dollars a month earners, excuse me, dollars one hundred million a year earners. Dollars one hundred million a month would be cool, He had chose to talk about employee types. And he talked about donkeys, camels, stallions, which I've talked to you guys about before. Just to reiterate in a summary version, you got to beat the piss out of a donkey to get it to do anything you want it to do and it only does it for a short duration of time and you got to beat it again.
+
+Donkeys are like a novelty animal on farms. They fucking are terrible when it comes to productivity. And I'm not exaggerating, you gotta beat the fuck out of a donkey, get it to do anything that you want it to do just in perpetuity. Camels are very reliable creatures by direct comparison.
+
+You've never seen a camel walk on its own realistically. Camels need to be led but boy are they reliable creatures. They'll go long, long distances. They'll go far.
+
+And it's very important to understand this. Camels require leadership. They require somebody to follow. They require instruction.
+
+They require direction. They require you to handhold them along the way. But again, very reliable creatures. Those types of staff, the camels, they love structure.
+
+They need structure. Okay? Comparatively, a stallion a stallion still needs structure but a much more loose structure. A stallion's an extremely powerful creature.
+
+If y'all have never gotten the opportunity to witness a true stallion up close in person, and I mean like a literal gigantic powerful horse, is one of the scariest things ever. That thing could fucking buck you and kill you. Stallions are insane. These types of employees, they just need a general direction.
+
+You just say, this is the goal, head that way, and then get the fuck out of their way. They do not want you to lead them. They do not want you to hold their hand. They are gonna run powerfully in that direction.
+
+They'll ask you for help if they need it, but rarely will they do. So, okay. So, here's the main thing that I also need you to understand. And this is very important as well.
+
+Okay? When you look at this, this part of the equation, the structure part of the equation, this can act as an incredible attraction mechanism depending on what type of sales rep you want. So, if you prefer a camel where you can plug somebody in I'll give you I'll give you the example at Grant's institution that he had. So when I first started working for Mr.
+
+Grant Cardone back in the day at the young nineteen years old, I was working very closely with that sales team and these guys had the cleanest structure in history. All try to beat each other to the office. Some of these fuckers would show up at like six to seven AM just to try to be the first one there because that was the culture. They then all would do a lot of sales activity through about nine AM.
+
+Nine AM on the dot, there was a sales there was a giant company team meeting every morning in person. Okay? This company team meeting is something that's critical you understand. Every department would report, including the sales team, Last about twenty, thirty minutes.
+
+You had to be there no matter what. God forbid you were late to that. You got kicked out of the office if you were late. Right after that sales meeting, role play.
+
+All salespeople would go into their little boiler room they had and they would just all grill each other. And they would sit there and do that for about twenty, thirty minutes, sometimes a tad longer. And then they'd break out back to their desks, and they'd all start their sales activity. Structure went beyond just those meetings.
+
+It went into the required amount of outreach attempts per day, a required amount of follow ups per day. They had TVs hanging in the boiler room at one point with their leaderboards. The bottom ten percent were highlighted in red. God forbid you were there, you're getting fired.
+
+They would fire the bottom ten percent every month to fight for your life to get out of that bottom ten percent if you were there. Every day, you had to report on how many outreach attempts you produced, statistically quantified, tracked, measured, put onto a fucking TV screen, a set of TV screens that is in this room. They were all physically inside of they had a sales manager, and they had sales they had, like, I don't know what to call them other than kinda like subordinates to the manager that weren't regular sales reps. They were like mini managers.
+
+There were two of those guys. I think they call them inside sales directors, if I'm not mistaken. And anyway, long story short, you had a lot of help available to you. And then in addition to that, Grant would randomly come in and just also help you take over your call or just listen to what you're saying and give you coaching in real time.
+
+Real time coaching, real time accountability, all the systems that you could possibly need, whether it was CRMs, trainings, power dialers, whatever it was, they had it. Okay? And then at the end of the day, every single one of these fuckers was damn near a Scientologist and they would stop their day at some point, like six to eight pm, and they would all go to the Church of Scientology and they would do courses over there. And they would do that daily, five days a week, no matter what.
+
+Some of them would come in to work on the weekends as well. That's a fucking structure. Now, me tell you about something. When it comes to the attraction, the reason I articulate all this to you is because you can't plug a random person into that system without the expectation being set that the system exists.
+
+To some people, when they hear that system, it's the most attractive thing that they could possibly have heard. To other people, when they hear that system, they're thinking to themselves, holy fuck, that sounds awful. I don't want anything to do with that. Right?
+
+And so to one person, it's a dream, and to another person, it's a nightmare. Okay? And so this is a very important thing that you gotta understand. There are some very technical things that can be done for attraction.
+
+Okay? So the technicals are, first of all, you can hire a recruiter. Okay? This person is essentially a headhunter.
+
+These are people who are responsible in their job for, honestly, not a lot of money at all. Like we're talking like a couple grand a month in most instances, to take your traits and characteristics, to take all of your attraction models that we just talked about and your interview process that we talked about and go find people who fit the bill for it. Okay? And, no, I'm not talking about recruiters and headhunters that are, like, selling closers.
+
+That's not what I'm talking about. I wanna be fair in saying that that can work, give or take who you're pulling from. But a lot of those guys, especially as they become more and more in demand, are some of the worst places to pull closers from because they want your money, but they've already worked through all the best closers they've got. So they get to a point where they degrade the quality of closers that they hand off to the businesses that pay them, and it just becomes this giant like I need as many random fucking people that I can label as closures as I can get because I got too much demand from businesses who want to pay me for placement.
+
+I'm not a fan of placement agencies because of that exact issue. I'm, to be very clear, happy to advocate for placement agencies that are at a smaller, more concentrated level in their client list. How many people they work with month over month matters a tremendous amount to me because that dictates the talent density in which they're going to hand off to you and your organization. Recruiters and headhunters are not tough to find.
+
+Y'all need to be way more resourceful than you are. You could go to Google as an example. You could go to Chad GPT and you can ask these basic questions. I need a headhunter and a recruiter for this specific region of the world that's gonna find me closers that are like this?
+
+Who's the best person I can hire for this specific role? You could also take and this is this is something I've seen sales agencies do, like as an example in Josh Troy's business with Wires From Strangers. These people have their own internal recruiters and headhunters that they've just hired as full time people. And that's their job.
+
+They just go out and they do these specific functions. Okay? Now if you're in a position, which I'd be very surprised for literally any of you, where you don't have the financial capacity to spend a few grand on a recruiter or a headhunter when it's one of the most lucrative positions you could possibly hire in your organization. Meaning, if you hire a closer, it's obviously a revenue driven role, buddy.
+
+Alright? Every fucking closer you're gonna hire in is gonna produce tens of thousands of dollars if they're a fucking dud. Okay? And they're gonna produce low hundreds of thousands of dollars if they're a winner.
+
+Okay? So when you look at your hit rate of success for how many you're gonna get that are good versus how many are duds, the probability goes up a lot when you have a systematized process that's repeatable, that's quick to churn through the good and the bad ones, make the good ones stick. You have to have a recruiter and a headhunter. That to me is one of the biggest, most obvious things for in house sales management that a lot of people lack.
+
+Okay? And you can hire these people like again, recruiters exist in so many different shapes, forms, and sizes. There's companies. You gotta get good at this kind of shit as a business person.
+
+There's a company called Robert Half. They're the company that hired me to go in and work for Mr. Grant Cardone back in the day. They recruited me.
+
+Right? They scoured indeed dot com for the right resumes. They pre interviewed me and then they handed me off to Grant to do my second interview there. Right?
+
+It's like that's how I got recruited to work there. You have entire companies that exist like that. That was a temp agency in that particular case that are designed for these roles. Instead, what most people do is they capitulate to the content they see in their social media feed.
+
+Right? So it's like if I need a proper headhunter and I need a proper recruiter, I'm not using some fucking dickhead off Instagram that says he can place closers into my business for fifteen g's. Okay? I'm gonna find like a legitimate institution.
+
+I'm gonna find somebody that works at a serious company and has recruited like true top talent for a sustained period of time. And I'm gonna head hunt them. I'm gonna try to get them to be in my business full time if I'm actively trying to scale. Now there's different points that y'all are gonna find yourself at.
+
+And this is what I want to make known. Okay? Some of you are in a position where you're already at, like mid couple hundred grand, high couple hundred grand a month, even a couple million bucks a month for some of y'all. This full time role makes the most sense.
+
+It's the most obvious thing you could do because you sustainably and systematically need new closers on a perpetual basis. This role pays for itself. Okay? For those of you that are at the low couple hundred grand a month or like barely fucking scraping by here at a hundred k a month, it's very important to note, you're likely not gonna hire that role because you just don't have the resources to do so.
+
+And so what you have to do is what they would do. You have to do the job until you can hire for the job. Okay? And what they do is they headhunt people.
+
+So this is where I think a lot of people really fuck up. Okay? There's a bunch of things you could do in terms of the technicals besides a recruiter. Now, let me tell you some of the things a recruiter is gonna go do just so you can understand this.
+
+First of all, there's networks. Okay? And there's plenty of networks to tap into. I, as an example, have the leverage of just going and posting on something like my stories on Instagram and just saying, hey, need a closer who meets this type of characteristic criteria.
+
+If you're like this, do this action and show me you're the one. And I can get, without exaggeration, dozens and dozens of people to flood somebody or myself at a given time. And y'all, in this particular case, I haven't had one of y'all hit me up about this for months. Right?
+
+It's like I like posting on my stories about you guys needing closer roles because guess what it does? It makes more closers follow me because I consistently post closer roles. You understand? That's an example of a network effect.
+
+Right? In addition to that, we've talked historically about the Facebook groups of closers. I think that's degraded a tad as time has gone on. But again, networks can also come from when you talk about headhunting and looking at where these top players truly are, they're within other people's businesses in most instances.
+
+Like top talent already has a job. Okay? Top talent already has an income. Top talent is open for greater opportunities if they feel stalled in any one of these areas within their current opportunity.
+
+Okay? When's the last time that you've attempted to poach somebody from a competitor's business? When's the last time you tried to poach somebody from a business that's similar to yours? When's the last time, as an example, like for the guys who need people with specialized knowledge, you've tried to post for a role inside of a community group of people who might be failing to achieve that outcome.
+
+Like if I need agency owners as an example, I'm going into groups of agency owners and I'm posting about closer roles for failed agency owners. You understand? It's like the networks that I can tap into are available to me in these little pockets online, and they're also available to me in different people's businesses when I go out of my way to head hunt. Okay?
+
+They're also available to me from other closers. You understand? So hear me out. The best closers are typically connected to the best closers.
+
+So if I've already got great closers, again, I'm gonna tap into their network and I'm gonna say, who's like you that I can interview? I wanna give somebody a job with some serious money behind it. And I wanna be really clear when I say this, and this is this is really, really important you get this next part. We've already talked about this in a video where I say on average top closers wanna be making about twenty to fifty k a month.
+
+You you gotta have a business that can support the income that can attract the top closer in the first place. So if you don't have that level of opportunity for them right now, you've got to find a way to position the business to be capable of producing that for somebody. Because again, if you're more towards the bottom end of the revenue spectrum here in this group, you're going to naturally get lower talent until you scale to a point where you can officially provide a serious financial opportunity for a top closer. Right?
+
+So you're just kind of I wanna be very fair in saying, you're just not gonna get top talent when you're at the lower levels of the game here. But every single one of you who is at a point where you can absolutely provide that kind of financial opportunity for somebody, you gotta be very transparent about it, and you gotta be very confident that you're capable of producing that revenue for these individuals. Right? The math has to be clear.
+
+It has to be irrefutable, and the opportunity has to be there. Right? And so make that known whenever you're going out and doing these technical things through recruiting, headhunting, and networks. Okay.
+
+To be clear, Daniel actually asked a great question which is do you ever use ads for hiring closers? Absolutely. We run some ads. This is also where obviously you get to leverage all the best practices and messaging.
+
+And so, this is again, I'm not going turn this whole call into a messaging call. We have plenty of documentation through our SOPs and in addition to that, through our training library where you can go through and learn everything you need to know about mastering messaging, whether it be pain based messaging, whether it just be proper problems, outcomes, desired excuse me, desired outcomes, problems, circumstances based messaging, amplification based messaging, all that's available to you here. It's the same thing when it comes to attracting closers. You gotta be able to just straight up say like, hey, I've got this role.
+
+Ideally, it pays you this much. Here's the math behind how it pays this much. Here's the traits of the right type of person for us. We're going put you through an interview process where we role play with you a bit.
+
+We ask you some questions to make sure you're a good fit. And then you've to have something called a trial period. We're going to talk about that here shortly. I wanna continue with a few more of these technical attraction things first.
+
+But here's my big thing that I wanna make known. Okay? Recruiting and headhunting to me is like the number one way to to to do this. Okay?
+
+Networks to me are the second way to do this. There's no cost to it for the networks. You can give a kickback to somebody if you want just to incentivize them to truly get you the right type of person. And incentivize not based on the the introduction, incentivize based on the hire.
+
+That way they care about you actually hiring the individual. And then when you run some ads behind it, again, this is an easy ROI thing. Right? You don't have to run a ton of dollars behind it to get yourself some great closers.
+
+And the ads are very simple. Just all the messaging best practices. Make a video, write some copy, push them to a page that has a VSL and an application on it to go through the interview process, schedule out interviews with them. It's a standard call funnel just with the difference in messaging.
+
+That's all. You need consistency in closer flow when you're scaling up. You always, just like anything, you wanna be overabundant on opportunities rather than lower on your opportunities. This is the other main thing.
+
+When you operate in scarcity with closers, you hire worse closers. When you operate in abundance with closers and the amount of people that wanna work with you, you're never gonna pick the ones that suck because you got more than enough opportunity to truly compare them all against one another. You know, just recently here at the penthouse, the cold weather exposed a pretty serious problem. We've been joking around and calling it the poop palace recently.
+
+There's this audacious sewage smell pushing through my guest wing bathrooms. The p traps, just a little thing in the sink where if this is where the water is and the water pushes down into a pipe, there's this little thing right here. This is called the p trap. And this holds water, and the water acts as a seal.
+
+And so the water just stays there all the time. That way, the nasty fucking smell that's over here doesn't come through and push out of your drain. Now this doesn't have to be a sink. This can be something like a fucking toilet or a shower.
+
+Unfortunately, it's coming through the showers for me. Some kind of crazy raw sewage smell. We can run the showers, and then it fills up the p trap again, and that prevents that smell from coming in. Gets blocked right here.
+
+But unfortunately, running the showers ain't working anymore, and it's just still pushing through. It's a very sad thing. The building told me to go fuck myself. The the owner of this place told me to go fuck myself in nice ways, of course.
+
+Said it's not their responsibility. I'm not gonna demo the bathrooms. I'm just gonna leave. I'm just gonna break out my lease.
+
+I'm gonna go buy a mansion and I'm just gonna live in a fucking house again, not deal with any of this bullshit. Here's why I bring this up. This is very important you understand this. Okay?
+
+If I didn't have a lot of money and if I didn't go look at a lot of houses, okay, I might feel scarce in the decisions that I'd otherwise make. If I didn't believe there were other houses that I could go out there and live in that are gonna fill my needs, I'm just gonna sit in raw sewage instead. I, this entire week, went and looked at probably a dozen homes. There were a few of them that were absolute dingers, just would never live there.
+
+There are a few of them that were fucking awesome, but with dumbass owners. There were, like, two of them that were perfect. I made an offer on one, and we we got that we got that place. We're locking it in.
+
+Here's my point. The abundance of opportunity is what creates great decisions. The lack of opportunity to take action on is what leads to terrible circumstances that people just sit in. It'd be the equivalent of you sitting here in the poop palace up here in the penthouse just waft in raw sewage.
+
+Doesn't make any sense. That only limitation would come from the fact that you don't believe there's other things out there for you that are better than what you currently got. You have to therefore think of closers as something that you need an abundance of. Some of you feel bad about just interviewing people.
+
+Some of you feel bad about throwing opportunities out there consistently and not being able to hire everybody. You gotta overcome that weakness. You want a consistent overabundant flow of people that are closers that wanna work for you. When you get to that point, you're naturally gonna be able to hire only the best ones and take the cream of the crop, and you're never gonna work with the other ones as a result.
+
+Some of you are so scarce on closer opportunities, you get, like, one person that wants to work for you. You got no comparison to anything else besides the one or two that already worked for you, and you hire that fucking donkey, and then you find out they're a donkey after you hired them. You can't move like that. So this whole system here, ideally, what this does for you is it provides consistency when you do all of it, not some of it.
+
+You understand? This is really important you understand this part. The attraction mechanism needs to be maintained. It's a system.
+
+It should work in perpetuity, not just when you need to turn it on. Because at the end of the day, here's really how scaling works. It's a two part system. You have needs to fill the calendars and when the calendars are full, you have needs for more closers.
+
+Like picture like riding a bike. I need more leads. I've I've I've now got more leads. Now, my closers are full.
+
+Now, I need more closers. Okay. I've got more closers. Now I need more leads again.
+
+Okay. I've got more leads. All my closers are full again. Now I need more closers.
+
+That systematic peddling between these two, the faster you do it, the faster you scale up. The slower you do it, the slower you move. Some of you are like fucking turtles, like molasses with this system right here. You go so fucking slow between these two things.
+
+And the big reason that you go so slow on it is because you either fail to be able to immediately fill up closer calendars, which is more the marketing stuff we teach here in the group, or you fail with closer recruitment and retention, which is the whole other half of the equation we're talking about here now. You gotta master both of these things because when you do, you just perpetually scale much faster. Can pedal the bike quicker. You understand?
+
+Put one in the chat if you're feeling what I'm saying right now and you're picking it up. Drop a question in the chat if you've got anything. I wanna make this abundantly clear. Very good.
+
+Okay. Now, I don't know what's happened with business people in general. It seems like traditional hiring is just something nobody ever considers anymore. Y'all got to remember, like there are very traditional recruiting companies that exist out there that are institutions that have been around for a long time, where their job is for you to give them a little bit of money off of what your salary is going to be for that role they help you hire for.
+
+Y'all could easily go to some of these temp agencies. Y'all could easily go to full time recruiting businesses and you could just be articulate to them about specifically what you need in your recruiter role. And they could recruit a recruiter for you. They could be the people that recruit closers for you.
+
+Right? It's like you act like the only fucking resources available to you are random people on the Internet that fucking run paid ads that have an Instagram profile with some content on it. Right? There's large institutions that exist for recruitment and placement.
+
+I would really encourage exploiting those just to be extremely direct with y'all. Okay? There's traditional hiring mechanisms. They are very inefficient nowadays for you to do it yourself.
+
+Like if you go post a job on ZipRecruiter that blasts everything on every job board that exists, Most of these applicants nowadays are just applying for any job that exists and giving themselves the leverage by seeing what opportunities they then have to sift through. So then you're going to sit there and you're going to have all this wasted time on attempting to just find people who are actually applying for your job and not just mass bulk applying for every job. You gotta interview all these people. It's a full time position.
+
+That's exactly what I'm trying to tell you. It's a full time fucking gig to truly sift through a substantial fucking quantity of people and whittle it all down to the one or two that you're actually gonna hire that given month or that given week. Okay? That's why I'm telling you this is full time gig.
+
+Alright. Long story short, attraction mechanisms aside and then the training data that you kind of start this whole process off with. This next part is also very important, which is the training regimen that you have to put these people through. As I mentioned, I think at this point, it's a combo.
+
+Okay? And the combo is really simple. You got AI and you got a human being. Okay?
+
+And this combo is your new sales management. I don't think that it's responsible at this point in the game to tell you to just use a human. I think that's wildly inefficient as I talked to you about above from a training data perspective. I think AI is necessary.
+
+You should be recording and transcribing every single sales call that happens across your organization, dumping it into AI at the end of the day. And you some kind of, as I mentioned up here, you need something to compare that daily data against. So you have to have what's called the gold standard trading data, which is this is where my best calls happened. This is where my best recordings were.
+
+These are the hardest calls that we still closed. These were the challenger sales that we still closed. These were also just some standard calls that closed. These were some calls that didn't close but were still handled well and eventually closed.
+
+Right? Like you need the gold standard of training data that sits inside of a thread that you go back to at the end of a day, and you dump all of the new data, those new transcripts from that particular day into that specific thread, and you say, okay, this is this date's worth of calls. Here's this rep's calls. Here's this rep's calls.
+
+Here's this rep's calls. Here's this rep's calls. Out of all these specific calls for the day, compare it against This is the prompt. Compare it against the gold standard training data that we have, and tell me specifically what training gaps exist for me to increase the amount of deals that close per day to increase the AOV.
+
+Tell me what I need to train my people on for them to get better. Tell me where the obvious gaps were. Tell me any potential compliance issues that cropped up that I need to make sure I train my people on. You can prompt it with whatever you specifically give a fuck about, and then what you get on the other side of that is clear answers that the human sales manager then takes and goes and trains all the people on.
+
+Okay? That's how we believe in exposing the training gaps nowadays because I don't believe any sales manager who says they listen to every sales call. I don't think that happens. I don't think that their intention is there at a hundred percent like AI would and is truly like thinking and pattern recognition at that scale.
+
+I just don't believe that that's possible. I believe people are that sharp. And simply put, therefore we don't rely on that. If they want to contribute too because they believe they have that skill set, we are wide open to that.
+
+But again, we're using AI more than anything else to even validate that perspective that they've got to see if it's true. Now, when we get that, okay, then we need a training regimen. Ideally, we need daily training time. Okay?
+
+And so I told you guys this when it came to my time at Grant's office. I said every day from about nine thirty to ten they would role play. Okay? And then before the nine AM meeting, they had to watch four Cardone University vids.
+
+And all that, because they hosted at the time on a platform called LightSpeed VT for Mr. Bradley, they would have this tool or I should say this function inside of that software called Watchdog, which was like an autonomous monitoring software that could take each user and send a report to the sales manager as to whether that user that they're monitoring actually consumed these four videos or not. And so there was one hundred percent compliance with the consumption of these four training videos that they had. Most of y'all don't even have training libraries for your salespeople.
+
+Most of y'all don't even do role plays. Most of y'all just let your salespeople go out there in the wild every day and just fucking raw dog sales. Right? It's like, let me tell you something very important that I adjusted my routine to just recently.
+
+So, I'm a very success oriented individual. I consistently wake up in the right frame every day. I ensure that I am walking out of my home into all my responsibility each day with the right worldview, prepared to take it all on and happy about it. One thing I've incorporated into my morning routine recently was just some simple personal development that was framing based personal development.
+
+So as an example, one of my favorite videos on YouTube, nineteen eighty one Jim Rohn goes to Anaheim, California, and there's a two hour and four minute video on YouTube you can watch, has some of the simplest, best little framing lessons just for being a success oriented individual who's resilient and capable. It could just be little stuff like that. When you walk into your day with that base level framing, it is dramatic how different each one of those days are. In addition to that, there's one of my favorite books, thirty eight letters from John D.
+
+Rockefeller to his son. And dude, each one of those letters is fucking profound. Chapter nine, or I should say letter nine, is on faith. It's like even just walking into your day with the perspective and frame of being a faith based individual and differentiating hope and faith against one another and then looking at the world through that lens, it just dramatically changes the experience of that day for you.
+
+That's what sales training does to your people on a day to day basis. You just let them wake up, roll out of bed, drink fucking monsters and take some Zins and then just pop on your calendar and take calls. Y'all aren't managing them. Right?
+
+It's like you don't have any kind of system to put these people through. Just type in Jim Rohn and look up the two hour video. It's got classic green chalkboard behind him and he's in a light gray suit. It's a fucked up quality because it was filmed in nineteen eighty one gray video.
+
+Okay. Anyway, back to my point. Everybody in Grant's office, they have to watch four Cardone University videos before they even walk into the office. Like, they cannot go to the nine AM meeting without having watched those four videos.
+
+Have to watch them. Doesn't matter. Have to watch them. Okay? And then guess what? They go to the nine am meeting.
+
+Guess what happens at the nine am meeting too? They have a section of a book that they read or they have another training video that they play for the entire staff in addition to all the staff updates. Guess what they do right after the nine AM meeting? Bam.
+
+Role play. Then they get to hit the phones. You understand the difference that would create for your organization if you actually had a systematic training process and you weren't so fucking lazy? You know, it's like you'd be unstoppable compared to how you are now.
+
+You'd surely make a lot more money than you do right now. Right? But you don't got any kind of daily training regimen. I mean, you yourself probably don't even have a fucking daily training regimen.
+
+You know, you've got to go through a process where you understand it yourself to see the clear impact of it. Right? It's like every day since I've gotten a little more religious recently, I wake up and I immediately just pray. I just I just say thank you so much for the opportunity to have another day of going out here and being the vessel.
+
+You know, I love being the messenger. It's my favorite thing. Bless me with the wisdom I need to carry through to the people I'm going to help today and all of who I'll impact that comes across my path that you put in front of me. I'm grateful for the opportunity to make all of what I'm going to do today possible for myself and others.
+
+Thank you deeply for all of what you're gonna help me do today. Please provide me the insight and wisdom I need to go out there and help my people. Okay? Just something like that, dude.
+
+Can you imagine just what a simple prayer braced frame would do for you too? Really think about that difference. Think about the difference of stepping into your day with that type of frame of like, I'm the messenger. I'm the vessel of this message that I steward.
+
+You understand? It's like, dog, I'm telling you these little fucking tweaks. Okay? These little tiny tweaks, they don't take long at all, but they abruptly interfere with your shit routine and they make it so you have power throughout the day.
+
+Okay? Anyway, back to my point. You gotta have your own training library. Okay? So ideally, you have a training library that you can put your people through.
+
+Excuse me. And this doesn't always have to be yours. Okay? Like as an example, we have an Inner Circle member here.
+
+I used to work with him at Grant's office back in the day. He's one of Grant's top closers at the time. His name is Jordan Stupar. Jordan came out with his own sales training program called Stupar Sales Academy.
+
+I don't know the variation of how much he charges for it nowadays. I highly doubt it's what I pay. I pay ninety nine bucks a month. I think it's more than that now to be fair.
+
+But again, here's my point. It's like me and my staff, we fucking love Jordan's sales training library. I've given you all the opportunity to learn from guys like Josh Troy. Josh doesn't have a training library that's public, but we have like four mastermind talks from Josh.
+
+I have my own sales training library that I've put inside of all of your training modules that you guys got access to. It's got like fucking eighty videos in there. I'll grill the fuck out of your people virtually. I'll train the shit out of them.
+
+Y'all got to spend time too on building your own training library of just even call recordings. Right? Like, y'all don't take this shit serious. It's the easiest way to put it.
+
+You just aren't serious people when it comes to one of the number one revenue drivers in your business, which is your salespeople. Sports teams. Okay? If you look at any sports team, doesn't matter if it's a fucking tennis player.
+
+Doesn't matter if it's one of those fuckers in the Olympics that's like a curler and doing those little ice pop things. You know? Doesn't matter if it's a fucking NBA team, MLB team, NFL team, whatever fucking sport you think of, those fuckers are watching footage. All of them watch footage.
+
+Why don't you have one day of the week where you and your team get together and you just critique some sales calls and watch some training together? Right? Like, can virtually jump on Zoom and just share two sales calls that happened. If you just did two sales calls, just randomly selected two calls and just watched them together as a team and you as the coach and your sales manager that might exist or maybe not exist just sits there and watches it with everybody and just critiques what happened and whether it was good or bad and what you liked or didn't like.
+
+What this does is it brings people to self awareness about what was good and what was bad. You understand? That's the whole key about training. Okay?
+
+Training adds new data to our head which allows us to behave differently. We cannot think with what we do not have in our head to think with. Okay? Bring your people to awareness.
+
+It ain't tough. And it's one of the most revenue driven things you could do within your organization. That's the main thing I want to make really clear to y'all. Okay?
+
+Most of y'all run these damn businesses like they're a fucking lifestyle business. You're not trying to scale the living shit out of this stuff. Okay? I respect the fact you want to go out there and do what you want to do in a day and have fun.
+
+Spend time with your families if they exist. Right? I respect the fact you may even just want alone time. Right?
+
+I respect the fact that we all make money for reasons beyond obviously just making money and running our businesses. We want a great quality of life. But hear me out. As a non negotiable, will you step it the fuck up as a sales manager for fucking once in your business and run this thing like a serious person so you can see the financial differences?
+
+It is profound what I'm sitting here talking about. Yet consistently, so few of you ever actually take action on any of this shit. This is one of the number one ways that you guys fail. You just don't take your sales in any way, shape, or form serious other than just the calls that you get booked into the calendars and then it's almost like a hope and a prayer from there that you have the right people on the phones to close them.
+
+Why don't you ensure they're the right people and train them to consistently be the right people? Right? Get them what they need. When's the last time you literally just called your closers and said, hey.
+
+Just curious. Anything missing that I could do for you or provide to you that would make your job a lot easier and help you close more deals? Right? Like, that should be a routine question you ask these fuckers.
+
+It ain't tough. Okay? Now let me be clear on one last barrier. Outside of the training, you obviously gotta look at the actual management and the structure that you got.
+
+Okay? There's a funny word that when you very first start getting into business, you've heard many times over and it's a word that in a lot of instances is just chalked up is like a cheesy word that doesn't have a lot of meaning. All culture means is just a shared set of beliefs and standards within a company. That's all it is.
+
+Just shared beliefs and shared standards. Right? And so, you ideally want is you want to project a standard onto your people in which you want them to consistently behave above and you wanna punish anybody that falls below that said standard and lift them back up to that standard. Right?
+
+You wanna constantly your job as the leader is just to walk around and just constantly project your beliefs onto your organization and the people a part of it. That becomes your job, just to literally walk around and just fucking yap all day at different departments. And this is the thing, it's okay if they're all digital. You can go into these fucking channels where everybody is.
+
+Just project your beliefs inside of them. You can do this on your sales training calls. Right? You can do this in your sales training libraries.
+
+You can pay other people to come in and do this same thing. You're just projecting a standard and you're projecting a set of beliefs onto them constantly for how you want them to think and behave. Okay, same thing. How the fuck can you be mad at somebody who falls below a certain standard if you're not walking around setting the standard yourself and projecting that standard onto them consistently?
+
+How can they know what the standard is to operate above if you're not vocalizing it on a consistent basis and behaving through it yourself? How can you expect somebody to go out of their way to train every day if you don't train every day? How can you think that they're going to behave and act a particular way if you're not sitting there openly and consistently throwing these beliefs at them to think through. You understand?
+
+Here's the number one thing to understand about sales management. You think you train them after saying it once. That ain't true. I remember I told the sales team one time, send selfie videos before a call to improve your show rate.
+
+One guy goes and does it. His show rate jumps like damn near thirty percent. He gets all excited in the sales team channel and he was like, yo, I did the fucking little selfie videos before a call. Got my show rate up almost thirty percent.
+
+This shit's awesome. He did it for two weeks. All of a sudden, show rate dropped again. Me and the fucking executives were looking at the stats and we're like, What happened to this fucker stats?
+
+Did the video stop working? So we bring him into the call and we're like, dude, what happened? He's like, oh, I just stopped sending them. What do you mean?
+
+Why'd you stop sending them? Like, oh, I just stopped. Right? Nobody was on his ass.
+
+Everybody assumed what you would likely assume too. The guy figured something that worked. Why the fuck would he stop doing it? Well, did.
+
+That's how almost all salespeople work. Very rarely do you find a salesperson that does something well and just continues to do it. You got beyond their ass. The illusion of sales training with your team is that they need to consistently be exposed to new stuff.
+
+They need to consistently be exposed to a repetition of the proven stuff that works. You might think as an example, if I visualize this like a pyramid, that you're ever gonna escape training on the foundations. Right? You might inevitably think that you're gonna work your way up to here or here or here or even here on training material.
+
+Right? You might occasionally you might occasionally expose them to things up here. Right? But I'm not joking.
+
+This is probably like a ninetyten system here where ninety percent of your training, your culture in terms of the beliefs you're gonna share, what you're gonna constantly yap at them about, what you're gonna hold them accountable to do, you're likely gonna be talking ninety percent of the time about the same lessons that you want them to just maintain doing, the frame in which they behave and operate from. Ten percent of the time, you're gonna get to pepper in advanced technique. Last thing, narrative. Sales team just recently on a client account starts to say that the leads are bad.
+
+They start to say that this fucking application that they had, it needed to be longer to get a higher intent lead. The application got shortened down to lower the cost per call. The application had eighteen questions. The application got shortened to have like nine questions.
+
+The people coming through the application on paper were actually more qualified with the shortening of the application compared to the longer application. On paper, everybody was more qualified, not in the eyes of the salespeople. In the eyes of the salespeople, the new leads sucked and were lower intent and harder to close. Based on the data, that was not true.
+
+Took weeks, weeks, and weeks, and weeks to change the sales team's mental frame on the situation, and all of a sudden, deals started getting closed without anything changing. You know what we did to change the narrative? We lied to the sales team. We said, hey, guys.
+
+You know, you were right. We increased the application questions again. We made it longer again. We didn't change shit.
+
+All of a sudden, they started closing deals again. Narrative is what we believe. It's the context in which we behave from. How we view ourselves in the world dictates what we do in the world.
+
+If I believed the world was gonna end tomorrow, what would I do today as a result of that belief? I'd probably go out and start prepping, right? Probably clam up. Again, how we see things in the world, how we see ourselves in the world.
+
+So it dictates what we do in the world. In the context and narrative with salespeople, whatever they think and believe about the world is gonna dictate how they behave in that world. So this is very important you understand this. Narrative can be vetted before you even hire somebody.
+
+Narrative needs to be managed once the person is hired. You have to spot when a cancerous narrative is eroding your sales team's potential. You have to spot when somebody, before you even hire them, is thinking through a negative narrative that's not going to benefit you or the organization or the other people within it. Do your salespeople talk to each other without you in the conversations?
+
+Yes. You can't just go tell somebody, hey, the leads don't suck. They're good. They're gonna all talk behind your back and say, this guy's a fucking idiot.
+
+They do suck and they're not closable. You're never gonna hear that, though. Sometimes what you gotta do is you just gotta shatter the narrative yourself through action. Sometimes you gotta jump on the calls, bank some deals closed, and then just be like, you gotta shut the fuck up and close some deals.
+
+My goodness. You guys are wrong. Right? And then all of a sudden, deals start getting closed magically again because you proved them wrong.
+
+Another instance is you might be the one to close some deals, and then they say, well, yeah, but you're you. Right? Of course, they're gonna close when you're on the phone. You gotta have somebody else in that example that can come in and bank some deals closed that's not you.
+
+You understand? Here's my point. With AI nowadays, I really wanna emphasize this more than anything else. You have the capacity to expose a pattern that you likely haven't seen before that you can interview for, that you can put in your messaging to attract that type of person for, that you can role play around, that you can ask Q and As around, that will give you the capacity to bring in the right types of people at a much higher rate than you currently do now.
+
+But if you bring the right types of people in and you fail to have the right types of system, management, and culture, you'll fail to retain those individuals. The attraction is just as important, if not obviously the most important comparatively to management and training because a lot of you just struggle to bring the closers in in the first place, and I don't negate that weakness in most of you. I try to give you as much data as I can relative to the attraction model, but I wanna be really direct. I think most of you are so fucking bad at the attraction and doing it yourself that you're likely just better off hiring recruiters and headhunters.
+
+It's a full time job, to be fair. It is. It genuinely is. I'm not trying to belittle you or criticize you in a negative way or make you feel less of yourself.
+
+You're bad at it because you're trying to do a full time job and you don't have the capacity in terms of time to allocate towards it to do the full time job. And that's why you get a shitty result with it. So unless you're blessed with a network of a fuckload of closers you can easily tap into like what I can provide for you when you just hit me up and say, hey, can make a post for me on your Instagram and flood me with some opportunity? Which I happily will.
+
+I'll happily do that for y'all. But again, my point is is like unless you got that network effect, you're likely gonna have to run some ads or you're likely just gonna have to get a recruiter to full time go through this process of interviewing a bunch of people, and you have to remember what I said. It's the penthouse example. I would just sit here in raw sewage if I didn't go out there and find other places that I genuinely believe are better places than my current home to live in.
+
+I would just sit in raw sewage instead because I'm sitting in scarcity. The abundance of opportunity is always what creates the abundance of options. The abundance of options is what gives us the best option to take. You see?
+
+So due to the fact that you just don't create an abundance of closer options for yourself, you currently hire dog shit closers. If you had a lot more closers that were opportunistic about working with you and you consistently had that pipeline turned on through either ads or just simply a recruiter. You'd be in a much better spot. That's the main thing I wanna make sure I emphasize for y'all to walk away with here today.
+
+You need to have an abundant consistent flow of closures that wanna work for your business even when you don't need them. You understand? That's what's gonna give you the best opportunities to take action on. Abundance always creates the most options for us.
+
+You get what I'm saying? Alright. Does anybody have questions on any of this? Is there anything I can clarify?
+
+Is there anything y'all felt like I left out that you want me to answer? Feel free to unmute yourself and ask away or drop it in the chat. Jeremy, I had a question. Go ahead.
+
+How full do you like your your closers calendars to be? I asked Jeremy AI. It said forty to fifty calls, but, our calls are generally, like, forty five minutes to an hour, and then they obviously need to do outbound as well. Well, here's the thing.
+
+I mean, that's just arbitrary numbers without the context of what you asked Jeremy AI. It's hard to tell you if the answer is accurate or not. Long story short, it's just math. I mean, however many calls they can take per day, you could consider that, like the amount of calls that you'd want them to take.
+
+But if you also want them to have the time and capacity to do what a closer should do, like follow-up, proper CRM system management, you're likely not going to want to fill them to full capacity. So therefore, their real capacity is technically a little bit less than what they could otherwise take per day. And that would be a better answer in most instances when you have them mandating other things you need them to do. And do you see any fatigue if you do load them up?
+
+So you're doing like, thirty thirty hours of actual calls per week. Their tail end of the day, they start closing less, or, like, if they're close to that forty hours, their close rate starts dropping because they're full? Sometimes. I don't know.
+
+It kind of depends on the person. Know? Because some of them, to be fair, they actually do better when they're abundant with the opportunities. And then the opposite is also true, which is when a closer has too many opportunities, their skill erodes because they're overwhelmed with so much abundance.
+
+It's very it's very dependent on the individual. It's tough to I hate to give you an answer that says it depends, but honestly, it can go both ways. I gotcha. Alright.
+
+Cool. Thank you. Daniel says, do you recommend base pay? Fuck no. I'm not a fan of base pay.
+
+We just like to go commission only. I wanna be very clear though in saying that that's because mathematically, we have more than enough abundance and opportunity for that person to make a great income without having to have a base pay. One thing that I failed to talk about, which I do wanna make sure I cover, is what we consider a probation period. Before it's kinda like dating.
+
+Right? It's like usually nowadays, especially, there's a few phases to dating. It's like you're kinda talking to each other and flirting a little bit. You you can consider that the talking phase, and then you guys start to actually date.
+
+And like sometimes, give or take the person, even when you're dating, especially at the beginning, that's when it's easiest and most opportunistic to pull out if you spot some kind of red flag. As you invest time into the counterparty and as commitment increases, it becomes harder and harder to pull out from a specific relationship that you're a part of due to the time and effort invested. Every human falls victim to that bias. Therefore, the most opportunistic time where both parties can easily pull out is at the beginning of the relationship.
+
+Therefore, a probationary period should be verbalized and agreed upon for all new closers or setters that come into your organization. There should be a period of time where the other party is willing to risk commission pay to see if the opportunity is good for them or not over a short period of time. And there should be that period of time for you where you're not risking too much cash to fill up their their calendar with opportunity and without burning too many leads, to where, like, mathematically, it's not too risky for you and the financial debt makes sense. Usually, this period of time for most businesses is two weeks.
+
+I think that people drag it out way too long. I think that you should go into a deal with a closer by saying, I'm gonna give you two full weeks of solid and consistent opportunity. I wanna see how you behave. If this isn't right for you, I want you to know quickly and I wanna know quickly so you can move on and so I can move on.
+
+And I wanna see how you do over the course of the next fourteen days. I wanna get you anything and everything you need to be successful within that fourteen days. We've got a great training system that can help activate you and bring you to awareness fast. Do you agree that two weeks is the appropriate period of time to flesh opportunity for you and I to take advantage of ongoing from there.
+
+Two weeks, man. Fucking get them in, get them out. Because here's the thing, most people, if it's not going well within two weeks, they're already gonna be looking for other jobs anyway, and they're just gonna be dragging you on and wasting deal flow in the meantime just hoping that something closes to justify their time with you. Get them in and get them out within two weeks.
+
+Now that also helps negate the need for some kind of base pay because then both parties are taking a willful risk on each other. Alright. Any other questions? Anything else you guys wanna know?
+
+Drop it in the chat or unmute yourself if you got anything. Highly relevant topic. Good stuff. Thank you, Adam.
+
+Appreciate that. Alright. Going once. Going twice. Alright. Cool. This upcoming weekend is our q one twenty twenty six mastermind.
+
+Really looking forward to seeing everybody. We have eight million dollar a month trophies that we will be giving out, all of which will be speaking for about fifteen, twenty minutes apiece, talking about what they did to do it, their top lessons condensed in a little summary version since we got so many people that got to talk. I have guest speaker Orin John that will be talking. Great short form guy.
+
+I'm really excited to have him hand down lessons. I think he can talk a lot about lessons on messaging for rich people, but I think he has so much more than that to talk about from a content ideation perspective, systematizing everything that he's telling. He just gets so many fucking views per month, and he gets the right types of people that watch it. To me, he's like a messaging god.
+
+You know? I think that he's dialed in his systems on that so well. And moral of the story is I'm really excited for him to talk and then I'll obviously do a short talk as well. It'll be rather rather shorter to be clear.
+
+Odell says, do we need to register it on my first one? No, sir. If you can, just shoot me a DM and just say, hey, I'm coming. That gives me a good head count so I can ensure I got enough food for everybody.
+
+But yeah, happily just show up. All the details are currently pinned at the top of the group chat. Very excited to see everybody. Again, just go to the telegram there, click in the group chat, and there's a pinned message right at the top with every detail you need from recommended hotels that are close, the nicest ones that might be a little farther, address information, parking information if you're gonna be driving, Uber address if you're gonna be Ubering, timing, schedule, what we're doing on Saturday, what we're doing on Sunday, all that fun stuff.
+
+Jacob, yes, is, of course, recorded. You can also go into your training library and view all of our past Masterminds that we've done by navigating to the module that says Mastermind Talks. We also will be streaming it live for everybody, of course, that can't come in person. We have a great setup.
+
+We have three multicam shots. They're all controlled with a little bit of a I don't know what you call, like a command center fucking knob thing, like a video game. And, we stream it live on Zoom. Great audio quality and all that.
+
+Just keep in mind, you won't be able to hear people in the audience well. Okay. Cool. Well, anyway, if you guys have any questions on anything related to the mastermind or, of course, anything related on what we just talked about, feel free to shoot me a DM or ask in the group chat.
+
+Let's go get Rich or y'all. Talk soon.

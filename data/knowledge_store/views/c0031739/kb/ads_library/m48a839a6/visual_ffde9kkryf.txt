@@ -1,0 +1,25 @@
+Lesson: Targeting: Device
+Category: ads_manager
+Duration: 2.24 minutes
+
+Summary
+Device targeting can filter toward more affluent users (latest iPhones) or away from poor connections that make AdToks load badly. The demo: OS iOS only, OS versions iOS 15.4 and above (latest at recording), device models iPhone 13 Pro and iPhone 13 Pro Max, connection type 4G and 5G only, carriers and device price left at No limit, Targeting expansion off. That collapse took a Balanced ~70–85M audience down to Narrow 280k–344k and triggered a 'audience size is too narrow, we suggest Targeting Expansion' warning. He usually does not restrict this tightly unless there is budget to test, or when duplicating a already-winning ad group after looking at its device breakdown. If budget is tight, leave device targeting at No limit and let the algorithm choose.
+
+On screen
+- Targeting page with Device still collapsed. A hashtag behavior is already on: 'People who've watched videos with the following hashtags' (1 behavior category selected). Targeting expansion toggle OFF. Budget & Schedule: Daily budget At least 20 USD, run continuously from 2022-06-23 02:05 UTC-05:00, Dayparting All Day. Bidding & Optimization: Optimization goal Conversion (attribution from Attribution Manager). Available audience Balanced 69,869,000–85,398,000.
+- Device expanded. Operating system: iOS selected (No limit / Android off). OS versions: iOS 15.4 and above. Device model: iPhone 13 Pro and iPhone 13 Pro Max ('2 device model(s) selected'). Connection type: 4G and 5G selected (No limit, WIFI, 2G, 3G off). Carriers: No limit. Device price: No limit (Specific range off). Targeting expansion still OFF. Available audience now Narrow 280,000–344,000 with a yellow warning: 'Your audience size is too narrow. We suggest switching on Targeting Expansion' and an Apply link.
+
+Do
+- Use device filters (recent iOS / flagship models / 4G–5G) only as a test or as a lock-in when duplicating a winning ad group's device breakdown, and watch the Narrow warning
+- If you do not have budget to test, leave Device at No limit rather than shrinking the pool
+
+Don't
+- Don't stack iOS + latest OS + flagship models + 4G/5G with expansion off unless you accept a Narrow ~300k audience, and don't put AdToks on 2G/3G if load quality matters
+
+Visual-only (not in the spoken transcript)
+- The exact demo filters are iOS 15.4+, iPhone 13 Pro and 13 Pro Max, 4G+5G only. That single step drops Balanced 69.9–85.4M to Narrow 280–344k and surfaces TikTok's Targeting Expansion prompt. A hashtag-watch behavior was already selected before Device was opened.
+
+Key frames
+- 00:00 (show)
+- 00:40 (show)
+- 02:10 (show)

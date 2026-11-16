@@ -1,0 +1,375 @@
+Okay. Alright. So let me tell you guys about Claude's recent update that they rolled out called Claude Projects and how it correlates to a feature they have called Claude Cowork. So I care deeply about this feature because it essentially killed my agentic AI platform called Utari, or at the very least, it made me pivot it.
+
+So keep in mind, as a entrepreneur, I saw all this agentic AI stuff, and I created a platform with the help of my CTO, Jelani, called Utari. And the whole concept of Utari was really simple. We wanted to create individual agents that had specific knowledge, specific instructions, specific access to different tools and features. And at the end of the day, each one of these agents, called a worker, we just wanted to be able to go into individual workers and exploit it for specific tasks, knowing that it's trained exclusively for that task.
+
+So moral of the story, Claude randomly comes out with a feature they call Claude projects. And Claude projects, just to be extremely transparent, is essentially Utari, but with the power of Claude's entire model behind it with their Opus four point six model. Again, just to be excessively transparent with you here because that's all I ever am with you guys. Uttari's agent, the model that we've run it with historically was Opus four point six.
+
+As we scaled up, the just to put it in perspective, the cost of that model with a twenty dollar, fifty dollar, or two hundred dollar a month plan from a user crushes about seventy percent of the gross margins just in model costs. Nothing else. So as an example, as a platform that runs in AgenTic AI software, I would either have to lower the model down to something inferior comparatively to running on the most recent model that Claude offers like Opus four point six at the time we sit here and film this call. Or I have to obviously just let my margins get eaten alive by a model.
+
+So to be clear and very, very transparent with you again, there's a huge, huge competitive advantage that the gigantic models have that, like, random third party operators don't have, which is it's their model. So they can control their own costs. They charge people like me more money to access it through an API. And until I get to a point where I'm at true scale, they don't even cut enterprise deals with me to reduce costs.
+
+So I say all that to let you know, Claude projects has essentially replaced the function of what Utari in its current form accomplishes. And it does so from my experience in a much more powerful way because it can also grant computer level access device level permissions whereas utari is still locked into the browser itself. So again just to be clear, gonna show you in this call today how Claude projects works and how specifically it relates to Claude co work. You're gonna be able by the end of this call to create a specific project that's defined for a function in your business, trained on specific knowledge that you want it to be trained on, and then leverage Claude CoWork so it literally does the work for you.
+
+As an example of this, I set up an email marketing project inside of a Claude project. This contained my email matrix SOP that you all have access to. It contained my master messaging SOP that you all have access to, and it also contained a recent email sequence that I wrote for my webinar follow-up for my value dense email sequences that I wrote by hand. It sounds archaic.
+
+Pretty funny. Yeah. The long story short, all it contained was those three documents. That was the specialized knowledge that I gave it.
+
+I then asked the regular Claude function for a prompt for that project, which I'll show you guys how that works here in a moment. After that project was created, I rolled that over to Claude Cowork. I sat back, and I went and worked out. And I had Claude Cowork sitting there leveraging that project knowledge to write me email sequences for my Jeremy AI offer for onboarding sequences, for how to sequences.
+
+There's a lot that you can do with this. So to be clear, I'm really excited to show this to you guys. And without further ado, we'll just dive into it. Long story short, if you are new to Claude in general, the first thing you're gonna wanna do is download the desktop app.
+
+Okay? The desktop app specifically gives you functionality that Claude in the browser will not necessarily give you as easily. So simply put, download the Claude app as step number one. Step number two, you're gonna wanna open up on the left hand side here, it says projects.
+
+Okay? And so when you click projects on the left hand side, you can see here, like, I have two different projects that I've created. You can press new project to create a new one. Okay?
+
+I'm gonna show you this email marketing one just to give you an idea of how this works here in a moment. But just for starters, I want you to be really clear on something. When you go to create a new project, it's gonna ask you for the name of it, and then it's gonna ask you what you're trying to achieve. This is very important to understand for starters.
+
+This specific what you're trying to achieve is a prompt. Okay? So you're gonna wanna ask Claude to help create a prompt for the what you are trying to achieve section. There's also another instruction prompt once you actually create the project.
+
+So you technically need this prompt here, and you also need the instruction prompt inside the actual project itself. So to be clear, let me show you this email marketer one just as a just as an example to get started with you guys. So this is a finished project. Okay?
+
+And let me show you guys the details here. So this specific prompt was created by Claude in terms of that description that I just described to you guys. I'm not gonna read the whole thing, but just to give you an idea. This is essentially me trying to emulate my voice specifically.
+
+Okay? As a marketing agency, as an example, I can create one project per client to be able to emulate their voice effectively as an example. We used to do this in Utari with an individual worker per client voice for each person's email function. But now we're gonna do it here in Claude Project.
+
+Long story short, very important to note. This is very simple to execute on. Again, we just had Claude write this. Okay.
+
+To be clear, always make sure that you have the most recent, most powerful model selected. Again, at the time that we sit here and we talk about this live together, it's currently OPUS four point six, but they do roll out the most powerful models to this. This is the secondary set of instructions that I shared with you guys. So you create the description and then you go over here, and you're gonna prep you're gonna put these instructions.
+
+Again, you're just telling Claude in a regular chat, like, hey. Write me these instructions for this specific worker. What Claude will do, just to be clear, I then had to create what I call a master prompt. Okay?
+
+But I'll show you guys that here shortly. So there ends up being three prompts total. You then get this option here called files. Okay?
+
+So, again, all I did was upload three specific files. One of them was that webinar email follow-up sequence that I just recently wrote for you guys. So long story short, I don't know if you guys remember this or not. I just shared it in the chat most recently.
+
+I'll happily share it again here as well just so you guys all have access to it. I just wrote these by hand. It's intended to be an email sequence for an upcoming webinar that we have here on April eighth. And because I wrote them, obviously, it's in my writing voice and my writing style.
+
+One thing that you guys are gonna find time and time again by the way, that's in the Zoom chat now. And for people that might be watching the recording, we'll put that down in the description of the video here so you guys can check that out. So that's one of the files. To be clear, the email matrix SOP, that's another one of the files.
+
+That specific one, just for all those who might not know, this is our value dense email sequence SOP, simply put. So this is twenty five pages of absolute heat as it relates to all email best practices. This is the stuff that we like to follow in my organization. Again, for those watching live, I just put that in the Zoom chat.
+
+For all those watching the recording, you guys get access to that through the link down in the description. And then the last thing is the master messaging SOP. So this specific SOP, this goes through how we like to, simply put, talk to specific demographics. So for those who don't remember this one, we talk in problems, circumstances, and outcomes.
+
+We believe that if we articulate the problem and the circumstances of an individual and we articulate their desired outcomes, that's the only time that they actually give a **** about the bridge, which is how they get from one side to the other, which is aka what we actually sell them. So this helps a lot for all kinds of different, essentially, best practices from a messaging perspective for both the general public and for affluent demographics. So all of a sudden, you now have a specific Claude instance that, to be clear, when you guys use it like this and you upload these three specific things, this becomes really profound for what it can do for you.
+
+Again, by the way, link down in the chat for those watching live. Link in the description for those watching remote. Okay. So now watch this.
+
+I don't actually have to do anything here in the project. I can officially, if I want to, after I get both of those instructions created and I upload whatever knowledge I want, I can now officially, like, talk to it. And if I just wanted it to create the email sequence right here, I could, but I don't. I don't want that.
+
+What I actually wanna do is I wanna have Claude do the work for me. So they give you this big button down here right in the middle of the screen that says start a task in co work. And when you press start a task in co work, you can press don't show me this message again, but either way, just press create task. And then now you're rolled over on the desktop app here to this center one, which, again, is Claude co work, and you specifically have this project selected for your prompting.
+
+Now one thing that I wanna make extremely clear, I talked to you guys about this as it related to creating three different prompts. Okay? Those three different prompts that you guys are gonna have created, they come from just a regular chat. So as an example, here are the specific prompts that I entered in order to get these.
+
+Okay? So I said, hey. We're gonna create an email sequence for Jeremy AI user. She just signed up.
+
+You know, the sequence should be once every forty eight hours. And by the way, I'll just copy this specific prompt, and I'll put it into the chat as well so you guys have access to it. Excuse me. I'm gonna have to split it into two messages.
+
+It looks like there's a thousand character limit here in the Zoom chat. Let me go ahead and just break this up real quick, and then I'll paste it in there for us. Alright. So there's there's both prompts.
+
+And, again, if you're watching the recording, those that that prompt will also be down in the description for you guys. So you I typed this in. And, again, I just typed this normally. I then, to be clear, gave it the same three files of the master messaging SOP, the email marketing SOP, and then in addition to that, the email sequence that I wrote up.
+
+To be clear, it then asked me these questions, which I which I had prompted it to. I had said, hey. You can ask me whatever you need to in order to accomplish this to create the master prompt. I then answered these questions.
+
+Okay? And then it started to do its work, and it kicked me out this. This specific prompt that it provided me is in a PDF format. This master prompt here, as you can see, is essentially written for me to hand off to that Claude co work instance.
+
+Okay? So I told it how many emails I want. I told them when I want it spaced out, and I told it the goal of what I specifically wanted it to accomplish. Okay?
+
+So moral of the story, here's what we now go and do. Okay? We go and we click on projects. Right?
+
+We select this specific project that we just created. Right? We click on start a task in co work. We press create task.
+
+Again, we're here in Claude co work now. We're leveraging this specific project, and all I had to do was just drag and drop that specific master prompt file and say, let's go. Right? That's literally all I had to do.
+
+Now what it starts to do is really cool. So it's gonna start actually just working after it sits here and reads this prompt. Now this could take a few minutes. I do wanna be fair in pointing out this can take a few minutes.
+
+But, essentially, what it's gonna go and do, it's gonna open up Google Chrome because that's what I instructed it to do. It's gonna open up a Google Doc, and it's gonna make sure that that Google Doc is inside of my main email that we have our Google Workspace in. So it's hosted in the right Google Doc folder for my CEO at Jeremy dot expert account. In addition to that, it's then gonna go and it's gonna create this email sequence.
+
+And it's just gonna sit there and type it for us while we **** *** and do something else. So the moral of the story is let me be really clear on this while while we sit here and watch this together. You can create a Claude project and leverage it in co work to do work for you. The lot remember this so you separate out the knowledge for yourself.
+
+Okay? Claude co work is what actually literally does the work. Like, it's actually gonna go into the browser and just take over control. It's the agent.
+
+Okay? Cowork is an AI agent. It just does stuff for you, and it's officially got device level permissions. So although, yes, it can access things in the browser like what we're about to witness it do, it can also do things like access the computer itself.
+
+I think it's really cool too in terms of the guardrails that they have because they have functionality to allow you to give it permission to access one thing or another in real time. Like, right now, you see this? Hey. Can I go to this website?
+
+I'm gonna say yes. That helps prevent somebody hijacking your agent that's doing work in real time through what's called a prompt injection. So now at this point, what happens is you have this browser group that starts over here. Okay?
+
+And you'll see, like, this little orange this little orange tab outside of the of the browser there as it's highlighted, and it starts to do full blown work. This is very important to see. I'm actually gonna try to share this over with you guys so you guys you guys can see more of the document. Let me shrink this down real quick.
+
+Okay. So right now, like, it's typing this. I'm not I'm not doing anything. Okay? It's gonna go through and it's gonna do all the actual work.
+
+And it's and it's, again, it's leveraging that project and all of the knowledge from that project as well as the master prompt that we uploaded into it that Claude created for us in this case to create this email sequence. I don't know how long this actually took because, like I said, I went and I worked out afterwards. And you could see here, by the way, like, it follows you can follow along with it inside of this this actual, like, coworker desktop app here, and it'll tell you what it's doing step by step. So right now, as an example, it looks like it's starting the process of writing the actual emails, and then we're just gonna see it start to pay stuff inside of the inside of the browser bar here.
+
+So I'll keep this open and, like, slightly off to the right so you guys can check that out as it does work. But moral of the story is, just to go through this in detail so you guys can understand it, how you wanna think of a project is you wanna think of it in the context of what specific knowledge work do I want accomplished. Because anybody that I would hire, like, specialized work to do, that's what I would just create a project for instead. So, like, instead of hiring an email marketer that can emulate my voice, well, I'm just gonna take emails that literally I've written.
+
+I'm gonna take the email matrix SOP. I'm gonna take the master messaging SOP. I'm gonna put it into a cloud project, and now I've got an email marketer that can emulate my voice. And by the way, this is the coolest part too.
+
+I can **** *** and do other stuff in the browser while it works in this browser. If you look in the very top here, in the in the top right specifically, you'll see, like, there's a highlighted tab out of all the tabs. That means that that agent has access to that tab exclusively, and I can go do any other work that I'd wanna do in this browser right now without having to do anything else. So, again, I can't stress enough.
+
+This is very important you understand this. A project is a specialized knowledge worker. Okay? So I and and this goes well beyond just simple stuff like what we're seeing here where it just writes emails.
+
+Okay? Emails. Okay? What this can also do as an example is access a CRM. So let's say that I'm tired of my sales manager not going through and giving me an end of day report if everybody in my sales team updated their pipeline for the day.
+
+Right? I could go and do that task maybe two to three times myself, and I could record myself doing it. I could talk out loud while I do it to explain specifically what I'm doing. That then becomes my training material that I can give to my Claude project to go and do that work for me in the future.
+
+Okay? It becomes it's like giving a tutorial or an SOP to a new employee. Treat it like onboarding an employee the same way. There's no difference in how you wanna mentally equate the two.
+
+From my experience, the cool part about this is it's way faster to onboard the employee and get them to expert level, I don't know how to say it, execution. Right? The other very important thing to understand here, and this is this is, again, most important for you guys to actually understand here, is it's limited based on your creativity. So as I said, if I wanted it to have access to ActiveCampaign in my CRM to be able to go do work for me, it just needs the ActiveCampaign API or it needs the ActiveCampaign login, and it needs instructions in this case since that's the CRM I use on what specifically to do.
+
+As long as it has those things, we're good. Like, it's gonna go through Claude Cowork after I have that project created and execute on that task. And like I said, the intention of doing this, I get to go **** *** and do other stuff. So, okay, I'm gonna answer a few questions while this continues to do its thing as we can see in the background here.
+
+Zach, you've got your hand up first. What do you got? Yeah. So a couple questions.
+
+Like, there's I've been messing around with this before us you put this out. Are you having the CMO agent that you created kind of, like, have an access to this to kind of task it at all, or are you just kinda directly tasking it through the code and not your agent? You can do either or. Right now, I'm just using it like this comparatively to using something like dispatch or one of the other features where we can connect an MCP to it to talk to it elsewhere.
+
+I like to talk to it right onto the desktop itself right now, just mainly for safety purposes. There's some liability to this when you give it. If I wanted to use something like Dispatch as an example, which is essentially the way to remote connect to it on my phone as an example through Claude's direct technology. That little button that we pressed at the very beginning where it said allow access to this website, that's the scary part right now that you gotta keep in mind.
+
+If I accidentally, because I couldn't see it on my phone, granted access to some website that had a prompt injection on it or something like that, depending on the task that I'm having it do, all of a sudden, it could be navigating over to a completely different browser, accessing my bank account, and laundering money out of my account. There's a lot of liability to this. Yeah. I prefer to do it this way right now just from a safety perspective because all this is so new.
+
+Okay. And then with the with the projects, I just now started messing with it, and so this is maybe a question that's pretty simple to answer. You know, when you're starting the chats and everything, it runs out pretty quickly of, like, you able to images or videos inside of it, the chats front end pretty quickly. Does the projects have the same problem?
+
+When you say images and and you're running out of it quickly, are you talking about as an example, like, in this Google Doc behind the scenes and being able to capture So, like, if you if you went into the if you went if you're talking to Claudine, like, hey. Like, you're you're taking screenshots. So let's just say, like, your ad structure, your CTRs, every saw how each time you pat paste that into the the chat, like, you know, let's just say twenty. After twenty of them, they go, alright.
+
+You have run out of you hit your maximum number of images allowed in this chat. Yep. Understood. So that that's a limitation on your usage.
+
+I mean, first of all, just sign up for the highest tier plan. And then second of all, if that happens, generally, what you do is you have to drop the model. Okay. Okay.
+
+Alright. And then I think my last question for you on this is And also, by the way, be extremely careful on using Claude or Claude CoWork to do anything inside of your ad account currently. Google AdWords seems to have access to it, but don't do anything as it relates to Meta with Claude in any way, shape, or form or any agent for that matter. That's what's getting everybody's account shut down currently.
+
+The only one that you can safely use is Manus. Yeah. Exactly. Use Manus for anything meta related.
+
+That's what I'm doing. And then my last question with this, and I'll let other people is the active campaign, That's I use that as well. Is this smart enough to where and have you messed around this? Like, your YouTube is obviously probably, like, one of your biggest attributes as far as getting people into your system.
+
+Do you have a email sequence to where you're like, hey, Claude. I want you to go grab my latest YouTube videos, put it in the email sequences, and it knows how to code it in there correctly to where it's sending us? Yeah. That's correct.
+
+So you would just give specific prompt instructions to the project as an example if you wanted it to have that additional functionality or access or, you know, logins or whatever it needs. For us, specifically, this is important to understand. Like, we have, like, a combination of a few tools right now that have access to different things. So, like, my current OpenClaw instance that we use for what we called Megbot, my my main executive assistant, We have that.
+
+It spun up a they call it an OAuth, which is essentially a way for you to get access to my YouTube analytics. And also, there's some other browser. I I can't remember the name of it. It's like it's called some silly, like, Mew or something like that.
+
+And my AI guy told me about that. And that, as a browser, doesn't limit an agent on what it can and can't access for websites that would otherwise block agents through other browser tools, including, like, things like Brave. Long story short, we've seen some good usage with, like, mixing a few of these different tools together for, like, different outcomes. I haven't leaned into Claude yet for having an access to anything YouTube related for me.
+
+I've only done that through my OpenClaw authentication. To be clear though, again, I'll likely migrate everything off of OpenClaw here soon enough as we continue to lean into this. My AI guy right now is balls deep on our Utari pivot. We're currently taking Utari because of this Cloud projects rollout, and we'll be pivoting it into a very powerful tech that we're gonna combine some Delphi functionality to amp up Jeremy AI to be agentic, And we're really excited about that.
+
+That's gonna be a great way to take that tech and use it elsewhere. All my AI devs right now are just like balls deep on that. So I I assume after they're done with that, which should be in the next, like, two ish weeks maybe max, I'll put their attention back on this kind of **** and migrating over fully from OpenClaw into this. Smart.
+
+And then with that, I know that OpenClaw, you had the mini Macs that you use. Are you still gonna try to use a local stuff to where it can learn itself inside and keep it locally and have a backup with, like, Cloudflare or something, or are you just gonna try to go straight to hosting? You know, I'm uncertain as to the exact structure that it's gonna be right now. I know that we are gonna find some level of usage for the Mac minis from what my guys were telling me.
+
+However, I'm not articulate enough right now to tell you what that specifically is. It's a surface level conversation while was in the middle of a few things. So I'm gonna see how to articulate that to you. But, yes, I I know that they have some level of intention of using those devices somehow, but I'm not sure.
+
+I'm not certain now. Okay. Alright. Thank you. I appreciate it. Yeah. No problem. Scott, you got a question?
+
+Yeah. I have a couple. The first one is, what are some other functions you'd you'd use this for other than, like, email sequences? Like, are some other functions you're using it for right now?
+
+Yeah. So I tried one specifically recently for SOP creation. I've never been able to get AI to actually, like, take the things that I say on videos and turn them into SOPs successfully. The main reason being they do absolutely ******* awful with the image creation.
+
+This most recent Claude project with Opus four point six and co work actually has been the only one that I'd say confident and good things about as it relates to SOP creation. We've managed to use it to help me with that most recent organic content engine SOP. That took a combination of a few training videos that I have inside of the weekly group call library. And from a mastermind talk, we also took every single call recording that we could.
+
+This is in the middle of completing what it's doing right now. So after this finishes here, I'll I'll mag migrate over back to the project so you can see. But the actual project itself has a file limit. So you can only upload a certain amount of files per project.
+
+So we took as many call recordings from me as we could to be able to train that specific SOP project instance on my voice. And then we, again, we pivot that project into a Claude Cowork instance. And then from there, we tried to get it to spin up an SOP from the transcripts of all those calls that we had on that topic. It did really I'll I'll tell you confidently, it got it about ninety percent there.
+
+I had to go through with my own time still and read the entirety of the document, add or change certain sentences. I think it added too much cussing in inappropriate places. I don't I cussed the way that it wrote specifically. But nonetheless, it still dropped some good strategic f bombs here and there.
+
+But there are a few inappropriate ones I felt like. And then I just had to go through and add images afterwards, after reading through the document and doing some pretty base level proofreading and updating to it. That was phenomenal. That was the first SOP damn near in its entirety that I was able to take almost to the finish line.
+
+So that was an instance that we've used it with. And then to be clear, not inside of my account here that you'll see, but inside of our main account that my AI guy sets everything up through. We have a few others. So we have one for ad ideas specifically.
+
+So inside of my organization let me see if I can migrate over to Google Docs here. We have a tremendous amount of ad ideas that we've written up for a very long time, for for years and years and years and years that are all just us typing things out. Excuse me. Oh, remind me.
+
+And these ad idea docs are all just things that we take the time to write up hooks, bodies, CTAs, and just ******* one after the other after the other after the other, all the way back for like damn near a decade. And we have periods of times where those have worked really well for clients, then we have ads that haven't worked. So we also have all that data that we reinforced it with. And the ad idea doc is a very simple thing to understand.
+
+That specific project is trained on ad idea PDFs. It's then also trained on SOPs that we've got access to. So let me give you an example of a few. We have one called the ad diversification SOP, and the master messaging SOP is another great example of this with the combination of a few of these specific SOPs.
+
+And diversification. That that becomes another file that we use inside of there. And then one more is the this, the direct response ad framework, and use the expanded version if you end up using this to be clear. All this is inside of the master SOP list, by the way, you guys want access to it.
+
+But if you take if you take these specific combinations of SOPs that I just I just threw out for you guys, That's a great one for creating ad ideas. That's another one that we've used. In addition to that, we've also had by the way, however much time that was, it did the task. So it wrote it wrote all twenty six of the emails.
+
+And then now what we would do is we can go and we can proofread it. But I wanna be clear, like, even proofreading it, if I just make a video and I articulate myself for, like, what I'm doing while I proofread it, I can just add a later time after I have a handful of those videos across a few different things that are being proofread. I can create a project with specialized knowledge for proofreading. I can go back to Claude projects over here on the left hand side, select the specific project that is for excuse me.
+
+Make sure you migrate back to chat, and then from there, projects. And then I could press my proofreading project specifically. Press that create create task and and co work, and then now all of a sudden, have proofreading being done by something else instead of having me being the one to have to proofread it after. So, again, my point is with all this, this is very important you understand it because it's pretty ******* sick.
+
+It's it's limited by you. Like, it's it's quite literally limited by the creativity of you. Until you understand that, like, that's pretty much the main thing to figure out and and get to the point where you ideate around is like, what knowledge work based tasks are you doing that make more sense for this to do instead? Does that make sense?
+
+And then look at this ****. Like, now based on the master doc, it's going through and it's auditing its own work anyway, you know, just based on the master SOP. So point I'm trying to make time and time again, dude, some other cool ones just to, like, help give you guys some ideas. It's essentially anything that I've talked about as it relates to Utari and and the workers that we've created in Utari.
+
+So you can set this up in a way and I I still don't think the UI is nearly as friendly as Utari. I do believe that I do have, like, at least somewhat of a competitive advantage from a UI perspective with being able to, like, set it up and control it a little easier. We also don't have file limits currently in Utari, whereas the projects right now in Claude currently do have file limits per project instance. And then there's no easy way to just change the integrations or the specific tool access that it has.
+
+So I'm somewhat critical of that as well. But nonetheless, maybe they roll that out. They just, after all, rolled this out, I think, within the last ******* two weeks, maybe three weeks most. So I'm sure they got a lot of cool **** they're gonna do with it.
+
+I guess, how do you choose which AI is best for which function? Is it, like, Cloud is the best for most things right now just from the recent rollout? Or, like, between Cloud, Manus, Chat, all the different options, how do you choose? By the way, look at this ****.
+
+It's trying to find any Emdash's that it used inside of the account. So okay. Anyway well, okay. I'll give you a good example.
+
+So we created this one in Utari that is a worker, aka an agent, and its sole job is to be proactive with sales call transcripts and audit them against a database of great calls that have happened. It also audits those calls against compliance best practices and things that the account would be ******* detrimental if certain things were said. And in addition to that, we also have that specific worker in Utari give feedback to three different people. The sales rep, the manager of the account, the sales manager, and then the owner.
+
+It gives the owner an unbiased report at the end of the day on what actually happened in the across all sales calls that day. In addition to that, we have it give the sales manager actionable insights on what specifically it needs what that person needs to do to train the team the next day to be better. And it gives the individual reps some perspective on what they could have done or how compliant they were and any actions that they may have needed to take. Now that specific Uttari worker, when I say it's proactive, we have it set with these things called triggers.
+
+Okay? And those triggers are proactive, meaning, like, when a Slack Fathom transcript is uploaded or when in when a call transcript is uploaded into a specific Google Drive folder, that'll automatically trigger that specific UTAI worker to just go do its thing. I imagine that this is all gonna be easier eventually to accomplish here in Claude with Claude Cowork and Claude Projects, but for right now, it's not. We find that, again, that UI is much cleaner in Utari by direct comparison to be able to accomplish that.
+
+So we have certain things that, simply put, are just easier to accomplish in one tool over another currently, and so we bias towards the other tools that are easier in that example. That's all it really comes down to. Whichever tool, simply put, is easiest for that specific function would be the tool that you wanna use. So the moral of the story is, and I can't stress this enough, you do wanna be equipped with knowledge of what each tool is functional for and what its best use cases are, and then do exactly what we do over here.
+
+To be on the cutting edge just means, look, you're aware of when something rolls out, you're willing to test it when it rolls out, and you're willing to abandon what you're currently doing when something rolls out is better than what you're doing now. That's all it really means. So as an example of that, like, put in the chat real quick. Put a one in the chat.
+
+Do you still use chat GPT to write copy, or have you switched to Claude? Put a one in the chat if you still use chat. Put a put a two in the in the chat here on Zoom if you've switched to Claude. Right?
+
+And it's like, see, everybody floods the chat with twos. Like, I haven't seen a single one. So moral of the story is like, now listen to this. Those same people who answered with twos for the fact that you're using Claude now to write copy did at one point, you use chat.
+
+Right? Put a one if at one point you use chat. Right? It's like so moral of story is all those same people just put a two, put a one.
+
+Right? And so you guys already do this naturally, which is when something better rolls out, just switch from that to the better thing. To know what the better thing is, most of you are gonna use hearsay and just listen to people who are doing things at a high level and, you know, just switch when they say, hey, switch. In addition to that though, just follow people on Twitter.
+
+That's I think the best place to find information is to condition your news feed on Twitter specifically to show you all the random updates that come out in AI. I think Instagram's another place that has some great accounts that just actively promote the **** out of specific updates that have happened. At the end of the day, just do what I do. Have some staff member on your team.
+
+I got my AI guy. He just ***** around with all this stuff all day and he'll tell me proactively sometimes, hey, this rolled out now. This is redundant. Then I also got my CTO, Jelani.
+
+I remember when Claude Projects rolled out, I called Jelani and I was like, doc, did these ******* just roll out Uttari? He's like, yeah. And then long story short, like I said, it's it's it's just something you gotta keep up on, and you just gotta try **** out. You know?
+
+That's all it really comes down to. Not what I figured out here with this, like with this Claude project and Claude co work instance, this took roughly ten minutes to set up with and it's mainly just waiting for Claude to come up with the prompts for itself. It's it's a pretty fast thing to try out. And this is a when I when I first onboarded, this is what you were talking about about, like, creating an AI agent that can do the work for you.
+
+So this is basically just creating a bunch of AI agents that are specialized in in different ways. Exactly right. So as an example, Scott, like, when you first joined into the group, told you just based on what you had asked, you had essentially said, like, hey. I'm trying to figure out, like, what worked and what didn't work and what I should do for my Instagram.
+
+I need a content calendar. And I told you, okay. Well, Manus right now, that's owned by Meta. Again, we've seen a lot of people get their ad accounts banned as a result of using anything other than Manus in their ad accounts.
+
+And so as a result of that, stick with Manus for anything that's owned by Meta. So you wanted to know, because you're making a lot of money off your Instagram specifically, like, hey, what content worked, what didn't work, how does that correlate specifically to the times that I've had the most revenue versus the least revenue. Obviously, you have your promotion cycle for your historical cohort launches that you've done. So you you wanna learn the power of taking data from multiple places and combining it into an agent's specialized knowledge that it can use.
+
+So if I took, as I talked to you about, like CRM access, assuming that I've given my CRM historically updated periods of times where contacts originated and contacts purchased. That'd be the most important in this example. I could also just take leads from application funnel and payment processor data, assuming that they line up, and those could be my two different data sources for who actually bought and when they originated as a lead. Then I could give Manus in this example, because again, this is a Meta owned asset we're talking about, Instagram.
+
+I could give Manus access to the Instagram account and through its agent functionality, load it up with the payments, load it up with the application data, load it up with the Instagram access. And from there, I could literally prompt another tool like Claude or Manus, depending on which you wanted to use, for the prompt that I need to give it. I just have to be articulate about what I want it to accomplish. So I want it to say, okay.
+
+Hey. Literally, just in plain English, Scott, just like what we talked about on the phone. Hey. I'm trying to analyze my Instagram content as it correlates to when did people apply the most for the cohort.
+
+What periods of times did I get the most people to apply? And therefore, would conclude that content in that period of time is what drove the most people to convert. I want you to write me a prompt that tells the the agents to go and do that analysis and provide me a report of patterns and trends, what to do, what not to do. And the ultimate outcome is to provide me a thirty day content calendar with this many posts per day of the topics I need to cover, and in addition to that, with scripts of what I should say or what I should reference in that content.
+
+And then get the master prompt created from up from an AI model. Take that prompt. Go feed it to that specific agent in Manus that you just spun up with the excess to that specialized knowledge and just sit back and do what we're doing now. Go **** *** and do something else while it does the work and come back and look at it after.
+
+Does that make sense to you? Yeah. Totally. That makes total sense. Alright. Very good. Thank you.
+
+I'm a continue on. There's some there's some other questions in the chat that we had here. Ash, what's up? Yeah.
+
+Hey, man. So this is so interesting. So I've got a coworker project right now that's scraping LinkedIn and Instagram and or a few different websites rather for the content that I want to create for myself. What's become difficult is I still have limited bandwidth in terms of the whole cycle.
+
+And so it's very become very difficult to understand whether I should hire a creative strategist or not. Because in reality, so much of that work is being done by AI, but I still need someone to make sure that the YouTube videos are posted, that the quality control is done right, that they're checked. You what I'm trying to say? And so I'm finding it very difficult to understand.
+
+Do I hire for a creative strategist that can be responsible for all of my ads and content, or do I just have to put more time into working with co work and then do the quality control myself? Yeah. So let me tell you specifically what I did as an example. So I hired my AI guy.
+
+My AI guy, he had fifteen OpenClaw agents to manage and figure out what we were gonna do with them, and, like, I had ideas of what we thought we were gonna do. One thing specifically that we had as a project for one of those instances was getting a ClipperBot is what we called it. ClipperBot's job was to take a long form video, clip something out of it, and try to optimize it in a way where the editing style fit what we taught it to do and just get as many clips out of a long form video that it could. To be clear, we got ClipperBot.
+
+It took ******* damn near six weeks, dude. It was a long time just in terms of actual work day in and day out to try to get ClipperBot optimized. And the total amount of realistically financial loss from just not posting clips during that period of time was at least in the low tens of thousands. For sure in the low tens of thousands.
+
+So anyway, then I just went out and I hired a role. The guy calls eight k a month. I call him my content director, but here's what he actually does. Right after I hang up, I'm gonna go film some of those Instagram shorts that you guys have been seeing me post.
+
+And I just sit down for, like, literally thirty seconds, maybe a minute max, and I'm like, hey. Here's this thing I got. Comment the word blank, and I'll shoot it over to you. And I've promoted things like Jeremy AI.
+
+I've promoted things like the inner circle. I've promoted things like just videos on the YouTube channel as the main thing we've promoted. I've promoted the master Internet marketing week one class preview. And long story short, here's here's the point I'm trying to make.
+
+That specific role has already made a lot of money. Like, just just let me put it in perspective like this. This is the WAP payment processor. We only use it for Jeremy AI.
+
+I just launched Jeremy AI within the last few days. I already got it to twenty five thousand MRR with three hundred dollars a month payments or the ability to get a two thousand dollars paid for the year thing. This is sweet, right? But it's like this came from two Reels and it came from two Instagram Stories.
+
+That's all I've done to promote it. So just to put it in perspective, that eight thousand dollars payroll position easily pays for itself with one thing I've promoted, let alone things like the inner circle that I've promoted, let alone all the other random **** that I've promoted on there, like just YouTube videos that would be harder to track who comes from it. We also because we've had so much activity on that channel from that role being hired and just making videos like that without clipping them from long form videos, we've had to hire a setter that's actually added a lot more calls to the daily calendar for my head of sales, Leo.
+
+And it's worked really well. But that's a people role is my point. Let me give you another example, Ash. So we have our YouTube team.
+
+They cost a low couple thousand dollars a month, anywhere from like three k all the way up to about six k per month depending on what specifically we we do for the month in videos. Like, if I do vlogs, it's like that adds a little bit of cost. If I only do my twice a week videos, it's a little it's a little cheaper. Point I'm trying to make, they take the videos that I film and they edit them, post them, do the thumbnails, optimize the whole ******* channel, and just send me a link to share on my stories.
+
+To be very direct with you, that role obviously is not getting replaced by AI. That makes a lot more sense for them to do. But here's what here's what does make more sense for AI to do, but this is a service they technically offer. They offer an ideation service where, like, they'll help you with, like, coming up with ideas and doing other competitive research and, like, trying to find, like, ideas.
+
+I've never used them for that anyway. I've never found a need to because I just look at my clients for the topic ideas that I have. However, and this is very important to understand, when I had my OpenClaw instance connected to my YouTube analytics, that was the most profound insights I've ever received because it has the ability to do pattern recognition with a large scale volume of data in the blink of an eye. It can pattern recognize what you and I would never be able to pattern recognize because it can handle the amount of data and analyze it properly.
+
+This is things like watch time to subscribers, to comments and shares, and what worked and what didn't work. In addition to that, I tasked it with going out and doing competitive research as well and trying to find is there any other people out there making videos that are similar to my top performing videos or similar to content gaps is what they're called, where I might be able to have more expansion in my channel with things that my want. That made sense for AI to do. That did not make sense for a human being to do.
+
+A human being would be wildly inferior comparatively to AI being able to go and do that part of the job. So it's like a dual role in the example of YouTube for what I just described. Whereas with the role of replacing Clipper bot, Clipper bot was promising. But at the end of the day, like the eight thousand dollars a month to pay to my guy is so justifiable comparatively to trying to use Clipper bot to do the same ****.
+
+By the way, my eight thousand dollar a month guy sets up the mini chat sequences and automations, which to be fair, I do deeply believe could be replicated by AI in in a co work instance undoubtedly. But in that example, it's like then I'm stuck doing it myself with setting up the ******* instance and, like, making it work. I'm then gonna hire an AI guy to do that. So the question is is do I wanna hire an AI guy to sit there and run that **** all day for all these different roles across the business, or do I wanna just hire these different people in these different roles that are clear ROI driven roles?
+
+I've always I'm not afraid of staff that are ROI driven roles, to be clear. If there's a very clear, I'm gonna make money on the other side of this hard cost for this payroll position, I will will typically hire that person and allow them to take responsibility for leveraging AI in their role to make themselves that much more productive. But by using AI, I'm not trying to get down in the weeds and do these things myself. The reason that I only have the SOP bot and the email bot, the email bot I just spun up myself just trying to make sure I could do it and I understood it to its fullest extent.
+
+And it worked really well. But as soon as I got that done, I immediately went over to my marketing helper and I set it up inside of his clawed desktop app so he could use that **** on an ongoing basis for things that we need instead of me being the one to do it. And I just taught him how to do it. Do you understand?
+
+I'm not trying to get in the weeds with all this stuff is my point. I'm trying to understand it and then immediately get out of the weeds. Like I taught you when you need knowledge to train the models in the first place, you get down in the trenches, you do it a few times, you record yourself and articulate yourself out loud for what you're doing while you do it. You then hand that off to somebody else, and you go do the next highest revenue driven thing.
+
+Don't get caught in the ******* trenches doing all this ****. Does that make sense? Yes, sir. Appreciate it.
+
+Okay. Okay. Cool. There are few other questions in the, in the chat. Let me scroll through these real quick and get them all answered.
+
+Few people said, can you drop the prompt in the chat? Yes. I made sure to drop the prompt just to be clear for everybody who's watching later. The prompts and all that stuff that we covered at the beginning of the call are all down in the description.
+
+Nick says, what's the number one reason you're switching to this over OpenClaw, or are we just using both for now for different things? Like I said throughout this, Nick, kind of a combo. There's certain things that we still find value in for OpenClaw. There's certain things that just make way more sense to use for this.
+
+From an OpenCLaw perspective, it's kind of retarded because you have API costs and you have you have the costs of the model. So like I brought up at the very beginning of this call today, I had said, hey, third party operators like me with Utari, I'm getting charged more to be able to provide the same model that we can pay less for through the big AI models directly. So when the big AI models roll out a specific function, it makes more sense to use the big AI models than it does to use a third party provider like OpenClaw that's using the big models through API because you're always gonna have less efficiency in token usage using the platforms through API than you ever would through the main models themselves.
+
+You also gotta keep in mind the main models are all subsidized by huge amounts of VC dollars currently. If you remember back in the day when Uber first rolled out, Uber was extremely cheap. And the reason it was extremely cheap was for no reason other than it was subsidized by VCs, by venture capitalists. And as the venture capital wanted their money back and they wanted to get out of their positions and they wanted to therefore make Uber more profitable, they just stopped subsidizing rides to help it with its global expansion and usage.
+
+As soon as the usage was there, they wanted to maintain making more money, so they just stopped subsidizing the rides to be cheaper, and they started to slowly jack up rates. That's why it costs as much as it costs now to go across town compared to what it costed back in the day when it was subsidized. We believe right now the AI models are subsidized and that they will naturally increase in cost after mass adoption has occurred. We don't know when that will occur, but simply put, right now, it's always gonna be more cost effective to use the models directly compared to accessing them through API from our experience.
+
+Hunter says, do video recordings work for giving it training data, or would you like Scribd with screenshots and text? You know, Hunter, that's a great question. To be clear, you can give it transcripts, obviously. To my understanding, it's all about file size.
+
+Like, there's limits to each file. So you can use the as an example, whenever I've tried to upload a video in there, if it's a small enough, short enough video, yes, it'll work. If it's too big of a video, it'll tell you the file size limit when you go to upload it depending on what model you use. And you can use an app here that's native to a Mac called Compressor, and you could shrink the file size down to be able to fit.
+
+There's also a great platform. If if I'm not mistaken, I think it's called Trainual. There should be a bunch of other apps that do this exact same thing to be clear. But you essentially record your screen going through how to do something, and it automatically creates an SOP for you with, like, how to's and screen captures of, like, what you did along the way.
+
+And you could just download those SOPs of how to do the task and upload it instead if you end up having a file size limit issue as it relates to uploading videos. We found that too. Let's see here. Twitter and TikTok have been ten out of ten for finding these new updates and showcasing them.
+
+Yeah. We love that too, Yogu. Scott says I found that my man is content analysis was quite redundant with what I've posted. Not bad analysis, but creators are attracted to me because of the way I create and innovate.
+
+How would you prompt it to make new innovative content and then retroactive content analysis? Yeah. So Scott, what you're articulating is is is a failure to teach it how you're thinking. So you you might view that you have some highly specialized way of processing data, and therefore, makes you a special snowflake in your capacity to innovate.
+
+But in reality, you just have a mental model of exactly what you see in an AI model accomplishing, like analyze this, then do this, and then process this. You just gotta be able to export that data into an SOP. So use me as a great example of this. I have thirty five plus SOPs that have highly specialized knowledge in it on essentially documenting my thinking related to that thing and turning it into both here's how I think about it and here's how to actually do it.
+
+And that combination of those two variables put into an SOP and you being able to effectively get that out of your head will be what enable you to make the model that much more powerful for your use case. Otherwise, to your point, if you fail to export that from your brain into something that an AI can use for training material, you'll simply put be limited on having to do this yourself because you're not articulate enough to be capable of extracting it from yourself. Does that make sense to you? That makes a lot of sense, yeah.
+
+Okay, and I gotta be quite direct in saying, I'm not sure how to teach you to become more self aware or articulate about what your process is other than telling you what I just described. You just have to recognize that the failure to get the model to perform to the level you want is due to you failing to articulate it well enough and have enough knowledge for it to leverage about how you're thinking on it. And if you notice a deficiency, try to notice the specific gap in what you're deficient, in what you're seeing in the model be deficient. So as an example, maybe there's just a very specific part of it, like you talked about relating to innovation, like new thought rather than retroactive analysis and exclusively using retroactive analysis to consider what to do.
+
+It sounds like what you wanted to do is, sure, leverage the past insights and analysis. However, there's a part of it that you're missing that then translates to like, here's what to do next. That's what you have to be articulate about and what I view you're deficient in as it relates to what you've articulated to the model. Do you understand?
+
+Yeah. Yeah. Very good. Okay. Cool. Can ask Matt a follow-up question? Yeah. Go ahead. When you're when you're creating your SOP around I know you said you you can use AI for SOP creation as well, but when you're creating your thirty five master SOPs Yeah.
+
+Were you doing that manually at first? Yeah. Yeah, dude. Yeah. And then what It takes so long.
+
+I would spend a Saturday. So I don't have any calls on Saturdays now that we've moved the group call to Fridays. Thank you guys for for voting on that, by the way. The Saturdays are just like four to six hours of me sitting there in a row just ******* typing SOPs.
+
+And some of those take a long ******* time. I've had some of them, they'll take multiple weeks in a row of doing that before I can get them out. And then in other instances, I remember the emergency revenue SOP. I managed to get that one out in under about eight hours.
+
+Yeah, dude. The manual ones are a ******* time a time consumption, but I do it because I know that both it has effectiveness nowadays as it relates to AI models, which obviously when I very first started creating SOPs years ago, I would have never had the foresight to consider. But they have function for my internal agency, my staff. They have function for you guys as inner circle members.
+
+They have function for my students. They have function for my clients and their accounts as well. They have function for my consulting deals. So for me, an SOP, even though it takes a long time, is one of the most valuable things I can technically do because it it genuinely has impact across every aspect of what I do nowadays.
+
+Okay. So then you would create an SOP for I mean, basically, anything, whether it's for an a hire or a task or, like, literally anything that you would create an SOP around? And it depends. Right?
+
+Because let me be let me be clear on this. I haven't created an SOP on how me and my new content director are creating these shorts because I have no reason to. It's like him and I already got that system worked out, and it took ******* five minutes to figure out together. I don't need an SOP for that ****.
+
+Like, I'm not one of those operators that has an SOP for literally every single thing. I have SOPs for what I consider specialized knowledge that can be benefited in all those different areas. I just said I have impact with SOPs. I don't create little *******, okay, here's how to go into the ad account and navigate to the events manager to create your pixel.
+
+You can just ask a ******* AI model or Google how to do that **** and there's how to articles for all that kind of stuff. So things, simply put, things that already have how to information out there on what to do, I'll never create an SOP on it. I'll just rely on those things. Internal processes that are specialized to us in our organization will create SOPs for.
+
+Okay. And then one last final question. What's your what's your thought process when you're creating an SOP? Do you first outline like, what's your SOP for creating an SOP?
+
+Yeah. I I guess that's a good question. Few things. Number one, I'm just trying to document the process.
+
+And so if you go through any of my SOPs, usually, it's a pretty simple thing. I start with the intention. I start with here's what the intention of this specific SOP is. From there, I usually articulate, like, a summary of the process, and then I break down step by step how to accomplish that and just go through it one by one by one for what you actually gotta do in order.
+
+And then usually, I'll wrap it up with some kind of outro summary. In some instances, after I've released the SOP, I'll get feedback from something that may have been missing or, like, something that I can see is getting asked frequently. And then I'll go back and I'll either update the SOP or I'll add a section to the bottom that's, like, additional questions I got later, and I'll just ask I'll just answer those questions in that. Kinda like if this, then that logic.
+
+And then that's really it. I don't really do much else. At the top of most of my SOPs, also put a made for section, but that's because you can consider mine to a degree like commercial SOPs. Like, they're meant to be given to others.
+
+So I wanna make sure that under certain use cases, you guys understand who it's best for and who it's not. Okay. Thanks, Jeremy. Appreciate it.
+
+No problem. Does anybody else have questions on what we discussed here today? Alright. Very good.
+
+Yeah. So long story short, look, as a group, I just wanna be fair in saying, damn near all the advice I think I've literally ever given is genuinely timeless advice. There's a lot of stuff that, you know, we've talked about even from years ago that you could go and watch right now that has context to something you could use right now to be able to make money. I think to myself as an example, I have the Atari Masterclass video.
+
+I have a recent video that we've done together where I went through my OpenClaw setup. And now it's like I've been talking to my internal staff, my AI guy, about just shutting down a majority of our OpenClaw instances and switching over and migrating to Cloud projects as an example and switching over to that. I can't stress enough, as we all collectively move into this cycle here of just this extreme innovation, I genuinely, in hindsight, over my decade career, don't think I've ever seen anything that's compounded in change as fast as AI has. The amount of new things that come out is profound, extreme, and fast, and it's not overwhelming by any means.
+
+I hope none of you feel that way. But simply put, I will disclose, there will likely be some of these most recent weekly group calls that I just deem not worthy of being in there anymore because they're essentially redundant. So I will remove some of those. I wanna be clear in saying, in any advice I give you guys, I always wanna make sure you understand this.
+
+I try I try to make it timeless. But with this AI stuff specifically, the intention of what I'm trying to articulate to you is I don't know if that's possible because there's so much change and it and it moves so fast. So in this kind of call, as an example, I'm articulating to you what works literally right now and what's doing the best right now and what will make you more efficient and effective and more revenue right now. But just be mindful of the fact that this very advice I'm giving you, if there's something else that comes out tomorrow, I'll ******* start using that, and I'll talk to you guys about that too as a as a result of that.
+
+So do be mindful of that. Right now, this has extreme effectiveness, and I would absolutely encourage you to use it. As long as this video is in the ******* library, then, again, consider it effective and something worth trying out. But I may remove stuff like this, obviously, as it becomes redundant in the future.
+
+Just be mindful of that. Alright. Cool. Well, it was good talking with y'all. Keep in mind, we got the masterminds next weekend.
+
+Pumped to see everybody. It's April eleventh and twelfth year, literally next Saturday and Sunday. We got a total of four or maybe five. I think we got five different guys that are getting a million dollar a month trophy.
+
+We've got one guy that's getting up there, getting his five million dollar a month trophy. And of course, we'll be having a great time just networking with each other. And I'll do my opening talk as well and discuss some some incredible lessons from this most recent quarter with you guys to help you all get richer. Looking forward to seeing everybody.
+
+Talk soon.

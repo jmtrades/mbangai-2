@@ -1,0 +1,12 @@
+# Lesson A
+- URL: https://david-mbang-elemva.mykajabi.com/products/mgo-training-library/categories/2160526838/posts/2200092256
+- Exact title: B2B acquisition, sales follow-up, content systems, and new platform revenue opportunities
+- Category: MGO - Weekly Group Calls, lesson 12 of 32 (library page 2 / Show More)
+- Page text: none beyond title (no description, notes, bullets). Comments: 0.
+- Attachments: none.
+- Video: Kajabi-hosted (Wistia-powered player). Length 1:03:28 (3807s audio). Wistia media ID: irll2q8oty
+  - HLS: https://fast.wistia.com/embed/medias/irll2q8oty.m3u8
+  - JSON: https://fast.wistia.com/embed/medias/irll2q8oty.json
+  - Original filename: MGO_CALL_-_Client_Acquistition_Content_Opname_1_.mp4 (nodownload)
+- Captions/transcript: none (Wistia captions API returns empty; no CC button).
+- Neighbouring lessons possibly on similar topics: 13 "Converting proven marketing tactics...", 29 "scaling acquisition through Base 44... personalized content, and controlled follow-up", 31 "offer positioning, advertising & content".

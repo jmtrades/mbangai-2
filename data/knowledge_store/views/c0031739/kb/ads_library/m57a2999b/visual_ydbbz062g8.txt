@@ -1,0 +1,37 @@
+Lesson: Pages - Opt In Pages
+Category: funnels_pages
+Duration: 25.38 minutes
+
+Summary
+Pages - Opt In Pages (Week 6 MIM, 25.38 min). The money lesson for landing-page patterns. He shows the funnel-step list (Optin, Squeeze, Reverse Squeeze, Lead Magnet, Coupon), then three live layouts: a dark #1-trick report squeeze, a two-column 'How To Level Up' video+form page, and a ClickFunnels local-marketing consultation template (with on-page typos).
+
+On screen
+- 00:05 / 11:12 / 16:11: Office talking-head, MIM bug.
+- 01:09: ClickFunnels TEST, FUNNEL STEPS: Optin, Squeeze Page, Reverse Squeeze Page, Lead Magnet, Coupon, + ADD NEW STEP.
+- 01:31 and 06:22: Dark squeeze, 'Discover The #1 Trick For Doubled Conversions', 'This Report Reveals Everything - Get Your Copy Today', email field, 'DOWNLOAD THE FREE REPORT TODAY', 100% safe note. 06:22 is the same page on a studio monitor (green-button version).
+- 07:00:  (HOW TO LEVEL UP). Nav: DMM Homepage, Phase 1 Preview, 50k Agency Training, DSP - Digital Skill Pack, Connect With Jeremy. Header typo 'Contat Us: support@megalodon.marketing'. Headline: 'Three Tricks to Level Up The People, Places And Environment Around You — No Practice Needed (…and how you can do the same)'. Left: Vimeo of Jeremy, 'HOW TO LEVEL UP' lower-third, caption about going from airbeds to a 28-person company in Miami and Beverly Hills with 3 offices. Right: 'Get NO COST Access to Actionable Video Courses…', first, last, email (demo-filled jeremy / haynes / jeremy@megalodon.marketing), teal 'Watch The Video Course' plus 'You'll Instantly Unlock 3 Video Courses On The Next Page', and a 'Watch The 1st Video' text link.
+- 07:29: ClickFunnels template. Video of a woman with coffee, 'Tom Ford, CEO' testimonial (stock), typo headline 'Local Marketing Made Easy With Our New Adverting Campaigns'. Offer: free office tour plus a free 20-minute consultation in Los Angeles (the sheet earlier said 30; the page says 20). Fields: full name, phone, email. Orange 'Get Your Free Quote Today!'. Footer tiles: '100% Free Consutation' (typo), 'Marketing for 2014', 'Sign Up Today'. Copyright 2014.
+
+Visual-only (not in the spoken transcript)
+- The five named funnel steps (including Reverse Squeeze and Coupon) are in the CF sidebar.
+- Level Up page: the 'Contat Us' typo, 50k Agency Training nav, 'unlock 3 video courses on the next page' microcopy, and the Miami/Beverly Hills 3-offices caption.
+- Local template: 'Adverting' / 'Consutation' typos, Tom Ford stock testimonial, 20-minute consultation, 2014 footer — all template-only.
+
+Spoken outline
+- 00:05: Opt-in pages — the first step of many funnels, listed alongside squeeze, reverse squeeze, lead magnet and coupon.
+- 01:31: Walks a simple dark report squeeze: one headline, one email, one download button.
+- 07:00: A two-column video + form opt-in (his How To Level Up page) as a more complete example.
+- 07:29: A ClickFunnels local-business consultation template: video, testimonial, name/phone/email, quote CTA.
+- 11:12: Keeps talking through when to use a short squeeze vs a longer opt-in with video and proof.
+
+Key frames
+- 00:00 (show): 00:05 / 11:12 / 16:11: Office talking-head, MIM bug.
+- 01:09 (show): 01:09: ClickFunnels TEST, FUNNEL STEPS: Optin, Squeeze Page, Reverse Squeeze Page, Lead Magnet, Coupon, + ADD NEW STEP.
+- 03:57 (show): Walks a simple dark report squeeze: one headline, one email, one download button.
+- 07:06 (do-not-show): 07:00:  (HOW TO LEVEL UP). Nav: DMM Homepage, Phase 1 Preview, 50k Agency Training, DSP - Digital Skill Pack, Connect With Jeremy. Header typo 'Contat Us: support@megalodon.marketing'. Headline: 'Three Tricks to Level Up The People, Places And Environment Around You — No Practice Needed (…and how you can do the same)'. Left: Vimeo of Jeremy, 'HOW TO LEVEL UP' lower-third, caption about going from airbeds to a 28-person company in Miami and Beverly Hills with 3 offices. Right: 'Get NO COST Access to Actionable Video Courses…', first, last, email (demo-filled jeremy / haynes / jeremy@megalodon.marketing), teal 'Watch The Video Course' plus 'You'll Instantly Unlock 3 Video Courses On The Next Page', and a 'Watch The 1st Video' text link.
+- 09:28 (show): Keeps talking through when to use a short squeeze vs a longer opt-in with video and proof.
+- 12:16 (show): Keeps talking through when to use a short squeeze vs a longer opt-in with video and proof.
+- 15:58 (show): 00:05 / 11:12 / 16:11: Office talking-head, MIM bug.
+- 20:05 (show)
+- 21:04 (show)
+- 24:43 (show)

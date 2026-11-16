@@ -1,0 +1,57 @@
+I wish I had one of those horns. But anyway, welcome to the keywords training section of many chat chat bar automation. This is where shit hits the fan. It gets super real right here.
+
+This your ability to fully autonomies a conversation in a way where it's contextual. It feels real. It is real based upon your ability to go into the live chat. See what people are responding with.
+
+Also in the last video, I hope that you watch that you have the welcome message. The default reply. The main menu option that are also very open entity, main menu. As soon as somebody welcomes themselves into your chat bot, you give them a very open ended ability to say what is a you to do?
+
+And then you collect that data. You then turn that data into different keywords and different responses that lead people to different sequences you've created, which is the next video training, different responses that also gather more data and have more open questions to them. Or just have specific actions that simply opt people into different flows that you've created or unsubscribe them, period, with some different words that can be a little more aggressive. Now, all of this are multi-color.
+
+I encourage you. You know, some of the stuff's pretty simple when it comes to. OK, yes. Get started.
+
+Question marks. Thanks. Thank you. I encourage you to copy these and apply your own verbiage, your client and verbiage to how these things are said.
+
+And this is great. This is almost stuff that I found are very common. So when somebody says, OK, this is the response type that I, I have, I do not have a further action that's taken. Now, let me explain this real quick.
+
+When somebody says OK and it's only OK, I can then take this action, whereas if the message contained the word OK, and there was a bunch other words in the same exact message, then my response would be this message if I had it set for contains versus is. Whereas if the message is just is, that's a particular message that I'm gonna respond with since they only only replied with, OK, do you get what I'm saying? And then if they they start a message with a particular set of whatever parameters you enter in here, then you can respond with whatever message or whatever set of actions you want to take.
+
+So in mind, when I say, OK, I go in. Let's see if I have a specific flow built here. So it's it's just one question. Is awesome.
+
+Can help you out. Anything else. First name. And so think about that. If somebody says OK, it then responds to the question and then with that open ended question, also collecting data.
+
+And I'm also triggering more keywords. It could or could not be responded with. I can also give them a set of options there in that very message, if I'd like, such as giving quick replies. But I'd like to collect data and then I like to create automation more than I like to control the conversation, if that makes sense for why I like keywords so much.
+
+So when somebody says yes and the message is only yes, I didn't say you can find all the social channels and mentoring courses one on one, at which point they get that response, because that particular response I found is triggered upon a particular campaign type that I have. If the message itself is just get started, it then asks them by sending them a little emoji and going to a specific flow if they already have a set of leads and lead magnets that I offer. And so you'll see I start this particular flow. The condition did already have the specific lead magnet that I'm about to talk about right away.
+
+Or do they not have that specific lead magnet at which point to ask him, I say, hey, first name, I'm Jimmys Bynum. Creed help you get results faster. Quick question. Did you opt into these love and mentoring courses?
+
+At which point can the ability to get into the DMM, the digital marketing manuscript, why go over everything that people need to know to start and scale a digital marketing agency, which is extremely important information, at which point people can say whether they did or didn't, then ops them into a completely different flow that I've created based upon a set of messages that I want them to hear from me or see from me, because they have more context to them than they would if I just walked in through my general kind of lead campaign. And like content plug is what I call this sequence. This is the DMM Phase one opt in page where I named it.
+
+But it's really under the master flow sequence is how I have it built under the automation, which is what we'll learn next. But without going into too much detail on flows, I don't want to copy that. Here, the responses that we're seeing through this specific set of marketing automation by giving people this amount of responses, separating it all based upon the interaction that somebody has with the botter, without the bot all triggered upon them saying a particular keyword. Great, great automation example.
+
+If the message is just a question mark, we ask them with some confusion by sending them a little broken bot that I got from Futurama, my having a chap malfunction. Here's some simple OK from the below. Given the ways they can click in and out. This is very effective, I found for getting some lighter engagement or somebody sends just a basic question.
+
+Martin also gives you some additional information you can collect at the end there in a free form when somebody just says whatever it is that they need to hear next. All this you guys are seeing here under the keywords lead people to different message types. Now, there's one more specific thing that I would like to mention. You can start every different response with a delay.
+
+So you guys. Can have a Taiping effect. So it looks more real. And then after you have whatever message or specific action that you would like to have taken here, you can trigger an action as well.
+
+In addition to the message itself, so you can have it, for example, subscribe these people to a bot based upon it. Any action, all the actions are limitless. You can trigger a zap here. If you have the pro version, you can notify Admon.
+
+So maybe you have people with a certain response where they want to buy something. Or if you are selling high ticket sales, you're working with somebody in lead generation who needs to be aware. When somebody gets to a certain point within the marketing automation where they've officially acknowledged something that's like a buying signal. Right.
+
+All this stuff limited by creative potential for how you can use all these, but very effective. So even if you're in Facebook, you can have it just open up. The conversation within whoever is app is connected to this from that page. So all this stuff is super awesome on an enterprise level.
+
+I've used some of this for creating different automations for clients that have big businesses that upon common questions and all the data that's collected from small businesses to enterprise businesses, even just basic businesses like what you guys are seeing me use right now just by going into the live chat and clicking my own data. You can build out an unlimited set of responses that flow people to different conversations and give them context and give them capabilities to have micro commitments by responding and engaging with the chat bot, leading them to different points. Now, when I go into the sequences that we're about to cover here in the next video, just to keep it separates, you guys can can go into one versus the other if you need that information separately, comparatively to both together these two go hand in hand when you want to extend the amount of time in between the responses based upon somebody's keyword that they may have said that requires more response or more follow up, separated by more than just a couple of seconds.
+
+Because keep in mind, if you go into one of these responses, you are building out a flow right here. And even if you click on this top right, you go to the flow builder. You can only separate these things as far as the delays with up to believe minutes when it comes to the delay times that you have set here. If I try to type, for example, three hundred and sixty seconds, just kicks it back down to 60 seconds.
+
+You can only have ten of these different elements per message thread. So if you if you stacked, for example, ten of the 60 seconds and you did add a few different times, I guess that through math and through consistency of the delays to stacking on top of each other, 60 seconds, you can kind of play around with a set amount of time in between your messages when you're building out these responses to specific keywords that you are responding to or creating responses to, if you will. But I need you to know when we go into the sequences training in this next video that you're about to see. This
+
+is where you can separate the responses by days. And so this is more effective than stacking up a bunch of minutes and then having to be limited by 10 per and then creating a bunch of continue to next step messages just stacked with time delays. When inside of a keyword, for example, like I believe there were 30 day, for example, when that's triggered, it takes somebody to a flow and it subscribes them to a sequence type, at which point you can have somebody go into a sequence from a key worry. And then I don't want to have an entire thirty days of automation that's created inside of a keyword response with a bunch of stacked 60 second timer.
+
+That'd be crazy. I want to create a sequence where I can easily just create 30 message types separated by one day each, so twenty four hour period between each one and then inside of these different sequence messages excuse me, different sequences and the messages that are inside of each one of these. I can take people as well to flows, which is the video after sequences that you're about to watch as well. So long story short, ladies and gentlemen, keywords and sequences go ahead and head, and it's important to know how layered all of what you're about to learn can coincide when you kind of connected all together.
+
+So even though you're learning keywords and you're learning sequences and then you're learning flows, and I'm kind of like interjecting along the way of how you can use these things together. Just keep in mind you're gonna want to think with Howard. Howard keyword can trigger somebody into a sequence where you connect them into your automation for days or weeks, even all through, separated by days instead of minutes. You know, keep efficiency's for yourself and understand, like how big this can go.
+
+And you're all limited by the creative potential that you can put into this stuff. That's why I say make sure that you're using things in combination with one another. When you press the button. No.
+
+Let's go over to sequences

@@ -1,0 +1,26 @@
+Lesson: Where To Stay Updated With TikTok News
+Category: ads_manager
+Duration: 1.96 minutes
+
+Summary
+Staying current on TikTok is not the biggest needle-mover, but it feeds creative and flags macro/platform changes. His stack: check the official TikTok For Business blog every 1–2 days (the on-page newsletter does not actually deliver the blog posts like an RSS feed, so he does not rely on the subscribe form); Google Trends plus a daily Google Alert on 'TikTok' for third-party news; third-party social/marketing newsletters; and Twitter/X threads from heavier spenders who often see beta features first, so he can preempt rollouts.
+
+On screen
+- Browser at tiktok.com/business/en-US/blog, 'TikTok for Business' blog. Teal/pink hero: 'Blog — Updates, insights and creative inspiration from our vibrant business community on TikTok.' Region: United States. Featured post dated March 15, 2022: 'Evolution of Sound Volume 2: Storytelling through sound' (tile art 'VOLUME 2 Storytelling Through Sound on TikTok'), tags Insights / Culture. Presenter inset, white shirt, neon chevrons.
+- Same URL, scrolled to the footer. Dark block: 'Get the latest updates, news and events from TikTok For Business.' Form fields: First name, Last name, Email, country dropdown United States, white Subscribe button, privacy-policy consent line. Below, gold 'Stay Connected' bar with Facebook, Twitter, LinkedIn and Instagram icons and 'Follow us to stay up to date on what's happening at TikTok For Business.'
+
+Do
+- Check the official TikTok For Business blog every 1–2 days rather than trusting the footer newsletter, and add a daily Google Alert plus Trends on TikTok for third-party coverage
+- Follow heavier-spending practitioners on Twitter/X and relevant marketing newsletters to hear about beta features before they roll out widely
+
+Don't
+- Don't treat the blog's Subscribe form as an RSS stand-in — he says it does not actually send the blog articles
+
+Key frames
+- 00:00 (show)
+- 00:06 (show)
+- 00:12 (show)
+- 00:18 (show)
+- 00:24 (show)
+- 00:29 (show)
+- 00:33 (show)

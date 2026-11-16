@@ -1,0 +1,19 @@
+Lesson: Text
+Category: ads_manager
+Duration: 0.61 minutes
+
+Summary
+TikTok ad unit walkthrough: the Text / Description line sits under the headline/hook and should add interest after the hook is read.
+
+On screen
+- Mock TikTok ad: large 'This would be your Headline / Hook' on a black vertical unit, @Gabe, then a 'Text / Description' field highlighted in pink, Promoted Music, and a 'Learn More >' button
+
+What good looks like
+- Text is treated as a second line under the hook, not a repeat of the hook
+
+Do
+- Use the text line to add interest after the hook: a comment teaser, limited stock or drops, exclusivity/scarcity, or a special discount/promo
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)

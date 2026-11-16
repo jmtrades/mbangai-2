@@ -1,0 +1,15 @@
+Lesson: How Google Ads Thinks
+Category: ads_manager
+Duration: 5.15 minutes
+
+Summary
+How Google Ads thinks, vs interrupting people on social/scroll platforms, taught talking-head only in the week-4 lamp/plant studio (local captions are rough). A relaxed 10s-floor recheck kept 16/16 frames and selected 12; all are talking-head — a tablet sits on the desk but stays blank. Google lets you cut a lot of the awareness process and go after people already searching, which can be more expensive per click but more linear: start with what is most likely to convert (tighter, more specific / long-tail terms — smaller audience) and only then move broader (e.g. 'how can I improve my sleep quality?' vs 'sleep supplement'). Traffic quality is no longer a mystery variable; if the right searchers are not converting, the problem is the assets or the product. Scale is a staircase: a given query has a monthly search cap, so you let a winner run, find the next area to test, and stack winning targeting on top of itself as each step plateaus. Recheck complete.
+
+On screen
+- All 16 extracted 10s-floor frames (12 selected, 00:00–03:30) are talking-head only: dark tee, glasses, blue chair, lamp, plant, mountain print, microphone, a blank tablet on the desk. No intent-ladder diagram, staircase graphic, or Google Ads UI appears.
+
+Key frames
+- 00:00 (show)
+- 02:00 (show)
+- 02:30 (show)
+- 03:30 (show)

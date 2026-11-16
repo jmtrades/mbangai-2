@@ -1,0 +1,23 @@
+Lesson: Headline / Hook
+Category: ads_creative
+Duration: 0.66 minutes
+
+Summary
+Where the headline/hook sits on a TikTok in-feed ad.
+
+On screen
+- Mock TikTok ad: black screen, white sticker text box 'This would be your Headline / Hook' outlined in red at top-centre; right rail avatar/like/comment/share; bottom @Gabe, Text/Description, Sponsored tag, Promoted Music, pink 'Learn More >' CTA bar
+
+What good looks like
+- Hook as on-video text in the upper-middle safe zone, clear of the right action rail and bottom caption/CTA area
+
+Do
+- Place hook text top-centre so it isn't covered by TikTok UI (right rail, caption, CTA)
+
+Visual-only (not in the spoken transcript)
+- Anatomy of a TikTok ad: on-video hook top, Sponsored label + description + Learn More CTA bottom-left
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)

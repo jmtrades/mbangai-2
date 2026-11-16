@@ -1,0 +1,19 @@
+Lesson: Audience Rubric
+Category: ads_manager
+Duration: 2.66 minutes
+
+Summary
+The Launch Strategy Playbooks Google Sheet opens on a tab called Audience Rubric — like the definitions section of a research paper, it is the key to every audience mentioned later in the playbooks. The rubric maps each audience type to what to include and where it lives (ad group vs a lookalike or custom audience). Broad has no targeting. Interest and behavior stacks are built at the ad-group level. Lookalikes can be based on a prospecting advertising objective or on an existing custom audience. Remarketing uses X-day page views, MOF standard events, or an X-day advertising-objective list based off prospecting, stored as a custom audience. Retention is X-day BOF standard events, also a custom audience. Other playbook tabs visible along the bottom include Stable Fundamentals TOF/MOF/BOF, Ready Set Go Campaign, Combined Funnel Campaign and Duo Prospecting.
+
+On screen
+- 00:00: Google Sheet 'Launch Strategy Playbooks', tab Audience Rubric, columns Ad Group / Include, Targeting, Location. Rows: Broad — None (location blank). Interest Stack — All General Interests, Grouped Interests, Single Interest — Ad Group. Behavior Stack — Video Interactions, Creator Interactions, Hashtag Interactions — Ad Group. Lookalike / Lookalike Stack (LAL or LL) — A) LAL audience based on Prospecting advertising objective; B) LAL audience based on existing custom audience — Lookalike Audience. Remarketing — A) X-Day Page Views; B) MOF Standard Events; C) X-Day Advertising Objective (Based off Prospecting) — Custom Audience. Retention — X-Day BOF Standard Events — Custom Audience. Bottom tabs: Audience Rubric, Stable Fundamentals: TOF, MOF, BOF, Ready, Set, Go Campaign, Combined Funnel Campaign, Duo Prosp…. Presenter in a red tie, neon-chevron set, PiP at top-right.
+
+Do
+- Use the Audience Rubric as the definition key when building from the launch-strategy playbooks
+- Build interest and behavior stacks at the ad-group level; store remarketing and retention lists as custom audiences, and lookalikes as lookalike audiences
+
+Visual-only (not in the spoken transcript)
+- The full Audience Rubric grid (six audience types, exact targeting bullets, and whether each lives on the ad group, as a lookalike audience, or as a custom audience) plus the other playbook tab names are on-screen only.
+
+Key frames
+- 00:00 (show)

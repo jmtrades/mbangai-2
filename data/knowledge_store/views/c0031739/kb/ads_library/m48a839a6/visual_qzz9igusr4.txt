@@ -1,0 +1,27 @@
+Lesson: Create Click Events
+Category: ads_manager
+Duration: 1.9 minutes
+
+Summary
+Click events in TikTok Events Manager let you bind a standard event to a specific on-page element. He demos on google.com: highlight the Images control, set event type to View Content, alias it 'Image Selected'. Caution: iframe embeds usually fail because the pixel can only hook first-party, already-loaded page code. He rarely uses click events in practice — they felt 'janky' — and prefers URL-based events as a more binary, less brittle signal. The builder preview is mobile-only because ~99.95% of TikTok users are on mobile; it will not load a desktop view.
+
+On screen
+- TikTok Ads Manager > Assets, URL ads.tiktok.com/.../events_manager/v2/creationFlow/createEvents/.... Stepper: 'Install pixel code' checked, current step '2 Create events'. Main canvas still blank/white (page loading or pre-builder). Presenter inset.
+- Create-events builder. Left: mobile phone preview of  with ALL / IMAGES tabs, a Google doodle, and Trending searches (philadelphia concealed carry; giant sunspot solar flare; largest freshwater fish cambodia; human emotions quizzes). Center 'Events' card: event name View Content, Event type View Content; 'Select clicked event' = 'Click on Element1' with CSS selector '#S8nmZc > nth-child(2)'. Advanced settings open: Event alias 'Image Selected' (pink outline); Measure return empty, currency USD; Statistic type 'Every' selected (pink) vs 'Once'. Buttons '+ Enter URL Keywords' and '+ Add Web Elements'. Right: a 'Create Events' 0:00/2:00 how-to clip, 'How do I add web events?'.
+
+Do
+- Prefer URL-based events for optimization; if you do use click events, bind a clear element, give it an alias, and test thoroughly
+- Expect the Events Manager preview to be mobile-only and skip iframe/embed elements — they usually will not track
+
+Don't
+- Don't rely on click events on pages with iframe embeds, and don't assume a desktop preview will appear
+
+Visual-only (not in the spoken transcript)
+- The bound element is shown as 'Click on Element1' with CSS '#S8nmZc > nth-child(2)'; Statistic type defaults to/is set to Every; Measure return is left blank; helper actions are '+ Enter URL Keywords' and '+ Add Web Elements'.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 01:00 (show)

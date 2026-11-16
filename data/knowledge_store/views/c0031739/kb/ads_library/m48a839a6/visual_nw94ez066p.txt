@@ -1,0 +1,22 @@
+Lesson: Optimization Goal: Value
+Category: ads_manager
+Duration: 1.32 minutes
+
+Summary
+Value / VBO optimization: Highest value bidding finds purchasers and higher purchase value (multi-item or higher price), not just conversion quantity. Unlocks after 20 attributed complete-payment events in 7 days and only on a BOF event.
+
+On screen
+- Budget & Schedule: Daily budget 100.00 USD, continuous schedule, Dayparting All Day. Bidding & Optimization: Optimization goal = Value. Bid strategy = Highest value ('Spend your budget fully while maximizing purchase value'). 'Set minimum ROAS' checkbox is off. Advanced settings collapsed. Attribution Manager link under the goal. Available audience Fairly Broad ~126.3M–154.4M.
+
+Do
+- Use VBO when you care about conversion quality (higher value or multi-product carts), not only count
+- Expect the Value goal to appear only after ~20 complete-payment events in 7 days and only with a BOF standard event
+
+Don't
+- Don't treat VBO like a normal conversion campaign that only optimizes for quantity of complete payments
+
+Visual-only (not in the spoken transcript)
+- A 'Set minimum ROAS' option sits under Highest value and is left unchecked; he does not discuss it in this clip
+
+Key frames
+- 00:00 (show)

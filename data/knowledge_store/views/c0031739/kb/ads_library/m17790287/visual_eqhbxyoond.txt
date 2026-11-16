@@ -1,0 +1,42 @@
+Lesson: The Top Of The Funnel With Facebook And Instagram Ads
+Category: ads_manager
+Duration: 26.8 minutes
+
+Summary
+The Top Of The Funnel With Facebook And Instagram Ads (facebook-scaling-system, 26.8 min). Desktop walkthrough of top-of-funnel pages (DMM book-list / 11-course CTA, DMM +200 videos, Lee Haight contractor webinar opt-in) plus Lee Haight's Ads Manager: a $20 lifetime Cold vs Warm test, a video-percent audience library, a 209-campaign engagement table (Mar 1–3 2018, $393.52), and a Danelle Delgado page-engagement audience.
+
+On screen
+- 01:50: Dark funnel page (offeringtopguide.com) — 'Would You Like My Top 10 Book List For Entrepreneurs?' Three iMessage testimonial mockups, headline 'Here's The Perfect Solution If You Want To Repeat The Success Actions An Expert Has Already Spent Time, Energy And Money Proving Works,' green CTA 'WATCH 11 VIDEO COURSES,' footer 'Entrepreneurs Currently Getting Ahead With The Best Agency Resource On Earth.' A 'Bobby from Marietta, GA recently started the DMM' notification pops in.
+- 04:44: Ads Manager for Lee Haight (357684700). Banner: some metrics will be removed starting July 2018. Two ad sets: Cold Audience (71 post eng / 179 reach) and Warm Audience (136 / 268), combined 207 post eng / 447 people. Editing Ad Set: Cold Audience, ID 6097687130663. Lifetime Budget $20.00 ('including $3.41 you've spent'). Dates Fri 2 Mar 2018 10:02pm–3 Mar 2018 9:28pm. Run ads all the time. Locations United States, Age 18–65+, Gender All. Browser also has a Sky Diamonds University profile.
+- 04:48: DMM landing — 'The DMM - Digital Marketing Manuscript Shows You What To Do When Starting / Scaling Your Digital Marketing Agency,' 'OVER +200 VIDEOS,' Jeremy on video.
+- 04:57: Lee Haight opt-in. 'We Can Answer All Of Questions You May Have!' countdown 01:23:59:58. Form: Full Name, Email, Phone, red 'Take Me To Step #2.' Body copy: most common and advanced problems in contracting and insurance restoration, 'don't miss out on this special offer.'
+- 11:19: Audiences library, same Lee Haight account. Ready video audiences: 25% Watched Video 1 / Video 2 (fewer than 1,000); 75% Watched Venus Fly Trap on Videos 2 & 3; 50% Watched All Lee Haight Videos (5,800); 25% Watched All Lee Haight Videos (11,000); Lee Haight 25% Video Views (3,800, created 16 Aug 2017). Engagement: People who engaged + messaged 365 days (7,290); Visited IG / FB Page 365 (2,000 / 4,200); IG Page engaged 365 (3,600); FB Page engaged 365 (7,250). 'People Who Clicked On Call To Action Button - 365' and 'Webinar/Jam Thank You' are marked Audience too small. Saved audience 'Rando' (Created with Instagram) is 130,000,000.
+- 19:02: Ads table 1–200 of 209, 1–3 Mar 2018, total reach 28,034 / impr 36,584 / spend $393.52. Named rows include Venus Fly Trap - Call To Action For SDU (16 link clicks, $0.44 CPR, $7.06); Engagement 1st–4th Video In Sequence (CPA falling from $0.37 to $0.04 as the sequence goes earlier); Marco Island 'Work with the BEST! Free…' 3-second video-view posts (~$0.02 / view); a $47.32 lead-gen with 1 result; a completed 'pursuit for significance' post ($200, 1,605 results). Several Instagram / order-form rows are Inactive or Not Delivering.
+- 21:01: Create a Custom Audience. Include people who meet ANY: Page Danelle Delgado / Everyone who engaged with your Page in the past 365 days, OR same page / People who sent a message to your Page in the past 365 days. Include More / Exclude.
+- 23:37: Later Lee Haight page — 'The Best Resource & Community For Contractors & Roofers On Earth,' a $7,500+ Sky Diamonds University package line, same Step 1 name/email/phone form and 'Take Me To Step #2.'
+- 23:42: Facebook Page for Lee Haight (stage video, Community tab, About / events in the left nav) — the follow-up property after the opt-in.
+
+Click-by-click
+- Build a content/lead page first (book-list or 11-course CTA, or a contractor webinar opt-in with a countdown and Step 1 form)
+- In Ads Manager, test Cold vs Warm ad sets on a tiny lifetime budget (demo $20) while the audience is the same one you would later use for leads/sales
+- Stack video-percent custom audiences (25% / 50% / 75% watched, all videos vs a specific sequence such as Venus Fly Trap) plus 365-day page and IG engagers; drop CTA-click or thank-you audiences when they are 'too small'
+- Read engagement sequencing in the ads table (here, earlier videos in the sequence are cheaper per result) and build retargeting audiences from page engagers or messengers (Danelle Delgado example, 365 days)
+
+Visual-only (not in the spoken transcript)
+- Lee Haight account 357684700; Cold Audience ad set 6097687130663 ran a $20 lifetime, ~24-hour test in March 2018 and had already spent $3.41 with 71 post engagements.
+- Audience sizes on-screen: 25% all-video 11,000; 50% all-video 5,800; engaged+messaged 7,290; FB page engaged 7,250; IG engaged 3,600. CTA-click 365 and Webinar/Jam Thank You are too small. A leftover Instagram saved audience 'Rando' is 130 million.
+- The 209-campaign weekend table spent $393.52 total; video-sequence engagement ads get cheaper toward the 1st video ($0.04 vs $0.37 on the 4th), while a one-result lead-gen row is $47.32.
+- The contractor opt-in is Sky Diamonds University / roofing-insurance restoration, with a 01:23:59:58 countdown and a two-step form. The DMM top-of-funnel page asks for a 'Top 10 Book List' and a 'WATCH 11 VIDEO COURSES' click, and shows live 'Bobby from Marietta, GA' social proof.
+- Danelle Delgado is the second example page (50% watch mentioned in audio) when building the 365-day engaged-or-messaged audience.
+
+Key frames
+- 00:00 (show)
+- 02:24 (show): 01:50: Dark funnel page (offeringtopguide.com) — 'Would You Like My Top 10 Book List For Entrepreneurs?' Three iMessage testimonial mockups, headline 'Here's The Perfect Solution If You Want To Repeat The Success Actions An Expert Has Already Spent Time, Energy And Money Proving Works,' green CTA 'WATCH 11 VIDEO COURSES,' footer 'Entrepreneurs Currently Getting Ahead With The Best Agency Resource On Earth.' A 'Bobby from Marietta, GA recently started the DMM' notification pops in.
+- 04:57 (show): 04:57: Lee Haight opt-in. 'We Can Answer All Of Questions You May Have!' countdown 01:23:59:58. Form: Full Name, Email, Phone, red 'Take Me To Step #2.' Body copy: most common and advanced problems in contracting and insurance restoration, 'don't miss out on this special offer.'
+- 08:49 (show)
+- 11:42 (show): 11:19: Audiences library, same Lee Haight account. Ready video audiences: 25% Watched Video 1 / Video 2 (fewer than 1,000); 75% Watched Venus Fly Trap on Videos 2 & 3; 50% Watched All Lee Haight Videos (5,800); 25% Watched All Lee Haight Videos (11,000); Lee Haight 25% Video Views (3,800, created 16 Aug 2017). Engagement: People who engaged + messaged 365 days (7,290); Visited IG / FB Page 365 (2,000 / 4,200); IG Page engaged 365 (3,600); FB Page engaged 365 (7,250). 'People Who Clicked On Call To Action Button - 365' and 'Webinar/Jam Thank You' are marked Audience too small. Saved audience 'Rando' (Created with Instagram) is 130,000,000.
+- 16:19 (show)
+- 18:52 (show): 19:02: Ads table 1–200 of 209, 1–3 Mar 2018, total reach 28,034 / impr 36,584 / spend $393.52. Named rows include Venus Fly Trap - Call To Action For SDU (16 link clicks, $0.44 CPR, $7.06); Engagement 1st–4th Video In Sequence (CPA falling from $0.37 to $0.04 as the sequence goes earlier); Marco Island 'Work with the BEST! Free…' 3-second video-view posts (~$0.02 / view); a $47.32 lead-gen with 1 result; a completed 'pursuit for significance' post ($200, 1,605 results). Several Instagram / order-form rows are Inactive or Not Delivering.
+- 20:48 (show): 21:01: Create a Custom Audience. Include people who meet ANY: Page Danelle Delgado / Everyone who engaged with your Page in the past 365 days, OR same page / People who sent a message to your Page in the past 365 days. Include More / Exclude.
+- 24:27 (show): 23:42: Facebook Page for Lee Haight (stage video, Community tab, About / events in the left nav) — the follow-up property after the opt-in.
+- 26:40 (show)

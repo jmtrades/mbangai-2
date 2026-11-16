@@ -1,0 +1,16 @@
+📌
+Video Chapters
+👉 [00:00] – Introduction: What is a Mega Prompt?
+👉 [00:13] – Why Mega Prompts Work
+👉 [00:44] – Example Use Case: A Facebook Ad Writer
+👉 [01:07] – Finding Strong Ad Examples
+👉 [02:08] – Defining the AI’s Role & Persona
+👉 [03:50] – Loading Examples into the Prompt
+👉 [04:31] – Formatting the Structure
+👉 [05:04] – Adding Extra Guidelines
+👉 [06:33] – Importing Into Custom GPT
+👉 [07:07] – Claude Projects for Mega Prompts
+👉 [09:25] – Example: Generating Ads in Custom GPT
+👉 [10:40] – Creating Multiple Custom GPTs for Different Frameworks
+👉 [12:58] – API vs Subscription Tradeoffs
+👉 [14:05] – Conclusion: Context + Examples = Consistency

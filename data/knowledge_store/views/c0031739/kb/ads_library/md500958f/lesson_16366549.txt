@@ -1,0 +1,16 @@
+📌
+Video Chapters
+👉 [00:13] – Why Offline Conversion Tracking Matters
+👉 [00:41] – Case Study: $2.2M in Sales Attributed with Offline Events
+👉 [02:03] – Pixel Limitations and the Need for Offline Tracking
+👉 [02:23] – How to Set Up an Offline Event Set in Ads Manager
+👉 [02:58] – Naming and Structuring Your Offline Event Sets
+👉 [03:48] – Assigning Users and Permissions to Offline Sets
+👉 [04:42] – Automating Offline Tracking with Zapier + CRM Integration
+👉 [05:28] – Offline Tracking Even Helps with Online Purchases
+👉 [06:22] – How to Upload Historical Sales Data with a CSV File
+👉 [06:43] – Best Data Fields to Include in Offline Uploads
+👉 [07:21] – How Facebook Matches Offline Events to Ads
+👉 [07:28] – Automation for Future Sales Tracking
+👉 [07:48] – When to Use Offline Event Tracking
+👉 [08:04] – Final Encouragement: Try It—You’ll Be Surprised

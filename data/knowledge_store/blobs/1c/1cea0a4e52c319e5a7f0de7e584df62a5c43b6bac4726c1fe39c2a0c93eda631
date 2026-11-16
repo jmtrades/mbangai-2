@@ -1,0 +1,25 @@
+Lesson: Targeting: Languages, Gender, & Age
+Category: ads_manager
+Duration: 2.17 minutes
+
+Summary
+Languages: he usually sets English when the AdToks are in English, 'just in case', so the algorithm has no wiggle room — it is not a huge lever but it is his default. Gender: No limit on a broad test, or split Male/Female into separate ad groups if one demographic is wasting spend. Age: almost never include 13–17 (low purchasing power, lots of them on TikTok). Typical range is 18 through 55+; he is fine including 55+ and then tightening later once View Data shows where spend and conversions actually land.
+
+On screen
+- Demographics, Money Group. Location United States. Languages: No limit. Gender: No limit. Age: No limit selected (chips 13–17, 18–24, 25–34, 35–44, 45–54, 55+), with the regional age-restriction note. Audience Include/Excluded empty. Interests & Behaviors recs chips: Housekeeping, bin, herbal supplements, holly, Payment card, 9 More, Select All. Available audience Fairly Broad 125,424,000–153,298,000 (under-18s excluded from the estimate).
+- Same page after setting Languages to English ('1 language(s) selected'). Gender still No limit, Age still No limit. Available audience stays Fairly Broad but tightens to 116,409,000–142,280,000.
+- Same page mid-demo with Age narrowed to only the 18–24 chip selected (13–17, 25–54 and 55+ off). Available audience drops to Balanced 61,004,000–74,562,000. This is a mid-click state, not his stated default — he says he typically runs 18 to 55+ and excludes 13–17.
+
+Do
+- Set language to match the AdTok (English here), leave gender at No limit unless one side is wasting spend, exclude 13–17, and start ages 18–55+ before tightening from the age breakout
+
+Don't
+- Don't include 13–17, and don't leave language on No limit if you want zero chance of the ad serving in the wrong language
+
+Visual-only (not in the spoken transcript)
+- Switching Languages from No limit to English alone cuts the Fairly Broad estimate from 125.4–153.3M to 116.4–142.3M. Restricting age to only 18–24 (as captured mid-click) drops it further to Balanced 61.0–74.6M.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 01:20 (show)

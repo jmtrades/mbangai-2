@@ -1,0 +1,36 @@
+Lesson: How to Create a PMAX Campaign for Ecom
+Category: ads_manager
+Duration: 10.0 minutes
+
+Summary
+How to create an ecom Performance Max campaign (week-4, AdsRonin specialist). Picks PMax, checks 'Advertise products from a Merchant Center account', then uses the Soundak hearing-aids shop (soundak.com, Merchant Center 494951506) as the example. At the asset-group step, only Products is on, Ad strength is Poor (0/15 headlines), but the score is already 95% with weekly estimates of 14.9 conv / $597.91 value / 170.83% value/cost / $350 cost.
+
+On screen
+- 00:00: Google Ads All campaigns, empty, custom date Jan 1–May 13, 2024, $0.00/day, Create campaign, specialist PiP. Left nav includes Products. Same AdsRonin-style account as the earlier Search/local-PMax lessons.
+- 01:21: Campaign-type cards: Search, Performance Max (selected — 'Reach audiences across all of Google with a single campaign'), Display (3 million sites and apps), Shopping, Video (YouTube), Demand Gen (YouTube, Discover and Gmail). Section 'Add products to this campaign': 'Advertise products from a Merchant Center account' is checked; Merchant Center account is still 'Select account'.
+- 04:26: soundak.com (Soundak Enhanced Hearing). Headline 'Trusted Brand Name Hearing Aids Up To 70% Off Retail Prices'. Sub: 'With Soundak you can easily order, tune and adjust your hearing aids 100% online.' Orange SHOP NOW. Nav: Hearing Aids, Accessories, Contact Us. A customer still (man, amber glasses) plus the specialist PiP.
+- 05:01: PMax Asset group > Assets. Listing groups: Merchant center account 494951506 - soundak.com, All products. 'Some of your ads will use images, headlines and descriptions from Merchant Center.' Assets: Ad strength Poor; only Products is checked (Images, Videos, Headlines, Descriptions off). Final URL  Headline 0/15, empty required headline fields. Preview YouTube / Gmail / Search. Campaign optimization score 95%. Weekly estimates: Weekly conv. 14.9, Weekly conversion value $597.91, Avg. conversion value/cost 170.83%, Weekly cost $350.00.
+
+Click-by-click
+- New campaign → Performance Max, and check Advertise products from a Merchant Center account
+- Point Listing groups at the Merchant Center catalog (demo: 494951506 soundak.com, All products, final URL
+- Build asset groups around product categories so creatives match the grouping; add headlines/images (the demo is still Poor / 0 of 15 headlines)
+
+Visual-only (not in the spoken transcript)
+- Merchant Center ID 494951506 and soundak.com, plus the homepage 'Up To 70% Off Retail Prices' / 100% online copy, are on screen.
+- Score can already be 95% with weekly 14.9 conv / $597.91 / 170.83% / $350 even while Ad strength is Poor and only the Products asset is enabled.
+- Demand Gen is shown as a sibling campaign type (YouTube, Discover and Gmail) on the same picker as PMax.
+
+Key frames
+- 00:00 (show)
+- 00:41 (show)
+- 01:21 (show)
+- 01:51 (show)
+- 01:56 (show)
+- 02:26 (show)
+- 02:56 (show)
+- 03:26 (show)
+- 03:56 (show)
+- 04:26 (show)
+- 05:01 (show)
+- 05:31 (show)

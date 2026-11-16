@@ -1,0 +1,40 @@
+Lesson: The CEO s Dilemma Too Much Data No Single Source of Truth
+Category: other
+Duration: 3.6 minutes
+
+Summary
+A 3.60-minute Data Driven CEO Mini Course lesson, The CEO s Dilemma Too Much Data No Single Source of Truth, a different instructor (pink-haired presenter in the inset). Data is not scarce: Stripe, ad platforms, Hyros (speech Hiros), Google Sheets, Slack screenshots and EOD reports leave you data-rich and insight-poor. Split reports and no QA create more spreadsheets and noise. When you cannot trust the numbers you go back to gut, which she calls not a foundation you can scale on. A single source of truth is a maturity milestone, so the team can be held accountable without micromanaging. The visualization layer is Looker Studio, described as robust enough for eight-figure complexity. Do not transcribe the sample spreadsheet figures.
+
+On screen
+- 00:27: CURRENT REALITY. Surrounded by Numbers, Starving for Clarity. List: Stripe / Revenue, Ad Platforms, Hyros / Attribution, Google Sheets, Slack Screenshots, EOD Reports, plus a messy spreadsheet and pie chart.
+- 01:37: Noise Forces Instinct to Fill the Gap. Subline: And instinct is not a foundation you can scale on, with scale in teal.
+- 02:32: THE INFRASTRUCTURE. Looker Studio: The Visualization Layer, beside a dark dashboard mock-up.
+
+Do
+- Put the business on a single source of truth, such as a Looker Studio CEO dashboard, so decisions are not gut calls from conflicting reports.
+
+Don't
+- Do not keep adding spreadsheets when Stripe, ads, Hyros, Sheets and Slack already disagree, and do not transcribe the demo numbers.
+
+Visual-only (not in the spoken transcript)
+- Exact list typography includes Hyros / Attribution. Prefer all three slides. Do not invent figures from the sample sheet.
+
+Spoken outline
+- 00:00: The CEO dilemma: surrounded by numbers in Stripe, ads, Hyros, Sheets and Slack, yet starving for clarity.
+- 00:40: Data-rich, insight-poor. Conflicting reports feel like confidence without certainty, and you solve the wrong problems.
+- 01:30: When you cannot trust the numbers you go back to gut. Instinct is not a foundation you can scale on.
+- 02:20: A single source of truth is a maturity milestone. Looker Studio is the visualization layer, described as robust enough for eight-figure complexity.
+
+Key frames
+- 00:00 (show)
+- 00:27 (show)
+- 00:57 (show)
+- 01:17 (show)
+- 01:37 (show)
+- 01:42 (show)
+- 02:02 (show)
+- 02:12 (show)
+- 02:32 (show)
+- 02:37 (show)
+- 02:57 (show)
+- 03:14 (show)

@@ -1,0 +1,17 @@
+Lesson: TikTok Budget Calculator - 1. Finding Out Your Estimated CPA (If Not Known)
+Category: ads_manager
+Duration: 3.4 minutes
+
+Summary
+Walkthrough of part 1 of his TikTok Budget Calculator (Google Sheet, link under the lesson). Spreadsheet rules: yellow cells are inputs you change; white cells are formulas you generally leave alone (CPM is the exception — change it if you already know your CPM from other channels); green cells are calculated outputs; lock vs pencil icons and an Explanation column sit beside each row. If you already know CPA, skip to step 2. Section 1 estimates CPA when you do not: Traffic To Conversion Objective % (whatever event you optimise — ATC, IC, purchase, complete registration) and AdTok CTR are yellow; a conservative CTR if you have no data is 0.3–0.5% (he uses 0.40%; above 1% is pretty good on TikTok). CPM is locked at a $6 TikTok average ('Think AIDA'; better creative is the lever to bring it down). Estimated Traffic and Estimated Conversions per 1,000 impressions are locked formulas (CTR×1000, then × conversion rate). Estimated CPA is green: CPM ÷ estimated conversions per 1,000, here $63.29 on the example inputs (2.37% conversion, 0.40% CTR, $6 CPM, 4 visits and 0.09 conversions per 1,000 — 0.09 is a rounded display of 4×2.37%). This is only an estimate; raising conversion rate or CTR, or lowering CPM, moves it, and the live auction will tell you the real numbers. Section 2 (visible on the same sheet, '50 conversions in 7 days') takes a yellow CPA — here $44.82, a different figure from the $63.29 estimate, i.e. a known/average CPA you can type over — and locks Minimum Weekly Budget = CPA×50 ($2,241.00), Minimum Monthly = weekly×4 ($8,964.00), Minimum Daily = weekly÷7 ($320.14). Section 3 'Understanding How To Use Your Budget (Ad Groups)' is only a header at the bottom of this frame; later videos in the calculator series cover it.
+
+On screen
+- 00:20: Google Sheet 'TikTok Budget Calculator', columns Metric / Value / Explanation, presenter PiP top-right. Section 1 'Finding Out Your Estimated CPA (If Not Known)' with the helper paragraph about skipping to #2 if CPA is already known. Yellow inputs: Traffic To Conversion Objective % 2.37%, AdTok CTR 0.40%. Locked: CPM $6.00, Estimated Traffic Per 1000 Impressions 4, Estimated Conversions Per 1000 Impressions 0.09. Green: Estimated Cost Per Acquisition $63.29. Section 2 'Finding Your Suggested Minimum Daily & Weekly Budget (50 conversions in 7 days)': yellow CPA $44.82; locked Minimum Weekly Budget $2,241.00, Minimum Monthly Budget $8,964.00; green Minimum Daily Budget $320.14. Section 3 header 'Understanding How To Use Your Budget (Ad Groups)' just visible at the bottom, with a 'Conversion Budget Calculator' tab.
+
+Visual-only (not in the spoken transcript)
+- The sheet layout (yellow / white / green / lock icons), the worked example numbers (2.37%, 0.40%, $6, 4, 0.09, $63.29 in section 1; $44.82 → $2,241 / $8,964 / $320.14 in section 2), the 50-conversions-in-7-days weekly rule written as CPA×50, and the Explanation-column wording (including 'DO NOT TOUCH' and 'Think AIDA' on CPM) are on-screen only.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 02:00 (show)

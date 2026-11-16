@@ -1,0 +1,29 @@
+Lesson: Campaign Settings: Special Ad Categories
+Category: ads_manager
+Duration: 2.54 minutes
+
+Summary
+Special ad categories — Housing, Employment and Credit — appear after you pick an advertising objective. If you are based in, or targeting, the US or Canada, you must declare the category so TikTok can block unlawful discrimination. In the US and Canada those ads cannot target age, gender, zip code, marital status or parental status, or use keywords, hooks or headlines that correlate with protected characteristics. Housing covers sale/rental listings, realtor services, homeowners and mortgage insurance, mortgage loans and appraisals, but excludes ads that educate the public about fair-housing legal rights. Employment covers full-time, freelance/gig, recruiting, internships, accredited certification programs, job fairs and employment-seeking services — he warns online marketers promising outcomes here can get shut down. Credit covers credit-card offers, personal, educational, business, mortgage, auto and other loans. Failing to disclose can get a 'slap on the wrist' that shuts down the whole Business Center and ad account.
+
+On screen
+- Advertising objective picker (Create New, Simplified mode toggle visible). Awareness: Reach ('Show your ad to the maximum number of people'). Consideration: Traffic, App installs, Video views, Lead generation, Community interaction. Conversion: Conversions selected in pink ('Drive valuable actions on your website or app').
+- Campaign Settings after choosing an objective. Name auto-filled 'Conversions20220621042648'. Special ad categories dropdown open, default 'No categories declared', with three options: Housing — 'Ads for the sale or rental of houses, apartments, and other properties, or for sale and rental listing services'; Employment — 'Ads for jobs or employment opportunities, or for job listings and job search services'; Credit — 'Ads for credit card offers, loans, long-term financing, or other opportunities related to credit and lending'. Certification copy: by selecting a category you certify you will not use TikTok to discriminate based on protected characteristics and will adhere to the special ad category policy. Budget 'No limit' is checked.
+
+Click-by-click
+- Pick the advertising objective (his conversion build uses Conversions)
+- If the offer is housing, employment or credit and you target the US or Canada, open Special ad categories and declare the matching category before continuing
+
+Do
+- Declare the special category whenever the offer is in housing, employment or credit in the US/Canada, and strip age, gender, zip, marital/parental targeting plus any hooks that correlate with protected classes
+
+Don't
+- Don't run housing/employment/credit ads in the US or Canada without declaring the category — he says that can take down the Business Center and ad account
+- Don't use 'get a job / get certified / get a loan' style promises in AdToks if you are in these categories
+
+Visual-only (not in the spoken transcript)
+- The objective grid (Reach / Traffic / App installs / Video views / Lead generation / Community interaction / Conversions) and the exact Housing, Employment and Credit dropdown definitions plus the certification sentence appear only in the UI
+- The spoken 'cannot target' list (age, gender, zip, marital status, parental status) and the expanded housing/employment/credit examples are not on this dropdown
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)

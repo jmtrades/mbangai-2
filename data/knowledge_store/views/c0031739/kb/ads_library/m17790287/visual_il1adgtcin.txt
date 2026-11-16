@@ -1,0 +1,29 @@
+Lesson: Scaling Strategy: Microbidding
+Category: ads_manager
+Duration: 7.38 minutes
+
+Summary
+Same micro-bidding walkthrough as the DSP cut (b40): $3 CAD daily on ad set 'CA - 18+', then Use Existing Post and Review Before Confirming for 'Micro Budget Ad Set Scaling Strategy'. This facebook-scaling-system cut shows different estimates and a weekly-spend line that does not equal 7×$3. The spoken 99× ad-set duplicate is still not on the sheet.
+
+On screen
+- 01:00: Ads Manager Budget & Schedule, Daily Budget $3.00 CAD, continuous, 'You'll spend no more than $140.00 per week.' Audience fairly broad, Potential Reach 25,000,000, detailed targeting expansion on. Estimated Daily Results (7-day click / 1-day view): Reach 984–2.8K, Conversions 11–33. HIGH TICKET AGENCY watermark. (The earlier DSP cut of this same setup showed a $21/week line and Reach 148–427 / Conversions <10.)
+- 01:45: Select Post modal — Facebook Page / Instagram / Branded Content, empty ID/keyword filter, Cancel / Continue. Red warnings on Ad Set and Ad.
+- 01:56: Use Existing Post, red error to select a promoted object (Page post, website URL, or app), empty Mobile News Feed preview.
+- 02:02: Review Before Confirming, campaign 'Micro Budget Ad Set Scaling Strategy', objective Conversions, ad set 'CA,US - 18+', $3.00 Daily runs indefinitely, Optimize For Conversions, Bid Lowest cost, Pay For Impression, Backup Business Manager pixel, one offline-event error blocking Confirm.
+
+Visual-only (not in the spoken transcript)
+- On this cut the weekly-spend line is $140 (not 7×$3) and estimated daily results are Reach 984–2.8K / Conversions 11–33.
+
+Key frames
+- 00:30 (do-not-show)
+- 01:00 (do-not-show)
+- 01:30 (do-not-show)
+- 01:45 (do-not-show)
+- 01:56 (do-not-show)
+- 02:02 (do-not-show)
+- 03:02 (do-not-show)
+- 04:02 (do-not-show)
+- 04:32 (do-not-show)
+- 05:32 (do-not-show)
+- 06:32 (do-not-show)
+- 07:02 (do-not-show)

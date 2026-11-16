@@ -1,0 +1,24 @@
+Lesson: The Types Of Results You Can Get On Instagram
+Category: other
+Duration: 0.94 minutes
+
+Summary
+A 0.94-minute DSP lesson, The Types Of Results You Can Get On Instagram. Instagram results are the Facebook campaign objectives: brand awareness, reach, traffic, engagement, app installs, video views, lead generation, messages, conversions, catalog sales and store traffic. On the slide, messages, catalog sales and store traffic are feed-only; the others can run in both feed and stories. When he says types of results he means these Ads Manager objectives, and you need to know which apply to feed versus stories before you create a campaign.
+
+On screen
+- 00:00: Title The Types of Results You Can Get On Instagram. A table with Objective / Feed / Stories. Tick in Feed for all eleven: Brand awareness, Reach, Traffic, Engagement, App installs, Video views, Lead generation, Messages, Conversions, Catalog sales, Store traffic. Tick in Stories for the first seven plus Conversions; no Stories tick for Messages, Catalog sales or Store traffic.
+
+Do
+- When you create an Instagram campaign, pick the Ads Manager objective that matches the result you want, and only use messages, catalog sales or store traffic on the feed.
+
+Don't
+- Do not assume every Facebook objective can run in Stories, or talk about Instagram results as something other than these campaign objectives.
+
+Visual-only (not in the spoken transcript)
+- Exact objective names and which rows lack a Stories tick (Messages, Catalog sales, Store traffic). Title uses of Results, capital T in Types and Get.
+
+Spoken outline
+- 00:00: Instagram results are Facebook objectives: awareness, reach, traffic, engagement, app installs, video views, lead gen, messages, conversions, catalog sales, store traffic. Messages, catalog sales and store traffic are feed-only.
+
+Key frames
+- 00:00 (show)

@@ -1,0 +1,30 @@
+Lesson: Attribution and Reporting Differences
+Category: other
+Duration: 2.16 minutes
+
+Summary
+A 2.16-minute Week-4 MIM lesson, Attribution and Reporting Differences. An attribution window is how long after someone sees or clicks the ad the platform may still claim the conversion; his example is 14 days. After that window it will not claim it. Do not use an endless window, because a conversion two months later may really have come from Facebook, organic or another channel. Set the window to how long a reasonable buyer of this product still takes to act (two weeks, four weeks, 30 days). Conversion data coming into Google from other platforms is also delayed — often a day or two, maybe about 80% by the second day — so do not make aggressive calls on yesterday alone. If you are judging a seven-day window, look at seven days ending the day before yesterday so the data can catch up. On-platform engagement KPIs are timely; this lag is for off-platform conversions. Get the full picture before decisions that change the account's trajectory.
+
+On screen
+- No selected screen frames (n_screen 0).
+
+Do
+- Set the attribution window to a realistic buying cycle, not forever, so later conversions on other channels are not wrongly credited. For conversion decisions, leave a day or two for delayed data (for example, a seven-day look ending the day before yesterday).
+
+Don't
+- Do not credit a conversion months later to last week's campaign, or make a big account change on one or two days of incomplete conversion data.
+
+Visual-only (not in the spoken transcript)
+- No typography in the selected set.
+
+Spoken outline
+- 00:00: Attribution windows should match a realistic buying cycle (example: 14 days), not last forever. Conversion data into Google is often 1–2 days late; engagement KPIs are not. Leave a buffer before big decisions.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 01:00 (show)
+- 01:10 (show)
+- 01:30 (show)
+- 02:00 (show)

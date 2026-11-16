@@ -1,0 +1,29 @@
+Lesson: View Data: Age & Gender
+Category: ads_manager
+Duration: 1.22 minutes
+
+Summary
+Age & Gender audience report: spend can look even while CPA is not. Switch the metric to CPA and exclude age bands that waste money (here, 55+).
+
+On screen
+- Same Money Group ad group, Audience > Age, Metrics = Total cost. Pie is fairly even: 35–44 2,405.22; 45–54 2,366.54; 25–34 1,738.68; ≥55 1,501.10. Detailed results (Complete Registration): Unknown 45 results at $0 CPA (he calls this not useful); 45–54 12 conversions, CPA 197.21, CVR 2.64%; 35–44 6 conversions, CPA 400.87, CVR 1.29%; 25–34 2 conversions, CPA 869.34, CVR 0.48%. No under-24 band — he is not targeting 24 and below.
+- Same breakdown with Metrics switched to CPA, shown as a bar chart worst-to-best: ≥55 1,501.10; 25–34 869.34; 35–44 400.87; 45–54 197.21; Unknown 0.00.
+
+What good looks like
+- Optimize from CPA (and conversions), not from an even cost pie
+- Exclude the expensive age band (≥55 here) and imagine what that $1.5k would have done on the better ages
+- When the offer is clearly gendered, also read the Gender breakdown for include/exclude decisions
+
+Don't
+- Don't keep an age band just because it spent a similar share — ≥55 spent ~$1.5k for a $1,501 CPA
+
+Visual-only (not in the spoken transcript)
+- 45–54 is the clear winner: 12 of the attributed conversions at the lowest CPA and highest CVR
+- Unknown shows 45 zero-cost registrations, which would mislead if you sorted by result count
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:40 (show)
+- 01:10 (show)

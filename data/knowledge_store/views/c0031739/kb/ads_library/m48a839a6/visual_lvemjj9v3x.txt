@@ -1,0 +1,15 @@
+Lesson: Measure: Action
+Category: ads_manager
+Duration: 0.68 minutes
+
+Summary
+Talking-head close on the AIDA 'Action' measure: did the ad hit the conversion event you aimed for. No Ads Manager UI in the captured frame.
+
+On screen
+- Instructor on camera with a laptop; no product UI visible
+
+Do
+- Judge Action by whether the conversion event was achieved; treat ROAS as a byproduct and use the AIDA framework to get there
+
+Key frames
+- 00:00 (show)

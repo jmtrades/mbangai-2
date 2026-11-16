@@ -1,0 +1,12 @@
+📌
+Video Chapters
+👉 [00:00] – Introduction: Why Prompt Quality Matters
+👉 [00:45] – The Five-Point Prompting Framework
+👉 [01:56] – Example: Writing a Better Customer Service Email
+👉 [03:16] – Behind-the-Scenes: Scriptwriting Prompt Setup
+👉 [04:24] – Using Constraints to Control Flow
+👉 [05:27] – Loading Examples for Consistency
+👉 [08:39] – Avoiding Weak AI Language
+👉 [09:44] – Using Airtable to Organize Content Ideas
+👉 [10:32] – The Power of Mega Prompts
+👉 [10:58] – Closing: Consistency Through Specificity

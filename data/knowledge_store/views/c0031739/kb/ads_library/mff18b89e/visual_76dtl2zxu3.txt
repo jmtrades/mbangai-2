@@ -1,0 +1,31 @@
+Lesson: Ad Compliance Example 4
+Category: other
+Duration: 1.07 minutes
+
+Summary
+A 1.07-minute Personal Brand University clip, Ad Compliance Example 4, walked on a Lee Haight Facebook post (15 July 2019). Haynes likes the organic post copy — You're only one person away from your big roofing breakthrough, commit 10 hours a week, schedule a call, wealth builders blueprint, no direct profit or revenue promise in that body. The problem is the ad unit under the video: 7FIGURECONTRACTORS.COM, Free Business Assessment, Get a blueprint to scale roofing profits fast. Facebook still reads that description (he notes auto-transcription is also for compliance, not only captions). Even a short income claim in a description can get the ad flagged.
+
+On screen
+- 00:00: Facebook post as an ad unit. Beach video of a man in a cap. Above the video, cropped lead-in and You will get a wealth builders blueprint and know exactly how to go after the biggest deals in the market. Schedule your call today. Under the video: 7FIGURECONTRACTORS.COM, Free Business Assessment, Get a blueprint to scale roofing profits fast. Sign Up, Like, Comment, Share. A pinned post below starts The new age successful roofer is a combination of retail and insurance.
+- 00:20: The same Lee Haight Public Figure page, July 15, 2019 post in full, including You're only one person away from your big roofing breakthrough; You don't have to make it harder than it needs to be; If you are open minded, willing, and can commit 10 hours a week to self improvement I can help you; Schedule a call… identify exactly where you're missing out; When you're done with the call you will know exactly what you need to do to hit your goals; It's not your fault that you don't know what you don't know. But it is your fault if you keep consuming my content… and don't take action. Information is great but implementation is better. Let my team help you with a free roofing wealth builders assessment. Then the blueprint and Schedule your call today lines.
+
+Do
+- Scrub income language from every field Facebook can read, including the ad description and domain, even when the visible post body looks clean. Stay on skills and the offer, not profits or revenue.
+
+Don't
+- Do not assume a good headline and body will pass if the description says scale roofing profits or the domain is an income claim.
+
+Visual-only (not in the spoken transcript)
+- Exact on-page typography, especially Get a blueprint to scale roofing profits fast under Free Business Assessment, the 7FIGURECONTRACTORS.COM domain, and the July 15, 2019 post body. Do not invent the cropped first line above the video at 00:00.
+
+Spoken outline
+- 00:00: Lee Haight example: post body looks compliant (breakthrough, 10 hours, book a call, no profit promise). The ad description Get a blueprint to scale roofing profits fast is still an income claim Facebook will flag. Watch descriptions, not only the post.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:00 (show)

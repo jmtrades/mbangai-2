@@ -1,0 +1,45 @@
+Lesson: Sell Funnels
+Category: funnels_pages
+Duration: 14.24 minutes
+
+Summary
+Sell Funnels (Perfect Cold Video Pitch, 14.24 min). A worked example of a cold video pitch that sells a funnel, using the American Dental Association as the prospect. He opens by defining a funnel as a series of landing pages with a job (demonstrate, collect leads, notify, email, video sequence), claims a 900% faster turnaround than WordPress in his agency, and prefers ClickFunnels over Instapage, Leadpages and OptiPress because it has the most capital behind it. The pitch itself: he Googled 'dentist,' found ADA's 'Be a Dentist' WordPress page first in organic, and treats it as old-school short-form with banner ads a competitor could buy and no A/B tests. He offers to build or consult, without criticizing them for ranking. Contrast: WordPress changes need a ticket, a wait and a bill, and plugin updates can break the site; in ClickFunnels a headline or video swap is three to five clicks, with CRM, payments and email in one system. He uses his own DMM funnel as the demo: an opt-in for eleven free preview videos of a $1,000 course, then a webinar about starting a marketing agency, all in one tool, plus one-click page duplicate for A/B tests, a Stats view (traffic, conversion, revenue, contacts) and a share link that clones the funnel into another CF account. Close: a 3-page funnel (opt-in, upsell or lead-capture, thank-you or confirmation offer) plus three follow-up emails, built in their account, for a $10k investment; or $15k consulting to skill-transfer the tool, the trainings, and shareable dentist-niche funnels. Contact is in the description; he will follow up. The lesson after the pitch: this is a simple example of how to sell a funnel.
+
+On screen
+- 01:53: His DMM / Top-10 book-list ClickFunnels page (Vimeo, SMS-style testimonials) while a small Jeremy inset sits at the desk.
+- 04:31: The ADA 'Be a Dentist' WordPress page (Member Center, Education, a 'Becoming a Dentist' feature) used as the prospect example, with the same inset.
+- 05:40: Close-up of his CF sales page: nav (DMM Homepage, How To Level Up, 50k Agency Training, DSP, IES, Creating Info Products That Sell) and the headline 'How To Sell Thousands In Profit Of Your Info Products Everyday… Even If You Don't Have A Ton Of Likes And Followers Or A Team To Help.'
+- 07:33: Mid-pitch: 'Get The Mentoring Courses — No Cost & Instant Access' over a Google 'define DMM – Digital Marketing Manuscript' result, still with the inset.
+- 07:44: Thank-you step: 'Success! You've Been Granted Access To The Video Mentoring From Jeremy!' with a green progress bar and a Digital Marketing Manuscript logo.
+- 12:04: ClickFunnels settings for the 'Creating Info Products That Sell' funnel — steps include Level Up opt-in, Product Launch Sales Page, Product Launch Order Form and Mastermind Up-Sell, with Megalodon Marketing SMTP and Facebook Pixel in the head code.
+
+Do
+- Sell a funnel with a cold video: pick a real prospect page (here, ADA 'Be a Dentist'), praise the ranking, then show the gap (slow WordPress changes, no lead capture, no A/B tests) and a live ClickFunnels contrast.
+- Demo a simple multi-step example (free preview → webinar) and the backend (templates, one-click A/B, Stats, a share link that clones into another account).
+- Close with a packaged offer — in this pitch, $10k for a three-page funnel plus three emails in their account, or $15k to train their in-house team and share niche funnels — and put contact details in the description.
+
+Don't
+- Do not open by attacking the prospect's existing site; he flags the WordPress limits without saying they are doing it 'wrong.'
+- Do not pitch a funnel as a single thank-you page — the point is a sequence with a next step, split tests and follow-up.
+
+Visual-only (not in the spoken transcript)
+- The ADA page layout, the DMM headline and nav, the thank-you progress bar, the Google 'define DMM' overlay, and the exact backend funnel steps (including Mastermind Up-Sell and the pixel snippet) are only on screen.
+
+Spoken outline
+- 00:02: A funnel is a series of landing pages with a job. He claims 900% faster turnaround than WordPress and prefers CF over Instapage/Leadpages/OptiPress. This video is a pitch to the ADA.
+- 02:45: Pitch: Google 'dentist' ranks ADA's WordPress 'Be a Dentist' page first — short-form, banner ads, no A/B. CF edits in 3–5 clicks, CRM/payments/email in one system, plugins will not break it. His DMM demo: 11 free preview videos, then a webinar.
+- 09:34: One-click A/B, Stats (traffic, conversion, revenue, contacts), shareable clone link. Offer: $10k for a 3-page funnel + 3 emails, or $15k consulting plus shared dentist funnels. Contact in the description; he will follow up. That's how you sell a funnel.
+
+Key frames
+- 01:53 (show)
+- 01:57 (show)
+- 02:16 (show)
+- 02:46 (show)
+- 03:16 (show)
+- 03:46 (show)
+- 04:01 (show)
+- 04:31 (show)
+- 05:40 (show)
+- 07:33 (show)
+- 07:44 (show)
+- 12:04 (show)

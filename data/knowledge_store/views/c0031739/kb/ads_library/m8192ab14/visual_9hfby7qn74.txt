@@ -1,0 +1,31 @@
+Lesson: Intro to Google Ads
+Category: ads_manager
+Duration: 2.51 minutes
+
+Summary
+Intro to Google Ads / PPC basics. Classic PPC means you pay only when someone clicks, which lets you buy intent — people already searching for the product or service. He likes Google because it is consistent, unlike TikTok/Facebook/Instagram where winning campaigns often crash; once a Google campaign works, keep it running and scale horizontally: do not dump all budget into one campaign and 'scale it to the moon', find what works, let it run, then build the next campaign, stacking a foundation of revenue. Google is still an auction that rewards the best ads with enough budget with top position. Think of it as a sniper shot versus Facebook: isolate high-intent, low-hanging-fruit queries most likely to convert. He teases a 'pyramid of converting traffic' — foundation is highest-intent low-hanging fruit, the top is broader, higher-risk, more scalable traffic — and the course will teach the order to climb that pyramid. Relaxed 10s recheck (all extracted frames, including ones not selected for the sheet) found no on-screen pyramid or auction/PPC diagram; the pyramid is described only in speech. Marked talking_head_only.
+
+On screen
+- All 14 extracted 10s-floor frames (and the 4 unselected ones at 01:00, 01:10, 01:20, 02:30) are talking-head only: dark studio, black tee, blue chair, digital piano, landscape painting, lamp, bookshelf, a closed laptop in the left foreground. No 'pyramid of converting traffic' graphic, Google Ads auction UI, or other slides appear.
+
+Do
+- Scale Google horizontally: leave a working campaign running and add the next one, rather than pouring all budget into a single campaign
+- Start at the high-intent, low-hanging-fruit queries (the foundation of his converting-traffic pyramid) before climbing into broader, higher-risk traffic
+
+Don't
+- Don't treat Google like TikTok/Facebook/Instagram 'scale it to the moon' once something wins — he values leaving what works on and stacking campaigns
+- Don't start at the broad, high-risk top of the pyramid before the high-intent foundation is maximised
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 01:00 (show)
+- 01:10 (show)
+- 01:20 (show)
+- 01:30 (show)
+- 01:40 (show)
+- 01:50 (show)
+- 02:10 (show)
+- 02:20 (show)
+- 02:30 (show)

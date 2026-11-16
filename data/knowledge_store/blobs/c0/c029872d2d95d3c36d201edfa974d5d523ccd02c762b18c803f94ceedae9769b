@@ -1,0 +1,36 @@
+Lesson: Scaling Strategy: Offline Conversions Data Tracking
+Category: ads_manager
+Duration: 8.31 minutes
+
+Summary
+Offline conversions / offline event sets for tracking phone-call or in-person sales back to ads (facebook-scaling-system). Path is Ads Manager mega-menu → Offline Events, create an event set, then a Zapier zap from ActiveCampaign to Facebook Offline Conversions. A results table in the first UI frame shows $532,356.19 total spent (matches the spoken Mark example).
+
+On screen
+- 00:30: Talking-head intro, HIGH TICKET AGENCY watermark.
+- 00:44: Ads Manager mega-menu (Plan / Create & Manage / Measure & Report / Assets / Settings) with Offline Events highlighted under Measure & Report (also Pixels, App Events, Custom Conversions, Partner Integrations). Automated Rules sits under Create & Manage. Behind the menu, a results table: rows at $150/$200/$130 daily, and a totals row '$532,356.19 Total Spent', 6,879,399 People, 612,320, 756, 2,643, 2,643.
+- 03:02: Events Manager > Data Sources, account Mark Jennison (24979759…). An existing 'test' Offline Event Set is in the list (some rows Last Received 4 days ago / 175 days ago). Modal: Create an Offline Event Set, Name 'Test Offline', empty Description. Copy: use it to upload and manage offline-activity data to track, measure, optimize ads for, and market against; you can upload data files once the set is created; agree to Offline Conversions Terms.
+- 04:53: Zapier 'Name your zap', OFF. Step 1 ActiveCampaign — Choose App & Event, trigger event still 'Search & Select…', 'TO CONTINUE, FINISH REQUIRED FIELDS'. Step 2 already added: 'Send Offline Event in Facebook Offline Conversions'.
+
+Click-by-click
+- Ads Manager mega-menu → Measure & Report → Offline Events (or Events Manager > Data Sources)
+- Create an Offline Event Set and name it (you upload data after it exists)
+- Automate the handoff with Zapier or similar: e.g. ActiveCampaign trigger → Send Offline Event in Facebook Offline Conversions
+
+Visual-only (not in the spoken transcript)
+- The $532,356.19 total-spent / 6,879,399 people row is on screen behind the mega-menu and matches the spoken Mark example; the other daily-budget rows are not spoken.
+- Zapier step 2 is already titled 'Send Offline Event in Facebook Offline Conversions' before the ActiveCampaign trigger is chosen.
+- Demo event-set name is 'Test Offline' on the Mark Jennison Events Manager.
+
+Key frames
+- 00:30 (do-not-show)
+- 00:44 (do-not-show)
+- 01:14 (do-not-show)
+- 01:44 (do-not-show)
+- 02:14 (do-not-show)
+- 03:02 (do-not-show)
+- 04:23 (do-not-show)
+- 04:53 (do-not-show)
+- 05:23 (do-not-show)
+- 05:53 (do-not-show)
+- 06:23 (do-not-show)
+- 07:30 (do-not-show)

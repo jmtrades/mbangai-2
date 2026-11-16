@@ -1,0 +1,26 @@
+Lesson: Do's & Don'ts Of Creating AdToks
+Category: ads_manager
+Duration: 1.32 minutes
+
+Summary
+Production Guidelines sheet: creative/sound/filming/editing rules with a Why column, platform lift stats, and an Always / Almost Always / Sometimes flag so you know when you may break a rule.
+
+On screen
+- 00:00 is a talking-head intro.
+- Google Sheet 'Creating AdToks - Production Guidelines', columns Rule / Why / (frequency). Creative — Always: Be compliant; first 2 seconds must hook; clear strong CTA (sheet: 152% lift in conversion). Almost Always: be native (selfie, fast cuts, transitions, varied scenes) — 38% lift in conversions; speak to the viewer/authentic — 40% lift in impressions. Sometimes: show or apply the product while stating benefits. Sound — Always: add a sound (16% lift in impressions); only Commercial Sounds Library (non-commercial tracks get disapproved). Sometimes: trending commercial sounds; voiceover if the original has no speech (87% lift in conversion, 9% lift in impressions). Filming — Always: good lighting; 9:16 vertical (91% lift in conversion; horizontal/black bars get limited reach); 720p+ (312% lift in conversion); film multiple hooks/CTAs; shoot modular hook/value/CTA segments. Sometimes: 21–34 second duration (280% lift in conversion, 2% lift in impressions vs other lengths); voiceover when not talking and demoing at once. Editing — Always: TikTok-native cuts/transitions (38% lift in conversions); keep key visuals/text inside the safe zone so UI does not cover them.
+
+What good looks like
+- Give this sheet to editors/creators so they follow rules that have a stated why and a lift number
+- Break a rule only when you understand the why and the frequency is not Always
+
+Don't
+- Don't use non-commercial sounds in ads — they get disapproved
+- Don't ship horizontal or letterboxed videos, or put key text outside the safe zone
+
+Visual-only (not in the spoken transcript)
+- The lift percentages (152% CTA, 312% 720p, 280% for 21–34s, 91% vertical, 87% voiceover, etc.) are in the Why column and are not spoken in this clip
+- Frequency tags are Always / Almost Always / Sometimes — the mechanism for 'when to break it'
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)

@@ -1,0 +1,24 @@
+Lesson: IES 2018 Jacob Spellis Interview
+Category: other
+Duration: 0.33 minutes
+
+Summary
+A 0.33-minute IES 2018 bumper labelled Jacob Spellis Interview. Timed captions were empty; the extract outline is the only speech: Alright, if you don't make it out to the internet, earn some of Jeremy Haynes, it's the worst investment you could ever not take — almost certainly a mangled take of Internet Earners Summit. No selected screen frames. It is a short promo line, not an interview.
+
+On screen
+- No selected screen frames (n_screen 0).
+
+Do
+- Treat this as a short attendee promo for the 2018 summit, not as interview teaching.
+
+Don't
+- Do not quote the ASR line as a finished slogan, and do not invent interview content that is not in the clip.
+
+Visual-only (not in the spoken transcript)
+- No typography in view in the selected set.
+
+Spoken outline
+- 00:00: Extract outline (captions empty): if you don't make it out to the Internet Earners Summit of Jeremy Haynes, it's the worst investment you could ever not take. Wording is messy ASR.
+
+Key frames
+- 00:10 (show)

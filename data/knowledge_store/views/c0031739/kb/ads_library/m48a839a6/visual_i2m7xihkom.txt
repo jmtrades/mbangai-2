@@ -1,0 +1,24 @@
+Lesson: Activity Log
+Category: ads_manager
+Duration: 0.44 minutes
+
+Summary
+TikTok Business Center Activity Log: a dated audit trail of who created accounts and the Business Center itself.
+
+On screen
+- Same out-of-balance red banner. Blue note: 'Activity related to billing and payment can be viewed in your payment page.' Activity Log with a date range 2022-05-19 to 2022-06-19.
+- Columns: Time (UTC-05:00 America/New_York) | Activity Type | Activity Log. Rows: 2022-06-18 23:30:51 Account — 'user18383163318786' created the ad account 'Alpha Group'. 2022-06-18 23:21:34 Business — 'user18383163318786' created the Business Center.
+- Left nav has Activity log selected.
+
+Click-by-click
+- Business Center > Activity log > set a date range > read Activity Type and the who-did-what line
+
+Do
+- Use the activity log as accountability for who is touching what in the Business Center
+
+Visual-only (not in the spoken transcript)
+- Billing/payment actions are explicitly sent to the Payment page, not shown in this log
+- Demo events are account creation and Business Center creation on 2022-06-18, about nine minutes apart
+
+Key frames
+- 00:00 (show)

@@ -1,0 +1,26 @@
+Lesson: Reporting
+Category: ads_manager
+Duration: 1.94 minutes
+
+Summary
+The Reporting tab builds custom TikTok reports from any dimension or metric, with recurring 7/14/30-day schedules or a custom range. A UI quirk: selected metrics are not listed in click order, and adding a new metric after you have reordered the list reshuffles everything — pick all dimensions and metrics first, then reorder. Checking Time → By Day gives a day-by-day breakdown instead of one aggregated date-range row. He will share the exact agency template in a later video; for now, know you can export these into a spreadsheet.
+
+On screen
+- TikTok Ads Manager > Reporting. Blue info banner: 'We're making some updates to TikTok pixel events, which may affect your ad delivery. You may need to stop optimizing ads for certain web events and pause certain campaigns. Learn More'. Pink 'Create' dropdown. Table columns: Report Name, Created On, Date Range, Last Run Time, Created By. One existing report named 'Performance' (purple link); the far-right cell on that row shows 'Once'. Presenter inset.
+- Reporting / Create, title 'Untitled' with Edit. Left rail: Dimensions tab active (vs Metrics), Search, then Settings (Campaign Budget unchecked), collapsed Ad group and Ad, Targeting checkboxes all off (Operating System, Device, Placement, Ad Type, Gender, Country/Region, Subregion, DMA, Age, Language, Interest, Behavior, Connection type), Time → By Day checked. Center 'Dimensions (3 Dimensions) Selected': Campaign name, Campaign ID, By Day. Right 'Metrics (6 Metrics) Selected': Total cost, CPC, CPM, Impressions, Clicks, Frequency. Cancel and pink Save at the bottom right.
+
+Do
+- Build custom reports from the Reporting tab, tick Time → By Day when you want a daily breakdown, and select every dimension and metric you want before reordering columns
+- Use recurring 7/14/30-day (or custom-range) reports and export to a spreadsheet for trend work
+
+Don't
+- Don't reorder the selected lists and then click another metric — the UI reshuffles the whole list
+
+Visual-only (not in the spoken transcript)
+- A live pixel-events update banner warns you may need to stop optimizing for certain web events and pause campaigns. The demo report already in the account is named 'Performance'. The example selection is Campaign name + Campaign ID + By Day against Total cost, CPC, CPM, Impressions, Clicks and Frequency.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:50 (show)
+- 01:30 (show)

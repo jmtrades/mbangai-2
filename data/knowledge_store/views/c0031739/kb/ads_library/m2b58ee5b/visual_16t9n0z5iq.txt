@@ -1,0 +1,38 @@
+Lesson: Shopping: Reccommended Apps
+Category: other
+Duration: 2.39 minutes
+
+Summary
+A 2.39-minute DSP lesson. Catalogue title is Shopping: Reccommended Apps (double-c typo); the pad and talk are how Haynes structures a Google Shopping campaign, plus one Shopify feed app. Handwriting: GOOGLE SHOPPING, Google Shopping Feed app, then a line that looks like SimprosyS (speech: some process; the Shopify app is Simprosys) with or DRM written to the side. Structure: NB, single-product ad groups, also labelled NB; B, Branded Campaign, (HIGH) Priority; DRM, DRM, spoken as dynamic remarketing or dynamic marketing. Notes: Uncheck Search Partners; Uncheck YT / Dis… (the rest is under the pen); Negative KW List determine profitability; Block Amazon Walmart, Give Negative List; Low CTR = Low Q… (the last letters are soft); Use Store hierarchy campaigns (hierarchy is cramped). Brand campaign is highest priority; you cannot start on Smart Shopping on day one, though it later beat granular shopping on a makeup account that reached about a million a month.
+
+On screen
+- 00:59: Lined notepad on a desk, the typography above, pen in frame. A slightly later 01:19 frame is the same pad with more of the lower lines under the hand.
+
+Do
+- Split Shopping into a high-priority branded campaign (everything else negated), a non-branded campaign in single-product ad groups that follow the store hierarchy, and a DRM / dynamic remarketing campaign with the personalized-ads box checked and remarketing built. Use a Shopping feed app on Shopify. Uncheck Search Partners; negative out unprofitable terms and Amazon or Walmart wording.
+
+Don't
+- Do not start with Smart Shopping on a new account, and do not run brand and non-brand in one campaign.
+
+Visual-only (not in the spoken transcript)
+- Prefer the 00:59 typography. Do not complete Uncheck YT / Dis… or Low CTR = Low Q… beyond what is readable. Catalogue Reccommended vs the lesson, which is Shopping structure plus the feed app.
+
+Spoken outline
+- 00:00: How he structures a Google Shopping campaign; he likes the Google Shopping Feed app (speech: some process; pad looks like Simprosys) on Shopify.
+- 00:30: Makeup ecom example: started granular, later Smart Shopping outperformed, but you cannot start there.
+- 00:50: Split branded (high priority, everything else negated), non-branded, and DRM / dynamic remarketing or marketing.
+- 01:10: Non-brand: single-product ad groups, grouped by store hierarchy. DRM needs remarketing built and the personalized-ads setting on.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 00:59 (show)
+- 01:19 (show)
+- 01:34 (show)
+- 01:44 (show)
+- 01:54 (show)
+- 02:04 (show)
+- 02:14 (show)

@@ -1,0 +1,24 @@
+Lesson: Pixel Dashboard: Settings
+Category: ads_manager
+Duration: 0.96 minutes
+
+Summary
+Pixel Dashboard > Settings: manage Events API (Generate Access Token), first-party cookies, and Automatic Advanced Matching on Email and Phone Number (hashed). Haynes says AAM expands audiences, bidding and full-funnel measurement, but you must follow cookie/privacy rules or TikTok can ban or reject the account.
+
+On screen
+- Events Manager pixel Settings tab (also Overview, Test Events, Diagnostics, Change Log). Pixel labelled 'Money Group - Main Pixel', Setup Method Standard. Sections: Events API ('Send web events directly from your server'); Set Up Manually / Access Token Generation with a pink Generate Access Token button and a note to copy the token for API calls; Cookies & Website Data (Beta); Manage Cookies with 'Allow first-party cookies' toggled on, plus copy about first- and third-party cookies and using a tag manager for third-party cookies; start of Automatic Advanced Matching (Beta) explaining hashed customer info for attribution and retargeting.
+- Scrolled to Automatic Advanced Matching: master toggle on, Email and Phone Number both checked, each with 'Info will be hashed to better protect user privacy before sharing with TikTok.'
+
+Click-by-click
+- Pixel > Settings > optionally Generate Access Token for Events API > leave or set first-party cookies > turn on Automatic Advanced Matching and check Email and/or Phone Number
+
+Do
+- Turn on Automatic Advanced Matching for email and phone when a developer/privacy setup is in place — Haynes says it builds bigger audiences, improves bidding and measures full-funnel events
+- Read TikTok's help article on cookies and advanced matching before enabling it
+
+Don't
+- Don't enable advanced matching without the required consent/cookie setup — Haynes warns TikTok can ban the ad account or reject ads
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)

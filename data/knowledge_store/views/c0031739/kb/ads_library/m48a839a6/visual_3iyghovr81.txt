@@ -1,0 +1,20 @@
+Lesson: Data
+Category: ads_manager
+Duration: 0.43 minutes
+
+Summary
+Hook format 'Data': green-screen charts, maps and stats behind the speaker to teach or prove a point.
+
+On screen
+- A US choropleth titled 'MOST DISPROPORTIO…' with job-category legend (Zoologists, Forest and conservation, Accountants, etc.); 'Find Your Percentile Position in Income Distribution Around the World' over a colorful chart; a California county map used as a data backdrop
+
+What good looks like
+- The data is full-screen behind the speaker (TikTok green-screen effect), with a readable chart title in the first frame
+
+Do
+- Put data on a green screen to showcase expertise or a mindset shift
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)

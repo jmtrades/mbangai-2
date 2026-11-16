@@ -1,0 +1,35 @@
+Lesson: How To Keep Your Emails In The Primary Inbox | 9-28-24
+Category: other
+Duration: 47.27 minutes
+
+Summary
+Weekly call 'How To Keep Your Emails In The Primary Inbox' (9-28-24), guest Brett after Jeremy's intro. Foundation first: you cannot improve what you do not track, and Gmail (~53% of US inboxes on his pie) is the inbox you must play inside. He walks MX Toolbox domain-health checks, SPF (and related DNS records), GlockApps seed-inbox tests and action steps (too many links as a common flag), free Google Postmaster Tools for Gmail reputation and user-reported spam, then a simple 'cleanup / reply so I know you got this' engagement email. A client anecdote: before work, primary-tab landing around 40%; a later case he says a lowest-performing email went from 8.5% to 25.15% and 'added over $100k' — treat as his example, not a guarantee. Warm a new domain if you are forced to replace a burned one.
+
+On screen
+- Zoom of attendees then Brett on a hedge-wall set; Google Slides 'EMAIL DELIVERABILITY' and a pie '50% of the United States uses Gmail' (visible slices include Gmail 53%, Yahoo 18%, Outlook 16%); MX Toolbox-style report tables; 'Testing Email IDs' slide; Slack; GlockApps 'Action steps' pages; Google Postmaster domain-reputation chart and a user-reported-spam style graph; a Google Doc with a cleanup-email draft (body small).
+
+Do
+- Track where mail actually lands before changing copy. Check domain health (MX Toolbox or equivalent), fix SPF/DNS authorization, register Google Postmaster, and use a seed-inbox tool such as GlockApps. Keep user-reported spam as low as possible — a clean unsubscribe is better than a spam complaint. If reputation is burned, warm a new domain rather than blasting from it. Send a short reply-request email to rebuild engagement when appropriate.
+
+Don't
+- Don't promise a 8.5%→25% lift or $100k from one cleanup. Don't invent unread DNS or GlockApps findings. Don't keep hammering a list that is already complaining.
+
+Visual-only (not in the spoken transcript)
+- Quote only clearly readable chart labels. Do not transcribe unread MX/Glock rows or the Doc body. The 53% pie and the $100k anecdote are his slides/story, not a universal benchmark. Don't show Slack or member faces.
+
+Spoken outline
+- 00:30 Jeremy intro, Brett has doubled opens for some clients; 02:20 track the foundation; 03:20 Gmail is the inbox that matters; 08:54 MX Toolbox; 11:54 what an SPF record is; 14:24 GlockApps walk-through; 17:50 action steps / too many links; 19:50 new-domain warmup if you are spamming; 22:50 Google Postmaster; 24:50 user-reported spam; 30:20 cleanup/reply email; 40:09 8.5%→25.15% anecdote; 46:27 engagement means clicks, wrap.
+
+Key frames
+- 00:30 (show)
+- 01:11 (show)
+- 02:20 (show)
+- 03:20 (show)
+- 08:54 (show)
+- 09:24 (show)
+- 10:54 (show)
+- 11:54 (show)
+- 14:17 (show)
+- 14:24 (show)
+- 17:50 (show)
+- 19:50 (show)

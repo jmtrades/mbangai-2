@@ -1,0 +1,21 @@
+Lesson: Intro To Facebook Advertising
+Category: ads_manager
+Duration: 1.24 minutes
+
+Summary
+Intro to Facebook Advertising — same talking-head course-update pitch as Intro To Facebook Scaling (scale, ROI, ecom vs leads/offline conversions, structure and best practices). First lesson after this intro is cyclic campaigns.
+
+On screen
+- Relaxed recheck kept 3 of 4 extracted frames; all are talking-head only (High Ticket Agency end-card visible). No Ads Manager UI or slides appear.
+
+Do
+- Start the Facebook section with cyclic campaigns after this intro
+
+Key frames
+- 00:10 (do-not-show)
+- 00:20 (do-not-show)
+- 00:28 (do-not-show)
+- 00:38 (do-not-show)
+- 00:48 (do-not-show)
+- 00:58 (do-not-show)
+- 01:08 (do-not-show)

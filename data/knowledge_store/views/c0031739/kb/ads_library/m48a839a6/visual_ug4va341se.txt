@@ -1,0 +1,28 @@
+Lesson: Creatives: Overview
+Category: ads_creative
+Duration: 0.46 minutes
+
+Summary
+TikTok Ads Manager Creatives Overview: spend by creative, shortcuts to Creative Center, trend discovery and Top Ads.
+
+On screen
+- 00:00 Key Creative Data (Yesterday's Spend, Active Creatives, Created Today, Created in Last 7 Days); Shortcuts cards: Get Inspired (Creative Center), Upload Creatives, Creative Tools (Video Template), Campaign Creation; Your Videos table sorted by CTR, Last 7 days
+- 00:22 Trend Discovery hashtag list (#fathersday, #happyfathersday, #dad, #junateenth, #dadsoftiktok) with NEW badges and trend sparklines; Top Ads grid filtered United States/Industry/Objective/Others, sorted by CTR
+
+Click-by-click
+- Assets > Creatives > Overview > Shortcuts > Get Inspired to open Creative Center
+- Scroll to Trend Discovery for rising hashtags, then Top Ads; filter by country, industry, objective; sort by CTR
+- Your Videos table: sort by CTR over Last 7 days
+
+Do
+- Use Top Ads (filtered by your industry, sorted by CTR) as the swipe file for TikTok creatives
+- Check trending hashtags for timely angles
+
+Visual-only (not in the spoken transcript)
+- Top Ads grid is filterable by Country, Industry, Objective, and sorted by CTR
+- Your Videos default sort is CTR, last 7 days
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)

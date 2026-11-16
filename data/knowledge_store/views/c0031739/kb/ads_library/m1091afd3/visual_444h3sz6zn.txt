@@ -1,0 +1,41 @@
+Lesson: Remarketing (retargeting) Mastery | 8-23-25
+Category: ads_manager
+Duration: 77.97 minutes
+
+Summary
+Remarketing (retargeting) Mastery | 8-23-25 (Inner Circle weekly, 78.0 min). iPad lined-notes on Zoom, then a short Kajabi / Facebook-group tour of where recordings live. Jeremy's board: retargeting already happens by default inside cold campaigns (broad, LLA, interest/suggestion), so a dedicated remarketing campaign is optional and is built as one ad per ad set (shown as Ad set 1–10). He times challenge-funnel remarketing to the early-bird ladder ($47/$97, then extended $77/$147), writes an 'early bird ends in X days' scarcity ad, and names the leftover audience as Product/Solution Aware but unconverted. Closes with if-this-then-that remarketing (context, hammer them, contextual landing pages/funnels) and Pocket Audiences (large, high ROAS, low spend).
+
+On screen
+- 07:30: Title 'Retargeting Mastery.' 'Retargeting happens by default' — broad, LLA, interest (suggestion). Context / account limitations. A custom-audience sketch on the right: 'custom', 'website 180', a checkbox that reads like 'chn buy', green 'Active' tag, blue 'context within'.
+- 10:30: 'Remarketing Campaign' with Ad set 1–10 listed; Ad set 1 and 2 already show '→ 1 ad'. Blue note: 'web traffic 180 days'.
+- 13:31: Same default-retargeting board plus the campaign (Ad set 1–3 each → 1 ad). Red note: 'excluding 3 sec vid'.
+- 24:31: Offer ingredients: testimonials, expectations, classic direct response (product/service outcomes is starting at the top). Equation: 'Remarketing = sales convo back/forth', with 'without' labelled at the end of the arrow. A simple timeline tick for early bird $47.
+- 28:01 / 30:58: Timeline expanded. Early bird $47 / $97, then 'extended early bird' $77 / $147, then a 'without' (full-price) end tick. Green marks sit on each paid window. Box: 'early bird ends in X days' with $47 and a question mark. Audience list: website audiences, ad traffic, broad, scarcity. 'x10 per day $30k/day+'. 'Product Aware' and 'Solution Aware' both arrow to 'unconverted BUT Aware audience'.
+- 36:16: 'Objection handlers' / 'Features' list is now on the page: product (service outcomes), testimonials, expectations, classic direct response. Right-hand column: character development, story, why content. The early-bird timeline sits underneath.
+- 39:46 / 45:38 / 70:41 / 72:55: 'If this, then that remarketing' — context, hammer them, 'Landing Page / Funnels Contextual', and underlined 'Pocket Audiences' (large; High ROAS - low spend). A curved arrow ties pocket audiences back up to the if-this-then-that block.
+- 70:36: He scrolls back to the early-bird ladder and the $47 'ends in X days' box.
+- 73:00: Full objection-handlers board (Features list + right-hand team intro / character development / story / why content) with the remarketing = sales-convo equation and the early-bird timeline at the bottom.
+- 75:28 / 77:20 / 77:57: Zoom gallery (Q&A). Names visible include Joseph Atallah, rehanmajeed, Chris Arias, Faith, Ash.
+- 75:47: Kajabi 'My Programs' — Rookie Guide, The 60 Second Cold Video Pitch, How to Audit a Business Manager, Who to Hire & When for Your Marketing Agency.
+- 76:04: Course library hero 'Welcome To Your Course Library'. Programs visible: AI Jeremy Haynes - IC, Backend Selling Systems.
+- 76:14: Kajabi product page weekly group coaching call recordings (jeremy-haynes.mykajabi.com/products/inner-circle-weekly-group-call-recordings). Banner 'WEEKLY GROUP COACHING CALL RECORDINGS' / 'JEREMY'S INNER CIRCLE'. First live-call card: 'How To Create URGENCY to Improve Show Rate, Close Rate and Condense Sales Cycle Timelines | 8-16-25'.
+- 77:08: Facebook Messenger 'Jeremy's Inner Circle Group' → Videos tab, a grid of dated call recordings (July tiles and earlier).
+
+Visual-only (not in the spoken transcript)
+- The dedicated remarketing campaign is drawn as one ad per ad set, repeated through Ad set 10, with a 180-day website-traffic audience and a red exclusion for 3-second video viewers.
+- The challenge early-bird ladder is written with two price pairs, not one: $47 / $97, then an extended early bird at $77 / $147, and a 'without' (full-price) end state. The scarcity ad is a boxed 'early bird ends in X days' $47 creative aimed at website audiences, ad traffic, and broad, with a 'x10 per day $30k/day+' spend note.
+- Product Aware and Solution Aware are both bucketed as an 'unconverted BUT Aware audience'. Pocket Audiences are a separate, underlined tactic: large, high ROAS, low spend, tied back to if-this-then-that remarketing that also demands contextual landing pages/funnels and 'hammer them'.
+
+Key frames
+- 00:00 (show)
+- 06:52 (show): 07:30: Title 'Retargeting Mastery.' 'Retargeting happens by default' — broad, LLA, interest (suggestion). Context / account limitations. A custom-audience sketch on the right: 'custom', 'website 180', a checkbox that reads like 'chn buy', green 'Active' tag, blue 'context within'.
+- 12:28 (show)
+- 18:59 (show)
+- 30:58 (show): 28:01 / 30:58: Timeline expanded. Early bird $47 / $97, then 'extended early bird' $77 / $147, then a 'without' (full-price) end tick. Green marks sit on each paid window. Box: 'early bird ends in X days' with $47 and a question mark. Audience list: website audiences, ad traffic, broad, scarcity. 'x10 per day $30k/day+'. 'Product Aware' and 'Solution Aware' both arrow to 'unconverted BUT Aware audience'.
+- 38:57 (show)
+- 47:15 (show)
+- 53:41 (show)
+- 62:37 (show)
+- 68:06 (show)
+- 73:52 (show)
+- 77:57 (show): 75:28 / 77:20 / 77:57: Zoom gallery (Q&A). Names visible include Joseph Atallah, rehanmajeed, Chris Arias, Faith, Ash.

@@ -1,0 +1,22 @@
+Lesson: Trio Prospecting + Remarketing + Retention Campaign
+Category: ads_manager
+Duration: 1.21 minutes
+
+Summary
+Full-funnel 'trio' structure: separate Prospecting, Remarketing and Retention campaigns, each with matching inclusions/exclusions so audiences do not overlap.
+
+On screen
+- Launch Strategy Playbooks sheet, 'Trio Prospecting + Remarketing + Retention Campaign'. Prospecting ad groups: Broad, Interest/Behavior Stack, Lookalike Stack (A+B); Exclude 180-Day BOF Standard Events and 30-Day Page Views; 3 AdToks each. Remarketing: 30-Day Page Views + MOF Standard Events; Exclude 180-Day BOF Standard Events; 3 AdToks. Retention: 180-Day BOF Standard Events; Exclude None; 3 AdToks. When To Use: once each layer is dialed in and profitable, run all three together for a top-to-bottom funnel. Notes: most powerful when remarketing/retention AdToks address objections or questions; if you test other retention windows, prospecting exclusions must match (30, 60, 90-day, etc.). Other tabs show Combined Funnel and Duo variants.
+
+What good looks like
+- Keep TOFU/MOFU/BOFU in separate campaigns with budget of their own
+- Prospecting must exclude the remarketing and retention pools (30-day page views and 180-day BOF events)
+
+Do
+- Match any tested window (30/60/90) on both the targeting campaign and the prospecting exclusion
+
+Visual-only (not in the spoken transcript)
+- Every ad group in the trio is drawn with three AdTok slots; Retention has no exclusion row ('None')
+
+Key frames
+- 00:00 (show)

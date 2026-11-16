@@ -1,0 +1,34 @@
+Lesson: Set Profitable CPA and ROAS Targets
+Category: other
+Duration: 4.18 minutes
+
+Summary
+A 4.18-minute Master Internet Marketing lesson, Set Profitable CPA and ROAS Targets, a different instructor. Captions were empty. Pad typography: Conv., Cost / Conv. V., and CPA under Conv. Primary KPIs are cost per conversion, or CPA, and cost per conversion value, tied to ROI or ROAS. Speech once slips into CPM and cost prequisition when he means CPA / cost per acquisition. You cannot really start advertising until you have those numbers, or at least industry-standard stand-ins. Secondary ad KPIs such as CTR are leading indicators, not the decision itself: search ads often aim at about 3 to 5 percent CTR, and 1 to 2 percent may mean low relevance, but a high CTR can also be junk traffic. CPC feeds CPA, so you can work the maths backwards and drop terms that cannot hit the target. Keep the pad.
+
+On screen
+- 01:00: Instructor at the desk, pad typography Conv., Cost / Conv. V., and CPA.
+
+Do
+- Set an acceptable CPA and a cost-per-conversion-value or ROAS target before you spend, and use CTR and CPC only as leading checks against those numbers.
+
+Don't
+- Do not start spend with no target, and do not treat a high click-through rate as success if the traffic does not convert.
+
+Visual-only (not in the spoken transcript)
+- Exact typography is Conv., Cost / Conv. V., and CPA under Conv. Captions were empty. Do not invent a hash mark that is not on the pad.
+
+Spoken outline
+- 00:00: Foundational KPIs. Experienced Facebook advertisers can skip ahead; these numbers drive later decisions.
+- 00:40: Primary KPIs: cost per conversion, or CPA, and cost per conversion value, tied to ROI or ROAS. Set them before you advertise.
+- 01:50: Secondary KPIs such as CTR are leading indicators. Search ads often aim at about 3 to 5 percent; 1 to 2 percent may mean low relevance, but a high CTR can also be junk.
+- 03:00: CPC feeds CPA. Work the maths backwards and drop terms that cannot hit the target.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 01:00 (show)
+- 01:06 (show)
+- 01:34 (show)
+- 01:44 (show)
+- 01:56 (show)
+- 02:18 (show)

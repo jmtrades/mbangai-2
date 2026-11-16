@@ -1,0 +1,21 @@
+Lesson: Campaign Settings: Budget
+Category: ads_manager
+Duration: 0.84 minutes
+
+Summary
+Campaign Settings > Budget: leave No limit selected and do not turn on campaign budget optimization; control spend at the ad group (and account) level so the campaign does not restrict learning or CPA.
+
+On screen
+- TikTok Ads Manager, Campaign step 1 Settings. Campaign name 'Conversions20220621042648'. Special ad categories: 'No categories declared'. Create split test off. Campaign budget optimization off, with a 'Check the delivery performance for the current setting' link. Budget: 'No limit' checked. Pink Continue. Left nav: 1 Campaign (Advertising objective, Settings) > 2 Ad group > 3 Ad. Right-side cards for Lead generation and Community interaction.
+
+Click-by-click
+- Campaign > Settings > leave Special ad categories undeclared unless required > leave Create split test off > leave Campaign budget optimization off > Budget: No limit > Continue
+
+Do
+- Leave campaign budget on No limit and manage budget at the ad group (or account) level so machine learning has room to exit the learning phase
+
+Don't
+- Don't cap or optimize budget at the campaign level; Haynes says that creates kinks that restrict ad-group results
+
+Key frames
+- 00:00 (show)

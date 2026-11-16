@@ -1,0 +1,41 @@
+Lesson: Survey Funnel
+Category: funnels_pages
+Duration: 16.72 minutes
+
+Summary
+Survey Funnel (DSP, 16.72 min). Same teaching as the masterclass cut (0hm16lfk6q): a survey funnel routes people by their answers (or to a later question), uses micro-commitments, and can split visual / auditory / kinesthetic visitors onto matched pages. The native survey element is still in beta and broke mid-lesson when he tried to add triggers, so he rebuilds the look with a headline, progress bar and hyperlinked icon-rows (white link color), then clones the funnel step for a second question. This cut uniquely shows the survey-element editor itself — a 'Why Do You Like ClickFunnels?' question with a Manage Questions / Triggers / Outcomes / Settings rail. Add a logo and nav (he also treats those links as SEO backlinks). Change SEO when you duplicate. Close: work around the glitch; don't be softer than the computer.
+
+On screen
+- 00:11: ClickFunnels steps for the test survey funnel (same 'Discover the #1 Trick…' / Start Split Test layout as the masterclass cut).
+- 02:26: The beta survey editor itself — 'Why Do You Like ClickFunnels?' with two checkbox answers and a right-hand rail of Manage Questions, Triggers, Outcomes and Settings — which the masterclass selected frames did not keep.
+- 03:45: Studio talking-head on VAK routing.
+- 06:27: The DSP mentoring destination page ('Already A DSP Student? Login Here').
+- 12:41: The finished workaround: 'How Can Jeremy Help You Today?' with three icon-bullet answers and the green download button.
+- 16:28: Studio wide shot closing on the SEO / backlink point.
+
+Do
+- Route by answer to a URL, a later question, or a pixel audience. If the beta survey works, set Triggers and redirects; if it breaks, rebuild with hyperlinked icon-rows and clone the funnel step for question two.
+- Match the next page to the answer (including a VAK split). Add a logo and nav; change SEO when you duplicate.
+
+Don't
+- Do not rely on the beta survey without a fallback, leave answer links in default blue, or quit when the software glitches.
+
+Visual-only (not in the spoken transcript)
+- This DSP cut uniquely shows the survey widget's Triggers / Outcomes / Settings rail on the 'Why Do You Like ClickFunnels?' question; the workaround page and DSP destination match the masterclass screens.
+
+Spoken outline
+- 00:11: Same survey-funnel idea as the masterclass cut: route by answer, micro-commitments, optional VAK split.
+- 02:26: The beta survey editor (Triggers / Outcomes) is visible here; it still failed when he tried to add a trigger.
+- 08:34: Same workaround: headline, progress bar, white hyperlinked icon-rows, clone the step, nav/SEO. Don't be softer than the computer.
+
+Key frames
+- 00:00 (show): 00:11: ClickFunnels steps for the test survey funnel (same 'Discover the #1 Trick…' / Start Split Test layout as the masterclass cut).
+- 00:27 (show): 00:11: ClickFunnels steps for the test survey funnel (same 'Discover the #1 Trick…' / Start Split Test layout as the masterclass cut).
+- 02:56 (show): 02:26: The beta survey editor itself — 'Why Do You Like ClickFunnels?' with two checkbox answers and a right-hand rail of Manage Questions, Triggers, Outcomes and Settings — which the masterclass selected frames did not keep.
+- 04:43 (show): The beta survey editor (Triggers / Outcomes) is visible here; it still failed when he tried to add a trigger.
+- 06:27 (show): 06:27: The DSP mentoring destination page ('Already A DSP Student? Login Here').
+- 09:26 (show): Same workaround: headline, progress bar, white hyperlinked icon-rows, clone the step, nav/SEO. Don't be softer than the computer.
+- 10:21 (show): Same workaround: headline, progress bar, white hyperlinked icon-rows, clone the step, nav/SEO. Don't be softer than the computer.
+- 11:59 (show): 12:41: The finished workaround: 'How Can Jeremy Help You Today?' with three icon-bullet answers and the green download button.
+- 15:16 (show)
+- 16:28 (show): 16:28: Studio wide shot closing on the SEO / backlink point.

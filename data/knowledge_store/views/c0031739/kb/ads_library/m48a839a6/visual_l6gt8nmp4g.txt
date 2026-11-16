@@ -1,0 +1,30 @@
+Lesson: The Real Estate Of An Ad
+Category: ads_manager
+Duration: 1.42 minutes
+
+Summary
+AdTok safe zones: keep text inside the green rectangle so TikTok's UI does not cover it. Prefer text toward the top; the bottom clashes with the caption, music, Download button and tab bar. Do not crowd the right-hand icon column — unless you deliberately point or animate an arrow at Follow. Some overspill is okay; competing with the UI is not.
+
+On screen
+- A For You mock with a mint-green safe-zone rectangle and pink dimension callouts (same overlay at 00:00 and 01:00). Canvas width marked 540. Top unsafe band 126 (covers Following / For You). Left and right insets into the green box 60; 120 from the right edge of the green box across the icon column; full phone height 960; green box height 780; bottom unsafe band 352 covering @username, the caption 'If you're visiting this page, you're like…', Sponsored, music 'Woohoo - ChristinaAguilera', a Download button, and the Home / Discover / + / Inbox / Me tab bar. Right-side icons (profile, like 9.8K, comments 3.79K, share, etc.) sit in that right strip.
+
+Do
+- Place text in the green zone, especially toward the top of the AdTok
+- If you want a follow, point or use an animated arrow at the right-hand profile/follow control
+
+Don't
+- Don't put text along the bottom — it clashes with the caption, music line, Download CTA and tab bar and people just swipe up
+- Don't run text too far to the right into the like/comment/share column unless you are deliberately calling that out
+
+Visual-only (not in the spoken transcript)
+- Exact measured bands on this overlay: top 126, side insets 60, right-icon strip 120, green height 780, bottom 352, canvas 540×960
+- The bottom stack in the unsafe zone includes a Sponsored tag and a Download button as well as caption and music
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:10 (show)

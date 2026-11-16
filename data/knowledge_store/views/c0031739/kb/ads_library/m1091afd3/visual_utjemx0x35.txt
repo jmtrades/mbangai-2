@@ -1,0 +1,35 @@
+Lesson: If This, Then That Marketing Best Practices Training | 6-5-26
+Category: other
+Duration: 81.06 minutes
+
+Summary
+If-this-then-that marketing playbook for common failure modes. If opt-in is low: close the test, run a German/outsider test, and remind yourself what the leads actually want (circumstances, problems, outcomes — the CPO / bridge frame). If page conversion dies out of nowhere: check hook and messaging fatigue, consider a horizontal funnel split, launch a new funnel type, and do a bottleneck analysis; also check page speed and incongruence. If ads are not performing: bottleneck first (CTR / LCTR versus opt-in versus conversion); high CTR but a later drop means try new formats, placements, sizes, hooks versus images; low LCTR is a messaging problem; then ad-fatigue protocol, a note on lower traffic quality, rising CPA, and whether you have crossed a scaling ceiling. A late line starts the same pattern for a sales team (self counts, book-show rate, form complete, last-call booking).
+
+On screen
+- Title pad 'If this, then that marketing best practices.' Funnels if-then list and a CPO / 'What You Sell (The Bridge)' graphic. Pads for page-conversion death (replenish vs extraction, A/B/C funnel sketches, a default sun, pie). Ads if-then with CTR/LCTR branches, ad-fatigue protocol, lower-traffic-quality and rising-CPA graphs, and a scaling-ceiling sketch. SOP thumbnail grids. iMessage / Inner Circle group chats overlaid on some frames. A sales if-then added at the bottom of a late board.
+
+Do
+- Write if-then branches for the failure you actually have. For a weak opt-in, close the test and run an outsider / German test against CPO messaging. For a sudden page-conversion drop, look at hook fatigue, a horizontal split, a new funnel type, and page speed. For weak ads, do a bottleneck analysis before you rebuild everything, and use fatigue protocol plus a scaling-ceiling check. Apply the same pattern to sales metrics.
+
+Don't
+- Don't ask a busy group chat to audit your page when you need a real test. Don't treat every bad week as an ads problem if the leak is opt-in, page speed, or messaging. Don't transcribe private threads or phone numbers, and don't present the sketched graphs as live account data.
+
+Visual-only (not in the spoken transcript)
+- Do not transcribe or republish the Inner Circle / iMessage threads (names and phone numbers are visible on at least one frame). SOP covers and 'Presented by' marks are not member-facing Haynes title cards. The graphs are sketches, not account reports.
+
+Spoken outline
+- 00:30 a compiled playbook of common scenarios; 02:40 a group-chat ask that will not get a serious audit; 05:45 low opt-in — German test and what leads actually want; 08:06 CPO / bridge messaging; 24:50 horizontal tests you can leave on; 35:14 ads not performing — start with a bottleneck; 42:14 CTR/LCTR versus opt-in versus conversion; 46:07 ad-fatigue protocol and lower traffic quality; 47:30 rising CPA and a possible scaling ceiling; 51:20 sales-team if-then (show rate, form complete, last-call booking); 80:22 recap of the funnel branch.
+
+Key frames
+- 00:30 (show)
+- 02:40 (show)
+- 02:50 (show)
+- 05:45 (show)
+- 05:54 (show)
+- 08:06 (show)
+- 24:50 (show)
+- 35:14 (show)
+- 40:51 (show)
+- 42:14 (show)
+- 42:18 (show)
+- 46:07 (show)

@@ -1,0 +1,30 @@
+Lesson: Getting Free Ad Spend
+Category: other
+Duration: 1.27 minutes
+
+Summary
+A 1.27-minute Week-4 MIM lesson, Getting Free Ad Spend. Open ads.google.com logged into a Gmail that has not opened an ad account before (or use incognito with a different Gmail). New-to-Google-Ads offers appear; click Choose now. He almost always picks offer C, the biggest tier — on screen at the time, a banner about earning up to $1,500 in ad credit. Spoken examples: spend $3,000 in the first 60 days and unlock $1,500; he has also seen spend $1,500 get $6,000. The promo moves with who you are, where you are and IP. You have to spend first, but you were going to spend anyway. Use it for your own testing, or as an incentive when opening a client's account.
+
+On screen
+- 00:00: Instructor at a desk with a tablet, plant and lamp behind him, talking-head intro. No typography besides the room.
+- 00:35: Overlay of a business.google.com Google Ads page. Blue banner: New to Google Ads? Choose an offer to earn up to $1500 in ad credit and jumpstart your first campaign. Choose now. Headline: Win customers from discovery to decision. Tablet on the desk shows what looks like offer tiers.
+
+Do
+- When opening a new Google Ads account, use a Gmail that has not had an ads account, grab the new-customer promo (he prefers the biggest tier), and use the credit for tests or as a client incentive. You still have to spend first.
+
+Don't
+- Do not skip the promo on a fresh account, or expect the same dollar amounts every time — they move by account, location and IP.
+
+Visual-only (not in the spoken transcript)
+- Exact banner typography on the Google Ads page, including $1500 without a comma, and the Win customers from discovery to decision headline. Offer C and the $3,000 / $1,500 and $1,500 / $6,000 figures are spoken, not fully readable as typography on this still.
+
+Spoken outline
+- 00:35: Free Google Ads credit on a first-time Gmail (or incognito with a new one): ads.google.com, Choose now, pick the biggest tier (often C). Example: spend $3,000 in 60 days, unlock $1,500; he has seen richer deals. Use it for tests or a client incentive.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:35 (show)
+- 00:45 (show)
+- 01:14 (show)

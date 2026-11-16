@@ -1,0 +1,28 @@
+Lesson: TipTop TikTok Metrics: AIDA
+Category: ads_manager
+Duration: 1.12 minutes
+
+Summary
+AIDA tracking sheet for AdToks: Attention / Interest / Desire / two Action columns (conversions and in-platform ROAS), with trend charts so you can see if each metric is on or off target.
+
+On screen
+- Google Sheet '[TEMPLATE] TipTop TikTok Metrics', AIDA tab (other tabs: Import - Ad Groups, Import - Ads, Heatmaps For Ad Groups, Measuring Creative Fatigue, Mock Creative Fatigue). Header: Conversion - Stacked Interest Campaign / Ad 2. Color-coded daily columns: Interest (green), Desire (blue), Action (Conversions) (purple), Action (ROAS) (purple, all zeros). Four charts: Attention Over Time = 2-Second View / Impressions (yellow bars stable around ~60% with a flat trend); Interest Over Time = Average Watch Time (green, slight rise around 8); Desire Over Time = Clickthrough Rate (CTR) (blue, rising ~1.0 to ~2.0 with an up trend); Action Over Time = Conversions (purple, rising). A second Action chart is clipped at the bottom (the empty ROAS series he calls a flat line).
+
+What good looks like
+- Map AIDA to platform metrics: Attention = 2-second views / impressions, Interest = average watch time, Desire = CTR, Action = conversions and, when pass-back exists, ROAS
+- Read the trend lines, not just a single day, and compare ads by switching the ad in the sheet
+
+Do
+- Use the conversions Action column, and switch to the ROAS Action column when in-platform ROAS is available
+
+Visual-only (not in the spoken transcript)
+- Chart subtitles print the exact formulas (2-Second View / Impressions, Average Watch Time, Clickthrough Rate (CTR), Conversions)
+- ROAS values are literally zero / a flat line in this example because there is no pass-back data
+- The workbook also contains creative-fatigue and heatmap tabs not discussed in this clip
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:05 (show)

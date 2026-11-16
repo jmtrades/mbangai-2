@@ -1,0 +1,20 @@
+Lesson: Promoted Music
+Category: ads_manager
+Duration: 0.39 minutes
+
+Summary
+Annotated mock of a TikTok ad showing where Promoted Music appears in the native sponsored chrome.
+
+On screen
+- A 'Creative Breakdown.png' mock (not the live app): white bubble 'This would be your Headline / Hook'; handle @Gabe; 'Text / Description'; a small grey Sponsored tag; 'Promoted Music' with a music-note icon boxed in a red callout; pink 'Learn More >' button; a record/music icon at the bottom-right of the ad; standard TikTok right-rail (profile +, like, comment, share).
+
+What good looks like
+- When you pick a track from the commercial sound library, the track name and a record icon populate in this Promoted Music slot
+
+Visual-only (not in the spoken transcript)
+- The Promoted Music row is the only element boxed in red on the mock. The file is a static PNG breakdown, not a live Ads Manager screen.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)

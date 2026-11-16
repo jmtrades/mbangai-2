@@ -1,0 +1,24 @@
+Lesson: Optimization Goal: Click
+Category: ads_manager
+Duration: 0.36 minutes
+
+Summary
+TikTok Ads Manager ad-group setup, Budget & Schedule plus Bidding & Optimization. The lesson is about the Click optimization goal, but this opening frame still shows Conversion + Lowest cost.
+
+On screen
+- Left stepper: Creative Type, Targeting, Budget & Schedule (current), Bidding & Optimization, Ad. Account: Money Group.
+- Budget & Schedule: Daily budget 100.00 USD. Time Zone UTC-05:00. 'Run ad group continuously after the scheduled start time' selected, start 2022-06-23 05:00 (date-range option unchecked). Dayparting: All Day selected, 'Select Specific Time' available.
+- Bidding & Optimization: Optimization goal = Conversion. Note: 'The event's attribution settings are based on your settings in Attribution Manager. Edit now'. Bid strategy: Cost cap (unchecked, 'Keep your average cost around or lower than your bid') vs Lowest cost (selected, 'Maximize your number of results'). Advanced settings collapsed. Back + pink Next.
+- Right rail: Available audience 'Fairly Broad' 116,409,000–143,280,000, 'Includes potential users reached through targeting expansion'. Estimated Results: Daily impressions 'Calculating...'. Targeting Summary.
+
+Click-by-click
+- In the ad group: Budget & Schedule (daily budget, start time or date range, dayparting) > Bidding & Optimization (optimization goal, bid strategy) > Next
+
+Do
+- He describes Click as optimizing for people likely to click, i.e. more of an engagement/awareness goal than a conversion goal — switch the Optimization goal dropdown when that is the intent
+
+Visual-only (not in the spoken transcript)
+- This frame still has Optimization goal set to Conversion and Lowest cost, daily budget $100, Fairly Broad audience 116.4M–143.3M with targeting expansion on. The Click goal itself is not shown in the captured frame.
+
+Key frames
+- 00:00 (show)

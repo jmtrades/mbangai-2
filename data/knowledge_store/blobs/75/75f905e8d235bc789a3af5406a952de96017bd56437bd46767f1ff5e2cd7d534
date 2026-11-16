@@ -1,0 +1,40 @@
+Lesson: How To Audit A Business Manager On Facebook
+Category: ads_manager
+Duration: 23.62 minutes
+
+Summary
+How To Audit A Business Manager (facebook-scaling-system, 23.62 min). Walks the Business picker, then BeauCloud / Beau Crabill's BM (Amazon FBA University) — People & assigned assets, Instagram accounts, and Leads Access — and points at a 204-ad-account BM in the picker. Spoken close: verify the BM (green light) and use Zapier/IFTTT/Integromat rather than native leads access to pipe Facebook leads.
+
+On screen
+- 00:29: 'Select a Facebook Business' picker. Visible BMs: Dan Lok Marketing Inc. (17 ad accounts, 4 pages, 9 people); DKW Styling (5 / 4 / 5); DL Backup Business Manager (5 / 1 / 3); Fitness Marketing Team (204 ad accounts, 168 pages, 39 people); Hyper Growth; Generation Y Advertising Inc. (67 / 13 / 10); Judge Graham (2 / 2 / 4).
+- 00:59: BeauCloud BM home (business_id 1475060995858539). Ad Accounts Overview, last 7 days, 4 ad accounts (includes shared): 148,823 impressions +77.4%, 99,168 reach +71.53%, $3,799.84 spent +54.58%. Ad account Amazon FBA University (ID 1588406801190444), 6 active campaigns, $3,799.84 spent. Page Beau Crabill (ID 464276947290312): 29 page likes +47%, 105,017 people reached +68%, 6,784 post engagements +67%. BeauCloud shows 6 people. Business Settings top right.
+- 01:38: Business Settings > People. Jeremy Haynes selected — Admin access, ceo@jeremy.expert, added by Beau Crabill, joined 18 Nov 2019. Assigned assets: Page Beau Crabill, Ad Account Amazon FBA University. People list also includes Beau Crabill, Calin Peter, Danny Veiga, James Key Lim, Jayden Croft. Left nav: Users (People, Partners); Accounts (Pages, Ad Accounts, Business Asset Groups, Apps, Instagram Accounts); Line of Business; Data Sources; Brand Safety; Registrations; Integrations; Payments; Security Center; Requests; Notifications; Business Info.
+- 02:08: Assign Assets to Jeremy Haynes. Asset types: Pages (1), Ad Accounts (4), Catalogs, Apps. Apps tab: 'No Apps in This Business. Please choose a different account or tool.' Save Changes.
+- 06:45: Loading Business Manager Home ('This may take a moment…') — spoken as the jump into Sam's BM with hundreds of ad accounts (the 204-account Fitness Marketing Team card is already on the 00:29 picker).
+- 09:06: Instagram Accounts. @beaucrabill, owned by BeauCloud, IG ID 1244322438977121; also @allgonersw in the list. Add Assets > Partners: 'This Instagram account is shared with other businesses.' Partner rows include Amazon FBA University, Slickshot / Bad Rhino Social Media, Videogametitles.com.
+- 19:36: Integrations > Leads Access. 'Manage Leads Access' — control which people and CRMs can access leads; 'By default, all Page admins and connected CRMs for Beau Crabill can access leads.' Customize Access. Pages listed: Allgoneraw, Beau Crabill, Solar Industries. Data Sources nav shows Catalogs, Pixels, Offline Event Sets, Custom Conversions, Event Source Groups, Shared Audiences.
+- 23:14: Talking-head close at the desk (verification / wrap-up). The verified green-light state is not in the selected frames.
+
+Click-by-click
+- Open the Business picker and review counts (ad accounts / pages / people) before clicking in
+- BM home → Business Settings → People: click each user and audit Assigned Assets (Pages, Ad Accounts, Catalogs, Apps, IG)
+- Instagram Accounts: add the IG account, then assign the ad accounts (and partners if the IG is shared across businesses)
+- Integrations → Leads Access if you need CRM/page-admin lead permissions; he prefers Zapier / IFTTT / Integromat for actually piping leads. Get the BM verified (green light).
+
+Visual-only (not in the spoken transcript)
+- The 204-ad-account example is literally labelled 'Fitness Marketing Team — 204 Ad Accounts, 168 Pages, 39 People' in the picker, next to Dan Lok (17) and Generation Y (67).
+- BeauCloud last-7-day snapshot: $3,799.84 spent on Amazon FBA University (6 campaigns) and a 29-like Beau Crabill page that still reached 105,017 people / 6,784 engagements.
+- Jeremy is an Admin on this client BM (ceo@jeremy.expert, joined 18 Nov 2019, added by Beau Crabill). The IG @beaucrabill is owned by BeauCloud and already shared with other businesses (Amazon FBA University, Bad Rhino / Slickshot, Videogametitles.com).
+- Native Leads Access defaults to all page admins and connected CRMs; pages on this BM include Allgoneraw and Solar Industries as well as Beau Crabill.
+
+Key frames
+- 00:00 (show): 00:29: 'Select a Facebook Business' picker. Visible BMs: Dan Lok Marketing Inc. (17 ad accounts, 4 pages, 9 people); DKW Styling (5 / 4 / 5); DL Backup Business Manager (5 / 1 / 3); Fitness Marketing Team (204 ad accounts, 168 pages, 39 people); Hyper Growth; Generation Y Advertising Inc. (67 / 13 / 10); Judge Graham (2 / 2 / 4).
+- 02:08 (do-not-show): 02:08: Assign Assets to Jeremy Haynes. Asset types: Pages (1), Ad Accounts (4), Catalogs, Apps. Apps tab: 'No Apps in This Business. Please choose a different account or tool.' Save Changes.
+- 03:11 (show)
+- 08:06 (show)
+- 09:06 (show): 09:06: Instagram Accounts. @beaucrabill, owned by BeauCloud, IG ID 1244322438977121; also @allgonersw in the list. Add Assets > Partners: 'This Instagram account is shared with other businesses.' Partner rows include Amazon FBA University, Slickshot / Bad Rhino Social Media, Videogametitles.com.
+- 12:02 (show)
+- 17:04 (show)
+- 19:36 (show): 19:36: Integrations > Leads Access. 'Manage Leads Access' — control which people and CRMs can access leads; 'By default, all Page admins and connected CRMs for Beau Crabill can access leads.' Customize Access. Pages listed: Allgoneraw, Beau Crabill, Solar Industries. Data Sources nav shows Catalogs, Pixels, Offline Event Sets, Custom Conversions, Event Source Groups, Shared Audiences.
+- 22:16 (show)
+- 23:23 (show): 23:14: Talking-head close at the desk (verification / wrap-up). The verified green-light state is not in the selected frames.

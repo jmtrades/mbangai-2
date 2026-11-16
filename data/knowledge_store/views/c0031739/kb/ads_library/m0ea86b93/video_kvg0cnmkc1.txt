@@ -1,0 +1,51 @@
+So you might be wondering how do you find examples on so you might be wondering how do you find examples for the content that you want to emulate? So this is a great question. One, you can obviously take any examples that you've written in the past or that you've published in the past and use those. The thing that I do or like to do is I will go on social media.
+
+So I'll go on TikTok, and I would just find creators that I like, and then I'll make a list. And this is what you should do as well. So open up a Google spreadsheet, a Google so open up a spreadsheet and then just enter the URLs of the TikTok accounts that you like. So you like the way that they frame things.
+
+I like the way that they provide the hooks. They like you like the, just the structure of how they talk and stuff like that, tonality, things like that. Okay? You just wanna look out for those things.
+
+And look at, obviously, if a video goes super viral, you wanna add that to the list. Right? And the reason why you're gonna do this is you're gonna start building what I like to call a content bank. So you're gonna take all the creators that you like, and you're gonna make this list.
+
+Now once you have this list, once you go now once you have this list, what we're going to do is go to a website called TalkBackup. So if you follow me on my screen here. So once you have this list, we're gonna go to this website called talk backup. Now this is an amazing site that is relatively, inexpensive.
+
+So I think it's, like, five dollars a month or something. Right? And you can download tons and tons of content from the creators that you made a list of. So you're gonna take all the top creators that you like.
+
+You're going to go to this website, pay the five bucks or whatever it is, and then you're going to enter the URL of the the username of that user. Right? And then you can do this for TikTok. I believe Instagram and, YouTube shorts as well.
+
+I just you normally do it for TikTok. But you can add in that username or link to that person's account. So for example, if I wanted to download all of my past videos, right, I would just enter, best of AI daily. Right?
+
+And then I would do a search. And what it's going to do, it's going to go out and find this account, and we can then download all of the content, all of the videos from that particular account. And we can start using that person's content. So I'm gonna show you.
+
+So all you have to do is enter that URL, and you'll see here that says download all videos and data or download, data analytics only. Right? You can see here my I have two hundred and thirty six videos, four hundred and ninety thousand likes, a hundred and three thousand followers. And then it's also gonna show you all of the videos.
+
+So then you can just scroll down and see all the videos that have done well. So for example, this video has sixty five thousand views. You can add this to the list. If you don't wanna download all two hundred and thirty six videos, you can just start adding the ones that you think, have done well in the past and just scroll.
+
+Right? Or you can literally just download every single video on the person's account. And essentially, it will make a spreadsheet of all of those videos. And why do you want these videos?
+
+Because what we're going to do is we're gonna take the ones that you are top viral. So, I mean, honestly, I would probably just scroll through an account that you like and just pick the top ten. Because if you do all two hundred and thirty six, obviously, not every single video is viral on an account. Right?
+
+So you just wanna take the top videos that have done pretty well, and then you just wanna, download that list. So you just scroll, pick the top ten, top twenty, and then you wanna download that, those videos. So you just click on this. It will say download one video, and then it's going to download that that info that video.
+
+But what you're going to do is once you have these videos, so you're going to go to a website called assembly a I dot com. Now this tool is free. So all you have to do is you don't even have to create an account for this. All you have to do is go into the playground and then upload the video file.
+
+So So, for example, I have all my videos that I downloaded. So this is like the spreadsheet that you would get once you, you know, download all the videos. You would get a spreadsheet like this, and then, also, you would get a folder that has all the videos in it. And you would get a folder with all the videos in it.
+
+So for example, if I, have the video that I want to transcribe, you would just come in here, and then you would click on upload file. And then you would upload the video file from the video folder that was downloaded from TalkBackup. So I can just upload this video, and then, it's gonna transcribe the video. Now the reason why you wanna transcribe this video is because this is an example.
+
+Right? These are the examples that you're going to use when you're creating your scripts or creating your your, and these are the examples these are the these are the examples that that you're going to use when you're talking to the AI. Remember, the more examples we have, the better. And this is the process that I went through.
+
+I literally downloaded the top videos, and then I just transcribed them using this free AI tool. So once you upload the video, you click on transcribe. It's gonna analyze it. You don't have to pay for anything, and then it's gonna transcribe that file.
+
+And you can use that as your example. So you're gonna do this for the top ten, top twenty videos. It should take no longer than ten or twenty minutes because the videos are typically pretty short. Right?
+
+And then all you have to do is just, you know, copy this and say this is example one. And, again, I'm gonna show you, how to do this and create your mega prompt and create your prompt for you. But your job right now is to to make your job right now is to make a list of all the top creators that you wanna replicate. Your job right now is to find the top creators.
+
+Right? Download the top ten or twenty videos using TalkBackup, and then transcribe those videos and put the transcription into a Google Doc. So all you have to do is just copy this. For example, I'll just go docs dot new.
+
+And then I would just say this is example one from, you know, x creator, whatever the creator is. Right? And then boom. Yeah.
+
+Your example. And then you're gonna do that for all the other videos. And this will make it super easy for us to then just plop them in once it comes time to create our prompt. Right?
+
+So this is a really simple process. And you can do this, not only for, like, you know, social media. You can go and find ads, for example, that you found on, Facebook or YouTube or whatever. Wherever you found it, transcribe it, and then now you have an example.
+
+So this is probably one of the easiest ways to find examples, especially if you already know that that video did well or that ad did really well. You can just use that for the content that AI is going to use when you create your prompt.

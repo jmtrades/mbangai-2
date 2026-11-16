@@ -1,0 +1,44 @@
+Lesson: Form Elements The 4 form elements, their purposes and what they are exactly.📌 Video Chapters👉 [00:04] – Reset f...
+Category: funnels_pages
+Duration: 10.7 minutes
+
+Summary
+Form Elements (Funnel Building Masterclass, 10.7 min). The four form elements: button, input, select box and text area. A button can open a popup, go to a URL, or go to the next preconfigured funnel step. Inputs only matter if they are wired to a database — Actionetics on the $297 plan, or a CRM such as Infusionsoft (his tool for six years; he also names ActiveCampaign, Mailchimp, AWeber, or Zapier, or a raw HTML form). Set the input type or ClickFunnels shows a red 'input type not set' warning and will not know where the data goes; the demo button also shows 'button action not set.' Confirm Integrations has a green connected checkbox. If an HTML form will not save, strip the JavaScript — CF will not parse JS in a pasted form. Capitalize placeholder text, mark required as needed, then clone inputs instead of re-adding them. Collect first name and email, not email alone, so you have a merge field; he argues that skipping the name for a small conversion bump is naive. Use theme + an icon (e.g. a face for name); correct input types also unlock browser autofill. Select boxes can be country or custom options, and custom values must match the field in the receiving CRM. Text areas are for longer answers (application, consulting, strategy call) via placeholder text. More fields mean fewer conversions — first name + email is the high-converting default; longer forms are fine for already-qualified or in-office questionnaires. A thank-you can then hand off to a ManyChat sequence or another funnel. Next: advanced forms (SMS, billing, shipping, surveys).
+
+On screen
+- 00:04: Monitor still showing a Psychology Neurology Marketing end-card from the previous sandbox page as he starts deleting it.
+- 01:20: Studio talking-head (whiteboard and books) explaining CRM / Actionetics vs Infusionsoft.
+- 02:48: Same desk shot while he discloses a six-year Infusionsoft bias and names simpler email tools.
+- 07:58: Close-up of the demo form: first name, email, a dropdown with a red 'SELECT TYPE NOT SET' warning, a textarea, and a 'Click to Sign Up' button with 'WARNING: BUTTON ACTION NOT SET.'
+- 09:17: Over-the-shoulder as he types placeholder text for the textarea.
+
+Do
+- Add button, input, select and textarea from the Form group. Set each input type and the button action so the red warnings clear, and confirm Integrations shows a green connected checkbox (Actionetics, Infusionsoft or similar; Zapier or a JS-stripped HTML form if the native hook fails).
+- Capitalize placeholders, mark required as needed, and clone fields. Collect first name and email so you have a merge field; add a matching icon and a matching theme.
+- Use a select box for country or custom options (custom values must match the CRM field) and a textarea for longer answers. Keep the default form to first name + email unless you have a reason to ask more.
+
+Don't
+- Do not leave input type or button action unset — ClickFunnels will collect nothing useful — or paste an HTML form that still contains JavaScript (it will not save).
+- Do not collect email only just to squeeze a small conversion bump, or pile on fields if you want a high opt-in rate.
+
+Visual-only (not in the spoken transcript)
+- The four-field demo form and the red 'SELECT TYPE NOT SET' / 'BUTTON ACTION NOT SET' warnings are only on screen.
+
+Spoken outline
+- 00:02: Four form elements: button (popup, URL, or next funnel step), input, select box, text area. They only work when wired to a database — Actionetics on $297, or a CRM.
+- 02:14: Red 'input type not set' means CF does not know where the data goes. He uses Infusionsoft (six-year bias); also Actionetics, ActiveCampaign, Mailchimp, AWeber, Zapier, or a JS-stripped HTML form. Green connected checkbox. Capitalize, set required, set type.
+- 05:32: Clone fields. Collect first name + email for merge fields, not email only. Icons and autofill. Custom select values must match the CRM. Textarea for longer answers. More fields = fewer conversions. Next: advanced forms (SMS, billing, shipping, surveys).
+
+Key frames
+- 00:04 (show)
+- 00:08 (show)
+- 00:13 (show)
+- 00:22 (show)
+- 00:27 (show)
+- 00:34 (show)
+- 00:44 (show)
+- 00:53 (show)
+- 01:20 (show)
+- 02:48 (show)
+- 07:58 (show)
+- 09:17 (show)

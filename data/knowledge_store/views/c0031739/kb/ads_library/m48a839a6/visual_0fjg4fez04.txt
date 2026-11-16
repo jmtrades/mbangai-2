@@ -1,0 +1,36 @@
+Lesson: Appealing & Support
+Category: ads_manager
+Duration: 3.04 minutes
+
+Summary
+Appealing ads and getting help: the question-mark icon at the top right of TikTok Ads Manager opens customer support. He thinks TikTok has done this well — you submit a ticket in a specific category. For an ad appeal, choose Ads Review, then 'Disapproval reason unclear', and provide the account and ad-group details so they can re-review. The category grid also includes Ad Delivery Performance, Pixel & Conversion, Billing & Payment, Account Settings, Account Review, Business Center, Ad Credit Questions, iOS14 and SKAdNetwork, TikTok Shopping, E-Commerce Platform Integration, Lead Generation, Collection Ads, Linking accounts, TikTok Creative Exchange and TikTok Instant Page. The ticket form (step 2) is pre-filled with Account Name (Money Group), Account ID and Country/Region (US), and asks for Ticket Title, Ad Group ID (with + Add new) and a Details box, then Reset or Submit.
+
+On screen
+- 00:20: Ads Manager creative/ad canvas (Call to action Dynamic/Standard, Tracking / TikTok Pixel, etc.) with the presenter PiP; this is the surface from which he opens the top-right help / question-mark control. Only 3 of 14 extracted frames survived the talking-head filter; these three are the support path.
+- 00:30: Support, step 1 Select issue category. Grid of tiles including Ad Delivery Performance, Pixel & Conversion, Billing & Payment, Account Settings, Ads Review ('Ad review policy and appeal'), Account Review, Business Center, Ad Credit Questions, iOS14 and SKAdNetwork, TikTok Shopping, E-Commerce Platform Integration, Lead Generation, Collection Ads, Linking accounts, plus TikTok Creative Exchange and TikTok Instant Page along the bottom.
+- 00:40: Step 2 Submit ticket, path Ads Review > Disapproval reason unclear. Fields: Ticket Title, Account Name (Money Group), Account ID, Country/Region (US), Ad Group ID with + Add new, Details ('Describe the issue in as much details as possible'), Reset / Submit.
+
+Click-by-click
+- Click the question mark at the top right of Ads Manager → customer support
+- For an appeal: Ads Review → Disapproval reason unclear
+- Fill Ticket Title, confirm account name/ID and region, enter the Ad Group ID, describe the issue, Submit
+
+Do
+- Appeal a disapproval through Ads Review → Disapproval reason unclear and include the ad-group ID plus a clear description so they can re-review
+
+Visual-only (not in the spoken transcript)
+- The full support-category grid (including Ads Review, Ad Credit, SKAdNetwork, Instant Page, etc.) and the 'Disapproval reason unclear' ticket form fields are on-screen only.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:20 (show)
+- 01:30 (show)
+- 01:40 (show)
+- 02:10 (show)
+- 02:30 (show)
+- 02:50 (show)

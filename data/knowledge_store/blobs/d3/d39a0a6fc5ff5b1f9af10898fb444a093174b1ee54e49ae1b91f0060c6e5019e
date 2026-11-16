@@ -1,0 +1,27 @@
+Lesson: Partner Platforms / Integrations
+Category: ads_manager
+Duration: 1.65 minutes
+
+Summary
+When creating a pixel, prefer 'Automatically Set Up Web Events via Partner Platforms' over pasting code, especially Shopify: it gives full-funnel events including payment and checkout, uses Shopify-standard event rules, and stays updated through the native TikTok–Shopify partnership so you are not redoing snippets. He has seen mixed results with Google Tag Manager when the GA/GTM architecture is messy. Use a partner integration whenever it is available.
+
+On screen
+- Events Manager (ads.tiktok.com/i18n/events_manager/pixel), Assets tab, Web Events / Pixel. A banner warns that the Events API endpoint must be updated to  before 30 March or TikTok will stop receiving events. Page title: 'In order to create conversions, you need to install a TikTok pixel first.' Create Pixel modal: Pixel Name; Installation Type — 'Manually Install Pixel Code' ('Copy and paste the pixel code to your website') vs 'Automatically Set Up Web Events via Partner Platforms' ('Connect your website using one of our partners, like Shopify or Google Tag Manager'). Back / Cancel / pink Next.
+- 00:30 — partner option selected (pink). Partners grid: Google Tag Manager, Shopify, PrestaShop, Square, Ecwid, BigCommerce, Loja Integrada, tray, VTEX, Kyte, WooCommerce. None of the logos is ticked yet. Same banner and Next button.
+
+Click-by-click
+- Assets > Events / Pixel > Create Pixel > Automatically Set Up Web Events via Partner Platforms > pick the matching partner (he strongly prefers Shopify) > Next
+
+Do
+- Use the Shopify partner integration when the store is on Shopify, rather than manual pixel snippets
+
+Don't
+- Don't rely on the GTM partner path unless GA/GTM is already clean — he has seen messy architectures cause chaotic event data
+
+Visual-only (not in the spoken transcript)
+- Partner logos on this build: Google Tag Manager, Shopify, PrestaShop, Square, Ecwid, BigCommerce, Loja Integrada, tray, VTEX, Kyte, WooCommerce
+- A dated Events API migration banner (update to v1.2 /pixel/track/ before 30 March) sits at the top of Events Manager in this recording
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)

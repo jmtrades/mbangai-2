@@ -1,0 +1,33 @@
+Lesson: The Top Of The Funnel With Facebook And Instagram Ads
+Category: ads_manager
+Duration: 27.4 minutes
+
+Summary
+DSP cut of The Top Of The Funnel With Facebook And Instagram Ads (27.4 min). Same Lee Haight (357684700) Ads Manager + DMM/Sky Diamonds/Danielle Delgado walkthrough as the facebook-scaling-system cut; this cut opens on the 209-campaign table and a DMM $600B homepage, and uniquely keeps the Create Custom Audience modal (Danielle page-engage OR message, 365 days).
+
+On screen
+- 00:00: Lee Haight Ads Manager (357684700). Banner: some metrics will be removed starting July 2018. 5 campaigns selected. Video-sequence engagement ads get cheaper toward the 1st/2nd video ($0.04–$0.05 vs $0.37 on the 4th). A Marco Island 3-second-view row is $0.02; a one-result lead-gen row is $47.32. Footer: results from 209 campaigns, $393.52 total spent. DSP watermark; Jeremy webcam.
+- 01:12: DMM homepage (tab still says 'Want Me To Send You My Top 10 Book List For Entrepreneurs?'). Nav: DMM Homepage, How To Level Up, 50k Agency Training, DSP - Digital Skill Pack. Headline '$600 Billion Dollars Was Spent In 2017 On Advertising Online... It's Gone Up 2X Since. That's An Opportunity.' Embedded video; a 'Steven from Weston, TX recently joined the DMM' toast.
+- 05:04: DMM landing — 'The DMM - Digital Marketing Manuscript Shows You What To Do When Starting / Scaling Your Digital Marketing Agency,' 'OVER +200 VIDEOS.'
+- 05:13: Sky Diamonds University webinar opt-in. Name/email/phone + red 'Take Me To Step #2.' Bio: Lee Haight has gathered the most common problems in roofing, contracting and insurance restoration. Footer countdown 01:23:59:58 under 'We Can Answer All Of Questions You May Have!' / 'Get Started By Entering Your Information Below.'
+- 07:36 / 17:13: Danielle Delgado Facebook Page (Author / Public figure). Later frame shows a 'COME ALIVE' / 'I Don't Identify' video post and the About/Community rail.
+- 11:34: Lee Haight Audiences. 25% all-video 11,000; 50% all-video 5,800; engaged+messaged 365d 7,290; FB Page engaged 365d 7,250; IG engaged 365d 3,600; visited-FB-engaged 4,200; visited-IG-engaged 2,000; Lee Haight 25% Video Views 3,800. CTA-click 365 and Webinar/Jam Thank You are 'Audience too small.' Leftover Instagram saved audience 'Rando' is 130,000,000.
+- 21:37: Create a Custom Audience for Danielle Delgado: Include people who meet ANY of 'Everyone who engaged with your Page in the past 365 days' OR 'People who sent a message to your Page in the past 365 days.' Name field empty (50 chars).
+- 24:13: Sky Diamonds contractor landing — 'The Best Resource & Community For Contractors & Roofers On Earth,' 'Invest Now By Entering Your Information Below.' Step 1 form (name/email/phone) and red 'Take Me To Step #2'; demo-ASAP promise.
+
+Visual-only (not in the spoken transcript)
+- Same 209-campaign $393.52 weekend table and audience sizes as the facebook-scaling-system cut; this DSP cut puts the table at 00:00 rather than later.
+- This cut uniquely keeps the Danielle 365-day page-engage OR message custom-audience modal, and the DMM homepage $600B hook with a DSP nav item.
+- The $20 lifetime Cold vs Warm ad-set page from the other cut is not on this sheet.
+
+Key frames
+- 00:00 (do-not-show): 00:00: Lee Haight Ads Manager (357684700). Banner: some metrics will be removed starting July 2018. 5 campaigns selected. Video-sequence engagement ads get cheaper toward the 1st/2nd video ($0.04–$0.05 vs $0.37 on the 4th). A Marco Island 3-second-view row is $0.02; a one-result lead-gen row is $47.32. Footer: results from 209 campaigns, $393.52 total spent. DSP watermark; Jeremy webcam.
+- 02:55 (do-not-show)
+- 05:04 (do-not-show): 05:04: DMM landing — 'The DMM - Digital Marketing Manuscript Shows You What To Do When Starting / Scaling Your Digital Marketing Agency,' 'OVER +200 VIDEOS.'
+- 07:36 (do-not-show): 07:36 / 17:13: Danielle Delgado Facebook Page (Author / Public figure). Later frame shows a 'COME ALIVE' / 'I Don't Identify' video post and the About/Community rail.
+- 11:34 (do-not-show): 11:34: Lee Haight Audiences. 25% all-video 11,000; 50% all-video 5,800; engaged+messaged 365d 7,290; FB Page engaged 365d 7,250; IG engaged 365d 3,600; visited-FB-engaged 4,200; visited-IG-engaged 2,000; Lee Haight 25% Video Views 3,800. CTA-click 365 and Webinar/Jam Thank You are 'Audience too small.' Leftover Instagram saved audience 'Rando' is 130,000,000.
+- 15:07 (do-not-show)
+- 18:04 (do-not-show)
+- 21:37 (do-not-show): 21:37: Create a Custom Audience for Danielle Delgado: Include people who meet ANY of 'Everyone who engaged with your Page in the past 365 days' OR 'People who sent a message to your Page in the past 365 days.' Name field empty (50 chars).
+- 23:30 (do-not-show): 24:13: Sky Diamonds contractor landing — 'The Best Resource & Community For Contractors & Roofers On Earth,' 'Invest Now By Entering Your Information Below.' Step 1 form (name/email/phone) and red 'Take Me To Step #2'; demo-ASAP promise.
+- 27:08 (do-not-show)

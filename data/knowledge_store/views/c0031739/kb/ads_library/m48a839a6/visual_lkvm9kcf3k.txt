@@ -1,0 +1,19 @@
+Lesson: Targeting: Audience
+Category: ads_manager
+Duration: 1.72 minutes
+
+Summary
+Audiences (Assets tab) are how you include and, more importantly, exclude people by funnel stage so prospecting budget is not spent re-hitting the same customers. Prospecting includes open/broad, interest and hashtag stacks, and lookalikes, and excludes 30-day page views and 180-day BOF events. Remarketing/retargeting includes 30–90-day page views or MOF standard events and still excludes 180-day BOF. Retention includes the 180-day BOF event so you can upsell and raise LTV.
+
+On screen
+- Ad-group Targeting, account Money Group. Gender: No limit (vs Male / Female). Age chips: No limit, 13–17, 18–24, 25–34, 35–44, 45–54, 55+ — 18–24 through 55+ are selected, 13–17 is not. Audience Include and Excluded dropdowns are empty. Interests & Behaviors: yellow recs box 'Top-performing categories based on your recent campaigns and conversions in your industry. Updated daily' with chips Housekeeping, bin, herbal supplements, holly, Payment card, 9 More, Select All. Rows: Add interests; Add behavior: Video interactions; Add behavior: Creator interactions; Add behavior: Hashtag interactions. Device collapsed. Right rail Available audience Fairly Broad 116,409,000–142,280,000; Estimated Results Daily impressions (set a budget…); Targeting Summary. Pink Next.
+- 00:30 slide 'Audience & Exclusions', three funnel boxes with teal includes on the left and red excludes on the right (and $, $$, $$$ marks). Prospecting — Audience: Open / Broad, Interests / Hashtags, Lookalikes; Exclusions: 30-Day Page Views, 180-BOF Standard Event. Remarketing & Retargeting — Audience: 30-Day / 60-Day* / 90-Day* Page Views, MOF Standard Events; Exclusions: 180-BOF Standard Event. Retention — Audience: 180-BOF Standard Event; no exclusion listed. Created By: Gabe Saga.
+
+Do
+- Prospect with broad / interest / hashtag / lookalike includes and always exclude 30-day page views plus 180-day BOF events
+- Remarket with 30–90-day page views or MOF events, still excluding 180-day BOF; use 180-day BOF as the include for retention/upsell
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 01:10 (show)

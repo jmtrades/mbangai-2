@@ -1,0 +1,34 @@
+Lesson: Run Tests and Make Better Decisions
+Category: other
+Duration: 3.28 minutes
+
+Summary
+A 3.28-minute Master Internet Marketing lesson, Run Tests and Make Better Decisions, a different instructor. Captions were empty and the speech extract is partly garbled. Do not judge a test only at campaign or ad-group level and shut the whole thing off. Google does not spread budget evenly, so mixed variables can make the average look bad while some keywords or audiences still work and others have too little data. Start at the bottom: cut or keep individual keywords and audiences. Pad typography: C with an x beside it, then a tree of A then k, campaign over ad groups over keywords. If a single good variable spends more than about two times the goal (example: $50 spent against a $25 conversion goal) you can judge it, assuming ads and the landing page are already sound; otherwise another weak piece may be sabotaging it. Judge each variable on its own data.
+
+On screen
+- 00:24: Instructor writing; the inset pad is still blank.
+- 00:54: Finished tree: C with an x to the right, then branches to three As, then k's along the bottom.
+
+Do
+- Judge tests from the keyword or audience up, not by shutting a whole campaign whose average looks bad, and only after ads and the page are sound.
+
+Don't
+- Do not cut a campaign from the top when budget is spread across variables that do not yet have enough data on their own.
+
+Visual-only (not in the spoken transcript)
+- Exact pad typography is C, a small x, then A A A on the next level and k's at the base. Prefer 00:54. Captions were empty.
+
+Spoken outline
+- 00:20: The worst test is looking only at the campaign and shutting it off. Work from the bottom: campaigns, ad groups, then audiences and keywords.
+- 00:50: Google does not spread budget evenly, which is why he segments. A bad average can hide mixed winners and losers.
+- 01:30: Cut or keep at the keyword or audience level. If a good variable spends about twice the conversion goal, you can judge it, assuming ads and the page are strong.
+- 02:50: Make the call on each variable's own data so the campaign can get profitable at scale.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:24 (show)
+- 00:54 (show)
+- 02:24 (show)
+- 02:53 (show)
+- 03:02 (show)

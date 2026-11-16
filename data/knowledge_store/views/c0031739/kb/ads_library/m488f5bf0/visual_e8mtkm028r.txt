@@ -1,0 +1,35 @@
+Lesson: Week 3 Class Recording - 6th Cohort
+Category: other
+Duration: 180.36 minutes
+
+Summary
+Week 3 live class on how Meta actually retrieves and ranks ads, and what that implies for creative and account structure. The argument is that people want ads that feel contextual to current needs, not creepy one-to-one targeting; the product you sell is the bridge between circumstances/problems and outcomes; Andromeda and creative diversification (vary themes, messages, and visuals) are the official language for that; a Thunder Dome SOP plus a warm-versus-cold schedule and a forced-spend pyramid (account, campaigns, ad sets, ads) are the operational layer; daily percentage scaling is shown as three numeric scenarios, not a recommended default; and full-funnel event optimization (lead, add-to-cart, purchase, plus a custom next event) is how you reach more of a large audience than one standard event can. A late Q&A covers conversion API and attribution windows.
+
+On screen
+- A typography board: they also want ads that feel contextual to current needs and wants. A congressional-hearing clip of Mark Zuckerberg. A public US patent/application timeline for emotion-detection / content-delivery techniques. A cartoon What You Sell (The Bridge) from a cliff of Circumstances/Problems to Outcomes. Two Engineering at Meta / Meta Andromeda article slides, then The Creative Advantage / creative-diversification definition with themes, messages, and visuals underlined. A 3x4 grid of the same person in short ad takes, each with a runtime. A Google Doc, Ad Ideas for a named sober-living-homes project, with script outlines. A Thunder Dome Ad Strategy SOP title page. A Warm Audience Schedule / Cold Audience Schedule board. A pyramid: AD ACCOUNT / CAMPAIGNS / AD SETS / ADS. Side-by-side daily-spend tables at 10, 20, and 30 percent daily increases from a $100 start. A four-campaign funnel: optimized for Lead, Add to Cart, Purchase, and a custom conversion, mapping onto opt-in, order form, confirmation, and a dollar close. The same standard-event market diagram as week 5 (Engagement through Video Views). A typography board on being rewarded when lots of conversion data is coming in. Late talking-head / phone Q&A frames.
+
+Do
+- Sell the bridge only after you have named the buyer's circumstances or desired outcome. Read Meta's own engineering write-ups, then diversify creatives across theme, message, and visual rather than running one ad in one shape. Keep a written SOP and a separate warm versus cold schedule. Report the full funnel (lead, add-to-cart, purchase, and the next event) so the system can see more than one standard event. If you scale daily spend, run the actual compound math first and know what fulfillment would have to keep up with.
+
+Don't
+- Don't write ads that recite a person's age or condition back at them in a way that feels like creepy tracking (and can trip ad policy). Don't run a single message, theme, and visual and call it diversification. Don't treat the 10/20/30 percent scaling tables as a recommended spend plan or a promised revenue result. Don't republish the client name, talent face grid, or any account numbers. Don't assume one standard event will cover a large audience.
+
+Visual-only (not in the spoken transcript)
+- Do not republish the talent grid as a recognizable person's likeness, or the on-screen client/project name in the ad-ideas doc. The daily-spend tables and audience-size numbers are teaching models, not an ad-account export or a promised spend or return. Patent numbers and Meta engineering articles are public references. Hearing-room footage and MIM/shark title-card branding should not be reused as product chrome. Conversion and Q&A remarks are not a performance guarantee.
+
+Spoken outline
+- 06:40 ads should feel contextual to current needs, not like a dossier; 08:09 hearing clip as context for how Meta talks about ad quality; 11:47 public patent trail for the retrieval/ranking idea; 17:03 the bridge comes after circumstances and outcomes; 19:09-19:53 Andromeda articles, and the lag between engineering posts and the advertiser-facing write-up; 33:20-34:06 creative diversification: vary theme, message, and visual, even if the talk track stays the same; 43:16-44:16 a same-person creative grid and the underlying ad-ideas doc; 55:25 Thunder Dome SOP; 91:04 warm versus cold schedules, with shared headlines and body copy across unique videos; 104:40 account / campaign / ad set / ad pyramid and the cost of forcing spend onto losers; 113:53-114:53 10, 20, and 30 percent daily-scaling math from a $100 start; 125:32-125:54 one campaign per standard event so you are not limited to a single pool; 131:06 full-funnel signals and conversion value; 158:38-175:17 Q&A on conversion API and attribution windows; 178:47 homework library and close.
+
+Key frames
+- 06:40 (show)
+- 08:09 (show)
+- 11:47 (show)
+- 17:03 (show)
+- 19:09 (show)
+- 19:22 (show)
+- 19:53 (show)
+- 33:20 (show)
+- 33:36 (show)
+- 34:06 (show)
+- 43:16 (show)
+- 44:16 (show)

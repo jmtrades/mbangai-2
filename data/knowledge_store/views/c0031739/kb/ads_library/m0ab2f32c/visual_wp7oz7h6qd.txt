@@ -1,0 +1,18 @@
+Lesson: Types Of Objectives
+Category: ads_manager
+Duration: 0.99 minutes
+
+Summary
+Instagram campaign results follow Facebook Ads Manager objectives. Most objectives can run in Feed and Stories; Messages, Catalog sales and Store traffic are Feed-only.
+
+On screen
+- Slide 'The Types of Results You Can Get On Instagram' (High Ticket Agency). Table Objective | Feed | Stories. Brand awareness, Reach, Traffic, Engagement, App installs, Video views, Lead generation and Conversions are ticked for both Feed and Stories. Messages, Catalog sales and Store traffic are Feed only (Stories blank).
+
+Do
+- When creating the campaign, pick an objective that is actually available on the placement you want — don't plan Messages, Catalog sales or Store traffic for Stories
+
+Visual-only (not in the spoken transcript)
+- The Feed vs Stories tick matrix is only on the slide
+
+Key frames
+- 00:10 (do-not-show)

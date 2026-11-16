@@ -1,0 +1,32 @@
+Lesson: Can't Exit The Learning Phase? Some Thoughts...
+Category: ads_manager
+Duration: 3.37 minutes
+
+Summary
+If a TikTok ad group cannot exit the learning phase, treat that as a lagging indicator and check four leading ones, now recovered as a dark-slide deck (the main filter had kept 0/12). Title card: Can't Exit The Learning Phase? Then a four-line list: Not Enough Ad Spend Budget; AdTok Creative Is Not Good Enough; Bottleneck In The Funnel Process; Not The Right Audience. Budget slide: use the TikTok Budget Calculator; ad-group daily budget should be a minimum of 20–30 times the bid, with 50× recommended; improving CTR can cut the spend needed for 50 conversions; set the bid 30% higher than the initial target CPA (and rein it in later, per the audio). Creative slide: improve the creatives and walk each funnel step before just raising spend; use AIDA. Bottleneck slide: if AdToks are performing, a funnel leak may be blocking sales — read conversion metrics and temporarily optimise a higher-funnel event to see where rates drop. Audience slide: too narrow or the wrong demographic — test broader sizes or different interests/behaviours. Restart slide (on-screen typo 'considerr'): if an ad group still fails to pass learning after 7 days, consider turning it off and starting a new one with new AdTok creative (audio: same targeting, new creatives). He wears a 'Be Yourself' cap.
+
+On screen
+- 00:00–00:20: title slide 'Can't Exit The Learning Phase?' on black, teal/pink decorations, presenter PiP in a 'Be Yourself' cap.
+- 00:30–00:40: four-line list building up — Not Enough Ad Spend Budget; AdTok Creative Is Not Good Enough; Bottleneck In The Funnel Process; and at 00:40, Not The Right Audience.
+- 00:50: 'Not Enough Ad Spend Budget' bullets: Use the TikTok Budget Calculator and see if you have enough budget to work with.; The Ad Group daily budget should be a minimum of 20-30 times the bid and 50 times is recommended; Improving CTR can significantly reduce the ad spend that might be needed for the 50 conversions; Set the bid at 30% higher than the initial target CPA.
+- 01:40–01:50: 'AdTok Creative Is Not Good Enough' — Look at how you can improve your creatives first and go down each funnel step to see what can be improved versus just increasing the ad spend to meet the conversion goal; Look at things like AIDA for your AdTok creative.
+- 02:10: 'Bottleneck In The Funnel Process' — If the AdToks are performing, then there may be a bottleneck in the funnel that is preventing sales from coming through; Understand the conversion metrics for the funnel; A simple method is to optimize for a higher funnel event so that we can diagnose where conversion rates are dropping exactly in the funnel.
+- 02:40: 'Not The Right Audience' — This can happen if the audience is too narrow or the wrong demographic that fits your product / service, try testing different audience sizes like going broader or different interests / behaviors.
+- 03:10–03:20: 'Restart' — If an Ad Group continues to fail to pass the learning phase after 7 days, considerr turning it off and starting a new one (with new AdTok creative).
+
+Visual-only (not in the spoken transcript)
+- The four-item list, the budget slide's '20-30 times the bid and 50 times is recommended' wording, the AIDA bullet, the bottleneck 'higher funnel event' diagnostic, the audience 'interests / behaviors' line, and the Restart slide (including the on-screen typo 'considerr') are on-screen only.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:40 (show)
+- 01:50 (show)
+- 02:10 (show)
+- 02:40 (show)
+- 03:10 (show)
+- 03:20 (show)

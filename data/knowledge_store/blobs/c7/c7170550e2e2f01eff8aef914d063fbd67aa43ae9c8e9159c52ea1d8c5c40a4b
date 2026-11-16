@@ -1,0 +1,35 @@
+Lesson: AI Agent Mastery Hosted By Jelani | 5-17-25
+Category: other
+Duration: 61.8 minutes
+
+Summary
+AI Agent Mastery hosted by Jelani, a continuation of an earlier talk, walked as a build-along rather than a slide-only lecture. The T.O.P idea is to start from the outcome, then map the process, then pick tools — and to design on a canvas (he uses Excalidraw) before you build. Keep a running list of tasks that could be an agent versus a plain automation; do not make one agent do everything. He demos no-code builders (n8n, in the same family as Zapier or Make), API keys and docs, marketplaces for APIs (including scraping), and a modular 'market research' / content-format agent that can go as far as a LinkedIn or X post and a human like/dislike. Replit, Lovable, and Bolt are mentioned as natural-language app builders. Jeremy AI is referenced as existing infrastructure he did not personally build. Selected screens are mostly Notion lesson pages, a prompt UI, a flowchart, an n8n graph, and an API marketplace — plus a live 'hey' test run.
+
+On screen
+- A Notion-style lesson: 'What We'll Go Over' (How To Think About Building Agents, The T.O.P Framework, Live Building, FAQ) and a 'Real Quick… How To Make More Money and Scale Using AI…' thumbnail of a stage talk, with a WEEK 1–8 outline in the sidebar. A 'Hi Jelani, what do you want to make?' app-builder chat with recent apps. A dense Excalidraw-style agent flowchart. A 'For Example…' purpose-statement page (Telegram trigger, Tavly search, hooks Airtable, LinkedIn format, a second agent to review) and 'Alright, enough of the explaining, let's build something.' An n8n (or similar) canvas with Content Format Agent, Anthropic, Twitter/X, hooks, structured outputs. An APIs.s-style 'full-stack platform for web scraping' with a tools popup. A bare test-output panel ('hey,' 'Execute this node').
+
+Do
+- Write a purpose statement and map the flow on a canvas before you wire tools. Split agents by job instead of one do-everything bot. Use a no-code orchestrator and only add APIs you understand, with keys stored properly. Put a human like/dislike or review step on anything that will post. Keep a running list of processes that should be an agent versus a simple automation.
+
+Don't
+- Don't start in the builder with no outcome. Don't paste API keys into chats or screenshots. Don't let a single agent have every tool and every brand. Don't treat Replit/Lovable/Bolt one-shot apps, or Jeremy AI, as a substitute for a designed workflow. Don't publish the stage 'make more money' thumbnail as a promise.
+
+Visual-only (not in the spoken transcript)
+- The money-and-scale thumbnail and 'Jeremy Presentation' files in the flowchart sidebar are Haynes-world chrome. API keys should never be copied out of a screen. The purpose-statement example is a teaching brief, not a finished customer workflow. Some of the live build is messy mid-debug.
+
+Spoken outline
+- 03:30 continuation of Jelani's prior talk, agenda and T.O.P; 05:27 Replit, Lovable, Bolt as natural-language builders; 09:10–09:24 running list of replaceable processes, agent vs ordinary automation; 12:30–12:39 design in Excalidraw before building, human like/dislike; 15:40 Jeremy AI is infrastructure he did not build; 17:24 don't make one agent do everything; 18:02 outcome first, then map; 19:43–21:09 purpose statement, n8n tools, APIs if needed; 21:57 API marketplaces including scraping; 25:17 modular market-research agent; 26:16 add the API key from the platform, read the docs; 30:46 live 'hey' test; 34:02 mid-demo tool change.
+
+Key frames
+- 03:30 (show)
+- 05:27 (show)
+- 12:39 (show)
+- 19:43 (show)
+- 21:09 (show)
+- 21:57 (show)
+- 25:17 (show)
+- 26:16 (show)
+- 30:46 (show)
+- 34:02 (show)
+- 37:43 (show)
+- 40:13 (show)

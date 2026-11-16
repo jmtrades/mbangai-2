@@ -1,0 +1,24 @@
+Lesson: Search: Exploratory Campaigns
+Category: ads_manager
+Duration: 1.23 minutes
+
+Summary
+Google Search exploratory campaign sits after competitor campaigns in his account hierarchy: test looser, more long-tail keywords (modified broad or phrase) with more waste tolerated, then graduate winners into the head-terms campaign.
+
+On screen
+- Relaxed recheck kept all 3 extracted frames; all are talking-head only. No Google Ads UI, match-type settings, or account-structure diagram appears.
+
+Do
+- Run exploratory as the next layer after competitor campaigns
+- Use modified broad or exact phrase and accept some wasted spend to find winners
+- Feed proven terms down into the head-terms campaign
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:10 (show)

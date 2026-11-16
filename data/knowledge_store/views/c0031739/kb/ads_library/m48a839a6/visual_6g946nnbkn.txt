@@ -1,0 +1,38 @@
+Lesson: Website: UTM & Tracking
+Category: funnels_pages
+Duration: 2.84 minutes
+
+Summary
+Website: UTM & Tracking (TikTok Playbook, 2.84 min). Put UTMs on every destination URL so you can measure efficiency across campaigns, ad groups and ads. He will release the exact UTM structures and the tracking spreadsheet his agency uses. The sheet has a bare destination URL, then UTM campaign, medium, source, content and term, and builds the fully tagged URL — empty columns are omitted. TikTok dynamic tokens (__CAMPAIGN_NAME__, __CAMPAIGN_ID__, ad-group and ad/creative IDs, placement, etc.) can be dropped into any UTM slot. He typically puts the ad ID in utm_campaign (more useful than the parent campaign when a campaign has several ad groups) and the creative ID in utm_content so back-end data shows which creative converted. Slugify every parameter: lowercase, no special characters, spaces to dashes, or tracking can break. They keep one of these sheets per client and tag every ad.
+
+On screen
+- 00:00: Same instructor set as the previous TikTok Playbook video (neon chevrons, plant, laptop, YouTube play-button plaque), introducing UTMs.
+- 01:20: A spreadsheet tab labelled 'dynamic UTMs' listing TikTok tokens and their meaning — __CAMPAIGN_NAME__ (Name of Campaign), __CAMPAIGN_ID__, __AID_NAME__ / __AID__ (ad-group name and ID), __CID_NAME__ / __CID__ (ad or creative name and ID), __PLACEMENT__ (Placement Type). A small talking-head PiP is on the right.
+- 02:00: The tagging spreadsheet with a Content example '20220601 - Marketing Campaigno' and a Slugify column that has already lowercased it and turned the spaces into dashes ('20220601-marketing-campaigno').
+
+Do
+- Tag every destination URL with UTMs so you can compare campaigns, ad groups and ads. Keep a sheet per client: bare URL, campaign, medium, source, content, term, then the fully tagged URL. Leave a column blank if you do not want that parameter in the link.
+- Use TikTok's dynamic tokens inside those parameters. His default: ad ID in utm_campaign, creative ID in utm_content, so back-end reporting shows which creative converted.
+- Slugify every value — all lowercase, no special characters, spaces to dashes — then paste the clean string back into the parameter. He is releasing this internal structure and spreadsheet.
+
+Don't
+- Do not ship UTMs with capitals, spaces or special characters — they can break tracking.
+- Do not rely only on the parent campaign name when a campaign has multiple ad groups if you need ad- or creative-level credit.
+
+Visual-only (not in the spoken transcript)
+- The exact dynamic-token names and the 'Name of Campaign / Ad Group ID / Creative ID / Placement Type' labels are in the sheet, not all read token-by-token.
+- The date-stamped '20220601 - Marketing Campaigno' slugify example is on the grid (his spoken demo at this point is 'that's very cool' with an exclamation mark being stripped).
+
+Spoken outline
+- 00:00: UTMs on every destination URL, tracked in a client spreadsheet (bare URL + campaign/medium/source/content/term → tagged link; empty columns are omitted). He will share the exact structure his agency uses.
+- 01:20: TikTok dynamic tokens can go in any UTM slot. He puts ad ID in utm_campaign and creative ID in utm_content. Slugify everything (lowercase, no special characters, dashes for spaces) or tracking can break. One sheet per client, every ad tagged.
+
+Key frames
+- 00:00 (show)
+- 00:40 (show)
+- 01:20 (show)
+- 01:40 (show)
+- 02:00 (show)
+- 02:20 (show)
+- 02:30 (show)
+- 02:40 (show)

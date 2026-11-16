@@ -1,0 +1,43 @@
+So welcome in. Hopefully got signed up. And this is the way you want to do this, right? So for this kind of training, you're not going to necessarily need to take any active action on this specific video for going over the audience section.
+
+Unless you already have an active mini chat account, maybe you're going to find some specific point that I cover. If you already have an account, if you already have some different action going on inside of whatever you're already doing inside your job, but that might be able to give you some effectiveness with what we're about to cover in the audience section. But when it comes to actionable data here, Mitch, make sure that you take note and understand what you can do here, how you can do it. So under my dashboard, I created this account on the 17th of December, 419 subscribers.
+
+Pretty good. Just started messaging with the first lesson actually in the DSB Facebook group. You have enjoyed that definite go join it to make future notifications on some hot content. The first lesson of the DSP that I put inside of the Facebook group was a messenger ad that I ran where I was.
+
+I was actually right here in this specific chair. And I had my I had my hand right here and I flipped the image around. So when I ran this message campaign, I had pushed people something we'll cover in a later video to a 30 day sequence of automation where it was called a 30 day sale show, and maybe you're in it. But here's the thing.
+
+Underneath the audience's tool, if I wanted to maybe opt every person into my entire list to that one sequence, if I'd just built it or something, or maybe I wanted to offer the opportunity to get into it, like maybe start a sequence with a question and then based on the response, trigger them to go in the sequence or not based on whether they want to or not. So I can create a little micro commitment of a yes or no upfront. And then that way they're more committed to the yes or no that they've made the commitment to you for the 30 day sales challenge in this particular case that I'm referencing.
+
+Here's the cool part underneath the audiences section in the top right. As you can see, it'll auto select every person. You can filter out specific people based on tags that you already have. You get some general statistics on the right for where people have come from, how they've opted into the list and what they're generally subscribed to.
+
+But then click on bulk actions in the top right away. But as companies for you guys, you can add a tag which for general reference once again is when you're in marketing automation or just using any kind of CRM customer relation management tool. Right. You have to you have to categorize your data because let's say you have leads that are 90 percent of your database of temperature in your database.
+
+That's customers. Well, if you market to the 10 percent of people that are customers like they're lean, you're typically going to disrespect them by by marketing to them for something that they've already purchased. And that's going to annoy them and it's going to slow down their their ability to increase their lifetime customer value with you through time because, you know, you're not marketing to them the right the right way. You're not creating context with them.
+
+You're not respecting them because you're not even showing them that you care to tag them in your database for a particular type of person that they are to you and your company, to then market to them appropriately. You know how much more context you have when you walk up to somebody in real life and you talk to something about them. You talk about something that relates to anything that has to do with them. And something about you and that person or maybe some type of history that you have or that person's life.
+
+How good of a conversation you have or how effective a conversation you have. If you just walk up somebody and you just you just say some random shit to them that has to do with Joe down the road who they don't even know. You know, how effective of a conversation with that? Unless you're a great storyteller.
+
+Adding a tag is very important, creates context and the ability to have context of your conversations. Removing a tag maybe actually only added some tags. Got too excited subscribing somebody to a sequence. Keep in mind, a sequence is a series of automation.
+
+Separated by time. Created by you. And the actions that occur in that sequence could be subscribing. No, unsubscribing them to specific tools could be sending them to different third party software softwares through tools like Zappia.
+
+It could also be a series of messages walking them through a series of communications that you want to market to this person. You go to unsubscribe people from a sequence in bulk. Here you can set subscriber customer fields, custom fields, excuse me, custom fields. Keep in mind are just additional data sources, if you will, on a contact record that you can then add in to create more context.
+
+So let's say everybody that's on your list, let's say you have an Excel sheet that has the same names of these people from a different database that adds a new field into your many chat's fields so you can add more context to the conversations. Let's say that in many chestnut's, you don't have the ability to use their emails. What if you exported your database? Right, and you have all the emails now in the names of your customers and then you export it, your mini chat database.
+
+So you had a name and you have to excel sheets. Now, let's say you put those in the same Excel sheet. You ran a duplicate checker. You just data sorted them that way.
+
+Everybody lined up with the same contact record that they are. And after you had everybody lined up and you had all the same data. What if you added the emails of these people that are in your many jobs or added the phone numbers or added whatever specific piece of data you have that you don't have in many chat on them yet to their mini chat record? Because then in the mini chat chat bot automation, you create you can use that specific custom field that you've uploaded to maybe get a new updated email record and then use the app.
+
+To update that database that you have pulled, the older email that's no longer in use. Down to whatever creative limitation you put on yourself to use this specific tool. It doesn't necessarily look as effective if you just say to yourself, oh, it's a custom fuel. What can I do with that?
+
+You can do it. You can do a ton with that. But use the idea more. More or less around updating this database from your other did other databases that you have or that your clients have maybe messed up or you need to remove a specific subscriber, feel that you accidentally uploaded.
+
+Maybe you need to unsubscribe people from the bottom altogether, which means that you're not going to have the ability to send them messages at all. This is the audiences section, and I wanted to make sure you guys understood this. Also, you can click on to Contact Records here and you can see the specific data of these people. So you can see where they're from.
+
+You can see what tags they have. You can see what sequences they have and see how they opted in. You get to see all of the different custom fields that you have on this person for what they've responded to or what they haven't responded respondent dependent upon what they have or have not gone into yet as far as your automation. You can start chat with these people and communicate with them right here.
+
+So audiences pretty effective, but generally, once again, for book actions is specifically what I find. This is useful right here. So anyway, go to the next video. Let's jump right into what the live chat tool can be used for in media chat on your screen.
+
+But.

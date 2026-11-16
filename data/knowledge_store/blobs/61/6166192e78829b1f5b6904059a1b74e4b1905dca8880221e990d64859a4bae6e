@@ -1,0 +1,31 @@
+Lesson: Bidding Strategies Overview
+Category: ads_manager
+Duration: 7.72 minutes
+
+Summary
+Bidding strategies overview, starting from Lowest cost (best first, to learn cheapest acquisition) then switching the same CBO campaign to Cost cap. The bid-strategy menu also lists Minimum ROAS plus Other options: Bid cap and Target cost. Campaign used: 'Micro Budget Ad Set Scaling Strategy', CBO on, $100/day.
+
+On screen
+- 00:30: Create New Campaign, objective already Conversions ('Get people to take valuable actions on your website, app or in Messenger…'). Campaign Name: Micro Budget Ad Set Scaling Strategy. Create Split Test OFF. Campaign Budget Optimization ON ('Optimize your budget across your ad sets'). Campaign Budget Daily $100.00. Campaign Bid Strategy: Lowest cost. Ad Scheduling: Run ads all the time. Ad Set rail shows a red warning. Presenter PiP.
+- 01:00: Same page, Bid Strategy menu open. Lowest cost — most results for your budget. Cost cap — control costs while getting the most volume. Minimum ROAS — control ROAS while getting the most purchase value. Other options (Bid cap and target cost) flyout: Bid cap — control your bid in each auction (hovered); Target cost — get a consistent cost per result.
+- 01:30: Bid Strategy now Cost cap, still CBO ON and $100.00 daily. Continue. Footer: Campaign Spend Limit — Set a Limit (optional). Delivery Type Standard, Hide Advanced Options.
+
+Do
+- Start on Lowest cost to learn cheapest acquisition, then test Cost cap / Bid cap / Target cost / Min ROAS from the same Campaign Bid Strategy menu.
+
+Visual-only (not in the spoken transcript)
+- The full bid-strategy taxonomy (Lowest cost, Cost cap, Minimum ROAS, Bid cap, Target cost) with Facebook's one-line definitions, CBO + $100 daily, Split Test off, and the optional Campaign Spend Limit are on-screen only.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 01:00 (show)
+- 01:30 (show)
+- 02:00 (show)
+- 02:30 (show)
+- 04:00 (show)
+- 04:30 (show)
+- 05:00 (show)
+- 06:30 (show)
+- 07:00 (show)
+- 07:30 (show)

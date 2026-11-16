@@ -1,0 +1,377 @@
+Intro. Alright. Ladies and gentlemen, mainly gentlemen, we have a guest speaker today. We have these things in the inner circle.
+
+We call them group experts, and they are like, as an example, Jelani. You know? Jelani has been our AI group expert for a while now. He's done, things like this as an example, weekly group calls.
+
+He's also done, I think two different talks now at different masterminds. And, you know, he runs best of AI daily, and he's been, doing a phenomenal job, obviously, at keeping us all updated of what's going on inside of that space. Just sharing things in real time that are very helpful. And we have a few of these types of, types of people in the group to be clear that we lean into for their expertise.
+
+And Amber is one of those. Amber is our operational expert of the group that we, again, look up to and look forward to hearing from when it comes to advice about operations. For all those who don't know, obviously, Amber does fractional COO services for different seven figure a month businesses. She has some that are like what do you think the lowest one is, Amber?
+
+Like, mid range six figures a month? Yeah. Yeah. Most of her, most of her deals simply put are scaling up to the seven figure a month benchmark are already there or, like, mid range couple hundred grand.
+
+She also has this service that she does where she builds out this, like, tracking dashboard for people. Long story short, there's an incredible amount of insight that I've gotten from Amber over the years that I just don't hear from other people. And, you know, I asked Amber as somebody that I work with on a few different deals if, she'd be willing to share some of that expertise with us on something like this in a weekly group call, and she's more than happy to do it. Keep in mind, Amber is also in our group chat.
+
+So if you guys ever have, like, any operation related questions, you can always tag Amber and ask questions. But more importantly than that, we'll get a ton of value out of this specific call today. So I'm very excited for it. Again, thank you from, from myself, Amber, and thank you from the entire group for coming and sharing what you're gonna drop in front of us here today.
+
+We're very excited. Ladies and gentlemen, without further ado, let's, let's let her take it away. Awesome. Thank you.
+
+Let me go ahead and share my screen. Okay. Can you guys see my screen? Yeah.
+
+You're good. Yeah? Cool. Alright. So I had an intro, but Jeremy did a great job of introducing kind of my background and and what I do.
+
+I think today what would be most valuable for you guys is just to focus on the importance of data tracking and hopefully show you guys some new ways that you could collect data or help you realize why you should be tracking some of the things that you are not tracking. So whether you like it or not, it's statistically proven that a large portion of your success or failure in business is going to come down to to your ability to effectively track and analyze data. An article from Forbes has shown that it's twenty three more twenty three times more likely for you to beat your customer your competitors in customer acquisition, nineteen times more likely for you to stay profitable, and nearly seven times more likely for you to retain customers if you are data driven.
+
+So this is not something that we wanna miss. And even though it's something that a lot of the times we neglect, it is a very important part of scaling in business. And I know all of you guys are here because you wanna get to million dollar months, and that's simply not going to happen if you're not focused on your data. So I have this equation.
+
+This was on the first slide, and this is something that I've made up. Obviously, the goal here is really focusing on your tracking like we've been talking about. You need to track the data, but not only track the data, you need to create KPIs from it. So I feel like a lot of entrepreneurs are really lacking in one of these three areas if they're you know, most often, they're not tracking at all.
+
+But if they are, they're not effectively creating KPIs from it. Looking at data and knowing what your close rate is is great. But if you're not actually setting a benchmark or a KPI for you and your team to be hitting, then that tracking is kind of all for naught. So we wanna make sure that we're actually setting measurable KPIs and then holding our team and ourselves to those so that it becomes very clear who is hitting or missing the mark.
+
+Right? Looking at these KPIs is important. And then if we're not actually creating an action plan around these KPIs, you know, what are we really going to accomplish at that point? Right?
+
+A lot of people will look at all this data and then never actually do anything with it. And so, again, you're creating these KPIs. You're not following through on them. You're not setting an action plan, and so nothing is really coming from it, which basically leaves you blind in your business if you're not hitting all three of these things.
+
+If you're not tracking, you won't know what's working. You won't know what's not working, and you won't even know what targets are required for you to even reach your goals. You can't repeat your successful actions. You can't stop doing unsuccessful ones.
+
+And, again, as I said, you're I can guarantee you're not gonna hit those million dollar months. And in the off chance that you happen to hit one, you'll have no clue how you did it, and you'll have no clue how to repeat what you did in order to reach that million dollar month. Ultimately, what data gives you is control over your business. It's gonna help you to act with intention and only increase your chances of success.
+
+So let's look at this example. You would actually be shocked at how many times I will go into a business, to set up tracking or do operations. And I say, what are your reports? And they pull up their Stripe dashboard and they say this.
+
+This is what I use as my North Star for my business. And that's great and all, but it really doesn't give you the full picture. And so I'm gonna use this example to help show this to you guys. So if you guys think based off just this screenshot alone that this business is starting off the month on a good pace, type one in the chat.
+
+Like, just off that screenshot. Right. K. So looking at that, we think, okay. Yeah. We're having a great start of the month.
+
+We're up ten percent. Now let's look at some common KPIs that people will track. So, like, close rate AOV, pretty standard. Now let's look at this.
+
+Do we still feel good about where this business is at so far this month? I mean, close rate's up a ton. Eighty percent is really great. And then average sale is up seven hundred and fifty two dollars from the previous month.
+
+Do we still feel like this business is, you know, off to a good start? Yes? Okay. I see some head nods.
+
+How about now? Now we're seeing okay. So we have forty seven thousand dollars this month, but only sixteen thousand of it has come from new revenue. And we're actually down in new revenue, eighteen percent from what we were this time last month.
+
+Right? So what are some reasons why the business is down in new revenue, or what else can we, you know, basically infer from this data that we now have? You guys can type ideas in the chat. It's all recurring.
+
+Right? So your recurring payment plans are carrying your revenue. We can also likely infer that leads are down. Right?
+
+Because new revenue is down, so we're not getting, like, new people coming in. We could potentially infer that calls are also down. Right? Because close rate is up, so calls might be down.
+
+So we have some ideas about what's going on here, but we're not sure by any means. Right? And this is from tracking basic numbers that most businesses will track. So let's look at a better breakdown.
+
+Now looking at this data, how do we feel with the state of the business this month? Not so hot. Right? There's a few issues we can identify here.
+
+Again, you guys can put some ideas in the chat. But, like, things that I would look at that I would point out when I'm looking at this data is that applications, triage, and book calls are down all around the same percentage, which means that our follow through is the same. So the amount of people applying and then booking a triage call and then booking a sales call is effectively the same. Like, that pass through rate is stable.
+
+However, we're still down about thirty percent across the board, and that's a huge issue. And not only that, but let's look at our qualified leads. So our call so we're down thirty percent in total leads. But then on top of that, the leads that we deem to be qualified based on our application qualifying questions are down thirty percent.
+
+So even the lower amount of applications or leads that we're getting are far less qualified in comparison. And then we go even deeper to say, okay, our triage show rate's decent, but let's look at our sales show rate. Eight percent. I mean, that's laughable.
+
+I would not, you know, praise anyone for an eight percent show rate. That's pretty atrocious. And so what we can see from this is that the close rate might be up, but that's likely because if I'm looking at a completed close rate, AKA a closure off showed calls, well, they're not showing up. Right?
+
+So this vanity metric of, like, yay. I closed eighty percent of my completed calls is cool. But if the calls aren't showing up, like, you have bigger problems you need to be addressing. And I can promise you that there is no way that this started March first.
+
+Right? This is likely an issue that's been trickling down since mid February. But if they're not looking at this data every single day, they're not able to catch this before it becomes a problem. So now what's gonna happen?
+
+If I'm an entrepreneur and I only use Stripe, I go into March thinking, oh, wow. I'm up ten percent. This is gonna be a great month. I bet you by the end of March, this CEO is gonna look at this and go, well, what the fuck happened?
+
+Like, how come now all of a sudden I'm down thirty, forty percent in revenue? Like, where did all this, like, lead that we had go? And then you're gonna blame the sales team. Right?
+
+You're gonna say, you know, they're not closing enough. You're gonna you're not gonna know exactly what the problem is. So you're gonna start looking in the wrong places to solve it. Whereas if you're tracking this kind of data from the beginning, you're gonna say the leads suck.
+
+Exactly. But do you know if the leads suck? Like, for factually, no. If you're only looking at Stripe.
+
+Right? And if you come and look at this at the end of the month, then you're saying, okay. Well, it's too late to fix it now. You know, if you go, oh, well, what the hell happened?
+
+Let me go into go high level, pull a lead report. Let me go into Typeform, pull my applications. Well, it's already too late. Like, you already had a really bad March.
+
+And now because this lead flow has been so bad for all of March because you thought you were doing well, you're probably gonna have a shitty April too. Right? So not only is it important to be looking at this frequently, but make sure that you're tracking all the important and available metrics. And And I think that example is, like, a good way to to kinda show that.
+
+And so the takeaways from that is, like, you're only as good as your data. Your business really is only as stable as the data that you're tracking. So if you have shitty tracking, eventually, it's going to catch up to you in some way, shape, or form. And if you're not able to look at that data on a regular basis, you're going to miss these problems out of sight, out of mind.
+
+Right? If that data is not readily available for you, are you really gonna go and pull a lead report every single day from go high level? Maybe. But even if you do that, is that efficient?
+
+No. Right? Like, you need a system in place that's automatically tracking that so you have access to that at any point in time within minutes so you can easily make those business and data driven decisions. So, again, like my point with all this TLDR is track everything.
+
+You never know if you're gonna need it, and it's better to have it and not use it than need it and not have it. So now let's look at KPIs because tracking the data is not enough. As I said before, if we're not actually setting a benchmark and using KPIs as a tangible tool for success, you know, we're not really holding anyone accountable to anything. Another thing that I'll see with businesses that don't have KPIs is there's no transparent way to measure success.
+
+And when we talk about employee or team retention, that's a big factor. Team members want to know if they're doing well. Right? I get asked that all the time as someone who manages teams of twenty to fifty people.
+
+How do I know if I'm doing well in my role? Right? And so we have to define that and saying, you know, you're trying really hard. Like, that's not good enough.
+
+Right? We need to have a number, a black and white transparent way to say, hey. Pass, fail. Like, you either did well or you didn't.
+
+And that's what KPIs can provide us. They also create ownership. Right? Because if somebody has to own a specific KPI, then they can take pride in hitting that goal.
+
+Right? They know, okay. This is the measure for me to show that I've done well in my role. So it's really important, because how many times have you guys had the marketing versus sales debate where you go to marketing and say, what the hell happened?
+
+And they go, your sales team sucks. And then you go to sales and you go, what the hell happened? And they say, well, the leads suck. It's marketing's fault.
+
+Right? And it's just this point back and forth, this blame game of, like, it wasn't me. It was him. Well, having KPIs that are specific to every department eliminates that need because then you can say, well, no.
+
+The leads didn't suck because our qualified lead percentage is actually up ten percent for the month. But your show rate is down. So you're clearly not following up with your leads prior to the call, and that's why they're not showing up. But they're qualified.
+
+The application shows that they're qualified. And we've done way more revenue in some in similar months with similar, you know, qualified app percentage. So it's not marketing's fault. The lead volume is there.
+
+The qualified percentage is there. They're dropping off. They're not showing up. And then when they get on the call, you're not closing them.
+
+If you have those numbers, it's very difficult for somebody to point blame elsewhere because the numbers show you exactly where the problem is. Does that make sense for everyone? K. Perfect.
+
+So when I set KPIs for businesses, these are some of my best practices that I like to kind of live by. First of all, you wanna set KPIs off of the actual statistically relevant dataset. So I've seen companies say, well, let's just set the goal based off last week's performance. Well, that's not good enough because there's so many reasons why last week could be an outlier for a high or for a low.
+
+Right? So if I'm gonna set a KPI, I like to base it off of a ninety day running average because I feel like that takes into account enough variances that may happen for different promotions or times of year, and it gives you a decent average of what your business is currently doing. Whereas if you take it off of a running twelve month average, sometimes that's almost, like, too much data because a lot can change in your business, and it could be going through a different trajectory at that point in time. So ninety days tends to be a good range for you to base your KPIs off of.
+
+K? It helps to eliminate overweighting or underweighting other outlier data. Another mistake people make is set and forget. So they say, well, I want my team to have a forty percent close rate.
+
+And then they never change that. That's just always the benchmark. But if your team is statistically closing at twenty percent, just telling them every day you want forty is just not realistic. Right?
+
+And so really calculating what's a reasonable expectation for them to attain is that next step up and then raising that bar over and over again is a far better way to actually get them to forty percent than telling them I want a forty percent close rate when they're only doing half that and expecting them to just one day get there. So we need to make sure that we're actually updating these KPIs. And I like to update my KPIs monthly based, again, off the previous running ninety day average if anything has changed. Another thing a lot of people don't do is they don't weight their KPIs.
+
+So they just say, you know, this is the KPI. We're all hitting that. I personally like to take into account different platforms, different team members, and I like to give different departments and team members weighted KPIs. Because, again, it creates transparency, and it removes the excuse of, oh, I don't get as many calls as Billy, you know, because their KPIs are set based off their previous ninety day running average.
+
+And so, again, it's like, I'm only expecting you to do this much better than what you've previously done. So there's no excuse of, you know, it's not fair. It's, you know, it's not my fault. Like, you can't have that excuse if you're weighting your KPIs.
+
+And then lastly and almost most importantly is sending bonuses around KPIs and creating financial incentive for your team. I don't know if Adam's on the call today, but he we were talking about this, because he was asking me some questions about, like, how to get his team bought into his company. And I told him you have to stop trying to get your teams to love your company, and you have to start focusing on how you can get your company to make them love their life. So how do and for most people, that is financial incentive.
+
+How do we provide things or money that helps those people love their life more versus expecting them to love our company? Because no one's gonna love your company as much as you do at the end of the day. It's just not it's not realistic. But if your company is the vehicle that gives them access to resources that make them love their life, they will try one hundred and ten percent in your company.
+
+So we have to make sure that if we're gonna expect people to hit KPIs, that when we win, they win. Because that's the only way that they're actually gonna be motivated to do it at the end of the day. Because everybody, at the end of the day, wants, like, a selfish motive to what they're doing. So when we look at calculating KPIs, here's how I run through it.
+
+If I wanna hit a million dollar a month, what a lot of people will do is just say, okay. So what's a million dollars if I buy thirty days? This is how much money we need every day. Okay.
+
+That's our goal. But there's so much more to it than that. So if I'm gonna set a KPI or goal post for anything, this is how I would do it for a million dollar a month. I would say, okay.
+
+So we wanna do a million dollars, and we're running at a seven hundred thousand dollar average total revenue. So let's see if a million dollars is even possible. Typically, you know, about sixty percent of our revenue is new revenue. Let's look at how many payment plans we expect to collect this month because that should not be included in what you're expecting in the sales team because they're not collecting on payment plans.
+
+They're just doing new revenue. So if, let's say, we expect two hundred and eighty thousand dollars in payment plan revenue, that means that we have seven hundred and twenty thousand dollars of new revenue to make. So that's seventy two percent new revenue if we're breaking it down. Right?
+
+So that is a decent jump. That's a twelve percent jump off what we normally do. So let's take it a little bit further to see if this is realistic or possible. So if we have a four thousand dollar average sale, seven hundred and twenty thousand in new revenue equals one hundred and eighty sales.
+
+K. So now we could look at, have we ever done anything close to a hundred and eighty sales? Does that feel like in the realm of possibility? Now let's look at our close rate.
+
+If our close rate on showed calls is twenty five percent, we divide one eighty by twenty five percent. That means we would need seven hundred and twenty calls to show up. Again, we can do a check against that. Does that feel realistic?
+
+Because if it doesn't, we should go back and readjust the goal because it's just it doesn't make sense. But at a fifty percent show rate, we can then, divide seven twenty by fifty percent, which means we would need fourteen forty total sales calls. K? Now we look at, the qualified app rate.
+
+So we would need two two thousand eight hundred and eighty qualified applications because we have forty percent rate of qualified people coming through. K? If we have a, ten percent opt in to app, we would need seventy two thousand opt ins. And, I mean, you get the point.
+
+Right? We just reverse engineer the math. We look at we're gonna need two hundred and forty thousand people to hit our funnel. Right?
+
+And then based off of our page views, excuse me, off of our views on social media, if we reverse engineer how many views we typically get on social media and how many pages we need, then we would need six million views on social media. K? But now I have a very clear breakdown of exactly what needs to happen. I can give marketing these goals.
+
+I need you to bring me two thousand eight hundred and eighty, like, very specifically, qualified applications in order for us to hit a million dollars. Right? I need to generate six million views as the owner of the business, right, for the face of your business. How can you generate six million views?
+
+You can start asking these questions. How am I going to get six million views? If you do not see six million views in the realm of possibility, again, we would just go back and adjust the goal and re do all of the math. Now the thing that I love about this is that I'm basing this off of our ninety day running average.
+
+So I'm not even asking the sales team to do any better. I'm just asking you to do the same thing you've been doing. And if they do better, I mean, that's just gonna increase the likelihood of you hitting that a million dollar a month. Right?
+
+So we're setting KPIs based off of their running averages and saying, I just need you to keep doing what you're doing. And as a result of that, this is what our, you know, number of sales needs to be. We need to keep an average sale of four thousand. And now, again, like I've been saying, it becomes very clear what needs to happen and who owns what.
+
+Now how do we wait this? So as I was saying before, for waiting, I like to look at things like channel, platform, funnel, product, team member. Because, again, we cannot say, hey. I need the sales team to bring me seven hundred and twenty k in new revenue if you have multiple products with an LTO because you're gonna have LTO money coming in.
+
+So take that out of the total amount of revenue that your sales team needs to be bringing in because it's not fair to expect that of them if, you know, they're not contributing to low ticket sales. Right? So you can break down, okay. Well, if twenty percent of my revenue to new revenue comes from low ticket, you can do twenty percent of the seven twenty and take that out.
+
+Right? This is just all math. It's very easy math. If you got through grade school, you should you should be able to do this, or you can just ask AI to do it for you.
+
+Like, you should be okay. When we look at channel, I'm talking ads versus organic. Right? So we can't expect our media buyer to carry that seven twenty.
+
+We have to look at what percentage comes from ads, what percentage comes from organic, and we can break those goals out even further. And now I can go to my media buyer and say, hey. You know, based off of the ads numbers, because we could always redo this calculation based off of ads average sale, ads show, qualified apps, etcetera. This is what I need you as my media buyer to bring me for me to hit a million dollar a month.
+
+Organic as the face of the business, you have more control over. Or if you have a content team, that's a great PPI to now accept for your content team. We look at platform. We're talking Instagram, Facebook, YouTube, LinkedIn, Twitter, wherever you are.
+
+Right? We can, again, split that out into platforms, which you can either assign to different team members if they run certain platforms. Exactly. Yes.
+
+You wanna delegate. So you look at these different platforms. And, again, you can see exactly what you can expect from each one and hold other people accountable. Or, again, if you're running that platform, it gives you great clarity of what you need to be generating on that platform in order to for that trickle effect to happen down for your sales team, for them to do what they need to do to hit the million dollar month.
+
+We'll even go as far as funnel strategy because certain funnels produce more revenue than others. Right? So if you have a lead magnet funnel, Hydra, right, again, this helps to give very specific actionable goals to media buyers, to your team. We need to push lead magnets this many times this month on Instagram because it's our biggest contributor to new revenue on that platform.
+
+But maybe the obviously, the Hydra for ads is generating the most, so let's dump more money into Hydra because we know it returns us more money. And all of these decisions can be made with confidence because you have that data. And then team member, which we've talked about a little bit, but let's get a little bit more specific with that and what I mean when I say that. So let's say we have three closers.
+
+Right? We have closer three. Typically, they are getting ten percent of the call volume because they're new. So we're kinda ramping them up.
+
+Is it fair to just take seven hundred and twenty divided by three and be like, that's your goal? I mean, the guy's only getting ten percent of the leads. That's not fair at all. Right?
+
+So what I would recommend in these cases is, okay, closer three. I want you to bring me seventy two k because you're getting ten percent of the lead volume, so you should be generating me ten percent of the sales. Now if closer three doesn't hit that, what excuse do they have? If marketing hit all their targets, if closer one and two hit their what what excuse do they have at that point?
+
+They can't say, well, you know, doing a third of the sales when I get ten percent of the calls. No. No. No.
+
+I only asked you to do ten percent of the sales, and I can aid you ten percent of of the calls. They have no choice but to take ownership for their failure at that point, right, or of further win if they if they hit the goal. Right? And then same thing would be for closer two based on call volume.
+
+And then what you can do, again, is break it down even further and say, okay. Well, if closer three typically has an average sale of two thousand dollars, that would mean that, you know, seventy two divided by two thousand. Hey. Closer three.
+
+I I need you to get me seventy two k. Just think of it as this many sales if you keep doing what you're doing. And so, again, they have very specific goals that they now need to attack. It makes it very clear for them, which gives them confidence in what they're going out to do because they have a number they know they need to hit, and they understand that number is weighted fairly for them to actually hit.
+
+It's not just some inflated number that makes absolutely no sense, and they're sitting there going I mean, there's just no way that's gonna happen. Because if you give a KPI to a team member or a or a media buyer company, whatever, and it doesn't make sense, it's actually demotivating. And statistics have shown that, like, if a goal feels too far away, it'll actually prevent people from trying. Because they'll just think, well, I just I'm never gonna get there.
+
+Alright? It's like telling someone that needs to lose weight. You're telling them, oh, you need to lose fifty pounds. Like, don't focus on losing fifty pounds.
+
+Just focus focus on the first ten. And then we'll make another goal from there and another goal from there. Right? So that again, that's why we're always moving the goalpost.
+
+We're always adjusting the KPIs, and that's why they need to be specific. Because if they're not specific, then they're they're just gonna give up before they even start. Now when it comes to bonuses, do not use weighted KPIs for individual bonuses. If you use a weighted KPI for immediate buying company, that makes sense.
+
+But you can't say, well, if closer three hits seventy two thousand, I'm gonna give him a five thousand dollar bonus. And if closer one hits, you know, what was the goal? I think, like, two hundred thousand. I'm also gonna give him a five thousand dollar bonus.
+
+Well, that doesn't make any sense. Right? You want to use actual, like, team based KPIs that are the same standard for everyone. So if we say our average sale is four thousand, anyone who does over four thousand average sale this month gets a five thousand dollar bonus.
+
+That is a fair bonus structure. That is how because everyone can do a a four thousand dollar average sale. That's the average of the company. If you fall below that, that's really not my problem.
+
+Like, I wanna reward the top performers. So make sure that you're never using individual, weighted KPIs for individual bonuses because it's just not fair to everyone, and it'll end up causing turmoil in the company. Now let's talk about action. Probably, Probably, like, one of the most important pieces here because it and I've talked about different ways we can take action with KPIs throughout this, but you have to actually put those into practice.
+
+The KPIs are designed to help you ask the right questions and then formulate a plan based around those and just follow the logic of the math. But you have to actually then put those into action. Right? So some examples we've kind of talked about.
+
+So if if you're the head of, you know, marketing for your company because you're the face, if you need to generate six million views, you can start to think, okay. Well, if that is, you know, more than double what I'm getting now, what's one easy way that I could get more than double the views? Post twice as much. Right?
+
+Like, this is if you post more, you're gonna get more views. Right? So there's different ways we can look at that, but it it asks it gets you asking the right questions. Like, should I post more?
+
+Maybe I'm gonna go more in on Instagram. But it allows us to really look at what each person needs to do in order to make these things happen. But then you have to actually do those things. Right?
+
+Because if you're just not the type of person to take action, you're probably not in the right place right now, and you can just pack up your things. Because no amount of data or KPIs is gonna save you if you're just not the type of person to actually take action on the stuff that you're looking at. And basic math will show if we have action at zero, no matter how much tracking or KPIs we do, it's always going to equal zero. That's just math.
+
+So looking at some examples, of, like, the dashboards that I'll set up because of the stuff I personally like to be able to look at and track and have access to it at, like, my fingertips. Like, this is the kind of tracking that is possible for you in your business if you set it up correctly. Our dashboards feed automatically. I think that's another important piece is, like, installing zaps and things like that so you're able to get data in real time, and you don't have to go looking for it.
+
+So being able to know, like, your pacing. So based off how much you're generating applications, calls, units sold, revenue, like, what's your pace at and where is that gonna leave you versus last month, those are really great numbers to look at so you know if you're on pace to beat the previous month based off how the current month is doing. And we do all of our dashboards on Look for Studio or Google Data Studio. Looking at your unique applications, but also your qualified show rates, obviously.
+
+I like to calculate close rate in two ways. I like to base it off completed calls and total calls. I think completed calls for me is a bit of an inflated number. I personally prefer looking at total calls because I think it's important to consider cancellations, reschedules, etcetera, and be actively trying to fix those things instead of just looking at, you know, based off showed calls.
+
+For me, that feels like a little bit of a vanity metric. But it is valuable to understand, like, how well the the sales team performs once they're on a call. But also taking into account, like, what's happening with all the other calls is is very important as well too. Estimated pipeline revenue.
+
+So for me, that is basically just a calculation of based off how many calls I have left, so what's on the calendar in future days. If I multiply those calls by my show rate, by my close rate, by my average sale, that tells me my pipeline revenue. So that's a valuable number because that helps me to know based off what's in the pipeline so far where I would be at once those deals follow through. So that is very helpful towards the end of the month to know if you have enough pipeline revenue to kinda push you over the finish line.
+
+And then, you know, you need to, you know, fill your pipeline more if if it's not gonna make the difference that you need. Again, we look at, like, applications versus different platforms, revenue by different products that we sell, seeing visually if you're on pace for targets. You know? This is what I need to hit for the week.
+
+This is what I need to hit each week to hit the month. Like, all of that is super helpful to have, you know, at your fingertips. I also like to be able to filter. So this is another reason why I don't like using Google Sheets because you can't filter the same way you can on Google Data Studio.
+
+So with the way that we set up our dashboards, if I wanna go and look at this page and I wanna say channel ads, platform, YouTube funnel, mini webinar, it'll filter the whole page and show me all my triage calls for YouTube ads that went through the mini webinar YouTube ad leads that went through mini webinar. So now I can start cross comparing for different funnels, how different platforms compare to others. I can go as far as looking at locations. That's another thing that we've recently started tracking.
+
+So, again, if I wanna know how many leads are coming from my Instagram lives, like, I have that data. And I can compare that against other locations, as we call them, to see what is more profitable to actually be dumping my time into. Right? So we can see, for example, the bio is generating a lot of calls.
+
+Total close rates got awful. Right? So, like, bio is, like, cool because it brings people in, but they're just not necessarily, like, the highest quality. Also, the collection percentage is go out of hold.
+
+The average sale, not so hot. But then when we look at something like, you know, like, affiliates have a higher close rate, even the lives have, like, a way better to close rate, Average sales way better. So, like, where am I gonna put my time, you know, looking at this data? I'm probably gonna wanna go live more.
+
+And then we can do these against platforms, like I said, channels. You can compare all these stats against all your closers, all your setters. It's just very valuable to have the filter capabilities and the date comparisons because, Google Sheets is more static in that sense. Whereas with Data Studio, you'll have a date filter.
+
+So you can actually very quickly just select dates, and it'll filter all the data based off those dates. So it's also a very helpful feature, but very powerful to have all of this, again, at your fingertips that you can see at any point in time and make those data driven decisions. But the great thing about everything I talked about today is that all this does for you is give you more control in the success of your business. So if you choose to believe in data, the only thing it's doing is allowing you to have the most control possible, and it simplifies everything down to basic math.
+
+We're not doing trigonometry. I'm not asking you to do, you know, sine, cos, tan. You know, your ninth grade math teacher was wrong. You're never going to use that.
+
+It's very unlikely. You just need to know simple addition math, like addition, subtraction, and multiplication division. Very, very, very easy stuff. And then as I had mentioned before, even easier than that, you can actually, like, have AI do that math for you if you want.
+
+You can have AI analyze dashboards like that by submitting screenshots if you don't quite know what you're looking at. So even if you can really suck at math or, like, analyzing that data, you know, you do have powerful tools available to you at this point in time, that can help you analyze that data, you know, and make those conclusions from there. So I hope that was helpful. I know that's basic, but it's important, and I'll open it up for questions at this point in time if anyone has questions.
+
+Feel free to unmute yourself or, drop a question in the chat if you've got anything for Amber here on tracking, dashboards, COO questions. Fire away. Hey, Amber. It's Adrian here.
+
+Just a quick question, Amber. Is it this the the tracking the dashboards, is this all as COOs, like, responsibility in the company to provide all these dashboards and work with all of the departments to get that, or is it more, you know, each yeah. Who whose full responsibility would you say in the company at a broader scope would it be to provide this level of tracking? That's a great question.
+
+I would say one hundred percent the operations manager or operations team. I hate seeing people tell me that their reports are run by closer self reports. Like, oh, my closers fill out a form every day. I don't trust closers to do that.
+
+They hate admin. They're gonna do it wrong. Someone who's good with data, who's strong suit is data, that's who should be responsible for these, and that in every business is going to be the operations manager or operations team. And then when it trickles down, who keeps them all accountable to their their tracking and that data and reading those dashboards?
+
+Obviously, for a self motivated person in the business, they're gonna be on these dashboards, you know, militantly. But who's who's responsible from the top down? Is it to to be, making sure that everyone's, you know, accurate and using this data and making those data driven decisions? So we actually, feed all our dashboards directly from CRM data.
+
+So there's really little room for error there, and there's also little manual entry that happens if any. So, realistically, you know, as long as the operations team is QA ing that data and matching it to the CRM, then the data will be accurate. The team themselves shouldn't be self reporting. And then as far as looking at the dashboards, you as a CEO should be doing this every day.
+
+I recommend, like, starting your day with this. You know where to take action in the business and what's gonna move the needle the most. And then you should be reviewing that on your leadership calls, you know, so that they're you're going over those numbers. Your sales managers should be reviewing it on their calls and so on and so forth.
+
+So, really, the team leads should be putting it in front of the team members, and the CEO should be reviewing it daily. Cool. So team team members are then presenting to the managers. Managers are presenting it to the COO.
+
+The COO is presenting the whole data to the CEO. And then, obviously, the numbers, you can clearly see if it's not growing and you're not, you know, you're not moving in the right direction. Exactly. Correct.
+
+Cool. Thanks, Amber. No problem. Bruce had a question in the chat. He says, if we already have a Google spreadsheet, how difficult is it to push to Data Studio?
+
+It's not difficult, but knowing how you have to format everything for Data Studio, you would probably be best to just create a new sheet and then move that data into the new sheet, because of the way the headers have to be set for Google Data Studio. It really just depends on how that that spreadsheet is set up. If it is set up where you're just linearly tracking across each row, you can probably just connect it, straight up to Data Studio. But, again, in my experience, it's usually best to start fresh with a with a sheet you know is going to load correctly and then just copy and paste the data over into the correct columns.
+
+Just to be clear, I don't have any kind of affiliate relationship with Amber on any of this shit that she's talking about. I just know that it's helpful. Amber, you you sell the dashboard thing. Can you pitch it?
+
+Like, how much it cost to do it versus just be articulate with them too, like, in the sense of, is it a pain in the ass to set up? Like, is it worth trying to set up on your own, or, like, how does that work? If you want what I showed you, it is a pain in the ass, because what we do is we'll duplicate out all your funnels for you to make sure that you get that individual tracking per channel, per platform, everything like that. And we feed it all through Python and Zapier to the spreadsheet.
+
+So if you wanted at that level, it is very difficult to do. But if you wanted to set up something simple, you could do it on your own. Now for us to do that, we charge twenty thousand. But, again, we will handle all the funnel duplication, all the setup.
+
+And then once it's set up, if you want us to be QA ing that data for correctness and fixing things and adding things, we can discuss an ongoing retainer. But after that, you would just need a VA to just make sure that any zaps that fail if, like, a close or doesn't update a call status or something, like, it would be a VA that would go in and kinda manually make those updates. Yeah. Makes sense.
+
+Alright. Cool. Anybody else have questions for Amber? Keep in mind, you can ask beyond what she's talked about too if you have just other COO questions in general.
+
+Feel free to unmute yourself and ask away if you do. It's like Edward's trying to unmute himself. You got it, Edward. Sounds good.
+
+I'm curious. What is your your common experience with regard to other business owners like the ones on this call asking you about COO? Like, what are the common questions that you get, and how do you help direct for those business owners getting answers? I do get a lot of team building questions, you know, SOPs, like, how do I train my team?
+
+Who should I hire? When should I hire? Those types of questions. And usually, that will just, you know, obviously, get me to ask more questions about their current business situation, to best advise them of whether or not they should be hiring certain people, firing certain people.
+
+A lot of what I'll come back to is math, though. Like, if somebody wants to know if they should hire someone, I'll say, well, what are your profit margins? What is your payroll budget? You know, do you have room to hire someone else?
+
+If you hire someone else, what expected revenue per team member are you expecting to get out of that person? Do you feel you have the leads to constitute that? So on and so forth. But, again, like, I really just try to break everything down to an equation if possible because that helps us to make more confident decisions, and know what we need to have as an outcome if we do make that decision.
+
+Do you actually assist in the hiring process for ops teams? We used to do onshore hiring. I just have an agency for that. Transparently, people from the United States are very lazy and difficult to work with.
+
+So we have done overseas recruiting, and that's more so what we focus on now. But, yeah, I have done overseas. I do overseas recruiting for people, on a case by case basis, but, again, more so just for, like, basic VA tasks and things like that. If you need a copywriter or a media buyer, you know, I always have people like Jeremy that I love to refer, but we don't do any onshore hiring currently.
+
+Onshore hiring. Thank you very much. That's what you told hiring people in the US, onshore hiring? Correct.
+
+Yes. James, you had unmuted yourself, but there was, like, a baby or something in the background, so I muted you again. Do you do you have a question, James? No.
+
+I got nothing. Okay. Cool. Alright. Anybody else got questions? Hey, Amber. So, thanks for the talk.
+
+When you, when you're trying to reward people in the company, for bringing in business and it's slightly smaller, so I've incentivized my COO, on, say, like, five percent of revenue for three months that he brings in minus basic COGS. I did that because he freed up so much time for me that I was able to sell more deals with all that time he freed up. It it just gets complicated when you then start trying to incentivize project managers as well, for bringing in business or for doing well on particular projects. All of these rewards, it gets a bit complex.
+
+I was just wondering if you had anything to say to that. That's a great question. What I typically advise in those situations is doing a profit pool, essentially. Any commissionable team members, I would almost exclude from that profit pool if you have separate bonus structure set up for them that are more, yeah, advantageous for them because they're directly bringing in revenue.
+
+But for VAs or project managers, if you do a shared profit pool, that's a great way to incentivize them because the contributions they're making to individual projects are obviously going to lead to revenue, and ideally, profitable revenue. So I would just do a blanket profit pool, and then you can weight that based off of tenure. So someone who's been there longer should have a bigger percentage of that profit pool than someone who's brand new. And there are equations that you can find online to help decide how you want that distribution to function.
+
+And once you set that equation up, it'll just spit out that profit distribution for you. Another thing I'll add is, like, if you set that kind of stuff up when we set up dashboards, we do payroll as well. So we actually have payroll pages that'll spit out all commissions, bonuses, etcetera for your team so that that kind of stuff is very easy. So you would just have whoever runs your payroll check that dashboard every month for, like, commissionable roles, bonuses, etcetera, and it'll tell them who's getting paid what.
+
+What are you searching online to find that equation? Like, profit pool percentage setup. Got it. Cool.
+
+Anybody else have questions for Amber? Feel free to unmute yourself and ask away. Going once? I got one.
+
+So, Amber, I guess the you'll use the CRM as, like, the single source of truth for the raw data inputs. You won't rely on, like, the closers or anyone else? No people inputs? No.
+
+The only people input I'll rely on for the closers is, like, a call outcome because the CRM can't tell me a call outcome, but they are reporting that in the CRM, and then we're pulling it from the CRM. I'm not asking them to double report. I find a lot of c CEOs I've worked with ask their team to double report, and it annoys me because it's just not time efficient. Like, I should not have to go into the CRM and say a show a call was showed and then go to a spreadsheet and say it was showed and submit a type form.
+
+Like, put it in Slack. Like, this doesn't make sense. So I have it so that the team does it once, and then it feeds everywhere else. And then we do, pull the call statuses from the CRM, but we always pull, finances from your payment processor.
+
+Because, again, like, the payment processor is not going to lie, where a closer can mistype how much they collected, or say, you know, oh, five thousand, but they gave me two thousand today, and they're gonna bring another three thousand next week. I just use, you know, the the sales payment processor for for revenue. Cool. Okay.
+
+And then my other question, so I operate on the Jeremy Haines seventy two hour rule, you know, with all my split tests. So how often would you actually check, like, your dashboards? Like, what you do every day, seventy two hours? I like to check them every day just to see kind of the state of the business.
+
+And if something, like, really weird happens, good or bad, I kinda know about it versus seeing it after it's already too late to do something about it or do more of it if it worked really well. Cool. And keep in mind, Ryan, what you're referring to is ad split testing or like a funnel split test and just allowing that specific data to accumulate versus operational data is generally like a bullwhip indicator. Like, it usually lags a little bit, rather like, there are certain statistics to be fair that lead, but most of the data is like a lagging indicator comparatively.
+
+Does that make sense? Yeah. It does. Not only that. On the dashboard, I don't recommend necessarily filtering out what was yesterday's performance.
+
+Like, you can look, obviously, just to see what did we do yesterday in total revenue, but I'm mostly looking daily at month to date. So So I'm seeing how that's building over time. So if we're seeing that bullet effect positively or negatively, I'm seeing that kind of build, and I can start making these decisions before it gets the end of the month, and now we're not hitting targets. Cool.
+
+Hey, Drew. I have a question. If you're sending this through Python and then Zapier into Data Studio, you could also then filter it into an AI. Right?
+
+So, we have a call with, Google to discuss that because they are actually putting in AI directly into Looker Studio. That is a new feature that's coming. And any new features, like, we would always add to any dashboards. Yeah.
+
+But when you wanna, like, filter it before it gets into the studio? Like, because Go ahead. Because then you could have control over which AI resource and how to actually manipulate the data that that's gonna eventually make its way into the studio. What are you talking about as far as To analyze.
+
+Like, to do a data analysis. Right. The challenge with once it's in there, it's only gonna analyze based on the format and the output. Right?
+
+It's not gonna analyze the stuff going in? Correct. So Yes. You could If you're controlling the data and you're putting it into, like, using Zapier, etcetera, like, you could probably funnel it along the way, couldn't you?
+
+You could. Yes. Hypothetically, you could add a step, in the Zap. Well, I've seen most people do or that I built dashboards for is they will upload either the the back end Google Sheet data or they'll upload screenshots of the dashboard and then tell AI, hey.
+
+Based off this data, tell me x y z. Okay. Thank you. No problem. Amber, when you were when you were answering Ryan, you were at you were you you laughed at, it's like a it's like a subconscious laugh you peppered in there about having people self report stuff.
+
+Why you why you laugh about that? Because it's always wrong. Like, anytime because I've again, I've built dashboards that depend off because the client requested it. You know, hey.
+
+I I want to take into account the self reported stuff from the closers, but I'll still do, like, payment processor and every single time it's wrong. Like, every time. I've never once seen a sales team accurately report because they take into account, like I mentioned, like, little nuance things like, I I closed a deal for five k, but they didn't because they only collected two, and they're hoping to get the other three Yeah. Two day two days from now.
+
+Right? And, like, that's not five thousand dollars. That's two thousand dollars. So, like, why are we why are we pretending that this is five thousand dollars when it's not?
+
+Or they'll forget to update statuses. Like, my dashboard catches that. If they don't update a status, like, it shows how many statuses have not been updated by closers. So, again, it also helps, like, operationally keeping people in check for for doing any manual stuff that they do need to do.
+
+And we've even gone as far as, like, for, look at call recordings. Right? So, like, I've seen closers report a call showed up, but I have filters in my dashboard where if the call recording is not longer than x, it says the call is not verified. So then we can say, well, you said this call showed up, but the call recording is only ten minutes and it's a sixty minute sales call.
+
+And when I then I go look at the recordings, I'm like, why is this only ten minutes? Well, the person didn't show up. And then it's like, oh, my bad. I meant to put this person showed up instead of this person.
+
+And then you find, like, all these little types of things, which the dashboard can help point you in the direction of. But that's, again, just why I just don't trust manual input because humans make human error, and it's also not efficient for them to do manual stuff either if we can avoid it. Did that mean you found a way to, like, automate show rate reporting then? Not necessary.
+
+They still have to report the call as showed, but we validate that show based off call recordings for some of our clients. Got it. Okay. Cool.
+
+Does anybody else have questions for Amber? Feel free to unmute yourself if you do. Just drop it in the chat if you can unmute. Going once?
+
+Going twice? Okay. Cool. Well, thank you very much, Amber. It's been an honor to have you here with us today.
+
+Keep in mind, guys, Amber's in the group chat. You tag her, ask her with questions. Again, she has, like, fractional COO stuff in these dashboards, so very helpful. If anything comes up operationally, be able to get some insight from her.
+
+And, again, Amber, from behalf of the group, thank you so much for, for helping us out here today. No problem. My pleasure. Alright, guys.
+
+Talk soon. Go get Richard. Bye. Bye, guys.

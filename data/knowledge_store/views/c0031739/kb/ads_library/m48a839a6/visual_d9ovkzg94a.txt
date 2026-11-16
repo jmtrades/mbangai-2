@@ -1,0 +1,24 @@
+Lesson: Variant: Instant Form Quizzes
+Category: ads_manager
+Duration: 1.2 minutes
+
+Summary
+Lead-gen Instant Form quiz variant: curiosity-driven quiz raises awareness/engagement, captures email, and lets follow-up speak to the quiz result as if it 'heard' them.
+
+On screen
+- Launch Strategy Playbooks sheet, Lead Generation tab. Structure: one Prospecting campaign with ad groups Broad, Interest/Behavior Stack, Lookalike Stack (A+B); Exclude = Form Submissions; 3 AdToks under each group. When To Use: lead gen finds interested buyers with in-app features vs a website conversion campaign, especially if a sales team will call form-fills. Notes: can be Lead Generation or Conversion with Instant Forms; start with Cost Cap; set bid 30% higher than target CPA; if the ad group fails to exit learning after 5 days, turn it off and start a new one with new creatives; if it still fails, try Lowest cost; do not exceed 6 questions (hurts submit rate); add pictures to the header and footer to personalize the form. Variant – Instant Form Quiz: capitalizes on curiosity; raises brand awareness & engagement; captures emails; lead with value vs selling immediately; strong follow-up contextual to quiz answers.
+
+What good looks like
+- Follow up in the language of the quiz result so the marketing feels congruent
+- Exclude existing form submissions from prospecting
+
+Don't
+- Don't run a quiz variant with a weak follow-up — he says the follow-up game should be strong or the email capture is wasted
+
+Visual-only (not in the spoken transcript)
+- The 30%-above-target-CPA Cost Cap, 5-day learning cutoff, 6-question cap, and header/footer photos are written in the Notes and not all spoken in this clip
+- Workbook tabs also include Duo/Trio funnels, MVT and Follower DM Strategy
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)

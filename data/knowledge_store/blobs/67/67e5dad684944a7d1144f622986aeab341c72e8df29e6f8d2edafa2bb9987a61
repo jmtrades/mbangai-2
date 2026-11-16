@@ -1,0 +1,39 @@
+Lesson: How to Set Up a YouTube Campaign
+Category: ads_manager
+Duration: 5.87 minutes
+
+Summary
+YouTube / video campaign setup. Spoken path: New campaign → Sales or Local business, then build a named audience and turn Optimized targeting off. The sheet misses the campaign-type picker (the 00:40 frame is a blank loading page) but shows the ad-group audience step and how the video creative is just a YouTube URL.
+
+On screen
+- 00:40: Google Ads 'New campaign' chrome with a blank canvas and a bottom-left 'Waiting for ads.google.com...' bar — the Sales / Local business picker he describes is not on this frame. Presenter PiP.
+- 03:46: New campaign, Video. Left: Campaign settings; Ad group (selected) with Ad group name, People → Audience, Optimized targeting; Ads. Ad group name: 'In Market - Hearing Aids' (24/256). People: who you want to reach — Audience copy plus 'Create an audience'. Optimized targeting: helps get more conversions using informative assets; can be sped up by creating or adding an audience (he says to turn this off). Advanced settings collapsed. Create your video ads: create now or skip; campaign will not run without at least one ad.
+- 04:24: YouTube watch page used as the ad source. Creative: older man in a beige room, title 'Save Money - Get The Best Hearing Aids Delivered To Your Door', channel Soundak Hearing, 0:24, 61 views, 2 years ago. Standard YouTube chrome (Subscribe, Like, Share, Download) and a For-you rail. Presenter PiP.
+
+Click-by-click
+- New campaign (Sales / Local business — spoken, not shown) and open the Video ad-group step.
+- Name the ad group by audience (e.g. In Market - Hearing Aids), attach a segmented audience, and turn Optimized targeting off.
+- Paste the YouTube URL of the video ad.
+
+Do
+- Turn Optimized targeting off so Google does not expand past the audience you built.
+
+Don't
+- Do not leave Optimized targeting on if the point of the campaign is a tightly stacked audience.
+
+Visual-only (not in the spoken transcript)
+- Exact ad-group name pattern 'In Market - Hearing Aids', the Optimized-targeting help text, and the real YouTube creative (Soundak Hearing 0:24 hearing-aid ad, 61 views) are on-screen only. Campaign-type buttons are spoken but not visible here.
+
+Key frames
+- 00:00 (show)
+- 00:40 (show)
+- 01:10 (show)
+- 01:40 (show)
+- 02:10 (show)
+- 03:10 (show)
+- 03:40 (show)
+- 03:46 (show)
+- 04:16 (show)
+- 04:24 (show)
+- 04:28 (show)
+- 04:58 (show)

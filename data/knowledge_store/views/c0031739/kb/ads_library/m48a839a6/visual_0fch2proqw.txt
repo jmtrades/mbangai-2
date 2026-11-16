@@ -1,0 +1,30 @@
+Lesson: The Ready, Set, Go Campaign
+Category: ads_manager
+Duration: 2.6 minutes
+
+Summary
+Ready, Set, Go is his favourite go-to prospecting launch for new clients: enough learning to optimize AdToks, plus early ROAS and quick wins while the relationship is forming. One Prospecting campaign, Conversion objective, a single Interest Stack (All General Interests) ad group, no exclusions, typically five (acceptable range 3–5) native UGC AdToks. He deliberately avoids Broad here — interests are built from platform engagement, and he wants engaged users who will click a CTA and act on a page, not checked-out Broad traffic. Notes: no campaign budget limit; pixel optimizing for conversions; set age/gender/region to the actual buyer avatar (always 18+; selected region) so you do not waste early spend outside it; Lowest Cost; run 7 days before optimizing; iterate top AdToks. He also restates the 50:1 bid-to-budget rule so the ad group can exit learning, even though it is not written on this sheet.
+
+On screen
+- Google Sheet 'Launch Strategy Playbooks' / tab 'Ready, Set, Go Campaign'. Table: Campaign = Prospecting; Advertising Objective = Conversion; Ad Group = Interest Stack (All General Interests); Exclude = None; Ads column shows AdTok #2–#5 (AdTok #1 is cropped at the top; notes say 3–5). When To Use: go-to campaign when first launching for clients to start the prospecting process; gathers data for optimizations while maintaining a stable return on ad spend. Notes: No limit campaign budget; Pixel is optimizing for conversions; Make note of target demographic of the business; 18+ For Age; Selected Region; Lowest Cost; 3–5 UGC, native AdToks; Let it run for 7 days before optimizing; Identify top performing AdToks and create iterations. Other tabs visible: Audience Rubric, Stable Fundamentals TOF/MOF/BOF, Combined Funnel Campaign, Duo Prospecting.
+
+What good looks like
+- A no-limit Conversion campaign on All General Interests (not Broad), 18+ and region locked to the avatar, Lowest Cost, 3–5 native UGC AdToks, left alone for 7 days, funded at a 50:1 bid-to-budget ratio
+
+What bad looks like
+- Opening a new-client launch on Broad (unchecked-out users) or cutting age/region so wide that early budget is wasted outside the buyer avatar
+
+Do
+- Use All General Interests because those users already showed engagement on-platform
+- After 7 days, iterate the winning AdToks rather than rebuilding the whole structure
+
+Don't
+- Don't put a campaign budget cap on this launch, and don't optimize before the 7-day window
+- Don't go under 18+, and don't skip the 50:1 budget rule just because it is not printed on this tab
+
+Visual-only (not in the spoken transcript)
+- The one-ad-group Ready, Set, Go grid (Prospecting / Conversion / All General Interests / no exclusions / 3–5 AdToks) and the written notes list appear only on the sheet; the 50:1 bid-to-budget reminder is spoken only
+- Sibling strategy tabs (Audience Rubric, Stable Fundamentals TOF/MOF/BOF, Combined Funnel, Duo Prospecting) sit on the same workbook
+
+Key frames
+- 00:00 (show)

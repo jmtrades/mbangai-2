@@ -1,0 +1,24 @@
+Lesson: Stable Fundamentals: MOF - Remarketing Retargeting
+Category: ads_manager
+Duration: 1.61 minutes
+
+Summary
+Middle-of-funnel stable fundamental: a Conversion campaign whose ad groups are Lookalike (A) + Remarketing (C), excluding X-day BOF standard events (e.g. past purchasers) so you only hit warm prospects and people like them. It is strongest when the AdToks answer objections or questions. Suggested bid-to-budget at least 50:1 to exit learning, let it run 7 days before optimising, then iterate the winning AdToks. The Audience Rubric maps Broad / Interest / Behavior / Lookalike / Remarketing / Retention to the matching targeting and location type.
+
+On screen
+- Google Sheet 'Launch Strategy Playbooks', tab 'Stable Fundamentals: MOF' (other tabs: Audience Rubric, Stable Fundamentals: TOF, Stable Fundamentals: BOF, Ready, Set, Go Campaign, Combined Funnel Campaign, Duo Prosp…). Table: Campaign = Remarketing & Retargeting; Advertising Objective = Conversion; Ad Group = Lookalike (A) + Remarketing (C); Exclude = X-Day BOF Standard Events. Three AdTok slots (#1 / #2 / #3) sit to the right. When To Use: 'Standard setup to utilize for remarketing & retargeting to capitalize on warm audiences. By excluding a custom audience of BOF events (i.e. X-day past purchasers), the AdToks will only target people who have shown interest in the brand or users who are like them.' Notes: most powerful when AdToks contextually address objections or questions; suggested Bid to Budget ratio at least 50 to 1 (to get out of learning phase); let it run for 7 days before optimising; identify top-performing AdToks and create iterations.
+- 00:29 — tab 'Audience Rubric'. Columns: Ad Group / Include | Targeting | Location. Rows: Broad — None — (location blank). Interest Stack — All General Interests / Grouped Interests / Single Interest — Ad Group. Behavior Stack — Video Interactions / Creator Interactions / Hashtag Interactions — Ad Group. Lookalike / Lookalike Stack (LAL or LL) — A) LAL based on Prospecting advertising objective; B) LAL based on existing custom audience — Lookalike Audience. Remarketing (cell highlighted) — A) X-Day Page Views; B) MOF Standard Events; C) X-Day Advertising Objective (Based off Prospecting) — Custom Audience. Retention — X-Day BOF Standard Events — Custom Audience.
+
+Do
+- Build MOF as Conversion + Lookalike (A) + Remarketing (C), and exclude X-day BOF / past purchasers
+- Set bid-to-budget at least 50:1, wait 7 days, then iterate the winning AdToks with objection-handling creative
+
+Visual-only (not in the spoken transcript)
+- The playbook sheet also has TOF, BOF, Ready Set Go, Combined Funnel and Duo Prospecting tabs — not opened here
+- Audience Rubric location types: Interest/Behavior stacks are created at Ad Group; lookalikes as Lookalike Audience; remarketing and retention as Custom Audience; Broad has no location
+- Remarketing C in the MOF setup maps to 'X-Day Advertising Objective (Based off Prospecting)' in the rubric
+
+Key frames
+- 00:00 (show)
+- 00:29 (show)
+- 00:49 (show)

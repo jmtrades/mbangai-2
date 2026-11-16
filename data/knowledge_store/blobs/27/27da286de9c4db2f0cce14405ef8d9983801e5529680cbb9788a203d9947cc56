@@ -1,0 +1,16 @@
+Lesson: Conversion: Conversions
+Category: ads_manager
+Duration: 1.24 minutes
+
+Summary
+Conversion objective is the default day-to-day campaign type. Start with a bottom-of-funnel event and only move up-funnel if you cannot exit the learning phase. The event must match the pixel events you want to optimize for.
+
+On screen
+- Advertising objective picker, Conversion column with 'Conversions' ('Drive valuable actions on your website or app'). Awareness still shows only Reach; Consideration shows Traffic, App installs, Video views, Lead generation, Community interaction. Create New tab, Simplified mode toggle, Continue.
+
+Do
+- Start on a BOF conversion event (e.g. complete payment for ecommerce, or complete registration) and try to exit learning before stepping up to higher-funnel events
+- Align the conversion event with the pixel events you are actually tracking — it is not only for payments/registrations
+
+Key frames
+- 00:00 (show)

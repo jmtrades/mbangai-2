@@ -1,0 +1,14 @@
+Lesson: Intro To Instagram Advertising
+Category: ads_manager
+Duration: 0.69 minutes
+
+Summary
+Talking-head intro to Instagram advertising in the Digital Skill Pack; local filter found no screen frames (likely on-camera only).
+
+Do
+- Treat this as the Instagram ads intro; no product UI was captured
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:40 (show)

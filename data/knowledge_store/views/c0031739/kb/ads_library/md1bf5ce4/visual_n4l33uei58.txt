@@ -1,0 +1,41 @@
+Lesson: 11 - Hammer Them Strategy
+Category: other
+Duration: 37.11 minutes
+
+Summary
+A 37.11-minute Backend Selling Systems studio lesson, 11 - Hammer Them Strategy, with Jeremy at the Megalodon Marketing desk. It is almost entirely talking-head (no separate Ads Manager screens in the selected set). At 10:30 a yellow notepad overlay shows objections / expectations and a short form versus long form grid: short form 30–50 pieces at 15–20 frequency, long form 15–30 pieces at 10–12 frequency. The strategy was his first backend content-hammer: after a key action, flood the person with answers to questions, second-layer questions, objections and expectations, at high frequency in a short window. Practically, one ABO campaign, an ad set per video, three-second video-view audiences and matching exclusions so a piece drops off once it has been watched, plus a supplemental audience if a custom audience is under Facebook's ~100 matched-user floor (he plans toward ~150 to be safe). Judge success first by sales-team feedback (more intent, fewer education calls), and do not let the hammer wreck a healthy ROAS. Keep 00:00, 10:30 and 37:00.
+
+On screen
+- 00:00, 04:30, 15:00, 20:30, 26:00, 32:30 and 37:00: Jeremy at the wooden desk, black microphone, notepad and stylus, MMM / Megalodon Marketing light box, green slat wall. These are talking-head frames; no Ads Manager UI is in the selected set.
+- 10:30: the yellow notepad overlay. Heading objections / expectations. A table: short form | long form, then 30–50 pieces versus 15–30 pieces, and 15–20 frequency versus 10–12 frequency.
+
+Do
+- Build the hammer around four content quadrants — questions, second-layer questions, objections, expectations — and hit a short-form frequency of about 15–20 (or 10–12 for long form) in a tight window, with 30–50 short-form or 15–30 long-form pieces as the stated volume range.
+- Use one ABO campaign, per-video ad sets, 3-second view audiences and exclusions, and a supplemental audience when a custom list cannot match ~100 people.
+
+Don't
+- Do not run this on thin audiences or weak content (he says dog-shit hooks make the frequency target impossible because people bounce before three seconds), and do not accept a collapse in ROAS just to hit frequency.
+- Do not invent Ads Manager screenshots; none were selected in this batch.
+
+Visual-only (not in the spoken transcript)
+- This lesson had no screen-share stills (0/66), so the sheet is time-spread desk footage plus the 10:30 overlay. Prefer 10:30. Do not invent an Ads Manager setup that is only described, not shown.
+
+Spoken outline
+- 00:00: Hammer Them was his first backend selling-system strategy, born of frustration, and it is not a front-end content-first campaign.
+- 03:19: Four quadrants: questions, second-layer questions, objections, expectations.
+- 10:30: Volume and frequency targets for short versus long form, then ABO, per-video ad sets, 3-second exclusions and a 100-person custom-audience floor.
+- 26:00: Judge it by sales feedback and by not letting ROAS fall off a cliff. You can exceed the piece counts once the machine is working.
+
+Key frames
+- 00:00 (show): 00:00, 04:30, 15:00, 20:30, 26:00, 32:30 and 37:00: Jeremy at the wooden desk, black microphone, notepad and stylus, MMM / Megalodon Marketing light box, green slat wall. These are talking-head frames; no Ads Manager UI is in the selected set.
+- 00:30 (show): 00:00, 04:30, 15:00, 20:30, 26:00, 32:30 and 37:00: Jeremy at the wooden desk, black microphone, notepad and stylus, MMM / Megalodon Marketing light box, green slat wall. These are talking-head frames; no Ads Manager UI is in the selected set.
+- 04:30 (show): 00:00, 04:30, 15:00, 20:30, 26:00, 32:30 and 37:00: Jeremy at the wooden desk, black microphone, notepad and stylus, MMM / Megalodon Marketing light box, green slat wall. These are talking-head frames; no Ads Manager UI is in the selected set.
+- 10:30 (show): 10:30: the yellow notepad overlay. Heading objections / expectations. A table: short form | long form, then 30–50 pieces versus 15–30 pieces, and 15–20 frequency versus 10–12 frequency.
+- 12:00 (show): Volume and frequency targets for short versus long form, then ABO, per-video ad sets, 3-second exclusions and a 100-person custom-audience floor.
+- 15:00 (show): 00:00, 04:30, 15:00, 20:30, 26:00, 32:30 and 37:00: Jeremy at the wooden desk, black microphone, notepad and stylus, MMM / Megalodon Marketing light box, green slat wall. These are talking-head frames; no Ads Manager UI is in the selected set.
+- 20:30 (show): 00:00, 04:30, 15:00, 20:30, 26:00, 32:30 and 37:00: Jeremy at the wooden desk, black microphone, notepad and stylus, MMM / Megalodon Marketing light box, green slat wall. These are talking-head frames; no Ads Manager UI is in the selected set.
+- 24:30 (show): Judge it by sales feedback and by not letting ROAS fall off a cliff. You can exceed the piece counts once the machine is working.
+- 26:00 (show): 00:00, 04:30, 15:00, 20:30, 26:00, 32:30 and 37:00: Jeremy at the wooden desk, black microphone, notepad and stylus, MMM / Megalodon Marketing light box, green slat wall. These are talking-head frames; no Ads Manager UI is in the selected set.
+- 32:30 (show): 00:00, 04:30, 15:00, 20:30, 26:00, 32:30 and 37:00: Jeremy at the wooden desk, black microphone, notepad and stylus, MMM / Megalodon Marketing light box, green slat wall. These are talking-head frames; no Ads Manager UI is in the selected set.
+- 36:30 (show): 00:00, 04:30, 15:00, 20:30, 26:00, 32:30 and 37:00: Jeremy at the wooden desk, black microphone, notepad and stylus, MMM / Megalodon Marketing light box, green slat wall. These are talking-head frames; no Ads Manager UI is in the selected set.
+- 37:00 (show): 00:00, 04:30, 15:00, 20:30, 26:00, 32:30 and 37:00: Jeremy at the wooden desk, black microphone, notepad and stylus, MMM / Megalodon Marketing light box, green slat wall. These are talking-head frames; no Ads Manager UI is in the selected set.

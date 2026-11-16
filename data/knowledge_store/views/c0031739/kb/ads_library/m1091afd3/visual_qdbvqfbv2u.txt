@@ -1,0 +1,35 @@
+Lesson: How to Launch a Client in Under 2 Hours | 11-18-23
+Category: other
+Duration: 53.31 minutes
+
+Summary
+Weekly call (11-18-23) on launching a client in under two hours by using a standard 'menu' instead of a custom build every time. Default launch is a mini-webinar / call funnel (a 'Hydra' is mentioned as a second LeanGen pattern). Before media is spent: get a signed agreement, have the client film the mini-webinar and some ad videos first (a shared slide deck they can plug assets into), and only then build the page — ClickFunnels is what they use on screen, GoHighLevel is fine if the client already has it; the client can live in the agency account or their own. The goal is to avoid burning the first 30 days on setup so the client can see movement before the next invoice. He also walks why they reject some leads: a company with ugly first-page reviews is a refund and delivery risk. Prefer written, concentrated communication over long weekly calls (he argues weekly calls can consume days of month). Client examples on screen (a real-estate application VSL, an Asphalt Kingdom coaching VSL, a James Swanwick 'Stop Drinking & Level Up…' title slide, a contractor agreement) are illustrations of the assembly line, not templates to republish.
+
+On screen
+- Zoom tiles (robinbouwman, Nick Theriot, and others, plus a blue J tile). Browser walkthroughs: a 'We Want To Invest Into Real Estate With You' VSL page with 'Fill Out The Application'; a ClickFunnels login screen; an 'ASPHALT KINGDOM / Elevate Your Asphalt Empire' VSL and its ClickFunnels editor; a Gmail window of follow-up templates and a message; a Google Slides title 'Stop Drinking & Level Up For Busy, High-Earning Entrepreneurs…' (James Swanwick); a DocuSign-style agreement (Megalodon Marketing LLC visible as the contractor); a Better Business Bureau page for DFY Commerce, LLC; a generic 'Our Success in Numbers' website. Closing gallery.
+
+Do
+- Launch from a short menu (mini-webinar + application, then ads) instead of a bespoke funnel every time. Get the agreement signed and the client's video assets filmed before you spend time in the page builder, so the first month is not eaten by setup. Use whatever page tool the client already has if it can do the job. Google the brand before you run ads; heavy public complaints are a reason to walk away. Prefer tight written updates over obligatory weekly calls once work is in motion.
+
+Don't
+- Don't show the login, emails, contract, reviews pages, or member faces. Don't require ClickFunnels 1.0 when he already said a comparable tool is fine. Don't treat 'under two hours' as a promise on a messy account. Don't advertise a brand whose first-page reviews you would not want to defend.
+
+Visual-only (not in the spoken transcript)
+- Do not republish named Zoom faces, client landing pages, the ClickFunnels login, the agreement parties, or the BBB/reviews pages. Do not transcribe the on-screen Gmail bodies, inbox rows, or contract clauses. Client brands (Asphalt Kingdom, the real-estate offer, Swanwick) are third-party examples.
+
+Spoken outline
+- 00:26 start with a menu, like a restaurant; 02:46 mini-webinar / call funnel as the default, Hydra as a second pattern; 09:03–09:22 ClickFunnels or GoHighLevel, agency account or client's; 12:19–16:26 don't let setup eat the first paid month — film the mini-webinar and ads first; 19:34 signed agreement before work; 22:27 hooks can be written for unfamiliar niches; 27:46–30:54 walk away from brands with ugly public reviews (refund risk); 33:26–37:40 long weekly calls steal work time; 40:44–42:22 unorganised clients need a coordinator on their side.
+
+Key frames
+- 00:30 (show)
+- 05:39 (show)
+- 06:00 (show)
+- 06:32 (show)
+- 06:41 (show)
+- 06:51 (show)
+- 08:54 (show)
+- 10:21 (show)
+- 14:07 (show)
+- 15:07 (show)
+- 18:49 (show)
+- 22:50 (show)

@@ -1,0 +1,39 @@
+Lesson: Pages - Affiliate Pages
+Category: funnels_pages
+Duration: 10.44 minutes
+
+Summary
+Pages - Affiliate Pages (Week 6 MIM, 10.44 min). Needs the $297 Edison Suite / Backpack plan. Two required steps, same pattern as membership: Affiliate Access (sign up to become an affiliate) and Affiliate Area (links, commissions, W-9s, swipe assets). He teardown-models TrafficZion/JVZoo access pages that show real snapshots including $0 days, then shows how to attach a commission plan and affiliate-manager email on the funnel's Backpack checkbox.
+
+On screen
+- 00:10: Standing-desk studio, blue-lit open office, books and a Yeti mic.
+- 00:55: ClickFunnels Help Center article — 'ClickFunnels FAQs | How do we set up an affiliate program in Backpack?'
+- 02:09: Same studio, a blue webpage on the iMac while he talks through access vs area.
+- 04:43: TrafficZion affiliate sales page: 'Using TrafficZion also generates you an extra income as an Affiliate Marketer.' Today's Seller Snapshot $0.00 (30 clicks / 11 visitors / 0 sales) vs Today's Affiliate Snapshot $88.50 ($177.00 gross, 1 sale). Yesterday affiliate $330.34 (7 sales) vs seller $0.00.
+- 09:42: ClickFunnels TEST funnel, Affiliate Access step — Login URL, Secret Sign Up URL, Affiliate Area, Start Split Test / + CREATE VARIATION, Backpack tab in the top nav.
+
+Visual-only (not in the spoken transcript)
+- The Help Center headline, the TrafficZion snapshot numbers (including honest $0 seller days and $88.50 / $330.34 affiliate earnings), and the Secret Sign Up URL / split-test controls on the TEST affiliate step are page-only.
+
+Spoken outline
+- 00:00: Disclaimer: without the $297 Edison Suite / Backpack option you will not have this. At that plan, every funnel (including client accounts) can be an affiliate page; Backpack appears in the top nav.
+- 00:44: For the Backpack settings themselves, use ClickFunnels' own 'setting up affiliate' article and video (he links it under the lesson). He is showing how he uses it, not acting as support.
+- 01:26: Two required steps, same as membership: Affiliate Access (sign up to become an affiliate) and Affiliate Area (links, commission levels, W-9s so you can pay them legally, swipe copy, images, VSLs). You cannot have one without the other.
+- 02:30: Don't treat affiliates as free money — direct them. Brunson gamifies a car as the reward for selling ClickFunnels (the dangling-carrot effect). Put expectations on the access page: what they can and cannot market, historical results.
+- 03:35: Model JVZoo / TrafficZion access pages: they cascade screenshots of affiliates' actual returns, including $0 days, so the pitch is 'I'll support qualified people who will perform,' not just 'give me your PayPal and tax ID.' Use Funnel Scripts plus Words That Sell to write that copy.
+- 05:44: The Affiliate Area auto-tracks visitors and pre-populates links, but you must list which funnel steps get an affiliate ID (opt-in, every step, etc.). Show the whole value ladder — not just the first offer — including later commissions. Give 3–5 emails (Funnel Scripts can draft them), display/banner images, and a Drive/Dropbox of promo videos. Don't skimp.
+- 08:14: Then in Backpack settings: create commission plans and affiliate types, tick Backpack on each funnel you want affiliate-able, assign the plan, and set the affiliate-manager email so questions route automatically. JVZoo is also a place to list a product and can be integrated as a third-party membership/PayPal option in funnel settings. $297/month is earnable if you recruit good affiliates.
+
+Key frames
+- 00:10 (show)
+- 00:26 (show)
+- 00:38 (show)
+- 00:55 (show)
+- 01:21 (show)
+- 01:39 (show)
+- 01:52 (show)
+- 01:57 (show)
+- 02:09 (show)
+- 02:22 (show)
+- 04:43 (show)
+- 09:42 (show)

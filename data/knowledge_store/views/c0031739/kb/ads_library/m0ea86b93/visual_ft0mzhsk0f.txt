@@ -1,0 +1,49 @@
+Lesson: Intro
+Category: other
+Duration: 38.89 minutes
+
+Summary
+A 38.89-minute AI Mastery Course intro on building an AI avatar content engine, taught from a dark slide deck and then in a small room by a speaker in a striped shirt. A What is an AI Avatar? slide defines it as a digital representation that can mimic voice, face and body language to scale personalised interactions, beside a photoreal portrait. The instructor (Best of AI / bestofaidaily; the Who Am I? slide cites 100k on TikTok and 64k on Instagram) shows a Vidix / BEST OF AI phone UI, then a workflow: a custom GPT (he mentions Claude 3.5) writes scripts from Airtable tool overviews, often leaving about 20% for a VA to finish, using Bestofai.com Internet Script Creator. Tool cards include Gan AI Video Recorder. A logo row lists HeyGen, Zapier and Airtable. The real secret sauce slide says HeyGen makes lookalike videos, AI writes the scripts, the avatar delivers them, HeyGen is credit-based, they paid $12k for 1k credits plus outfit changes, and 1 minute = 1 credit / 30 seconds = 0.5 credit. Later frames show him live and a monitor with a tool list or Airtable-style UI that is not fully sharp. Keep 01:05, 11:23 and 13:38.
+
+On screen
+- 01:05: What is an AI Avatar? — definition copy and a photoreal portrait on a dark slide.
+- 02:53: a phone-style BEST OF AI / Vidix interface beside the live room (speakers, laptop stand, salt lamp).
+- 04:20: Who Am I? — Co-Founder of Best of AI, 100k TikTok, 64k IG, bestofaidaily profile screenshots.
+- 06:02: So I used AI to replace myself — custom GPT (Claude 3.5 mentioned), scripts ~80% complete, Bestofai.com Internet Script Creator.
+- 08:09: The Tool URL Goes To AirTable, then a GPT writes scripts from the overview; an Airtable-style grid is on the right.
+- 08:37: a Gan AI Video Recorder tool card (overview and feature bullets). Body type is small; do not inventory unread lines.
+- 11:23: Let's continue…Here are the tools I use to create & automate my AI Avatar — HeyGen, Zapier and Airtable logos.
+- 13:38: The real secret sauce is HeyGen… $12k for 1k credits plus outfit changes; 1 minute = 1 credit; 30 seconds = 0.5 credit, with six avatar-video thumbnails.
+- 18:13 and 19:21: the speaker at the mic in a striped shirt.
+- 19:51 and 20:42: a live monitor showing a web app / documentation page; typography is not fully readable from this angle.
+
+Do
+- If you build an avatar pipeline like his, put tool research in Airtable, let a GPT draft the script, then finish and generate the video in HeyGen (or a similar avatar tool) with Zapier between steps.
+- Budget credits explicitly; his slide prices 1 minute at 1 credit and cites a $12k / 1k-credit purchase plus outfit changes.
+
+Don't
+- Do not present an AI avatar as a live person, and do not invent unread tool settings from the later monitor frames.
+- Do not treat his $12k credit buy or follower counts as a required spend.
+
+Visual-only (not in the spoken transcript)
+- Prefer 01:05, 11:23 and 13:38. The avatar definition, tool logos, $12k / credit math and HeyGen thumbnails are visual-only. Do not invent unread Gan-AI bullets or the 19:51 monitor text. Flag that this is a talking likeness / AI avatar workflow and must be labelled as such if reused.
+
+Spoken outline
+- 01:05: What an AI avatar is, and why he is teaching a replace-myself content system.
+- 06:02: Custom GPT plus Airtable tool pages write most of the script; a VA can finish the rest.
+- 11:23: The stack: HeyGen, Zapier, Airtable, plus earlier Gan AI / Vidix mentions.
+- 13:38: HeyGen is the delivery layer; credit math and a $12k credit purchase as stated on the slide.
+
+Key frames
+- 01:05 (show): 01:05: What is an AI Avatar? — definition copy and a photoreal portrait on a dark slide.
+- 02:53 (show): 02:53: a phone-style BEST OF AI / Vidix interface beside the live room (speakers, laptop stand, salt lamp).
+- 04:20 (show): 04:20: Who Am I? — Co-Founder of Best of AI, 100k TikTok, 64k IG, bestofaidaily profile screenshots.
+- 06:02 (show): 06:02: So I used AI to replace myself — custom GPT (Claude 3.5 mentioned), scripts ~80% complete, Bestofai.com Internet Script Creator.
+- 08:09 (show): 08:09: The Tool URL Goes To AirTable, then a GPT writes scripts from the overview; an Airtable-style grid is on the right.
+- 08:37 (show): 08:37: a Gan AI Video Recorder tool card (overview and feature bullets). Body type is small; do not inventory unread lines.
+- 11:23 (show): 11:23: Let's continue…Here are the tools I use to create & automate my AI Avatar — HeyGen, Zapier and Airtable logos.
+- 13:38 (show): 13:38: The real secret sauce is HeyGen… $12k for 1k credits plus outfit changes; 1 minute = 1 credit; 30 seconds = 0.5 credit, with six avatar-video thumbnails.
+- 18:13 (show): 18:13 and 19:21: the speaker at the mic in a striped shirt.
+- 19:21 (show): 18:13 and 19:21: the speaker at the mic in a striped shirt.
+- 19:51 (show): 19:51 and 20:42: a live monitor showing a web app / documentation page; typography is not fully readable from this angle.
+- 20:42 (show): 19:51 and 20:42: a live monitor showing a web app / documentation page; typography is not fully readable from this angle.

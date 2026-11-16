@@ -1,0 +1,68 @@
+📌
+Video Chapters
+👉 [00:03] – Opening Context: Why a CRM Talk (Even Though It’s Not Sexy)
+👉 [00:54] – Why This Talk Is Hard to Teach
+👉 [02:06] – The Real Problem: CRMs Used Like Spreadsheets
+👉 [02:14] – What This Presentation Actually Covers
+👉 [03:21] – CRM Success Requires More Than Configuration
+👉 [03:45] – What It Really Takes to Win With a CRM
+👉 [04:22] – Tech Stack Disclaimer: Structure > Tools
+👉 [05:03] – First Principle: Simplicity Scales
+👉 [05:14] – Front-End CRM Data: Only Three Things Matter
+👉 [05:58] – Pipeline Philosophy: Only Two Pipelines
+👉 [06:09] – When You Should Ever Add a Pipeline
+👉 [07:48] – Stage Naming: Remove All Ambiguity
+👉 [08:05] – Closer Pipeline Structure (Simple by Design)
+👉 [08:48] – Why “Follow-Up” and “Funding” Are Holding Stages
+👉 [09:10] – Setter Pipeline Structure
+👉 [09:35] – How Deals Transfer From Setter to Closer
+👉 [10:07] – Critical Rule: Setters Use Contacts, Closers Use Deals
+👉 [10:45] – Why Setters Don’t Work Out of the CRM
+👉 [12:01] – The Contact Cadence Problem
+👉 [12:47] – Removing Critical Thinking From Setter Work
+👉 [13:47] – Automated Dialer Cadence (7-Day Framework)
+👉 [14:24] – Lead Segmentation: Protect Active Deals From Marketing Noise
+👉 [15:38] – The Three Fields That Power Forecasting
+👉 [16:03] – Forced Fields: How You Get CRM Compliance
+👉 [17:24] – Why Closers Don’t Chase No-Shows
+👉 [18:38] – Sales Copy vs Marketing Copy (Critical Distinction)
+👉 [19:23] – Backend Selling System Buckets
+👉 [20:06] – Re-Engagement: 90-Day Revival Campaign
+👉 [20:50] – Lead Scoring: The Most Powerful CRM Lever
+👉 [22:17] – Calling the Right Lead at the Right Time
+👉 [23:24] – Revenue Leakage: Why Sales Teams Miss Targets
+👉 [24:06] – Why Reps Can’t Manage 176 Deals a Month
+👉 [26:48] – Priority Buckets: How Closers Run Their Day
+👉 [29:52] – Sales Integrators: The Hidden Role That Fixes Everything
+👉 [31:09] – Why Admins Fix Data Instead of Waiting on Reps
+👉 [32:19] – Management Views: Managing the Managers
+👉 [32:49] – Executive View: One Layer Above Management
+👉 [33:15] – Training Is Non-Negotiable
+👉 [33:38] – Three Trainings Required to Go Live
+👉 [34:51] – Weekly Pipeline Reviews Matter
+👉 [35:55] – Final Thesis: CRMs Drive Behavior, Not Data
+👉 [36:19] – Q&A Opens
+👉 [36:45] – GHL Question: “You Can Do All of This in GHL”
+👉 [37:14] – Why He Doesn’t Support Multiple CRMs (Standardization)
+👉 [38:07] – International Dialing: Local Time Rules
+👉 [38:55] – When to Hire a Sales Integrator (Earlier Than You Think)
+👉 [39:09] – Cost Reality: Offshore Integrators (~$1K/Month)
+👉 [39:21] – Retention Proof: Offshore Teams Stay Long-Term
+👉 [39:57] – Hiring Channels: Job Boards + Regional Ads
+👉 [40:11] – Where They Hire: Philippines + Regional Targeting
+👉 [41:18] – Cadence Question: Are the Three Calls for Confirmation?
+👉 [41:24] – Separate Confirmation Department: CS Team
+👉 [42:03] – Setter Cadence Applies to Non-Booked Leads
+👉 [42:47] – Unenrollment Criteria: Automatic Drop-Off Rules
+👉 [43:28] – Sales Manager 80/20: Rep Development
+👉 [44:27] – How AI Changes Manager Focus (Samples + Thresholds)
+👉 [44:57] – Their AI Workflow: Multiple Scorecards
+👉 [45:23] – Lower-Thirds Management: Coaching the Bottom Performers
+👉 [46:10] – “I Don’t Want to Prompt It”: Why Generic Call Tools Fail
+👉 [46:51] – Dialer Tools They Use
+👉 [47:41] – Lead Assignment: Round Robin Logic
+👉 [48:02] – Setters Stay Unassigned Until a Specific Stage
+👉 [49:09] – Backend / Ascension Mapping Question
+👉 [49:40] – When to Trigger Backend: Time vs Consumption
+👉 [50:05] – Backend Ownership: Account Management + Fulfillment
+👉 [50:31] – Closing the Segment: Final Questions

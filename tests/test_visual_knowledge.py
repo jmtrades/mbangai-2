@@ -268,3 +268,82 @@ def test_lfs_rule_helper_lists_only_frame_blobs(tmp_path, store):
     spec = importlib.util.spec_from_file_location("vlfs", Path(__file__).resolve().parents[1] / "scripts" / "visual_lfs_rules.py")
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     assert set(m.frame_blobs(store.root)) == {sha(SPLIT), sha(HTA), sha(ADS), sha(BOARD)}
+
+# ---------------------------------------------------------------- Option B (Ramsey 16 Nov): frame stills optional at container start
+def _scripts():
+    import importlib.util, sys as _s
+    d = Path(__file__).resolve().parents[1] / "scripts"
+    if str(d) not in _s.path: _s.path.insert(0, str(d))
+    out = {}
+    for n in ("ks_hydration_check", "ks_lfs_fetch"):
+        spec = importlib.util.spec_from_file_location(n, d / f"{n}.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); out[n] = m
+    return out["ks_hydration_check"], out["ks_lfs_fetch"]
+
+def _pointer(oid, size): return f"version https://git-lfs.github.com/spec/v1\noid sha256:{oid}\nsize {size}\n".encode()
+
+def _lfs_store(tmp_path):
+    root = tmp_path / "s"; req, opt = b"required payload " * 50, ADS
+    rows = []
+    for b in (req, opt):
+        h = sha(b); p = root / "blobs" / h[:2] / h; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(_pointer(h, len(b)))
+        rows.append((f"blobs/{h[:2]}/{h}", h))
+    return root, rows, req, opt
+
+def test_optional_frame_pointer_does_not_block_the_start_but_a_required_pointer_does(tmp_path):
+    hc, _ = _scripts()
+    root, rows, req, opt = _lfs_store(tmp_path)
+    r = hc.check(root, lfs_rows=rows, optional={sha(opt)}, expect={"lfs": 1})
+    lfs_probs = [p for p in r["problems"] if "LFS" in p]
+    assert lfs_probs and "1 LFS payload" in lfs_probs[0]                      # the required pointer still refuses the start
+    assert r["lfs"]["found"] == 1 and r["lfs"]["optional"] == {"listed": 1, "hydrated": 0, "pointers": 1, "missing": 0}
+    (root / rows[0][0]).write_bytes(req)                                       # hydrate only the required payload
+    r = hc.check(root, lfs_rows=rows, optional={sha(opt)}, expect={"lfs": 1})
+    assert not [p for p in r["problems"] if "LFS" in p] and any("optional visual-frame" in w for w in r["warnings"])
+
+def test_optional_oids_come_from_the_marker_section(tmp_path, monkeypatch):
+    hc, _ = _scripts()
+    ga = tmp_path / ".gitattributes"
+    a, b = "a" * 64, "b" * 64
+    ga.write_bytes((f"data/knowledge_store/blobs/aa/{a} filter=lfs diff=lfs merge=lfs -text\n\n{hc.OPTIONAL_MARKER}\n"
+                    f"data/knowledge_store/blobs/bb/{b} filter=lfs diff=lfs merge=lfs -text\n").encode())
+    monkeypatch.setenv("OPERATOR_KS_LFS_LIST", str(ga))
+    assert hc.optional_oids() == {b}
+
+def test_fetch_skips_optional_in_the_start_run_and_batches_them_best_effort(tmp_path, monkeypatch):
+    hc, f = _scripts()
+    root, rows, req, opt = _lfs_store(tmp_path)
+    asked = []
+    def batch(repo, token, objects, opener=None): asked.append([o for o, _ in objects]); return {o: ("http://x/" + o, {}) for o, _ in objects}
+    def download(href, headers, dest, oid, size, opener=None): Path(dest).write_bytes(req if oid == sha(req) else opt)
+    monkeypatch.setattr(f, "batch", batch); monkeypatch.setattr(f, "download", download)
+    assert f.run(root, token="t", rows=rows, optional={sha(opt)}) == 0 and asked == [[sha(req)]]
+    assert (root / rows[1][0]).read_bytes().startswith(b"version https://git-lfs")   # the still was not fetched before start
+    monkeypatch.setattr(f, "BATCH_MAX", 1)
+    assert f.run_optional(root, token="t", rows=rows, optional={sha(opt)}) == 0 and (root / rows[1][0]).read_bytes() == opt
+    monkeypatch.setattr(f, "batch", lambda *a, **k: (_ for _ in ()).throw(OSError("quota")))
+    (root / rows[1][0]).write_bytes(_pointer(sha(opt), len(opt)))
+    assert f.run_optional(root, token="t", rows=rows, optional={sha(opt)}) == 0   # a quota/network failure never fails the start
+    assert f.run_optional(root, token="", rows=rows, optional={sha(opt)}) == 0
+
+def test_read_frame_is_none_for_an_lfs_pointer(lib):
+    frames = {f["sha256"]: f for f in vk.frames_for("w1aaaa")}
+    p = Path(config.KNOWLEDGE_STORE) / "blobs" / sha(ADS)[:2] / sha(ADS)
+    os.chmod(p, 0o644); p.write_bytes(_pointer(sha(ADS), len(ADS)))
+    assert vk.read_frame(frames[sha(ADS)]) is None and vk.serve_still(vk.still_token("w1aaaa", sha(ADS))) is None
+
+def test_promote_visual_adds_only_visual_rows_and_is_idempotent(tmp_path, store):
+    import importlib.util
+    b = []
+    store.stage(b, "kb:ACTIVE.json", json.dumps({"ads_library": {"video-x": "m1/video_x.txt"}, "kajabi": {"a": "a.txt"}}).encode(), source="mbang",
+                authorship="kb-control", kind="control", title="ACTIVE", view="kb/ACTIVE.json", origin="test")
+    store.commit(b, note="seed"); ingest(tmp_path, store)
+    spec = importlib.util.spec_from_file_location("kpv", Path(__file__).resolve().parents[1] / "scripts" / "kb_promote_visual.py")
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    r = m.promote(store.root)
+    assert r["newly_promoted"] == 2 and r["commit"]
+    act = json.loads(store.get("kb:ACTIVE.json")[1])
+    assert act["kajabi"] == {"a": "a.txt"} and act["ads_library"]["video-x"] == "m1/video_x.txt"
+    assert act["ads_library"]["visual-w1aaaa"].endswith("/visual_w1aaaa.txt")
+    assert json.loads((store.views / "current" / "kb" / "ACTIVE.json").read_text()) == act
+    assert m.promote(store.root)["newly_promoted"] == 0
+    ok, why, _ = ks.verify_chain(list(store.read_ledger())); assert ok, why

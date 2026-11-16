@@ -1,0 +1,21 @@
+OK. Next principle of tracking is Google Analytics, e-commerce, tracking. So I'll tell you a story. An account that I stepped into.
+
+They were spending thirty two thousand a month. Breaking even, barely turning a profit. And. We will scale that account to one million a month and spend, give or take, a couple hundred thousand.
+
+But. One of the key differentiators about what that account. What made it successful was Google analytics, e-commerce, tracking. We were able to tie revenue amounts.
+
+Basically, those people, they were looking for loans and were able to tie the commission. It was a variable commission rate and it was getting passed back to us via API. What? How much?
+
+Essentially revenue we made per loan. And it was different amounts every time. So we were able to capture that data, stuff it in the data data layer variable with GTM and then pass it back to Google Analytics. So in Google Analytics, if you see my screen here, we're able to see very clearly.
+
+What source? Medium, like what channel was driving the revenue. So this is why I love e-commerce shopping for Google Analytics. We can see good organic, you know, is this specific screenshot was one of the top revenue drivers to go CPC.
+
+We can see how much revenue. And so you can see a breakout at a channel level and you can drill down even further with an analytics. How much money you're making essentially per channel. So that was having clear tracking.
+
+I can't like understated or overstated enough. It's it's a very, very important because you can't you can't pour gas on, you know, you can't spend more money on. You don't know. Is working.
+
+So logically, when you understand what's working, you can spend more money doing a thing and cut the fat, cut the things that aren't aren't working and focus on things that are working with media minds. So I hope I stress the emphasis of if you make you know, there's other tracking tools out there, you know, Wicked is one of them that's very popular right now. But personally, I love Google Analytics. E-commerce, shocking.
+
+It's a very robust and gets everything we need. So set up e-commerce, shocking for your platforms, wherever they are, whatever you're selling, and attach dollar amounts to them. And it will help a lot. So then now we can move forward into the media buying section, after which I have one more tracking.
+
+One more principle. That's it.

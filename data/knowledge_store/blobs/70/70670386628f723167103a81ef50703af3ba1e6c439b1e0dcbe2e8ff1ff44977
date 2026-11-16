@@ -1,0 +1,32 @@
+Lesson: Understanding the Audience Choices in Google
+Category: ads_manager
+Duration: 5.47 minutes
+
+Summary
+Google Audience Manager for building audiences outside first-party data, mainly for YouTube. Path is Tools and settings → Audience manager. Custom segments can target search terms, similar sites, or similar apps. Spoken point: do not let Google pool budget across audiences — hyper-segment so each list gets a fair spend.
+
+On screen
+- 00:00: Audience manager → Audiences (empty: 'You don't have any audiences yet'). Left rail: Customers, Your data insights, Segments, Your data sources. Columns: Audience name, Added to, Policy status. Add Filter, Search, Segment, Columns, Expand. Presenter PiP.
+- 00:30: Tools-and-settings mega menu while still on Audience manager. Planning: Performance Planner, Keyword Planner, Reach Planner, Ad Preview and Diagnosis, App advertising hub. Shared library: Audience manager, Bid strategies, Negative keyword lists, Brand lists, Shared budgets, Location groups, Placement exclusion lists, Asset library. Bulk Actions: Ad bulk actions, Scripts, Rules, Solutions, Uploads. Measurement: Conversions, Google Analytics, Attribution. Setup: Business Data, Policy manager, Access and security, Data manager, Preferences, Google Merchant Center, Content suitability. Billing: Summary, Documents, Promotions, Settings, Advertiser verification.
+- 02:00: New custom segment modal. Policy banner: Personalized advertising policy; sensitive keywords may serve contextually only or not at all. Fields: Segment name; Include people with following interests or behaviors — 'People with any of these interests or purchase intentions' vs selected 'People who searched for any of these terms on Google' (note: search-term targeting only on campaigns running on Google properties; elsewhere terms are used as interests/purchase intentions) with Add Google search terms; or people who browse websites similar to (Add URLs; cursor here); or people who use apps similar to (Add apps). Save / Cancel. Behind the modal: New audience rail (Audience name required, Custom segments, Your data, Interests & detailed demographics, Exclusions). Segment insights: All countries, All languages — size appears after the segment is defined.
+
+Click-by-click
+- Tools and settings → Audience manager.
+- Create a custom segment and pick one include mode (search terms, similar sites, or similar apps); do not combine budget across unlike audiences.
+
+Do
+- Hyper-segment audiences so Google cannot dump spend into one list.
+
+Visual-only (not in the spoken transcript)
+- Full Tools-and-settings taxonomy, the three custom-segment include modes (interests/purchase intentions, Google search terms, similar sites, similar apps), and the Google-properties-only caveat on search-term targeting are on the sheet, not just spoken.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 01:00 (show)
+- 02:00 (show)
+- 02:30 (show)
+- 03:00 (show)
+- 04:00 (show)
+- 04:30 (show)
+- 05:00 (show)

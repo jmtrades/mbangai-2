@@ -1,0 +1,32 @@
+Lesson: View Data: Device
+Category: ads_manager
+Duration: 1.55 minutes
+
+Summary
+Device / network / OS breakdowns in View Data are for deciding includes and excludes. He first looks at conversions, then CPA, and asks whether budget stuck on weaker device models (here Samsung, Google, LG — 'about seven' conversions spoken) would have been better on Apple or Unknown, especially on a high-ticket offer. He has not seen device exclusions move efficiency much at normal budgets, but at millions of spend a small tweak can matter. If a test confirms it, lock the exclude into an agency SOP.
+
+On screen
+- Campaign tab, ad group Money Group (ID 173449674735618), Total Budget 10,000.00 USD, Total cost 8,178.66 USD, CPC 4.68, CPM 20.61. Audience breakdown panel open on Device (other tabs: Age & Gender, Network, Location, Interest & Behavior). Metric = Total cost. Network pie is Wi-Fi-heavy (WiFi labelled 6,604.14 USD) with smaller 4G / 5G / 2G / 3G slices. Operating system by Total cost: 1 iOS 6,444.35 USD; 2 Android 1,251.31 USD; 3 iPad 316.08 USD. Device model section is just coming into view at the bottom.
+- 01:00 — same panel, metric switched (he uses conversions, then CPA). Network is now a bar chart (WiFi, 4G, 5G, 2G, 3G). Operating system by CPA: 1 Android 178.76 USD; 2 iOS 109.23 USD; 3 iPad 0.00 USD. Device model by CPA: 1 Apple 488.43 USD; 2 Samsung 220.85 USD; 3 LG 54.44 USD; 4 Google 22.48 USD; 5 Unknown 0.00 USD, plus View more.
+
+Click-by-click
+- Open the ad group > Audience > Device
+- Switch the metric from Total cost to conversions, then to CPA, and scroll to Device model before deciding any include/exclude
+
+Do
+- Read conversions and CPA together — spend share alone (iOS dominates cost here) is not the efficiency story (Android CPA 178.76 vs iOS 109.23 on this frame)
+- If a device exclude repeatedly wins, write it into the agency SOP rather than deciding ad hoc
+
+Don't
+- Don't rush a global device exclude from one look — he has not seen it move results much except at very large spend
+
+Visual-only (not in the spoken transcript)
+- This account's device-model CPA ranking is Apple 488.43, Samsung 220.85, LG 54.44, Google 22.48, Unknown 0.00 — conversion counts for those models are spoken ('about seven' on Samsung/Google/LG) but are not on these frames
+- iPad shows 316.08 USD cost and 0.00 CPA on the extracted frames
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:50 (show)
+- 01:20 (show)

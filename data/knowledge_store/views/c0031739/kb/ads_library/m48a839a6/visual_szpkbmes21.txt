@@ -1,0 +1,29 @@
+Lesson: Manual Installation
+Category: ads_manager
+Duration: 1.45 minutes
+
+Summary
+Most people install the TikTok pixel manually. TikTok prefers Developer mode (custom event rules, extra parameters, dynamic ROAS, advanced matching, dynamic product ads, GTM triggers); Standard mode misses those. If you do use Standard, paste the code in the site/funnel header and always enable advanced matching so emails and phone numbers can be matched and you lose less signal.
+
+On screen
+- Events Manager, Web Events > Pixel. Headline: 'In order to create conversions, you need to install a TikTok pixel first.' Create Pixel modal: Pixel Name field; Installation Type radios — 'Manually Install Pixel Code' ('Copy and paste the pixel code in your website') and 'Automatically Set Up Web Events via Partner Platforms' ('Connect your website using one of our partners, like Shopify or Google Tag Manager'). Back / Cancel / pink Next. A yellow Events API banner sits behind the modal.
+- The 00:57 frame is a blank/loading Events Manager install-code page — Standard vs Developer mode and the advanced-matching toggle are spoken but not visible in the extracted frames.
+
+Click-by-click
+- Events Manager > create a pixel, name it, choose Manually Install Pixel Code (or a partner like Shopify/GTM) and Next
+- Prefer Developer mode if you have a developer; otherwise Standard, paste the snippet in the header, and turn on advanced matching
+
+Do
+- Use Developer mode whenever you can — he lists custom events, extra parameters, dynamic ROAS, advanced matching, DPAs and GTM as reasons
+- Always enable advanced matching so TikTok can match emails and phone numbers
+
+Visual-only (not in the spoken transcript)
+- The partner-install path specifically names Shopify and Google Tag Manager on the Create Pixel modal
+- Standard vs Developer mode and the advanced-matching control never appear in the extracted frames (00:57 is a blank load)
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:57 (show)
+- 01:07 (show)
+- 01:17 (show)

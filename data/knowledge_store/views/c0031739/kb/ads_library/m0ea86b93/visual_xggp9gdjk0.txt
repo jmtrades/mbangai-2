@@ -1,0 +1,42 @@
+Lesson: Video 4 Creating Internal Apps In Claude
+Category: other
+Duration: 6.07 minutes
+
+Summary
+A 6.07-minute AI Mastery Course lesson, Video 4 Creating Internal Apps In Claude. He turns Jeremy’s ad-compliance outline into a Claude artifact (a mini web app inside Claude, not a custom domain or a product you sell; you can publish a share link). He is in regular Claude, not a project, and pastes the outline from ChatGPT (speech also cloud / Jeremy Haines). 02:00 is a dense prompt-and-code view — do not copy the prompt or the JavaScript. 02:12 is an empty Ad Compliance Checker with Paste your ad copy here and Analyze Compliance. The first click does nothing; he asks Claude to fix the button, then it works. 04:46 typography: Ad Compliance Checker; a sample non-compliant paragraph; Analyze Compliance; Analysis Results / Score: 20.0% / Passed 1 out of 5 checks; flagged money Time (avoid specific money-time combinations), trademarks (avoid trademarked platform names; use “social media platform” or “popular platform”), and passive Income (avoid “passive income”). Speech also mentions hype words and adding disclaimers. Claude 3.5 Sonnet is visible in the composer. He says a later lesson will cover mini-apps outside Claude. Prefer 02:12 and 04:46; skip the dense 02:00 prompt and the mid-debug 04:08. Do not copy the sample ad or the code.
+
+On screen
+- 02:00: Dense prompt and generated code in Claude.
+- 02:12: Empty Ad Compliance Checker artifact.
+- 04:08: Debugging the Analyze Compliance button.
+- 04:46: Analysis Results typography as quoted.
+
+Do
+- Turn a repeatable checklist, such as ad-compliance rules, into a shareable Claude artifact so you can paste copy and get a score and fixes, and ask Claude to repair the app if a button does nothing.
+
+Don't
+- Do not treat an artifact as an app you can put on your own domain or sell, and do not copy the on-screen prompt or sample ad into other work.
+
+Visual-only (not in the spoken transcript)
+- Exact results typography includes Score: 20.0%, Passed 1 out of 5 checks, money Time, trademarks and passive Income, as written. Do not copy the prompt, the sample ad or the JavaScript. Prefer 02:12 and 04:46.
+
+Spoken outline
+- 00:00: Besides Claude projects, you can build artifacts: mini web apps inside Claude. He will turn Jeremy’s ad-compliance outline into one that scores and improves pasted copy.
+- 01:20: He is in regular Claude, not a project. He asks for a web-app artifact that grades copy from the outline, pasting details from ChatGPT.
+- 02:20: The artifact appears as an Ad Compliance Checker. A first Analyze Compliance click does nothing; he tells Claude the button should analyse the text, and it is fixed.
+- 04:20: A non-compliant example scores 20 percent, one of five checks. It flags money-time combinations, trademarked platform names, passive income, hype and missing disclaimers.
+- 05:10: Publish and share the link for internal use. A later lesson will cover mini-apps outside Claude.
+
+Key frames
+- 00:00 (show)
+- 01:00 (show)
+- 02:00 (show)
+- 02:12 (show)
+- 02:25 (show)
+- 02:54 (show)
+- 03:46 (show)
+- 04:08 (show)
+- 04:16 (show)
+- 04:46 (show)
+- 05:36 (show)
+- 05:41 (show)

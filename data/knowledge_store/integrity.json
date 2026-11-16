@@ -1,33 +1,31 @@
 {
  "ok": false,
- "checked": "2026-11-06T15:23:13+00:00",
- "seconds": 1.6,
- "deep": false,
- "entries": 16376,
- "blobs": 11558,
- "blob_bytes": 1907014013,
- "view_files": 10907,
+ "checked": "2026-11-16T17:58:44+00:00",
+ "seconds": 621.7,
+ "deep": true,
+ "entries": 31739,
+ "blobs": 26866,
+ "blob_bytes": 2534977502,
+ "view_files": 12646,
  "problems": [
-  "mirror: 1 mirror pack(s) not in the primary's pack log (e.g. p000028-000016404-000016434.tar)"
+  "no mirror HEAD.json"
  ],
- "warnings": [],
+ "warnings": [
+  "ledger is not append-only flagged (+a)",
+  "only 0/200 sampled blobs carry the immutable flag",
+  "no replica yet"
+ ],
  "replica": {
-  "path": "/var/lib/mbang-knowledge/replica",
-  "entries": 16376,
-  "chain": "ok"
+  "path": "\\var\\lib\\mbang-knowledge\\replica"
  },
  "mirror": {
-  "path": "/cursor/stores/store-06a394ba-a9d1-4489-969b-8604c9c7e63a/knowledge/datacenter",
-  "seq": 16376,
-  "packs": 25,
-  "updated": "2026-11-03T23:23:33+00:00",
-  "append_only": "ok"
+  "path": "\\cursor\\stores\\store-06a394ba-a9d1-4489-969b-8604c9c7e63a\\knowledge\\datacenter"
  },
  "records_by_source": {
   "haynes": {
-   "records": 7266,
-   "bytes": 1960892948,
-   "blobs": 6737
+   "records": 22568,
+   "bytes": 2582625439,
+   "blobs": 22044
   },
   "library-sop": {
    "records": 10,
@@ -41,8 +39,8 @@
   },
   "mbang": {
    "records": 1279,
-   "bytes": 28967594,
-   "blobs": 1115
+   "bytes": 29054394,
+   "blobs": 1116
   },
   "third-party": {
    "records": 4657,
@@ -50,5 +48,5 @@
    "blobs": 3759
   }
  },
- "head": "14e490fac3c3fee51777f7061f44afa488acbd1868ed29e360b1cd23785635ee"
+ "head": "d926fe09bac8f6d5725d7f10ebde1e57fdf66a70ed8c552f8276c5586096e468"
 }

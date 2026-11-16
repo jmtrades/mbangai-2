@@ -1,0 +1,35 @@
+Lesson: The Thunder-Dome Ad Strategy | 5-8-26
+Category: other
+Duration: 47.68 minutes
+
+Summary
+Weekly call 'The Thunder-Dome Ad Strategy' (5-8-26) taught from a handwritten Notes pad. Intent: high-volume creative testing at scale so people do not see the same ad on repeat. Structure: one campaign, about ten ad sets, one unique ad in each (dupe the ad set), plus five headline and five body-copy variations in the setup talk. After someone watches ~3 seconds of a video, exclude them from that ad via a 3-second video-view audience so the next ad can serve — he draws a stick-figure being skipped from Ad 4 to Ad 7. Mix TOF/MOF/BOF and '10 ads / 10 unique reasons.' Example test math on the pad: $500/day, ~$50/ad set ABO, $100 per booked call, '2 days = 1 call.' Cut decisions use several leading indicators over ~3–10 days (CPM, LCTR, cost per result), not a single high CPM. Scale 10–30% per day (even multiple times a day) while the campaign trends up; he contrasts a rising 'machine learning model' with a red-X relaunch. A SOP is promised after the call.
+
+On screen
+- Title 'The Thunder dome.'; campaign → ad set → Ad 1…Ad 10 map with '10 creatives test / 5 headlines + 5 body copy'; Facebook-page wireframe with Ad1–Ad3, video views, 'Instagram is counted / Facebook page ads are running'; exclusion arrows (42-sec lead, 1–8 sec view, Ad 7 crossed out, 9 sec view); pie '10x ads / 10 unique reasons' and TOF/MOF/BOF checks; 'Manage it: cut it off? $500/day test… $50 per ad set ABO'; leading-indicator squiggle over a 3–10 day axis; CPM / LCTR / Cost-per-result 10x ranges ($40–$270, ~0.4%–5.48%, $10–$300); 'Scaling: 10–30% day'; up-and-to-the-right chart vs 'X relaunch'; $50 ad set / sub-$100 / $75 cost-per-call sketch; recap page (intent, 3-sec exclusion, framing: scale, $500/day structure).
+
+Do
+- Test many creatives as one-ad-per-ad-set under one campaign. Build 3-second video-view exclusions so a watcher is not looped on the same ad, and plan TOF, MOF, and BOF reasons. Wait through your account's normal learning window (he often cites a few days, or 7–10 if that is your pattern) and look at several leading indicators before cutting. Scale gradually while the campaign still trends up rather than killing and relaunching a learning campaign.
+
+Don't
+- Don't treat $500/day or $50/ad set as a required budget. Don't cut on CPM alone. Don't relaunch a campaign that is still climbing just to 'reset' machine learning.
+
+Visual-only (not in the spoken transcript)
+- Handwriting is messy — quote only what is clear. $500/day, $50/ad set, $100/call and the 10x ranges are on-pad examples from this call, not universal benchmarks.
+
+Spoken outline
+- 00:28 new at-scale testing strategy; 05:47 five body-copy variations; 09:08 ten ad sets, one ad each; 15:38–23:35 3-second view audiences and TOF/MOF/BOF; 32:05 inflation when you scale, management questions; 35:35–36:35 wait 3–10 days, leading indicators, 10–30% daily scale; 41:05 keep adding tests if the campaign trends up; 43:09–43:39 recap and SOP coming.
+
+Key frames
+- 00:28 (show)
+- 09:08 (show)
+- 15:38 (show)
+- 17:38 (show)
+- 20:08 (show)
+- 21:08 (show)
+- 23:07 (show)
+- 23:35 (show)
+- 32:05 (show)
+- 35:35 (show)
+- 35:49 (show)
+- 35:59 (show)

@@ -1,0 +1,44 @@
+Lesson: The Basics Of The Builder In Clickfunnels you’ll find all kinds of buttons, as well as blue and orange boxes. What are they...
+Category: funnels_pages
+Duration: 10.55 minutes
+
+Summary
+The Basics Of The Builder (Funnel Building Masterclass, 10.55 min). A tour of the ClickFunnels page editor before they start adding elements. Orange boxes are elements (click-to-edit text: bold, underline, italic, strikethrough; buttons; timers, etc.). Just outside them, blue is a row — 1 to 6 columns, plus left or right sidebar layouts that suit blogs. Green around that is a section, with widths from extra-small to full-page. Hover the trash can to delete element, row or section until you have a blank canvas. Top chrome: logo, exit back to funnel steps, desktop/mobile toggles (you can style each), and Apps (editor apps, fonts, photo search). The page Settings button is where you *choose* an already-connected integration (he has Infusionsoft, Actionetics, Salesforce, AWeber, Mailchimp, GetResponse and others) — you add new connections under account settings, not here. Also in Settings: SEO title/description/keywords and the social share image; header/footer tracking (Facebook events, a ManyChat snippet, Lucky Orange which he recommends) — or add tracking once at the funnel-settings level for every step; custom CSS; background image (upload, Pixabay, Icon Finder, Unsplash, CF textured backgrounds, payment-gateway stock, maps, parallax or video); typography (Google Fonts plugin; he likes Roboto); save the page as a template; show or hide the ClickFunnels affiliate badge (he hides it — he trains, he does not promote CF on the front end); digital assets (PDF/video downloads); and an on-submit rule that can export the contact and forward them to a URL. Homework: save, add a section, add a one-column row, ready for elements. Next: headlines, then media, nav, and some Marketplace options.
+
+On screen
+- 00:04: Studio at the desk as he starts deleting the sample page to explain the chrome.
+- 04:18: Desktop monitor showing a ClickFunnels settings / integrations panel (Email Integration Settings visible) with a Blue Yeti in the foreground.
+- 06:00: The 'Custom CSS Styles For Your Page…' dialog over a dark canvas.
+- 06:48: Standing at the desk while he covers the background/photo picker (Pixabay, Icon Finder, Unsplash).
+- 08:50: Talking-head by the book stack and 'Basic & Advanced' whiteboard, on the affiliate badge and digital assets.
+
+Do
+- Learn the nesting: orange elements inside blue rows (1–6 columns, or a sidebar) inside green sections (extra-small to full width). Use desktop and mobile toggles separately.
+- Connect integrations at the account level, then select them on the page. Fill SEO + a social share image. Put Facebook / ManyChat / Lucky Orange snippets in header or footer tracking, or once on the funnel so every step gets them.
+- Use Settings for custom CSS, background (upload or Pixabay / Icon Finder / Unsplash, or parallax/video), typography (Google Fonts; he likes Roboto), save-as-template, digital assets, and on-submit forward. Then: add a section and a one-column row before the next lesson.
+
+Don't
+- Do not try to add a brand-new integration from the page Settings button — that is only a picker for connections you already made in account settings.
+- Do not skip the social share image or leave header/footer tracking empty if you need pixels or chat snippets. He also does not show the CF affiliate badge on his own front-end sites.
+
+Visual-only (not in the spoken transcript)
+- The Custom CSS dialog title and the integrations panel on the monitor are only on screen; the orange/blue/green nesting is taught, not clearly visible in these selected frames.
+
+Spoken outline
+- 00:02: Orange = elements, blue = rows (1–6 columns or sidebars), green = sections (extra-small to full width). Trash-can delete down to a blank canvas. Desktop/mobile toggles and Apps in the top chrome.
+- 04:18: Page Settings: pick an already-connected integration (add new ones in account settings). SEO + share image. Header/footer tracking (Facebook, ManyChat, Lucky Orange) or once at the funnel level. Custom CSS.
+- 06:23: Backgrounds: upload, Pixabay, Icon Finder, Unsplash, CF textures, maps, parallax, video. Google Fonts (he likes Roboto). Save as template. Hide the CF affiliate badge if you want (he does). Digital assets and on-submit forward. Next: add a section + one-column row, then headlines.
+
+Key frames
+- 00:04 (show)
+- 00:22 (show)
+- 00:42 (show)
+- 00:52 (show)
+- 01:06 (show)
+- 01:12 (show)
+- 01:38 (show)
+- 01:42 (show)
+- 04:18 (show)
+- 06:00 (show)
+- 06:48 (show)
+- 08:50 (show)

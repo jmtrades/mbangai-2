@@ -1,0 +1,42 @@
+Lesson: Order Form Pages
+Category: funnels_pages
+Duration: 24.37 minutes
+
+Summary
+Order Form Pages (DSP Digital Skill Pack, 24.37 min). Same five-type teaching as the masterclass cut (7qz97wn5yl): two-step, traditional, video-sales-letter, sales-letter and product-launch order pages, plus the exclusive elements you only get on an order-form template (payment, summary, product details, bump, two-step control). Two-step (Expert Secrets free-plus-shipping, then a bump / black-box upgrade) collects contact or shipping first so you can follow up if they abandon the card step and so the first step feels like a commitment — usually the easiest checkout. He flags Brunson's autoplay video as something Google said it would punish in 2018. Traditional forms fit offers in the hundreds and subscriptions; his DMM checkout is the model (green/blue trust, a little red for scarcity, money-back with a 2–5% take-up, card icons, PayPal, BitPay with an LLC for tier two, McAfee/Norton-style marks he ties to a ~30% trust study, HTTPS, and required refund, privacy and terms — FTC risk if you advertise without them). Logo in the top left as a breadcrumb; Lucky Orange shows mobile users need it. VSL order form = that form with a video and a scroll CTA, including a short event-replay script. Sales-letter order form adds Funnel Scripts-style copy above or below; he would rather keep high-ticket forms clean, and a two-step usually beats the stack. DotCom Secrets in the wild combines two-step with a sales letter (dummy buy, milder vs harsher red, card-shaped fields, blinking-arrow beat, System 1 / Thinking, Fast and Slow). Product-launch order page: content videos with no form, then a VSL plus the form on the last step (How to Level Up: three content videos and a fourth 'bonus' VSL). Funnel-hack layout and universal icons, not copyrighted art. Always A/B-test; this is where the time goes. Next: real-time offers / OTOs. This DSP cut uniquely keeps a mid-lesson Expert Secrets bump checkout and a DMM 'Apply for Enrollment / Over +200' page that the masterclass selected frames skipped.
+
+On screen
+- 00:00: Office wide shot as he starts the order-form section (same room as the masterclass open, slightly earlier frame).
+- 04:13: Same DotCom Secrets 'First 160 Pages / Ship My FREE Copy' two-step CTA as the masterclass 04:12 frame.
+- 04:42: Talking-head mid-lesson at the ClickFunnels board while he compares the two Brunson checkouts.
+- 07:31: Unique mid-lesson keep — Expert Secrets two-step checkout with the Funnel Hacker Black Box bump and 'Yes Russell! Upgrade My Order' rail (the masterclass keeps a similar frame only at 23:59).
+- 08:23: Unique to this cut — DMM 'THE BEST PROVEN SET OF ACTIONS…' / Apply for Enrollment / Over +200 page that leads into the traditional checkout.
+- 09:28: Same traditional DMM order form as the masterclass 09:27 frame (sale prices, details, payment).
+- 14:59: Same ClickFunnels five-type Order Form Page step picker.
+- 17:21: Same Complete Order template with 30 Day Guarantee, Secure Payment and card-brand icons.
+
+Do
+- Prefer a two-step when you want a follow-up list and a first-step commitment; use a traditional form with guarantee, trust marks and required legal links for higher-ticket or subscription offers; put a short video or (sparingly) copy above the form; in a product launch, keep early videos content-only and attach the form to the last VSL. A/B-test the order form.
+
+Don't
+- Do not advertise without refund, privacy and terms pages, autoplay a public order-page video, use an agitating red, overload a high-ticket form with a wall of copy, or copy copyrighted art off someone else's page.
+
+Visual-only (not in the spoken transcript)
+- This DSP cut uniquely keeps the Expert Secrets bump checkout mid-lesson (07:31) and a DMM Apply-for-Enrollment / Over +200 page (08:23). The DotCom Secrets shipping CTA, DMM traditional form, five-type picker and Complete Order template match the masterclass. The masterclass instead keeps the DotCom Secrets testimonial hero and the Expert Secrets checkout at the close.
+
+Spoken outline
+- 01:13: Five order-form types; the template unlocks payment, bump, summary and two-step. Two-step (Expert Secrets) takes info first so you can follow up if they skip the card.
+- 07:31: Compare Brunson's checkouts and a traditional DMM form: milder scarcity red, card-shaped fields, money-back (2–5% take-up), trust badges, required legal links.
+- 14:59: VSL and sales-letter order forms add a video or copy; a product-launch form belongs only under the last VSL. Always A/B-test.
+
+Key frames
+- 00:00 (show): 00:00: Office wide shot as he starts the order-form section (same room as the masterclass open, slightly earlier frame).
+- 03:20 (show): Five order-form types; the template unlocks payment, bump, summary and two-step. Two-step (Expert Secrets) takes info first so you can follow up if they skip the card.
+- 06:19 (show): Compare Brunson's checkouts and a traditional DMM form: milder scarcity red, card-shaped fields, money-back (2–5% take-up), trust badges, required legal links.
+- 07:43 (show): 07:31: Unique mid-lesson keep — Expert Secrets two-step checkout with the Funnel Hacker Black Box bump and 'Yes Russell! Upgrade My Order' rail (the masterclass keeps a similar frame only at 23:59).
+- 10:46 (show)
+- 11:34 (show)
+- 14:59 (show): 14:59: Same ClickFunnels five-type Order Form Page step picker.
+- 17:21 (show): 17:21: Same Complete Order template with 30 Day Guarantee, Secure Payment and card-brand icons.
+- 20:19 (show)
+- 23:59 (show): 07:31: Unique mid-lesson keep — Expert Secrets two-step checkout with the Funnel Hacker Black Box bump and 'Yes Russell! Upgrade My Order' rail (the masterclass keeps a similar frame only at 23:59).

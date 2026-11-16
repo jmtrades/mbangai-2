@@ -1,0 +1,24 @@
+Lesson: How To Use Audience For Strategies
+Category: ads_manager
+Duration: 2.6 minutes
+
+Summary
+Audience inclusion and exclusion should change with the funnel stage the AdTok is hitting. He shows an Audience & Exclusions diagram (created by Gabe Saga) with three stages. Prospecting (highest $): use open/broad audiences, interest and hashtag stacks, and lookalikes, and exclude 30-day page viewers plus 180-day BOF standard-event converters so you are not paying prospecting prices for warm or converted users. Remarketing & retargeting ($$): include 30-day page views, 60- and 90-day page views (starred), and MOF standard events, and exclude the 180-day BOF standard event. Retention ($): include the 180-day BOF standard-event audience. Match the audience to where they are in the funnel, and exclude people who already moved down-funnel.
+
+On screen
+- 00:00 talking-head intro, neon chevron lights, YouTube play-button plaque, marble-pattern laptop.
+- 00:20 slide 'Audience & Exclusions' with presenter PiP on the right. Three trapezoid stages, $ marks declining left-to-right down the funnel: Prospecting ($$$) — Audience: Open / Broad, Interests / Hashtags, Lookalikes; Exclusions: 30-Day Page Views, 180-BOF Standard Event. Remarketing & Retargeting ($$) — Audience: 30-Day Page Views, 60-Day Page Views*, 90-Day Page Views*, MOF Standard Events; Exclusions: 180-BOF Standard Event. Retention ($) — Audience: 180-BOF Standard Event (no exclusions shown). Created by Gabe Saga.
+
+Do
+- In prospecting use open/broad, interest, hashtag and lookalike audiences, and exclude 30-day page viewers plus 180-day BOF converters
+- In remarketing/retargeting use 30/60/90-day page views and MOF events, and still exclude 180-day BOF converters; in retention target the 180-day BOF event audience
+
+Don't
+- Don't hit already-converted or already-down-funnel users with prospecting or remarketing audiences — exclude them so you are not paying the wrong-stage price
+
+Visual-only (not in the spoken transcript)
+- The three-stage Audience & Exclusions diagram with dollar-sign intensity (Prospecting $$$, Remarketing $$ , Retention $) and the exact include/exclude lists, including the starred 60- and 90-day page-view remarketing windows, is on-screen only.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)

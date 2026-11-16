@@ -1,0 +1,28 @@
+Lesson: Landing Page Tools
+Category: funnels_pages
+Duration: 2.66 minutes
+
+Summary
+Landing Page Tools (DSP, 2.66 min). Talking-head only (0 of 9 frames kept): a tools list, no product UI on screen. He covers no-code page builders, heatmaps, and split-testing options.
+
+On screen
+- No screen frames survived the filter. Spoken tools list only.
+
+Spoken outline
+- 00:00: Page-builder tools are a bit more technical; the USP of the no-code ones is you don't need to code.
+- 00:20: Webflow: unique selling proposition is no-code, free to start, can make nice pages.
+- 00:40: On WordPress he likes Elementor (he says 'Elemental'): does what ClickFunnels does, cheaper.
+- 01:00: Hotjar: heatmaps of where people spend time, plus session recordings; they've caught broken pages from watching someone else's browser.
+- 01:40: Google rebranded its landing-page testing as Google Optimize, free basic tests. VWO is strong but expensive. ClickFunnels has basic A/B tests.
+- 02:10: Follow Which Test Won (he says 'which test one') for published split-test results.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 01:10 (show)
+- 01:20 (show)
+- 01:40 (show)
+- 02:20 (show)

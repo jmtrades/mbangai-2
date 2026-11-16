@@ -1,0 +1,29 @@
+Lesson: Custom Column: Performance
+Category: ads_manager
+Duration: 1.17 minutes
+
+Summary
+Custom column set 'Performance' for ad groups: status/objective/bid/budget plus conversion value metrics, then AIDA/video-view leading indicators (listed in speech, off-screen in these frames).
+
+On screen
+- Ad group 'Money Group' with custom columns dropdown set to Performance. Visible columns: Status ('Not Delivering – Campaign out of budget'), Advertising objective Conversions, Date Created 2022-06-10 05:00:00, Ad scheduling 2022-06/10 Ongoing, Ad group ID, Bid = Highest Value, Budget 750.00 USD Daily, Total cost 2,506.50 USD, Conversions 90, Complete Payment ROAS 1.67. A Disapproval reasons control sits in the toolbar.
+- Scrolled right: CPA 27.85 USD, Total Complete Payment Value 4,186.70 USD, Value per Complete Payment 46.52 USD, Impressions 83,222, CPM 30.12 USD, Clicks 1,322, CTR 1.59%, CPC 1.90 USD, CVR 6.81%, Result 90 Purchase (Value Optimization).
+
+Do
+- Build a Performance column set that shows lagging value metrics (conversions, ROAS, CPA, payment value) alongside leading AIDA/video metrics (views, average watch time, 2s/6s, 25/50/75/100% views, frequency)
+- Read bid strategy and budget in the same row as results so you can judge the setup and the outcome together
+
+Visual-only (not in the spoken transcript)
+- The AIDA/video-view columns he recites (video views, avg watch time, 2s, 6s, quartile views, frequency) are not in the two viewed frames — they are likely further right in the same set
+- This ad group is Not Delivering because the campaign is out of budget, with Bid = Highest Value and Result = Purchase (Value Optimization)
+- ROAS 1.67 with value per complete payment 46.52 and CPA 27.85 is the worked example (value 4,186.70 on cost 2,506.50)
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:10 (show)

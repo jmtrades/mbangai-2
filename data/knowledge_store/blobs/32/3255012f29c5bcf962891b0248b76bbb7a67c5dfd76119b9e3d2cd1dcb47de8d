@@ -1,0 +1,34 @@
+Lesson: How to Set Up a RLSA Search Campaign
+Category: ads_manager
+Duration: 4.06 minutes
+
+Summary
+You can remarket with a Search campaign (RLSA). In the AdsRonin Instructional account he duplicates/adds a search campaign named along the lines of 'Search | High Intent | RLSA | Remarketing', then opens Audiences and Edit audience segments. He chooses Targeting (not Observation, even though Observation is marked recommended) so the campaign is restricted to the remarketing segment, and can attach a first-party list such as All visitors (Google Ads) or a new segment. Because the audience is already qualified, keyword match does not need to be extremely tight. If the new campaign appears to hang after creation, refresh the page.
+
+On screen
+- 00:00: Google Ads Campaigns for AdsRonin Instructional (custom Jan 1–May 13, 2024, last 30 days). Enabled campaigns: Youtube | Cold | In Market $50/day, All ads under review, Maximize conversions, Video; Display | Warm | Remarketing $25/day, Bid strategy learning, Maximize conversion value, Display; Search | High Intent | Cold | Hearing Aids $50/day, No ads, Maximize conversion value, Search. Account total $125/day. Presenter PiP.
+- 01:08: nearly blank refresh/loading view ('Waiting for analytics.google.com') after creating the remarketing campaign, presenter PiP.
+- 02:08: Edit audience segments for campaign 'Search | High Intent | RLSA | Remarketing'. Targeting is selected: 'Narrow the reach of your campaign to the selected segments, with the option to adjust the bids.' Observation (recommended) is the alternative: 'Don't narrow the reach… with the option to adjust the bids on the selected segments.' Search/Browse, 'Try "business financial services"', Show Recent and ideas, All visitors (Google Ads), + New segment, none selected yet, Save / Cancel. Left nav now also lists the new RLSA campaign (and Search | Contractor | Cold | High Intent).
+
+Click-by-click
+- Create or copy a Search campaign and name it as a remarketing/RLSA campaign.
+- Campaign > Audiences > Edit audience segments, choose Targeting (not Observation), attach the remarketing list or + New segment, and Save.
+- Refresh if the new campaign does not appear immediately.
+
+Do
+- Use Targeting so RLSA actually restricts delivery to the remarketing audience.
+
+Don't
+- Don't tighten keywords as hard as a cold search campaign — the audience is already qualified.
+
+Visual-only (not in the spoken transcript)
+- The Targeting vs Observation wording, and the exact campaign naming pattern (Search | High Intent | RLSA | Remarketing) plus the existing Youtube/Display/Search mix and bids, are on-screen only.
+
+Key frames
+- 00:00 (show)
+- 00:39 (show)
+- 01:08 (show)
+- 01:38 (show)
+- 02:08 (show)
+- 02:28 (show)
+- 02:58 (show)

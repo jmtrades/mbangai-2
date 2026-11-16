@@ -1,0 +1,31 @@
+Lesson: #20 Clear Tracking
+Category: other
+Duration: 1.66 minutes
+
+Summary
+A 1.66-minute DSP lesson, #20 Clear Tracking. The main action on the page is the primary KPI. Put the proper pixels on every lander. He prefers Google Tag Manager so all network pixels sit in one container and page speed stays up — dumping many third-party pixels on the page slows it down. Install Google Analytics in that container too, and enable a remarketing audience in the Google pixel. Do not spend money on traffic until you can measure what worked. A high-converting page is one you can test, and you test with tracking. Without it you are spending blind.
+
+On screen
+- No selected screen frames (n_screen 0).
+
+Do
+- Instrument the lander in Google Tag Manager (all pixels plus Analytics, plus a remarketing audience) and treat the main action as the primary KPI. Do not buy traffic until tracking is live.
+
+Don't
+- Do not paste lots of third-party pixels onto the page (it slows it down), or spend on traffic you cannot measure.
+
+Visual-only (not in the spoken transcript)
+- No typography in the selected set.
+
+Spoken outline
+- 00:00: Secret 20: clear tracking. Use GTM for all pixels and Analytics, enable remarketing, and make the main page action the primary KPI. Do not buy traffic until you can measure what worked.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:10 (show)
+- 01:30 (show)

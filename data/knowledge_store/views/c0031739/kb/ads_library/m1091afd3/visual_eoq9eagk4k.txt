@@ -1,0 +1,35 @@
+Lesson: Amber COO Operations Lessons (Dashboard Tracking) | 3-8-25
+Category: other
+Duration: 51.56 minutes
+
+Summary
+Weekly call (3-8-25): Amber on fractional-COO dashboard tracking. Thesis: you are only as good as your data — track everything that matters, turn it into measurable KPIs, look at it often, and act. Set KPIs from a statistically relevant (he/she says ~90-day) baseline, update them, and weight them so a closer who receives 10% of call volume is not scored as if they received 55%. The on-screen example weights three closers at 55% / 35% / 10% of a $720k volume ($396k / $252k / $72k). Don't use those individual weighted numbers for individual bonuses (it creates turmoil). Put dashboards where people will actually see them: team leads in front of the team, CEO daily, leadership calls. She prefers a real dashboard (Google Data Studio is mentioned) over an unfiltered sheet, with automations so data arrives in real time; a VA can repair failed zaps. Jeremy adds he has no affiliate relationship with Amber. Example dashboards in the share show one operation's volume, close rate, AOV, a dark MTD pricing/board, channel/platform/funnel/location tiles, and an attribution-by-location table — those numbers are that team's snapshot, not targets.
+
+On screen
+- Opens on a named Zoom gallery (D1 and VC tiles among others). Then a browser slideshow: a 'Gross volume $47,689.00' line chart with a prior-month comparison, later joined by an 80.00% close-rate and $1,203 AOV; a TAKEAWAY slide ('You're only as good as your data'; issues hide until you look at the bigger picture; out of sight, out of mind; TRACK EVERYTHING); a Spider-Man pointing meme; 'HOW TO WEIGHT KPIS' with the 55/35/10 and $720k math; a dark MTD dashboard (application/trigger/booked-call counts, monthly revenue target around $49,937 and MTD actual about $11.51K, weekly target about $11.18K, plus show and close percentages); a four-tile Channel / Platform / Funnel / Location dashboard; an 'Attribution & Team Performance Breakdown' table by location (Scheduled, Completed, Show %, Collected, AOV, close %). Then more Zoom galleries.
+
+Do
+- Track the metrics that feed revenue, turn them into KPIs from a real baseline, and weight those KPIs by the lead or call volume each person actually received. Review the dashboard daily at the top and in leadership meetings. Automate collection so you are not hunting for numbers, and fix broken automations quickly. If a headline number looks fine, still inspect show rate, source, and mix before celebrating.
+
+Don't
+- Don't publish member faces or names. Don't copy the $720k / 55-35-10 example or the $47,689 volume as your goals. Don't use individually weighted KPIs as individual bonus formulas. Don't claim a Google Sheets vs Data Studio verdict beyond what she said: sheets are harder to filter the way she wants.
+
+Visual-only (not in the spoken transcript)
+- Do not republish the named Zoom galleries (Elliot Gran, Michael Mulholland, Chris Arias, Ryne Ogren, Michael Supina, Ash, and others) or the D1/VC logos. Do not transcribe every unread cell in the attribution table. Dashboard dollar amounts and the 80% close rate are one team's example. The meme is decorative.
+
+Spoken outline
+- 00:52 Amber as fractional COO for seven-figure-a-month businesses; 02:24 today's focus is tracking; 03:32 track data and make KPIs; 11:11 takeaway slide; 13:49 set KPIs from a relevant dataset and update them; 15:47 weight KPIs; 16:29 get the company to help the team love their life, not the other way around; 18:03 don't count payment-plan collections as sales-team sales; 24:11 worked weighting example; 27:19 don't bonus off individual weighted KPIs; 29:32 automate / zaps for real-time data; 31:48 Data Studio vs Sheets; 35:56 ops owns the build; 36:53 CEO reviews daily; 38:20 no affiliate relationship.
+
+Key frames
+- 00:30 (show)
+- 00:58 (show)
+- 01:16 (show)
+- 05:11 (show)
+- 06:11 (show)
+- 11:11 (show)
+- 12:36 (show)
+- 24:11 (show)
+- 29:41 (show)
+- 32:11 (show)
+- 32:22 (show)
+- 35:56 (show)

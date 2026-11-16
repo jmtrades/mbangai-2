@@ -1,0 +1,28 @@
+Lesson: Instant Form: Settings
+Category: ads_manager
+Duration: 2.15 minutes
+
+Summary
+At the time of recording you cannot edit an Instant Form after you create it — not the name, not the contents, and you cannot even delete it — so there is no version control; you have to get the settings right the first time. He always opens Advanced form. Two form types: More Volume (fewer friction steps, more leads) vs Higher Intent (adds a review/confirm step and a third screen). He usually runs Higher Intent because his clients have sales teams that need better lead quality, but will use More Volume if the team can handle the volume. Color: he typically uses Dark so the form feels native and does not blind a night-time TikTok user into closing the app; use Custom if there are brand colours.
+
+On screen
+- Instant Pages list, account Money Group, date Today UTC-05:00. Tabs: All 1, Customized 0, Instant form 1, App profile 0. Pink Create + Filters. One row: 'Best Money Form', Page ID 717524035763978497, Page type Instant form, Status Ready (teal), 0 related, Total cost/CPM/CPC 0.00, 0 impressions, 0 clicks.
+- 00:37 is the same list with a blank white drawer sliding in from the right (create panel opening) and a pink X — no settings visible yet.
+- Drawer 'TikTok Instant Page / Advanced form'. Name 'Better Money Form' with a 'Best practice' badge. Settings: form language English. Form Type: 'More Volume' selected by default ('Prioritize the volume of leads with a form that's quick to fill out') vs 'Higher Intent' ('Focus on leads with higher intent by adding a review step for users to confirm their info'). Color scheme: Light Color Scheme selected, with Dark and Custom also offered. Collapsed sections: Banner, Introduction (toggle ON), Question, Privacy, Customize, Thank You Screen. Right: Mobile Preview of a two-page form (image, Email, Name, Submit, 1/2). Save and pink Complete.
+
+Do
+- Create Instant Forms as Advanced forms and double-check every setting before Complete — at this time you cannot edit or delete them afterwards
+- Prefer Higher Intent (review step) when a sales team needs lead quality, and prefer a Dark (or brand Custom) color scheme so the form feels native and does not flash a night-time user
+
+Don't
+- Don't treat Instant Forms as editable drafts, and don't default to More Volume + Light if you care about lead quality or night-time UX — those are just the builder defaults on screen
+
+Visual-only (not in the spoken transcript)
+- The existing demo form is named 'Best Money Form' (Ready, zero spend). The new draft is 'Better Money Form' with a Best practice badge. Introduction is already toggled on; the mobile preview is a 2-page form with Email and Name fields.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 00:37 (show)
+- 00:45 (show)
+- 02:05 (show)

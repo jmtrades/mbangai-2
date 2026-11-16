@@ -1,0 +1,25 @@
+Lesson: Videos, Channels and Ads for Demand Gen
+Category: other
+Duration: 1.84 minutes
+
+Summary
+A 1.84-minute Week-4 MIM lesson, Videos, Channels and Ads for Demand Gen. For YouTube and Demand Gen ads, upload the creatives to YouTube as unlisted so test videos do not populate the public channel, and name them with a convention so you can see what has been tested. Paste the video link into the ad; there is only a little headline text besides the video. This course is about driving cold sales, not juicing channel engagement. Pushing paid traffic at scale onto an organic channel can cause problems — platforms generally do not like it. Keeping ads separate, they have not seen issues. Targeting audiences from your channel is not the same as sending people to it. Some clients use a secondary channel just for ads; if you do, build it out, because the ad can show that channel's banner and logo.
+
+On screen
+- No selected screen frames (n_screen 0).
+
+Do
+- Upload YouTube/Demand Gen ad videos as unlisted with a clear naming convention, and do not fire paid traffic at the organic channel to inflate engagement. If you use a separate ads-only channel, finish its banner and logo, because they can appear on the ad.
+
+Don't
+- Do not let a pile of test ads sit public on the main channel, or push paid views at the organic channel and assume the platform will not mind.
+
+Visual-only (not in the spoken transcript)
+- No typography in the selected set.
+
+Spoken outline
+- 00:00: YouTube/Demand Gen ads: upload unlisted, name them clearly, paste the link into the ad. Do not send paid traffic at scale to the organic channel. A separate ads channel is safer, but then build out its banner and logo.
+
+Key frames
+- 00:00 (show)
+- 01:00 (show)

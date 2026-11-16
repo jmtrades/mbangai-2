@@ -1,0 +1,339 @@
+Cool. So for all those who don't know, v o three is a tool from Google. They released it with their big old Gemini update that they did, I think, in the most recent, like, three or four months. It's pretty cool.
+
+There's a lot of great stuff that you can do with it ranging from using it for the initial hook of the ad and then just using a standard body and CTA that you may have filmed after that. It's good for hook variation. Also, just to be clear, there's companies as large as, like, the Hard Rock that is using it for their complete advertising efforts at this point. As an example, living here in Miami, I get targeted by the, Florida Hard Rock division literally every day with ads to go and do sports gambling, and they are a hundred percent b o three ads.
+
+Interestingly enough, though, I will point out that with every Hard Rock ad that I see, there's a good, like, several dozen comments of regular people saying they're gonna boycott the hard rock for using AI ads. So I wanna be fair in saying there's some controversy with what you're gonna see in comments potentially when you run these kind of things, but it's also quite the opposite too. There's also people depending on how good of an ad you create that absolutely love these things, and it can skyrocket the performance of ad campaigns comparatively. So moral of the story, whether you're looking to make literal full blown movies like what Ewan has in as as an example and run them as ads or whether you're looking to just make, you know, shorter, more attention grabbing ads for your specific industry and niche, we'll learn a lot here today.
+
+Timothy, specifically, in the inner circle here, has opted and volunteered to give us a class today on how he's using v o three. It's actually pretty interesting. He shared a few of his videos, ranging from people skydiving to it's it's reason it's interesting, I wanna be clear when I say this, he's in a niche that you could consider, like, rather boring to a degree. You know?
+
+It's essentially him selling to insurance agents who are selling things like IULs, fucking term life policies, whole life insurance policies. Just they're selling insurance in general. So moral of the story is, in in an industry like that, rather than just shooting, like, basic videos of yourself, you can use all this crazy shit that v o three can allow you to do comparatively. So it's a lot of cool creative stuff you can do.
+
+A lot of people struggle with things like character consistency throughout v o three. Sometimes you'll come across, like, credit issues. There's third party softwares that you can use. Long story short, there's gonna be a tremendous amount that we all learn here today.
+
+I'd consider most of us relatively new to this. I'm sure to be fair to most of you guys, you guys have fucked around with it a little bit, but not all of you have actually committed to running ads with it. So that's what we're here to learn about today. Without further ado, we'll give it up to Timothy and let him take away the, the class for today.
+
+Go ahead. Cool. Cool. What's going on, everyone? What up? Let let me share my screen here, and I'll just give you guys basically kind of a brief background.
+
+Say, like, maybe two months ago, Nick and I had tried to do some stuff on v o three. Just found it to be extremely time consuming. We were, like, typing typing all the prompts inside of v o three. We basically kinda just, like, gave up on it for a while.
+
+And so I had a conversation with, actually, Cole Gordon's CMO. He was telling me that they were using it, basically, as like a UGC replacement. So I'm gonna show you guys, like, a couple different use cases, ways that we've used it. I'll kinda tell you guys about our experience.
+
+And then what I think would be super valuable and helpful is kinda just, like, building out an ad live here. So if anyone has, like, a script that of one of their proven ads that you guys wanna share, we can basically take that and then turn it into an ad. So our I'll start off by sending you guys kind of a couple examples of our ads. Let me, hear the sound so you guys can see this.
+
+Okay. Cool. So, basically, what we did is we took ads that we had already found worked with me in them, and and then we essentially just replaced me with a hot AI Latino woman, and the ads ended up outperforming the ones we knew, surprise to product. So I'll play the first example, and then I'll show you guys the other ones.
+
+If you're selling IUL, annuity, or cash value whole life insurance and you wanna sell to high net worth clients, you need to be seen as a trusted expert, not a telemarketer. If your clients don't view you as an expert, they're not going to trust you with their money. The truth is your sales skills aren't the problem. It's your brand.
+
+You see, there's top producers in this space that aren't good at sales, but their brand positions them as an expert. That way, wealthy clients book appointments on your calendar already trusting you and wanting to buy. Our clients are closing five and six figure policies every single week using this exact strategy, and our company's CEO, Tim, is hosting a free live training to show you how you can start positioning yourself as an expert using AI and branding. So go ahead and click that link down below to register for the free training.
+
+Or you can just sit around and let this opportunity pass you by while other agents get rich. Totally up to you. Cool. So how long do you guys think that video took to make this guesstimate from Washington?
+
+An hour. Yeah. Like, an hour and a half, basically. I was I was hoping someone was gonna say, like, five hours, but Jeremy was pretty on point.
+
+Yeah. It took, like, an hour and a half to make that. And, like, you know, I would argue that that ad is probably it looks it's more engaging than, like, a Harmon Brothers ad where you would spend five hundred grand to create it, and it would take, like, probably six months to even produce something. And you can literally spit these out in, like, an hour.
+
+K? I did another one with this where, like, when they mentioned me, it shows, like, a clip of me walking up on stage, so it kinda, like, intros us a little bit more. I'll show you guys another one. One hundred trillion is set to exchange hands over the next two decades.
+
+Will you be one of the agents who capitalizes on it? Right now, the biggest financial shift in history is happening. One hundred trillion dollars is set to exchange hands. You see, baby boomers are the wealthiest generation to have ever lived.
+
+And right now, they're retiring and dying in droves. A massive portion of their wealth is set to go into life insurance and annuities. So if you're watching this video right now and you have a life insurance license, now is the time to capitalize. You can either spend all your time making dials and chasing tiny little policies for people that ultimately charge back, or you can serve wealthy retirees and benefit from the one hundred trillion dollar wealth transfer.
+
+One hundred trillion. Now the agents who position themselves as trusted experts are the ones who will win. So I put together an eight minute video that explains exactly how you can capitalize on the hundred trillion dollar wealth transfer. Click the link down below, and don't miss out on this once in a lifetime opportunity.
+
+Or you can just sit around and let this opportunity pass you by while other agents get rich. Totally up to you. Cool. So, when we first launched these, I think our average Nick, what's, like, our average, like, click to rate on the mat?
+
+It's, like, point nine eight percent. It's sub one percent typically. Yes. Yeah. With this, it was, like, two and a half percent overnight.
+
+Correct me if I'm wrong. No. It is, very close to two percent on a majority of our v o three ads right now. Yeah.
+
+So our cost per lead, and this was, like, to have we're doing, like, conversion leads with an instant form to test out a ton of ads. It was, like, around, like, twenty five, thirty bucks. With these, we were consistently getting leads for, like, six or seven bucks. So dramatically decreased our cost.
+
+Our cost per book call went from, like, two fifty on an average campaign to we were getting we had one of these ad sets that was ripping, like, a sixty seven dollar cost per book call. And there was a little bit of an issue with the tracking, so we don't need the exact number of sales that have come from this. But we've gotten extremely positive feedback from our clients, especially because we're a marketing agency. And so it's like it's almost like a meta concept where because we're doing we have really good ads.
+
+They're like, oh, these guys obviously know how to make really good ads. So, it's not like we've been doing this for, like, six months in full transparency. So, like, I don't have six months of data to report to you guys, but what I can tell you is, like, from the early results of what we've seen, like, we're going all in on VEO three. And, basically, you know, these ads take less time to film than, like, ripping a ton of variations.
+
+And then the other thing too is that they're modular. Right? So, essentially, what you do whenever you create these is you get, like, a shit ton of eight second clips. Like, I probably have a hundred little random eight second clips on my computer.
+
+So kinda like what Jeremy was talking about a couple weeks ago with, like, creative testing is I can very easily create infinite variations of these ads just by assigning tasks to my video editors. Like, I don't gotta go out and film more stuff, and I can have the craziest things happen in the scene. So I could have the hook of her, doing a bank robbery. I I made another one where she's, like, scaling a mountain full of money.
+
+Like, the mountain's made out of cash. I could do another one where she's just talking at a pool. Like, anything you can possibly imagine, you can create with these ads, and you can test infinite numbers of, like, number of avatars and people. So if you guys thought at the end, I use the same ending, the same CTA for both of those ads.
+
+So I could just click that at any one, and I can split test very easily and create it and do a lot more than I can do as, an individual. Right? So, what I've kind of seen and I haven't used all of these ways to be fair, but, specifically, we've we've mostly done variations of proven concepts. But, what I saw I think, I think the guy's name is James Conte.
+
+I don't know if he's on this call, but what he did was he basically had the v e o three as the hook intro him in his app. So that's, like, super easy to do. You could probably do that in, like, thirty seconds, and test tons of variations of that. So you can basically kinda have, like, the v e o three tie in and intro you in the ad.
+
+That's one way to do it. Or you can do it kind of the way that we did where we just took a proven script and made variations of it. I'll show you guys how to do both. But who here has ever seen, like, the ads?
+
+You have probably seen those where it's like it's basically just like brain rot stacked, like, stacked on top of each other. It just, like, repeats itself over and over, but it's super engaging. And so it'll be like some woman in a bikini is like, have you seen this guy all over your social media? And then it goes over to, the vShred guy, and then it's just a bunch of ads put together.
+
+So I think you could do something like that with v e o three and just basically replace UGC. So that's another way that I've seen people use it that, seems to work. But the main thing that we've done is the, variation of a proven concept and just taking something where it's like me direct a camera and just spicing it up and making it more engaging. And then also very easy to make tons and tons and tons of hook variations, PTA variations, body variations, everything.
+
+So I'm gonna show you guys. I made, like, a SOP that kinda breaks down how we actually create these. And I even have a GPT that'll even write the prompts for you. All you gotta do is just voice prompt into the AI, what you wanted to create, and it'll put it together for you.
+
+So I'll share this with you guys at the end of the call if you wanna check it out. But does anyone here have, like, a solid script that they want us to make a variation of? Like, if you have, like, an ad that's working, just feel free to drop it in the chat, and we can basically build that live. Devin, you wanna rip it?
+
+Yeah. Let me let me grab it. Thanks. Alright. Hundred percent. Cool. So as he's pulling that up, I'll kinda just show you guys, like, how this works.
+
+So I made this. It's a v e o three GPT. So, Jelani, I'll give him a shout out. He was saying the best way to get character consistency is to use, JSON format, which is, I don't know, some nerd shit, some coding.
+
+I don't really know what it means, but I've I've been using it. So, essentially, this will automatically spit it out in, JSON to this GPT will. So cool. I'll probably this is a long ass script.
+
+I'll probably just take what what is it, like, the first two paragraphs, right, as an example. And then, Devin, you can take this and run with it if you Appreciate it, bro. Whole time. Hundred percent.
+
+Cool. So here's kinda what I'll do. I'll just get, like, really wacky and creative with that. I I enjoy it.
+
+Like, I kinda have fun with it. As you can see, I just put her in, like, random scenes and just did, like, crazy shit. I will say, the crazier you try to get, the more the AI just, like, fucks off and just does some wild shit, like, like, really wild shit. You guys will see some examples of that as I go and create this.
+
+But sometimes it's, like, nightmare field type of stuff. So cool. I'm just gonna voice prompt in here. Alright.
+
+So, you're gonna help me create an ad. We're gonna have a blonde woman in her late twenties, and she's gonna be on a golf course, walking across the golf course towards the camera, have, like, cinematic lighting. So, basically, you know, it, like, kinda, like, looks like a movie. And then she's gonna look directly at the camera and say, if you're a high ticket business owner and you're not getting booked on the top podcast, you're leaving tons of money on the table.
+
+So that's literally all that I do in terms of the prompting. You can whatever details you want, you can add it in there. You can see right here. All I do gotta do is click send, and then literally instantaneously, it's gonna write this entire prompt for me in JSON format.
+
+So I'll copy this. I'll then go into flow here, which is just the v o three thing. One thing that I messed up that I would definitely recommend paying attention to is they have these different models. Right?
+
+And so this one, v o three quality, is what it defaults to, I'm pretty sure. Or maybe I just selected this and I don't know. But this one uses a hundred credits per time you generate, and half the time, the video stop. So v o three fast is actually faster, and in my opinion, it's just as good.
+
+And it's, like, literally a a tenth of the price. It's ten dollars per, generation you do. So I'll just paste it. I usually will do you I have two variations per output.
+
+So, like, when you go in here and select it or outputs per prompt, and then I'll always do it, like, four times because most of the video that you get is, like, trash, and sometimes it'll go on a it'll go on, like, a it'll go on, like, a consistent like, it'll consistently put out, like, a this, like, weird AI voice that, like, sounds like it has, like, peanut butter stuck stuck to the top of his mouth. It just sounds terrible. And so you kinda have to just, like, feed it over and over and over, and then eventually, it'll rip out good ones. It's like it's either, like, consistently good or consistently bad.
+
+It's very odd. But, anyway, as this is generating, I'll just go through and I'll already start building up the second scene. So, let's see. Okay.
+
+Perfect. And then now, have her skydiving in just have her skydiving, and she's looking at the camera and she yells and she says, now that's where we come into play. We get you booked on ten of the top podcasts in your industries in your industry in ninety days or less or you don't pay. So there we go.
+
+Just make sure that this looks properly. Just have her scattered. She yells, and she says, we get you booked on ten of the top podcasts in your in your industry. In ninety days or less, you don't pay.
+
+So I'm already generating the second one as these other ones are going up. Cool. So we got our first video. Let's check it out.
+
+Eighty percent of the time, this is just gonna be utter garbage, and we'll have to redo it. If you're a high ticket business owner and you're not getting booked on the top podcast, you're leaving tons of money on the table. That one is actually pretty good. Right?
+
+The voice sounds normal. I don't know why it's putting this little watermark, but that doesn't matter. I could just crop that out. If you're a high ticket business owner and you're not getting booked on the top See why I do, like, four?
+
+Because, like, fifty percent of you If you're a high ticket business if you're a high ticket business owner and you're not getting booked on the top podcast, you're leaving tons of money on the table. Right. So this one's, like, good enough. So there's ways where you can do it.
+
+And I think if you wanna have, like, a consistent scene where, like, let's say, I still wanted her to be on the golf course in the next one, then I would click here and I would click add to scene, and then you can build off of that. I found, in my opinion, that just makes it harder to work with. So what I'll actually do is I'll go ahead and open up, like, a iMovie project, and I'll just download it, and I'll start building it up here. Because a lot of times, like, you end up creating it in non sequential order.
+
+Like, the the clips that I'm actually putting together are not in order of how I'm generating them because sometimes it'll just get stuck on creating one specific clip that I have to redo over and over. Right? So I'll just put my first scene here. Now while go ahead.
+
+Yeah. You should, demonstrate the utility in that, though, in terms of adding to the scene to be able to have continuity in your video and the continuity of the same scene using, the frame to video. Yeah. Hundred percent.
+
+I'll do I'll do that, for another one as well just to show you guys kinda how that works. And I know with with you and when you're building yours that are, like, the consistent flow, I'm I'm assuming you're probably doing that. Cool. So as these are generating the the key is, like, if you wanna get in a bass, you gotta you gotta do multiple things at the same time.
+
+So, as these are generating, I'm gonna go ahead and do the next. So so why do I say you're leaving so much money on the table? Well, just look at the top online marketers in the space you're doing right now. Where do you hear them?
+
+You guys have any ideas for, like I wanna make this a little more interactive. Like, you guys feel free to drop ideas for what what we want this scene to be. Devin, you as well. Like, let's say because it's gonna be an eight second clip.
+
+Let's say, for example, we're gonna do, let's see. Let's say we're gonna do this line. Her on a podcast. There we go.
+
+Yeah. That makes perfect sense. Alright. Cool. Alright. Cool. So for the next one, I want you to put her in, like, a podcast studio almost where it looks like she's on Joe Rogan with, like, that red curtain in the background.
+
+She got the headphones on. She's talking to the microphone. And you just see her. Like, it's not like Joe Rogan's on the other side.
+
+But she says, so why do I say you're leaving so much money on the table? Which is look at what all the top online marketers in the space are doing right now. And she said she said it, like, with a lot of, like, authority and conviction so that it, like, cuts across and, like, you you really believe what she's saying. Cool.
+
+And so, basically, I'm just gonna I repeat this process. Here we go. We got the skydiving one ready. And we'll rip this.
+
+As I'll as I view the skydiving one, I'll have this other one being created. Let's see. Now that's where we come into play. We get you booked on ten of the top podcasts in your industry in ninety days or less or you don't pay.
+
+So v o three is actually behaving pretty well today. Usually, it'll just go, like, as Jeremy would say, full retard with a hard r. Now that's already coming to play. Doing pretty good.
+
+Get you booked on ten of the top podcast in your industry in ninety days or less or you don't pay. Yeah. All of these look solid. So I could just literally just, you know, pick whatever one I want.
+
+I try to do, like, if they're, like, shouting or it sounds like there's wind, like, I find that's, like, super engaging. Now that's where we could come into play. What is this one? Now that's where we come into play.
+
+We get you booked on ten of the twelve So she's, like, still strapped to the airplane as it makes sense. I'll just download this one. And then I will literally just go and take that here. And then now I'm starting to kinda get, like as you can see, we're starting to get, like, a consistent flow of the scene.
+
+And here's the thing. Right? I know, Jeremy wanted me to touch on the character consistency, but it's like you can see here, they look similar enough that if you're just watching the ad, like, you're not gonna care. Right?
+
+And that's like I think the JSOM format does well because it gives a little more detail in terms of what they should actually look like. But, like, there's sometimes where it'll just spit it out and it'll look like a totally different person. So what I would say about character consistency is it really comes down to it's like a numbers game. Well, Tim, there there is the hack with the, the frame to video like I was talking about.
+
+So if, essentially, if you add it to a scene like, if you wanna pull up the golf course one, like, one of the ones that we like real quick, like, inside of, Flow. Yep. Here. Yeah.
+
+Add it to the scene. Right? Yeah. Let's do a quick little demonstration with this. And so, essentially, go to the end of that frame there.
+
+Mhmm. Like, the last video the like, slide the slider all the way to the end of the video, and then click the, plus, save frame as an asset. And then, essentially, if we add a prompt in from here, we can use that frame as a starting point for the next prompt. So that, essentially, we can have a continuation of the scene with this, that frame being the first one.
+
+And will you still do audio with that too? Yep. Yeah. Yeah. So, it will still do audio.
+
+It used to not doing audio, you it used to not do audio with this. There we go. Well, yeah, that changes everything. That makes it so much easier.
+
+So you can actually have clips that are longer than eight seconds to happen to that. Nick just taught me something. So, yeah, you could just arrange the video, and then you could just say whatever you wanted to do, and the scene would continue. It's pretty baller.
+
+Cool. So I'll I'll go back into the scene here. We'll see how this Joe Rogan one came. Doesn't look quite like Joe Rogan's studio, but, I mean, close enough, I would say.
+
+So why do I say you're leaving so much money on the table? Well, just look at what all the top online marketers in the space are doing right now. Yeah. So why do I Even got the yeah at the end when someone else is on the podcast?
+
+Let's see. So why do I say your Cool. So I'll just use this one. This one looks pretty good.
+
+Drop that over there. And then let's see. Devin in the chat, he was saying, so there's no way to ensure a hundred percent consistency. Right?
+
+And what Devin, one thing that we've learned is is you can actually take a screen capture of the character from, as an example, like that original golf that original golf course shot since that seems to be the start of this ad. And you could tell whatever your preferred LLM is, whether it's ChattyPT, Claude, Gemini, etcetera, to make an extremely detailed JSON file of that character. So, like, the features of the character, how they look. That way you can ensure there's a higher probability of character consistency.
+
+Okay. Yeah. You're saying just literally taking a screenshot, adding it here, and saying, like, describe this character. Yeah.
+
+Yeah. That's what that makes tons of sense. Alright. Cool. Keep keep rolling. Thank you. Cool.
+
+So then we'll just continue on with the script. Right? Where do you hear them? Where Where do you see them?
+
+Right? I'm just gonna go. You see them on podcast, but the question is why. Why are they appearing on all these podcasts when they could be just doing so many other things?
+
+Right? Anyone have another idea for a scene? Another podcast. There we go. That's famous. Cool.
+
+Yeah. We could even let's see if we can throw Joe Rogan in there or Joe Rogan look alike. Cool. Now for this next one, have her say, you see them on podcast, but the question is why why are they appearing on all these podcasts when they could be doing so many other things?
+
+And she's in the same podcast studio as before, But this time, she's sitting across from a bald headed dude that's smoking a, cigar and, is wearing a monkey shirt. Could probably get a little more detail to get closer to Joe Rogan, but, oh, that'll be good enough. Yeah. Tell the AI to, describe Joe Rogan to great detail and then have it There you go.
+
+You have to have it prompt itself, essentially. Use that trick. And then pro tip, you you can't use actual people in, v o three, so you have to also describe it to be, like, a striking look alike. It's like one of those hypothetical ones where you get it to commit a crime without actually getting it to commit a crime because you say it's hypothetical.
+
+Okay. Cool. We'll just we'll just keep it simple with this profile, Anza. Cool. So let me remove the frame to video.
+
+We'll go back to text to video, and then boom. Boom. And then, literally, this is just it's gonna create. And that's I mean, guys, that's pretty much the process is I'm just essentially just going back and forth from the script.
+
+As these videos are generating, I'm going ahead and creating the next prompt and then adding the next thing in the script. And, honestly, like, it's it's performing pretty well today. Maybe maybe, maybe they made some improvements to it, like, over the weekend or something or throughout the end of the week. I don't know.
+
+But, yeah, this is, like this is this is performing better than it normally does, to be honest. So I'm pretty happy about it. But, yeah, I'll ask a couple questions. About specific process?
+
+Yeah. Go ahead. Yeah. So you just gave it two different prompts. So you you gave it, like, the first one, and then you gave it, like, the Joe Rogan look alike one.
+
+So when you do that, it's going to build those four videos around those two different prompts. Like, it's gonna take both of the ones that you just fed it and then create Actually, I fed it the same prompt just twice. You fed it the same prompt, but twice. Yeah.
+
+The reason I do that is, like, because most of the time, like, half the half of them will be terrible. And so if I do four, I don't have to like, you see how it takes a minute to load? It doesn't from what I found, it doesn't take longer if you do multiple at once. But if I just wait for it to be good, then I'm delaying my process of getting this done.
+
+So, like, you can see right here. You see them on podcasts, but the question is why. Yeah. Why are they appearing on all these podcasts when they could be doing so many other things?
+
+Yeah. You see the Do you guys have this, like, whack ass, like, caption at the bottom? You see them on podcasts, but the question is why. Mhmm.
+
+Why are they appearing on all these podcasts when they could be doing so many other things? Because she's got one set of headphones on and then another set. So, like, sometimes it just, like, whacked out. So So I have more variation.
+
+Podcast. But the question is why. Yeah. Why are they appearing on all these podcasts when they could be doing so many other things?
+
+Like, this one's actually pretty fire. Let's see if this one's better. You see them on podcasts, but the question is why. Why are they appearing on all these podcasts when they could be doing so many other things?
+
+He's about to be buzzing with a long hit like that from a cigar. That was impressive. But, anyway, I'll I'll go with this one and download that, and then I'll just add it here. And so now, like, even though it's not even like I prompted it to do the same thing, and, yeah, she was in long sleeves and now she's in short sleeves and maybe, like, her nose is a little different.
+
+Like, you're not even gonna like, no one's gonna care. Like, it's still super engaging and interesting. So for me personally, like, I think as long as the ad is, like, kinda funny and engaging, the character consistency is is good, but I don't think it's, like, the end all be all. Yeah.
+
+That's that's Timu Joe Rogan, for sure. For sure. Cool. So then why are they on the podcast?
+
+Simple answer. They understand leverage. They understand that just that just by getting on one podcast thing in front of them. Cool.
+
+Damn, Devin. This is a long ass script, bro. Wasn't it, like, a five minute ad? Two minutes, baby.
+
+Two minutes. Damn. Alright. I love it. I don't know if we're gonna do the whole two minutes, but No.
+
+I I mean, I get the I get the point. I get the point, sir. Anyone have another idea for what you guys want us to rip here? Or do you guys have questions?
+
+Because, I mean, we could just keep creating this whole ad, but I feel like we kinda demonstrated the process. Cool. Was there any major change in lead quality when you went harder on v o three ads? No.
+
+Honestly, we have this thing called, SalesKick. It's it's similar to LeadFi, but it has, like, a AI lead nurture thing as well that, like, text to confirm. And so we get, we get, like, financial data from the leads, and we haven't seen that there's a dip in the qualified call quality at all. The biggest thing is I I I don't know this for sure, but I would say you would you wouldn't wanna replace all of your ads with v o three.
+
+What I think, and, again, I don't have, like, data to back this up, but my theory is, like, the best way to do it is, like, have ads where it's just you, have ads where it's just v o three, and then have ads where it's both. So they're just getting, like, all this variety and, like, creative diversity where, like, they're gonna see my face, and then they're gonna see a different, you know, character, and it's gonna be super engaging ad. And then I can have one where it's, like, the AI's intro and me, and so it's just like a mix where, like, they start to associate the v o three ads with my brand.
+
+And then we also had the idea to you can do, like, a v o three VSL as well, which I think would probably crush. It would just take some take some time to put together. But that's that's something Nick and I have on the chopping block. Cool.
+
+You need the GPT drop bot. Can you drop that here? Absolutely. I'll just drop it at the end so that you can't get it and then leave.
+
+Any other, questions? Are your Hammerhead Amazon videos usually your guys or your clients so they see your face, your brand? Yeah. I saw, it was another inner circle member in the group.
+
+I think it was Brooke, hitting, but we saw that he was running this is this is something that's actually been really positive for us, is we'll run hammer them retargeting ads that are photo ads. We basically took a still photo and then turned it into, like, a GIF. It's, like, a three to five second video. So we can do the same hammer them thing with, like, a Trustpilot review or a screenshot of a client saying something good about us.
+
+And so for me, like, whenever I go on Instagram, I'll just see, like, tons of screenshots of our clients saying good things about us. I'll see my ads with my face in it, and then I'll also see the v o three. So it's just like we're we're hitting them from all these different angles where it's like you just can't get away. Like, you're gonna get you're, like, you're gonna have probably five to six impressions of ads, but it's hard to get ad blindness because it just looks different.
+
+That's where I think, like, really the power of this would be is, like, combining v o three of, like, different hooks and different UGC creators introing you where you could have, like, an old person, you could have a young person, you could have, like, a a guy, you could have a girl, like, different, you know, races, ethnicities of of people. Like, just tons of creative variation is, like, super easy to do. And I think, honestly, it could replace UGC because UGC creators, like, fucking suck to deal with nowadays. I would say, one other thing about the, quality of leads to speak to here.
+
+As far as the quality goes, like, we have had sales, pop through our b o three ads that is recent as they are. Like, I'm not exactly sure, like, you are as well because of our recent tracking issues. But we have had and, like, even with our longer sales cycle, we have had several of these pop very early, and some of them even through, webinar ads. And our cost per lead overall is cut in half on average across all of the v o three ads relative to the ads with you in it.
+
+And, along with that, the cost per call yeah. The cost per call is, down significantly. It's down about a hundred dollars, like, around, like, a two fifty average is what we were running before. Like, it was, like, two twenty to two fifty, and now we're down on average with the v o three ads to around, like, one forty, one fifty.
+
+Top performance are between, sixty and a hundred dollar cost per call right now. So the, v o three is, performing by, like, all metrics, better. Yeah. Yeah.
+
+A hundred percent. It says when we run ads, we run them from existing posts. And when you post sometimes just go to TikTok, ask you to toggle on ad generated if it's ad generated. I didn't do that, to be honest.
+
+We didn't toggle anything specific on when we ran these ads. Somebody told me I I looked at Meta's policies, and I didn't see anything to confirm this. Jeremy, I don't know if you have a a a take on this or have heard this, but someone said that you're not supposed to have an ad that is entirely AI generated, but I couldn't find a policy that said that. And that might just be, like, a rumor.
+
+I haven't I haven't seen any disapprovals or anything from that. Yeah. If if anything, honestly, it's been easier for us to get the v o three ad approved than not. That's actually true.
+
+Yeah. Because we're we kinda get roped into the financial services category even though we target insurance agents. So if we say anything with any of the products, they just, like, flag it. But this has been has been better.
+
+So overall, lead quality hasn't changed from the stats in percentage of qualified calls. I noticed when I run testimony ads, we're talking heads in my ass percentage. Closed percentage or sales that on the back end for the v o three versus no one talking ahead? No.
+
+I mean, we've been we've how long have we been running these ads? Like, two and a half, three weeks maybe? That was about yeah. Three.
+
+Yeah. About two. Like, our sales cycle is about three weeks. But we already have deals that are coming from it.
+
+I mean, honestly, I feel like it's kinda hard to especially when you have a lot of ads running, it's hard to actually track, like, what's the closing percentage from an individual ad because, like, they're probably seeing multiple of them. And so it's like, you know, they might have clicked on this one, but the one that actually convinced them was a different one. Or it was just the overall frequency of seeing it a ton that actually sold them and convinced them. So I think that that kind of stuff is useful, but I don't put too much stock in it personally just so that I can kinda get into a trap where, like, you just only focus on, like, the ones that are directly converting when the other ones actually can play a factor as well.
+
+Good question. Cool. You guys have other other questions on the v o three ads? I'll I'll share the SOP with you guys.
+
+Just make sure it's anyone with the link can view, and then I'm happy to we can either keep creating stuff, or I can just kinda do, like, q and a. I think we kind of, like, demonstrated how to do it. I don't wanna, like, just repeat the same thing over and over. After you actually get your, your videos created, you wanna you wanna emphasize to them what you do from there.
+
+Like, are you just throwing it into a video editor and, like, writing text over it and throw music on it to get the finished product? Anything to tie the bow on this whole thing? Yeah. One hundred percent.
+
+One second. B o three SOP. Yeah. So what I did is I kinda just, like I when I first got it, I just wanted to see what the finished product looked like.
+
+Normally, I would have sent it to a video editor and had them do do everything. But, like, here, I have all my clips in iMovie. So, I mean, it'll take me, like, five minutes to go through and just, like, chop this up and make it look nice. Right?
+
+I don't know why it's wacking up. But, anyway, you kinda just, like, do what you normally would with editing, making them engaging and and cut fast. And then I just added music over them. I found this there's, like, the song that is in, the video editor Veed.
+
+Io, which is what I used to do the the captions. So I just downloaded that song. I add it in on iMovie, and then I'll just upload it into Veed. Io, and I'll have it automatically do the the transcriptions.
+
+And then what I did specifically for some of these, I got this idea from you and I totally ripped this off of you and, like, copy paste, is this thing where you have it almost look like it's an organic post, like someone sharing the ad, which I think is a that's a pretty cool way of doing it because it almost is a little more sneaky where it doesn't look like an ad. Like, testing this kind of thing is a banner. And then we even did it where it's like our own company sharing the video, and these are performing really well for us too. But you can make this in Canva in just a few minutes.
+
+You don't really need your video editors to clip it together because you're already kinda putting it, already in the in the right order and and putting the clips together properly, and then it's just, like, the captions. But, like, you know, if I'm in an ad talking direct to camera, usually, I'm gonna have the video editor still, like, some graphics on it and, like, pop ups animations and things like that, so it takes a little longer. But with this, like, because the scenes are so engaging anyway, you can just like, you know, it doesn't really need much editing. If you over edited the videos, if anything, I think it would take away from it.
+
+But, yeah, that's pretty much the process I've been doing. Yeah. I can show you do you guys, like, to complete for it? Yeah.
+
+Yeah. Exactly. It's like it's more sneaky. But, also, I think, Ewan, with some of the stuff that you've done, like, with your ad, like, depending on the ones that I've seen, is I think the more like, the it's like with anything.
+
+The more you go towards entertainment and it's not still hitting, like, the main angle of targeting the people you wanna target, I think that's where people are probably getting lead quality issues. Because the videos are so interesting that, like, anyone will watch them. Like, you guys have seen Ewan's ad with the PDF method. Like, that ad's fire.
+
+I'm probably never gonna buy the PDF method course, but I would watch that whole ad, like, ten times. And so I think it's like if you can just take an ad that you already have that's, like, targeting the right people and then just make it more interesting, I think that's a pretty it's a pretty safe use case for it. And it doesn't take that much effort because you're just, like you're literally just talking into your phone or your computer and having it spit everything out for you. Yeah.
+
+I think it literally just depends on, obviously, the offer and who you're targeting. Right? If it's like a high ticket, ten k product and you're going after, like, a very specific niche market, it's gonna be a totally different ballgame than something more mass market. Right?
+
+So, yeah, just Hundred percent. Keep yeah. Keep your mind, man. Yeah. Yeah. Exactly. Like, you gotta you gotta know what your what your marketing like for Ewan's PDF method.
+
+Like, if anyone can buy that. And so that his style of how we put that ad together makes sense. But, like, for us, like, if I did some shit like that, I'd probably have terrible terrible leads coming in. No one would be qualified.
+
+So I just, like, just had the AI just speaking directly to what I what I would want the avatar to, see. Bigger issue for call funnels versus low ticket funnel because low ticket you're optimizing for purchase. Yeah. Exactly.
+
+Exactly. Exactly. Yes. So you can drive more traffic if you're getting the purchase, and it'll optimize properly.
+
+Cool. Yeah. Is there any other questions? Feel free to unmute yourself. If you guys got any questions, you can just throw them into the chat.
+
+We'll, do some final ones here, and then we'll wrap it up. Anybody going once? I'll just add something quickly. So, on the whole character consistency thing, one fact one thing that I found works really well, and I'll put a note in the in the Telegram, but it might have got better the other day when everyone was going crazy messaging about the o three.
+
+But one thing I found works well is generating images of each scene first. So you can use something like free pick for that and then use the frames to video. Because with the image generation, you can use something, called runway, which essentially means you can have the exact same character in totally different settings. And then you generate the images of that, throw those images into VO three.
+
+And then from there, it's like, it's the exact same character. Even holding specific products literally any, any scene you want, it can be the same character doing it that way. And then you can obviously just add voice. But, yeah, there's there's so many different ways to to do it, but that's the way I found if you want, like, consistent characters doing it from images and then using that frames to video.
+
+That's fire. Yeah. I think it's I think we're, like, in the early stages of v o three, like, kinda like what UGC was like back in the day. And I think, like, I think we all have, like, a crazy window if you capitalize on it.
+
+Like, I think you can get some some really good results before everyone else in in your industry catches on. Does v o three do sixteen by nine, or is it always, like, landscape style? I haven't gotten it to do sixteen by nine. I guess you could probably prompt it to just have the character standing, like, in the middle, and then just have your editors clip it.
+
+Yep. Ewan, have you seen anything different? I've I've been looking at that. What I've usually found is if you want something, like, super important, for example, you want that specific dimension or anything that's really, really important to include in the video.
+
+I found that if you include that at the start of the prompt, then it puts more weight towards that. So if you use to put the start of the prompt, this video needs to be sixteen by nine. It will be hit or miss, but, generally, you will find that, like, Timothy, there is generating four videos per generation. Right?
+
+One of those will come out sixteen by nine. But, yeah, I've not really found a way to get it a hundred percent of the time, but there is ways to do it, and that's, like, the number one way I found. Okay. Cool.
+
+Thank you. One other thing I will add, this is not necessarily, like, tied into v o three, but just another way we've been using AI, is, like, basically, instead of creating, like, SOPs within our company, we'll just create a GPT for the team members to use, which requires left thinking. So, like, we literally made a we made a GPT that creates SOPs in, like, a specific format. So someone can just film a Loom, copy the Loom transcript, paste it into the SOP generator, and it builds the whole SOP for them because, like, people are fucking lazy.
+
+Like, I hate building SOPs, but I actually made it more for myself. But, like, for everyone on our team, now there's no excuse to not document the processes of of what you're doing. Like, same thing with assigning tasks. Like, I literally just I made it where it spits it out in a consistent format.
+
+So I can just, like, voice chat into my phone. Hey. This is what I want this person to do, and I can just have, like, a forty five second monologue, And then it'll assign it into a specific task with, like, step by step instructions and everything written out. And so, like, any process that you have in your company, you can probably create a GPT that can do a lot of it for you, and then you can just give your employees that GPT and teach them how to use it.
+
+And so that's been something we've been implementing that's been huge for us. The SOP generator? Yes. Yeah.
+
+I have it's, like, in our company's internal thing, but I I can create, like, a separate one and share it with you guys. But that's been that's been sick for us. All the work. Anybody else got questions?
+
+Going once. Just wanna say thank you for this, Tim and Nick. Extremely valuable. Going to nerd out on all this this weekend.
+
+Austin says, nope. I'll go make some videos. Thank you. Daniel says, thanks, guys. Alright, boys.
+
+Looks like we're wrapping up. Timothy, Nick, thank you guys very much for your help today. You and thank you for checking in there as well. Great call.
+
+Looking forward to seeing everybody's v l three out. So let's share them in the group chat and see what everybody comes up with. Oh, yeah. I did.
+
+Oh, yeah. Cool. Thanks, everybody. Talk soon. Bye, guys.

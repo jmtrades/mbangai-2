@@ -1,0 +1,22 @@
+Lesson: Duo Prospecting + Retention Campaign
+Category: ads_manager
+Duration: 1.86 minutes
+
+Summary
+Duo Prospecting + Retention is a two-campaign playbook used mainly for subscription or repeat-purchase businesses that already acquire customers and need to raise LTV with upsells, refills, restocks or subscriptions. Prospecting keeps Broad, Interest/Behavior Stack and Lookalike Stack (A+B), all excluding 180-day BOF events so those buyers are reserved for retention. Retention includes only the 180-day BOF event and excludes nothing. Retention AdToks must differ from prospecting — they speak to someone who has already bought.
+
+On screen
+- Google Sheet 'Launch Strategy Playbooks', tab Duo Prospecting + Retention Campaign (siblings: Combined Funnel, Duo Prospecting + Remarketing, Trio Pr…). Table: Campaign | Ad Group | Exclude | Ads. Prospecting rows: Broad; Interest / Behavior Stack; Lookalike Stack (A + B). Shared prospecting exclude: '180 Day – BOF Standard Events' only (no 30-day page-view exclude). Retention row: Ad Group '180-Day BOF Standard Events', Exclude 'None'. Each row has AdTok #1–#3. When To Use: scale beyond the main prospecting campaign while focusing on retention; best for businesses that monetize repeat purchases (upsells, refills, restocks). Notes: Retention AdToks should contextually address objections; if you test different retention windows, the prospecting exclusion must match (30, 60, 90-day, etc.). Presenter inset, suit, neon chevrons.
+
+Do
+- Use this structure for subscription or high-repeat products: prospect with Broad + Interest/Behavior + LAL (A+B), exclude 180-day BOF, and run a separate Retention campaign that includes only 180-day BOF with no exclusions
+- Write Retention AdToks specifically for existing buyers (repeat, upsell, cross-sell, remind them of the journey) and match any tested retention window in the prospecting exclusion
+
+Don't
+- Don't reuse prospecting AdToks in retention, and don't leave 180-day BOF buyers inside the prospecting campaign
+
+Visual-only (not in the spoken transcript)
+- Unlike the earlier Duo Prospecting + Remarketing sheet, this prospecting block does not exclude 30-day page views — only 180-day BOF. Retention Exclude is literally 'None'.
+
+Key frames
+- 00:00 (show)

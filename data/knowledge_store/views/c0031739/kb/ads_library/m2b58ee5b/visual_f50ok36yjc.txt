@@ -1,0 +1,33 @@
+Lesson: Channel Trailers & Keywords
+Category: other
+Duration: 3.14 minutes
+
+Summary
+A 3.14-minute DSP lesson, Channel Trailers & Keywords. The trailer is the video on the front of the channel. Three uses: a branding who-you-are piece; the latest upload, for velocity; or a high-converting video, which is what most of his clients use because YouTube ads alone do not pay much. His example thumbnail: Who is Jeremy Haynes?, VOICE OF TEAM KINGDOM, JEREMY IS NOT JUST A FACEBOOK PRO, HE'S A MASTER, 9,559 views, jeremy.expert/home. Channel tags so YouTube associates the channel with those words; examples on screen: entrepreneur, marketing influencer, digital marketing, agency owner, mentor. Slide typography bug: Set up you channel tags. PRO TIP: the tag field is buggy; type one keyword, then the next in quotes, and always quote multi-word tags (example: Anime one piece naruto reviews, with the multi-word phrases in quotes) so they are not split. TubeBuddy (speech: to buddy) can help with volume and competition. For trailer ideas he points back to Venus flytrap lessons. A later frame stacks both slides and is too messy to keep.
+
+On screen
+- 00:00: Trailer slide with the Who is Jeremy Haynes? thumbnail and the three-way list quoted above.
+- 01:10: Channel-tag slide. Bullets: Set up you channel tags so that YouTube's algorithm can make your channel associated with the keywords. PRO TIP: Channel keywords are a bit buggy. What I found works is typing one keyword then the next keyword in quotes and then doing that over and over. Always have the multiple word keywords in quotes to avoid the Algorithm thinking it's different words. Example: Anime one piece naruto reviews, with one piece and reviews in quotes. Then Channel Tags: entrepreneur, marketing influencer, digital marketing, agency owner, mentor.
+- 02:26: Both slides overlaid; skip for keep.
+
+Do
+- Set a trailer (brand, latest upload, or a proven converter) and add quoted channel tags so multi-word phrases stay together.
+
+Don't
+- Do not leave the trailer empty, and do not enter multi-word tags without quotes so YouTube splits them.
+
+Visual-only (not in the spoken transcript)
+- Prefer 00:00 and 01:10. Exact typography includes Set up you channel tags, quotes around multi-word tags, and the Anime / one piece / naruto / reviews example. Thumbnail lines as listed.
+
+Spoken outline
+- 00:00: Channel trailer: the first video on the channel. Three uses: branding, latest upload for velocity, or a high-converting video.
+- 01:00: Most of his clients use a video that has already sold, because YouTube ads alone do not pay much.
+- 01:20: Channel tags associate the channel with keywords. Quote multi-word tags; the field is buggy.
+- 02:20: TubeBuddy can help with volume and competition. For trailer ideas, see the Venus flytrap lessons.
+
+Key frames
+- 00:00 (do-not-show)
+- 01:10 (show)
+- 02:26 (show)
+- 02:36 (show)
+- 03:01 (show)

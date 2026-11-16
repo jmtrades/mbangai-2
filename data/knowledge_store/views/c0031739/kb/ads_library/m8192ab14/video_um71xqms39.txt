@@ -1,0 +1,11 @@
+When it comes to demographic settings, not all platforms are the same. What I mean by that is on a platform like Facebook, you might actually start with targeting demographics based off the entire audience. You can get a little bit more narrowed in. When it comes to Google, we already have the marketing intent of the keywords and the audiences we're targeting.
+
+So we don't need to necessarily layer on demographics as well because it'll just spike up costs. If somebody's searching a very high intent term, it doesn't matter if they're a girl or guy, they're a certain age, they're a certain wealth demographic. They're searching that term they're likely to buy. Right?
+
+So So a lot of the times you can pinpoint the ideal demographics just based off of the terms you're targeting and not have to layer those on. We do, however, use these on the late game. If you have a ton of data for campaigns and you've spent thousands or tens of thousand dollars on the campaign and you see very clearly certain demographics are converting and others aren't, then you can go into the campaign settings and start playing around those demographics. There's a couple demographics on Google specifically that allows you to to play with.
+
+That's gonna be, age categories. It's gonna be gender. It's gonna be wealth demographics. And then parental status.
+
+Like I said, you're not gonna really wanna keep these tight in the beginning because you already have the intent behind the keywords you're targeting. So we highly recommend using these as late game. Once you have the data and it's definitive data, then you can start to tighten those up. But do not touch these until you get to that point.
+
+Otherwise, you're gonna restrict the campaign, and you might cut off things that could convert. They will convert, but they won't be able to if you actually cut them off from the front end.

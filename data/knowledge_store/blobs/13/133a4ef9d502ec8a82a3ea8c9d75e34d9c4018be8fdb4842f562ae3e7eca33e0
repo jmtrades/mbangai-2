@@ -1,0 +1,32 @@
+Lesson: Connecting A CRM / Automation Tool For Instant Forms
+Category: ads_manager
+Duration: 1.35 minutes
+
+Summary
+Connect Instant Forms to a CRM or Zapier so new leads export automatically (HubSpot workflows, or Zapier into Google Sheets) and a sales team can touch them while they are still warm, instead of downloading lead data by hand.
+
+On screen
+- Ads Manager > Assets > Instant experience. Blue banner: performance data queries only from 2021-12-01 (UTC+0). Tabs All 7 / Customized 0 / Instant form 7 / App profile 0. Pink Create, pink CRM setup, + Filters, Search by page ID. Table of seven Ready Advanced forms (Instant Form - VSL V5, Booking V4, VSL V4, VSL V3, Documentary, VSL V2, VSL); first three show 7 leads, the rest 0; Total cost 0.00 USD on every row; Download Lead Data links; CVR/Conversions/CPA/Page Views all zero.
+- Connect to a CRM system: 'Automatically retrieve your leads by linking to a CRM system.' Search box has Zapier typed in. Three Connect cards — Zapier (External Link), Webhooks by Zapier (Through Zapier), Email by Zapier (Through Zapier). Disclaimer that the advertiser authorizes TikTok to transfer selected lead data and is responsible for lawful use. Back.
+
+Click-by-click
+- Assets > Instant experience > CRM setup (or Connect to a CRM system)
+- Search the CRM (he names HubSpot) or pick Zapier / Webhooks by Zapier / Email by Zapier and Connect
+- Hook the Zap into HubSpot workflows or a Google Sheet so every new form-fill is exported automatically
+
+Do
+- Set this up whenever a sales team needs to call form-fills — capture the lead while they are still warm
+
+Don't
+- Don't keep downloading lead data manually if you can connect a CRM or Zapier
+
+Visual-only (not in the spoken transcript)
+- The Instant experience table (seven Advanced forms, 7 leads on the first three, 0.00 cost, data only from 2021-12-01) is the starting screen and is not described in this clip
+- The visible Zapier search results are Zapier, Webhooks by Zapier and Email by Zapier — HubSpot is spoken as a search example but is not in this frame
+
+Key frames
+- 00:00 (show)
+- 00:14 (show)
+- 00:24 (show)
+- 00:44 (show)
+- 00:54 (show)

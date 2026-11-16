@@ -1,0 +1,33 @@
+Lesson: Pixel Dashboard: Test Events
+Category: ads_manager
+Duration: 1.1 minutes
+
+Summary
+Test Events: install the Chrome TikTok Pixel Helper and confirm a green check, then verify the event also lands on Events Manager > Overview. He has not had much success with the in-product QR/mobile test.
+
+On screen
+- Events Manager, pixel 'Money Group - Main Pixel', Setup Method Standard. Tabs: Overview, Test Events (selected), Diagnostics, Change Log, Settings. Left: Test Browser Events — Step 1 enter a website URL and Generate QR Code (demo URL field shows a generic site); Step 2 scan the QR on mobile and click around; Step 3 events should appear. Below: Test Server Events — add test_event_code to the server payload, copy the on-screen test code, send the payload. Right: Event Activity is empty ('No test events received yet').
+- Chrome Web Store listing for TikTok Pixel Helper (Developer Tools, 200,000+ users), already installed ('Remove from Chrome'). Store screenshot of the helper popup: '1 pixel found on tiktok.com' with event rows marked green or yellow (e.g. Add to cart, Product details page view, complete payment).
+
+Click-by-click
+- Install TikTok Pixel Helper for Chrome (search the Web Store)
+- Click around the site and confirm the extension shows the event with a green check
+- Wait briefly, then open Events Manager > Overview and confirm the event was logged
+- Optional: use Test Events > Generate QR Code and scan in the TikTok app — Haynes has tried this and rarely gets it to work, so he relies on the extension + Overview
+
+Do
+- Use the Pixel Helper as the primary live check, then confirm in Overview, not only on the Test Events canvas
+
+Don't
+- Don't depend on the QR/mobile Test Browser Events flow — he could not get reliable results from it
+
+Visual-only (not in the spoken transcript)
+- Test Events is split into Test Browser Events (QR) and Test Server Events (Events API test_event_code) — he barely discusses the server-side test in this clip
+- Event Activity shows 'No test events received yet' during the demo, so the QR path is visually idle
+- The store screenshot of the helper uses green vs yellow dots on individual events (yellow on a product-details view) — useful as the 'checkmark / health' UI he refers to
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:30 (show)
+- 01:00 (show)

@@ -1,0 +1,30 @@
+Lesson: Tracking Setup and Google Tag Manager Basics
+Category: other
+Duration: 2.05 minutes
+
+Summary
+A 2.05-minute Week-4 MIM lesson, Tracking Setup and Google Tag Manager Basics. Qualified events — leads, booked calls, purchases — almost always go through a third-party tool; the centre of that, in most cases, is Google Tag Manager. Install GTM once in the head of the site, then add the other pixels and tags inside GTM instead of pasting codes into the site over and over. Keep it simple at first; they will go deeper later. A common, effective pattern: after the action, send the person to a thank-you page they can only reach if they converted, and use that page as the conversion trigger for Google Ads. An SOP is attached to the video; follow it carefully, because small setup mistakes are easy.
+
+On screen
+- No selected screen frames (n_screen 0).
+
+Do
+- Install Google Tag Manager once in the site head, add the rest of the tags there, and fire the Google Ads conversion from a thank-you page that only converters can reach. Follow the attached SOP.
+
+Don't
+- Do not paste every network pixel into the site by hand, or over-complicate tracking before the thank-you-page trigger is solid.
+
+Visual-only (not in the spoken transcript)
+- No typography in the selected set. The SOP is spoken as an attachment, not shown.
+
+Spoken outline
+- 00:00: GTM basics: install once in the head, manage other tags there, and use a thank-you page only converters can reach as the Google Ads conversion trigger. An SOP is attached; follow it carefully.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 01:10 (show)
+- 01:30 (show)
+- 01:40 (show)
+- 02:00 (show)

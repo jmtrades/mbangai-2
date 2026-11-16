@@ -1,0 +1,26 @@
+Lesson: All The Headlines / Hooks You Will Ever Need
+Category: ads_creative
+Duration: 1.84 minutes
+
+Summary
+'All The Headlines / Hooks You Will Ever Need' Google Sheet swipe file (550+ fill-in-the-blank hooks).
+
+On screen
+- Sheet rows ~536-561 e.g. 'This is day # of ___', 'This is for ___, so if you're not keep scrolling', 'This video is only for ___ people, so keep scrolling if that's not you', 'This Was Killing Me...Until I Discovered ___', 'TikTok made me buy this ___(product)', 'Top # mistakes you are making on/doing ___', 'Top # Things ___ Don't Want You To Know'
+
+What good looks like
+- Hooks written as templates with blanks and parenthetical guidance e.g. '(unboxing + in use)'
+
+Do
+- Keep a swipe file of proven hooks as fill-in-the-blank templates and adapt per offer
+
+Visual-only (not in the spoken transcript)
+- Swipe file is a single-column Google Sheet of ~560 numbered hooks, alphabetised
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:50 (show)

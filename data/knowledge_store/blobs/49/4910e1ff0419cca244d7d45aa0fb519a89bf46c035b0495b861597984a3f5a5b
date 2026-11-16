@@ -1,0 +1,45 @@
+Lesson: Pages - Webinar Pages
+Category: funnels_pages
+Duration: 20.42 minutes
+
+Summary
+Pages - Webinar Pages (Week 6 MIM, 20.42 min). Four ClickFunnels webinar page types: registration, confirmation, broadcast room, replay room. He shows his $10k-Per-Client Survival Guide funnel (registration → confirmation → three indoctrination pages → $49 order form), a live registration and confirmation page, a ClickFunnels broadcast-room template, and an Infusionsoft/PlusThis sequence that branches on attended vs missed.
+
+On screen
+- 00:00: ClickFunnels funnel '$10K PER CLIENT SURVI…', path /livetraining. Steps: Webinar Registration (General), Webinar Confirmation, Indoctrination Page 1–3, New Webinar Registration, $49 Order Form. Archived 'Webinar Registration 16022781'. Start Split Test empty.
+- 00:05 / 18:56: Studio talking-head; 00:05 also has the ClickFunnels whiteboard and book stack (Expert Secrets, DotCom Secrets, Traffic Secrets, Win, Four-Hour Workweek, Think and Grow Rich).
+- 04:17: Infusionsoft campaign canvas 'DMM - $50k With 5 Clients in 30 Days C… > get them to watch the webinar'. Start → 'Missed - $50k in 30 days with 5 clients' (selected, red X) → wait 1 hour then run 12:00–11:45 PM → email 'you missed the webinar?' → wait 12 hours then run 12:00–11:45 PM → email 'the replay link is about to expire' and a 4-day / 12:00 AM wait. Left rail: timers, communications, process (tags, HTTP post, fulfilment).
+- 08:02: dmmguide.com/live-training registration. Left: photo of Jeremy at a whiteboard with a red arrow into the copy. 'NO COST LIVE TRAINING THURS: 09/14/17 @ 6PM (PST)'. Headline 'Quit Your Job, Fire Your Low Paying Clients & Make More Money With The Digital Skills Of You Or Others…'. Blue REGISTER NOW, plus 3 training videos. Bottom tiles: clock 'Seating Is Limited… Register Now!' and lock 'Your Boss & Low Paying Clients Suck. I Know.'
+- 12:58: Confirmation (dmmguide.com/webinar-confirmation/59119672). Left: 'Watch this BEFORE the Training Starts' autoplay video; Step 1 Snapchat @TheLifeOfHaynes (yellow follow button); Step 2 Instagram @Jeremy (purple). Right: 'The "Making $10k Per Client Survival Guide"', 'Be Sure To Show Up 15 Minutes Early…', times in EST/CST/MST/PST, a 00:00:00 countdown, blue 'Click to Re-Register', classroom photo.
+- 17:07: ClickFunnels broadcast-room template (editor, /auto_broadcast). Black bar 'WE ARE LIVE WITH JIM JOHNSON & ROB ROBERSTON' (Robertson typo). Empty player plus host cards: John Johnson 'Host & All Round Cool Guy', Rob Robertson 'Founder Of Something.com'. Footer: 'GRAB YOUR COPY NOW BEFORE IT CLOSES' / orange 'GET INSTANT ACCESS NOW!' and card-brand logos.
+
+Do
+- Registration → confirmation (autoplay video that acknowledges the signup, social follow, countdown, re-register) → broadcast room → replay room, then an order form or checkout during/after the close.
+- Clone the broadcast step for the replay; swap the video URL and the live wording. On an automated replay, do not pretend it is live.
+- Use attended vs missed tags (here via EverWebinar/Infusionsoft + PlusThis HTTP posts) to send a 'you missed it' ad/email and a 24-hour offer, and to push into a Facebook audience.
+
+Don't
+- Don't skip the confirmation-page video or a next step — he always points people to social profiles to stay engaged.
+- Don't claim an evergreen/autonomous replay is live.
+
+Visual-only (not in the spoken transcript)
+- The seven-step funnel map, archived registration id, Infusionsoft wait/email labels, Snapchat/Instagram handles, four-timezone list, 00:00:00 countdown, 'ROBERSTON' typo, and placeholder host bios are on screen only.
+
+Spoken outline
+- 00:00: Four ClickFunnels webinar page types: registration, confirmation, broadcast room, replay room. You can build the whole webinar section in CF; he also points to Russell's Perfect Webinar training.
+- 04:17: Behind the pages: EverWebinar/WebinarJam sync tags back to Infusionsoft. A PlusThis HTTP post (Infusionsoft-oriented Zapier-like tool) sends attended vs missed into email and Facebook audiences, including a 'you missed it — emergency replay' ad and a 24-hour sales window.
+- 08:02: Intention of the webinar is to disclose the product, walk case studies and tell stories. Funnel Scripts' Perfect Webinar wizard outputs opt-in headlines, secrets 1–3 indoctrination copy and emails. His live example is the no-cost $10k-Per-Client registration page.
+- 12:58: Confirmation should autoplay a video that acknowledges the signup, push social follows, and show a dynamic countdown plus a re-register path. He shot separate indoctrination videos for ~10 customer profiles.
+- 17:07: A broadcast room is just a live-video slot plus offer bar; clone it, change the copy and video, and you have a replay room. For a longer format he describes an all-day online summit with expert interviews.
+
+Key frames
+- 00:00 (show): 00:00: ClickFunnels funnel '$10K PER CLIENT SURVI…', path /livetraining. Steps: Webinar Registration (General), Webinar Confirmation, Indoctrination Page 1–3, New Webinar Registration, $49 Order Form. Archived 'Webinar Registration 16022781'. Start Split Test empty.
+- 04:14 (show): 04:17: Infusionsoft campaign canvas 'DMM - $50k With 5 Clients in 30 Days C… > get them to watch the webinar'. Start → 'Missed - $50k in 30 days with 5 clients' (selected, red X) → wait 1 hour then run 12:00–11:45 PM → email 'you missed the webinar?' → wait 12 hours then run 12:00–11:45 PM → email 'the replay link is about to expire' and a 4-day / 12:00 AM wait. Left rail: timers, communications, process (tags, HTTP post, fulfilment).
+- 05:57 (show): Behind the pages: EverWebinar/WebinarJam sync tags back to Infusionsoft. A PlusThis HTTP post (Infusionsoft-oriented Zapier-like tool) sends attended vs missed into email and Facebook audiences, including a 'you missed it — emergency replay' ad and a 24-hour sales window.
+- 07:36 (show): 08:02: dmmguide.com/live-training registration. Left: photo of Jeremy at a whiteboard with a red arrow into the copy. 'NO COST LIVE TRAINING THURS: 09/14/17 @ 6PM (PST)'. Headline 'Quit Your Job, Fire Your Low Paying Clients & Make More Money With The Digital Skills Of You Or Others…'. Blue REGISTER NOW, plus 3 training videos. Bottom tiles: clock 'Seating Is Limited… Register Now!' and lock 'Your Boss & Low Paying Clients Suck. I Know.'
+- 10:32 (show): Confirmation should autoplay a video that acknowledges the signup, push social follows, and show a dynamic countdown plus a re-register path. He shot separate indoctrination videos for ~10 customer profiles.
+- 11:35 (show): 04:17: Infusionsoft campaign canvas 'DMM - $50k With 5 Clients in 30 Days C… > get them to watch the webinar'. Start → 'Missed - $50k in 30 days with 5 clients' (selected, red X) → wait 1 hour then run 12:00–11:45 PM → email 'you missed the webinar?' → wait 12 hours then run 12:00–11:45 PM → email 'the replay link is about to expire' and a 4-day / 12:00 AM wait. Left rail: timers, communications, process (tags, HTTP post, fulfilment).
+- 13:02 (show): 12:58: Confirmation (dmmguide.com/webinar-confirmation/59119672). Left: 'Watch this BEFORE the Training Starts' autoplay video; Step 1 Snapchat @TheLifeOfHaynes (yellow follow button); Step 2 Instagram @Jeremy (purple). Right: 'The "Making $10k Per Client Survival Guide"', 'Be Sure To Show Up 15 Minutes Early…', times in EST/CST/MST/PST, a 00:00:00 countdown, blue 'Click to Re-Register', classroom photo.
+- 16:47 (show): 17:07: ClickFunnels broadcast-room template (editor, /auto_broadcast). Black bar 'WE ARE LIVE WITH JIM JOHNSON & ROB ROBERSTON' (Robertson typo). Empty player plus host cards: John Johnson 'Host & All Round Cool Guy', Rob Robertson 'Founder Of Something.com'. Footer: 'GRAB YOUR COPY NOW BEFORE IT CLOSES' / orange 'GET INSTANT ACCESS NOW!' and card-brand logos.
+- 17:48 (show): 17:07: ClickFunnels broadcast-room template (editor, /auto_broadcast). Black bar 'WE ARE LIVE WITH JIM JOHNSON & ROB ROBERSTON' (Robertson typo). Empty player plus host cards: John Johnson 'Host & All Round Cool Guy', Rob Robertson 'Founder Of Something.com'. Footer: 'GRAB YOUR COPY NOW BEFORE IT CLOSES' / orange 'GET INSTANT ACCESS NOW!' and card-brand logos.
+- 19:09 (show): 00:05 / 18:56: Studio talking-head; 00:05 also has the ClickFunnels whiteboard and book stack (Expert Secrets, DotCom Secrets, Traffic Secrets, Win, Four-Hour Workweek, Think and Grow Rich).

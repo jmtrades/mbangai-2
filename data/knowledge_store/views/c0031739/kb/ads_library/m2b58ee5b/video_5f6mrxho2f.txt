@@ -1,0 +1,45 @@
+Ladies and gentlemen, welcome to The Real Stuff. So this is the automation portion of mini jet. Now, right away, I'm going to go over three particular sections underneath automation together and then are going to keep keywords and sequences separate in their own videos. Each is going to go into a lot of detail there.
+
+And I'm sure to get a little carried away in, you know, how actionable I go in a lot of stuff that I've done in the creative ideas that some my clients put together that we've taken action on, they've gotten some serious, real some of the stuff you can do to slow down further. Do you click on the left hand side in your mini chat section, you go to automation, going to get this little tab of folders that opens up start main menu up here. This should start disabled and you edit it by clicking edit menu. Now what this is, it's inside of your phone when somebody is messaging you or they're going back and forth with you at any time, including when they start messaging you.
+
+You can actually have a little draw of these options between one and three of these options, actually. And I'll show you guys here, when you swipe up, you can see the draw that's on my screen here is also right here. And when you click on one of these, it just opens up a link in my case for the three options I have here. One is a lead magnet.
+
+The second one's a webinar, and the third one is for presale page right now for the very program which you are inside. And so these options, as you can see here, are also displayed for how many times people have clicked on them. And it's great because it's this little drawer of different places that only lead people to the different options that you do have. You can send people a message.
+
+You have the ability to people reply to a specific message and I'll click on edit. Here's you guys can see that you can open up a sub menu of different options below that main header option that you've given them the ability to click through and then reply with a message. You can also lead them to a different sequence or can also just trigger a specific sequence to occur based on a keyword automation eve setup. So long story short, the main menu is very effective.
+
+Soon as you edit it together, just makes you press even the top right in and turn it on by pressing the enabled option here, at which point you're a little draw of different options. I can lead people to different pages can be very effective. Pro protip great creative idea for you. Let's say that you're just starting off.
+
+You don't have a lot of links yet. You don't have a lot of different Web sites like all these are built by myself, my team. And there are things that sell, you know, their lead generation or conversion oriented. So we're either getting more information from different people or making money right now.
+
+If you don't have three different options, let's say, but let's you have some press or some podcasts or some interviews out there. You have a Web site that just got up. Now you need to get the search results right. You need to establish yourself there.
+
+And so bots, I find, are very effective for getting people to click to different links. And so I just like to pack as many different options as I can throughout. Most of my sequences will go into detail. And one of these next videos I actually find they plug different podcast, different interviews, just different times that I've been exposed on Amedia, been exposed to media, if you will.
+
+And then I link those options through here. That way people can calmly click to them. And you could see an under two weeks. You know, I've gotten about 200 people year to click to these three different options.
+
+And so that's pretty effective for keeping a consistent amount of traffic to a specific page, which is what gets something to rank for, whatever keywords you might be trying to rank. And if we go down a default reply, this is pretty important to understand. If somebody says something to your chat bot and your chat bot does not have a response for it. The person is going to get this message.
+
+Now, Facebook also test your account when you submit it in the settings for right here, actually the Discover tab. And so when it's in the Discover tab, the reason that I know this is because I got denied initially from my submission of being on this Discover tab. And so what I'm saying is underneath your settings for whatever page you have connected, you go to the messenger platform settings and then you'll see many chats automatically edited. Some of these settings, whenever you add a domain, automatically adds it to your white list here.
+
+You can also add four ninety nine dollars with call customer matching, which I'm very familiar with myself. But how I understood it to be as if you have a list of customer data, you can upload that customer data through this ninety nine dollar customer matching option that Facebook gives you. And so this would be how you upload additional information. And then that additional information can go out and I can find additional people that could be subscribed in or opted into your mini job platform just based on that additional information that you've been able to upload to you.
+
+Tell Facebook to go and identify those people to then Adam in your platform. Right here. You also want to edit that mini chat is your primary receiver. You also see that I chat matter cooked up, which is a different DSP video that I go into.
+
+And long story short, when you're submitting for your discover setting preferences, it's important to know that you have to have a default reply. You need to have a welcome message. And so you default reply. In my case, you can read it here.
+
+It just says, oh, you said something I didn't have a response for yet. Could you type out what options they provide you with here to give you the best experience that I'm able to go into my live chat options and a. I'm able to see did somebody say, you know, any specific tests, so, look, Facebook right here literally did a test and then they got a response. And then it also said that that was deleted.
+
+So you can literally see in real time after I've submitted for that specific option of getting my bot on the Discover settings, that Facebook tested out my account and told me that I need to have this specific default reply set up. So I did after somebody says talk to human or they click through to that. It just also asks them to type out what it is that they would like a human to respond with or look at. And then that's the point of a whole lot of jet-setting is you get the opportunity to see how you can further improve literally by asking people how you can improve.
+
+So pretty effective. You then go down. I'm sorry. Let me go back here. You can edit this by clicking edit message in the top.
+
+You can replace it and select a specific flow that you've built. Ding, ding, ding. This is where flows come in handy once again, where you can use them in more than one place and you can always share the flow, which is what the link is. Below is a video gives you the ability to see this map so you can scroll in and out on it and copy the text if you'd like to the team.
+
+Long story short, ladies and gentlemen, let's go down a welcome message to the welcome message soon as somebody clicks in your bot pool. This is the first thing that they see. So welcomes them in my case. Send them over a photo of me at the computer, literally, where you see me right now from about this angle up here, actually, and at which point I then ask him, what can I do for you?
+
+And I put their response into a custom field, meaning I collect that data and I'm able to use that at a later time if I want to. You almost able to just get that response. And then based upon their response, guess what? I can also collect more keywords for what I can do to further my Bortz automation capabilities.
+
+So when you first start your but it's important more than ever to encourage yourself, go in to the bot, go into the lives, chat, create Open-Ended messages that ask people questions. You can get as much data as you possibly can to optimize your bot for the next video. We're going to go over where we where we walk through keywords which are extremely important because things like this for what people are responding with are examples of words called keywords that are going to give me a direct insight on what I need to tell my bot to respond with when somebody replies with a specific keyword or a specific set of keywords.
+
+So without further due process but jumping to keyword.

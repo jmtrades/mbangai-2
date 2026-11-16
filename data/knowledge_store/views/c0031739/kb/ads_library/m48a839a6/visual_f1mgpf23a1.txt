@@ -1,0 +1,21 @@
+Lesson: Optimization Goal: Value - Highest Value
+Category: ads_manager
+Duration: 0.68 minutes
+
+Summary
+Ad-group Budget & Schedule plus Bidding & Optimization: Value optimization with the default Highest value bid strategy (VBO).
+
+On screen
+- Budget & Schedule: Daily budget 100.00 USD. Schedule (Time Zone UTC-05:00): 'Run ad group continuously after the scheduled start time' selected, start 2022-06-29 03:15 (alternative: run within a date range). Dayparting: All Day (selected) or Select Specific Time.
+- Bidding & Optimization: Optimization goal = Value, with note 'The event's attribution settings are based on your settings in Attribution Manager. Edit now'. Bid strategy = Highest value, helper text 'Spend your budget fully while maximizing purchase value.' Unchecked checkbox 'Set minimum ROAS'. Advanced settings, Back / Next.
+- Right rail: Available audience meter 'Fairly Broad' 126,293,000–154,365,000, plus a note that the figure excludes audiences under 18. Targeting Summary. Left nav: Creative Type, Targeting, Budget & Schedule, Bidding & Optimization, Ad. Account Money Group.
+
+Click-by-click
+- Set daily (or other) budget and schedule / dayparting
+- Set Optimization goal to Value, leave Bid strategy on Highest value (the VBO default), optionally check Set minimum ROAS, then Next
+
+Do
+- Use Highest value when you want the system to spend the budget going after the highest possible purchase value
+
+Key frames
+- 00:00 (show)

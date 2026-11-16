@@ -1,0 +1,37 @@
+Lesson: Pages - Membership Pages
+Category: funnels_pages
+Duration: 9.43 minutes
+
+Summary
+Pages - Membership Pages (Week 6 MIM, 9.43 min). Two required steps: a Member Access (login/create-account) page and a Members Area. ClickFunnels keeps each membership on its own URL. He personally hosts this course on Kajabi, but still walks the CF templates: categories (lesson sections) gated by purchased products, lessons dripped by day, and a classic (side) editor. CF will warn if you build only the members area.
+
+On screen
+- 01:08: ClickFunnels TEST account, Membership Access Templates (OPTIN / SALES / WEBINAR / AFFILIATES / ECOMMERCE / MISC). Funnel step 'Member's Area'. Cards include Membership Access Page, Simple Members Area, Video Explosion Login, Simple Membership Access, Simple Plot Login, Video Explosion Pro Access.
+- 01:48: 'Create Your Account' template — YOUR LOGO, Email / Password / Confirm Your Password, CREATE YOUR ACCOUNT, 'Already a member? Login Here!'. Right rail of typography/button styles (SUBHEAD, LOGIN, FORGOT PASSWORD, etc.). Footer YourBrand.com.
+- 04:18: Membership lesson template — left course nav (Category Name, lesson list, search), main 'Example of Lesson Headline' video well, body copy about swapping lesson content in dynamically, plus Download MP4 Video / Download Resource.
+- 07:00: Members-area editor mid-load: dark left nav (TEST) and a large blank white panel with a yellow 'unauthorized action' tag and a Get Help button, over a mountain desktop wallpaper.
+
+Visual-only (not in the spoken transcript)
+- The exact template names (Video Explosion Login / Pro Access, Simple Plot Login), the placeholder 'Example of Lesson Headline' / 'omg membership site' body, YourBrand.com, and the yellow 'unauthorized action' overlay are on-screen only.
+
+Spoken outline
+- 00:00: Use a member access page (login + password) so an agency or info-product business stops answering the same questions. It can be a free preview or a paid month-to-month membership.
+- 00:41: Disclaimer: he hosts this course on Kajabi (email/password database, more customization for his staff). CF templates are still 'incredible' for what's built in.
+- 01:03: Start with a simple membership access page — logo, clear login copy, no video (page-speed). Each membership gets its own URL; CF will not merge them. Edit settings also covers the already-have-an-account / login refresh.
+- 02:50: Members Area has a login URL (send purchasers here), a sign-up URL if you can validate a purchase, and a different layout: categories/lessons on the left, video on the right. Editing uses the classic (side) editor.
+- 04:36: Add a lesson section (category, e.g. 'creating content'), gate it by products purchased in any funnel in the account, then add lessons under that section. You can drip one video per day. Upload files on the lesson, not the section.
+- 07:48: You must have both a member access page and a members area — CF flags this in the corner if the access page is missing. Publishing has extra member-monitoring settings. Three edit layers: the main page, the lesson section, and the lesson itself.
+
+Key frames
+- 00:18 (show)
+- 01:08 (show)
+- 01:12 (show)
+- 01:48 (show)
+- 01:52 (show)
+- 02:50 (show)
+- 03:03 (show)
+- 03:33 (show)
+- 03:48 (show)
+- 04:18 (show)
+- 04:27 (show)
+- 07:00 (show)

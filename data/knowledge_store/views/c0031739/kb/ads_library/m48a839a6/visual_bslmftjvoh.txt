@@ -1,0 +1,20 @@
+Lesson: What Is Business Center? Why Is Business Center Important?
+Category: ads_manager
+Duration: 3.08 minutes
+
+Summary
+Business Center is TikTok's central hub for assets, ad accounts and members, with per-user permission levels and an activity log for accountability. Users must be added to the Business Center first, then granted specific ad-account access — they do not automatically get every account unless they are a BC admin. A BC is capped at about 20 admins, or 50 after a long TikTok approval. Assets and ad accounts can be shared across partnered Business Centers; a shared account can be visible to different user sets on each side without opening the other side's remaining accounts. Relaxed recheck recovered the 'Business Center Flow & Hierarchy' diagram (created by Gabe Riego) that the main filter had dropped (0/4).
+
+On screen
+- 00:00 and 00:20: talking-head only in the neon-chevron studio. At 00:20 he says he built a diagram he wishes he'd had when starting on TikTok.
+- 00:40: black slide 'Business Center Flow & Hierarchy' with a single teal cylinder labelled Business Center; presenter PiP on the right.
+- 02:10: the completed diagram — two teal Business Center cylinders. Each has a Users cluster (person icons) on the outer side, four red Ad Account cubes in the body, and an Assets band at the base. A dashed bridge between the cylinders holds a single shared cube (the shared ad account / asset). Footer: Created By Gabe Riego.
+
+Visual-only (not in the spoken transcript)
+- The titled two-cylinder hierarchy (Users / Ad Accounts / Assets, plus the dashed share-bridge with a single cube in the middle) and the 'Created By: Gabe Riego' credit are only on the slide. The 20/50 admin cap is in the audio, not written on the graphic.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:40 (show)
+- 02:10 (show)

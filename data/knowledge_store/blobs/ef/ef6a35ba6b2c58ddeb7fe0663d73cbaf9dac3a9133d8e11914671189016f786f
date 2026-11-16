@@ -1,0 +1,15 @@
+Lesson: In-Depth Bidding Model Explanation
+Category: ads_manager
+Duration: 4.16 minutes
+
+Summary
+In-depth bidding models, framed as the 'engine of the car' for the campaigns already discussed. A relaxed 10s-floor recheck extracted 25 raw frames that all dHash-collapse to this same campaign-settings Bidding dropdown (consecutive dHash deltas 1–6): a paused Search campaign at $50/day, Google Search Network, United States, English. He stays on 'Back to previous bidding options' and highlights rows in the list — Automated: Maximize clicks, Maximize conversions, Maximize conversion value (help text: automatically sets bids to get the most conversion value within the budget, applied to this campaign only), Target impression share; Manual: Manual CPC. No other UI or diagram appears. Recheck complete; flag cleared.
+
+On screen
+- 00:00 (and every later 10s tick through 04:00): Campaign settings, status Paused. Networks Google Search Network, Locations United States (country), Languages English, Budget $50.00/day. Bidding dropdown open on 'Back to previous bidding options': Maximize clicks, Maximize conversions, Maximize conversion value, Target impression share, Manual CPC. Help panel for Maximize conversion value. Start and end dates not set, Broad match keywords, Additional settings. Presenter PiP.
+
+Visual-only (not in the spoken transcript)
+- The 'previous bidding options' grouping (automated vs manual) and the Maximize conversion value help text are on-screen. The lesson does not switch to another screen.
+
+Key frames
+- 00:00 (show)

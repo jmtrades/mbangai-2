@@ -1,0 +1,48 @@
+Lesson: The Harvester Part 2
+Category: ads_creative
+Duration: 9.25 minutes
+
+Summary
+The Harvester Part 2 (Content-First Ad Strategy, 9.25 min). Jeremy walks a Google drawing titled 'The Harvester' Ad Strategy (last edited April 15) on a large studio display. After 7–14 days in content-cycle bin one (indoctrination), move people into bin two and only then open them to direct-response ads — do not let DR hit people still being indoctrinated. For a webinar model: CTA to the webinar, email/Messenger pre-suasion videos, show-up and replay remarketing. After the sales page, run 120 days of website-viewer retargeting with creative rotated every five days (24 inclusion/exclusion audiences, one hook each). On Dan Lok's business he cites a historical 1:1 / 2:1 / 3:1 / 4:1 return at 30/60/90/120 days, which is why the sequence is 120 days long. Next video is 'treat them like a customer.'
+
+On screen
+- 00:08: Large display showing a Google file named 'The Harvester' Ad Strategy, last edit April 15, zoomed to 150%. A dense left-hand tree of Facebook 'f' icons, 'Code of Cycle' labels and face icons feeds down into landing-page cards, more cycles, Gmail and a Mac dock. Personal Brand University watermark top-left; a presenter's hands point into the tree.
+- 05:16: Closer crop of the mid-funnel — he points at a cluster of page/email nodes (webinar CTA, pre-suasion, live room / replay) on the same drawing.
+- 06:33: Jeremy (black jacket, laptop on a stand) points at the right-hand fan: a central sales-page box with Gmail icons on the left and a grid of many Facebook + face icons on the right — the 5-day / 120-day hook sequence.
+- 09:13: Same fan, now with readable on-canvas copy: 'Once someone watches the webinar or the webinar replay, they need to buy. People buy for different reasons when there is more than one reason to buy. When I ask people why they buy protein powder, it's generally for one or two reasons. To recover, and to get bigger.'
+
+Do
+- Finish 7–14 days of indoctrination content (bin one) before you run direct-response ads, and rotate those people into content-cycle bin two so DR is not hitting the still-indoctrinating audience.
+- Sell with more than one hook. One hook talks to a sliver of the buying pie (his protein-powder example: recover vs get bigger). Map every reason people buy or join the webinar, and use those as retargeting angles.
+- On a webinar model: CTA into the room, a few pre-suasion videos by email and Messenger before go-live, then remarket no-shows to the live session and missed viewers to the replay, again on email and Facebook.
+- Once they hit the sales page (highest intent), build at least 120 days of URL-based website audiences in 5-day slices (day 5, 10, 15… 120 — 24 audiences). Include the current slice and exclude the next so each person sees a new hook every five days. He built this after seeing Dan Lok's sales-page returns climb 1:1 → 4:1 from day 30 to day 120. Extend the same idea to Instagram, Messenger, YouTube, display, Snapchat or LinkedIn if you want to be omnipresent. Download the accompanying doc (examples and links inside).
+- After the retargeting sequence, move buyers into the 'treat them like a customer' campaign (next lesson).
+
+Don't
+- Do not point direct-response ads at people who are still in the first 7–14 day indoctrination window.
+- Do not retarget a sales-page audience with a single hook or a static creative for the whole 120 days — rotate every five days with inclusion/exclusion audiences.
+- Do not skip pre-suasion and replay remarketing on a webinar just because they already clicked a registration ad.
+
+Visual-only (not in the spoken transcript)
+- The document title, 'Last edit was on April 15', 150% zoom, Share button, Personal Brand University bug, and the Mac dock are never spoken.
+- The protein-powder lines and the exact layout of the Facebook/Gmail icon grid exist only on the drawing; he talks through the idea earlier but does not read this block aloud at 09:13.
+- Individual node labels ('Code of Cycle', small page thumbnails) are too small to fully transcribe from the wide shots but clearly show a multi-bin, multi-channel map rather than a single ad.
+
+Spoken outline
+- 00:00: Recap of content-cycle bin one. After 7–14 days of indoctrination, rotate into bin two and only then open them to ads, so DR does not hit people still being indoctrinated.
+- 02:59: People buy for different reasons — protein powder is usually 'recover' or 'get bigger'. One hook excludes most of the market. Use a hook per reason in the retargeting. Webinar path: CTA, email/Messenger pre-suasion, live room, then remarket no-shows and replays.
+- 06:15: Sales page is peak intent. Historical Dan Lok data: 1:1 / 2:1 / 3:1 / 4:1 return at 30/60/90/120 days, so he built a 120-day website-viewer sequence, new creative every five days (24 inclusion/exclusion URL audiences). Same idea on other channels. Then 'treat them like a customer.' Download the doc.
+
+Key frames
+- 00:00 (do-not-show)
+- 00:08 (do-not-show)
+- 00:23 (do-not-show)
+- 00:29 (do-not-show)
+- 00:42 (do-not-show)
+- 00:47 (do-not-show)
+- 01:12 (do-not-show)
+- 01:30 (do-not-show)
+- 01:49 (do-not-show)
+- 05:16 (do-not-show)
+- 06:33 (do-not-show)
+- 09:13 (do-not-show)

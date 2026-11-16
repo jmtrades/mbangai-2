@@ -1,0 +1,24 @@
+Lesson: Search: How to Optimize for Quality Score
+Category: ads_manager
+Duration: 4.8 minutes
+
+Summary
+How to optimize Google Search Quality Score. The on-screen equation is Expected CTR + Ad Relevance + Landing Page Relevance (Google also calls this landing page experience) = Quality Score, illustrated as summing to 10. This is the only frame that survived (1 of 10); it is a semi-transparent explainer graphic over the presenter (Aloha laptop, KB mark).
+
+On screen
+- 00:30: overlay graphic. A pointer-click icon labelled EXPECTED CTR, plus two ad-card icons labelled AD RELEVANCE, plus a landing-page icon labelled LANDING PAGE RELEVANCE, equals a quality-score badge showing 10. Faint 'No ads and more features in premium version. Sign up here.' watermark over the presenter at a laptop.
+
+Visual-only (not in the spoken transcript)
+- The Quality Score equation and the '10' badge are only on the overlay graphic.
+
+Key frames
+- 00:00 (do-not-show)
+- 00:30 (do-not-show)
+- 01:00 (do-not-show)
+- 01:30 (do-not-show)
+- 02:00 (do-not-show)
+- 02:30 (do-not-show)
+- 03:00 (do-not-show)
+- 03:30 (do-not-show)
+- 04:00 (do-not-show)
+- 04:30 (do-not-show)

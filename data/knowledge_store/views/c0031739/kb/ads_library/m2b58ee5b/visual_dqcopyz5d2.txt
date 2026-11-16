@@ -1,0 +1,35 @@
+Lesson: Consistency
+Category: other
+Duration: 2.15 minutes
+
+Summary
+A 2.15-minute DSP lesson, Consistency, the last marketing trigger in this sequence. On-screen: Once a buying decision is made, the buyer is inclined to continue to buy or to continue to act in a way that is consistent with the buyer's previous action. After one purchase they often buy more in the same category or things that add benefits to what they already bought. He uses his own recovery-gear purchases as an example (speech is messy on the brand names), then higher-quality meat once someone starts buying better steaks, and credit-card companies offering more cards to someone who just applied. When a first decision is made, a wider product suite can follow.
+
+On screen
+- 00:00: Consistency card with the once-a-buying-decision-is-made definition bullet.
+
+Do
+- After a first purchase, offer consistent next products in the same category or that extend the original benefit, because people like to stay consistent with a decision they have already made.
+
+Don't
+- Do not treat the first sale as the end of the relationship, or pitch an unrelated next product that fights the decision they just made.
+
+Visual-only (not in the spoken transcript)
+- Exact typography of the definition, including previous action singular. The recovery, meat and credit-card examples are spoken, not on the card. Do not invent official product names from the messy ASR.
+
+Spoken outline
+- 00:00: Consistency, the last trigger in this set: after a buying decision, people keep acting in line with it — more in the same category, or add-ons. Open that next-purchase path in the product suite.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:10 (show)
+- 01:20 (show)
+- 01:30 (show)
+- 01:40 (show)
+- 01:50 (show)
+- 02:00 (show)

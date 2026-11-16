@@ -1,0 +1,43 @@
+Lesson: Advanced Form Elements This lesson goes over the advanced form elements included in Clickfunnels. We explain how to use ...
+Category: funnels_pages
+Duration: 8.35 minutes
+
+Summary
+Advanced Form Elements (Funnel Building Masterclass, 8.35 min). Covers the advanced-form group: SMS signup, billing/shipping address, and the survey element (still marked beta, and he calls it one of the most underused). SMS: the funnel's back-end settings already supply the CAN-SPAM / carrier disclosure — edit it so it is visible, say what you will do after they opt in, and keep the promise mild (a reminder, not 'I'm going to market the shit out of you'). You can change check style and theme, and animate later inputs so they reveal as the visitor fills the form, instead of showing a long list that kills conversions. Billing and shipping fields belong on a two-step order form with a checkbox, not on a plain opt-in page. Surveys: multiple questions, optional images and helper text, then Triggers (add to a Facebook or Google audience, send to a CRM, open a popup, hide the survey) and Outcomes with conditions (if they meet this, do that; otherwise do the other). Hide the progress bar if there are more than two questions; show it if there are fewer so they finish. Install the Facebook and Google pixels so answers can fill retargeting audiences. You can even start a survey funnel with a question and no email, then collect email and more context on later pages. Next: countdown elements, then content-block and miscellaneous elements, then pages.
+
+On screen
+- 00:04: Editor canvas of a form (first name, email, a dropdown, a 'When was this happening? Describe it?' field, 'Click to Sign Up', country code and mobile number) with the right-hand Add Element rail open on video/audio plus form items including Advanced Form, SMS Sign Up and Billing Addr.
+- 05:18: A ClickFunnels settings/integration panel on the desktop monitor (Blue Yeti in the foreground) during the survey trigger/outcome walkthrough.
+- 06:47: Studio talking-head with the book stack and 'Basic & Advanced' whiteboard, wrapping the section.
+- 07:41: Wider studio shot as he sketches a multi-page survey funnel and pixel audiences.
+
+Do
+- For SMS opt-in, use (and visibly edit) the built-in CAN-SPAM / carrier disclosure, and state clearly what texts they will get.
+- Reveal later inputs as people fill the form so a long form does not look long. Put billing/shipping on a two-step order form, not on an opt-in page.
+- Use the survey element (even though it is still in beta): multiple questions, conditions under Triggers and Outcomes (redirect, popup, CRM, hide the survey, add to Facebook/Google audiences). Hide the progress bar if there are more than two questions; show it if there are fewer. Install both pixels. A survey funnel can start with a question and collect the email later.
+
+Don't
+- Do not run SMS capture without the required disclosure, or promise aggressive marketing in that language — keep it to a reminder or similar.
+- Do not drop billing/shipping fields onto a non-order page, show a long form all at once, or leave the survey progress bar on when there are more than two questions.
+
+Visual-only (not in the spoken transcript)
+- The demo form fields, the Add Element labels (Advanced Form, SMS Sign Up, Billing Addr) and the settings panel on the monitor are only on screen.
+
+Spoken outline
+- 00:02: SMS signup: use the built-in CAN-SPAM / carrier disclosure, edit it so it is visible, and say what you will text. Change check style/theme. Animate later inputs so a long form reveals as they go.
+- 02:05: Billing and shipping fields belong on a two-step order form, not this opt-in. Survey (beta, underused): multiple questions, images, helper text, then Triggers (Facebook/Google audiences, CRM, popup, hide survey) and Outcomes with if/then conditions.
+- 05:29: Hide the progress bar if there are more than two questions; show it if fewer. Install FB and Google pixels. You can start a survey funnel with a question and collect email later. Next: countdown, then content-block and misc elements, then pages.
+
+Key frames
+- 00:04 (show)
+- 00:16 (show)
+- 01:09 (show)
+- 01:40 (show)
+- 01:56 (show)
+- 02:06 (show)
+- 02:23 (show)
+- 02:33 (show)
+- 02:39 (show)
+- 05:18 (show)
+- 06:47 (show)
+- 07:41 (show)

@@ -1,0 +1,39 @@
+Lesson: Bid Strategy: Cost Cap
+Category: ads_manager
+Duration: 2.27 minutes
+
+Summary
+Cost Cap is his favourite TikTok bid strategy for locking in efficiency. In Ads Manager, switch Bid strategy from Lowest cost to Cost cap and TikTok shows a Suggested minimum bid (here $13.02 USD/Conversion, Beta, with an Adopt button) — that figure is what the algorithm already feels confident taking to the auction. Set the cost cap at your target CPA (sometimes slightly higher or lower; covered in other videos). It is an average: actual CPA will come in under or over and average toward the cap. Budget must be high enough, with that cap in mind, to reach 50 conversions in seven days or the ad group stays in learning. Cost cap is only supported on App Installs, Conversion and Lead Generation, and on conversion campaigns only when the optimization goal is Conversions.
+
+On screen
+- TikTok Ads Manager Budget & Schedule + Bidding & Optimization (account 'Money Group'). Daily budget $100 USD; Schedule Time Zone UTC-05:00; 'Run ad group continuously after the scheduled start time' dated 2022-06-28 05:25; Dayparting All Day. Optimization goal Conversion. Bid strategy still on Lowest cost ('Maximize your number of results'); Cost cap option visible ('Keep your average cost around or lower than your bid.'). Right rail: Available audience Fairly Broad 108,543,000–132,666,000; Estimated Results calculating. Left nav: Creative Type, Targeting, Budget & Schedule, Bidding & Optimization, Ad (step 3).
+- Same builder with Cost cap selected: bid field 13.02 USD/Conversion; Suggested minimum bid (Beta) 13.02 USD/Conversion with a pink Adopt button; red warning 'Bidding below this suggestion may result in reduced ad delivery.' Estimated Results now says the estimate isn't available for this bid-strategy type and offers 'Switch to "Lowest cost"'.
+
+What good looks like
+- Adopt TikTok's suggested minimum bid when it is in range of your target CPA — it is the platform telling you the price it already feels confident converting at
+- Fund the cost cap with enough daily budget to hit ~50 conversions in 7 days so the ad group can exit learning
+
+What bad looks like
+- A cost cap with a budget too small to reach 50 conversions in 7 days — the algorithm will not leave learning or optimize with confidence
+
+Click-by-click
+- In Bidding & Optimization, set Optimization goal to Conversion
+- Change Bid strategy from Lowest cost to Cost cap
+- Enter your target CPA (or Adopt the Suggested minimum bid if it matches)
+- Set Daily budget high enough, given that cap, to get ~50 conversions in 7 days
+
+Do
+- Use Cost cap on App Install, Conversion or Lead Gen campaigns (Conversion campaigns only when the goal is Conversions)
+- Treat the cap as an average CPA, not a hard ceiling on every single conversion
+
+Don't
+- Don't bid below the suggested minimum without expecting reduced delivery
+- Don't expect impression estimates while Cost cap is on — the UI only estimates on Lowest cost
+
+Visual-only (not in the spoken transcript)
+- Exact UI values: $100 daily budget, start 2022-06-28 05:25 UTC-05:00, Fairly Broad 108.5–132.7M, suggested min bid $13.02 USD/Conversion with Adopt + reduced-delivery warning, and estimates hidden on Cost cap
+- Cost cap and Lowest cost are mutually exclusive radio buttons; Advanced settings is collapsed under the bid strategy
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)

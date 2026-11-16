@@ -1,0 +1,369 @@
+Alright. Cool. So, ladies and gentlemen, welcome to the weekly group call. This week, we've got Brett, inner circle member, who's gonna be teaching us how to keep emails out of the spam inbox and keep them in the primary inbox.
+
+So whether you're landing in promotions, whether you're landing in updates, whether you're landing in spam, this is gonna be a specific set of lessons that are gonna help you get to the point where, once again, you are landing in the primary inbox. To be clear, I've done deals with Brett where he's doubled email open rates like damn near overnight. It's incredible. The skill set that he's got as an email marketer, it's very impressive.
+
+And once again, for him to come in here today, spend some time with us, and share these lessons is huge. Just to be clear, Brett does this is like a service. I personally encourage him not to sell because it's a transactional thing. But regardless, you know, he does this as a service with helping people get the emails out of spam and going into the primary inbox.
+
+So for some reason, you are fucking overwhelmed or something and you don't feel like you can do this yourself, hit them up. I'm sure he'll give you a good deal. To be clear, without further ado, once again, a big thank you for Brett for doing this. We're gonna give it over to him, and he could take it away.
+
+Go ahead, Brett. Cool. Thanks, Jay. What's going on, boys? A lot of people that I don't recognize, which is great, is how much this community has grown, a lot of friends that I do see.
+
+So I'm excited to reconnect with everyone. I've been in this mastermind for two years, and I I'm in a lot of masterminds. And this is by far my favorite one just because of how, like, the amount of love that that Jay gives you and also the technical skill building. So thank you for you for fostering such a great community.
+
+So today, I'm gonna be talking about how to make the most unsexy money you'll ever want, which is getting your emails out of spam and promo into the primary tab. And that's because a lot of people just don't think emails are irrelevant still, which is, like, the stupidest thing I've ever heard. And that's because if you can dial in your email marketing, you'll be able to make so much money for your clients. So before I go deeper, can everyone see the the the screen where I have the slides up?
+
+Yes, sir. K. Awesome. Yeah. So the way I'm gonna do this is if you have questions on certain parts, just be like, hey.
+
+I have a question here. Can you break this down? Because I'm happy to to do that. And just to be very clear, like, a lot of this is also technical, and I believe that you can't you can't, like, grow in something you're not tracking.
+
+So I'm gonna show you exactly, like, how to make sure your foundation is set up the right way the first time. Because it doesn't matter what end of the strategies I show you down the road that if you aren't if you're, what I'm calling, email IDs are not set appropriately, it's not gonna work for you. But it will go into detail on how to do that. So first and foremost, if anyone ever tells you if your client ever tells you email marketing is dead, stupidest thing in the world because there is over two billion registered email accounts, and that over fifty percent of people in the United States use Gmail.
+
+And so that's why understanding how to use Gmail's algorithm to be successful is what's so key. Now there are still people that use Yahoo and Outlook depending on the demographic that you are going for. If you tend to be going for someone that's older, they're probably on Yahoo. If you tend to be going over going after more, like, corporate, they might have an Outlook account.
+
+But Gmail is the predominant one, and most people are opting in to buy, like, an info product or or for ecommerce. Like, Gmail is gonna be the one you need to play with, which means you need to know how to work within their rules. And that's a lot what I'm gonna break down. The strategy still apply to the other platforms, but, again, Gmail is the most important one you need to understand.
+
+So I'm sure that you saw the promotion tab because I heard Jay say that this was been an issue for some people. So the promotion tab was created a few years ago because Gmail wanted to start separating emails that were promoting things and put them in that tab. Now the problem is that tab on average only gets clicked on nineteen point two percent of the time. That's not your open rate.
+
+That's how that's how often that tab gets clicked on. Then the person needs to scroll through all the other emails just to find yours. So understanding I'll go from promo to primary is a lot of work we can talk about here. And if you're in spam, I'm also gonna show you how to get out of spam.
+
+But usually if you're in spam, it's a lot of a technical errors and also poor email habits for a long period of time. It's still fixable, but it's a longer road. And I have to be very clear with all this. This is something that you need to it's not just set up one time and forget.
+
+It's understanding a skill set because you need to understand why it happened and what to constantly check on it to make sure you are landing in the right inbox later on. Because when you start simulating where emails are being sent and where they're landing, and what I mean by that is you guys have probably opted into your own email list and have seen your emails in one inbox or another inbox. That's just what your inbox is reacting to that one test. That's not an overall gauge of what's happening.
+
+So, there are certain tools I'm going to show you that can simulate mass sends to certain accounts to see where you're landing. But what the nice thing is when you understand how to get it out of there, you'll understand what you constantly need to hit on your KPIs each week with your emails to ensure that your open rate says high in your click through rates and your sales. And I'm gonna break this all down for you. So if let's start with spam.
+
+If you are in the spam folder and does anyone if you can drop in the chat, who who has noticed a spam problem? I don't know if I can see. Cool. Looks like we got okay.
+
+Great. Yeah. We got some spam people. Don't worry. I was in your exact situation. I'm going to, tell you how I got out of mine.
+
+The first thing you need to look at is, is your domain trash? And I'm gonna show you how to check that as well as your email ID set up. And have you been punished by your email service provider by being put in a poor sending pool? So let's start with the last point about burning your IP.
+
+So being in a poor poor sending pool. Let's say you all use, like, HighLevel, ActiveCampaign, HubSpot, doesn't matter, any of the big ones. They group you based upon your sending behavior. So if you are abiding by poor email habits, they're gonna put you with other people that are also doing that.
+
+So then from the beginning, you're already at a disadvantage. If you are a good email sender and you're following the rules, then you're gonna be put in a higher sending pool. So it's all so it's overall gonna help your open rates go up because you're gonna be grouped with other people that do that. Now there's workarounds, and I'll explain all this, where you can get a dedicated IP, which will cost you more money, but that means you're not being punished or rewarded by anyone else around you.
+
+It's only simply what your email habits are doing. Now there are also tactic, which I'll show you in a little bit, that you can negotiate with your email service provider to increase your sending pool. Think of it like trying to, you know, negotiate your credit score to go up. You have to show a history, though, of of of being a good, email, sender on their platform and then say, hey.
+
+Look. I've improved since I used to fuck up. Can you put me with a higher sending pool? But, again, don't worry.
+
+I'll walk you through all that. So, let me just go we had the same problem ourselves. That's how we figured it out. We started out, years ago as strictly just a email copywriting agency.
+
+We had an email list about forty three thousand. We thought we were the absolute shit because we were getting open rates around twenty percent with a click through rate around two percent. But we started to notice that our open rates dropped sorry. Our open rates were higher than that.
+
+We start notice our open rate dropped as low as twenty percent. We were able to get them out of spam and promo into the primary tab, and they jumped to fifty seven point seven percent at at the peak. And so we nearly three x'd our ability to mail to our list by figuring out how to get out of the promo tab into the primary tab. And that's what I'm gonna break down right now.
+
+So we're gonna start with the three pillars of email deliverability. So it's your email IDs, your engagement, and your trigger testing. And so the email IDs is the most boring part of this entire process, but it's the most important part. So you have three email IDs inside your server with your DKIM, your DMARC, and your SPF.
+
+Here's a breakdown of exactly, like, what they are. But for clarity, you need to be able to know if they are set up correctly. Because the reason why you might be in promo and and spam is that spammers are currently not setting this up. So in February twenty twenty four, I don't know if you saw the whole Gmail crackdown.
+
+Gmail got so strict that if these are not set up perfectly, this could be a huge factor in determining where your emails are landing, which is why I'm about to show you to make sure that you have yours set up correctly. But this is the first place I would check if you're in promo or spam. So here's some testing tools. These are all, free testing tools.
+
+This is the first one, MX toolbox. And I can drop these, this the slide deck so you don't have to get the domain right now. But this I love this tool a lot. The what this does, it gives me a gauge of where my where how healthy my domain is.
+
+So this was a former client of ours that we helped scale up on the ecom side. They're a jewelry company. And so what you do is you can take your domain right now, and I'm happy to walk anyone through theirs, whenever they want. But you go here, you go to email health, you drop it in here, and you click check email health.
+
+What it's gonna do, it's gonna run a report. If you have glaring red, you're in trouble. If you have warnings, you know, things to fix, but this is the first thing to identify. So when we took over this account the first time, again, this we work with them, like, over a year ago.
+
+We they had multiple red errors, which meant their d Demark, DKIM, and SPF were not set up. And this is how we knew we had to tackle this first, which immediately got the bump in their open rates. If you have yellow errors, you still need to get these fixed. Now you need to go where your website's hosted.
+
+It could be like GoDaddy, Squarespace, wherever it is. And you have to go in. You have to make sure that these are set up appropriately. Now word of caution.
+
+You need to not email for twenty four hours as you're authenticating this. Because if you email as you go to fix this, and then what happens is it's not actually registered anymore by the email service provider, which means it's seeing as you don't have it in place, which means they're gonna view as a spammer. And if you're sending a lot of emails that day, there's the high likelihood your emails will go in spam and your domain will will tank, which I'll show you what that means specifically in a second. Does anyone just wanna quickly drop their domain?
+
+I could just show you, like, right now where what errors you might have popping up. Cool. Let me see if awesome. Alright.
+
+I just saw Andrew's pop up. I saw Andrew's. Okay. Chris, I just saw your question.
+
+Currently moving to high level, but haven't assigned our domain yet to still a random URL. We're sending automated course access. And are there ways we can increase it? So the first question is, so you say we're sending automated course access via email.
+
+Do you know if your email IDs are set up? That'd be the first thing I would do I would look at because if it's not, that could be a reason why you're doing there. And then, Andrew, I'm gonna go really drop yours here. So, again, to repeat, Andrew, your SPF, there's no record founds.
+
+So if you're having a deliverability issue, meaning emails and promo or spam, this could be a factor or this is one of the factors. Why? And so what you need to do again, which is so clear, you need to go into wherever your website's hosted and fix this, but do not email for twenty four hours while doing that because it takes about twenty four hours for it to to to really register with the with the ESP. Cool.
+
+What the fuck's a SPF record? Yeah. So it ensures you're sending mail servers off, is authorized to originate mail from the email center's domain. Think of it like the easiest way to identify this is, like, you have an ID you're trying to get into like, trying to board a plane.
+
+Like, it doesn't matter if you say you are the person that you are. They need to see an ID that matches who you are. Email service provider is the exact same way. They need to see that you actually are the person that you are before they'll let their email your email into their inbox.
+
+Because on their end, they don't want bad actors in their inbox. They want you, the the the person that signed up for Gmail, to view Gmail as a safe place for you to communicate with your friends. But if they let spammers through, you, the user of Gmail, are gonna get pissed off and no longer use Gmail and go to a competitor. That's why it's so important you need to have these three things set up.
+
+Dude, look at Chris' look at Chris' photo in the chat. He doesn't have a SPF record, and he's on two blacklists. What's what's a black Yeah. So we're gonna get to that in a second.
+
+So blacklist means you did some shit to fuck up, but you can you can hit them up to get off of it. And I'll show you some other ways you can also get off of it. So for context, Chris, your SPF, like I said, you gotta get that fixed. Just go into your DNS record.
+
+You'll see like, it's very easy to Google, like, one is my SPF in your DNS record, and then go into where your website's hosted to ensure, like, it's set up properly. But I cannot stress this enough to not email for twenty four hours as you fix this because otherwise, you could fuck up everything. We did that for a client one time. This is before we knew what we were doing, and it just caused the biggest shit storm, and I will never live through that again.
+
+I was like, fuck this. I'm done with that. Okay. Thanks, man. Yeah. For blacklist stuff, if you go under more info, and, also, you can Google the blacklist.
+
+They usually give you instruction on how to get off of it. Google excuse me. Glock app. So Glock app is another free testing tool.
+
+I really like Glock app. It you can also I mean, I recommend paying for it too because there's really good, data it gives you. But, essentially, what Glock app tells you is more in-depth. It simulates what mailing to about nine b inboxes at a time looks like, and it breaks it down all from different inboxes.
+
+So, actually, let me see if I can find an account that we have set up just to kinda walk you through because this is really good, information. Where'd it go? This is what happened when I had my computer just crash a second ago. I had to refine all my stuff.
+
+But let me walk you through Gloc app. So what it does is you're gonna go create an account. You're then going to download about, ninety email accounts from there. These are all not real ones, but they simulate what emails emailing them would look like.
+
+And you're gonna upload it into your email service provider. And you're not sharing. You're sharing it. Yeah.
+
+I'm gonna I'm trying to find my blocked app test. Okay. Yeah. No. You're good. Don't worry.
+
+So I'm just I wanted to walk through what one looks like prior. So there we go. Probably here. And so what you're gonna do is you're gonna download, you're gonna download these emails.
+
+You're gonna throw them up into your email service provider. Let me just find here. And I'll show you what one looks like. Pardon me, gentlemen.
+
+And then you're gonna simulate and then you're gonna send an email to this list. I know this is higher level because I'm not showing you anything, but give me one second. There we go. Perfect.
+
+Okay. Let me pull this back up. Pull this here. Yeah. This is the boring technical part that will save you a shit ton of money and and make you a lot of money.
+
+So that's why I really want to spend the time getting clear on it. Okay. Kanal, can you see the slides again? Yep.
+
+Great. So this is a GlocApp test. So what what what a test was done after we did it for client. So, again, it's very easy to do.
+
+It breaks down. So this client came to us because they had a big spam problem. And we the instructions are very clear how to do it. What it did was it sent you about, like, seventy to ninety different email accounts that you see here, and it simulated where it would land based upon there.
+
+Now it also simulates all different kinds of, emails you're sending to. So for example, it says, like, out of the emails that sent to Amazon workflow, G Suite, you know, the the big ones. Again, the ones you needed to pay attention to are like Gmail. Gmail, legacy means an active Gmail account, meaning one that you are actively using pretty much daily.
+
+Like, that's what your person that opt in to your list is using. Gmail non interactive is a Gmail account that's dormant that you're not like, the person not really using. But it's good to know where they're landing for both AOL, Hotmail, and Outlook. To break this down even more specifically, it's simulated in the test.
+
+And for this client specifically, before we work with him, he was going to the spam at, inbox, excuse me, which is the primary tab at forty percent, promotion, eight point three, and spam, fifty point nine percent. That's a big problem. He was at he was also on nine blacklists. So, again, we contact we're contacting all these blacklists, and we're saying, hey.
+
+Can we get it off? We're also he's using HubSpot, going to HubSpot and saying, hey. You know, can I get into a higher sending pool? If Hubs if HubSpot says fuck off, then we're going to get a dedicated IP, which only costs, like, three hundred dollars a month.
+
+And then that's gonna help because they're at least we're not being brought down by other bad email senders if we're on our own dedicated IP, which means we can fix our own domain reputation, and therefore, we're not being punished by other people or bad actors if HubSpot does not move us to a higher sending pool. What else I love about it is you go to, action steps. It gives you some more breakdown of exactly what could be off with it. And there's some of the stuff I'll break down in a second.
+
+But one of the big things is that too many links are a big problem. And so oftentimes, you'll see in an email, you'll see, like, in the signature, you'll have your, you know, your your Instagram, your LinkedIn, your Facebook, like, your website. That's four links. The real rule is you won't have no more than three unique URLs.
+
+So if you have more than three links, you know, make sure that, like, I will don't. Keep it to three unique URLs. But I say unique URLs because you wanna have it go to the same place. Now the reason why that works is because the whole point of email is to get the person to click the link or respond to your email to buy some shit.
+
+So if you think about it, why would I have other links to my social media when I it's gonna confuse them on what the one call to action I want them to do is. And therefore, I want them to click the link to book a call or consume content, whatever it is. But we are trained that we need to have all of our other logos on social media. But Gmail is also like, if you have all these other links, I feel like you're promoting something or spamming the person, so I'm gonna punish you by putting you in promo or spam.
+
+So So one of the easiest things to increase your deliverability right now is go into your current, email and look at how many additional links you have in there. If you have any link that's going anywhere else aside from that one call to action you want them to have, remove it. And that was a big problem that this person had. We also saw their DMARC had issues.
+
+Right? That was what we talked about earlier from our from our MX toolbox test. And then I'm also gonna show you some really good ways about, simulating engagement to help boost up, engagement. But I know I threw a lot of the technical shit at you right there.
+
+Anyone have any questions? Right here. So okay. Darren, what's up, buddy? So if your domain is trashed, then you you will need a new domain.
+
+Now knowing what's trashed is is, like, after running some of these tests, especially Glock apps, if you find you're spamming a ton, then it would make sense for you to think about getting a new domain, but you have to warm up that new domain. So throw it through a warm up service. I'll show you a list of the ones I love in a second. And then after about, like, thirty to forty five days of consistent warm up, then you can start migrating your new leads over to that domain.
+
+You could just set up as a subdomain. And then from there, you'll be able to start mailing from a different one. But it all depends how trashed your domain is. So it's not like a hard rule of, like, hey.
+
+You gotta get off of that domain. Anyone else have any technical questions about this part that we're at now? And I know this is, like, the the this is the boring technical piece, but, again, having your foundation in place is what will make sure all the other stuff that I'm gonna show you is gonna work. Did that guy get on nine blacklists from like, do do you know why he got on nine blacklists, or is it more of just a you don't know why, but he was on nine blacklists situation?
+
+After talking to him, it's because he hasn't didn't get his deliverability checked for a long time, and he was sending a fuck ton of emails out and doing bad practices. So he just got punished over time. And, like, a blacklist is essentially the the ESPs themselves, like like Gmail, Yahoo, AOL. Those are the blacklists?
+
+So, yeah, there there's different servers out there that will put you on a blacklist, but not all blacklists are treated equal. Meaning, some of them are, like, fine. Like, it doesn't matter. But that's why it's it's always wise, though, because most of them just allow you to be like, hey.
+
+Can you get me off of it? You can literally just, like, on their website, they'll show you how how to get off a blacklist, list, like, how to get off this specific black list. So, and it helps. I mean, this is just, like, this is the easy shit that's punishing you down the road.
+
+So, like, take the few minutes, contact contact them. Like, you would contact, you know, Facebook if you have any questions about your ad account or whatever it is. It's the same same thing, but think about it in regards to email terms. Post mass question.
+
+Yes. You said while you're changing this, don't send emails. Does that include, for instance, I use high level, tons of automated emails for appointment reminders and all that stuff. Do you wanna select turn off every workflow and just stop everything?
+
+If you want to be the most ultra, ultra safe, yes. I'm speaking from my experience of there was there was just it was, like, this happened eighteen months ago with, like this is before we really got, like, really understood this shit. We told them not to send emails. Someone on their team didn't listen.
+
+They ended up sending emails and just tanked the entire domain, and it was, like, a very big problem. It ended up costing them, like, a lot of money to fix. So we saw it on Uber caution, which is usually why we'll do it, like, on a weekend. I don't know when all your like, if you can find a day where you have the least amount of emails going out, I would recommend doing it there.
+
+You just need twenty four hours. And the nice thing is you just need to do it one time, and then you'll be good. Sounds good. Thank you.
+
+But it is annoying, but, yeah, it is just what it is. Okay. Google Postmasters. Has anyone here do they have a Google Postmasters account set up?
+
+You can drop, say yes or no, or if you have no idea what this is. But Google Postmasters, it's completely free, and this registers your emails for for Gmail. Oh, dope. Okay.
+
+This shit, I love this shit. So this is completely free. Set it up today. It's very easy.
+
+Just go to the website. You have to put in your URL. You have to put in a TXT file. It's very simple.
+
+It's gonna might take a few days to populate. But what it does is it shows you data that is so relevant to where you're landing. So your domain reputation is, like, what's gold here for you. So if your domain reputation, let's see this.
+
+If your domain reputation is bad here. Oh, we'll start with spam. Let's see if it loads. We'll start with your spam rate.
+
+If your spam rate is above there's a new rule that came in February of twenty twenty four. If your spam rate, averages, we need sorry. Give me one second. You wanna keep your spam rate below, point five percent, which you'll be able to see across the board.
+
+But here sorry. Oh, there it is. So, again, we don't work on this account anymore. Someone else does.
+
+This is really, really bad, which causes him to have, his emails go to spam. Gmail cracked down in February saying your your spam rate cannot be above point four percent on average. So some days it's okay, but, like, you wanna keep it, like like, below the threshold. So this is user reported spam rate.
+
+What does that mean? Let's say I'm on your list. I think you're doing something that I don't like. I'm a go in there and I'm gonna click unsubscribe.
+
+I'm sorry. I'm gonna click report as spam versus unsubscribe. So in this six email a day strategy that you guys are doing right now, I'm gonna show you some things that you can be like, hey. If you don't wanna be here, just reply remove.
+
+Or here's the unsubscribe button right here, which is why if you notice some of the emails you are receiving now have you've noticed probably there's a blue unsubscribe at the top of that email. That was automatically added in by Gmail because they were trying to solve this problem. Because they don't want users to be pissed off. So you gotta keep your user reported spam rate as low as humanly possible.
+
+So when y'all are hammering, make sure to think about in your mind that getting someone to opt opt out of your list is almost just as good as someone buying from you. I know it's I know it's a stretch. The idea is you don't want anyone on your list that does not want to be there. You only want people on your list that want to be there.
+
+So that's why monitoring this, like, he's fucked from going this high. He has ten percent spam rate, which is causing his emails to go to spam. The domain reputation. Now this is another big indicator.
+
+You want your domain reputation to be at high or medium at the worst. Low or bad means you're viewed as a spammer for Gmail. So, again, this is your technical test with MX Toolbox, Postmasters, and GlocApp that you can use to monitor what level you're at now. And you'll know if you're doing better because you'll see your your Postmaster score increase or decrease if if you're not doing as well.
+
+And now with some of the stuff I'm about to show you, now you check this. You'll check your performance of your emails. And so, for example, if we see our domain reputation go up high, now you'll see a correlation in your open rates and clicks, and ideally, your sales go up. You see your open rates drop.
+
+It's probably because your domain reputation dropped and you had a high user report spam rate. K. Where did Hey. What's the what's the time frame for that point four percent spam rate average from Google?
+
+Is it, like, thirty days, ninety days, a year? Do you know? It's about thirty days. So the whole idea is that, like yeah.
+
+You want you wanna make sure that again, that's why, getting someone to opt out of your list is, like, super key if they don't wanna be there. And I'll show you something in another way which we do to protect. So there's a strategy that I'll break down in a second, but what we actually do is we have all of our main people, meaning the ones that are most active on one domain. And then we put everyone that hasn't opened an email from a long time on a different domain.
+
+And therefore, I actually reduce my risk of having a high user report spam rate because therefore, I'm moving people that are no longer active and don't wanna be there from a different domain, but it's it it looks like the same domain. It could let's say my domain was brett kaufman dot com. This could be like brett kaufman email dot com. The person's not gonna know the difference, and yet you're still sending the same emails, but you're doing it on a different domain, which I'll walk you through in a second and helps protect the health of your main domain.
+
+Okay. I think we saw some shit pop up. Okay. Cool. Dope. Alright. Now we can get into the fun stuff.
+
+So last thing I'll talk about is a dedicated IP. This is something to explore if you found after through your tests that your emails your domain is in poor shape and your emails are gonna spam. You can either if you use HubSpot, you can ask them. I know ActiveCampaign has their own or you can do SendGrid.
+
+It's gonna cost you some extra money, but what this will do is this will put you in more control of your own IP reputation versus you being grouped into other people that are bad senders. Because if you're a bad sender, your ESP, your email service provider, is treating you as a bad sender, and they're punishing you for that. So you can pay to be on your own dedicated IP because when you become a good Apple, they're gonna put you in a higher sending pool. Okay.
+
+One of the first things we do with the client as soon as we take them on is we, like, we add, more warm up. So Snovio is one I love. Instantly dot ai, there's a ton of that that you know. But I constantly have a warm up going all the time.
+
+And I just, make sure that the replies, the person whoever's managing the email, it kinda lets say it's not me, is just going to different tabs and no one's confused that it's, like, a real or fake person. Right? But the idea is that why this is good is because just like you're doing cold emails, the whole idea of doing a warm up is because you're getting replies back. And replies back means that Gmail thinks you're actually, like, a real account and you're not gonna spam.
+
+The same thing happens on your inbound list. So that's why I always have an email, email warm up series running. Alright. The first and the most important thing you need to master when it comes to your emails is your engagement.
+
+Think of your emails like Gmail as a social media platform. Just like Instagram or TikTok, the more engagement you get, the higher likelihood you're gonna land in the main inbox, which why it's imperative that you get as many replies as humanly possible as fast as possible. So I'm gonna show you something specific for the hammering strategy that we're all running now. But one of my favorite ones is the seven word email.
+
+Do you still need help with that? Because you'll get people saying yes, no, whatever it is. But think in your mind for your industry, because I know we're in a bunch of different industries, what is an easy yes or no or open ended question you know will get a lot of replies back and sprinkle those in to the emails you send out. So let's say you're sending out broadcast emails and you're sending three emails a day sorry, three emails a week, that make sure at least one of them is a reply one.
+
+In your automation, which I'm about to show you now for, like, the hammering strategy, you've gotta get replies as early and as often as possible. Because the fact that y'all are sending so many emails so fast in this strategy, it's imperative you get as many replies from the beginning as humanly impossible. So that's why I love the instant email. Something that, I have morphed for my clients and feel free to swipe it and and steal it.
+
+But within five minutes of someone entering my list, I'm sending them the instant email, which subject line is like, hey, name. Did you get this? And this was for one of our clients as a supplement, mastermind. And it's very simple.
+
+Like, hey. I have one small favorite to ask. Can you hit reply real quick and let me know that you received the email out? Now in your case, like like, the why this works is because this is we want them to reply.
+
+Right? We want that reply more than anything else. And then here, you can kinda customize it. Just let's say if you wanted them to answer you something specific.
+
+But we have, like, if you want, tell me your number one roadblock with your cell phone business. We read every answer. Why this is good for us? It's because when someone replies to this, now I have the salesperson just follow-up with that person.
+
+Right? We already know that their issue is x with their business. It's great to start engaging conversation. And then I'm very clear on why I do this.
+
+It just takes a few seconds to do now. And, frankly, it also helps with email deliverability so you'll never miss my best info. I'm very direct on why I'm doing this. Like, hey.
+
+The email spam filters is highest it's ever been. I need your help to make sure you get my emails because you opted into my emails, so I wanna make sure you get my information. Sounds like a fair trade. Now I like to also add the ethical bribe.
+
+And now I know this all varies based on people's industries. But the ethical reply bribe is you can say, reply back, and I'll give you x. Could be a training. It could be like, Nick, I know you have a bunch of ecommerce.
+
+It could be, like, you know, discount. However you wanna phrase our bonus bundle, whatever it is. We did that a ton with ecomm stores. We we used to manage on on this specific side.
+
+But just think about in your industry, what you could give away as a really good bonus that can get the person to apply. Because, again, the success of your hammer strategy is gonna come down to getting engagement as an, as fast and humanly as possible. And engagement, which we're gonna show you next, in a second, is clicks or replies, but replies weigh more to Gmail than clicks. Because Gmail's primary tab was created to view it as a platform where people communicate with their friends.
+
+They want people to use the primary tab to email their friends just like you would text your friend. Therefore, they're only letting messages through that feel like it's a conversation. I feel like the person's actually communicating with someone to get somewhere versus, like, buy my shit, buy my shit where a lot of marketers fuck up. So this is really fun for you to think through on how to gauge and, generate more replies.
+
+Now I like to send the cleanup email. So cleanup email, especially in the hammer strategy, this again, we were talking about earlier about getting people to opt out if they don't wanna be here. So this is for an ecom, technically, it's a Photoshop business. I guess it was, like, info product ecom store combination.
+
+But you guys can imply, implement this as, like, the six email in the hammer strategy as an example, like, after that, like, really intense automation. And the subject line is, like, are you still interested in hearing from us? And we have, hey, name. You know, it's time for a little spring cleaning here at the company.
+
+We're starting, subscriber list. This is about streamlining our email list, about making sure you receive content that you want. Our team is committed to crafting emails that both inspire and ignite your creativity. If you're keen to continue this venture with us, here's a sneak peek of what's in store.
+
+And we just talk about, like, if you're gonna stay on the list, here's what to expect. Simply reply back yes if you wanna stay. If you don't wanna stay if I don't if I don't hear from you, I'm gonna assume you don't wanna be here, and I'll gradually start removing you off the list. No hard feelings.
+
+And then, again, I remind them just reply yes if you wanna remain on our list. Why is this good? Because the people that are replying, I know that they're engaged. I know they wanna be there.
+
+And, again, I pass them off to the sales team. If it's an ecom store, it's just very easy. Just, like, send them a link to the to the store to buy more. But, again, I'm generating replies.
+
+I mean, I'm sure you can see the theme here. What's gonna get you out of spam after fixing your, your email IDs is getting as money and out of promo is getting as many replies as fast and humanly as possible. Any questions about these two things before I move on to the next one? Because I just wanna be mindful of time.
+
+Cool. It looks like we are good. Alright. So like I said, a second ago, the first twenty four hours is critical to your engagement for Gmail, and so you need to get, replies and and clicks as much as possible.
+
+So if you have, one of the things I love doing, this again was for an ecom store that we were working with, is, again, this works for any other business too, is a high click engagement email. So if you have really good content, this one is talking about jewelry specifically. And the subject line is, like, is your jewelry waterproof? And we know that our people really cared about that.
+
+And so we wrote an email. It's talking about, like, how to like, here's how it actually tests if your if your jewelry is waterproof. And it was a link to a page. And on the page, we had the the content around if if your email is sorry.
+
+If your jewelry is waterproof. And underneath, we had, like like, the link for them to buy it. So think about through whatever the top objections your person's having before buying from you, whether it's coaching, SaaS, doesn't matter what it is. And then write a write an email that's like a kite what we call click engagement email, which is like teasing them.
+
+Like, hey. Do you have this question? Here's what happens. If you don't get this question solved, like like, this could be a big problem.
+
+Here's the answer to your question. Click here. And then they go to the page. They get the answer to the question.
+
+Make sure you actually answer the question. That's the most critical part. And then underneath, you can have, like, click a link to book a call or whatever your call to action is depending on what your business is. And it works really well because, again, the second most important thing is clicks.
+
+So we just talk about replies is the number one thing. Clicks is the second thing. Now we're moving on to, trigger actions. So Gmail reads your email literally.
+
+And so if you are going to promo and spam, it's because they're thinking you're either spamming or promoting things. So, therefore, you can do things to work around it. So common trigger words that are causing you to be in promo and spam could be, like, free, buy now, sale, act now, discount, offer investment, and the fix to get creative with your testing. Now these are not hard and fast rules.
+
+They all vary based on your behavior. But, again, what I just showed you those previous two things about replies and clicks will outweigh anything I'm gonna show you on the testing side. So if you can figure out ways to get the most replies and clicks, you can say whatever you want in your emails, basically. That's why you wanna figure out the right way to get the person engaged because Gmail wants you to have a back and forth conversation with the person.
+
+That's how you stay in the primary tab. So one of the first things I do when I do look at a client's account is seeing their kinda automation they have in place right now. And so one of the big things is images. If you have images that are too large, it's actually too heavy.
+
+I'm not talking, like, large on the screen. I'm talking about, like, it's just too heavy for for Gmail to send. So what you'd wanna do is there's a great website. It's completely free called tiny PNG.
+
+It compresses the image. It doesn't actually change what it looks like inside the email, but it helps reduce reduce it the send for Gmail, and it makes it, Gmail, have a higher likelihood of you landing in the primary tab. Because actually it costs Gmail more money to send an email that has a lot of images in it. So you can, yes, you can still use GIFs because I knew that was a question I had when I first heard this, but you just need to compress the GIF.
+
+And, again, it's not gonna shrink it. It's not gonna look smaller than the page. It's just gonna make it easier to send based on the size of the image. And so, again, the website's tiny PNG.
+
+Tiny dot tiny dot JPEG. Excuse me. There's PNG and dot JPEG. Both are the same or different websites, but same feature.
+
+We just talked about this, the, your your amount of links you have in the email. So always think through what link in my email is not relevant. Right? Do I just have, like, just different links to my social media, to my website?
+
+Like, things that are not helping me with the one call to action I need from the person, which is whatever that is in that scenario. So just think through that. And then, this is a good way of, like like I said, like, opting into your own list to see where your emails are landing. But if you're constantly using the Glock app method, you're gonna be able to see what's going on.
+
+Now here's some of my favorite advanced shit that we roll out to clients if they have the, the fundamentals in place. I make sure that I depending on how aggressive I wanna be, I don't like emailing people that haven't opened an email for me in thirty days. And what I mean by that is that I will put my most active people on one domain, and then I'll spin up another domain for, like, thirty one day openers to, like, ninety day openers if I want or even more, let's say, depending on how large my list is. And I'll spin up a subdomain, very similar name as that one, and I will warm it up.
+
+And then I will only email those people that have not opened past thirty days on this other domain. Why does this work? The person receiving the email has no idea that it's different. They also really don't care that it's different because you're sending the exact same emails.
+
+But why is this good for you? Because if you mail inactive people, Gmail is like, this person's not engaging with you. They're not opening your emails. I'm gonna punish you and make sure you'd actually don't go through.
+
+You'll be in promo or spam because, again, this person doesn't hear from you. Gmail's job is to protect their users, not protect you. So, therefore, if you're only mailing people that that care to open your emails and reply to your emails and click on your emails from one domain, your open rates will go up. And now you can still mail everyone else from a different domain because in reality, it doesn't really matter what happens with that domain because these people, if they open it, phenomenal, you'll just move them to the main domain.
+
+They don't open it, you didn't lose anything because they weren't opening your emails anyways. Does that make sense? I just wanna make sure that's clear because it's a little bit more advanced on the technical side and how to set up on the on the domains. But this is very powerful if you do it the right way.
+
+Cool. I mean, it doesn't make sense at any point down the road. Shoot me a message. I'm always happy to walk you through it.
+
+Before I jump real quick in q and a, I just wanna show you an example of someone who had the exact same problem. So this we work with this, trading company. They had ninety eight hundred dollar coaching program. Open rates are lowest twenty to twenty five percent.
+
+They dropped as low as eight point five three percent. We ended up implementing literally everything that I just broke down for you, and they end going from about twenty percent to forty percent as their average open rate, and their click rate jumped up by two hundred percent. And their lowest performing email went from eight point five percent to twenty five point one five percent, which added over a hundred k in new revenue for them. And, also, we engrave engaged so many former dead buyers who were not emailing in the past, who were not opening email in the past because of that advanced domain split strategy I just showed you.
+
+And now we have a pool of people that we just email constantly with more aggressive offers. Just be like, hey. You haven't emailed you haven't opened an email in thirty one days. You probably don't know who I am anyways or forgot, like, why you're on this list.
+
+So we're just really aggressive with them. And anyone that opens up here, either they'll buy from that list and they get moved to my main domain or they'll open and I'll just move them to my main domain in a reengagement sequence of, like, welcome back to my world. But I get to test super aggressive offers, which actually great for upcoming Black Friday on this list first, knowing that it doesn't matter if I get nothing from it because I don't lose anything from it because these people aren't opening an email for for me anyways. And then I get to move anyone that does open to my main domain, which is super powerful.
+
+We have the same thing here too with an econ store. They only had a smallest of twelve thousand. Their open rates were in spam, dropped the lowest ten point eight nine percent, click through eight point four six. You know, now they're open rates from ten point eight nine to forty three point three four.
+
+And to be more specific, before they had about thirteen hundred opens per email, now they're as high as fifty two hundred opens per email. And this resulted in the click through rate of point four seven to now jump to two point one eight, and their average revenue from twenty five k to eighty six k a month. So it's like when you understand, are your email ID set up the right way? And then are you getting a lot of replies and clicks?
+
+And then are you doing, like like, the right like, mailing your most engaged and reacting your non engaged on different domain? This allows for you to have big jumps without increasing, you know, a a lot a lot of just from people already on the list, preexisting people. So I saw some questions. Okay.
+
+Axel, are the two emails in the same IP pool with the same email are you talking about, if you spin up a subdomain? If you say yes, then yes. It is, which is why and and answer your question, it won't have that big of an impact on, on on the other one because the whole idea here is you're getting really good engagement from your first one. And because you're getting a lot of really good engagement from your first one, it's not gonna impact the second one.
+
+Because when you mail, people are only the most engaged first. What ends up happening is that you get more people to open it, and Gmail cares about your open your your amount of people on your list to open ratio. And so they're seeing more people opening it, and the higher percent of open openers on your list increases and engagement that outweighs the aggressiveness you'll be on the other one. Now you can be super savvy and put your aggressive people if you have the money on a on on a different domain, different IP.
+
+Oh, and you can have your main list on a on a on your dedicated IP pool, and then you're completely fine. That's if you have more money and you wanna be aggressive. Any other question? I wanna be mindful of everyone's time on this Saturday midday.
+
+Feel free to unmute yourself and ask away as well if you got anything. I have a super technical question. Yes. So I noticed that my demark and DKIM were set up, but there's no quarantine.
+
+And so that came up as a warning. What do you recommend as a as a policy? So go into your DNS record, and then, you will be able to see based upon where you're hosting. It's easy, a quick Google search about, like, which one you need to set up to fix a quarantine.
+
+And the same rule, though, wait that twenty four hours. But the nice thing is you can fix that and whatever else is going off in the same twenty four hours. You don't need to wait an additional twenty four hours to do it. Got it.
+
+And then for the SPF record, I found an SPF tool that'll generate the record, but it's asking for two different things, an I p v four and an I p v six, host name. Would those be my domain or Google? Because I have, like, Google stuff set up, Google Workspace for my domain and the emails. You should in your wherever you're hosting domain.
+
+It should allow you to have two options for your SPF, but you want the main one that's that's connected to your domain. That's the most important one because, like, let's say I'm on your list and I'm an Outlook person. I don't give a shit. Meaning, like, the email service provider doesn't give a shit if if, it's a Gmail one versus Outlook one.
+
+It needs to make sure your domain is registered. Cool. That's just more key. Good question.
+
+Go ahead. Quick question here, for you, Brett. I have one, SPF, error. So when my team goes and fixes that, we need to stop sending emails for twenty four hours, right, before it's registered?
+
+Yeah. That's a super conservative route. I need to be very clear. Like, if you send a little bit of emails, like, you know, under fifty, you'll, like, you'll be okay.
+
+But, again, I just wanna be super conservative because, like, the shit that happened in the past. Yeah. And for all the, yellow, problems, do we also need to resolve that, or is that fine? It's only red.
+
+If you can do the yellows in the same day you fix the red, I would do that. Okay. Got it. Yeah.
+
+Yellows are warning. Yeah. It will help. It's like it's like, you know, getting a few extra points of extra credit to increase your score.
+
+You know what I'm saying? Like, it's not gonna it it will help overall because it'll compound. Got it. Thank you very much.
+
+Yeah. And you wanna monitor your yellows because if your yellows turn to reds, obviously, it's something to be aware of. I also wanna highlight as everyone if anyone else has any questions, q four is coming up. And I remember last q four, Nick did a phenomenal, presentation, which helped, like, me make a lot of money for my clients.
+
+Emails email spam filters are the all time high. And so that's why y'all figuring out replies and clicks are the most important thing because if you're just hyper aggressive without engagement, you're fucked. Q four is the hardest time they had emails in the primary tab. But if you do everything we just outlined, your email IDs, you have the warm up going, and you're getting really good replies engagement, then it'll be easier for you to get through and implement all these other strategies that you're doing as well.
+
+But, again, that's what's so, so key here. Replies engagement. Engagement means clicks. Makes a ton of sense.
+
+Anybody else got anything for Brett? Final call for questions? No? Alright. Cool. Well, Brett, thank you so much for being here with us today.
+
+It's incredibly helpful. To be clear, I hope everybody else appreciates it as well. Do me a favor. Drop a little chat.
+
+Just a big thank you for Brett. Just, express some appreciation for him real quick. Big thanks. That shit was crazy.
+
+I didn't, I didn't even know you could be on nine blacklists. I thought there was just one blacklist. Yeah. That sounds sick.
+
+Alright. Final call once again. Anybody got any last questions for Brett before we go? No?
+
+And I I'm in the Telegram group, so just tag me. Brett Kaufman. Always happy to answer any questions y'all have. Alright.
+
+Sweet. Alright. Cool. Thanks again, Brett. Alright. Talk to you soon, everybody. Bye.

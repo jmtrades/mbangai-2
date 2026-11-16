@@ -1,0 +1,23 @@
+Lesson: Map Campaigns to the Customer Journey
+Category: ads_manager
+Duration: 4.09 minutes
+
+Summary
+Map Google campaign types to the customer journey on a handwritten pad (week-4 studio; captions are local/untimed). Search is primary: text ads against terms and keywords on Google.com. Display is rarely used as a converter — it can look great on front-end KPIs (CTR) but often does not convert, and he says Google has not really cracked down on that inventory. He then adds Performance Max split into Ecom vs Local, Demand (Demand Gen), and Shopp. (Shopping). Even though PMax can show in Shopping placements, he often still runs them next to each other; historically PMax was meant to replace Shopping. The 03:00 completed pad was extracted but originally not selected (too similar by dHash to the earlier Search/Display frames) and is included here.
+
+On screen
+- 01:00: pad overlay started, handwritten 'Search' and 'Disp' (Display being written); he is writing on a desk tablet.
+- 01:30: pad now reads 'Search' and 'Display'.
+- 03:00: completed list: Search; Display; PMax < Ecom / Local; Demand; Shopp. (Shopping being finished).
+
+Visual-only (not in the spoken transcript)
+- The finished campaign-type map (Search, Display, PMax split Ecom/Local, Demand, Shopping) exists only on the pad.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 01:00 (show)
+- 01:30 (show)
+- 02:30 (show)
+- 03:00 (show)
+- 03:30 (show)

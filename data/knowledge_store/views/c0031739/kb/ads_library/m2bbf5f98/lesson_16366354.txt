@@ -1,0 +1,24 @@
+Learn where to find the elements and how to add them.
+📌
+Video Chapters
+👉 [00:02] – Introduction to Element Types
+👉 [00:10] – Text Elements: Headlines, Subheads, Paragraphs, Bullets
+👉 [00:16] – Media Elements: Images, Video, Audio
+👉 [00:29] – Pop-Up Media for Engagement
+👉 [00:50] – Built-In Audio vs Third-Party Tools
+👉 [00:57] – Form Elements: Buttons & Inputs
+👉 [01:08] – Input Fields & Data Capture
+👉 [01:15] – Page-Type-Dependent Elements (Order Forms & Upsells)
+👉 [01:47] – Advanced Form Options: SMS & Automation
+👉 [02:39] – Actionetics vs External Marketing Automation
+👉 [02:57] – Countdown Elements & Behavioral Triggers
+👉 [03:19] – Conditional Page Behavior with Timers
+👉 [03:32] – Content Blocks: Icons, Navigation, FAQs, Progress Bars
+👉 [03:50] – Pricing Tables & Structured Offers
+👉 [03:54] – Social Proof & Engagement Elements
+👉 [04:11] – Custom Code (JS & HTML) for Advanced Integrations
+👉 [04:36] – Total Element Volume & Flexibility
+👉 [04:49] – Efficiency Hack: Search Instead of Scrolling
+👉 [05:22] – Structured Walkthrough Plan
+👉 [05:50] – Learn It Even If You Outsource It
+👉 [06:11] – Immediate Action: Start with Text Elements

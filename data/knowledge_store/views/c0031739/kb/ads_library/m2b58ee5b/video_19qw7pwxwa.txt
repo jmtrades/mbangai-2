@@ -1,0 +1,11 @@
+All right. Secret number 20 is clear. Tracking. You want the point? The main point of your page to be measuring what we call that the main action that we're getting people to take on the page is your primary KPI.
+
+It's the primary key performance indicator that's being measured. So on every landing page, you want the proper pixels on the page. I personally love Google tag manager. You can put all of the pixels from all the traffic networks into one container and it will keep your page speed fast if you put a bunch of different pixels from all these different networks and third parties.
+
+It really slows your page down. So use Google tag manager as to manage all your pixels. Have Google Analytics installed in it as well. And you just want your your tracking setup and media buying.
+
+You don't want to spend money getting traffic to your landing page until you can measure it, until you can know what worked and what didn't. And the way you do that is with clear tracking setup. Also, make sure you have your remarketing pixel in Google. You need to create a remarketing audience to make sure that's enabled within your pixel as well.
+
+So a high converting landing page is a landing page that you can test. And the way you test is by having your tracking setup. And when you're tracking set up, you can you can know, you know, what is profitable and what is not. And if if not, you don't have your tracking set up.
+
+You're just spending money blind. And it's a waste of money.

@@ -1,0 +1,15 @@
+Lesson: Profile / Custom Identity
+Category: ads_manager
+Duration: 0.74 minutes
+
+Summary
+Profile / custom identity shown on the TikTok ad unit: the @ handle and identity sit at the top of the ad. Spark Ads (covered later) link an organic profile.
+
+On screen
+- Mock TikTok ad: '@Gabe' at the top, 'This would be your Headline / Hook', Text / Description, Promoted Music, 'Learn More >' CTA
+
+Do
+- Treat the profile/handle as the identity of the ad; use a Spark Ad when you want to attach an organic TikTok profile
+
+Key frames
+- 00:00 (show)

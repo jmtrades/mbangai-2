@@ -1,0 +1,24 @@
+Lesson: App Events
+Category: ads_manager
+Duration: 0.59 minutes
+
+Summary
+TikTok Ads Manager Events: Assets > Events opens App Events vs Web Events; most advertisers will use Web Events.
+
+On screen
+- Opening beat is the Ads Manager Dashboard (not Events yet): Today's Spends 0.00 USD, Account Balance 0.00 USD, Payment, 'You currently have no ads. Please create one.' plus Create an Ad. Overview Trends with Cost / Impressions / Clicks / Conversions (all 0) for 2022-06-12 to 2022-06-18. Campaign and Gender tiles empty. Promo card 'Protect Your Account with 2-step Verification'. Yellow policy banner about advertising paused in Russia and Ukraine.
+- Assets (underlined) > Events Manager: two cards — App Events 'Share events that happen on your app' with Manage; Web Events 'Share events that happen on your website' with Manage
+
+Click-by-click
+- Ads Manager > Assets > Events > choose App Events or Web Events > Manage
+
+Do
+- Use Web Events for an ecommerce store, influencer offer, SaaS or service site; use App Events only if you have an app
+
+Visual-only (not in the spoken transcript)
+- Demo dashboard is an empty $0.00 account with a 2-step verification promo before the Events page is opened
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)

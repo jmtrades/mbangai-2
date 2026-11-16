@@ -1,0 +1,39 @@
+Lesson: The Review Process
+Category: ads_manager
+Duration: 2.42 minutes
+
+Summary
+After Submit, ads go through TikTok review (internal team + machine learning checking the AdTok, text, ad-group settings, overall compliance and the destination URL). Approvals are usually quick; if they are delayed, file a support ticket (next video). Approval is not permanent — ads can be disapproved later (e.g. a whole country becomes a prohibited area) and then need an appeal. TikTok's Help Center documents which edits re-trigger review. On the visible table, most Campaign and Ad Group fields either cannot be edited or can be edited without a new review; the exception shown is Ad Group → Block List (Pangle), which is editable and does re-trigger review. Off-screen, he says changing a video does throw it back into review, but changing text or the URL does not — unusual versus other platforms, and a reason not to bait-and-switch a compliant page for a non-compliant one after approval, which can get the ad account or Business Center banned.
+
+On screen
+- Talking-head intro at the marble laptop with neon chevrons and a gold YouTube Play Button (no UI yet).
+- TikTok Business Help Center → Management → Review Status → 'Changes that Trigger the Review Process'. Intro: 'The following changes to previously approved ads or ad groups will trigger a new review process.' Table columns: Level, Field, Does the field support editing?, Will editing the field trigger a new review? Campaign: Buying Type No / —; Advertising Objective No / —; Campaign Name Yes / No; Create Split Test No / —; Budget Yes / No. Ad Group: Ad Group Name Yes / No; Promotion Type No / —; Placement Type No / —; Block List (Pangle) Yes / Yes; User Comment Yes / No. The Ad-level rows (video, text, URL) are cropped off the bottom of the frame. Left nav also lists Preview Ads, Edit Ad Settings, Change Logs, Marketing API, Comment Management, Automated Rules, Branded Mission Video Management.
+- Talking-head close, same studio, after walking the table.
+
+What good looks like
+- Editing campaign/ad-group name, budget or user comments without re-entering review; changing text or URL without a new review (per his walkthrough of the docs)
+
+What bad looks like
+- Approving a compliant landing page, then swapping it for a non-compliant one because a URL edit does not re-trigger review — he says TikTok will catch on and it is not worth risking the ad account or Business Center
+- Changing the video or the Pangle block list and expecting delivery to continue without a new review
+
+Do
+- Use the Help Center 'Changes that trigger the review process' table before editing a live approved ad
+- If review is slow, submit a support ticket; if an ad is later disapproved (including a geo becoming prohibited), go through the appeal and decide whether that geo still matters
+
+Don't
+- Don't treat first approval as permanent — later policy flags still happen
+- Don't bait-and-switch the destination page after approval
+
+Visual-only (not in the spoken transcript)
+- The exact Campaign/Ad Group edit-vs-re-review grid, including Block List (Pangle) as the only visible Yes/Yes, is only on the Help Center table; Ad-level rows (video / text / URL) were cropped off this frame and come from his narration
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:30 (show)
+- 01:40 (show)
+- 02:00 (show)
+- 02:20 (show)

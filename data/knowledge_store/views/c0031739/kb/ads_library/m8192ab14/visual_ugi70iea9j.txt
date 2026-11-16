@@ -1,0 +1,37 @@
+Lesson: Analyze and Improve Performance Max
+Category: other
+Duration: 2.63 minutes
+
+Summary
+A 2.63-minute Master Internet Marketing lesson, Analyze and Improve Performance Max. Captions were empty; speech extract used. Performance Max still gives thin analytics; the useful pieces are the Insights report and asset groups. Insights search categories (pad: Insights = Search Cat.) show converting term pools you can take as indicators into a Search strategy for market share, not by literally pulling terms out of PMax. Action is in asset groups: cut losers (and losing assets) so budget moves to winners; he once says 'cutting off the winners,' which is a slip, then clearly means cut losers and steer the ship. Do not assume the algorithm will do this; hold a leash on PMax, then scale winning groups and retest losers in a separate campaign. Follow the path of least resistance.
+
+On screen
+- 00:30: Pad started, Insights = only.
+- 01:20: Insights = Search Cat. and a lone A, still in progress.
+- 01:30: Finished pad: Insights = Search Cat. / Asset Groups.
+
+Do
+- Use Insights search categories as clues for a Search strategy, and regularly cut losing PMax asset groups and assets so budget goes to what is working.
+
+Don't
+- Do not assume PMax will prune itself, and do not treat Insights as a reason to literally yank terms out of the PMax campaign.
+
+Visual-only (not in the spoken transcript)
+- Handwriting is Insights = Search Cat. and Asset Groups. Search Cat. is search categories, from speech. Prefer 01:30. Captions were empty.
+
+Spoken outline
+- 00:00: A PMax weakness is thin analytics; you mainly act on asset groups and some Insights data.
+- 00:21: Insights search categories show converting term pools to feed a Search strategy at scale.
+- 01:20: In asset groups, cut losers so budget goes to winners; do not leave that to the algorithm.
+- 02:10: Scale winning groups, retest losers in a separate PMax, and follow what Google is already making work.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:55 (show)
+- 01:05 (show)
+- 01:20 (show)
+- 01:30 (show)
+- 02:20 (show)
+- 02:30 (show)

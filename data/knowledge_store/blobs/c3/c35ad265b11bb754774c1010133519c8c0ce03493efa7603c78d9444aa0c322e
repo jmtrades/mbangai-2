@@ -1,0 +1,28 @@
+Lesson: Bid Strategy: Bid Cap
+Category: ads_manager
+Duration: 1.06 minutes
+
+Summary
+Bid Cap on the TikTok ad-group Budget & Bidding screen. It is not in the Bid strategy list here because Bid Cap is not offered for every optimization goal — with Optimization goal = Conversion only Cost cap and Lowest cost appear (Lowest cost selected). When it is available, set the cap at the average CPA/CPC you will accept (example: 10 cents per click).
+
+On screen
+- Budget & Schedule: Daily budget 100.00 USD. Schedule Time Zone UTC-05:00, 'Run ad group continuously after the scheduled start time' with start 2022-06-23 05:00 (alternate: 'Run ad group within a date range'). Dayparting All Day (Select Specific Time is the other option). Bidding & Optimization: Optimization goal = Conversion; note 'The event's attribution settings are based on your settings in Attribution Manager. Edit now.' Bid strategy shows only two radios — Cost cap ('Keep your average cost around or lower than your bid') and Lowest cost ('Maximize your number of results'), Lowest cost selected; Advanced settings collapsed. Bid Cap is not in the list. Right rail: Available audience Fairly Broad 116,409,000–162,280,000, 'Includes potential users reached through targeting expansion.'; Estimated Results Daily impressions Calculating…; Targeting Summary. Account Money Group. Pink Next. Relaxed recheck still produced only this one frame (1/1 after dedupe) — the later moment where he says 'here we could see bid cap' was not extracted.
+
+Click-by-click
+- In the ad group, set Daily budget and a continuous schedule (timezone is shown on the schedule row)
+- Choose an Optimization goal first — Bid Cap only appears for some goals, not for this Conversion setup
+- If Bid Cap is available, set a threshold equal to the average cost-per-action you will accept (his example: 10 cents per click means the averaged CPA/CPC stays at or below that cap)
+
+Do
+- Use Bid Cap when you already know 'input X equals output Y' and want spend held to a known average CPA/CPC
+- Expect Bid Cap to be hidden when the optimization goal does not support it — change the goal rather than hunting a missing radio
+
+Don't
+- Don't assume Bid Cap is always in the Bid strategy list; on Conversion in this UI only Cost cap and Lowest cost appear
+
+Visual-only (not in the spoken transcript)
+- Daily budget 100.00 USD, start 2022-06-23 05:00 UTC-05:00, Fairly Broad 116,409,000–162,280,000 including targeting expansion, and the Attribution Manager note are on screen and not spoken
+- He later says 'here we could see bid cap', but even the relaxed recheck did not extract a later frame with that radio visible
+
+Key frames
+- 00:00 (show)

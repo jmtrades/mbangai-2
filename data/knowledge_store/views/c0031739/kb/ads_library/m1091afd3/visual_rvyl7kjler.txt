@@ -1,0 +1,35 @@
+Lesson: Recruiting, Managing & Training Top Closers With AI | 1-10-26
+Category: other
+Duration: 73.4 minutes
+
+Summary
+Recruiting, managing and training top closers with AI. Training data from lots of call recordings (close rate, cash collected, AOV, objections handled, ~200 transcribed calls) feeds an AI sales manager that uses a self-awareness prompt, which then informs an interview (role play + Q&A). Attraction is treated as a standing system — money, personal development and structure, plus a recruiter, networks and ads — not a switch you flip when a seat opens. Training is a human+AI combo: daily role-play, a pre-meeting training library, and a 90/10 culture pyramid of foundation lessons, with narrative management so 'leads are bad' does not take over the floor.
+
+On screen
+- Yellow-pad title 'Attracting, Managing and Training Top Closers.' Training-data cluster: close rates up, cash collected up, AOV up, objections handled, actually be good, 200 call recordings, transcribe; arrow to 'AI sales manager / prompt = self awareness,' then down to 'Interview process — role play — Q&A.' A sink/trap sketch as a scarcity metaphor. Attraction: proper traits; money + personal development + structure; technical: recruiter/head hunter, networks, run the same ads. 'Training: Combo AI / human' under sales management. Daily Training Time 9:30–10 role play, before the 9am meeting they had to watch 4 CU videos, plus a training library. A pyramid 'Management: Culture' with ~10% upper tiers and ~90% foundation lessons, and the word 'Narrative.' Later frames repeat the full stack plus the sink.
+
+Do
+- Record and transcribe a gold-standard set of calls and use that as training data for an AI sales manager and for interview role-play. Keep attraction on at all times: offer money, development and structure, and run recruiter, network and ad channels as a system. Train with both AI and a human manager — a short daily role-play and a library people actually have to finish. Build culture from foundation lessons (roughly 90/10) and actively manage the floor narrative when it turns into 'the leads are bad.'
+
+Don't
+- Don't hire without a role-play that is checked against your best call patterns. Don't turn recruiting on only when you are already short, or outsource all management to a human with no call data. Don't skip foundation training in favour of occasional 'advanced' content, and don't let a leads-are-bad story sit unchallenged.
+
+Visual-only (not in the spoken transcript)
+- No unique member PII on the boards. The sink drawing is a metaphor, not a facilities photo. Do not present the pad as a member-facing Haynes title card.
+
+Spoken outline
+- 00:30 title and settle-in; 10:30 match interview candidates to top-closer transcripts; 17:30 passion in another domain does not automatically transfer; 37:30 sink / scarcity metaphor; 40:30 attraction has to run in perpetuity; 44:07 training is an AI+human combo; 44:37 gold-standard training data, including hard calls that still closed; 46:48 daily role-play and pre-meeting videos with a watchdog; 52:18 a training library you actually put people through; 59:48 90/10 culture pyramid; 60:18 narrative management when the team starts blaming leads; 64:05 attraction, management and training have to work together.
+
+Key frames
+- 00:30 (do-not-show)
+- 10:30 (do-not-show)
+- 14:00 (do-not-show)
+- 17:30 (do-not-show)
+- 37:30 (do-not-show)
+- 40:30 (do-not-show)
+- 43:37 (do-not-show)
+- 44:07 (do-not-show)
+- 44:37 (do-not-show)
+- 44:48 (do-not-show)
+- 46:48 (do-not-show)
+- 52:18 (do-not-show)

@@ -1,0 +1,25 @@
+Lesson: IES 2018 Warren Interview
+Category: other
+Duration: 0.58 minutes
+
+Summary
+A 0.58-minute IES 2018 bumper labelled Warren Interview. Captions empty. Two attendees speak. Warren flew from Canada; he is not really a follower of Jeremy but heard good things, first time at the summit, excited. A second man (extract heard Goomers Albano) is local in LA and came over (ASR: took a hoover, almost certainly Uber); he skipped the last event but saw good things and wanted to wait for this one. No selected screen frames. Greetings, not an interview.
+
+On screen
+- No selected screen frames (n_screen 0).
+
+Do
+- File as a two-person attendee greeting — Warren from Canada, plus a local LA attendee — not as interview teaching. Keep the second name as uncertain ASR.
+
+Don't
+- Do not invent advice from Warren, or tidy the second speaker's name and 'hoover' into a confident spelling without another source.
+
+Visual-only (not in the spoken transcript)
+- No typography in the selected set.
+
+Spoken outline
+- 00:03: Warren from Canada, first summit, heard good things, not really a follower. A second LA local (ASR name unreliable) skipped the last event, saw good feedback, came this time. Captions empty.
+
+Key frames
+- 00:10 (show)
+- 00:20 (show)

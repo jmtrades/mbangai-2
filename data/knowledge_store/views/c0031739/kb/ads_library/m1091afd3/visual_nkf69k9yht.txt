@@ -1,0 +1,34 @@
+Lesson: How to Scale Aggressively | 6-24-24
+Category: ads_manager
+Duration: 52.47 minutes
+
+Summary
+How to Scale Aggressively | 6-24-24 (Inner Circle weekly, 52.5 min). Jeremy whiteboards on a Zoom call (gallery tiles include Jorge Cardenas, Mason Littlejohn, Michael Supina, Omar Eddaoudi, Ivan Acuna's iPhone, an 'aq' logo tile). Thin-marker sketches contrast the smooth 'up and to the right' myth with jagged peaks, then use Mindvalley's stuck $5M/mo ceiling and two scale-path drawings (all-in arrows vs a slow-and-steady oval) to show testing/iterating → breakout cycles. A stretch from 20:11–20:32 and 37:54–52:28 is gallery-only while he talks (Dan Lok, an AI budget tool, an ecom COO/inventory example); those UIs are not shown.
+
+On screen
+- 01:12 / 08:29 / 20:11 / 20:32 / 27:50 / 37:54 / 38:24 / 45:02 / 52:28: Zoom galleries only (names above). 52:28 is the sign-off wave. No board or Ads Manager UI in these tiles.
+- 06:52: Two charts on a white board. Top: a clean line up and to the right (the myth). Bottom: a jagged peak-and-valley path with a shallower trend line drawn through it (the day-to-day reality).
+- 11:06 / 13:06: Mindvalley-style map. A tall left-hand spike that then flats into a wavy ceiling. A right-hand staircase with arrows up each step, labelled 'new programs + combo of previous strategies'. A lower plateau with a handwritten monthly figure (spoken as their $5M/mo ceiling). Under that plateau, a $0 baseline of small loops ramps up via an arrow labelled 'JV deals'.
+- 12:36: Close-up of a new spike leaving one of the stair landings (the next breakout they have not found yet), with the 'new programs + combo of previous strategies' label still visible.
+- 25:08: Two scale paths. Left: a bracketed test period of small loops on a baseline, then a steep climb with many inward arrows (dump everything into the breakout) ending at a T-bar peak. Right: a slower, wavy S-curve up to a similar T-bar (the less aggressive climb).
+- 26:20: Black frame — share is switching; no board.
+- 27:20: Top: small test loops then a sharp breakout climb. Bottom: an oval around a shallow stair of small loops — the 'slow and steady' method most people actually run, circled as a contrast to the breakout.
+
+Visual-only (not in the spoken transcript)
+- The opening board is a literal two-chart rebuttal: smooth up-and-to-the-right vs a jagged path with a milder trend line through the volatility.
+- Mindvalley's ceiling is drawn, not just spoken: a $5M/mo plateau fed from a $0 baseline by 'JV deals', with further height only coming from a staircase of 'new programs + combo of previous strategies'. The missing next breakout is a new spike leaving a stair landing.
+- Aggressive vs slow scale is two pictures: many arrows pouring into a steep climb after a short test bracket, versus an oval around a shallow stair of tiny loops. Both can reach a T-bar peak; the shape of the climb is the point.
+
+Key frames
+- 00:00 (show)
+- 06:52 (show): 06:52: Two charts on a white board. Top: a clean line up and to the right (the myth). Bottom: a jagged peak-and-valley path with a shallower trend line drawn through it (the day-to-day reality).
+- 11:22 (show): 11:06 / 13:06: Mindvalley-style map. A tall left-hand spike that then flats into a wavy ceiling. A right-hand staircase with arrows up each step, labelled 'new programs + combo of previous strategies'. A lower plateau with a handwritten monthly figure (spoken as their $5M/mo ceiling). Under that plateau, a $0 baseline of small loops ramps up via an arrow labelled 'JV deals'.
+- 16:40 (show)
+- 20:11 (show): 01:12 / 08:29 / 20:11 / 20:32 / 27:50 / 37:54 / 38:24 / 45:02 / 52:28: Zoom galleries only (names above). 52:28 is the sign-off wave. No board or Ads Manager UI in these tiles.
+- 25:08 (show): 25:08: Two scale paths. Left: a bracketed test period of small loops on a baseline, then a steep climb with many inward arrows (dump everything into the breakout) ending at a T-bar peak. Right: a slower, wavy S-curve up to a similar T-bar (the less aggressive climb).
+- 27:30 (show): 27:20: Top: small test loops then a sharp breakout climb. Bottom: an oval around a shallow stair of small loops — the 'slow and steady' method most people actually run, circled as a contrast to the breakout.
+- 31:28 (show)
+- 35:49 (show)
+- 41:36 (show)
+- 46:16 (show)
+- 52:27 (show): 01:12 / 08:29 / 20:11 / 20:32 / 27:50 / 37:54 / 38:24 / 45:02 / 52:28: Zoom galleries only (names above). 52:28 is the sign-off wave. No board or Ads Manager UI in these tiles.

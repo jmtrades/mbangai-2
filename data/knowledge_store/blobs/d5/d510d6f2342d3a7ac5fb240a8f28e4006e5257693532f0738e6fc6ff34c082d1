@@ -1,0 +1,37 @@
+Lesson: Scaling Strategy: Bully Method
+Category: ads_manager
+Duration: 12.95 minutes
+
+Summary
+Bully Method scaling (facebook-scaling-system cut, Tim Bird). Outbid competitors with a bid cap, set daily budget at 10x the cap ($500 cap → $5,000/day), then loosen to 12x ($6,000) to give Facebook more room. Demo is a Conversions campaign with CBO on, Bid cap, standard Purchase event, ad set CA-18+.
+
+On screen
+- 00:12: Ads Manager, Ad Account 4 - Book, business.facebook.com. Create New Campaign. Special Ad Category OFF. Objective grid: Awareness (Brand awareness); Consideration (Traffic, Engagement, App installs, Video views, Lead generation, Messages); Conversion — Conversions selected (also Catalog sales, Store traffic). Switch to Quick Creation. High Ticket watermark + presenter PiP.
+- 03:42: After objective. Create Split Test OFF. Campaign Budget Optimization ON. Daily Budget $5,000.00. Campaign Bid Strategy: Bid cap. Ad Scheduling: Run ads all the time. Delivery Type: Standard. Campaign Spend Limit: Set a Limit (optional). Continue.
+- 04:42: Ad Set Name CA - 18+. Destination Website (App / Messenger / WhatsApp also listed). Optimization for Ad Delivery: Conversions. Pixel: DL Backup Business Manager's Pixel, ID 285877052803491. Event picker open (red missing-event warning): View content, Submit Application, Search, Contact, Complete Registration, Add Payment Info, Find Location, Purchase, Start Trial, + Define a New Custom Conversion. Audience Size fairly broad, Potential Reach 25,000,000. Estimated Daily Results: 7-day click and 1-day view; estimates unavailable because the campaign is budget-optimized across ad sets.
+- 07:12: Same ad set with a large presenter overlay. Event set to Purchase. Bid Control $500.00 maximum bid in each auction — 'Facebook will aim to get the most purchases without bidding more than $500.00 in any auction using the bid cap bid strategy.' Schedule: Run my ad set continuously starting today. Ad Set Spend Limits note: this ad set is part of a CBO campaign.
+- 10:12: Back on the Conversions campaign card. Campaign Name: Bully Method Example. Split Test still OFF, CBO ON, Daily Budget now $6,000.00, Bid cap, run all the time, Standard delivery.
+
+Click-by-click
+- New Conversions campaign, Special Ad Category off, CBO on, Bid cap (not Lowest cost)
+- Daily budget = bid cap × 10 (demo: $500 → $5,000), later × 12 ($6,000) to scale
+- Ad set CA-18+, Website destination, optimize for standard Purchase (not a custom conversion), $500 bid cap
+
+Visual-only (not in the spoken transcript)
+- Ad set is named CA - 18+ (not US). Pixel is 'DL Backup Business Manager's Pixel' 285877052803491. Potential Reach shows 25,000,000.
+- Campaign is literally named 'Bully Method Example'. Scaling to 12x is shown as bumping the same CBO daily budget from $5,000 to $6,000, not changing the $500 cap.
+- WhatsApp is already a destination option next to Website/App/Messenger in this older Ads Manager.
+
+Key frames
+- 00:12 (do-not-show)
+- 00:42 (do-not-show)
+- 01:12 (do-not-show)
+- 03:12 (do-not-show)
+- 03:42 (do-not-show)
+- 04:42 (do-not-show)
+- 05:12 (do-not-show)
+- 06:42 (do-not-show)
+- 07:12 (do-not-show)
+- 09:42 (do-not-show)
+- 10:12 (do-not-show)
+- 12:42 (do-not-show)

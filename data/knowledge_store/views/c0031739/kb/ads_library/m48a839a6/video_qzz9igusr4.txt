@@ -1,0 +1,9 @@
+Click events are a way to click throughout your website and select events associated with certain dynamic elements on your web page. So let's take a look at that. We're going to go to Google dot com. One thing I wanna caution though is I've seen this work not the best, especially if there are certain iframe embeds on your website.
+
+It doesn't really track too well since it can't tell the code for that iframe embed only stuff that is loading first on the page and the code is actually there that it could hook on to. So any embeds typically don't work from my experience. So let's see. You could have this highlight in blue and let's say I wanted to highlight images.
+
+So anytime images was selected, I wanted to have the event type be viewed content, and maybe I want, image selected. So anyone who is essentially selecting images on Google search and boom, that would essentially be the standard event that I've applied for my website by clicking through. Now, I would highly test this since, like I said, it acts definitely a bit janky when I had first gone in. I thought this was wonderful.
+
+I actually don't really use it that often. As a matter of fact, to optimize certain standard events, I prefer more to be on the URL side, so it's much more of a binary thing, and we're not leaving it up to certain coding elements going wrong or not being buffered correctly or loaded correctly with different user connections as well. One thing a quick call out here is that you could see that this is optimizing for mobile since everyone who mostly everyone, I would say ninety nine point nine five percent of people are using TikTok on their mobile device. So keep in mind, it won't load a desktop view because typically TikTok users are not on desktop.
+
+They're on mobile.

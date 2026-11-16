@@ -1,0 +1,35 @@
+Lesson: Tools & Software For Closers
+Category: other
+Duration: 2.59 minutes
+
+Summary
+A 2.59-minute Sales Mastery lesson, Tools & Software For Closers. Sales CRMs he would use: Close.com (formerly Close.io) and Pipedrive. Do not use Close's built-in numbers for calls or texts; they more often hit spam or scam-likely on iPhones. Marketing CRMs he names: ActiveCampaign, Infusionsoft (now Keap; speech says Keep), HubSpot; he would not recommend Zoho. Also slybroadcast.com for mass voicemail drops, and local-area-code dialing tools (search for local area-code software; no preferred brand) which he says lifted form-lead connect rates from about 20–30 percent to as high as 60 percent when the number matched the lead's area code. Do not overcomplicate: some large teams still run on Google Sheets. No selected frames.
+
+Do
+- Use a sales CRM (Close or Pipedrive) if you want one, keep marketing automation separate, and consider local-area-code outbound and voicemail tools if connect rates matter. Keep the stack simple.
+
+Don't
+- Do not dial or text through Close's built-in numbers, and do not overbuild software when a sheet can still run a large team.
+
+Visual-only (not in the spoken transcript)
+- No selected frames; product names and rates are from speech only. Infusionsoft is spoken as Keep, now Keap.
+
+Spoken outline
+- 00:00: Sales CRMs: Close.com (was Close.io) and Pipedrive. Do not use Close's own numbers; they more often go to spam or scam-likely.
+- 00:50: Marketing CRMs: ActiveCampaign, Infusionsoft now Keap, HubSpot. He would not recommend Zoho.
+- 01:20: slybroadcast.com for mass voicemails. Local-area-code dialing lifted connect rates from about 20–30 percent to as high as 60 percent.
+- 02:20: Do not overcomplicate; some teams do millions a month out of Google Sheets.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:20 (show)
+- 01:30 (show)
+- 01:40 (show)
+- 02:00 (show)
+- 02:10 (show)
+- 02:20 (show)

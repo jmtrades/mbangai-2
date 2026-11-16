@@ -1,0 +1,24 @@
+Lesson: Settings & Verification
+Category: ads_manager
+Duration: 0.6 minutes
+
+Summary
+TikTok Business Center > Business settings: profile/admin settings and the Verification page used to approve the business for certain ads.
+
+On screen
+- Settings: red banner 'Your Business Center has run out of balance. Add funds to avoid your ads being paused.' Business Center information for Gabe Saga LLC Team (ID and created date). Your information + Leave Business Center. Admins table (Admin name | Admin email). 2-step verification card with 'Require the following members to turn on 2-step verification: No one'. Left nav: Overview, Users, Assets, Finance, Activity log, Business settings > Settings (current), Verification.
+- Verification tab: Business verification status badge 'Approved'. Business information: Place of registration United States, Currency US Dollars, Time Zone America/New_York. Basic information: Company name Gabe Saga LLC, Official website, Additional Certificates, plus 'If you make any changes, your account will be re-submitted for review'. Billing address (street, Florida, zip) with Edit.
+
+Click-by-click
+- Business Center > Business settings > Settings for profile, admins and 2-step verification
+- Business settings > Verification to submit or check business documents and status (Approved in the demo)
+
+Do
+- Provide the verification documents needed for the ad categories you want to run, the same way you would for compliance on other platforms
+
+Visual-only (not in the spoken transcript)
+- Demo Business Center is Approved but shows a run-out-of-balance red banner; 2-step verification is not required of any member
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)

@@ -1,0 +1,38 @@
+Lesson: How to Open a Google Ads Account
+Category: ads_manager
+Duration: 3.59 minutes
+
+Summary
+How to open a Google Ads account and trigger the $500-in-credit-when-you-spend-$500 promo. Go to ads.google.com logged into a Gmail that has never opened an ads account — that is what triggers the offer. Click Start now (not Start with an expert). Create a Google Ads account, not a Smart campaign account (Smart locks you into bare-minimum types and burns money like boosting a Facebook post). Set country and time zone (time zone matters for campaign start times; he says Los Angeles, but this walkthrough's dropdown shows GMT-07:00 Phoenix Time). Currency is locked forever — pick USD now or you will have to start a new account. Invite user is optional and can wait. Billing profile must use the legal business name because Google later runs an identity check and can suspend the account if this is wrong. Payment: credit card is instant; a bank account waits on micro-deposit verification. Manager/sub-account options can be skipped. Then you land on an empty Overview ready to build.
+
+On screen
+- 00:20: ads.google.com marketing page. Banner: 'To help you get started with Google Ads, we'll give you $500 in ad credit when you spend $500. Learn more.' Headline 'Show up with Google Ads', Display example card 'Custom Modern Couches', Start now and Start with an expert. Sign In at the top.
+- 00:50: Create account step (wizard also shows Billing configuration and Budget setup). Name: AdsRonin Instructional. Type: Google Ads account. Country: United States. Time zone: (GMT-07:00) Phoenix Time. Currency: US Dollar (USD). Invite user optional, role Admin. Presenter PiP bottom-right. URL is ads.google.com in Google Ads Admin Manager.
+- 03:30: brand-new account Overview for AdsRonin Instructional, All campaigns, custom date 1 Apr–1 May 2024, Show last 30 days. Sidebar: Overview, Campaigns, Insights, Change history, Recommendations hidden (21). Centre: New campaign, Diagnostic insights, 'Welcome to Google Ads! Start running ads by creating your first campaign', Set up a campaign. Billing widget: Balance as of 1 May 2024 $0.00, no upcoming payments. Presenter PiP.
+
+Click-by-click
+- Use a Gmail that has never opened an ads account, go to ads.google.com, and click Start now.
+- Create a Google Ads account (not Smart), set country, time zone and USD (currency cannot be changed later), optionally invite a user, then Save and continue.
+- Fill the billing profile with the legal business name, add a payment method (card is instant), Submit, and land on the empty Overview.
+
+Don't
+- Don't choose Smart campaign account.
+- Don't pick the wrong currency — it is permanent.
+- Don't put a casual/trading name on the billing profile if it will fail Google's later identity check.
+
+Visual-only (not in the spoken transcript)
+- The $500-when-you-spend-$500 banner wording, the Create-account fields including Type 'Google Ads account' and the Phoenix Time zone (which disagrees with the spoken 'Los Angeles time'), and the empty Overview / $0.00 billing widget are on-screen only. The billing-profile and payment-card screens described in the audio were not selected for this sheet.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:40 (show)
+- 01:50 (show)
+- 01:59 (show)
+- 02:27 (show)
+- 02:37 (show)
+- 02:56 (show)
+- 03:10 (show)
+- 03:30 (show)

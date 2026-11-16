@@ -1,0 +1,17 @@
+Lesson: Making Sense Of Priority Metrics & Data
+Category: ads_manager
+Duration: 3.68 minutes
+
+Summary
+How he actually reads TikTok Ads Manager. First move: set the date range to 30 days, then toggle 14 and 7 (and today/custom if curious) to look for trends — is CPM rising, is CPA falling, is spend being influenced by cost caps, is conversion rate moving by interest/ad group? Priority columns: total cost, conversions, ROAS, CPA, CPM, CTR, conversion rate, and frequency. ROAS is a lagging byproduct (aim at least break-even unless the business wants a loss leader) and is influenced by creative/AIDA. CPA vs spend: if you are 10× baseline CPA you would need roughly nine free customers just to justify it, which is dangerous when LTV is not high. CTR: under 1% is typically weak, 1–1.5% is pretty good, above 1.5% and 'you have to show me those AdToks'. Frequency: want about 1–2; 3+ usually means the AdTok is not landing or the audience is too narrow and costs will rise — except a slightly higher frequency can be acceptable on a bottom-funnel ad group. High frequency also means you are not getting new eyeballs and may be wasting spend on people who have already refused to convert.
+
+On screen
+- 00:39: TikTok Ads Manager → Campaign (Dashboard / Campaign / Assets / Reporting). Campaign table with Create, Edit, Bulk create/edit, Automated rules, and a Disapproval reasons button. Columns include Status, Budget, Total cost, Conversions, Complete Payment ROAS, CPA, CPM, CTR, CVR (Frequency is in his spoken list and clipped at the right edge). Worked rows: Active, $1,000/day, total $7,252.21, 151 conv, ROAS 0.96, CPA $48.03, CPM $26.79, CTR 1.29%, CVR 4.34%; Not Delivering / Campaign out of budget, $1,000/day, total $36,179.98, 1,192 conv, ROAS 1.49, CPA $30.35, CPM $25.84, CTR ~1.6%, CVR 5.28%; two inactive $1,500 and $900/day zero rows; Inactive $400/day, total $2,138.76, 54 conv, ROAS 1.12, CPA $39.61, CPM $42.76, CTR 2.87%, CVR 3.76%. Presenter PiP top-right.
+
+Visual-only (not in the spoken transcript)
+- The exact campaign-table chrome (Complete Payment ROAS column, Disapproval reasons, Automated rules) and the five worked rows of spend/ROAS/CPA/CTR/CVR are on-screen only. His 1% / 1–1.5% / 1.5%+ CTR bands and the 1–2 vs 3+ frequency rule are in the audio.
+
+Key frames
+- 00:00 (show)
+- 00:19 (show)
+- 00:39 (show)

@@ -14,7 +14,9 @@ Settings (names only):
   OPERATOR_KS_LFS_TOKEN      a read-only token for that repository; needed only when a pointer must be fetched
 
 Exit 0: nothing to fetch, or every pointer was replaced and verified. Exit 1: a pointer remains. Never prints the token.
-Usage: python scripts/ks_lfs_fetch.py [--store DIR] [--dry-run]"""
+Optional payloads (listed after ks_hydration_check.OPTIONAL_MARKER: the visual-frame stills) are skipped by the default run and
+fetched by --optional-only in batches of 100, best effort, always exit 0 (deploy/entrypoint.sh runs it in the background).
+Usage: python scripts/ks_lfs_fetch.py [--store DIR] [--dry-run] [--optional-only]"""
 import argparse, base64, hashlib, json, os, re, sys, tempfile, urllib.request
 from pathlib import Path
 
@@ -76,9 +78,40 @@ def download(href, headers, dest, oid, size, opener=urllib.request.urlopen):
         if os.path.exists(tmp): os.unlink(tmp)
 
 
-def run(store=None, repo=None, token=None, dry_run=False, opener=urllib.request.urlopen, rows=None):
+BATCH_MAX = 100   # the Git LFS batch API takes at most 100 objects per request
+
+
+def run_optional(store=None, repo=None, token=None, opener=urllib.request.urlopen, rows=None, optional=None):
+    """Option B: fetch the OPTIONAL payloads (visual-frame stills listed after hc.OPTIONAL_MARKER) in batches of BATCH_MAX.
+    Best effort: every failure is counted and printed, and the exit code is always 0 (they never block or fail a start)."""
     root = hc.store_root(store)
     rows = rows if rows is not None else hc.lfs_payloads(root)[0]
+    _, opt = hc.split_optional(rows, optional if optional is not None else hc.optional_oids())
+    need = [(rel, *pi) for rel, _ in opt for pi in [pointer_info(root / rel)] if pi]
+    print(f"optional LFS payloads listed: {len(opt)}, still pointers: {len(need)}")
+    if not need: return 0
+    repo = repo or os.environ.get("OPERATOR_KS_LFS_REPO") or DEFAULT_REPO
+    token = token if token is not None else (os.environ.get("OPERATOR_KS_LFS_TOKEN") or "").strip()
+    if not token:
+        print("optional stills not fetched: OPERATOR_KS_LFS_TOKEN is not set (answers fall back to text)"); return 0
+    got = bad = 0
+    for i in range(0, len(need), BATCH_MAX):
+        part = need[i:i + BATCH_MAX]
+        try: links = batch(repo, token, [(oid, size) for _, oid, size in part], opener=opener)
+        except Exception as e:
+            print(f"optional batch {i // BATCH_MAX + 1} failed: {type(e).__name__}"); bad += len(part); continue
+        for rel, oid, size in part:
+            if oid not in links: bad += 1; continue
+            try: download(links[oid][0], links[oid][1], root / rel, oid, size, opener=opener); got += 1
+            except Exception: bad += 1
+    print(f"optional stills fetched: {got}, not fetched: {bad}")
+    return 0
+
+
+def run(store=None, repo=None, token=None, dry_run=False, opener=urllib.request.urlopen, rows=None, optional=None):
+    root = hc.store_root(store)
+    rows = rows if rows is not None else hc.lfs_payloads(root)[0]
+    rows, _opt = hc.split_optional(rows, optional if optional is not None else hc.optional_oids())   # required payloads only here
     need = []
     for rel, oid in rows:
         pi = pointer_info(root / rel)
@@ -112,8 +145,9 @@ def run(store=None, repo=None, token=None, dry_run=False, opener=urllib.request.
 def main(argv=None):
     ap = argparse.ArgumentParser(description="replace LFS pointer files in the knowledge store with verified payloads")
     ap.add_argument("--store"); ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--optional-only", action="store_true", help="fetch the optional visual-frame stills (best effort, exit 0)")
     a = ap.parse_args(argv)
-    return run(a.store, dry_run=a.dry_run)
+    return run_optional(a.store) if a.optional_only else run(a.store, dry_run=a.dry_run)
 
 
 if __name__ == "__main__":

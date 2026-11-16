@@ -1,0 +1,35 @@
+Lesson: Using AI to dramatically increase the effectiveness and productivity of your company like a rich person | 2-21-26
+Category: other
+Duration: 57.0 minutes
+
+Summary
+Weekly call on using AI 'like a rich person' — meaning you should understand new agent tools and buy setup, not disappear into the trenches yourself. He describes OpenClaw (also called Clawbot / Moltbot) as an early device-admin agent that can operate a computer via APIs or a browser. His example cost stack, on the board: 15 Mac minis running a team of agents, about $9,600 one-time to get operational, an IT company spending two and a half days on setup, configuration, and security, plus about $6,200 more one-time. The owner is the money and the idea person, not the labor; know your dollar-per-hour so you can see what trench time costs. Use Twitter/X for awareness, ideas, and use cases; do not spend four-to-six-hour days wiring APIs and shaving token cost. A Google Trends comparison (WordPress vs Claude Code) is his 'you are early' visual, with a first/second/third-mover curve. Tools named: Claude Code, Codex, Cursor. Close: have the team ship things like the existing Hammer Them ad-idea software rather than vibe-coding it yourself.
+
+On screen
+- Yellow iPad whiteboard. Opening: 'Open Claw = clawbot / moltbot,' a green check on 'understand it' and a red X on 'set it up.' Then a running cost board: Twitter/X = awareness, ideas, use cases; 'Tech: 15 mac minis — team of agents'; '~$9,600 / one time = operate'; 'Set up: IT company, 2 1/2 days, set up all 15 mac minis, configured, added all necessary security'; '~$6,200 / one time cost'; 'Power to Build / Ship — you are the money — you are not the labor — you are the idea guy/girl' and a '$1M/mo' dollar-value line. A 15-box numbered grid with a small 'team' circle of x's. Skills list: Claude Code, Codex, Cursor, Reddit. Mid-call he splits the iPad with Google Trends (WordPress vs Claude Code, US, 12 months). Later a first/second/third-mover hump is colored in (green early-risk, blue second movers, purple third, a 'skeptics' tail) and the title 'How To Maximize AI In Your Company As A Rich Person' is written at the top. Closing frames reuse that curve and a $5,000/mo note beside the skills list.
+
+Do
+- Learn enough about new agents to direct other people, then pay specialists (IT, security, implementers) to set them up. Spend your own time on awareness and use-case ideas (he likes X for this), and know your hourly value so you can tell when trench work is a loss. If you do use the stack, start from existing internal tools (e.g. Hammer Them ad ideas) rather than rebuilding them.
+
+Don't
+- Don't personally stand up 15 machines, network switches, and API integrations if you can pay for it. Don't treat being 'in the weeds' as a badge once you already have money. Don't skip security because you are rushing a new agent that has device-level permissions. Don't present his $9,600 / $6,200 figures as a package price for everyone.
+
+Visual-only (not in the spoken transcript)
+- Cost figures are his one-off build, not a recommended budget. The Google Trends screenshot and the mover curve are teaching visuals; do not over-read exact search volumes from the small inset. Member video remains in a corner tile.
+
+Spoken outline
+- 01:43 OpenClaw as a device-admin agent; 04:30 hire someone rather than spending your time, even on new tech; 14:30–15:30 IT firm, Ubiquiti switch, 15 Mac minis, two and a half days plus security; 19:41 you are the money, not the labor; 25:36 people who were financially tight spent weeks in the weeds — spend a little money instead; 27:02–27:25 Google Trends, WordPress vs Claude Code; 29:17 you are early on the first/second/third-mover spectrum; 33:07 don't spend 4–6 hours a day on APIs and token cost; 51:45 an Utari/OpenClaw agent for image ads and UGC; 54:16–55:28 your job is awareness and use cases; Hammer Them software as an example of something the team already built.
+
+Key frames
+- 04:30 (show)
+- 14:30 (show)
+- 15:30 (show)
+- 19:41 (show)
+- 23:06 (show)
+- 25:36 (show)
+- 26:36 (show)
+- 27:02 (show)
+- 27:25 (show)
+- 29:17 (show)
+- 32:02 (show)
+- 32:32 (show)

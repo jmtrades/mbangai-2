@@ -1,0 +1,445 @@
+Alright. What what's good, by the way, Chris? Good to see you, man.
+
+Alright. So we had a request from Timothy.
+
+He had asked specifically for a consolidated video going over the best practices with creative testing and scaling best practices post Andromeda. So I figured why not. I just wanna be very direct in saying anything in the weekly group call library as it relates to scaling best practices, creative testing, those are still valid videos. They're very good.
+
+But I figured why not make a consolidated video for you guys. Are a few additional best practices that have cropped up since. So without further ado, let's dive
+
+in. One of the first ones is full funnel standard event reporting.
+
+This is very
+
+important. We have seen I think this was a couple months ago, there was some kind of shift in CPM fluctuations and a lot of this was around a period of time that Facebook apparently was limited on the data that they were receiving back through their normal means like pixels and conversion APIs. I'm not sure if it was in preparation for something they were anticipating, like another data restriction, kind of like iOS fourteen point five. But it was something as it related to an Apple device and Apple's claiming they were gonna further restrict data.
+
+And long story short, around that same period of time that that rumor mill was running with Apple specifically claiming they were gonna further restrict things, Google jumped on the same bandwagon, and they claimed that they were gonna further restrict Chrome. And around that same period of time, that's when a lot of you guys started experiencing
+
+CPM fluctuations. Now just to be clear, the other main thing that happens as a result of this is it's tough to stay in the same messaging vein. So tough to stay in the same messaging vein.
+
+And long story short, we started just erratically erratically testing a whole bunch of random **** in an attempt to try to mitigate the randomness that was happening. So it's it's tough to stay in the same messaging vein, meaning if I was getting a specific type of person coming through, could sustain that type of person for an unknown duration of time, and then it just kinda felt like randomness. It just randomly kick out of it. As an example, like, we were consistently getting person type a, person type a, person type a, all of a sudden, we'd have, like, person type d, and then randomly, we'd go back to person type a, and then all of a sudden, we're in person type b.
+
+And long story short, this is not historically how it works. Like, in most instances, we would stay in the same pocket of person for a sustained period of time. After this again, was a couple months ago at this point. After this, like, random update occurred where they clearly did something to the algorithm and didn't really populate it with any kind of news from their platforms.
+
+One of the things that was recommended as a potential best practice was this, was this full funnel reporting with standard events. So what this would mean just to put it in perspective, I'm gonna I'm gonna visualize it for you guys. Let's use the example that this is our main landing page here. Okay?
+
+And let's let's just use the example that we have a call funnel. I'll do the same thing with a webinar funnel just to put it in perspective. So on this funnel, let's say that we have our VSL. Let's use the example that we have a button here that gets clicked, takes people over to an application.
+
+On the application step, historically, you may not have actually, in any way, shape, or form, marked either one of these with a standard event. Okay? Now in this specific example, there's actually a few things that you would otherwise wanna do even if you didn't actually intend on ever optimizing around it. So the standard event that you may have historically optimized around in this type of funnel would be a a qualified scheduled call.
+
+Okay? And, technically, you would fire that off after somebody is marked as qualified. So you'd have you'd have two confirmation pages. You'd have your qualified confirmation page, and then you'd have your unqualified.
+
+You'd have your you'd have your DNQs, your do not qualifies. Now just to be direct, you historically would put right here your schedule standard event. Okay? And that's really it.
+
+That's all you may have historically actually put as a web based pixel event or even be sending back through the conversion API. Moral of the story, here's the issue. This worked up until this algo change. Now what technically works great is optimizing around full funnel standard event reporting instead.
+
+So here's the additional stuff we had. Number one, view content. As stupid as this *******
+
+sounds, view content as a standard event has actually made a pretty dramatic difference to lowering CPM costs and maintaining a lower CPM cost on the main landing page that you drive the traffic to. I am not gonna sit here and yap with a whole bunch of assumptions as to why, but simply put, it's made a tremendous ******* difference.
+
+The one thing with certainty that we know is their landing page time spent metric had dropped dramatically after this algo change happened a couple months ago. So as a result of that, it seems like the view content standard event has replaced the historically clearly heavily weighted benchmark KPI of essentially how do they track landing page time spent. So we saw this statistic inside of the ad dashboard literally under landing page views. There's some other specific landing page correlated statistics that you can look at.
+
+And, all these things fell off. They just ******* fell through the floor. So as a result of that, view content as a standard event made up for it. There's some other really silly standard events that you may be able to map to your page beyond just that.
+
+So as an example, like this little button that's on the page that may lead to the actual application, you can even map something like initiate checkout to the button through the event setup tool and have another standard event that expresses higher intent. I don't typically do some random standard event. I try to actually map the funnel to, like, a correlated standard event that would make sense to it. So let me be really clear
+
+when I say this.
+
+Custom conversions actually help a lot with this. Keep in mind when you create a custom conversion, there's technically two ways you can do it. You can link a custom conversion to a standard event, or when you create a custom conversion, you can link it to the category of other. So if I'm gonna use a custom conversion to map my funnels and there is an appropriate standard event to pair it with, I will.
+
+For something like a button, I literally just name the custom conversion like button press main landing page, and then I link it to the other category. That way it's not linked to any specific standard event. What this does is ******* awesome too because, again, it just gives more data that's happening and firing on the page that gets sent back to the ad platform and the events manager there, and it keeps us in the same vein of people for a longer duration of time. It keeps our CPMs idle for a broader duration of time as well.
+
+It's pretty cool. Okay. Now keep in mind, each stat from here is technically lagging, but there's a few more that you can map. On the view application page, like, where they actually are looking at the application page, same thing.
+
+You could do view content. You can also do custom conversions as we just talked about. In addition to that, you've got the schedule page. So remember, if they hit the schedule page, they submitted the application.
+
+So on that page, you're gonna use the standard event of submit application. Okay? And then, again, you have the schedule standard event on the qualified page. On the page that somebody uses to book a call, if they're not qualified, like as an example, maybe you let those people go to a setter or maybe you just have them hit the page and they're do not qualified, we like to use custom conversions for that just to track it.
+
+But, again, we don't actually wanna optimize around that data. When I say optimize, I mean, like, your campaign. You select on the campaign objective leads. On the ad set level, you'd select schedule.
+
+You have the opportunity to optimize around some of these other ones when you use cyclic campaigns. Keep in mind, cyclic campaigns, just to reiterate that lesson real fast, we have seen consistency with this too. If I'm going to let's say that this is my TAM. Okay?
+
+And let's use the example that my TAM is, like, ten million people in this hypothetical TAM. Okay? When I select schedule as my standard event in this example, I'm only reaching let's use the example. It's like five hundred thousand people, okay, out of that total ten million TAM.
+
+That's all that specific standard event will reach. There's always a finite amount of people that will actually be probable to take an action that you've optimized for. Cyclic campaigns is something we learned from Facebook directly, which represents all these other people that you could otherwise reach,
+
+you'll only reach them if you optimize around a different standard event. So at scale, this is an incredible scaling tactic.
+
+We will duplicate an existing successful campaign. Let's use the example. It's optimized for schedule. And in that newly duplicated campaign, we'll optimize it around something else like submit application.
+
+You may even optimize it around things like purchase, which would be something that's out of the funnel that would be sent back through the conversion API. You should also be mapping that in terms of full funnel analytics. And what you're doing as a result, instead of just being locked to this demographic here, you're actually now reaching a much broader demographic of that total TAM that you'd otherwise only reach a sliver of by optimizing around one specific standard event. So even selecting different campaigns, objectives, and different standard events you'd be optimizing around, whether it be custom conversions or standard events, we've seen that also give more consistency to the same demographic coming through because you're no longer just reliant on one specific type of person to report into the funnel.
+
+So there's kind of two tips in this whole thing. And I'd start with this because this is huge with consistency. That's actually the number one thing we're seeing as an issue as it relates to scaling across all of you guys is you're obviously capable of just spending more money with a lot of the things that we have already talked about in
+
+here. But to be rather direct, as you go to spend more money, you're just being taken out of the pocket that you were historically getting a lot of really good qualified people coming from.
+
+Full funnel standard event reporting can solve for that. That is the main thing I'm trying to emphasize to you just to start this whole thing. In addition to that, this kind of relates to creative testing now. You have to also consider how creatives are gonna keep you in front of a certain demographic.
+
+So we always visualize this like a pie chart. In this pie chart by the way, before I continue, let me just take a moment. Does anybody have questions on what I just discussed before I before I continue on? Because I got I got a whole bunch of **** to cover here.
+
+I might as well just cover it in sections with you guys. Unmute yourself. You got questions? You could drop it in the chat if you got something.
+
+Okay. Very good. Alright. We'll continue on. So when it comes to creative testing, okay, and you're looking at, like, what to technically do there, the lessons of a majority hook absolutely still apply to creative testing.
+
+But as we've seen with Andromeda, the cool part about Andromeda is minority hooks are getting a lot more reach. Now that's both good and bad. It's good because hooks that may have otherwise just been stifled out and not get any reach are getting in front of people that are really good. Like, they they make them probable to convert, whereas a majority hook wouldn't have converted that type of person.
+
+It's bad. Minority hooks, tiny little hooks getting a lot of reach are bad because they have small quantities of people that are probable to convert on them. So this is kind of the catch twenty two of this whole situation. So to be clear, to visualize this,
+
+the majority hook would be the hook that a majority of the market responds to.
+
+Whatever you can say that gets the most people to actually convert, that's the majority hook. That's the hook that has the most scale potential. That's the hook that is gonna be capable of having the most dollars put into it and never really run out of juice. It's never really gonna fatigue.
+
+If it does fatigue, it's as simple as just following ad fatigue protocol, relaunch it with the same ******* messaging and just publish it again and bam, you're getting right back into the same vein of people again. Costs drop back down. Majority hooks have that potential. Again, here's here's the downside.
+
+These tiny ass little hooks that are minority hooks. Okay? So these are like the tiny little slivers that, again, historically would have done **** all in, like, the old algo. Okay?
+
+These little guys, these are what **** *** because they do really good when they first launch.
+
+Okay? So minority hooks are good, but they're good at small scale. Okay?
+
+It kinda like a shotgun. Like, if you if you have a bird shot in a twelve gauge, it uses a bunch of tiny little pellets. Now if you just shot a gun with one of those tiny little pellets, it's pretty gay. Like, it's not gonna do much.
+
+It's not gonna do much damage. You shoot a birdshot in a ******* twelve gauge round though, it does a whole lot. It'll **** some **** up for sure. And the power of the birdshot is in the fact that it's all shot at once.
+
+If you take one of those individual little birdshot pellets and try to shoot it out the gun, it's not gonna do as much damage. Doesn't have as much potential. So the thing is, with minority hooks specifically, we have to launch a fuckload of them to have effectiveness with them and to technically reach a level of scale. Okay?
+
+Whereas what we really wanna focus on is still finding a majority hook because, again, majority hook has more life. When you and, again, this is in the context of of you're at scale, and you're trying to, like, maintain performance as you continue to spend more and more ******* money to try to reach more and more people. So here's the thing. Right?
+
+Let me just let me just give an example here to try to help you guys understand this. If I'm selling food, okay, the majority hook would be like, hey. Are you hungry? Come eat food.
+
+Right? It's like that's a hook that has the broadest appeal to the market in that example. Now same thing. Let's say I'm selling food.
+
+Right? A minority hook would be like, don't wanna cook tonight? Come buy my food. It's like, yeah, technically, that has effectiveness, but it's a sliver of the total market that's gonna have appeal to that.
+
+You understand? It's like, just worked out, come eat food. Again, it's like tiny little sliver of the market is actually going to be responsive to that. Technically, I'm going to appeal to people, but it's like, do I really have true scale with that comparatively to my broadest hook of, are you hungry?
+
+Come eat food. It's like, you see what I'm saying? With your niche and with your offer specifically, you have to lean into majority hooks at scale. You wanna do majority hook testing at
+
+scale.
+
+Your goal should be to compound majority hooks. Now the illusion when I visualize this for people is you might think to yourself that there's only one majority hook. And I wanna be fair in saying, most of the time there is one hook that's the biggest of all of them. But your goal is to find all of the big hooks, the big ******* majority hooks.
+
+That's what you wanna find through creative testing when you're trying to actually spend a fuckload of money because here's what's gonna happen otherwise. Okay? If you have a bunch of minority hooks that are getting all the reach, every time you go to spend more money, you're gonna have one of two things happen. Your costs are either gonna spin out of control and you're just not going to maintain whatever KPI you're trying to get for your cost per result.
+
+It's just going to start inflating. That's probable. Or two, you're just going to get out of the messaging pocket that you're in and you're going to reach a different subset of people. That's the problem of minority hooks.
+
+They're really good though when you have a whole bunch of tiny ones that you stack on top of each other to accumulate to a lot of dollars. That's how you still leverage the power of minority hooks so you don't miss out on that demographic in its entirety. Because look at this. This is very important to understand here for what I'm about to say.
+
+Look at this. Right? So it's like, if I find a majority hook, I'm getting half the market with that, just that one hook. Okay?
+
+Now, if I get this one third, if I get this second majority hook dialed in, that's another one third or one fourth of the total market that I'm tapping if I get that one too. Now, if I ignore minority hooks based on this logic I'm sitting here giving you, I'd miss out on a whole another one fourth of the market by not stacking a bunch of minority hooks together and letting them run at small daily budgets but they accumulate to a larger daily budget collectively. So here's the logic in a nutshell. You judge minority hooks collectively for their performance.
+
+You understand? Don't judge a minority hook by itself. Judge a minority hook in aggregate with everything else that's considered a minority hook and continue to try to find majority hooks out of it that you can move in to your larger scaling campaigns that have more potential. Okay?
+
+So, again, just to reiterate this kind of visually for you guys, the two things that happen if you try to scale any hook for that matter that has a limitation on it, your cost per result instead of maintaining itself as you spend more money is just gonna go up into the right and continue inflating. Okay? And the other downside is is that let's use the example just back to visualizing the type of person I'm getting. If person type a is my ideal person, okay, and every letter going down in a descending order gets worse.
+
+It's like with a with a minority hook, I'm getting the right type of person. I'm getting the right type of person. And then all of a sudden, I try to scale. Okay?
+
+And then now I'm scaling, and it's like, oh, I'm starting to get a few of the wrong types of people that come through. Okay? And then I go to scale again because I'm still technically getting the right folks. And then bam.
+
+It's like now all of a sudden I'm getting a bunch of wrong people through. And then you guys hit me up when that happens and you get all confused. You're like, oh, why am I, like, why why am I not staying in front of the right types of people consistently? It's like, well, that pocket that had a limit on the amount of people that were probable to convert on that message that you put in front of them.
+
+That's it. That's all that is when that happens. There's a finite amount of people, right? Kinda visualize it like a little core, like a, like, you guys know how we, when we look at planet Earth and they tell you that there's like a ******* lava core in the middle of it that picture it like that.
+
+Right? So it's like the rest of the earth's got all this **** around it like the the rest of the mantle or whatever the **** they call it and all that other **** in between the crust and the core. This other pocket, this blue pocket, this a bunch of B, C, Ds, and F type leads, right? The pocket that you actually want to get in front of, that's exclusively the As.
+
+That's in that little core in the middle there. Okay? You don't want to get to the people that are around it because if you do, again, they're just going be the wrong types of people, okay? So, each each this again, this person type A, this is full of a bunch of B, C, Ds, Fs, Okay?
+
+And so, again, the more that you scale outside of that core pocket, the more you start to pepper in the turds. Okay? Very, very important to consider this because what you need to do when that happens okay? So look at it look at it again like in this visual down here that I'm trying to show to you.
+
+If I'm getting person type a consistently, okay, at whatever this level of spend is and then I start to scale it and I start to see some person type Bs come in, that's my daily cap in spend that can go towards that specific ad set, that can go towards that specific campaign. And if I scale it further, I start to get the more and more wrong people through. If that happens to you and you're getting more of the wrong people through, pull back the spend to where it was before all the wrong type of people started to flood in. That will allow you to know where the ceiling is.
+
+Because here's the issue. They don't tell you a number where you stay in the same pocket of folks that are the right people. That's the problem. Okay?
+
+You
+
+understand me? If you scale and you start to see the wrong people come through, pull back that spend. Remember, we've talked about this in a separate in a separate weekly group call. We call it a foundational campaign.
+
+Okay? And it and that can also that word campaign can also be swapped out for ad set if you run an ABO. Okay? So once something hits that ceiling where if I scale beyond it, it just gets me donkeys coming through, pull back the spend, call
+
+it a foundational campaign or call it a foundational ad set, let that thing ride where it's at.
+
+Don't focus on scaling it further. Focus on maintaining the performance, which just means monitor it for ad fatigue really and maintain its consistency and performance. Don't try to touch it anymore. Go focus on new ****.
+
+If that happens, go focus on new ****. That's what you gotta do in that example if and when that occurs. Okay? And the only way that you generally know when that happens is by monitoring these two things right here.
+
+Okay? Do your costs start to just inflate after you scale beyond a certain level? That's an indication that that's occurring. Or two, do you start to get more of the wrong people that are peppered into the right types of people?
+
+And again, does that ratio continue to go against you? Meaning you get more unqualified people than qualified people as you scale. In either one of those scenarios, you've hit a ceiling. You should pull back the spend a little bit.
+
+You should turn that into a foundational campaign and or a foundational ad set and just maintain it and move on to some other **** now. Okay? Now, this is generally where people get confused just to be clear. And I'm gonna make sure that this is as clear as ******* day for you.
+
+Okay? When you have a foundational campaign or a foundational ad set that you've officially concluded cannot be scaled further, what do you do next? What do you do
+
+next? You go and you launch a new campaign or you go and you launch a new ad set with new messaging tests inside of it.
+
+That's what you do next. Okay? You don't try to make something that was similar to what just hit the ceiling. Okay?
+
+You don't I'm a say it again. Super *******
+
+clear. You do not make the next campaign or the next ad set have the same creative messaging as the one that just hit the ceiling. Okay?
+
+Because there's two things that control who you get in front of on this platform nowadays, messaging and pixel conditioning. Okay? Now remember, in the context of this call today, you're at scale, and you're trying to scale further. You're trying to grow bigger than you are right now.
+
+Why in the world go back to this visual here with the majority hooks and the minority hooks. Like if this specific let's use the example of that. This this little sliver right here is what just hit my ceiling. Okay?
+
+And it ended up being a minority hook. Why in the ******* world would I go launch another campaign or another ad set with the same messaging as that one? I'm just gonna pick up the same issue in another ad set. I'm not gonna do anything.
+
+I'm not gonna have any difference. I'm gonna have the same ******* problem. So what you would rather do in that example is you'd rather come up with something that feels different compared to what you were just literally talking
+
+about. The way to do this, think of the same avatar but a different reason they would convert.
+
+And or think of a different avatar completely and why they would convert. Okay? Pretty simple. We have a call where we were going through the Andromeda best practices, and we talked about this with the dog food example, just to refresh your memory or maybe you haven't seen this yet.
+
+The dog food example was a very simple way to help you guys understand all the different individual reasons, both majority and minority hook reasons why somebody would convert. So as an example, if we were all sitting here trying to sell dog food together and we were considering what reasons people would buy our dog food for, I asked you guys. I was like, hey. Put in the chat, what do you guys think?
+
+Why would people buy our dog food? And we sat here, and we listed off a whole bunch of reasons. Like, we said things like, oh, it's healthy. Joint support was what some people said.
+
+We talked about things like that we just made up, like, oh, it's fresh food or it's a vet recommended. You know? We talked about things like the quality of the ingredients. Okay?
+
+And we talked about things like ******* vitamins and minerals and, like, all this other ****. And long story short, we came up with a whole bunch of random ass reasons. Okay? And in the dog food analogy, we just had a bunch of different **** that we listed off minority reasons and majority like, we talked about things like, oh, the dog's fur coat gets softer or, like, it supports their teeth.
+
+You know? And it makes their teeth cleaner from eating our food. And we listed off all these ******* reasons. Okay?
+
+Now you should be capable. When you make the reasons for what you are going to creatively test, you should be able to categorize them into a minority hook or a majority hook. You should be able to delineate that in your head. Should be able to get like I talked about when I'm saying a majority hook, like, okay.
+
+So if I'm selling food, right, the majority hook that seems super ******* obvious that it have the broadest appeal is, are you hungry? Come eat some food. Right? It's like, we got tasty food.
+
+We got healthy food. Like, all these become minority reasons the further and further down we go. And I went all the way down to don't wanna cook for your kids tonight? Come over here and eat our food.
+
+Just finished working out? Come eat our food. Right? It's like those are minority hook reasons.
+
+Those are things that when you do the dog food lesson and you list your product in the middle as the dog food and you start coming up with all the individual reasons why somebody should convert on your offer, you should be capable of organizing it in majority to minority hooks. Just like selling food. Right? When we're like the majority hook would obviously be, are you hungry?
+
+Come and eat. The the smallest little ******* minority hook would be like, did you just work out? Come eat our food. Right?
+
+You see what I mean? Are you paleo? Come eat our food. Right? It's like, you get what I mean?
+
+So remember this. Okay? Remember this. When you go to launch the next ad set or the next campaign, launch it with things you think are the majority hooks so you have a higher probability of getting more spend off when you go to scale that if it works.
+
+I'm a say it again because that is the most important **** that most of you **** up. It's like when you go to launch an ad set or a campaign, you just launch it with a bunch of random ****. Okay? You're not thinking with majority and minority hooks.
+
+You just launch it with random ****. Okay? And you gotta remember back to this core analogy here. If there there's only a finite amount of people that are probable to respond to that hook.
+
+Okay? And as soon as I go to scale it, I'm gonna reach people that are less and less probable to convert on that hook. Therefore, my cost will go up or therefore, I'll reach more and more people who aren't the right types of people, okay? So, if I want a higher probability, again, back to visualizing it with this core example.
+
+If I want a higher probability for the core to be bigger, okay, I gotta launch it with a majority hook. You understand? Because in that example, if I launch with a majority hook, as soon as I'm getting the KPI that I want, right, I got more spend that I can get off there before I hit the ceiling of performance. You understand?
+
+Put one in the chat if you're feeling what I'm saying right now. If you're picking up what I'm putting down, let me see some ones in the chat. You got questions, unmute yourself. Ask away.
+
+Very important you understand all this ****. Okay? Very, very important. I wanna take a moment and just make sure I answer any questions before we continue on.
+
+Anybody? K. Good. Glad you guys are good. We'll continue on. So back to my point.
+
+When I go launch a campaign in terms of structure, right? Because this is another question we commonly get just on structure, like how do you actually wanna do this **** on a technical level? So first of all, we believe
+
+in account consolidation. Account simplification time and time again produces far greater results than overly complex account structures.
+
+And by overly complex account structures, I just mean it in
+
+the simplest way. If you got a fuckload of active campaigns, you're gonna have worse performance. If you got a fuckload of active ad sets, you're gonna have worse performance. The only thing that we've seen so far that doesn't necessarily apply to account consolidation nowadays is the amount of ad creatives we got.
+
+Like, we're cool with ripping a fuckload of ad creatives because that's what Andromeda typically requires of us. So we're cool with that. Okay? Again, what we're not cool with is having a fuckload of campaigns or a fuckload of ad sets.
+
+Okay? We want those to ideally be consolidated. So we have to think that when when we first launch and we're attempting to scale, like, what's our structure gonna be? That's something you wanna consider because you don't wanna end up at scale with a highly complex structure that's actually gonna end up being something that could prevent your scale from perpetuating.
+
+Okay? Because, again, that becomes very problematic in that regard. So structure wise, again, let's go through that. Typically, when we launch, we try to launch with the simplest amount of campaigns.
+
+Okay? So I'm gonna give you an example with something again like a call funnel or a webinar funnel or low ticket to high ticket, like anything really. So when we have our campaign, we're happy to nowadays put both cold and warm within that single campaign there. Okay?
+
+We're happy to have one campaign
+
+for that, and we still launch right now with four ad sets. Okay? And those those four ad sets are really simple. We still follow the same best practices that we lay out for you guys.
+
+We do a cold audience for broad. We do a cold audience, which is generally an interest stack. We do a cold audience, which is generally a look alike stack. And then we do a warm audience that is typically a stack of all the warm audiences.
+
+Just to be as articulate as I can on this for all those highly detailed people that may be new to this training or may just have not have familiarity with what I mean by these things, broad means you're doing no targeting other than a geographic restriction and an age restriction. So you can limit yourself to targeting like twenty five to forty five as an example in just the United States. That'd be the extent of where we'd go with broad targeting. Like, that's it.
+
+Wouldn't do anything else. I will be fair in saying just as one quick little disclaimer to all this, anything on the ad set level in terms of placements, we always exclude the audience network. Audience network is absolute ******* trash. Nothing good happens on the audience network.
+
+Make sure you don't waste your dollars there. It's also where all the bot traffic comes from. Chris says for broad, do you still try to get rid of Advantage Plus? No.
+
+For broad, we're actually happy to use Advantage Plus. Yeah. We don't have any issues with Advantage Plus. We only have issues with Advantage Plus for our warm audience stack specifically.
+
+Okay. So back to my point. Cold audience broad. Again, age restriction, geographic restriction, that's about it.
+
+The interest stack is as described. We have demographic traits, interest traits, and behavior traits that they give us the opportunity to target in that detailed targeting box. We're just gonna add a fuckload of them for whatever we view as the most applicable for our general audience that we wanna get in front of. We won't do the narrow audience function.
+
+We'll just stack a fuckload of them into that one detailed targeting box. As an example, we have things like our wealth stack that we like to target if we're targeting affluent demographics. That's things like venture capital, angel investor, wealth management, investment management, investor passive income, return on investment, like those types of interests as in hedge funds. You know, like, those are things that we'll private equity, venture again, like, all those things are things we'll target inside of, an interest stack under our wealth stack if we're trying to target rich people as an example.
+
+Cold audience lookalike stack, as described, will just do a bunch of ******* lookalike audiences. I do prefer one percent or at most ideally, like, two percent lookalike audiences. I don't like to go too far beyond that. I like to just stack a whole bunch of them together.
+
+Good lookalike stacks in terms of like look, I should say this a little more clearly. Good lookalike audiences that I like, I like creating one to two percent lookalike audiences based on the highest spend customer data, all customer data, all people who showed up to calls, all people that were marked as qualified calls, all qualified applicants, all scheduled calls period, everybody who hit a specific webpage, people who watched like seventy five percent thresholds of long form videos or video ads that I thought performed well, or that historically have gotten good customers from them. Those
+
+kinds of things I'll create one percent two percent lookalikes audiences off of. And then again, I'll just stack them all together inside of that one ad set. And then the warm audience stack is made up of just a few specific warm audience things. Those things specifically are three sixty five day Facebook and Instagram interaction.
+
+So, like, all the page interaction, everybody who viewed the page, everybody who pressed a button, everybody who saved a post, everybody who messaged, all that **** that's available underneath the Facebook and Instagram options, three hundred and sixty five days, stack all five of them together inside of each one, create those two audiences. We'll do a hundred and eighty day website visitors. We'll do ninety day lead form interactions for anybody who didn't convert, to be clear. We will make sure we have a customer list or people who took the action that we're optimizing our campaign for so we can exclude those things across all these.
+
+Lastly, inside of a warm audience, we will occasionally run a video view audience as well. I will say, give or take the specific client, warm audiences that are built with video views can sometimes be colder through video views depending on what kind of traffic you've got. So as an example, like I have a video on my Instagram page of me making fun of this stupid ass Apple mouse. The way the Apple mouse works is on the bottom of it, it has the charging port, which is retarded, obviously.
+
+That means that when the mouse dies, I can't use the mouse. And I just have to flip it on its back like a little beetle and ******* plug it in. Right? So I made a video making fun of this, and this video's got like two plus million views, but it's just a bunch of people that aren't buyers, obviously.
+
+They're just people that are laughing at the video because I made a funny video hating on this **** ass mouse. It's like then we had videos that went on my page that were from essentially all they got was scaled poor people attention. Right? So, like, their videos of me saying funny things that taken out of context, like, obviously just make me look hilarious.
+
+But to be clear, they just got scaled poor people attention. So, like, I would be very mindful of that when you go to create video view audiences for your brand. Like, you may have stuff that means absolutely nothing to your actual buying demographic, and they aren't actually warm audiences in that regard. They're just people who watch some videos, so therefore, they're literally just a cold audience.
+
+Know? Keep that in mind. So, like, video view audiences can take a warm audience and make it a cold audience. So, you know, we're kinda iffy on whether we do that or not.
+
+So, anyway, here's my point. Back to back to this. In terms of structure from there, this this would be like the initial campaign we'd ideally launch. And what we do when we launch these is we attempt to run the exact same ads inside of each one of these ad sets.
+
+So, like, we build the campaign like this. We build the campaign first. Right? And then we build one specific ad set.
+
+And then inside of that one ad set, we will launch in one of two ways, and it kinda depends on what we wanna accomplish. So Andromeda best practices, we still like to launch with anywhere from about twenty five to thirty creatives. There are instances where we can launch in a few different ways from what we've seen. We've seen as little as ten creatives work and still have success.
+
+The thing is, twenty five to thirty creatives right now, we still see have the highest probability of working, but it's exhausting to do it. Not every client has the capacity to do it. Or not every brand has, like, twenty five to thirty good reasons to actually get somebody to convert. I will say this too.
+
+There's also another structure that we've seen work recently, which is as little as five creatives. But this one's a little more risky from what we've seen. Here's what happens, to be clear, when I say twenty five to thirty or ten or five. That is unique videos or images that we're launching with.
+
+Okay? We'll use the same copy. So so we still follow this best practice. We still do five headlines no matter what.
+
+They're always the same, and we still do five pieces of body copy no matter what. Again, they're all the same. So same same for every ad. Okay.
+
+Now let me help you with the thinking here so you can determine this because it depends on what we're attempting to accomplish. If I go back to the majority hook logic, okay, and I am in an attempt to scale the living **** out of a campaign. Okay? I am going to launch with a smaller amount of creatives that I believe are the majority hooks.
+
+So I am not peppering in a fuckload of minority hooks. Okay? And again, this really depends on what outcome I'm attempting to get and where I'm at in my scale. Okay?
+
+So I'm gonna give you a I'm gonna just give you a list of several scenarios so you can actually, like, unlock the thinking behind this and not just be reliant on me. I wanna make sure you actually understand when to do what. Okay? So if I have no ******* clue what the majority hook might be, I'm likely gonna launch with twenty five to thirty creatives because I don't know what the majority hook is.
+
+I'm just taking a ******* guess. Okay? And I'm trying to find out what's actually gonna get reach out of all of those and what the platform determines like, okay, it's gonna run a test. It's not gonna be an even distribution test.
+
+One to three of those twenty five to thirty are gonna be winners and get reach. The others are gonna be all determined to be losers. That's fine because I can always relaunch those later in another ad set. But with twenty five to thirty creatives, like, I'm gonna see which one the platform biases towards, which to me is a very important indicator.
+
+When I see which one of the twenty five to thirty creatives is the one the platform biases towards, that's an incredible bias to reveal. It gives me an idea of what the platform wants based on what I'm optimizing for and based on what I'm trying to get people to do on my site. Okay? That matters a lot.
+
+Like, it does. It gives you a lot of insight right away. You're gonna feel like you wasted effort because, again, twenty two to ******* twenty four of those creatives ain't gonna get **** for reach or distribution. And that's fine.
+
+Again, that's not bad. Because as soon as we see the winners and they're getting the right types of people through, that's when we can just start our next creative test. We can dupe out that ad set. We can pull out the winners.
+
+We can let those losers all get a fresh distribution test against each other. We can even add new ones to it if we want. And we can see which ones out of that batch are gonna be the next batch of winners or the next batch of losers, and then we just test again. Right?
+
+So it's okay. I'm a okay, again, with never seeing a true distribution test across each creative at the same time. It helps a lot and it reduces complexity. Let me be clear when I say this.
+
+Okay? Because that's scenario one. In that scenario, I have no ******* clue what my majority hook may be. I'm just testing a whole bunch of different hooks at once to see what could actually work and what the platform's gonna bias towards giving reach.
+
+Okay. In this scenario where I'm gonna pick five creatives or ten creatives, I have a lot more certainty of the hooks that I'm testing. And in this scenario, in scenario two, where I'm gonna use five creatives or ten creatives instead, I believe that this specific set of hooks that I'm testing should get reach and should be the ones that get in front of people that give me a longevity to my scale here. That's the intention of when I launch with less creatives.
+
+I have more conviction on the hooks that are being launched. Okay? If I have less a simple way to analyze this, if I have less conviction in what I'm launching, I'm gonna launch with more creatives. If I have more conviction in what I'm launching, I'm okay with launching with less creatives.
+
+And when I say conviction, this shouldn't be like some ******* made up **** in your head. This should be like, well no, in the past I've seen this specific hook have a lot of life and then it just fatigued. I'm gonna resurrect it with five variations of the same messaging, just in different ad formats or in a different way of saying the same thing. And I know that this specific line of messaging is good.
+
+I want to launch with that again. No need to do twenty five to thirty variations of that. Just launch with five or ten. And the difference between five or ten would determine how many different ways you could say the same thing.
+
+Right? Because there's not ******* ten different ways to say the same thing in some instances. Sometimes there's only three or five. Right?
+
+Try to get to five though. That's what we've seen. Five does seem to be a sweet spot if you're gonna take that path. Also very important to consider that again, if I am launching with that conviction and I am not launching it based on past data, I'm just launching it with the bias of I believe that this is gonna be the majority hook.
+
+Like we go back to the the majority hook analogy up here where we're selling food. It's like, it's very obvious. Like it's screamingly obvious that the broadest hooks are if you're hungry, come eat our food. Right?
+
+It's like we don't have to really test against that to determine that's the majority hook. That's screamingly obvious. In that example, if I want to see if that majority hook is actually gonna find the right people first, I can launch with five creatives. I can launch with ten creatives.
+
+I have a high probability for that to work in that example. Okay. So back to my point. If I have low conviction or if I just simply wanna do a lot of hook testing at once, the more creatives, the better.
+
+You're gonna see where the platform bias is. That's good, not bad. Figure that out for sure. You wanna know that.
+
+If I have less conviction about what I think, I'm gonna do twenty five to thirty creatives. If I have more conviction about a specific hook, less creatives, five to ten creatives. That's the sweet spot. That's the pocket.
+
+Okay. Now this initial campaign, there's a few things I just wanna I just wanna cover. Out of these specific four ad sets and out of all these ads, cut the losers. Okay?
+
+Cut the losers. No need to let the ******* losers ride and and ruin your ******* KPIs. The point of this structure is is ideally all four of the ad sets win, so all four become scaling assets. Ideally, on the ad level, you see what gets the distribution.
+
+It gives you an idea of what the platform biases towards. Cut the losers out so your costs get better. And then from there, start to scale it. And remember the logic I gave you, try to see how far you can scale it before it hits ceiling because that's gonna help you visualize and determine if it was a majority hook or a minority hook.
+
+Okay? On the ad set level, a majority of the time we see these same four ad sets compete with each other pretty equally. We don't really see that often one of them win more than the others. That's good because that means all four of these become something you could scale.
+
+Also, in terms of campaign structure currently, we do prefer ABO in comparison to CBO. We we do not like CBO currently. We're just not seeing it work that well comparatively to controlling the ad spend ourselves on the ad set level. So we prefer ABO currently just to disclose.
+
+There are minority instances where we see a specific ad set perform better than the others. In that example, we will kill whichever ad set is not working as well, and we will obviously just move that budget to the winner. That's it. That's as simple as that is.
+
+Now the question then becomes, well, what do you do if you hit that ceiling? Right? Because from here, the ideal scenario is something starts to win or several things start to win, and you just start the process of scaling up. Okay?
+
+If you choose to start scaling up and then you hit that ceiling, what do you do next? There's two things you could do. You can either just duplicate that ad set within the same campaign, change the creatives, add some fresh ones, remove all the old ones, publish it, and leave it within the same campaign. Just dupe the ad set within the same campaign.
+
+That's a great consolidation best practice. Okay? Or two, you can break out the campaign. Right?
+
+You can create a new campaign, new ad sets, new ads, and now you got a second campaign running. We try to avoid creating a whole bunch of campaigns. We don't want a whole bunch of campaigns. Ideally, we'd rather have more ad sets than than campaigns running at once.
+
+We find that to be better from a consolidation perspective in terms of ongoing performance and consistency, something to consider. The more campaigns you have, every time we come into an account like that, those accounts are erratic with their performance. Every time that we look at an account that has a fuckload more active ad sets and a lot less active campaigns, those accounts always have better performance right now. We're seeing that so often.
+
+Any time that we look, just to reiterate this one last time, at an account that has a fuckload of active campaigns and or a fuckload of ad sets at the same time, mainly the fuckload of campaigns, bad time, lot of inconsistency, lack of performance, just all over the place. It sucks. Okay? So be very mindful of that.
+
+Last thing on this whole concept, very important to consider. We see people occasionally ask because they get frustrated. These types of people, they get really frustrated by the fact that the distribution on their ads is limited. Like, this type of person feels like they need spend going to every single ad no matter what in order to judge the performance.
+
+And so what this type of person does is for every single ad they have, they put one ad inside of each ad set. Okay? Now this is this is excessively problematic because this follows no best practices as it relates to Andromeda. This follows no best practices as it relates to account consolidation.
+
+This causes for a lot of issues that you're essentially self creating. So in this scenario, you are just launching one ad per ad set, and you're doing this because you do not like the fact that Facebook is not giving reach to all of your ads. And so in this logic that you're using here, you are determining that you know better than the platform that's a trillion dollar company. You're also determining that you demand them to spend money on all these ads that may not even deserve spend, and you're doing so because you think that you're able to judge them faster as a result of this setup.
+
+That's the logic of this. So if you choose to do this setup, it's very important to note, you technically can. Like, there are many ways what's what's the what's the saying that all these people use? Like, there are many ways to cut a cake.
+
+You know? It's like some people cut a pizza in ******* squares. Right? Some people cut a pizza in slices a majority of the time.
+
+You can technically still do this. This is very important to note. So I just wanna be really clear when I say this. If you choose to do this setup where you run one campaign and one ad per ad set, every single ad set is targeting the same things in most instances.
+
+So it's the same targeting that happens in this example. Okay? So it's the same targeting. You're not testing between audiences.
+
+So in this example, it's generally no audience testing happening. And if you are attempting to test audiences with this, you are adding to the complexity ******* twenty fold by duplicating all these ad sets that have one ad in it and then changing audience to another audience at the same time. The logic of this would be instead of testing audiences, you're choosing to test creatives. And again, you don't trust platform in this example.
+
+You want to control the ad distribution. And all you're trying to do here ideally is get out of this structure rapidly and just rapid test. So in this logic, here's what you're attempting to do to be clear as an outcome. You would ideally have a short period of time, like days of rather high spend.
+
+You would analyze which specific individual ads are sucking ass in real time, and you would be killing them as time passes. So as a few days goes on, it's like all of a sudden you're left with a few ads that are technically winning and your goal in this example is, well, okay. I tested fourteen ads or I tested twenty ads and, you know, now I've got one, two, three, four, five, six. I got six, you know, winners in this example.
+
+And then what most people will do, they'll do one or two things in this setup. Okay? They'll take those same ad sets and they're in this scenario, I wanna be clear, you could run CBO. You could run ABO.
+
+Realistically, you're not gonna run CBO to start like you're gonna run ABO because remember, you wanna force spend onto every single ad set so each individual ad gets reach. But again, these six winners, not really all winners because first of all, they're all competing against each other. They all have slightly artificially higher costs, And then now you've just got something that doesn't really have a lot of longevity to it. This type of account structure generally takes a fuckload of work from what we've seen time and time again.
+
+So I just want to be clear. Technically, this will force spend on every ad. Technically, it will reveal certain ads that have worse stats than others and give you the impression that you found the true losers. And therefore, it gives you an opportunity to have more confidence and conviction that you found the winners.
+
+Now if you choose to do this setup, the most important thing to consider next is, well, what do you do after that? Right? Like, what happens after that? So if you start scaling, right, and so now you go through the process and you're like, alright.
+
+Time to start scaling. You now, in this example, have six ad sets that all target the exact same things just with different ads inside of them, and you're just gonna start spending more money. Right? You're still gonna have a little bit of artificial competition in that regard, and that's that's okay.
+
+I mean, look. If it's performing and it's within KPI, who gives a ****? Right? It's like, truly, who cares?
+
+You could just spend this way regardless. The issue is, we just generally when we run this structure, don't see as much longevity. That's really the main difference I want to be clear. I'm okay to run this structure.
+
+I don't give a about one or the other. Remember, I don't want to be right. I just want to make money. With this structure that I've already talked about above, I just see more longevity.
+
+Meaning, I don't have to touch the campaigns as often. I can spend more money for a longer duration of time compared to this structure. This structure will give me the impression that I've got my winners determined sooner on a creative level. And it also gives me the ability to test more winners pretty much whenever the **** I want because I'm just gonna duplicate an ad set for every new ad I got, and I can do that whenever I feel like That's the other benefit to this.
+
+In this structure that I've talked about that we generally defer to, we're not rapidly trying to test new ad creatives just because we got some more laying around. We want to be in scale mode, and we don't want really anything to interfere with that. We wanna maintain scaled performance, be able to spend more money, hit the ceiling, and then go back and test again. That way we maintain account consolidation.
+
+That way we maintain solid performance. And again, I can't stress this enough guys. It solely comes down to longevity in not having an interference in performance and having a longer lifespan to scale. That's it.
+
+That's the only difference between this structure and the other one. Both are technically something you could do. Again, you could slice a ******* pie as many ways as you want. You're not really wrong as long as you eat the pie.
+
+Right? So just kinda just kinda be mindful of that. There's a question in the chat here from Roofing Ignite. He says about the campaign to ad sets machine learning.
+
+I recall one of your YouTube videos, you said it only rekicks in the pixel learning when it was campaign being relaunched. So I always do that instead of duplicating an ad set and doing creative refreshes. I don't wanna take what you're saying out of context. Am I mistaken in the understanding and instead just do an ad duplication when proven?
+
+Okay. So a few things here, Roofing Ignite. Number one, it sounds like you're talking about in the context of ad fatigue and overcoming ad fatigue, which is different than what we're talking about now, just to be really clear with you. Okay?
+
+If I am dealing with ad fatigue and I'm running ABO, I can still duplicate the ad set in that example, and I can overcome the performance. Ideally, if I have ad fatigue across the entire campaign and all the ad sets within it, abso ******* lutely, I'm gonna relaunch the campaign because to your point, it does reset the entire machine learning model behind the scenes when I relaunch a campaign. Here's kind of the benefit to relaunching an ad set within an existing campaign that still has some things performing while maybe one ad set or two ad sets has fatigue. I'm riding the performance of the campaign still by relaunching an ad set within the same campaign.
+
+That's the simple determining factor there. If my campaign has fatigue, like meaning everything within it has fatigue, relaunch the campaign, reset the model. If my campaign is still technically performing strong, like literally on the campaign level, everything still looks good. But on the ad set level, there's like certain things that are ****** up.
+
+Some of them are good, maybe one or two of them are bad. Just cut out that old, outdated, fatigued ad set, relaunch it with some fresh creatives, and that should still be better in comparison to relaunching the campaign in that example. Alright. Cool.
+
+Does anybody else have questions on anything we've talked about up to this point? Anything that you guys got? Mean, that's pretty much it. I don't have much else to cover on this as it relates to just current best practices, giving you guys an updated video on all this.
+
+I can't stress enough what I've talked about at the beginning. I just wanna reiterate like, doing full funnel standard event reporting is is very important. That's why I literally led with that. Helps a lot with CPM fluctuations.
+
+Helps a lot with staying in the same messaging vein. Just remember, the standard event you select immediately determines how many people are available to you to convert and get in front of. So consider running other standard events as well alongside of your main one that you're optimizing around as a way to get in front of additional people and increase the lifespan of an ad set or a campaign's performance. Remember, you do wanna find majority hooks.
+
+Majority hooks matter a lot. Andromeda is really ******* cool because it's for the first time in the ad platform's history took minority hooks and given them life. The downside is the minority hooks run into ceilings way faster. And then y'all hit me up and you're so confused.
+
+You're like, dude, I finally started to scale, but I immediately started getting donkeys to come through right after I scaled. It's like, well, you tried to scale a minority hook. And as soon as you try to scale a minority hook, your stats are going to either spin out of whack or you're just going to start getting donkeys through because you tried to go beyond the core of accessible people that were available to convert with that specific hook. You gotta have majority hooks factored in.
+
+You definitely do. And then I've given you guys a lot of creative best practices as it relates to Andromeda and a few different campaign structures that you could test between and try given what you may prefer and your platform biases. This should absolutely help you dominate the **** out of scaling. I'd be surprised if any of you guys, you know, run into walls besides not not being able to necessarily comprehend everything we've talked about.
+
+But, again, ask your questions to get the clarity you need so you can walk out of here in full understanding of this. This this is critical understanding to be clear. It's gonna make a huge difference to your performance. So, again, any any question you guys got?
+
+Anything you guys wanna comment on or add? Feel free to drop it in the chat or unmute yourself. Great call putting the pieces together. Thank you.
+
+I appreciate that. Again, anybody else got anything? Comments? Question? Alright. Cool. Timothy, the person who requested this.
+
+Hope this answers all your questions, buddy. You guys got anything else, man. You guys hit me up. You let me know.
+
+Alright? Talk soon. Peace.

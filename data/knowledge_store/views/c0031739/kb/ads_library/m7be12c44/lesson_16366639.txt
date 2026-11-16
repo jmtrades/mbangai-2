@@ -1,0 +1,23 @@
+📌
+Video Chapters
+👉 [00:10] – iOS 14’s Industry-Wide Impact on Advertising
+👉 [01:12] – Why Apple’s Privacy Move Changed Everything
+👉 [01:22] – How Facebook and Others Were Forced to React
+👉 [01:37] – What This Means for Advertisers (Big Picture)
+👉 [02:48] – Tracking Prompt: What Users Will See on iOS
+👉 [03:52] – Step 1: Domain Verification in Business Manager
+👉 [06:26] – Simplifying DNS Verification Setup
+👉 [09:46] – Step 2: Standard Events and New Tracking Limits
+👉 [13:39] – One Event Per Domain: Big Change for Funnels
+👉 [14:52] – Step 3: Aggregated Event Measurement Setup
+👉 [17:12] – How to Retarget Without Website Tracking
+👉 [19:16] – Build Better Lead Magnets to Collect Emails
+👉 [19:27] – Use Two-Step Order Forms to Capture Leads Early
+👉 [20:12] – Tools: Hiros vs. Wicked Reports
+👉 [21:18] – The Problem with Facebook Attribution Delays
+👉 [22:40] – Retargeting is Weakened: Content-First Strategies Are In
+👉 [23:26] – Final Warning: Retargeting Data Is Deteriorating
+👉 [24:44] – Step 4: Set Up Facebook’s Conversion API (CAPI)
+👉 [25:55] – Zapier: The Easiest Way to Set Up CAPI
+👉 [29:23] – CAPI vs Pixel: What’s the Difference?
+👉 [30:31] – Final Thoughts: Take Action or Get Left Behind

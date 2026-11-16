@@ -1,0 +1,40 @@
+Lesson: Leveraging Automated Ads
+Category: other
+Duration: 8.04 minutes
+
+Summary
+An 8.04-minute DSP lesson, Leveraging Automated Ads, on Facebook automated rules, with a DSP badge. Automate what you already do manually if you are willing to scale; high-control people often stay manual. A downloadable multi-page client document is shown with Megalodon Marketing letterhead. Document typography: watch when rules run so they do not conflict; new users should start with pause rules; do not pause a good ad too early; tip to also pause on high CPC or AddToCart cost; an example pause rule is Spend > $200 and Purchases > 0 and Cost per Purchase > $50; use different timeframes, such as last seven days and last three days including today. A typo on the page is May not seems. Spoken scale example: if cost per result is under $10 and the ad has served more than 8,000 people, raise the daily budget 30% once a day on a 72-hour window, optionally also requiring more than 25 purchases. He prefers native Ads Manager rules over tools such as Revealbot or Trust Ads that take a share of spend, even when managing hundreds of thousands to millions some months. Keep 05:48. Do not invent every Create Rule field.
+
+On screen
+- 00:00: Talking-head intro at a laptop.
+- 00:49: A Keynote slide about automated rules, partly covered by the presenter window; typography is hard to read cleanly.
+- 03:26: Ads Manager Create Rule UI; do not invent every field value.
+- 05:48: Megalodon Marketing document typography of the pause-rule guidance, including the $200 / $50 example.
+
+Do
+- Start with pause rules, set clear spend and cost thresholds plus a time window, watch for rule conflicts, and use native Ads Manager automation for the manual work you already repeat.
+
+Don't
+- Do not pause a winner too early, do not invent Create Rule figures, and do not treat a paid rules tool as required when the native ones already cover the job.
+
+Visual-only (not in the spoken transcript)
+- DSP badge. Prefer the 05:48 letterhead typography over the overlaid 00:49 slide. AddToCart, longterm and shortterm are written as one word or camel case as shown.
+
+Spoken outline
+- 00:00: Automated rules scale faster if you will let them; otherwise people who want high control stay manual. Download the best-practice document under the video.
+- 01:20: Open automated rules from All tools or from a selected campaign, ad set or ad. A scale example: if cost per result is under $10 and reach is over 8,000, raise the daily budget 30% once a day on a 72-hour window, optionally also requiring more than 25 purchases.
+- 05:20: He prefers native rules to Revealbot or Trust Ads, which take a share of spend. Native is enough even when spend is in the hundreds of thousands to millions some months. Use the doc and the Facebook group.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 00:49 (show)
+- 01:19 (show)
+- 01:26 (show)
+- 01:56 (show)
+- 03:26 (show)
+- 04:56 (show)
+- 05:48 (show)
+- 06:18 (show)
+- 06:37 (show)
+- 07:07 (show)

@@ -1,0 +1,21 @@
+Lesson: Targeting
+Category: ads_manager
+Duration: 1.98 minutes
+
+Summary
+Do not use Automatic targeting — set Custom targeting so you know exactly who you are hitting at each funnel stage. This walkthrough uses a broad example (future videos cover tighter criteria). The right-rail Available audience starts Fairly Broad when filters are light and will move through Balanced / Narrow / Too Narrow as you add criteria; narrower audiences often cost more to reach and need more frequent, more severe AdTok creative refreshes because frequency is higher. Broader audiences can keep the same creative longer.
+
+On screen
+- Ad-group Targeting, account Money Group. 'Automatic targeting' is the selected (pink) card — he is pointing at the default to discourage it. Custom targeting sits to the left. Location: United States; Languages: No limit. Budget & Schedule still on screen: Daily budget 'At least 20' USD; Schedule 'Run ad group continuously after the scheduled start time' 2022-06-23 02:05 (time zone UTC-05:00); Dayparting 'All Day' selected vs Select Specific Time. Right rail: Available audience Fairly Broad 125,424,000–153,298,000, with a blue note that the figure excludes under-18s for data-security reasons and that lawful delivery will not be affected. Estimated Results / Targeting Summary / pink Next.
+- Same page after switching to Custom targeting (pink). Demographics expanded: Location United States; Languages No limit; Gender 'No limit' selected (vs Male / Female); Age 'No limit' selected, with chips 13–17, 18–24, 25–34, 35–44, 45–54, 55+ and a note that some regions have extra age-targeting restrictions. Audience Include dropdown 'Select 1 or more categories' empty; Excluded empty. Budget & Schedule has scrolled off.
+
+Do
+- Switch from Automatic to Custom targeting and start broad unless you have a reason to tighten, watching the Fairly Broad / Balanced / Narrow / Too Narrow rail as you add filters
+- When the audience goes narrow, plan more frequent and more substantial AdTok creative changes because frequency will be higher
+
+Don't
+- Don't leave Automatic targeting on, and don't over-filter into Too Narrow unless you are ready for higher costs and faster creative fatigue
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)

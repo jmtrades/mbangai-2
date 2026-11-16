@@ -76,3 +76,6 @@
 2026-11-06T15:23:11+00:00 replica /var/lib/mbang-knowledge/replica: +74 entries, +63 blobs
 2026-11-06T15:23:35+00:00 commit c0016622 +12 versions; 13436 live records {'mbang': 1279, 'library-sop-authored-by-haynes': 35, 'haynes': 7455, 'third-party': 4657, 'library-sop': 10} (ingest haynes /workspace/haynes)
 2026-11-06T15:23:35+00:00 ingest haynes /workspace/haynes: 12 new versions
+2026-11-16T17:46:35+00:00 commit c0031737 +15114 versions; 28549 live records {'mbang': 1279, 'library-sop-authored-by-haynes': 35, 'haynes': 22568, 'third-party': 4657, 'library-sop': 10} (ingest haynes-visual visual-knowledge-20261116)
+2026-11-16T17:46:35+00:00 ingest haynes-visual ..\visual-pack\visual-knowledge-20261116: 1550 visual + 13563 frame versions
+2026-11-16T17:46:48+00:00 commit c0031739 +1 versions; 28549 live records {'mbang': 1279, 'library-sop-authored-by-haynes': 35, 'haynes': 22568, 'third-party': 4657, 'library-sop': 10} (promote 1550 visual notes into ACTIVE.json)

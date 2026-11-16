@@ -1,0 +1,24 @@
+Lesson: Easy Trick For Making Subscribing To Your Channel Easier
+Category: other
+Duration: 1.32 minutes
+
+Summary
+A 1.32-minute DSP lesson, Easy Trick For Making Subscribing To Your Channel Easier. Put a subscribe link that uses ?sub_confirmation=1 at the end of every YouTube description, after the headline reinforcement, the description and any site CTAs. Swap the channel name for yours or a client's. When someone clicks, YouTube shows Confirm channel subscription / Are you sure you want to subscribe to [channel]? / CANCEL / SUBSCRIBE, so they can confirm in one tap. Useful when people share the video or read the description, on top of the on-player subscribe button. He says the example link is also pasted under this lesson video.
+
+On screen
+- 00:00: Title URL for auto subscribers. Screenshot of the confirm dialog: Confirm channel subscription. Are you sure you want to subscribe to Jeremy Haynes? CANCEL and SUBSCRIBE. Bullets: When you attach ?sub_confirmation=1 after your YouTube URL it will ask pull up a Pop Up asking people to Subscribe  (the URL wraps after ?sub). Add this into your YouTube Description.
+
+Do
+- Put a channel URL with ?sub_confirmation=1 as the last line of every YouTube description, with your (or the client's) channel name, so a click opens the confirm-subscribe dialog.
+
+Don't
+- Do not rely only on the on-player subscribe button, or drop the confirm link in without swapping the channel slug.
+
+Visual-only (not in the spoken transcript)
+- Exact typography, including the awkward 'it will ask pull up a Pop Up', Pop Up as two words, Subscribe capital S, and the jeremyhaynes example URL. Dialog typography: Confirm channel subscription, CANCEL, SUBSCRIBE.
+
+Spoken outline
+- 00:00: End every YouTube description with a subscribe URL plus ?sub_confirmation=1 (swap the channel name). Clicking it opens the Confirm channel subscription dialog, an extra subscribe path besides the player button.
+
+Key frames
+- 00:00 (do-not-show)

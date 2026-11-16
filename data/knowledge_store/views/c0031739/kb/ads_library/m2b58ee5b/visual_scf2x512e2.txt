@@ -1,0 +1,35 @@
+Lesson: Search: Competitor Campaign
+Category: ads_manager
+Duration: 2.53 minutes
+
+Summary
+Competitor campaigns are the next type down his search ROI hierarchy and are a bit controversial — some people think bidding on other brands is 'not cool', but competitors will bid on yours, and advertiser 'cartels' that agree not to bid on each other are against Google's terms of service. Do not put the competitor's name in the ad (you will probably get a C&D). He has still seen them be very profitable; a loans example: he added a rival loan company as a keyword after seeing their TV commercial and effectively rode their brand advertising. Caveat: quality score usually drops unless the landing page is an apples-to-apples comparison with the competitor, which can help relevance. He still optimizes for quality score to lower traffic costs, but profit is the real goal — and in his experience these campaigns more often than not produce good margins. Relaxed 10s recheck recovered a more fully labelled ROI-hierarchy pyramid at 00:10; the original filter had dropped all 7 frames.
+
+On screen
+- 00:10: same pyramid overlay, now with four labelled bands top-down — BRANDED (star at the peak), R.L.S.A., HEAD TERMS, COMPETITOR (the current/highlighted band) — plus further unlabelled grey bands below. Same maroon shirt, Aloha-sticker laptop, white wall. He holds up an open hand beside the graphic.
+- 00:00 and 00:30–02:27: talking-head only in the same set; no competitor-keyword or quality-score UI appears.
+
+Do
+- Bid on competitor brand terms as the next layer after head terms, and use an apples-to-apples comparison landing page if you want to protect quality score
+- Optimise quality score to lower traffic costs, but judge the campaign on margin, not QS alone
+
+Don't
+- Don't put the competitor's name in the ad copy (C&D risk)
+- Don't join informal 'we won't bid on each other' advertiser cartels — he says that is against Google's terms
+
+Visual-only (not in the spoken transcript)
+- Fully labelled search ROI hierarchy, top-down: BRANDED → R.L.S.A. → HEAD TERMS → COMPETITOR, with additional unlabelled bands beneath. Competitor sits one layer below head terms, which is the spatial version of 'next type on the hierarchy'.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:34 (show)
+- 00:44 (show)
+- 01:03 (show)
+- 01:13 (show)
+- 01:23 (show)
+- 01:42 (show)
+- 01:52 (show)
+- 02:07 (show)
+- 02:27 (show)

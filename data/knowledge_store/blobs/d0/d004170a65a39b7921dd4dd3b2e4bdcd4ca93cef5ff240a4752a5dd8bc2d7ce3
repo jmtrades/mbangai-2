@@ -1,0 +1,42 @@
+Lesson: Content Blocks Icons, progress bras, FAQ sections and more...📌 Video Chapters👉 [00:02] – Content Blocks Section:...
+Category: funnels_pages
+Duration: 16.64 minutes
+
+Summary
+Content Blocks (Funnel Building Masterclass, 16.64 min). The content-block group sits under the countdown timers in Add Element: icon, image feature, navigation, FAQ, divider, progress bar, image list and pricing table. Then miscellaneous: social share, Facebook comments (already covered), text block and custom JavaScript/HTML. Icons can be left, right or centered and colored; he still prefers an icon beside text. Image feature = image + headline + paragraph — stack two or three under a main headline, maybe with a video and Facebook comments under it, and you can stand up a simple content/video page in minutes. Navigation drops up to five links (set in Advanced); he opens each in a new window so people keep the current page. FAQ: do not hand-build question/answer stacks — use the FAQ element, style one, then duplicate (he builds a nine-question three-column block that way). Divider bars: margin, width, position, color, shadow, thickness. Progress bar: Themes include animated stripes; use it to say 'you are almost done' — he likes money-green, and a ~95% bar near the bottom of a long form. Image list is a bullet list whose icon is an image (one image per element; for mixed images, shrink to one bullet, set the image, duplicate and change the next). Pricing table: drop each table into its own column of a three-column row rather than one full-width table; custom CSS or a cheap Upwork tweak if you want a circle or a background image. Social share is only Facebook, Twitter and Google+ natively — put the page URL, a tweet and your handle in the settings, and add custom icons in a tight column for Instagram, YouTube, Pinterest, Reddit, Telegram, etc. Text block is a pre-styled paragraph he uses for footer disclaimers. Custom JS/HTML is for on-page widgets (a ManyChat button/box iframe). Pixels, Google Tag Manager and similar snippets go in Settings → tracking code → header, not in this element. Practice in the sandbox, then the next section is pages (he says you will see up to 27 page types here) — a page is one step, a funnel is pages plus the actions between them. Do not spend a full production cycle on graphics and copy during that tour; come back and build the real one after you can name the elements.
+
+On screen
+- 00:30: Editor with the icon picker open (a bar-chart icon on the canvas, a grid of symbols in the right-hand settings).
+- 01:31 / 03:01: Studio shots at the desk and whiteboard while he walks image features, Facebook comments and navigation.
+- 09:39: Over-the-shoulder of the image-list / progress-bar settings, a green bar visible on the monitor.
+- 11:01: Three-column pricing tables at $99 (billed annually, no set-up fee; Built on Bootstrap, HTML5 / CSS3, Responsive, Elegant Design) under a green progress bar and a thin headline/divider.
+- 13:43: Studio talking-head closing on miscellaneous elements, ManyChat and where tracking code actually goes.
+
+Do
+- Use the content-block shortcuts: FAQ and pricing table especially. Style one FAQ or table, put pricing tables inside a three-column row, then duplicate. Open nav links in a new window (up to five links).
+- Use a progress bar as an 'almost done' cue (money-green, ~95% near the end of a long form; Themes can add animated stripes). Image list if you want a photo as the bullet icon; duplicate the element if each line needs a different image.
+- Put pixels and GTM in header tracking. Use the custom JS/HTML element only for an on-page widget (for example a ManyChat button). Extend social share with custom icons beyond Facebook / Twitter / Google+. Practice in the sandbox, then go into pages.
+
+Don't
+- Do not hand-build an FAQ from headlines and dividers, or drop a pricing table into a single full-width column when a three-column row will read better.
+- Do not paste a Facebook pixel, Google Tag Manager snippet or ManyChat *header* code into the custom JS/HTML element — those belong in Settings → tracking code. ManyChat's on-page widget is the exception that does go in the element.
+
+Visual-only (not in the spoken transcript)
+- The icon-picker grid, the three $99 pricing-table cards inside separate columns, and the green progress bar above them are only on screen.
+
+Spoken outline
+- 00:02: Content blocks under the countdowns: icon, image feature (image + headline + paragraph; stack them, maybe with Facebook comments), navigation (up to five links, open in a new window).
+- 03:56: FAQ element (style one, duplicate; he builds nine questions in three columns). Divider (margin, width, color, shadow). Progress bar (animated stripes, money-green, ~95% on a long form). Image list (one image per element unless you duplicate). Pricing table inside a three-column row.
+- 11:31: Misc: social share (FB/Twitter/Google+; add custom icons for the rest), text block for disclaimers, custom JS/HTML for on-page widgets only. Pixels/GTM go in header tracking. Next: pages (he says up to 27 types). A page is one step; a funnel is pages plus the actions between them.
+
+Key frames
+- 00:00 (show): Content blocks under the countdowns: icon, image feature (image + headline + paragraph; stack them, maybe with Facebook comments), navigation (up to five links, open in a new window).
+- 01:31 (show): 01:31 / 03:01: Studio shots at the desk and whiteboard while he walks image features, Facebook comments and navigation.
+- 03:28 (show): 01:31 / 03:01: Studio shots at the desk and whiteboard while he walks image features, Facebook comments and navigation.
+- 05:04 (show): FAQ element (style one, duplicate; he builds nine questions in three columns). Divider (margin, width, color, shadow). Progress bar (animated stripes, money-green, ~95% on a long form). Image list (one image per element unless you duplicate). Pricing table inside a three-column row.
+- 07:16 (show)
+- 09:59 (show): 09:39: Over-the-shoulder of the image-list / progress-bar settings, a green bar visible on the monitor.
+- 11:01 (show): 11:01: Three-column pricing tables at $99 (billed annually, no set-up fee; Built on Bootstrap, HTML5 / CSS3, Responsive, Elegant Design) under a green progress bar and a thin headline/divider.
+- 13:10 (show): 13:43: Studio talking-head closing on miscellaneous elements, ManyChat and where tracking code actually goes.
+- 14:06 (show): 13:43: Studio talking-head closing on miscellaneous elements, ManyChat and where tracking code actually goes.
+- 15:31 (show)

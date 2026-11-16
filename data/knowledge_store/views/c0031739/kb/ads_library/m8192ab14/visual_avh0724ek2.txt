@@ -1,0 +1,31 @@
+Lesson: Build Your Reporting Dashboard
+Category: other
+Duration: 1.39 minutes
+
+Summary
+A 1.39-minute Week-4 MIM lesson, Build Your Reporting Dashboard. Set platform columns so the team only sees the numbers that matter day to day, not a cloud of fluff. In Modify columns (not a custom column), first add the evergreen KPIs used across campaign types: budget, cost, impressions, clicks, click-through rate, cost per click, conversions, conversion rate, and cost per conversion. If you track purchase value, also add conversion value and conversion value / cost (ROI or ROAS). For YouTube ads, add views, view rate, average cost per view, and engagement rate. You can add more later to diagnose a bottleneck, but these are what they look at every day.
+
+On screen
+- 00:30: Instructor at the desk talking, a nearly blank white note overlay in the corner. Little typography yet.
+- 01:10: Handwritten overlay headed Columns: Budget - Cost - Imp. - Clicks - CTR - CPC - C - CR - CC. Then Conv. Value - Conv. V / Cost. Then a YT heading: V - View Rate - Avg C.V. - Eng. R.
+
+Do
+- Build a daily column set of the evergreen KPIs (budget, cost, impressions, clicks, CTR, CPC, conversions, conversion rate, cost per conversion), add value and value/cost when you track revenue, and add YouTube view metrics when you run video. Keep the default view tight.
+
+Don't
+- Do not fill the default columns with every available metric and cloud day-to-day judgement.
+
+Visual-only (not in the spoken transcript)
+- Exact handwritten abbreviations on the 01:10 overlay. The spoken list names conversions, conversion rate, cost per conversion, and for YouTube views, view rate, average cost per view and engagement rate, which those abbreviations stand for.
+
+Spoken outline
+- 01:10: Reporting columns: evergreen set is budget, cost, impressions, clicks, CTR, CPC, conversions, conversion rate, cost per conversion. Add conversion value and value/cost when you track revenue; add views, view rate, average CPV and engagement rate for YouTube. Diagnose with extra KPIs only when you need to.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 01:00 (show)
+- 01:10 (show)
+- 01:20 (show)

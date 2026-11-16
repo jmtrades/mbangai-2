@@ -1,0 +1,22 @@
+Lesson: How-To / Tutorial / Step-By-Step
+Category: ads_manager
+Duration: 0.57 minutes
+
+Summary
+Hook format 'How-to / tutorial / step-by-step': the hook is the how-to title, then numbered demonstration steps on screen.
+
+On screen
+- 'How to find hidden cameras in AirBnB' / 'how do you detect hidden cameras in AirBnB' (red caption, @johnterrington); 'How to Ollie' skateboard clip; 'How Do You Professionally Say? Featuring Work Bestie' (@lorewhaley) at a laptop
+- On-screen step during the ollie: '1. Back foot gets it in the air'
+
+What good looks like
+- The how-to is the hook; a numbered step is burned into the demo so the tip is visible without sound
+
+Do
+- Show viewers how to use the product with a step-by-step demo and helpful tips they might not know
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)

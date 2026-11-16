@@ -1,0 +1,15 @@
+Lesson: MOF (Middle of Funnel)
+Category: funnels_pages
+Duration: 0.51 minutes
+
+Summary
+MOF (Middle of Funnel) (TikTok Playbook, 0.51 min). Gabe shows a Google Sheet, 'Standard Events - Funnel Allocation' (View only, a Do's And Don'ts tab also visible), that maps standard events onto TOF / MOF / BOF bands.
+
+On screen
+- 00:00: Sheet title 'Standard Events Allocation'. TOF: View Content, Add To Cart, Add To Wishlist. MOF (the lesson focus): Click Button, Search, Subscribe, Contact, Download, Initiate Checkout, Add Payment Info. BOF: Place an Order, Complete Payment, Complete Registration, Submit Form.
+
+Visual-only (not in the spoken transcript)
+- The exact event-to-band mapping is only on the sheet. Initiate Checkout and Add Payment Info sit in MOF, not BOF; Submit Form is in BOF.
+
+Key frames
+- 00:00 (show)

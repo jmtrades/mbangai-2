@@ -1,0 +1,453 @@
+Alright. So this week's weekly inner circle call, we got a request from Rod. He specifically wants to know about rich person messaging. Says he's struggling getting a lot of turns through the funnel, so we're gonna help him out and also anybody else that's targeting rich people that is struggling.
+
+Preferably, you guys have examples of whatever your copy currently is, whatever your ad videos currently say, and can demonstrate that to us so we can see what's currently not working. And I'll help critique whatever you got currently, and I'll give you some lessons and perspective along the way. Just to reiterate, we did a call a few weeks ago. It was on January sixth, it looks like.
+
+And on that call, we talked about the three different variables that are necessary, three different components of targeting rich people that get them to convert. One of those main three was messaging, targeting, and offers. So to be clear, today, we're gonna specifically drill down, you know, in a deeper way on messaging. So, Rod, you wanna share your screen and talk to us about whatever's going on with, getting a bunch of turds through your funnel?
+
+Yes. Absolutely. Let me share this. Can you guys see my screen? Yep. Alright. So what's the offer?
+
+So so the offer is a coaching program for Amazon sellers who are stuck at, you know, ten, twenty, thirty k, or anything below a hundred k. Right? And the goal is to get into a hundred k a month, through this coaching program. So they get, you know, courses and weekly calls and, you know, all of that stuff currently selling for hundred.
+
+So you're trying to you're trying to target and get in front of, like, pre rich people then? Like, people doing, like, ten to twenty k a month, you said? Right. Yeah.
+
+So, like, at least, you know, making, like, a hundred k a year, let's say, a hundred to two hundred k a year with their Amazon. But, like, with their Amazon store. Right? So, like, current Amazon sellers, not like I guess it could be also, like, people who wanna get started and have the means to it, but mostly active Amazon sellers.
+
+Yep. Understood. Alright. So we got a funnel here. Interesting color. Can you scroll down a bit?
+
+Using JotForms. Are you using conditional logic in the JotForm to discriminate against the unqualified, not let them through? Yeah. So I have and everything is, like, within go high level.
+
+So, you know, finally, they improved their fucking design, and now it looks decent. But, yeah. So I have this if they say, like, they're new or aspiring seller, I don't let them book a call. We just tell them, like, hey.
+
+Thank you for you know, I sent to the disqualification, page, and it's like, thank you for submitting your application. You know, our team will reach out to you. Blah blah blah. So that's one this call, and then there's another one which is revenue based.
+
+So if I say that and then how long have you been, selling on Amazon? It's like, you know, one year. Yeah. Whatever.
+
+What's the biggest challenge? I don't know. You know? Products, whatever. And then what's your current, store revenue?
+
+This is the second disqualification. If they say less than ten k a month, they get disqualified. If, you know, they choose any other option, they go ahead. And then we have this one, which I had a question for you guys on this one because I use this with a lot of my clients that are high ticket, offers, like, done for you, like, twenty, thirty, forty k.
+
+And we, like, pretty much tell them there's, in this case, you know, there's a four figure investment. So here I say, considering our students on average are generating, like, fifty k plus a month, within ninety days of joining the program, like, are you willing and able to invest in yourself and your business to achieve similar results? You know? Yes or no.
+
+And then, like, this part of the maybe I need to make this bigger font or something, but it's like this program requires a four figure investment. You don't have to explain it once. We we we can read it. So to be clear, first of all, is that the actual average of every student that goes through the program?
+
+Yes. Okay. Great. Verifiably, like, the FTC comes and sues you, you can verifiably say that that's true?
+
+According to the owner, yes. Okay. Great. Once again, it needs to be verifiably true in order to just be compliant, first of all.
+
+Second of all Yeah. When you say four figure investment, you could also just literally list the question as, again, our program costs this much. Do you have that amount to invest in yourself? Yes.
+
+No. I can get approved for funding. And that could just be a more direct way to answer the same question. But a lot of times Okay.
+
+Lot of times, richer people are turned off by more substantial claims. There's a lot of people out there that you'll typically learn, you attract lower quality clients based on the claims that are being made. The bigger the claim, typically, believe it or not, the lower quality person that you're gonna get. I'll give you an example.
+
+You know, we have, you know, guys in this group as an example. There's one named Sam. He represents a business called Evoke Advisors. They manage twenty three billion dollars in AUM, which is assets under management.
+
+And, you know, they can generate a little bit of a greater return in comparison to the S and P. So, you know, they might be able to generate, like, a let's call it twelve percent to, like, twenty percent annualized return for somebody's money that they're managing, give or take the year. Now to be clear, that's great. However, there's people out there who will claim you know, like, as an example, ecomm Nick was just sharing in the group chat.
+
+Somebody in the automation niche wanted to work with him. Dude, that niche is one of the most toxic, like, trash niches in the history of the Earth in terms of, like, terrible claims. These people will claim that you can get to, you know, a hundred k a month in, like, a year. You know?
+
+And Mhmm. The point is is, like, typically, the richer people, they are turned off by that type of claim. Let me actually try to give you an example real quick so you could see what I'm talking about. Incent FTC.
+
+Here we go. And here we go. Let me share this again, but with the, computer audio so you guys can hear it. Okay.
+
+So, this particular guy is the most noncompliant person in, like, the history of the Earth. Okay? Like, I've never seen something more noncompliant than this particular guy. Okay?
+
+You guys can see this? Okay. Listen listen to this audio right here. Hold on. I have it mute.
+
+Million in nine months ago, I became a co owner of a highly profitable Amazon store that is currently generating over nine million in revenue. Here's the exciting part. Well, that claim was nine months ago. I started a store as a co owner, and I've just made nine million dollars nine months later.
+
+I brought the working capital for inventory, and now I share in the monthly profits with other partners. But guess what? I don't even have to lift a finger because everything is handled by Ecom Genie. The most noncompliant person on earth is this guy right here.
+
+His name is Steven Mayer. So moral of the story, like, look at the copy too. This is the easiest and most profitable side hustle. You know?
+
+I'm already collecting eight thousand dollars a month in profits. You know? So it's like, claims like this, this is an example of a highly unrealistic, terrible claim. Okay?
+
+And then it goes to a page that, to be clear, you have to opt in for here's the page that it shows you after you opt in. So give us ten minutes to show you how we'll build you a fully automated Amazon wholesale store selling top branded products. Look at this specifically. Let me refresh it so you can see.
+
+So if you want a completely automated passive income stream that has quickly made our private clients over six to seven figures each within a few short months, you know, It's like the most noncompliant shit on Earth. So moral of the story, this guy is like a literal scammer. I mean, he's gotten when I said, hey. This shit is super fucking noncompliant.
+
+He's like, the FTC isn't a concern for us. You know? I've successfully resolved twenty six lawsuits. Oh, that's the guy that you were yeah.
+
+Yeah. Absolute trash. And then he flexes on me down here. I'm getting a cost per call of under thirty dollars.
+
+It's like, yeah. No shit. And there are a bunch of fucking turds. We've successfully closed eight people out of four hundred and ninety calls.
+
+Also trash. And, moral of the story is waste of time. Yeah. And so he also admits here, he's like, I've previously attempted to approach, of targeting people with at least forty k, you know, but without success.
+
+And it's like, yeah. Of course, you haven't had success because you fucking market like trash. You know? You know how to talk to rich people.
+
+So moral of the story is you gotta understand share your screen again, that the messaging of claims can typically be very off putting for a very financially qualified demographic. Typically, the more realistic a claim is, you know, the better. So I'll give you a perfect example. Right?
+
+So your your text at the top, stuck at ten to thirty k a month, like, discover how to get to a hundred k a month. So if somebody's at ten k a month, that's ten x what they're making now. And if somebody's at thirty k a month, we'll call it, like, three point five x what they're currently making now. And to be fair, although that is a very realistic jump, there are people all the time that, you know, join into my programs for the same reasoning.
+
+We don't have to use that messaging necessarily in order to get them to convert. However, I don't think that that's necessarily a hyper unrealistic claim. I don't think to be clear, you're in a room full of marketers. Does anybody in the chat disagree?
+
+Is that realistic, or is that unrealistic? What do we view it as? I personally I don't view it as unrealistic. I think that that's, you know, I don't think that that's too audacious.
+
+I don't think that people are gonna read that, like, you know, how we just use the example of the Stephen Mayer scammer. Okay. Cool. One thing that I will say is the color scheme here is absolute trash.
+
+It looks like McDonald's in combination with blue, and I think it looks like complete shit. I think that the usage of red at the top like, just do me a favor real quick, Rod. Stare at the red for more than five seconds and tell me how your eyes feel. One, two.
+
+Don't stop looking at it. Three, four, five. Now tell me how your eyes feel, Rod. I can't focus.
+
+Right. So red is a fucking terrible color to write text in. Red, when it comes to a funnel, is great to divert attention away from a specific area or to encourage a continuation of scrolling. So, essentially, all you're doing here is you're essentially encouraging people.
+
+You're incentivizing people to scroll down the page, whereas I'm sure what you'd rather have them do is watch this video. Right? Mhmm. Yep.
+
+Get a coherent, like, branded color scheme on the page. You know, I have a little toggle in my browser to disable pages that are white. It'll automatically turn them into black pages. You know, strong white backgrounds like this, same thing.
+
+Just, like, look at the fucking white background. Does that hurt your eyes, or am I tripping? Put a one in the chat. Stare at it.
+
+Put a one in the chat if the white background just hurts your eyes to look at it for more than a couple seconds. Put a two in the chat if I'm wrong and you're okay with it. Bunch of ones. So to be clear, you need to you need to understand, like, I'm gonna give you a perfect example, Ron.
+
+Open up a new tab. I'm just gonna name off a few rich brands real quick. Type in the words David Yurman, y u r m a n. Two words.
+
+Yep. There you go. Go to their website. Now they have two different color schemes here.
+
+Okay? They have one for women, which is white. Now click on the men's tab at the top. Still on women, I think.
+
+Maybe not. Oh, yes. Cool. Now to be clear, that's actually a really good example since they're using white here.
+
+Do you notice No. No. No. No. Hold on. It says it says gifts for him.
+
+This is still designed for women. Yeah. You're right. That's true. Every time I've been to this website, it's fucking fully blacked out for dudes, but whatever.
+
+It still isn't that overbearing in comparison to what you were just demonstrating to us. The coherent color scheme here, like, notice the usage of their first of all, their jewelry, black, chrome, silver, gold, rose gold, black diamonds, regular diamonds, and then random things like obsidian. Point is is, like, it takes away from a lot of the white that would otherwise be very overbearing if it was more exposed. You notice how the backgrounds of the jewelry are, like, we'll call it a bone color.
+
+You know? That in itself reduces and and really takes your focus to the jewelry itself. Like, do you notice how here how easy it is just to bounce between these four different dog tags? Like, all your attention stays on those dog tags.
+
+It really doesn't go to anything else. As you continue to scroll, that same thing is gonna present itself. They are very good here with directing your attention to a specific area that they want. Like, notice how when you scrolled right here, how fast did your eyes go to those black hands holding the box?
+
+You know, like, almost instantaneous for me. You know? And keep scrolling. It's like, watch what your eyes do.
+
+Just be self aware. Like, immediately, I go and look at whatever the design is on that gold one and black one right there. You know? Point is is, like, you're not really overwhelmed here in comparison.
+
+Put a one in the chat if the white bothers you. Put a two in the chat if the white does not bother you on this example. Once again, put a one in the chat if the white bothers you on this website. Put a two in the chat if the white does not bother you.
+
+Yeah. So a bunch of twos. So, yeah, moral of the story, it's like, if you're gonna use white, there's not necessarily I'm not trying to demonize the usage of white, but you have to be able to reduce the, like, intensity of it. You know?
+
+Mhmm. You have to make it easy to look at your site for an extended duration of time. Now imagine David Yurman real quick with the color scheme that you've shown us on the previous website. Imagine it with, like, the most fucking nasty looking red you've ever seen with, like, mustard yellow and, you know, the text is in fucking bright red, and then there's just, like, random things that are light blue.
+
+You know? It would look like shit. It wouldn't be a luxury brand. Go to, go to Cartier's website.
+
+They use red. Now Cartier, they have think about this right off the bat. Like, you can already think of what kind of color Cartier uses for their red. It's like a fucking sexy red.
+
+You know? It's what I'd picture like a girl's red dress to be. Now look at how they use it. See how subtle it is?
+
+That's their brand color, dude. You know? And look how little they use it. Like, when you think of Cartier, you lot you literally probably think of that red color right there.
+
+But, like, look how subtle it is. You know? You see that? That's just And that's their literal brand color.
+
+Okay? Now this is also a rich brand. Go to McDonald's website now, which I'm sure people literally never go to, but regardless. Now this is a poor person brand.
+
+Okay? Now look how little they use red. Their literal colors are red and yellow. Like, you see how subtle they use their own colors?
+
+Like, it's pleasant to look at even on their website. You know? Now real quick, just go back to the website you were showing us. Oof.
+
+You know? Yeah. Yeah. And and to be fair, I've never paid attention to the sign.
+
+I'm like, you know, when I all the pages converted, the business discussing you. Right? It's fucking nasty. So point is is, like, right off the bat, I don't think it's necessarily, like I mean, yeah.
+
+Like, you know, don't get me wrong. Like, the style of the page is a very common style to, like, what we'll use as well. You know? But at the end of the day, like, this just looks like shit.
+
+You know? It doesn't look like it's built for rich people. Kinda looks scammy. You know what I mean?
+
+Like, it looks Yeah. It looks like like questionable. You know what I mean? Like, I I you gotta steal my credit card info or something.
+
+You know what I mean? Like, it's kinda what I think of when I hit this page. So moral of the story is we wanna increase the credibility through, like, proper branding. You know, branding right off the bat is a very common theme amongst every brand that makes a significant amount of money out there.
+
+And that's that holds true for anybody you could think of. So as an example of that, inside of the, the Amazon course seller space, like, I still don't think there's really a category king that I could think of off the top of my head that's gonna be, like, a highly credible individual. But, you know, regardless, like, why wouldn't you theme it more towards, like, Amazon colors right off the bat? Like, why are you picking these colors in comparison to Amazon colors?
+
+You're so right. Yeah. I never didn't think about that. I mean, like, there's there's a lot of subconscious things that happen in the mind of a user when it comes to what's called affinity.
+
+Affinity just means, like, similarities amongst things. So I'll give you a perfect example. Have you ever been into a Bass Pro Shop? No.
+
+Alright. Watch this. Okay? So Bass Pro Shop is fucking insane. Like, it's one of the craziest places I think you could go into in terms of stores.
+
+It's, first of all, massive. Okay? Most of these places are like it's an outdoor themed store. Okay?
+
+So, like, they sell literally boats, ATVs, side by sides, pontoons, fishing equipment, hunting equipment. I just went there the other day to buy some archery equipment. They have, like, every fucking outdoor activity you can possibly imagine. Okay?
+
+And every name brand that's they even have a pyramid that's literally as big as the fucking pyramid of Giza, which is insane, as a store somewhere. And, also, on the inside, like, depending on which specific store you go to. Like, as an example, there's one in the Florida Keys that is literally geared just towards fishing. There's, as an example, one near the Everglades here that looks like this.
+
+You know? This one's probably in this one's in Memphis. So it's like Memphis. Look at this one as an example.
+
+You know? The they're fucking huge. Like, it's insane how big they are, but they're also themed, like, inside of the stores based on, like, what specifically you're shopping for. You know, it looks a little different give or take.
+
+Now my point being, they do such an incredible job with their branding. Like, dude, you walk in here and just right off the bat, you immediately know in your head, okay. I'm in probably the perfect place I could be at for whatever the fuck I need related to what I'm trying to buy for outdoor usage. Like, I walked in for some archery equipment.
+
+I looked around, and I saw, like, a giant sign in the back that said, like, hunting, and I saw, like, some fucking I I don't know, some different animals you could shoot arrows at. You know, I saw, like, bows hanging on the wall, and, like, it was far, far deep in the store. You know? And I'm thinking to myself, I'm like, dude, I don't think it gets better than this.
+
+You know? This this is the perfect store for what I'm attempting to do. And it was. I got everything I needed.
+
+Walked out of there, probably spent, like, seven, eight hundred bucks on random shit. And, yeah, it was really fun. I had a great time. I'd encourage going for sure as a great experience of, like, how serious you could take a brand if you wanted to.
+
+Now my point is, if we go let's let's check out Bass Pro Shop's website. I'm sure that it's themed with some type of, like, camo or, like, outdoorsy type colors. Yeah. So outdoor, outdoor, outdoor, outdoors.
+
+Like, right off the bat. You know? You're like, this is an outdoor fucking website right here for sure. And it seems like just based on what they're emphasizing that they make the most money off of selling boats and fishing stuff.
+
+But my point being, they do such a great job with these stores. It's unreal as their brand. Okay? And I just want you to remember, like, like, yours just looks like a fucking shitty little website.
+
+You know? Like, it just makes no sense why you're trying to, like, target rich people with something that just right off the bat doesn't look like it's for rich folks. You know? You need to when you're building websites, really consider, okay.
+
+I've gotta get this in front of people, and I've gotta get them to take me seriously while I'm doing it. And the very first thing that makes them, quote, unquote, take you seriously is how it looks. If it looks like shit, it's gonna perform like shit. Does that make sense?
+
+Yep. Okay. Cool. I'll give you another example here real quick. Allow me to pull it up.
+
+So this particular site is very, very similar in terms of the layout to the one that you just demonstrated to me. Okay? It has an offer between five thousand and a hundred and twenty five thousand dollars. Okay?
+
+This guy's name is Judd. He has a company called Asphalt Kingdom. He sells equipment and coaching to asphalt contractors. Okay?
+
+Now just right off the bat in terms of look, that's all I really want you to focus on here. The brand of this guy, it's all just based on this logo right here. Like, white, black, and this, like, subtle gold color. There's there's three colors on this entire website besides white technically adds a fourth.
+
+Okay? Do you see the coherence here just right off the bat? Yeah. Now what I want you to understand is, like, sure.
+
+You could add a bunch of testimonials to the bottom if you wanted to. Like, you could add those additional sections that you wanted to add. I got nothing against that. I do that occasionally.
+
+But the main thing I want you to understand right off the bat is just the brand coherence here. This is up to a hundred and twenty five thousand dollar offer. And we get about thirty ish percent of the leads that come through that say they have a hundred and thirty thousand dollar plus I'm sorry. A hundred and twenty five thousand dollar plus budget.
+
+So this specific question here comes up here shortly. This one. So we get people all the time that say they have a hundred and twenty five k plus. We get leads that come through this very funnel that are people you would never expect that would come through this.
+
+Like, we get guys that have multiple, like, construction or some type of contracting business that are like, oh, I wanna expand into asphalt. They'll answer this particular question. You know? We'll get guys that are already an asphalt contractor.
+
+Like, we had a guy the other day. He has every Burger King locked down, and he was interested in getting coaching from this guy. You know, like, some legit guys come do this funnel. Do we get a lot of people that say, you know, I only have five thousand dollars?
+
+Yeah. Yeah. We do. There's probably, I'd say, like, forty ish percent of people that come through saying they only have five k, but that's fine.
+
+We sell them equipment. You know? Not everybody needs all this. So it's a more wide ranging funnel.
+
+But my point being, just the brand coherence is what I want you to understand about this one right off the bat. Okay? It just needs to look better. Yeah.
+
+Make sense? Yeah. Yeah. That makes sense. Okay. And with that, for example share my screen real quick.
+
+Would someone that be a little more decent? Or, like, should the rest still be, like, gone? Put it in the chat. Put a one in the chat if that's a huge improvement.
+
+Put a two in the chat if it still looks like shit and could be improved further. It definitely can be improved. That's for sure. Yes.
+
+You're getting a bunch of twos. So to be clear, like, I don't know anything about the brand. Like, there is no branding here that's happening. There's no there's no, like, company logo that's being presented.
+
+Like, I've never heard of these people. And this just looks the best way to describe it is, like, this looks like a generic a generic version of somebody who's doing this better. You know? Mhmm.
+
+It's kinda like a generic serial versus, you know, fucking Froot Loops. You know what I mean? Like, you're like the generic Froot Loops right now. But to be clear, I will give a compliment on the fact this is still a step in the right direction.
+
+This is a big improvement in comparison to how it looked before. Yeah. No. I totally agree.
+
+Before, it was just, like, crazy. And and with this, like, how how will you say that something like that affects or, like, what percentage should give and take, you know, like, how it's designed? Obviously, the way it was before, it was, like, terrible. But if you were to have, like, a very basic, simple design, you know, like, how would that affect conversion, you know, the messaging and the quality over, like, the copy itself?
+
+Like, how would that affect conversion? Hit well, just to put it in perspective, like, when people hit a website that looks like shit, they just leave. You know? Like, they don't even they don't they just leave right away, especially when it has a claim.
+
+Like, did you're claiming you could help me get to a hundred k a month? And, like, right, I mean, to be clear, the combination It looks towards the McDonald's. Like it looks like shit, and it looks and it looks bad. Like, that claim just it doesn't make any sense.
+
+You know what I'm saying? Yeah. You know that. Put some examples on the chat of his tree company.
+
+You know, branding makes a huge difference to whether a rich person is going to trust and continue to, like, pay attention to what you've got going on. That's where that's where it starts in this case. And I know you might think, like, oh, this doesn't really have a lot to do with messaging, but it does. I mean, branding in itself is a way of messaging.
+
+It's visual messaging. Does that make sense? Yeah. That makes sense. And, honestly, I've never paid a lot of attention to branding.
+
+So I'm like, you know, how important could that be? But, yeah, this made me realize, so, you know, it's a it's a big deal. Right. Okay.
+
+Cool. Show us the, show us the ad copy and the and the ad videos here. Oh, boy. That's where it's gonna get fun.
+
+So And we have quick Are are you getting people to opt in and they're, like, you're totally fine with the cost per lead, but you're just finding that no one's submitting applications? Or are they all submitting applications, and they're all just too broke? Like, what's the actual issue? Yeah.
+
+So the issue and and and just to be clear, I just changed the the messaging and the funnel than to what I had before based on, you know, like, some tips that you gave me and, like, the the guys, like, last week because before it was this funnel. So it's, like, all straight to VSL, but what I'm seeing is I get, like, a super cheap cost per application, but they're, like, mostly disqualified. You know? Until recently, I've been getting, like also the budget for this person is, like, nothing, so it's kinda hard to get enough data.
+
+But, you know, you can see, like, all of the ones that submit application, I was getting, like, a lot of, like, you know, disqualified, disqualified, disqualified for the most part, you know, to a degree. And this is, like, after the changes. Before, it was, like, even worse That had to do with the ads. So, yeah, the problem is we're not getting enough people who are Amazon sellers that are already selling.
+
+You know, they just kind of wanna get started. And then a few of those, you know, they just don't have the the money to invest. And they get on the sales calls, and it's like, oh, sixty five hundred, you know, it's a lot. Also, on top of that, the owners don't know how to sell shit.
+
+So they're pretty bad, I mean, on their ads, like, on follow ups, things like that. It looks like they're fired finally hiring a salesperson to to take care of that because they're like, yeah. Honestly, I don't know how to sell. I don't wanna sell.
+
+So I'm bringing somebody on board that it's actually what they do. So, hopefully, that helps. But, yeah, that's kinda like the the whole scenario with that. I don't know if that answers the question.
+
+Yeah. Preview that end. K. Let me see. Let me know if you need you have the audio.
+
+It's muted. I can't hear anything. No audio? No. Stop sharing your screen. Share it again.
+
+And in the bottom left, there's an option that says share with sound or share with computer sound or something like that. There's a little checkbox in the bottom left of the share thing. Yep. You guys here?
+
+Can't hear anything you're saying. Yep. Still nothing. Nothing? No. All good. You saw what I'm talking about?
+
+You press that button? Yeah. Yeah. And it just opens, like, my settings. Oh, wait. Maybe now.
+
+Yeah. You know how it opens the settings and it says, like, oh, you might have to restart your computer and blah blah blah. Let me see. How about that?
+
+Able to reach those six figure months? I play from beginning. CEO of I got Amazon sellers, are you tired of inconsistent sales, struggling with fulfillment, and frustrated not being able to reach those six figure months? I'm Carden, CEO of Arbitrage Empire, and I wanna share with you the proven method that allowed me to scale my first Amazon store to a million dollars in just nine months.
+
+If you're looking for a way to get consistent sales month over month while making fulfillment as streamlined and easy as possible, then this is for you. I've put together a short four minute video explaining how our accelerator program and mastermind works, and how it's been able to help your students hit six figure months. This is not Okay. Click out of the preview.
+
+Click on edit, and then scroll down. Just look at the copy. Oh, shit. Alright. Super laggy.
+
+Yeah. So go down to the, go down to the headlines. Okay. So you only have one variation.
+
+Alright. Right off the bat, does this headline specifically speak towards an existing Amazon seller? Like, you mentioned you're trying to get Amazon sellers. That's, like, the main demographic you're trying to target.
+
+Right? Yeah. And I have this other one as a variation. I guess this would make more sense.
+
+Right? That would make more sense. But, yeah, to Zach to to Josh's point in the chat, you know, this just based on how this looks, like, this would in my opinion, I don't think this would attract an existing Amazon seller. I know that in the video there, this this video in particular at least has the giant copy at the top of the video that says attention to Amazon sellers that at least has a higher probability of getting in front of who you want.
+
+So listen. I have a guy who we worked with. He's a consulting deal for a little bit. We, trained up his in house marketing team.
+
+It's a company called Titan Network, and the guy's name is Dan. This is this is, to be clear, it's their main website. Just real quick, right off the bat, put a one in the chat if this website they sell the same thing to be clear as as what, Rod is talking to us about right now. They sell to Amazon sellers, and they specifically talk about scaling an Amazon business.
+
+That's, like, their main thing that they sell. That's what they make all their money on. This guy does a couple million bucks a month with this offer. Put a one in the chat if his website looks better than the one that we just saw.
+
+Put a two in the chat if they look the same. Put a three in the chat if it looks worse. Okay. So, Rod, that's a good example right off the bat of just quick judgments just based on looks.
+
+Okay? So this looks generally better. Alright? Now I also went in and I looked up in the Facebook ad library, you know, what specifically they were using for their ad hooks.
+
+Okay? Now most of their ad hooks, their number one headline was how to make twenty twenty four your best year on Amazon. That's, like, the number one headline that they have on everything. So just to put that in perspective, same thing, you know, my opinion aside.
+
+Put a one in the chat if that headline speaks more to Amazon sellers or put a two in the chat if Rob's headline speaks more to Amazon sellers. Once again, put a one in the chat if how to make twenty twenty four your best year on Amazon speaks more to Amazon sellers. Put a two in the chat if Rod's headline speaks more towards existing Amazon sellers. K.
+
+So a bunch of ones. So you can see, Rod, like, this does not speak like a biz op. How to make twenty twenty four your best year on Amazon. That is more of and and you could see, like, this would look a lot better, obviously, if it was in the actual, you know, news feed.
+
+They all crop towards this little bullshit structure on the ad library. But, you know, good meme format, same kind of thing, something as simple as selling on Amazon in twenty twenty four with no plan. Making twenty twenty four your best year on Amazon. You know?
+
+Like, little things. Meme format seems to be a very common thing that they're using just to, like, visually articulate what they're doing fast. Not a lot of videos, it looks like. To be fair, at the top, looks like we have a video or two here.
+
+How long have you been an Amazon seller? Twelve months, three years, a decade? That seems to also be a very common theme amongst all these different meme variations as well for the intro to their body copy. The other variation seems to be this one.
+
+Jeff Bezos isn't loading trucks in the Amazon warehouse. Elon Musk isn't doing quality control in a Tesla factory. Amber Wolf, Florida isn't verifying bubble profiles, and you shouldn't be doing daily fulfillment, putting out fires, or anything else. That's how it makes sense.
+
+So long story short, this is a lot better for sure. Definitely a lot better. And then if we go to one of the pages that they're driving traffic to so this is the destination page that they're driving their traffic to. Okay?
+
+You see how much better it looks? And it looks like it's a challenge funnel. So they use they use to copy. They use long form copy on the page, But this looks tight.
+
+You know? This looks a lot like better. Like, it's branded properly. Just looks good. Buckload of testimonials.
+
+Brian, do you remember that lesson I taught you the other day where people yeah. So Brian had a nine percent play rate on his video at the top of the page. Brian, unmute yourself. What did I tell you to do since you had a nine percent play rate?
+
+You basically told me that people are saying f your video, and you need to take that exact your exact slides and turn it into a website. There you go. Does this look like that? One hundred percent.
+
+Right. And, you know, after I created I'll send you a link after this. But after I created it, I was like, holy. That's yeah.
+
+That is what every website is. Exactly. Yeah. So long story short, Dan did the same thing here.
+
+It's not that people weren't watching his video. It's just in order to ensure people actually consumed what is the video itself. That's why they went with a little more long form copy here. But the point being, Rod, even without all this, it's still just just here, if it was literally just this at the top and then a bunch of testimonials from down here, still looks infinitely better.
+
+Okay? Yeah. Hundred percent. Now look at this. Profitable growth planning twenty twenty four challenge. This This profit planning system is how you take back control of your business and plan for profitable growth in twenty twenty four.
+
+Open to all Amazon sellers. Look how little they used just in this above the fold section. Because on a regular computer or on a phone, I'm sure that this is really all you'd see. So this is how it looks on mobile.
+
+And as you can see, when we shrunk it down to mobile, you see how optimized this is for mobile? The above the fold section on a phone, you don't even see the word Amazon. That must mean the ads do such a good job that they don't need to emphasize it as much on the page. Yeah.
+
+So more of the story, Rod, what I would do if I were you, I would just repeat successful actions. I would just really reiterate this this specific page is called Titan Network. I would Yeah. I would read them.
+
+Branding of what you're doing to be at a higher level. I'd reconsider, like, you know, your ads. They do have a few different videos that are lower on the page here in the ad library. Proven five pillar framework used by seven figure sellers.
+
+Opening to the body copy, there's a proven five pillar framework that the top one percent of Amazon sellers use. It's like this just doesn't seem busy out yet all. It doesn't seem like it's for new people in any way, shape, or form. You know?
+
+This seems really good gearing towards existing Amazon sellers. And they have a bunch of different offers to be clear. So if you scroll through this, like, you'll see a bunch of shit for all the different stuff that they've got. That make sense?
+
+Yep. Yeah. That would make sense. Here's Here's another one. Two hundred to three hundred can profit could be created in the brands we manage simply by applying the new sustainable packaging initiative Amazon announced during Amazon Accelerate.
+
+Yeah. That's almost like a like a like a news article kind of thing. Amazon sellers. Check this out.
+
+You know? That one's used a lot throughout this section, and these have been running since early September, it looks like. Yeah. So moral of the story, just to reiterate, the page looks like shit.
+
+The branding's way off. Looks like a biz op does not look like it's for existing Amazon sellers. The copy, I think, reiterates all those same kind of lessons, and you just gotta step it up. Those those would be the main things I'd encourage.
+
+The messaging of it, you could replicate really easily just based on repeating successful actions that this company is doing. And I wouldn't encourage a lot of, like, original thought. You know, I'd encourage just looking at what these people are doing and trying to create variations that are similar to it. Does that make sense?
+
+Yep. That that makes sense. Okay. Great. And then same thing for their landing page style.
+
+Their landing page style can be a great example of how you can better optimize your, your site in terms of looks. Okay. Cool. Does anybody have questions on that?
+
+Anything you wanna add for, Rob? Any anything one question real quick. Yeah. Do you, recommend any I think you might have briefly mentioned this when you did the master Internet marketing class, but do you have any, like, specific examples or a source where you recommend looking for a specific framework for a long form sales page if we were to decide to build one out in terms of, like, after the fold and, like, the VSL?
+
+Like, talk about case studies here and then talk about, like, how it's done here and then talk about, like, FAQs here, like, a specific framework that you either base your stuff on or, you know, that you would recommend following in terms of a flow? Yep. So it's called, the steps to agreement. And, yes, I do talk about it in the master Internet marketing class.
+
+I believe that that specific week, if I'm not mistaken, is week six, and I go through it in detail in that class. You know, to be rather direct, I don't even remember the steps of agreement in the exact order off the top of my head. I would need my presentation in front of me. But if you wanna reiterate that specific lesson, I would just go to week six and just scroll through the class until you see me talking about the word steps of agreement.
+
+The other way to do it is by taking a specific templated presentation that works well. Like, what I was referring to with Brian, Brian had a VSL that he had done for the mini webinar. I can't remember if it was the mini webinar one point o or two point o. But moral of the story is is he just wasn't getting a play rate.
+
+Like, his play rate was, like, nine percent. You know? It's terrible. So I told him I was like, take what is talked about in the mini webinar and just break it out into sections below that video and, like, let that be the sequencing to the page that you create.
+
+And that'll do quite well for him once he launches that because long story short, we know the mini webinar does well. So the flow of people going through the page like that will also work as an alternative to having to use the steps of agreement. The steps of agreement, if I'm not mistaken, is like a five to six step process, and they're generally, like, shorter pages, like what we saw with the Titan network there with Dan. I would encourage you to either or, you know, it's really not necessarily, like, a bias towards one or the other.
+
+It's just, you know, different different variations you could use based on how long or how short you want it to be. So may mainly just, like, make sure all the important shit's touched on is essentially I mean, there's there's, like, a general flow that you wanna consider, which is, like, you know, the the best way to frame it mentally for you so, like, you know how to do it on an ongoing basis besides having to use templates is how would you do a normal sales process? Like, if you treated it kinda like a sales call, like, what would you have to talk to somebody about first just to generally get them interested in paying attention to the next thing?
+
+And then, like, what are you in a sequence generally introduced in a conversation? Like, you typically hold back particular things until the end. Like, as an example, an FAQ section isn't at the beginning. It's typically towards the bottom of the page when they have some objections, like, just general questions that come up.
+
+At some point in the conversation, they'll ask, like, who have you done this for for other people? You know? And that's like your testimonial section. Yeah.
+
+Okay. George put it in the chat for the steps of agreement. Thanks, George. Yeah. Probably I'd probably plug some case studies quickly under the fold or near under the fold, and then I'd have a more robust testimonial and, like, case study section towards the bottom than FAQs.
+
+And then in the middle ish, I'd have, like, how it's done type of shit. These these are the steps of agreement to be clear. So moral of the story, five step process. But as I mentioned, you can also model a, a VSL format for the actual page sections themselves.
+
+They're just intended to be variations. But the way to think about it once again is just, have you had a proper sales call that you've done in your lifetime? It's pretty much that exact process. Interesting.
+
+Okay. Yeah. Makes sense. Cool. Other questions or anything anybody wants to add? Hey, Jeremy. Was that a extension that you just clicked on to change it to the mobile view?
+
+No. All I did was take the actual, browser itself and just grab the side of it and shrink it down. Oh, gotcha. If you take it to its thinnest width, that'll switch it to a mobile view while you're on a desktop computer.
+
+Alright. Perfect. Thanks. And also in between, you'll notice what it does for different browser sizes.
+
+Cool. Other questions? Alright. Just to reiterate some of these lessons in, like, a summary format.
+
+Look. Branding is everything when it comes to targeting rich people and and getting them there. It's like what they judge right away. You know?
+
+There's a good lesson for, like, physical businesses in the same sense. Like, when you guys have walked into physical businesses like we've talked about with Bass Pro Shop, you either immediately have it click where, like, you're in the right place and everything just feels how it should, you know, or you feel like you're in the wrong place and it doesn't really feel like it's up to your standard to a degree. I'm sure most of you have experienced that at a business when you physically walk into their bathrooms and you're like, where in the fuck am I? You know?
+
+This is a nightmare. Or you walk into their bathrooms and you're like, mad respect. You You know? They got their shit together over here.
+
+You know what I mean? It leaves a very significant impression on how you view that business and the standard in which they operate at. I'll challenge you to go to any designer store on Earth and take a piss in their bathroom and tell me that it looks like shit. Okay?
+
+It will never happen. It will look impeccable, as a, standard in which they operate. Okay? The point is the branding makes a big difference, and and you might not consider that it falls under the messaging category.
+
+I sure do because I consider it to be like the visual messaging that's being articulated to us about the standard in which that business operates. You go to a business, you look at their website, you see the color scheme that they're using, you just, you know, the fonts, like the size of things, the quality of images that are used, the videos, like, all of it makes a huge difference to the mental interpretation of whether it's for the person or not. Then the copy needs to be believable. We talked about having enormous claims, very unbelievable, unrealistic, or just large claims can actually be off putting to rich people.
+
+I specifically brought up the financial advisers, Evoque Advisors who manage twenty three billion in AUM. They would never make an audacious claim that they can make somebody like forty to sixty percent a year even if they could because it's off putting to the people who they attempt to attract. The minimum amount an investor needs from their ads is a million dollars to invest with them. Forty six percent of their leads come through with five million dollars or more because they articulate very realistic conservative claims.
+
+That's what it's all about. You attract turds when you articulate grand claims that are in somewhat ways unrealistic, unbelievable, or just to be clear, aren't necessarily geared towards rich people in the claim that is being made. To be clear, the copy itself has to be aligned towards the outcome that you're looking to produce for a person. In Rod's case, what he demonstrated to us was more biz op copy.
+
+And it's not necessarily a rich person lesson in itself. It's more so just a, you know, type of person he was attracting message. That could be changed up in his case to be more geared towards somebody who's actually trying to attract, which is an existing Amazon seller, which we saw with the Titan network and what they were doing with their copy and comparison. Also and it's very important to point this out, Ron.
+
+You mentioned, you know, when I brought this up that this was for rich people. It's like, keep in mind, this was, this was somebody doing twenty to thirty k a month. And, you know, you could work a corporate job and get paid twenty to thirty k a month. You know?
+
+So to be clear, there's statistics right now that show that people who are making low six figures, like, an unrealistic amount of them are still paycheck to paycheck. You know? And Yeah. That's, like, the more normal, like, income range.
+
+I know to be fair to actual statistics for the United States as an example that the average income across the entire United States is still relatively low in the, like, forties to sixties, give or take the area. But in almost all major cities, the average incomes are substantially higher. Typically, in the low six figure range at the littlest, about eighty ish thousand dollars. So that's pretty normal.
+
+I wouldn't necessarily even consider that rich people. I'd consider that more like entry level rich people. And, also, you need to differentiate it. And the reason I'm bringing this up is differentiating, like, the levels rich people are on are also very, very important because it dictates what we say and what we don't see in our messaging to attract the right type of person.
+
+Typically, believe it or not, somebody who's making, like, twenty to thirty k, they actually are more susceptible to the claim that you're making of, I can get you to a hundred k a month. Nothing wrong with that at all. I think that that's very appropriate for that demographic. If you are articulating as somebody doing, like, a hundred to three hundred k a month that you could get them to, like, you know, a million or two million or five billion bucks a month, that's where it becomes, like, more unrealistic in most instances.
+
+The richer you get, typically, the more conservative you are with your money and the less you believe, like, hypey claims. It's kind of a lesson you learn along the way. So, anyway, you also wanna consider, like, what are the what are the appealing outcomes for the level of rich person that you're attempting to target and talk to. You can consider that somebody who might be doing, you know, twenty to thirty k a month with their Amazon store.
+
+You likely wanna treat them like it's just a side business for them. You know? Like, it's not their main income. It's just something they're doing alongside of whatever else they've got going on.
+
+And if you wanted to attract a more richer Amazon seller who is in that situation, then it'd be great to talk to him like that, would it not? Like, hey. Time to stop treating this like a side piece, you know, alongside of your main businesses. I bet this Amazon store could outcompete your main business income that you're making now.
+
+You know? That would attract a completely different rich person in comparison to talking to the person who's, like, you know, living off of that twenty to thirty k a month that they're making on their Amazon store in comparison. So, also, you could consider that for, like, the type of rich person you'd attract. Does that make sense to you?
+
+Yeah. Yeah. Yeah. That makes sense. Just testing different angles and go after different sections of that demographic.
+
+Like, different types of Amazon sellers that are in different circumstances. Are they living off of the income? Is it a side piece? You know?
+
+Is it something that is being ran poorly by an Amazon automation company? You know? Like, who knows? But moral of the story is that attracts very different types of people based on circumstances of the rich person, which is also important to consider.
+
+Mhmm. Okay. Yeah. That that makes sense. Other than I have I have one thing to add on there.
+
+I sell I have a little Amazon story. Like, I just signed up for an app called seller board. You know? And I know a lot of these apps have, like, Facebook groups and stuff like that.
+
+Like, are you targeting any of them or in those Facebook groups trying to get five? No. And and you mean for, like, their programs or or do you mean, like, organic or Like, like, joining up with them in their Facebook groups. You know, there's a bunch of apps to, like, run Amazon stores.
+
+Right? And so, like, we can partner with them, you know, in some way or join their, like, community groups or something, you know, and maybe get clients that way. Gotcha. And and you mean, like, clients for, like, my client and their Yeah.
+
+Yeah. Coaching program or got it. Yeah. I didn't even think about that. Yeah. But that would be, like, more like a, like, an organic outreach.
+
+Right? That they would have to have, like, a setter or something like that? Yeah. I mean, however you wanna set it up, but, I mean, they already have your perfect client.
+
+Like, I would be a good client for you, but I'm I'm not doing Amazon. It's just like a side hustle thing for me. You know? But there will be other people that are doing it.
+
+That app is called seller board, and it's like an it's like an analytics app that you tie in with your FBA. It manages, like, the PPC and the profit margins and inventory and stuff like that. That makes sense. Yeah.
+
+Yeah. I'll definitely do that and take a look at that. Thanks, man. Yeah. Cool. Yeah.
+
+John John's got John's got. Okay. Sweet. Other questions? Any comments? Anything you guys wanna add to it?
+
+Alright. Great. Well, cool. Hope you guys enjoyed this lesson. I'll, upload the recording as soon as it's done.
+
+You guys have anything else that you need, feel free to ping me or DM us in the group chat, and we'll help out. Talk soon, fellas.

@@ -1,0 +1,42 @@
+Lesson: How To Set Audiences
+Category: ads_manager
+Duration: 13.6 minutes
+
+Summary
+How To Set Audiences (social-media). Official sheet and standard recheck were talking-head office; a high-white side pass recovered the Asset Library walkthrough on Ryan Alexander Carroll / Ryan Carroll Real Estate (business_id 448412655498493). Covers the three audience types, then Custom Audience sources: customer file (incl. MailChimp and LTV), website traffic (all visitors and top 25% time-spent), and engagement (Page 'Seven Steps To Profit' plus Video / Lead form / Canvas / IG / Event).
+
+On screen
+- 00:32: Brief Campaign objective picker on a different account (Ad Account 12, Imagination Marketing LLC) before they jump to Audiences. Awareness / Consideration / Conversion grid, Use Existing Campaign.
+- 01:10: Asset Library > Audiences (asset-library/audience/515217432151348). Header 'Reach the People Who Matter to You.' Three blocks: Custom Audiences (people who already showed interest — customer contacts, website traffic or mobile app) / Create a Custom Audience; Lookalike Audiences (similar to people who like your Page, conversion pixels, or existing Custom Audiences) / Create a Lookalike Audience; Saved Audience (reuse demographics, interests, behaviors) / Create a Saved Audience. Folders: My recent audiences, Audiences in active ads, Audiences ready for use, Audience shared to account, Audience shared by account. Tabs: Audiences, Images, Videos.
+- 01:17: Create a Custom Audience modal loading.
+- 01:27: 'How do you want to create this audience?' Customer File (hashed before upload); Website Traffic (pixel visits or actions); App Activity (app or game launches/actions); Offline Activity NEW (in-store, phone, other offline); Engagement UPDATED (content on Facebook or Instagram). Footer: process is secure, customer details kept private.
+- 01:42: Customer File sub-options: Add customers from your own file or copy and paste data; Import from MailChimp (third-party login); Customer file with lifetime value (LTV) NEW — 'Include LTV for better performing lookalikes.'
+- 04:48: Website Traffic builder. Include people who meet ANY of the following criteria. Pixel: Ryan Alexander Carroll's Pixel. 'All website visitors' in the past 30 days. Include More / Exclude. Audience name (50 chars), Show description, Create Audience.
+- 06:08: Same builder switched to 'Visitors by time spent' / Top 25% in the past 30 days, plus '+ Select specific web page(s)'.
+- 06:43 / 08:25: Criteria row loading (spoken coverage moves through app activity, then video views and lead-form activity).
+- 09:56: Facebook Page engagement. Page: Seven Steps To Profit. Default 'Everyone who engaged with your Page' in the past 365 days. Dropdown also: Anyone who visited your Page; People who engaged with any post or ad; People who clicked any call-to-action button; People who sent a message to your Page; People who saved your Page or any post.
+- 10:05: Engagement source list. Video UPDATED (watched videos on FB or IG); Lead form UPDATED (opened or completed a lead-ad form); Fullscreen Experience UPDATED (opened a collection ad or Canvas); Facebook Page; Instagram business profile NEW; Event NEW.
+
+Click-by-click
+- Ads Manager top-left → Asset Library → Audiences
+- Create a Custom Audience, then pick the source: Customer File, Website Traffic (needs the pixel), App, Offline, or Engagement
+- Website: start with All visitors or tighten to Top 25% time-spent / specific URLs, 30-day window; Engagement: pick the Page or IG profile and the action (visit, CTA click, message, video view, lead form, etc.)
+
+Visual-only (not in the spoken transcript)
+- Demo account is Ryan Alexander Carroll / Ryan Carroll Real Estate, not the usual Ad Account 4 - Book. The example Facebook Page is 'Seven Steps To Profit' with a 365-day engagement window.
+- Customer File already offers MailChimp import and an LTV file option 'for better performing lookalikes.' Offline Activity and Instagram business profile / Event are marked NEW; Engagement / Video / Lead form / Canvas are marked UPDATED.
+- Website traffic can be narrowed to 'Visitors by time spent — Top 25%' and specific pages, not only All website visitors. Lookalikes are described on the landing as based on Page likers, conversion pixels, or existing custom audiences.
+
+Key frames
+- 00:23 (show)
+- 00:32 (show)
+- 00:55 (show)
+- 01:17 (show)
+- 01:42 (show)
+- 01:48 (show)
+- 02:32 (show)
+- 05:00 (show)
+- 05:05 (show)
+- 06:08 (show)
+- 06:14 (show)
+- 08:40 (show)

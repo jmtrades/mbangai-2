@@ -1,0 +1,4 @@
+So, the coolest thing about AI prompting is you just keep refactoring over and over again until you get the very best. So, I'm going to give you the prompt here. You could screenshot it if you want. You could reverse engineer it later. But more important, I'm going to explain why the prompt works so you can develop your own prompts.
+And my hope is later you come back and share it with me so we can mastermind. But it starts with a prompt. All your prompts when you develop prompts and I don't care what you use chat GPT groan anthropic doesn't matter to me they're all pretty good.
+Uh so all your prompts should start with context. That's what does matter. So in this case the context is buyer profile and not just any old buyer profile one specifically for webinars. I want a buyer profile for webinars. You should get very granular and specific with your prompting.
+And the magic here is it's going to extract these from the competition's sales letters.

@@ -1,0 +1,35 @@
+Lesson: Maximizing Q4 Returns | 10-2-26
+Category: other
+Duration: 51.95 minutes
+
+Summary
+Weekly call (10-2-26) 'Maximizing Q4 Returns.' Jeremy's planning frame: from roughly the second half of October, a very large share of yearly ad spend hits (he uses ~70%) and a 2026 midterm adds more. Draw a cost-per-result range in advance — good / great / intolerable — and test whether you could tolerate a much higher CPR (he even walks a 100% inflation stress). A spreadsheet model on screen uses example inputs (e.g. $15,000 ad spend, $345 worst cost per call, show and close assumptions, $7,000 cash collected, ROAS about 2.03 before overhead and about 1.03 after fixed and team costs). The 'arsenal' if CPR blows out: raise LTV with upsells, cross-sells, and profit maximizers; new offers and creative; an Emergency Revenue / 'break the glass' SOP; harder CRO and a bottleneck analysis when CPM is up, CTR and opt-in or show rate are down. He walks a shared SOP: 'for the dogs' holiday messaging aimed at people who are still working, and a 'sent from iPhone' style personal email used as a high-response break-glass tactic (a past large-list story is spoken, not a promise). Pre-sell if the new offer is not finished. Don't transcribe the on-screen email.
+
+On screen
+- Notepad: 'Maximizing Q4 Returns' with a flat-then-spiking red scribble from Jan to Dec; 'How do you counter inflation? higher CPR / financial modelling' with good ✓, great ✓, intolerable ✗; a 2020–2026 timeline with X marks on election years and a spike from mid-October; dollar examples written as good $200, great $150, intolerable $425; 'arsenal of what to do' — LTV (upsells, cross sells, profit maximizers), creation ideas, new offers, Emergency Revenue SOP, later 'CRO try hard,' bottleneck analysis, and CPM up / CTR down. A Numbers/Excel model with the ad-spend and show/close assumptions. A Google Drive grid of SOP thumbnails; the cover of 'Emergency Revenue SOP (Break The Glass Strategies) Presented By Jeremy Haynes' with a red 'IN CASE OF EMERGENCY BREAK GLASS' cash box; scrolled SOP pages including 'For The Dogs Messaging' and a 'Sent From iPhone Email' section with a follow-up email screenshot. Closing Zoom gallery of named attendees.
+
+Do
+- Before Q4 (and especially in an election year), write good / great / intolerable CPRs and run a simple model so you know what you can live with if costs jump. If costs spike, pull LTV levers (upsell, cross-sell, profit maximizers), refresh offers and creative, tighten CRO, and have a written break-glass revenue SOP ready — including holiday 'for the dogs' messaging and a personal, human follow-up — rather than only shutting ads off.
+
+Don't
+- Don't publish member faces or the Haynes-branded SOP cover. Don't copy the on-screen email. Don't treat 70% of yearly spend, a doubled CPR, or a past 400,000-person list story as your numbers. Don't present the model’s 2.03 / 1.03 ROAS as a benchmark you must hit.
+
+Visual-only (not in the spoken transcript)
+- Do not republish the named Zoom gallery or the 'Presented By Jeremy Haynes' SOP cover to members. Do not transcribe the on-screen email body or any inbox identity. The $150/$200/$425 CPR marks, $15,000 model, and any historical email-response story are examples from this call, not targets. The Drive grid is a library thumbnail, not a document to quote unread.
+
+Spoken outline
+- 00:27–02:47 ~70% of yearly ad spend in this window, plus 2026 midterm money; 03:46 write a CPR range; 05:42 walks the example model; 08:49–12:07 good $200 / great $150 / intolerable $425 as his written example, plus the LTV arsenal; 14:21–16:07 Emergency Revenue SOP and 'for the dogs' messaging; 15:07 spoken story of a large iPhone-from email (do not quote as a guarantee); 23:02 on-screen email example — do not transcribe; 35:02 adds CRO and bottleneck notes when CPM rises and CTR/opt-in/show rate fall.
+
+Key frames
+- 01:00 (show)
+- 05:00 (show)
+- 05:05 (show)
+- 05:42 (show)
+- 10:07 (show)
+- 12:07 (show)
+- 14:07 (show)
+- 14:17 (show)
+- 14:21 (show)
+- 14:35 (show)
+- 14:53 (show)
+- 15:18 (show)

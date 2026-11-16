@@ -1,0 +1,34 @@
+Lesson: Tracking With Google Tag Manager
+Category: other
+Duration: 4.73 minutes
+
+Summary
+A 4.73-minute Digital Skill Pack lesson, Tracking With Google Tag Manager, a different instructor. Board typography on an AWW board: a CONTAINER box, TAG and TRIGGER underneath, with network labels such as FB and AD around it, plus other short marks that are not reliably readable. One container holds many pixels, Facebook, Google, Hotjar, AdRoll and the rest. Each pixel is a tag; a trigger decides which page it fires on, for example a purchase event on the thank-you page, while the container itself is on every page. He also likes the data layer, so a Shopify or lead-gen purchase value can be sent back to Analytics. Prefer the 01:00 diagram; 00:30 and 04:00 are talking-head shots.
+
+On screen
+- 00:30: The instructor at a laptop, no board typography.
+- 01:00: The CONTAINER, TAG and TRIGGER diagram, typography as quoted, with a save-your-board prompt.
+- 04:00: The instructor at the laptop again.
+
+Do
+- Put every network pixel in one Tag Manager container, fire each as a tag, and use a trigger so events only fire on the right page, with purchase value in the data layer when you can.
+
+Don't
+- Do not paste every pixel onto every page by hand, and do not invent typography for the short side labels.
+
+Visual-only (not in the spoken transcript)
+- Exact large typography is CONTAINER, TAG and TRIGGER. Do not invent the short side labels. Prefer 01:00.
+
+Spoken outline
+- 00:00: Tag Manager makes life easier when you run many networks, because all the pixels live in one container.
+- 00:40: Each pixel is a tag. A trigger decides which page it fires on, for example a purchase event on the thank-you page.
+- 02:00: The container itself is on every page, so you can choose when a given tag fires.
+- 03:20: The data layer can send a Shopify or lead-gen purchase value back to Analytics.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 01:00 (show)
+- 03:30 (show)
+- 04:00 (show)
+- 04:30 (show)

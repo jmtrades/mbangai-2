@@ -1,0 +1,31 @@
+Now that you have your Google Tag Manager account set up, you'll see it's pretty bare modes. So what we're gonna wanna do is set up the evergreen tags that are going to at least allow you to start collecting data for your Google Ads account, and then also let the data coordinate and do what it needs to do. So the first we're gonna do is the easiest. Click on tags to the left.
+
+Once you're in tags, you're gonna click new. You're gonna call this one conversion linker, and then you'll click tag configuration. This one, you can just go ahead and click conversion linker. This is gonna do what it needs to do.
+
+And then you can also click, enable linking across domains. This allows it to be active across domains. Lastly, you're gonna click trigger, and then you're gonna click all pages. This is gonna let the conversion linker be active on all pages of the website.
+
+Click save. Once conversion linker is saved, what you're gonna do is set up your global site tag for your account. So go back to your Google Ads account. You're gonna click tools and settings.
+
+And then within here, we're gonna click data manager. Once in data manager, you're gonna see Google tag and click manage. Here, you're gonna see the actual, Google Tag, which is also, you know, known in the past as the, global site tag. This is essentially the overarching, pixel for the Google Ads account.
+
+Click on installation instructions and then click on install manually. Once you're here, you can go ahead and just click on save. Go back to your account. Click new.
+
+You can call this Google Tag, tag configuration. You can go ahead and click actually custom HTML. Custom HTML is gonna be anytime you have a code that's not specific to a conversion action or a specific remarketing target that you just wanna put, like, HTML code onto your website. This is also what you can use for anything outside of Google.
+
+Make sure you have good labeling conventions because if you do put in tags that aren't Google related, you wanna know which one's which. So just important to have really good labeling. You can click paste, and then once again, click all pages for triggering, and then click save. The very last one we're gonna set up for this video is gonna be the remarketing tag.
+
+So we're gonna go to the Google Ads account, exit out of the installation instructions for the Google tag. Once you're done with that, you're gonna click exit on the Google tag section. Click on tools and settings on the top again, and then click on audience manager. We're gonna continue with what we're setting up on the Google tag side.
+
+This is gonna activate the actual remarketing audience. So we'll click set up tag. We're gonna click collect data on specific actions performed on the website to show personalized ads. This is gonna allow you to do dynamic retargeting.
+
+And then you can go ahead and click on retail through technically online retail, and we'll click save and continue. Once you have, this pop up, you're gonna install the tag yourself with Google Tag Manager. This is gonna want you to put the actual code in. This will allow you to set up, in a little bit of a simpler means.
+
+So go ahead and copy and paste just that number. Go back to the Google Tag Manager account. Click new. We're gonna call this remarketing Google tag.
+
+Right here, there's gonna be actual, section for Google Ads remarketing. So we'll click on Google Ads remarketing, which is gonna be the fourth option in this scenario, and then you'll click on conversion ID right there and paste that number. Once you're here, you're gonna click on all pages, and then you'll click on save. Boom.
+
+So this is gonna give you the three things you need to start collecting data and then also have the basic codes within your website to start using the pixel on the Google Ads side. Once you do this, very, very important, make sure you click submit. Submit's gonna actually populate all these tags as code on the website. If you don't click submit, these won't be active.
+
+So very important. Click on that. You can call this, you know, whatever you like to call the document we just did. We can do tracking pixels, and then we'll click publish.
+
+Once you click publish and there are no issues, you're good to go, and you have the pixels finally in your site to start collecting data.

@@ -1,0 +1,42 @@
+Lesson: How To Set Up Symprosis
+Category: other
+Duration: 6.25 minutes
+
+Summary
+A 6.25-minute Master Internet Marketing lesson, catalogue title How To Set Up Symprosis. Speech and the Shopify app UI are Simprosys / simprosys, as in earlier lessons. After Merchant Center is set up, use it for the product feed and tracking; he calls it the saving grace of Google Ads ecom tracking after years of custom work, and close enough to more expensive UTM or data-layer tools (speech also “triple l, record reports,” which is messy — do not invent the product names). Install from the Shopify App Store, sign in with the Gmail on Merchant Center and Google Ads, confirm the matching account, enable programs, and approve the monthly charge: about $5 a month if the catalogue is not huge, and he has not seen it worse than about $20 even with a very large number of SKUs; they usually bill clients monthly. Sync all products on the default title and description, all variants, global format, and the primary country; the feed can take a few hours to a day, then check Merchant Center for disapprovals. Turn on Google dynamic remarketing and conversion tracking, create new conversions if none exist so they import to Google Ads, and keep only purchase as the primary action so you do not double-count; leave add-to-cart and begin-checkout as secondary (they still collect, but they do not steer the campaign). 01:33 typography includes Activate Programs in your Google Merchant Center and Programs in Google Merchant Center / simprosys. 03:08 and 03:38 are dense admin (IDs and emails visible — do not copy them). 05:38 is Google Ads conversion-action settings, including that purchase is an account default goal. Prefer 01:33 and 05:38.
+
+On screen
+- 01:33: Simprosys Merchant Center programs screen, typography as quoted.
+- 03:08: Product ID format and country settings, dense.
+- 03:38: Connected accounts and conversion-tag status, emails and IDs visible.
+- 05:38: Google Ads conversion-action settings, purchase as the default goal.
+
+Do
+- Connect Simprosys to Merchant Center and Google Ads, sync the feed, and keep a single primary purchase conversion so tracking is not doubled.
+
+Don't
+- Do not silently correct the catalogue title, do not copy on-screen emails or IDs, and do not leave two primary purchase actions in the account.
+
+Visual-only (not in the spoken transcript)
+- Catalogue typo is Symprosis; on-screen and speech are Simprosys / simprosys. Do not copy emails, account IDs or SKU codes. Prefer 01:33 and 05:38.
+
+Spoken outline
+- 00:00: After Merchant Center is ready, set up the Simprosys feed and tracking. He prefers it to years of custom tracking, and uses a second data-layer tool on high-revenue stores.
+- 01:10: Install from the Shopify App Store, sign in with the Gmail on Merchant Center and Google Ads, confirm the matching account, enable programs, and approve the charge: about $5 a month, or up to about $20 on a very large catalogue.
+- 02:40: Sync all products on default titles and descriptions, all variants, global format and the primary country. The feed can take a few hours to a day; then check Merchant Center for disapprovals.
+- 04:00: Enable dynamic remarketing and conversion tracking, and create new conversions if none exist so they import to Google Ads.
+- 05:00: Keep only purchase as the primary action; leave other events secondary so you do not double-count.
+
+Key frames
+- 00:00 (show)
+- 01:00 (show)
+- 01:12 (show)
+- 01:33 (show)
+- 01:41 (show)
+- 01:46 (show)
+- 02:16 (show)
+- 03:08 (show)
+- 03:38 (show)
+- 04:08 (show)
+- 04:38 (show)
+- 05:38 (show)

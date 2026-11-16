@@ -1,0 +1,39 @@
+Lesson: YouTube: Tweaks for Profitibility
+Category: other
+Duration: 2.75 minutes
+
+Summary
+A 2.75-minute DSP lesson, catalogue title YouTube: Tweaks for Profitibility (Profitibility typo). Small YouTube profit tweaks. Use the free banner space under the in-stream video with a custom Canva (speech: Canada) graphic: CTA plus a benefit headline, which he says lifts CTR and conversions. Discovery ads are a flat 30 seconds, not the first-five-seconds-free in-stream model. He will link an ad-script framework for voiceover or PowerPoint-plus-VO work if you have no video team, and a Customer Insight Builder which, once filled out exhaustively, drives keywords and placements. Pad typography below. Do not invent the linked files, which are not on screen.
+
+On screen
+- 00:20 and 00:40: Pad in progress, a video rectangle, a side box labelled CTA and Free banner space, CANVA → CTA.
+- 02:28: Finished pad. Sketch of a player with a side CTA / Free banner space and CANVA → CTA. Below: custom thumbnail; Discovery · 30 seconds; Promo; Ad script framework, with an arrow to customer insight.
+
+Do
+- Add a Canva CTA banner in the free YouTube banner space, use 30-second Discovery ads, and fill out a customer-insight brief so keywords and placements are easier.
+
+Don't
+- Do not ignore the banner space, and do not treat Discovery as if the first five seconds were free like in-stream.
+
+Visual-only (not in the spoken transcript)
+- Prefer the 02:28 typography: CTA, Free banner space, CANVA → CTA, custom thumbnail, Discovery · 30 seconds, Promo, Ad script framework, customer insight. Catalogue Profitibility vs spoken profitability.
+
+Spoken outline
+- 00:00: YouTube tweaks for profitability and conversion.
+- 00:10: Use the free banner space and a custom Canva CTA plus benefit headline.
+- 00:40: Discovery ads are a flat 30 seconds. An ad-script framework will be linked for VO or PowerPoint videos.
+- 01:30: Fill out the Customer Insight Builder exhaustively so targeting and placements get easier; it will also be linked.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:08 (show)
+- 01:28 (show)
+- 01:38 (show)
+- 02:18 (show)
+- 02:28 (show)
+- 02:42 (show)

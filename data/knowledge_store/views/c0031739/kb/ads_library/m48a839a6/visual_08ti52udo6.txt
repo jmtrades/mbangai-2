@@ -1,0 +1,26 @@
+Lesson: Advanced Settings
+Category: ads_manager
+Duration: 1.74 minutes
+
+Summary
+Advanced settings sit under Bidding & Optimization. Delivery type availability depends on bid strategy — on Lowest cost one type is greyed out; switch to Cost cap and both Standard and Accelerated become available. Standard follows platform traffic (more impressions when TikTok is busy, fewer when it is quiet). Accelerated spends as fast as possible to the chosen audience, which he uses for known buying windows (example: 6–8pm on a Thursday) together with dayparting/scheduling, after the ad is approved.
+
+On screen
+- Budget & Schedule + Bidding & Optimization, Money Group. Daily budget 100.00 USD, Time Zone UTC-05:00, run continuously from 2022-06-23 05:00, Dayparting All Day. Optimization goal = Conversion (Attribution Manager note + Edit now). Bid strategy: Cost cap vs Lowest cost, Lowest cost selected; Advanced settings still collapsed. Available audience Fairly Broad 116,409,000–142,280,000, 'Includes potential users reached through targeting expansion.' Estimated Results Calculating…
+- 00:30 — bid strategy switched to Cost cap ('Keep your average cost around or lower than your bid') with an empty USD/Conversion field; Lowest cost is now unselected. Advanced settings expanded: Billing Event = Impression (oCPM). Delivery Type now has both options enabled — Standard selected ('Your budget will be distributed across the scheduled ads delivery time') vs Accelerated ('Spend your budget and get results as quickly as possible'). Right rail notes that the daily-impressions estimate is not available on Cost cap and suggests switching back to Lowest cost.
+
+Click-by-click
+- Bidding & Optimization > change Bid strategy to Cost cap if Delivery Type is greyed out > twirl down Advanced settings > choose Standard or Accelerated
+- For a known buying window, pair Accelerated with dayparting/schedule and only after the ad is approved
+
+Do
+- Use Standard delivery for normal always-on spend that should follow traffic; use Accelerated only when you need to get in front of a timed buying window fast
+
+Visual-only (not in the spoken transcript)
+- On Lowest cost, Advanced settings are collapsed and one delivery type is unavailable; both Standard and Accelerated appear only after he switches to Cost cap. Billing Event on this frame is Impression (oCPM).
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)

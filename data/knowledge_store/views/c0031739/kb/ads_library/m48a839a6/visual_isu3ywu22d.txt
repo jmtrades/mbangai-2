@@ -1,0 +1,28 @@
+Lesson: How Setting Up Custom Columns Helps View Data
+Category: ads_manager
+Duration: 1.83 minutes
+
+Summary
+The agency uses a shared custom-column set so everyone reads Ads Manager the same way when deciding which actions to repeat. The linked sheet has a Performance tab (conversion campaigns) and a Reach tab (consideration campaigns). In Ads Manager, open Custom columns and cross-reference the sheet's Sub Category + Metric to add each one. At the time of recording you cannot duplicate a column set across ad accounts — it has to be built one account at a time. His workaround: start from Performance, then subtract/move metrics into a Reach set. He finds it tedious and wants TikTok to add duplication as a quality-of-life feature.
+
+On screen
+- 00:00 is talking-head only (the Ads Manager Custom columns picker is not extracted).
+- 00:59 — Google Sheet 'Custom Columns - Performance & Reach', Reach tab (Performance tab also visible). Table 'Custom Columns – Reach': Objective, Budget & Scheduling → Advertising Objective, Date Created, Ad Scheduling (Ad Group Level), Ad Group ID, Bid (Ad Group Level), Budget (Campaign Level) Or (Ad Group Level). Basic Data → Total Cost, Result, Cost Per Result, Result Rate, Reach, Impressions, CPM, CTR, and Frequency at the bottom. Engagement → Paid Followers, Paid Likes, Paid Comments, Paid Shares, Paid Profile Visits, Paid Profile Visit Rate. Video Play → Video Views, Average Watch Time Per Video View, 2 Second View, 6 Second View, Video Views 25% / 50% / 75% / 100%.
+
+Click-by-click
+- Open the linked Custom Columns sheet, start with the Performance tab, then in each ad account: Ads Manager > custom columns > add the Sub Category / Metric pairs from the sheet, and subtract/move metrics to build the Reach set
+
+Do
+- Use Performance columns for conversion campaigns and Reach columns for consideration campaigns so the team is looking at the same fields
+
+Don't
+- Don't expect to copy a column set from one ad account to another — at this recording you have to rebuild it per account
+
+Visual-only (not in the spoken transcript)
+- Only the Reach tab is on screen; the Performance tab and the live Ads Manager custom-column window are not in the extracted frames.
+
+Key frames
+- 00:00 (show)
+- 00:40 (show)
+- 00:56 (show)
+- 01:06 (show)

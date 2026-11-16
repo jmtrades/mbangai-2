@@ -1,0 +1,26 @@
+Lesson: Tools You Need For Success
+Category: other
+Duration: 2.04 minutes
+
+Summary
+A 2.04-minute AI Mastery Course lesson, Tools You Need For Success, from Jelani. Sign up now for HeyGen (he says Hagen / Hagen.com), Airtable, and Zapier — or Make.com as a cheaper Zapier alternative; one-click templates come in a later module. Free trials are enough until you automate and need to upgrade. Those are what you need for the AI-avatar process. Other tools come later and are not required for avatars yet. For scripts they will use ChatGPT or Claude; he prefers Claude for this programme because it writes better scripts, and spells the URL as claude.com. Sign up so you can follow along when they open the accounts.
+
+On screen
+- No selected screen frames (n_screen 0).
+
+Do
+- Create free-trial accounts for HeyGen, Airtable, and Zapier or Make, and for Claude (preferred here for scripts) or ChatGPT, before the later avatar and automation modules. Upgrade when you actually automate.
+
+Don't
+- Do not pay for every tool on day one, or skip the sign-ups and then be unable to follow the one-click templates.
+
+Visual-only (not in the spoken transcript)
+- No typography in the selected set. Prefer the product names HeyGen, Airtable, Zapier, Make, ChatGPT and Claude; speech says Hagen and Cloud.
+
+Spoken outline
+- 00:00: Sign up now (trials are enough): HeyGen, Airtable, and Zapier or Make for the avatar process, plus Claude (preferred for scripts) or ChatGPT. Templates and paid upgrades come later.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 01:10 (show)

@@ -1,0 +1,31 @@
+Lesson: #21 Constant Split Testing
+Category: other
+Duration: 1.51 minutes
+
+Summary
+A 1.51-minute DSP lesson, #21 Constant Split Testing, called the grand finale of the high-converting landing-page secrets. Higher conversions come from constantly testing headline, hero image and other elements — not glamorous, but if traffic is limited, start with hero and headline, which give the most bang. When he first launches a lander he likes two radically different versions (headline, hero, CTA, everything), then whittles variations off the winner. A higher-converting page is more money from the same marketing dollar; double the conversion and you roughly double the return on the same ad spend.
+
+On screen
+- No selected screen frames (n_screen 0).
+
+Do
+- Split-test the lander constantly. With limited traffic, start with hero and headline. At launch, test two very different versions, then iterate on the winner. Better conversion multiplies the same ad spend.
+
+Don't
+- Do not launch one version and leave it, or burn limited traffic on tiny tests before the hero and headline are settled.
+
+Visual-only (not in the spoken transcript)
+- No typography in the selected set.
+
+Spoken outline
+- 00:00: Secret 21, the finale: constant split testing. Start with hero and headline if traffic is thin; at launch, test two radically different pages, then iterate on the winner. Doubling conversion roughly doubles return on the same spend.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 01:00 (show)
+- 01:10 (show)
+- 01:20 (show)
+- 01:30 (show)

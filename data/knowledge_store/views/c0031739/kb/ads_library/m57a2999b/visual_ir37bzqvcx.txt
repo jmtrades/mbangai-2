@@ -1,0 +1,48 @@
+Lesson: Pages - Thank You Pages
+Category: funnels_pages
+Duration: 22.05 minutes
+
+Summary
+Pages - Thank You Pages (Week 6 MIM, 22.05 min). Four types: classic (acknowledge the action, one next CTA), offer wall (three supplementary offers under the download), share page, and bridge (short story that primes the next funnel). Always acknowledge what they just did and never stop on 'thanks'. He builds a report-download offer wall, shows a long DMM bridge, and browses the template grid.
+
+On screen
+- 00:59 / 01:04: Studio talking-head (01:04 with the ClickFunnels whiteboard and book stack).
+- 10:17: CF editor, thank-you template. 'Thanks! Here Is The Report' / 'below you can download your free report "How Conversions Are Made"…'. Teal 'Download Now The Report Here' (23 Pages Of Pure Awesomeness) with a red 'WARNING - BUTTON ACTION NOT SET'. 'Share The Report With Your Friends…' Facebook / Twitter / Google+. Three-column offer wall of 'Large Call to Action Headline' + Demo Image; left column also has a blue 'Click to Sign Up' with the same unset-action warning.
+- 12:25: Dark DMM bridge open — 'DIGITAL MARKETING MANUSCRIPT', '$600 Billion Dollars Was Spent In 2015 On Advertising Online… It's Gone Up 2X Since. That's An Opportunity.' plus a watch-the-video line.
+- 12:32: Longer DMM bridge: three phone mockups of Facebook comment threads, headline 'Here's The Perfect Solution If You Want To Repeat The Successful Actions An Expert Has Already Spent Time, Energy And Money Proving Works', green 'WATCH 11 VIDEO COURSES', footer 'Entrepreneurs Currently Getting Ahead…'.
+- 13:23: MTM PRESENTS bio/bridge — photo of Jeremy in a dark suit, 'Meet Your Agency Teacher And Mentor JEREMY HAYNES' plus a long about block, copyright / ToS / Privacy, and a Facebook trademark disclaimer.
+- 19:14: Almost-empty share-page template, 'YOUR LOGO' bar and the line 'Once you've shared with your friends' over a blank white body (images still loading).
+- 19:26: Thank-you template grid: Property Investment Spec Sheet (Chris + Lorissa), two fitness application forms, ClickFunnels Christmas Thank You, FDF Thank You, FDF - Thank You Page Template, Armando Thank You, DMM Confirmation Page. Get Help chat button.
+
+Do
+- Always acknowledge the opt-in or purchase, then give a next step (another funnel, a Facebook group, a chatbot, a download, or one clean CTA).
+- On an offer wall, make the three offers complementary to what they just got; keep the columns symmetrical (he cites the two-thirds / golden-ratio idea).
+- Build the thank-you on the correct CF page type so the next funnel step can inherit contact data and pre-populate forms.
+
+Don't
+- Don't stop at 'thanks' with no next action.
+- Don't pick a thank-you template just because the word 'thank you' is in the name — match classic vs offer wall vs share vs bridge.
+- Don't leave Facebook trademarks on a page that is not Facebook (he flags this near the end).
+
+Visual-only (not in the spoken transcript)
+- The unset-action warnings, Google+ share button, exact template names in the grid, and the almost-empty 'Once you've shared with your friends' page are on screen.
+- The three-phone / 'WATCH 11 VIDEO COURSES' layout is the same lead-magnet bridge already seen on the leftover Opt-In copy (b68); here it is taught as a thank-you bridge.
+
+Spoken outline
+- 00:59: Four thank-you types: classic (acknowledge + one CTA, e.g. a group or chatbot), offer wall, share page, and bridge. You never just stop.
+- 10:17: Offer-wall build: download the report they just opted in for, optional share bar, then three supplementary offers with a clean button each. He also likes a survey on the thank-you that can act as a bridge. Keep the layout symmetrical.
+- 12:25: A bridge is usually a short (2–4 paragraph) story that primes the next funnel. His DMM '11 video courses' page is a long-form exception: it acknowledges the download, then tells the agency-opportunity story.
+- 13:23: His MTM bio page is another bridge — know-like-trust copy written in one late-night sitting after he left Grant Cardone.
+- 19:14: Use the right page-type foundation so the next step can read contact data. He previews share and Christmas thank-you templates and looks for ones that already have some copy to edit.
+
+Key frames
+- 00:00 (show): Four thank-you types: classic (acknowledge + one CTA, e.g. a group or chatbot), offer wall, share page, and bridge. You never just stop.
+- 02:10 (show): Four thank-you types: classic (acknowledge + one CTA, e.g. a group or chatbot), offer wall, share page, and bridge. You never just stop.
+- 04:26 (show)
+- 06:36 (show)
+- 09:27 (show): Offer-wall build: download the report they just opted in for, optional share bar, then three supplementary offers with a clean button each. He also likes a survey on the thank-you that can act as a bridge. Keep the layout symmetrical.
+- 10:32 (show): 10:17: CF editor, thank-you template. 'Thanks! Here Is The Report' / 'below you can download your free report "How Conversions Are Made"…'. Teal 'Download Now The Report Here' (23 Pages Of Pure Awesomeness) with a red 'WARNING - BUTTON ACTION NOT SET'. 'Share The Report With Your Friends…' Facebook / Twitter / Google+. Three-column offer wall of 'Large Call to Action Headline' + Demo Image; left column also has a blue 'Click to Sign Up' with the same unset-action warning.
+- 12:32 (show): 12:32: Longer DMM bridge: three phone mockups of Facebook comment threads, headline 'Here's The Perfect Solution If You Want To Repeat The Successful Actions An Expert Has Already Spent Time, Energy And Money Proving Works', green 'WATCH 11 VIDEO COURSES', footer 'Entrepreneurs Currently Getting Ahead…'.
+- 15:56 (show): His MTM bio page is another bridge — know-like-trust copy written in one late-night sitting after he left Grant Cardone.
+- 19:08 (show): 19:14: Almost-empty share-page template, 'YOUR LOGO' bar and the line 'Once you've shared with your friends' over a blank white body (images still loading).
+- 21:05 (show): Use the right page-type foundation so the next step can read contact data. He previews share and Christmas thank-you templates and looks for ones that already have some copy to edit.

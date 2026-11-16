@@ -1,0 +1,49 @@
+Lesson: Pages - Order Form Pages
+Category: funnels_pages
+Duration: 24.29 minutes
+
+Summary
+Pages - Order Form Pages (Week 6 MIM, 24.29 min). Five order-form types in the CF umbrella; choosing an order-form template unlocks payment elements (product, credit cards, order select, bump, summary, two-step). He funnel-hacks Expert Secrets (dummy-buy + bump) and his own traditional DMM checkout, then shows the two-step template in the builder. Legal musts: refund, privacy, T&Cs; guarantees are recommended because take-up is low (2–5%).
+
+On screen
+- 00:30 / 02:30: Studio talking-head (whiteboard and book stack at 00:30).
+- 04:05: Long sales letter with a two-step order form integrated at the top (he says the top of this page is the two-step). Checklist of secrets with page numbers, plus testimonial videos from Dave Woodward, David Eisner and Jon Penberthy.
+- 05:01: Expert Secrets checkout (expertsecrets.com). Top offer (checked, red 'YES! I Want This One!') bundles the book plus ClickFunnels/Actionetics/Secrets Sketches/Fill Your Funnel bonuses at $37 + $9.95 S&H = $46.95. Lower 'dummy buy': 'I Want To Start With Just My FREE Copy Of Expert Secrets… Yours Now FREE, Just Cover Shipping!' at $7.95. Right rail: card fields, order summary, red bump 'Yes Russell Upgrade My Order' for Story Selling Secrets ($37, 'Almost 63% Of Our Most Successful Members Choose This Upgrade…'), green complete button.
+- 08:20: DMM marketing page above the fold — 'THE BEST PROVEN SET OF ACTIONS…', green 'APPLY FOR ENROLLMENT', 'OVER +200' product collage.
+- 10:14: Traditional DMM order form (dmmguide.com/check-out-page). Left: bonus stack (15+ legal agreements, private Facebook group, 1-on-1 with Jeremy, 14+ level-up courses, 16+ ad-training courses), gold '100% SECURE' badge, 'Limited Time Offer'. Right: Your Details (pre-filled demo name/email), Payment Information, item DMM / $179.40 monthly for 3 months shown in the summary, green 'Yes! Start The Mentoring', McAfee / Norton / TrustE logos, 100% Secure note.
+- 12:48: DMM product page he uses as a homepage-style breadcrumb target: 'OVER +200 VIDEOS + OVER 35 DOWNLOADS', 'The World's Best Digital Marketing Agency Resource', '150+ VIDEOS', 'START & SCALE YOUR DIGITAL AGENCY'. He says the top-left icon should click back to the previous page, and not open a new tab, because mobile users lose their place.
+- 24:03: CF two-step order-form template in the editor (unsaved-changes dialog over it). Step 1 Contact Information, Step 2 Billing Address, Step 3 Checkout with a 'Super Awesome Report' product, dynamic line items, card fields and a teal 'Complete Order'.
+
+Do
+- Use a two-step (shipping/contact first, then card) for free-plus-shipping and similar offers — step 1 collects a follow-up lead if they abandon, and implies commitment.
+- On a dummy buy, put the real offer above a weaker 'just the book / just shipping' option so the top package looks like more value; use red scarcity and a contrasting checkout button.
+- Show card-brand icons, a security badge, and a short disclaimer under the button. Always include refund, privacy and T&Cs if you will run ads (FTC).
+- Add a logo/icon that returns to the previous page in the same tab (mobile breadcrumb). He also recommends Lucky Orange to watch behaviour on these pages.
+
+Don't
+- Don't skip refund/privacy/T&Cs on a paid order form you advertise.
+- Don't send the logo-click to a new tab — mobile users may not find their way back.
+
+Visual-only (not in the spoken transcript)
+- Dummy-buy prices ($46.95 vs $7.95 shipping), the 63% bump claim, TrustE/McAfee/Norton badges, the $179.40/3-month line, and the 'Super Awesome Report' placeholder plus unsaved-leave dialog are on screen.
+- Testimonial names on the integrated sales-letter page are not in the spoken list at that timestamp.
+
+Spoken outline
+- 00:30: Five order-form types under the Sales tab. An order-form template adds payment elements you do not get on a regular page: product, credit cards, order select, bump, summary, two-step.
+- 02:30: Funnel-hack of a two-step free-plus-shipping form: step 1 takes shipping/contact, step 2 is card plus a bump (Expert Secrets book vs Black Box). He flags autoplay video as a Google-risk in 2018.
+- 05:01: The Expert Secrets 'dummy buy': a loaded top package vs a weaker shipping-only option underneath, red scarcity, and a bump that claims most successful members take it. Repeat successful actions; feel the reds.
+- 10:14: Traditional single-page checkout (his DMM mentoring form): bonuses, security badges, disclaimer under the button, money-back/risk-reversal, and legal policies. Bitcoin via BitPay is optional (LLC, tier 2).
+- 12:48: Logo/icon should breadcrumb back to the previous page in the same tab. Tag links for SEO.
+- 24:03: In the builder he points out bump, order select, summary and the two-step section. Two-step is usually easiest because step 1 captures the lead if they bail. Next lesson is OTOs.
+
+Key frames
+- 00:00 (show): 00:30 / 02:30: Studio talking-head (whiteboard and book stack at 00:30).
+- 02:46 (show): 00:30 / 02:30: Studio talking-head (whiteboard and book stack at 00:30).
+- 05:01 (show): 05:01: Expert Secrets checkout (expertsecrets.com). Top offer (checked, red 'YES! I Want This One!') bundles the book plus ClickFunnels/Actionetics/Secrets Sketches/Fill Your Funnel bonuses at $37 + $9.95 S&H = $46.95. Lower 'dummy buy': 'I Want To Start With Just My FREE Copy Of Expert Secrets… Yours Now FREE, Just Cover Shipping!' at $7.95. Right rail: card fields, order summary, red bump 'Yes Russell Upgrade My Order' for Story Selling Secrets ($37, 'Almost 63% Of Our Most Successful Members Choose This Upgrade…'), green complete button.
+- 07:39 (show): 08:20: DMM marketing page above the fold — 'THE BEST PROVEN SET OF ACTIONS…', green 'APPLY FOR ENROLLMENT', 'OVER +200' product collage.
+- 10:14 (show): 10:14: Traditional DMM order form (dmmguide.com/check-out-page). Left: bonus stack (15+ legal agreements, private Facebook group, 1-on-1 with Jeremy, 14+ level-up courses, 16+ ad-training courses), gold '100% SECURE' badge, 'Limited Time Offer'. Right: Your Details (pre-filled demo name/email), Payment Information, item DMM / $179.40 monthly for 3 months shown in the summary, green 'Yes! Start The Mentoring', McAfee / Norton / TrustE logos, 100% Secure note.
+- 11:18 (show): Traditional single-page checkout (his DMM mentoring form): bonuses, security badges, disclaimer under the button, money-back/risk-reversal, and legal policies. Bitcoin via BitPay is optional (LLC, tier 2).
+- 12:48 (show): 12:48: DMM product page he uses as a homepage-style breadcrumb target: 'OVER +200 VIDEOS + OVER 35 DOWNLOADS', 'The World's Best Digital Marketing Agency Resource', '150+ VIDEOS', 'START & SCALE YOUR DIGITAL AGENCY'. He says the top-left icon should click back to the previous page, and not open a new tab, because mobile users lose their place.
+- 16:52 (show)
+- 20:58 (show)
+- 24:03 (show): 24:03: CF two-step order-form template in the editor (unsaved-changes dialog over it). Step 1 Contact Information, Step 2 Billing Address, Step 3 Checkout with a 'Super Awesome Report' product, dynamic line items, card fields and a teal 'Complete Order'.

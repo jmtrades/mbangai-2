@@ -1,0 +1,29 @@
+Lesson: Building An ACO
+Category: ads_manager
+Duration: 1.83 minutes
+
+Summary
+An ACO (Automated Creative Optimization) turns the ad group into a mixer of videos and texts. He enables it, then adds about 3–7 videos and usually maxes out the text variations (here 3 videos × 3 texts = 9 generated ads). TikTok rotates the combinations; View details later shows which text/video pairs win. Don't pile on too many variants on a small budget or the spend is too thin for statistical significance. He typically sees CPAs drop when ACOs run inside a testing campaign.
+
+On screen
+- Creative Type / Targeting, Money Group. Placements listed: TikTok, News Feed App Series (BuzzVideo/Babe), Pangle. Advanced settings collapsed. 'Automated Creative Optimization' toggle is still off on this frame ('Create multiple combinations of creative assets, including videos and ad text…'). Targeting mode: Custom targeting selected vs Automatic targeting. Demographics Location = United States. Available audience Fairly Broad 126,576,000–154,706,000; Estimated Results unavailable. Pink Next.
+- 01:00 — ACO ad builder after videos and texts are added. Custom identity still empty (0/40). 'Generate 9 ads', preview 7/9. Ad analysis: 'No issues detected'. Add videos (3/30): AdTok #1, #2, #3, each 00:05 / 720×1280, '3 videos and 0 images'. Add text (3/5): 'What does it look like?' 23/100; 'My experience with it…' 24/100; 'How much is yours? Put it in the comments' 41/100; + Add. Interactive add-ons optional. Destination Website selected vs TikTok Instant Page. Preview shows the 'Let's get that AdTok ROAS' video with the comments CTA on screen. Pink Submit.
+
+Click-by-click
+- Ad group > Creative Type > turn on Automated Creative Optimization > Next
+- Add 3–7 videos and enough text lines to max the text slots (he uses three lines here), then Submit and later read View details for the winning combinations
+
+Do
+- Keep ACO variant counts modest on a smaller budget (about 3–7 videos, text slots filled) so each combination can get enough delivery
+
+Don't
+- Don't load a small-budget ACO with a huge matrix of videos and texts — he says the algorithm cannot gather significance if spend is split too thin
+
+Visual-only (not in the spoken transcript)
+- 3 videos × 3 texts is shown as 'Generate 9 ads'. Video cap on this UI is 30, text cap is 5. The extracted first frame still has the ACO toggle off, before he enables it.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)

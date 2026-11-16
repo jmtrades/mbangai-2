@@ -1,0 +1,22 @@
+Lesson: Things To Consider: Ad Groups
+Category: ads_manager
+Duration: 1.29 minutes
+
+Summary
+Pre-build checklist slide for ad groups: ACO, targeting (broad/interests/LAL and the pixel event needed for a LAL), demographics, behaviors, creators they watch, who the offer speaks to, and how budget shapes bidding.
+
+On screen
+- Slide 'Things To Consider: Ad Groups'. Bullets: Will I be using ACO?; Who am I targeting? with sub-bullets 'Should I narrow my audience? Broad? Interests? LAL?' and 'If so I need a pixel event to make sure I can create a lookalike audience'; Who is in my demographic?; What behaviors do they have?; What TikToks or Creators do they watch?; Who does my product / offer speak to?; How does my budget influence my bidding strategy?
+
+Do
+- Answer these questions in thinking time before building the ad group
+- Do not plan a lookalike unless you already have a pixel event to seed it
+- Target the client's actual customer avatar, not just any traffic
+
+Visual-only (not in the spoken transcript)
+- The slide says ACO; the caption/transcript says 'ACL' — the on-screen acronym is ACO
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:30 (show)

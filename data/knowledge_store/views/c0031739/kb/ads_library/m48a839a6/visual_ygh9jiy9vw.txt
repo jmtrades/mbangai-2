@@ -1,0 +1,21 @@
+Lesson: Sponsored
+Category: ads_manager
+Duration: 0.28 minutes
+
+Summary
+What the TikTok 'Sponsored' treatment looks like on a live ad, plus a talking-head explanation.
+
+On screen
+- Mock/native TikTok ad chrome on a black video: large left copy 'This would be your Headline / Hook'; handle @Gabe; a Text/Description line; 'Promoted Music'; a 'Learn More >' button; standard TikTok right-rail icons (profile, like, comment, bookmark, share). Instructor then appears in a webcam tile.
+
+What good looks like
+- The sponsored labels (Promoted Music, Learn More, sponsored text treatment) sit in the standard TikTok UI, not as a custom end card
+
+Do
+- Assume users will see the paid-ad / sponsored marks; make the hook strong enough that they still watch
+
+Visual-only (not in the spoken transcript)
+- Exact placeholder labels used in the lesson: 'This would be your Headline / Hook', 'Text / Description', 'Promoted Music', 'Learn More >'
+
+Key frames
+- 00:00 (show)

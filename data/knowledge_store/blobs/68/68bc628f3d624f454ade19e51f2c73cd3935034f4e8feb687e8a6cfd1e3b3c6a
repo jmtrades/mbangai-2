@@ -1,0 +1,35 @@
+Lesson: Leveraging AI Models To Help With Reporting & Data Analysis | 3-20-26
+Category: other
+Duration: 60.9 minutes
+
+Summary
+Weekly call on using AI models for reporting and analysis, with a hard rule: for anything that touches Meta (Facebook or Instagram ads or even organic Instagram), use Manus — Meta's own AI — because connecting random third-party AI apps has been coinciding with personal ad-access restrictions. A member example: export Typeform applications, connect HubSpot to Claude, and pull show-rate and close-rate insights (including payment-plan and no-show patterns). In Ads Manager, Manus now appears as a tool (near Media Library and Invoices) and opens its own portal. Layer several data sources 'hamburger style,' ask the tool what it can do, and prefer 'ask before acting' on anything that makes money. Recurring analysis about every 30 days is enough for most of this. A worked ad story: a client delayed new creatives, cost per call ballooned (he shows a day-14, $7,500/day, $300/call example). Close by pointing people at the weekly-call library and the Messaging Mastery / CPO (circumstances, problems, outcomes) SOP, which an agent can also be trained on.
+
+On screen
+- A Telegram/group chat with a long insights paste (Typeform/HubSpot analysis). Zoom galleries of named members (one tile includes a child). Meta Business/Ads settings and a long tools list. A 'Spark your creativity with Manus' portal. A sparse Facebook composer. A long prompt/document. A Manus-style report with bar charts and 'Meta System Diagnostics & Recommendations.' A dark tool window. A Megalodon 'AD FATL…' / day-14 $7,500/day, 25 calls, $300 cost-per-call slide. Kajabi weekly-call library. A Google Doc 'Messaging Mastery SOP' / 'MASTER MESSAGING' title page with an M4M mark, then a CPO body page with a Loading dialog.
+
+Do
+- For Meta properties, use Manus rather than a random custom AI app. Combine application, CRM, and (where allowed) ad data, and ask the model to explain what it can do before you let it act. Re-run analysis on a roughly monthly cadence. If cost-per-call blows out, look at creative freshness and audience saturation, not only bid. Train messaging work on the CPO SOP (circumstances, problems, outcomes).
+
+Don't
+- Don't connect third-party AI tools to personal Facebook or Instagram access if you can avoid it — he is seeing restrictions from that. Don't let an agent take unsupervised action on a revenue-critical account. Don't publish Telegram messages, family tiles, or the branded cost-per-call slide as a target. Don't skip the messaging SOP and hope the model invents positioning.
+
+Visual-only (not in the spoken transcript)
+- Do not transcribe the Telegram insights, member names, or the child's tile. The $7,500/day and $300/call figures are one client story on an M4M-branded slide, not a benchmark. Haynes / Master Messaging title cards and Kajabi chrome should not be shown to members. Logged-in Meta and Manus UIs are account-specific.
+
+Spoken outline
+- 00:11–00:51 Typeform + HubSpot + Claude insight example; 03:12–04:02 for Meta-owned data use Manus; ban waves from third-party custom apps; 13:50–14:47 Manus lives in the Ads Manager tool list and opens a portal; 21:17 ask the tool what it can do; 23:54 ask-before-acting, restrictions from other AI connections; 33:25–34:26 layer application data with revenue and content performance, not forms alone; 40:30 ~30-day recurring analysis is enough; 47:16–50:01 client delayed videos, $300 cost per call, spending into a less-probable pocket of the audience; 50:59 Manus, being Meta-owned, can see data you do not; 55:30–56:35 library + Messaging Mastery SOP, CPO framework, you can feed that SOP to the model.
+
+Key frames
+- 00:51 (show)
+- 03:12 (show)
+- 14:34 (show)
+- 14:47 (show)
+- 16:30 (show)
+- 21:21 (show)
+- 23:54 (show)
+- 26:54 (show)
+- 34:26 (show)
+- 42:12 (show)
+- 47:16 (show)
+- 50:01 (show)

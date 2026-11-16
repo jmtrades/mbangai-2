@@ -1,0 +1,24 @@
+Lesson: The Game Is Click Through Rate
+Category: other
+Duration: 0.88 minutes
+
+Summary
+A 0.88-minute DSP lesson, The Game Is Click Through Rate. CTR is the most important YouTube metric — not tags, keywords, video content, subscribers, CPM, or even watch time, though those all have algorithmic weight. If no one clicks, the video is useless and you will not get watch time anyway. CTR is clicks divided by impressions (recommendations, suggested videos, or the channel). Aim for 6–10%. Later videos in the series are specific tips to raise CTR.
+
+On screen
+- 00:00: Title The game is click through rate, with a blue-and-yellow accent and a photo of tic-tac-toe pieces. Bullets: CTR (Click Through Rate) is the most important metric on YouTube. It's not tags, keywords, video content, subscribers, CPM, or even watch time… (although all of these metrics do have algorithmic weight); Those are all very important but if no one CLICKS your video it's useless and you won't get any watch time anyway.; Click Through Rate is calculated by the % of people that are shown your content (impressions) and the rate that they click through to your video.; A good percentage to aim for is 6 to 10%.
+
+Do
+- Treat YouTube CTR as the first metric, aim for 6–10%, and use the following tip videos to raise the click rate on impressions from recommendations, suggested videos and the channel.
+
+Don't
+- Do not optimise tags, keywords, CPM or watch time first if the thumbnail and title are not getting clicks — without CTR you will not get watch time.
+
+Visual-only (not in the spoken transcript)
+- Exact slide typography, including CLICKS in caps, click through bolded in the formula, the 6 to 10% target, and the tic-tac-toe still. Spoken sources of impressions (recommendations, suggested, channel) are not listed on the card.
+
+Spoken outline
+- 00:00: YouTube's main game is CTR, not tags, keywords, content, subscribers, CPM or even watch time. Impressions include recommendations, suggested and the channel. Aim for 6–10%. Later videos are CTR tips.
+
+Key frames
+- 00:00 (show)

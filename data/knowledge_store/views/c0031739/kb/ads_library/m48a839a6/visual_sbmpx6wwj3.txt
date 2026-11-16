@@ -1,0 +1,19 @@
+Lesson: Building An Ad: Instant Form
+Category: ads_manager
+Duration: 0.8 minutes
+
+Summary
+On a lead-generation campaign the ad destination becomes an Instant form: pick or create a form in the ad, preview it, then manage all instant experiences in a library.
+
+On screen
+- Ad setup with Instant form selected (Ad details / Instant form / Tracking). Destination page CTA Dynamic vs Standard. Instant form block: 'Forms open instantly when someone interacts with your ad,' Create/search, radio list with 'Best Money Form' Status Ready selected. Mobile preview of that form (Awareness Levels banner, name, offer copy 'Why We Are In A TikTok CPM Goldrush…', Submit). Ads List Total × 0, + Add, Back / Submit.
+- Instant experiences library: Name, Page ID, Page type Instant form, Status Ready, Number of results 0, Total cost / CPM / CPC 0.00 USD, Impressions 0, Clicks 0. Date range Today, UTC-05:00, Default columns.
+
+Click-by-click
+- In a lead-gen ad, open Instant form > Create or select an existing form > check Mobile preview > Submit
+- Open the instant experiences list to see every instant page/form and its delivery stats
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:30 (show)
