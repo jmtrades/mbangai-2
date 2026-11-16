@@ -794,3 +794,26 @@ Needs Junior: confirm that exact redirect URI is registered on the Google OAuth 
   New Google members get no recovery code (they sign in with Google; email reset still works).
 Pick up at: Phase 1 rest (SMS, calendar, CRM notes through the bridge), then Phase 2.
 ```
+
+```text
+Date/time: 2026-11-16 (UTC)
+Author: Claude Code (Phase 1 rest; stopped at the context rule, about 80%: HANDOFF)
+Commits / shas: 23cd2e6b   Rollback tag: pre-fix-20261115r (= 5cf88798)   Live sha: 23cd2e6b
+What changed: delivery_bridge.KINDS routes four channels from the bridged agents, all under the same owner-only / held / overdue /
+  unknown / exact-recipient / once rules:
+    sms      -> new exec_hub area sms_send (operator_ai/areas/sms_send.py, hidden card, conn twilio): E.164 only, consent
+                (meta.sms_consent or meta.consent) required, "Reply STOP to opt out." added, settings sms_opt_out skipped; live only
+                with Twilio connected AND live_sms_enabled; else labelled practice / setup ("Connect SMS ...").
+    calendar -> booking.book, only for drafts with meta.booking.start (chain 'calendar-invite' items keep their own path).
+    crm      -> new ghl_full op "note" (POST /contacts/{id}/notes), only with meta.contact_id; state 'saved', not contact.
+  Queue card: "Saved in your CRM" state.
+Tests: test_phase1_delivery_bridge 39 (6 new), exec_ghl 7, exec_booking 16, fix13_areas 3, fix13_v2_areas 10, master_areas 3,
+  agentichard_safety 12, api_ops 34, outgoing_paths 8, integration_hooks 11, production_isolation 10, spend_guard 23,
+  lead_followups 3, acceptance_a 34. web build + check ok. Full suite: NOT RUN (owed). Playwright: NOT run.
+Live: /health 23cd2e6b (a 502 during the deploy, then fine); / 200, /pricing 200, /api/source 401; lockdown 0 GAP(s).
+Honest gaps: no agent yet DRAFTS sms/calendar/crm items with the meta the bridge needs (webinar_ops show-up "sms" steps,
+  onboarding kickoff meta.booking, sales call-notes meta.contact_id) -- the bridge is ready, the drafting side is next.
+  CRM notes go to GoHighLevel only (other CRM areas have no note op). Live SMS untested (needs Junior's Twilio number).
+Needs Junior: Google OAuth redirect URI check (see previous entry); Twilio number + live_sms_enabled for a live text test.
+Pick up at: (1) full suite run; (2) wire drafters to emit meta for sms/calendar/crm items; (3) CLAUDE_ALL_PHASES_PROMPT Phase 2.
+```
