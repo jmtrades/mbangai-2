@@ -139,7 +139,7 @@ def test_mail_off_and_provider_never_claim_delivery(env, monkeypatch):
         assert db.q("SELECT 1 FROM audit WHERE action='mail_not_configured' AND actor='signup_mail'", one=True)   # the owner is told
     from operator_ai import tenancy
     assert not tenancy.reg_exec("SELECT token_hash FROM pending_signups WHERE email_lower='fay@shop.example'", one=True)
-    assert _c(env).get("/api/signup/mail").json() == {"ready": False, "message": signup_mail.MAIL_OFF}
+    assert _c(env).get("/api/signup/mail").json() == {"ready": False, "message": signup_mail.MAIL_OFF, "google": False}   # F-011: google hidden without a client id
     monkeypatch.setenv("OPERATOR_SIGNUP_MAIL", "provider")
     signup_mail.set_provider(None)
     with pytest.raises(signup_mail.NotConfigured): signup_mail.send("signup", "x@shop.example", "SU-x", "")

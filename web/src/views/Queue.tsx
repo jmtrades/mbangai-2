@@ -11,6 +11,8 @@ interface Meta {
   guardrail?: { blocked: boolean; flags: Flag[]; review?: Flag[] };
   citations?: Cite[]; critique?: { score: number; status: string; failing: string[] };
   ai_slot?: { status: string; token_budget: number; would_add?: string };
+  delivery?: { ok?: boolean; sent?: boolean; text?: string; at?: number };
+  delivery_held?: { state: string; text: string; at?: number; send_at?: number; action?: string };
   depends_on?: number; preview_only?: boolean; client_asset?: boolean; prospect_facing?: boolean; risk?: number; client?: string;
   // method_internal is deliberately absent: it names sources and is never rendered here.
 }
@@ -18,7 +20,11 @@ export interface Item {
   id: number; run_id: number | null; agent: string; kind: string; channel: string; recipient: string; subject: string | null;
   body: string | null; meta: Meta; status: string; created: number | string; decided: number | string | null; decided_by: string | null; note: string | null; demo: number;
 }
-type Decided = Item & { delivery?: string };
+type Decided = Item & { delivery?: string; delivery_ok?: boolean; delivery_sent?: boolean; delivery_state?: string };
+const HELD: Record<string, string> = {
+  scheduled: "Scheduled", waiting: "Waiting for the owner", practice: "Practice: not sent", expired: "Not sent: time passed",
+  unknown: "Unknown: check your Sent folder", cancelled: "Cancelled", skipped: "Not sent", not_sent: "Not sent",
+};
 
 const STATUS: Record<string, [string, "neutral" | "ok" | "warn" | "bad"]> = {
   pending: ["Waiting for you", "warn"], blocked_guardrail: ["Held by copy rules", "bad"], approved: ["Approved", "ok"], rejected: ["Rejected", "neutral"],
@@ -122,6 +128,37 @@ export default function Queue({ me }: { me: Me; go: (k: string) => void }) {
   );
 }
 
+/** What happened to an approved message: sent (the provider accepted it), or held / waiting / practice / not sent, with Cancel send
+ *  for a held email while its send time is still ahead. */
+function SendState({ item, onDone }: { item: Item; onDone: () => void }) {
+  const h = item.meta.delivery_held; const d = item.meta.delivery;
+  const [busy, setBusy] = React.useState(false);
+  const [msg, setMsg] = React.useState<{ tone: "ok" | "bad"; text: string } | null>(null);
+  if (!h && !d?.text) return null;
+  const cancel = async () => {
+    if (!confirm("Cancel this email? It won't be sent.")) return;
+    setBusy(true); setMsg(null);
+    try { await api(`/api/queue/${item.id}/cancel-send`, {}); setMsg({ tone: "ok", text: "Cancelled. This email won't be sent." }); onDone(); }
+    catch (e) { setMsg({ tone: "bad", text: e instanceof Error ? e.message : "That didn't work; it's still scheduled." }); }
+    setBusy(false);
+  };
+  const sent = !h && d?.sent !== false;
+  const tone = sent ? "ok" : h?.state === "expired" || h?.state === "unknown" || h?.state === "not_sent" ? "bad" : "warn";
+  return (
+    <div data-testid="send-state" className="flex flex-wrap items-start justify-between gap-3 rounded-[12px] p-3.5 ring-1 ring-border">
+      <div className="grid min-w-0 gap-1">
+        <span><Badge tone={tone}>{sent ? "Sent" : HELD[h?.state ?? ""] ?? "Not sent"}</Badge></span>
+        {h?.state === "scheduled" && h.send_at ? <p className="text-[13px] font-medium">Sends at {when(h.send_at)}</p> : null}
+        <p className="break-words text-[12.5px] text-muted-foreground">{scrub(h?.text ?? d?.text ?? "")}</p>
+        {msg && <p role="status" className={cn("text-[12.5px]", msg.tone === "bad" && "text-bad")}>{msg.text}</p>}
+      </div>
+      {h?.state === "scheduled" && (
+        <Button size="sm" variant="danger" disabled={busy} onClick={() => void cancel()}>{busy ? "Cancelling…" : "Cancel send"}</Button>
+      )}
+    </div>
+  );
+}
+
 function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () => void }) {
   const [body, setBody] = React.useState(item.body ?? "");
   const [note, setNote] = React.useState("");
@@ -151,6 +188,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
       const r = await api<Decided>(`/api/queue/${item.id}/decide`, { decision, note: note || undefined, ...(edited && !isChange(item) ? { body } : {}) });
       if (r.status === "blocked_guardrail") setResult({ tone: "bad", text: "Still held: the copy rules flagged the edited text. Change the highlighted wording and try again." });
       else if (decision === "rejected") setResult({ tone: "neutral", text: "Rejected. The draft stays here for the record." });
+      else if (r.delivery && !isChange(item)) setResult({ tone: r.delivery_ok === false ? "bad" : r.delivery_sent ? "ok" : "neutral", text: `Approved. ${scrub(r.delivery)}` });
       else setResult({ tone: "ok", text: isGoalChange(item) ? "Approved. The goal carries out exactly this change and reads it back; see Goals for the result." : isChange(item) ? "Approved. The change ran on the practice account and can be reverted from Actions." : "Approved. Nothing was sent: the message is ready to send by hand." });
       onDone();
     } catch (e) { setErr(e instanceof ApiError && e.status === 403 ? new Error("Only the owner can approve changes to an ad account.") : e); }
@@ -180,6 +218,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
       </dl>
 
       <div className="grid gap-4 px-5 py-4">
+        {item.status === "approved" && <SendState item={item} onDone={onDone} />}
         {blocked && g?.flags?.length ? (
           <div role="alert" className="rounded-[12px] border border-[color-mix(in_oklab,var(--bad)_30%,var(--border))] bg-[color-mix(in_oklab,var(--bad)_5%,transparent)] p-3.5">
             <p className="text-[13px] font-semibold text-bad">Held by the copy rules</p>

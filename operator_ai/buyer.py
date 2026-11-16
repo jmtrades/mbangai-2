@@ -257,8 +257,14 @@ def _send_exists(request, email):
                      (email, "exists", now, now + EXISTS_GAP_S, _ip_hash(request)), write=True)
     from . import signup_mail
     try: r = signup_mail.send("exists", email, signup_mail.signin_link(request))
+    except signup_mail.NotConfigured as e: r = {"transport": "provider", "delivered": False, "reason": str(e), "not_configured": True}
     except Exception as e: r = {"transport": "provider", "delivered": False, "reason": type(e).__name__}
     if r.get("transport") == "provider" and "accepted" in r: _record_mail("exists", email, r)
+    if _config_refused(r):   # same answer as a new address would get: nothing leaks about which addresses have accounts
+        _MAIL_BROKEN["until"] = time.time() + MAIL_BROKEN_S
+        _owner_notice("Sign-up mail is refused by the provider" if r.get("config") else "Sign-up mail is not configured",
+                      "A visitor's sign-in reminder could not be sent because the mail settings were refused. Nothing was sent.")
+        raise HTTPException(503, signup_mail.MAIL_OFF)
     return True
 
 def _cap_out(email, kind):
@@ -342,13 +348,37 @@ def _mail_off(kind):
     _owner_notice("Sign-up mail is not configured", f"A visitor asked for a {kind} link but no mail transport is set (OPERATOR_SIGNUP_MAIL). They were told email isn't set up.")
     raise HTTPException(503, signup_mail.MAIL_OFF)
 
+MAIL_BROKEN_S = 900
+_MAIL_BROKEN = {"until": 0.0}
+def _config_refused(r):
+    """The mail transport can't send to ANY address (not configured, or the provider refused our key/sender)."""
+    return r.get("transport") == "off" or bool(r.get("config")) or bool(r.get("not_configured"))
+def _mail_broken():
+    return time.time() < _MAIL_BROKEN["until"]
+def _check_mail(kind):
+    """Before any address-specific step: when mail is off (or the provider refused our settings in the last 15 min), every address
+    gets the same MAIL_OFF answer, so the reply leaks nothing about which addresses exist."""
+    from . import signup_mail
+    if not signup_mail.ready() or _mail_broken(): _mail_off(kind)
+
 def _hand_to_mail(request, kind, email, token, hint):
-    """Give the token to the mail boundary. Returns the dev echo (token + link) only when signup_mail.dev_tokens_visible()."""
+    """Give the token to the mail boundary. Returns the dev echo (token + link) only when signup_mail.dev_tokens_visible().
+    A config refusal (NotConfigured, provider 401/403, SMTP login refused) revokes the token, tells the owner and answers MAIL_OFF
+    (503) instead of "we've sent a link"; the same answer then goes to every address for MAIL_BROKEN_S."""
     from . import signup_mail
     link = signup_mail.link_for(kind, token, request)
     try: r = signup_mail.send(kind, email, link, hint)
     except signup_mail.NotConfigured as e:
-        r = {"transport": "provider", "delivered": False, "reason": str(e)}
+        r = {"transport": "provider", "delivered": False, "reason": str(e), "not_configured": True}
+    if _config_refused(r):
+        _MAIL_BROKEN["until"] = time.time() + MAIL_BROKEN_S
+        try: tenancy.reg_exec("UPDATE pending_signups SET revoked=1 WHERE token_hash=?", (_th(token),), write=True)
+        except Exception: pass
+        if r.get("transport") == "provider" and "accepted" in r: _record_mail(kind, email, r)
+        _owner_notice("Sign-up mail is refused by the provider" if r.get("config") else "Sign-up mail is not configured",
+                      f"A visitor asked for a {kind} link but the mail settings were refused ({str(r.get('reason') or 'not configured')[:120]}). "
+                      "Nothing was sent; visitors are told email isn't set up until it works again.")
+        raise HTTPException(503, signup_mail.MAIL_OFF)
     if r.get("transport") == "off" or (r.get("transport") == "provider" and not r.get("delivered") and "accepted" not in r):
         _owner_notice("Sign-up mail is not configured", f"A visitor asked for a {kind} link but no mail transport is set (OPERATOR_SIGNUP_MAIL). The link was not sent.")
     elif r.get("transport") == "provider" and not r.get("accepted") and not r.get("delivered"):
@@ -367,7 +397,8 @@ def signup_mail_state():
     """Public: whether sign-up / reset email can be sent, so the forms can say so up front. No provider names or settings."""
     from . import signup_mail
     ok = signup_mail.ready()
-    return {"ready": ok, "message": None if ok else signup_mail.MAIL_OFF}
+    from . import google_signin
+    return {"ready": ok, "message": None if ok else signup_mail.MAIL_OFF, "google": google_signin.enabled()}
 
 @router.post("/api/signup/start")
 def signup_start(request: Request, p: dict = Body(...)):
@@ -379,7 +410,7 @@ def signup_start(request: Request, p: dict = Body(...)):
     if not EMAIL_RX.match(email): raise HTTPException(400, "Enter a valid email address, like you@yourbusiness.com")
     if not p.get("accept_terms"): raise HTTPException(400, "Please confirm you've read the terms and privacy notice")
     from . import signup_mail
-    if not signup_mail.ready(): _mail_off("sign-up")   # honest: never "we've sent a link" when nothing can be sent
+    _check_mail("sign-up")   # honest: never "we've sent a link" when nothing can be sent (or the provider refused our settings)
     if not business: business = (display.split(" ")[0] or "My") + "'s business"
     out = {"ok": True, "message": NEUTRAL_START, "expires_minutes": TOKEN_TTL_MIN()}
     blk = _blocked(email) if EMAIL_RX.match(email or "") else False
@@ -404,7 +435,7 @@ def signup_resend(request: Request, p: dict = Body(...)):
     email = _s(p, "email", 120).lower()
     if not EMAIL_RX.match(email): raise HTTPException(400, "Enter a valid email address, like you@yourbusiness.com")
     from . import signup_mail
-    if not signup_mail.ready(): _mail_off("sign-up")
+    _check_mail("sign-up")
     out = {"ok": True, "message": NEUTRAL_RESEND, "expires_minutes": TOKEN_TTL_MIN()}
     row = tenancy.reg_exec("SELECT * FROM pending_signups WHERE email_lower=? AND kind='signup'", (email,), one=True)
     if not row or row.get("consumed_at") or not _email_can_start(email, "signup"): return out
@@ -466,7 +497,7 @@ def reset_start(request: Request, p: dict = Body(...)):
     email = _s(p, "email", 120).lower()
     if not EMAIL_RX.match(email): raise HTTPException(400, "Enter the email address you sign in with")
     from . import signup_mail
-    if not signup_mail.ready(): _mail_off("password reset")
+    _check_mail("password reset")
     out = {"ok": True, "message": NEUTRAL_RESET, "expires_minutes": TOKEN_TTL_MIN()}
     blk = _blocked(email)
     if blk is None: return {"ok": False, "retry": True, "message": RETRY_MSG}

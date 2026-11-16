@@ -31,7 +31,8 @@ MAX_BODY = int(os.environ.get("OPERATOR_PUBLIC_MAX_BODY", str(25 * 1024 * 1024))
 ALLOW_WEBHOOKS = os.environ.get("OPERATOR_PUBLIC_ALLOW_WEBHOOKS", "0") == "1"
 SESSION_CACHE_S = 30
 STALE_OK_S = 600   # how long a verified session is trusted while the app is too busy to re-check it (the app still checks every request itself)
-BUYER_PUBLIC = ("/api/signup", "/api/signup/request", "/api/signup/start", "/api/signup/verify", "/api/join", "/api/auth/sample", "/api/auth/reset", "/api/auth/reset/start", "/api/auth/reset/verify")   # /api/auth/sample: only with OPERATOR_PUBLIC_SAMPLE=1 (ux1)   # + email-free password reset (recovery code)   # buyer front door: invite sign-up, access request, team join, sample
+BUYER_PUBLIC = ("/api/signup", "/api/signup/request", "/api/signup/start", "/api/signup/verify", "/api/join", "/api/auth/sample", "/api/auth/reset", "/api/auth/reset/start", "/api/auth/reset/verify", "/api/auth/google/start", "/api/auth/google/callback")   # /api/auth/sample: only with OPERATOR_PUBLIC_SAMPLE=1 (ux1)   # + email-free password reset (recovery code)   # buyer front door: invite sign-up, access request, team join, sample
+GOOGLE_PUBLIC = ("/api/auth/google/start", "/api/auth/google/callback")   # F-011: GET redirects, rate-limited like the other buyer doors
 TRUST_CF = os.environ.get("OPERATOR_PUBLIC_TRUST_CF", "") == "1"   # off: no Cloudflare tunnel can reach the edge from this box
 BUYER_PER_HOUR = int(os.environ.get("OPERATOR_PUBLIC_BUYER_PER_HOUR", "200"))   # per IP; the app also caps sign-ups at 150/IP/h
 
@@ -281,7 +282,7 @@ async def app(scope, receive, send):
         if not user or user.startswith(("demo", "sample")):
             with _lock: _fails_ip[ip].append(now)
             return await _send(send, 401, {"detail": "Wrong username or password"})
-    elif method == "POST" and path in BUYER_PUBLIC:
+    elif (method == "POST" and path in BUYER_PUBLIC and not path.startswith("/api/auth/google/")) or (method == "GET" and path in GOOGLE_PUBLIC):
         with _lock:
             q = _prune(_buyer[ip], 3600, now)
             if len(q) >= BUYER_PER_HOUR: return await _send(send, 429, {"detail": "Too many attempts from this connection. Try again later."}, extra=[(b"retry-after", b"3600")])

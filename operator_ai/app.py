@@ -393,7 +393,7 @@ _PROTECTED = ("/api/", "/mcp", "/t/", "/docs", "/redoc", "/openapi.json", "/clas
 async def _bind_db(request: Request, call_next):
     t = request.cookies.get("opai_session") or request.headers.get("x-session") or ""
     path = request.url.path
-    if isinstance(t, str) and t.startswith("T.") and path not in ("/api/auth/login",) and not path.startswith(("/api/signup", "/api/join", "/api/auth/sample", "/api/auth/reset")):   # a stale T. cookie must not block a password reset link
+    if isinstance(t, str) and t.startswith("T.") and path not in ("/api/auth/login",) and not path.startswith(("/api/signup", "/api/join", "/api/auth/sample", "/api/auth/reset", "/api/auth/google")):   # a stale T. cookie must not block a password reset link
         def _lookup():
             ten = client_tenant_for(t)
             if not ten: return None, None
@@ -519,6 +519,8 @@ from . import buyer as _buyer
 from . import member_onboard as _onboard
 app.include_router(_onboard.router)   # ux1: one short guided onboarding saved to the member profile (member_onboard.py)
 app.include_router(_buyer.router)   # buyer sign-up, join codes, sample workspace, setup wizard, own knowledge, team, plan
+from . import google_signin as _gsi
+app.include_router(_gsi.router)   # F-011: Continue with Google (member sign-in / sign-up)
 from . import sites as _sites, app_logins as _app_logins
 app.include_router(_app_logins.router)   # before sites: /s/<slug>/login must not match /s/<slug>/{page}
 app.include_router(_sites.router)
@@ -1156,6 +1158,7 @@ def _run_delivery(r, by):
         r["delivery"] = "Already delivered from your first tap; not sent again."; r["delivery_ok"] = True; return r
     d = _AS.safe_deliver(r, fn, label, by)
     r["delivery"] = d["text"]; r["delivery_ok"] = d["ok"]
+    if "sent" in d: r["delivery_sent"], r["delivery_state"] = d["sent"], d.get("state")
     if not d["ok"]: r["delivery_retry"] = d.get("retry", True)
     return r
 

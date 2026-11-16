@@ -1,0 +1,174 @@
+"""F-011: "Continue with Google" for member sign-up and sign-in (OpenID Connect, authorization-code flow with PKCE).
+
+  GET /api/auth/google/start?intent=signin|signup   -> 302 to Google, with a fresh state + nonce + PKCE verifier kept in a short-lived
+                                                       HttpOnly cookie (path /api/auth/google, 10 minutes, SameSite=Lax)
+  GET /api/auth/google/callback?code=&state=         -> state must match the cookie (CSRF); the code is exchanged server-to-server with
+                                                       the verifier and client secret; the ID token's iss / aud / exp / nonce are checked
+                                                       (it came straight from Google's token endpoint over TLS, OIDC core 3.1.3.7)
+
+Rules (Junior, 15 Nov): client id/secret from OPERATOR_GOOGLE_CLIENT_ID / OPERATOR_GOOGLE_CLIENT_SECRET; redirect_uri is built from
+OPERATOR_PUBLIC_URL only (never the request's Host). Only email_verified=true is accepted. An email that already signs in to an active
+client workspace signs in there (and only there). A new email gets the same workspace creation as /api/signup/verify, only from the
+sign-up button (whose text says that continuing accepts the terms). The owner's accounts and addresses are never linked or created:
+an address on the never-contact list, a reserved name, or any non-client login is refused. The first Google account (its `sub`) that
+signs in to an address is remembered; a different Google account for the same address is refused.
+Every failure lands back on the door with a plain message code (#/signin?google=<code>); nothing about which accounts exist leaks
+beyond "sign in" vs "create an account". Hidden when the client id is unset (GET /api/signup/mail says google: false).
+"""
+import base64, hashlib, hmac, json, os, secrets, time
+from urllib.parse import urlencode
+
+from fastapi import APIRouter, Request
+from fastapi.responses import RedirectResponse
+
+from . import auth, db, tenancy
+
+router = APIRouter()
+AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+TOKEN_URL = "https://oauth2.googleapis.com/token"
+ISSUERS = ("https://accounts.google.com", "accounts.google.com")
+COOKIE, TTL = "opai_gstate", 600
+PATH = "/api/auth/google"
+
+
+def client_id(): return (os.environ.get("OPERATOR_GOOGLE_CLIENT_ID") or "").strip()
+def _secret(): return (os.environ.get("OPERATOR_GOOGLE_CLIENT_SECRET") or "").strip()
+def enabled(): return bool(client_id() and _secret() and _base())
+def _base(): return (os.environ.get("OPERATOR_PUBLIC_URL") or "").strip().rstrip("/")
+def redirect_uri(): return _base() + PATH + "/callback"
+def _b64(b): return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+
+def _door(code, view="signin"):
+    r = RedirectResponse(f"/#/{view}?google={code}", status_code=302)
+    r.delete_cookie(COOKIE, path=PATH)
+    return r
+
+
+def _sign(v):
+    key = (os.environ.get("OPERATOR_SECRET_KEY") or _secret() or "opai").encode()
+    return hmac.new(key, v.encode(), hashlib.sha256).hexdigest()[:32]
+
+
+@router.get(PATH + "/start")
+def start(request: Request, intent: str = "signin"):
+    if not enabled(): return _door("off")
+    intent = "signup" if intent == "signup" else "signin"
+    state, nonce, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(16), secrets.token_urlsafe(48)
+    q = {"client_id": client_id(), "redirect_uri": redirect_uri(), "response_type": "code", "scope": "openid email profile",
+         "state": state, "nonce": nonce, "code_challenge": _b64(hashlib.sha256(verifier.encode()).digest()), "code_challenge_method": "S256",
+         "prompt": "select_account", "access_type": "online"}
+    val = ".".join((state, nonce, verifier, intent, str(int(time.time()))))
+    r = RedirectResponse(AUTH_URL + "?" + urlencode(q), status_code=302)
+    r.set_cookie(COOKIE, val + "." + _sign(val), max_age=TTL, path=PATH, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE)
+    return r
+
+
+def _read_cookie(request):
+    raw = request.cookies.get(COOKIE) or ""
+    parts = raw.split(".")
+    if len(parts) != 6: return None
+    val, sig = ".".join(parts[:5]), parts[5]
+    if not hmac.compare_digest(sig, _sign(val)): return None
+    state, nonce, verifier, intent, ts = parts[:5]
+    try:
+        if time.time() - int(ts) > TTL: return None
+    except ValueError: return None
+    return {"state": state, "nonce": nonce, "verifier": verifier, "intent": intent}
+
+
+def _claims(id_token):
+    try:
+        body = id_token.split(".")[1]; body += "=" * (-len(body) % 4)
+        return json.loads(base64.urlsafe_b64decode(body.encode()))
+    except Exception:
+        return None
+
+
+def exchange(code, verifier):
+    """Server-to-server code exchange (patched in tests with a fake token endpoint). Returns the token response JSON."""
+    import httpx
+    r = httpx.post(TOKEN_URL, data={"code": code, "client_id": client_id(), "client_secret": _secret(), "redirect_uri": redirect_uri(),
+                                     "grant_type": "authorization_code", "code_verifier": verifier}, timeout=15)
+    if r.status_code != 200: raise ValueError(f"token endpoint {r.status_code}")
+    return r.json()
+
+
+def _links():
+    tenancy.reg_exec("CREATE TABLE IF NOT EXISTS google_links(email TEXT PRIMARY KEY, sub TEXT, tid TEXT, created REAL)", write=True)
+
+
+def _sub_ok(email, sub):
+    _links()
+    row = tenancy.reg_exec("SELECT sub FROM google_links WHERE email=?", (email,), one=True)
+    return not row or row.get("sub") == sub
+
+
+def _link(email, sub, tid):
+    _links()
+    tenancy.reg_exec("INSERT OR IGNORE INTO google_links(email,sub,tid,created) VALUES(?,?,?,?)", (email, sub, tid, time.time()), write=True)
+
+
+def _owner_address(email):
+    """Never link or create for the owner's own / reserved / suppressed addresses (fails closed)."""
+    try:
+        from . import action_safety
+        if action_safety.never_contact(email): return True
+    except Exception:
+        return True
+    reserved = {x.strip().lower() for x in os.environ.get("OPERATOR_PUBLIC_LOGIN_USERS", "owner-live").split(",") if x.strip()}
+    return email in reserved or email.split("@")[0].startswith(("owner", "admin", "demo", "sample"))
+
+
+def _audit(action, detail):
+    try:
+        with db.use(db.DB): db.audit("google_signin", action, "google", detail[:160])
+    except Exception: pass
+
+
+@router.get(PATH + "/callback")
+def callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    from . import buyer
+    ck = _read_cookie(request)
+    if not enabled(): return _door("off")
+    if error: return _door("cancelled")
+    if not ck or not state or not hmac.compare_digest(ck["state"], state): _audit("google_state_mismatch", "state/cookie mismatch"); return _door("expired")
+    view = "signup" if ck["intent"] == "signup" else "signin"
+    if not code: return _door("failed", view)
+    try:
+        tok = exchange(code, ck["verifier"])
+    except Exception as e:
+        _audit("google_exchange_failed", type(e).__name__); return _door("failed", view)
+    c = _claims(str((tok or {}).get("id_token") or "")) or {}
+    aud = c.get("aud"); aud = aud if isinstance(aud, list) else [aud]
+    if c.get("iss") not in ISSUERS or client_id() not in aud or float(c.get("exp") or 0) < time.time() or c.get("nonce") != ck["nonce"] or not c.get("sub"):
+        _audit("google_token_invalid", "iss/aud/exp/nonce"); return _door("failed", view)
+    if c.get("email_verified") not in (True, "true"): return _door("unverified", view)
+    email = str(c.get("email") or "").strip().lower()
+    if not buyer.EMAIL_RX.match(email): return _door("unverified", view)
+    if _owner_address(email): _audit("google_refused_reserved", "reserved/never-contact address"); return _door("not_here", view)
+    if not _sub_ok(email, str(c["sub"])): _audit("google_refused_sub", "different Google account for this address"); return _door("not_here", view)
+    t = tenancy.login_tenant(email)
+    if t:
+        if t.get("kind") != "client" or t.get("status") != "active" or t.get("id") == buyer.SAMPLE_TID: return _door("not_here", view)
+        with tenancy.use(t):
+            u = db.q("SELECT * FROM users WHERE username=? AND demo=0", (email,), one=True)
+            if not u: return _door("not_here", view)
+            db.audit(email, "signed_in_google", f"user:{email}", "")
+        _link(email, str(c["sub"]), t["id"])
+        r = RedirectResponse("/", status_code=302); r.delete_cookie(COOKIE, path=PATH)
+        buyer._set_cookie(r, buyer._session_in(t, u)); return r
+    if not buyer._username_free(email): _audit("google_refused_taken", "address belongs to a non-member login"); return _door("not_here", view)
+    if view != "signup": return _door("no_account", "signup")      # a new address only from the sign-up button (terms accepted there)
+    if not buyer.SIGNUP_ENABLED(): return _door("closed", "signup")
+    try: buyer._limit(request, "signup_google", int(os.environ.get("OPERATOR_SIGNUP_PER_IP_HOUR", "150")))
+    except Exception: return _door("busy", "signup")
+    display = str(c.get("name") or email.split("@")[0])[:80].strip() or email.split("@")[0]
+    business = (display.split(" ")[0] or "My") + "'s business"
+    password = secrets.token_urlsafe(32) + "!aA9"      # never shown: they sign in with Google, or set one with a reset link
+    t, u, tid = buyer._provision_member(email, password, display, business, via="google")
+    _link(email, str(c["sub"]), tid)
+    buyer._abuse_note(request, tid, email, {}, email=email, verified=True)
+    from . import legal; legal.record_acceptance(email, tid, via="google_signup")
+    r = RedirectResponse("/", status_code=302); r.delete_cookie(COOKIE, path=PATH)
+    buyer._set_cookie(r, buyer._session_in(t, u)); return r

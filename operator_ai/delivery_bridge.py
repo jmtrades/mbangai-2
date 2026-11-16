@@ -15,6 +15,10 @@ Safety (Junior, 15 Nov): only an OWNER's approval sends; a coach/setter/closer a
 (exec_hub), never a send under the owner's identity. A draft with a future meta.send_at (24 h / 1 h reminders) is held in
 scheduled_sends and sent by the ops worker when due, cancellable until then (cancel_scheduled, or the queue item leaving 'approved').
 The only recipient is the queue row's own recipient, exactly as shown on the approval card.
+Honest outcomes (Junior, 16 Nov): every outcome carries sent=True only when the connected provider accepted a live send; only that
+is written to meta.delivery (what lead_followups.delivered counts as contact). Held / waiting / scheduled / practice / expired /
+unknown / cancelled go to meta.delivery_held and show on the card. A send time more than OVERDUE in the past is never sent late;
+a held send a worker claimed but never finished turns 'unknown' (never resent) and the owner is notified.
 Exactly once: app._run_delivery runs each attempt through action_safety.once, and exec_hub.propose returns the same action for the
 same payload within its idempotency window, so a double tap or a retry after success never sends twice.
 """
@@ -72,8 +76,14 @@ def _send_at(m):
         return None
 
 
+OVERDUE = 15 * 60          # a send time more than this far in the past is never sent late (a "starts in 1 hour" note after the event)
+STUCK = 10 * 60            # a held send claimed by a worker that never finished: shown as unknown, never resent
+
+
 def _init():
     db.x("CREATE TABLE IF NOT EXISTS scheduled_sends(qid INTEGER PRIMARY KEY, send_at REAL, status TEXT, by TEXT, created REAL, done REAL, result TEXT)")
+    from .exec_hub import add_columns
+    add_columns("scheduled_sends", ("claimed REAL",))
 
 
 def _when(ts):
@@ -81,26 +91,71 @@ def _when(ts):
     return dt.datetime.fromtimestamp(ts, dt.timezone.utc).strftime("%H:%M UTC on %d %b")
 
 
+def _out(text, state, sent=False, **kw):
+    """Every outcome says plainly whether the provider accepted a live send. Only sent=True counts as contact (meta.delivery);
+    held / waiting / practice / skipped / expired / unknown go in meta.delivery_held (see record)."""
+    return {"text": text, "state": state, "sent": bool(sent), **kw}
+
+
+def record(m, out, now=None):
+    """Write one outcome into a queue row's meta (in place). meta.delivery = a real accepted send only; everything else is delivery_held."""
+    now = now or time.time()
+    if out.get("sent"):
+        m["delivery"] = {"ok": True, "at": now, "text": str(out["text"])[:300], "sent": True}; m.pop("delivery_held", None)
+    else:
+        m["delivery_held"] = {"state": out.get("state") or "held", "at": now, "text": str(out["text"])[:300],
+                              **{k: out[k] for k in ("send_at", "action") if out.get(k) is not None}}
+        d = m.get("delivery")
+        if isinstance(d, dict) and not d.get("sent"): m.pop("delivery", None)   # an older 'ok' record for an unsent item is not contact
+    return m
+
+
+def _overdue(at, now):
+    return f"Not sent: its send time ({_when(at)}) has passed, so it wasn't sent late. Draft a new one if it's still useful."
+
+
 def deliver_email(r, now=None):
-    """Deliver one approved email draft (or hold it until its send time). Returns the delivery text; raises ActionError when it can't."""
+    """Deliver one approved email draft, or hold it until its send time. Returns an outcome dict (text, state, sent); raises ActionError
+    when it can't. sent is True only when the connected provider accepted a live send."""
     to = address(r)
     if not to:
         raise ActionError("no_address", "this draft has no email address to send to", 409, retry=False)
     m = _meta(r)
     if r.get("demo") or m.get("example") or EXAMPLE.search(to):
-        return "PRACTICE: example recipient, so nothing was sent (demo and example addresses are never emailed)."
+        return _out("PRACTICE: example recipient, so nothing was sent (demo and example addresses are never emailed).", "practice")
     from . import exec_hub as hub
     hub.load_areas()
     if hub.mode("email_send") == "setup":
-        return f"PRACTICE: nothing was sent. {CONNECT}"
+        return _out(f"PRACTICE: nothing was sent. {CONNECT}", "practice")
     at = _send_at(m); now = now or time.time()
+    if at and at < now - OVERDUE:
+        db.audit(str(r.get("decided_by") or "system"), "email_overdue_not_sent", f"queue:{r['id']}", _when(at))
+        return _out(_overdue(at, now), "expired", send_at=at)
     if at and at > now + 60:
         _init()
         db.x("INSERT OR REPLACE INTO scheduled_sends(qid,send_at,status,by,created) VALUES(?,?,?,?,?)",
              (int(r["id"]), at, "scheduled", str(r.get("decided_by") or ""), now))
         db.audit(str(r.get("decided_by") or "system"), "email_scheduled", f"queue:{r['id']}", _when(at))
-        return f"Scheduled: this email to {to} goes out at {_when(at)}. You can cancel it until then."
+        return _out(f"Scheduled: this email to {to} goes out at {_when(at)}. You can cancel it until then.", "scheduled", send_at=at)
     return _send_now(r, to)
+
+
+def _settled(act, to, mode):
+    """Turn a finished exec_hub email action into an outcome. Raises for failed / unknown."""
+    st, xid = act.get("status"), act.get("id")
+    res = act.get("result") if isinstance(act.get("result"), dict) else {}
+    if st == "done":
+        if mode == "practice" or act.get("mode") == "practice":
+            return _out(f"PRACTICE (simulated, nothing sent): the email to {to} was recorded, action {xid}. {CONNECT}", "practice", action=xid)
+        if res.get("skipped_unsubscribed") and not res.get("sent"):
+            return _out(f"NOT SENT: {to} has unsubscribed, so it was skipped (action {xid}).", "skipped", action=xid)
+        return _out(f"Sent by email to {to}: the provider accepted it (that isn't proof it reached the inbox), action {xid}.", "sent",
+                    sent=bool(res.get("sent", 1)), action=xid)
+    if st == "unknown":
+        raise ActionError("outcome_unknown", "the email provider didn't answer, so it is held and not repeated", 409, retry=False)
+    err = act.get("error") or {}
+    why = err.get("message") if isinstance(err, dict) else str(err or st)
+    raise ActionError("email_failed", f"the email wasn't sent: {str(why)[:160]}", 409, retry=True)
 
 
 def _send_now(r, to):
@@ -108,7 +163,7 @@ def _send_now(r, to):
     hub.load_areas()
     mode = hub.mode("email_send")
     if mode == "setup":
-        return f"PRACTICE: nothing was sent. {CONNECT}"
+        return _out(f"PRACTICE: nothing was sent. {CONNECT}", "practice")
     by = str(r.get("decided_by") or "")
     owner = _role(by) == "owner"
     payload = {"to": [to], "subject": str(r.get("subject") or "")[:200], "body": str(r.get("body") or "")}
@@ -117,50 +172,106 @@ def _send_now(r, to):
         act = hub.propose("email_send", "send", payload, user)
         if act.get("status") == "awaiting":
             if not owner:   # never under the owner's identity: the owner approves it in Actions
-                return (f"Waiting for the workspace owner: this email to {to} is in their Actions to approve. Nothing was sent yet "
-                        f"(action {act.get('id')}).")
+                return _out(f"Waiting for the workspace owner: this email to {to} is in their Actions to approve. Nothing was sent yet "
+                            f"(action {act.get('id')}).", "waiting", action=act.get("id"))
             act = hub.decide(act["id"], "approved", user, wait=True)
     except hub.ExError as e:
         raise ActionError("email_refused", str(e), getattr(e, "code", None) or 409, retry=bool(getattr(e, "retry", False))) from None
-    st, xid = act.get("status"), act.get("id")
-    res = act.get("result") if isinstance(act.get("result"), dict) else {}
-    if st == "done":
-        if mode == "practice":
-            return f"PRACTICE (simulated, nothing sent): the email to {to} was recorded, action {xid}. {CONNECT}"
-        if res.get("skipped_unsubscribed") and not res.get("sent"):
-            return f"NOT SENT: {to} has unsubscribed, so it was skipped (action {xid})."
-        return f"Sent by email to {to}: the provider accepted it (that isn't proof it reached the inbox), action {xid}."
-    if st == "unknown":
-        raise ActionError("outcome_unknown", "the email provider didn't answer, so it is held and not repeated", 409, retry=False)
-    err = act.get("error") or {}
-    why = err.get("message") if isinstance(err, dict) else str(err or st)
-    raise ActionError("email_failed", f"the email wasn't sent: {str(why)[:160]}", 409, retry=True)
+    return _settled(act, to, mode)
 
 
 def cancel_scheduled(qid, by):
     """Cancel a held send. Returns True when one was waiting."""
     _init()
     n = db.xn("UPDATE scheduled_sends SET status='cancelled', done=? WHERE qid=? AND status='scheduled'", (time.time(), int(qid)))
-    if n: db.audit(by, "email_schedule_cancelled", f"queue:{qid}", "")
+    if n:
+        db.audit(by, "email_schedule_cancelled", f"queue:{qid}", "")
+        _mark(qid, _out("Cancelled: this email won't be sent.", "cancelled"))
     return bool(n)
 
 
+def scheduled(qid):
+    """The held-send row for a queue item (or None): status, send_at."""
+    try:
+        _init(); return db.q("SELECT qid, send_at, status, done, result FROM scheduled_sends WHERE qid=?", (int(qid),), one=True)
+    except Exception:
+        return None
+
+
+def _mark(qid, out):
+    try:
+        row = db.q("SELECT meta FROM queue WHERE id=?", (qid,), one=True)
+        if not row: return
+        m = _meta(row); record(m, out)
+        db.x("UPDATE queue SET meta=? WHERE id=?", (json.dumps(m), qid))
+    except Exception: pass
+
+
+def _owners():
+    try: return [u["username"] for u in db.q("SELECT username FROM users WHERE role='owner'") or []] or ["owner"]
+    except Exception: return ["owner"]
+
+
+def _stuck(now):
+    """A worker that died after claiming a held send: the provider may or may not have it. Never resend; say 'unknown' and tell the owner."""
+    n = 0
+    for s in db.q("SELECT * FROM scheduled_sends WHERE status='sending' AND COALESCE(claimed, send_at, 0) < ?", (now - STUCK,)) or []:
+        if not db.xn("UPDATE scheduled_sends SET status='unknown', done=?, result=? WHERE qid=? AND status='sending'",
+                     (now, "worker stopped mid-send; not resent", s["qid"])): continue
+        n += 1
+        out = _out(f"Unknown: the send due at {_when(s['send_at'])} was interrupted, so we can't tell if it went out. It won't be resent; "
+                   "check your mailbox's Sent folder, and send it by hand if it isn't there.", "unknown", send_at=s["send_at"])
+        _mark(s["qid"], out)
+        db.audit("system", "email_scheduled_unknown", f"queue:{s['qid']}", "claimed, never finished")
+        try:
+            from . import notifications
+            for o in _owners():
+                notifications.add(o, "An email may not have been sent", href="/queue", kind="alert",
+                                  body=f"A scheduled email (due {_when(s['send_at'])}) was interrupted mid-send. It won't be resent: check your Sent folder.")
+        except Exception: pass
+    return n
+
+
+def _sync_waiting():
+    """A non-owner's email the owner later approved in Actions: copy the action's real outcome back onto the queue card, once."""
+    from . import exec_hub as hub
+    for r in db.q("SELECT id, recipient, meta FROM queue WHERE status='approved' AND meta LIKE '%\"waiting\"%'") or []:
+        m = _meta(r); h = m.get("delivery_held") or {}
+        if h.get("state") != "waiting" or not h.get("action"): continue
+        try: act = hub.public(h["action"])
+        except Exception: continue
+        if act.get("status") in ("awaiting", "running"): continue
+        try: out = _settled(act, address(r) or r.get("recipient"), act.get("mode"))
+        except ActionError as e:
+            out = _out(f"Not sent: {e}" if act.get("status") != "unknown" else "Unknown: the email provider didn't answer; it won't be resent.",
+                       "unknown" if act.get("status") == "unknown" else "not_sent", action=h["action"])
+        if act.get("status") == "rejected": out = _out("Not sent: the workspace owner declined it.", "not_sent", action=h["action"])
+        record(m, out); db.x("UPDATE queue SET meta=? WHERE id=?", (json.dumps(m), r["id"]))
+
+
 def send_due(now=None):
-    """Ops worker: send each held email whose time has come, once (claimed first). Skips any whose queue item is no longer approved."""
+    """Ops worker: send each held email whose time has come, once (claimed first). Skips any whose queue item is no longer approved,
+    never sends one more than OVERDUE late, turns a claimed-but-unfinished send into 'unknown' (never resent) and copies an owner's
+    later decision on a waiting email back to its card."""
     _init(); now = now or time.time(); sent = 0
+    _stuck(now)
     for s in db.q("SELECT * FROM scheduled_sends WHERE status='scheduled' AND send_at<=?", (now,)) or []:
-        if not db.xn("UPDATE scheduled_sends SET status='sending' WHERE qid=? AND status='scheduled'", (s["qid"],)): continue
+        if not db.xn("UPDATE scheduled_sends SET status='sending', claimed=? WHERE qid=? AND status='scheduled'", (now, s["qid"])): continue
         r = db.q("SELECT * FROM queue WHERE id=?", (s["qid"],), one=True)
         if not r or r["status"] != "approved":
-            db.x("UPDATE scheduled_sends SET status='cancelled', done=?, result=? WHERE qid=?", (now, "queue item no longer approved", s["qid"])); continue
-        try:
-            out, st = _send_now(r, address(r)), "done"; sent += 1
-        except Exception as e:
-            out, st = str(e)[:300], "failed"
-        db.x("UPDATE scheduled_sends SET status=?, done=?, result=? WHERE qid=?", (st, time.time(), out[:300], s["qid"]))
-        try:
-            m = _meta(r); m["delivery"] = {"ok": st == "done", "at": time.time(), "text": out[:300]}
-            db.x("UPDATE queue SET meta=? WHERE id=?", (json.dumps(m), s["qid"]))
-        except Exception: pass
-        db.audit("system", "email_scheduled_" + st, f"queue:{s['qid']}", out[:160])
+            db.x("UPDATE scheduled_sends SET status='cancelled', done=?, result=? WHERE qid=?", (now, "queue item no longer approved", s["qid"]))
+            if r: _mark(s["qid"], _out("Cancelled: the item was no longer approved at its send time, so nothing was sent.", "cancelled"))
+            continue
+        if s["send_at"] < now - OVERDUE:
+            out = _out(_overdue(s["send_at"], now), "expired", send_at=s["send_at"]); st = "expired"
+        else:
+            try:
+                out = _send_now(r, address(r)); st = "done"; sent += 1
+            except Exception as e:
+                out, st = _out(f"Not sent: {str(e)[:250]}", "not_sent"), "failed"
+        db.x("UPDATE scheduled_sends SET status=?, done=?, result=? WHERE qid=?", (st, time.time(), out["text"][:300], s["qid"]))
+        _mark(s["qid"], out)
+        db.audit("system", "email_scheduled_" + (out.get("state") if st == "done" else st), f"queue:{s['qid']}", out["text"][:160])
+    try: _sync_waiting()
+    except Exception: pass
     return sent

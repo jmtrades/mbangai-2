@@ -263,6 +263,41 @@ function useSubmit() {
   return { busy, err, setErr, run };
 }
 
+/* F-011: "Continue with Google". Shown only when the server has a Google client id (GET /api/signup/mail -> google). A new address can
+   only be created from the sign-up button, whose line says continuing accepts the terms. Errors come back as #/<view>?google=<code>. */
+const GOOGLE_MSG: Record<string, string> = {
+  expired: "That Google sign-in timed out or was opened in another tab. Try again.",
+  cancelled: "Google sign-in was cancelled. Nothing changed.",
+  failed: "Google sign-in didn't work. Try again, or use your email instead.",
+  unverified: "Google says that email address isn't verified yet, so we can't use it. Verify it with Google, or use your email instead.",
+  not_here: "That Google account can't be used here. Sign in with your email and password instead.",
+  no_account: "There's no account for that Google address yet. Create one below.",
+  closed: "Sign-up is closed right now. Join the waitlist instead.",
+  busy: "Too many attempts from this connection. Try again later.",
+  off: "Google sign-in isn't available right now. Use your email instead.",
+};
+function GoogleButton({ intent }: { intent: "signin" | "signup" }) {
+  const [on, setOn] = React.useState(false);
+  const code = typeof window === "undefined" ? "" : new URLSearchParams(location.hash.split("?")[1] ?? "").get("google") ?? "";
+  React.useEffect(() => { fetch("/api/signup/mail", { credentials: "same-origin" }).then((r) => r.json()).then((j) => setOn(!!(j && j.google))).catch(() => null); }, []);
+  return (
+    <>
+      {code && <Alert tone={code === "no_account" ? "info" : "bad"}>{GOOGLE_MSG[code] ?? GOOGLE_MSG.failed}</Alert>}
+      {on && (
+        <div className="grid gap-2" data-testid="google-signin">
+          <a href={`/api/auth/google/start?intent=${intent}`}
+            className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-[12px] bg-white text-[15px] font-medium text-[#1f1f1f] ring-1 ring-black/15 hover:bg-black/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2">
+            <svg aria-hidden width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+            Continue with Google
+          </a>
+          {intent === "signup" && <p className="text-center text-[12.5px] leading-snug text-[var(--muted-foreground)]">By continuing with Google you agree to the <LegalLink to="terms">terms</LegalLink> and <LegalLink to="privacy">privacy policy</LegalLink>, and confirm you've read the <LegalLink to="ai-disclaimer">AI disclaimer</LegalLink>.</p>}
+          <p className="flex items-center gap-3 text-[12.5px] text-[var(--muted-foreground)]"><span className="h-px flex-1 bg-black/10" />or with your email<span className="h-px flex-1 bg-black/10" /></p>
+        </div>
+      )}
+    </>
+  );
+}
+
 function SignIn() {
   const [u, setU] = React.useState(""); const [pw, setPw] = React.useState(""); const [remember, setRemember] = React.useState(true);
   const s = useSubmit();
@@ -270,6 +305,7 @@ function SignIn() {
     <form className="grid gap-4" aria-label="Sign in" onSubmit={(e) => { e.preventDefault();
       if (!u.trim() || !pw) return s.setErr("Enter your email or username and your password.");
       s.run(async () => { await post("/api/auth/login", { username: u.trim(), password: pw, remember }); enter(); }); }}>
+      <GoogleButton intent="signin" />
       {s.err && <Alert>{s.err === "Wrong username or password" ? "That email or username and password don't match. Check for typos, or reset your password." : s.err}</Alert>}
       <Field id="si-user" label="Email or username"><TextInput id="si-user" value={u} onChange={(e) => setU(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} inputMode="email" required autoFocus /></Field>
       <Field id="si-pw" label="Password"><Password id="si-pw" value={pw} onChange={setPw} autoComplete="current-password" /></Field>
@@ -423,6 +459,7 @@ function SignUp({ invite }: { invite: string }) {
       const v: Record<string, string> = {}; if (!name.trim()) v.name = "Enter your name."; if (!EMAIL.test(email.trim())) v.email = "Enter a valid email address."; if (!terms) v.terms = "Please accept the terms to continue.";
       setErrs(v); if (Object.keys(v).length) return;
       s.run(async () => { setStarted(await post<Started>("/api/signup/start", { email: email.trim(), display: name.trim(), business: business.trim() || undefined, accept_terms: true })); }); }}>
+      <GoogleButton intent="signup" />
       {s.err && <Alert>{s.err}</Alert>}
       <Field id="su-name" label="Your name" error={errs.name}><TextInput id="su-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required maxLength={80} autoFocus aria-invalid={!!errs.name} aria-describedby={errs.name ? "su-name-err" : undefined} /></Field>
       <Field id="su-email" label="Email" hint="This is how you'll sign in. We send one link to finish; nothing else." error={errs.email}>

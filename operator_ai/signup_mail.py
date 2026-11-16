@@ -65,8 +65,9 @@ def provider_status():
     missing = [n for n in need + ["OPERATOR_SIGNUP_MAIL_FROM"] if not _setting(n)]
     return {"provider": p, "configured": not missing, "missing": missing}
 
-def _not_accepted(provider, reason, unknown=False):
-    return {"provider": provider, "accepted": None if unknown else False, "delivered": False, "reason": reason}
+def _not_accepted(provider, reason, unknown=False, config=False):
+    """config=True: the provider refused because of OUR settings (bad/expired key, sender not allowed), so no address can get mail."""
+    return {"provider": provider, "accepted": None if unknown else False, "delivered": False, "reason": reason, **({"config": True} if config else {})}
 
 def _send_sendgrid(to, msg):
     from .live import net
@@ -79,8 +80,8 @@ def _send_sendgrid(to, msg):
                         headers={"Authorization": f"Bearer {_setting('OPERATOR_SIGNUP_MAIL_SENDGRID_KEY')}"})
     except net.LiveError as e:
         if e.status is None: return _not_accepted("sendgrid", "the provider did not answer; whether it took the message is unknown", unknown=True)
-        return _not_accepted("sendgrid", f"the provider refused the message (HTTP {e.status})")
-    if r.status_code != 202: return _not_accepted("sendgrid", f"unexpected provider answer (HTTP {r.status_code})")
+        return _not_accepted("sendgrid", f"the provider refused the message (HTTP {e.status})", config=e.status in (401, 403))
+    if r.status_code != 202: return _not_accepted("sendgrid", f"unexpected provider answer (HTTP {r.status_code})", config=r.status_code in (401, 403))
     return {"provider": "sendgrid", "accepted": True, "delivered": False, "message_id": r.headers.get("x-message-id")}
 
 def _send_smtp(to, msg):
@@ -104,6 +105,8 @@ def _send_smtp(to, msg):
             except Exception: pass
     except smtplib.SMTPServerDisconnected as e:
         return _not_accepted("smtp", f"the mail server connection failed ({type(e).__name__}); whether it took the message is unknown", unknown=True)
+    except smtplib.SMTPAuthenticationError as e:   # our login was refused: a settings problem, not this address
+        return _not_accepted("smtp", f"the mail server refused our login ({type(e).__name__})", config=True)
     except smtplib.SMTPException as e:   # a subclass of OSError, so it has to come first
         return _not_accepted("smtp", f"the mail server refused the message ({type(e).__name__})")
     except OSError as e:

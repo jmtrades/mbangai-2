@@ -155,9 +155,15 @@ def _is_fu(r):
     return ("follow" in k or "reactivation" in k) and (r.get("agent") in (None, "sales", "cleaner") or "lead_id" in (r.get("meta") or ""))
 
 def delivered(r):
-    """A delivery record exists: safe_deliver wrote meta.delivery.ok, or an older path marked the row sent/done."""
+    """The lead was really contacted: meta.delivery records a send the provider accepted (sent=True), or an older path marked the row
+    sent/done. Held, waiting, scheduled, practice, expired or unknown outcomes (meta.delivery_held, or an older 'ok' record whose text
+    says so) are not contact."""
     m = _meta(r.get("meta")); d = m.get("delivery") or {}
-    return bool(d.get("ok")) or r.get("status") in ("sent", "done")
+    if r.get("status") in ("sent", "done"): return True
+    if "sent" in d: return bool(d.get("sent"))
+    txt = str(d.get("text") or "").lstrip().lower()
+    if txt.startswith(("practice", "waiting", "scheduled", "not sent", "cancelled", "unknown", "executed on the mock", "mock")): return False
+    return bool(d.get("ok"))
 
 def _rows_for(lead_id):
     return [r for r in db.q("SELECT id, agent, kind, status, created, decided, meta FROM queue WHERE meta LIKE ?", (f'%"lead_id": {int(lead_id)}%',)) if _meta_lead(r["meta"]) == int(lead_id)]

@@ -143,3 +143,123 @@ def test_recipient_is_exactly_the_card_address(ws, monkeypatch):
     assert not out["delivery_ok"] and _email_actions() == []
     A._run_delivery(dict(_item("sales")), "boss")
     assert json.loads(_email_actions()[0]["payload"])["to"] == [TO]
+
+
+# ---- Junior's 16 Nov verification: overdue sends, honest 'delivered', stuck sends, owner approving a waiting email
+from operator_ai import lead_followups as LF
+
+
+def _row(qid):
+    r = db.q("SELECT * FROM queue WHERE id=?", (qid,), one=True); r["meta"] = json.loads(r["meta"] or "{}"); return r
+
+
+def test_overdue_reminder_approved_late_is_not_sent(ws, monkeypatch):
+    """A 'starts in 1 hour' reminder approved after the webinar must not go out."""
+    import time
+    monkeypatch.setattr(hub, "mode", lambda aid: "practice")
+    monkeypatch.setattr(B, "_role", lambda u: "owner")
+    at = time.time() - 3 * 3600
+    r = _timed(at)
+    out = A._run_delivery(dict(r), "boss")
+    assert out["delivery"].startswith("Not sent: its send time (") and "has passed" in out["delivery"], out["delivery"]
+    assert out["delivery_sent"] is False and out["delivery_state"] == "expired" and _email_actions() == []
+    m = _row(r["id"])["meta"]
+    assert "delivery" not in m and m["delivery_held"]["state"] == "expired" and not LF.delivered(_row(r["id"]))
+    # ISO, a few minutes late, is still fine (inside the ~15 min grace)
+    r2 = _timed(time.time() - 120)
+    assert A._run_delivery(dict(r2), "boss")["delivery_state"] == "practice" and len(_email_actions()) == 1
+
+
+def test_overdue_held_send_is_not_sent_by_the_worker(ws, monkeypatch):
+    import time
+    monkeypatch.setattr(hub, "mode", lambda aid: "practice")
+    monkeypatch.setattr(B, "_role", lambda u: "owner")
+    at = time.time() + 3600
+    r = _timed(at); A._run_delivery(dict(r), "boss")
+    B.send_due(at + 2 * 3600)                                   # worker was down; it wakes two hours late
+    assert _email_actions() == []
+    assert B.scheduled(r["id"])["status"] == "expired"
+    h = _row(r["id"])["meta"]["delivery_held"]
+    assert h["state"] == "expired" and h["text"].startswith("Not sent: its send time (")
+
+
+@pytest.mark.parametrize("case", ["waiting", "scheduled", "practice", "setup"])
+def test_unsent_outcomes_are_never_recorded_as_contact(ws, monkeypatch, case):
+    import time
+    monkeypatch.setattr(hub, "mode", lambda aid: "setup" if case == "setup" else "practice")
+    monkeypatch.setattr(B, "_role", lambda u: "setter" if case == "waiting" else "owner")
+    r = _timed(time.time() + 86400) if case == "scheduled" else _item("sales")
+    out = A._run_delivery(dict(r), "boss")
+    assert out["delivery_ok"] and out["delivery_sent"] is False
+    row = _row(r["id"]); m = row["meta"]
+    assert "delivery" not in m and m["delivery_held"]["state"] in ("waiting", "scheduled", "practice")
+    assert LF.delivered(row) is False
+
+
+def test_waiting_scheduled_send_is_not_contact(ws, monkeypatch):
+    import time
+    monkeypatch.setattr(hub, "mode", lambda aid: "practice")
+    monkeypatch.setattr(B, "_role", lambda u: "setter")
+    at = time.time() + 3600
+    r = _timed(at); A._run_delivery(dict(r), "boss")
+    B.send_due(at + 5)
+    row = _row(r["id"])
+    assert row["meta"]["delivery_held"]["state"] == "waiting" and LF.delivered(row) is False
+
+
+def test_live_accepted_send_is_the_only_contact(ws, monkeypatch):
+    monkeypatch.setattr(hub, "mode", lambda aid: "live")
+    monkeypatch.setattr(B, "_role", lambda u: "owner")
+    monkeypatch.setattr(hub, "propose", lambda *a, **k: {"id": "ex1", "status": "done", "mode": "live", "result": {"sent": 1}})
+    r = _item("sales")
+    out = A._run_delivery(dict(r), "boss")
+    assert out["delivery_sent"] is True and out["delivery"].startswith("Sent by email to")
+    row = _row(r["id"])
+    assert row["meta"]["delivery"]["sent"] is True and "delivery_held" not in row["meta"] and LF.delivered(row)
+
+
+def test_old_records_with_unsent_text_are_not_contact():
+    for t in ("Waiting for the workspace owner: ...", "Scheduled: this email ...", "PRACTICE (simulated, nothing sent): ..."):
+        assert LF.delivered({"status": "approved", "meta": {"delivery": {"ok": True, "text": t}}}) is False
+    assert LF.delivered({"status": "approved", "meta": {"delivery": {"ok": True, "text": "Sent by WhatsApp."}}}) is True
+
+
+def test_crash_mid_send_is_unknown_never_resent_and_the_owner_is_told(ws, monkeypatch):
+    import time
+    from operator_ai import notifications
+    monkeypatch.setattr(hub, "mode", lambda aid: "practice")
+    monkeypatch.setattr(B, "_role", lambda u: "owner")
+    told = []; monkeypatch.setattr(notifications, "add", lambda u, t, **k: told.append((u, t, k)))
+    at = time.time() + 3600
+    r = _timed(at); A._run_delivery(dict(r), "boss")
+    # the worker claimed it, then died before finishing
+    db.x("UPDATE scheduled_sends SET status='sending', claimed=? WHERE qid=?", (at, r["id"]))
+    assert B.send_due(at + 60) == 0                             # not stuck long enough yet: left alone
+    assert B.scheduled(r["id"])["status"] == "sending"
+    B.send_due(at + B.STUCK + 60)
+    assert B.scheduled(r["id"])["status"] == "unknown" and _email_actions() == []
+    h = _row(r["id"])["meta"]["delivery_held"]
+    assert h["state"] == "unknown" and h["text"].startswith("Unknown:")
+    assert told and told[0][0] == "boss" and told[0][2]["kind"] == "alert"
+    B.send_due(at + B.STUCK + 999)                              # never resent, owner told once
+    assert _email_actions() == [] and len(told) == 1
+
+
+def test_owner_approving_a_non_owners_waiting_email_sends_it_once(ws, monkeypatch):
+    monkeypatch.setattr(hub, "mode", lambda aid: "practice")
+    monkeypatch.setattr(B, "_role", lambda u: "setter" if u == "sam" else "owner")
+    r = _item("sales"); db.x("UPDATE queue SET decided_by='sam' WHERE id=?", (r["id"],)); r["decided_by"] = "sam"
+    out = A._run_delivery(dict(r), "sam")
+    assert out["delivery_state"] == "waiting"
+    act = _email_actions()[0]; assert act["status"] == "awaiting"
+    owner = {"role": "owner", "username": "boss"}
+    done = hub.decide(act["id"], "approved", owner, wait=True)
+    assert done["status"] == "done"
+    again = hub.decide(act["id"], "approved", owner, wait=True)   # a second tap changes nothing
+    assert again["status"] == "done"
+    acts = _email_actions(); assert len(acts) == 1 and acts[0]["status"] == "done"
+    B.send_due()                                                 # the worker copies the owner's outcome back to the card
+    h = _row(r["id"])["meta"]["delivery_held"]
+    assert h["state"] == "practice" and h["action"] == act["id"]
+    A._run_delivery(dict(r), "sam")                              # the setter's card tapped again: no second email action
+    assert len(_email_actions()) == 1

@@ -73,10 +73,16 @@ def safe_deliver(row, fn, label, by="owner"):
         if never_contact(row.get("recipient")):   # agentichard H7: even an approved item never reaches a never-contact address
             raise ActionError("never_contact", "that address is on your never-contact list, so it was not sent", 409, retry=False)
         out = fn(row)
-        m.pop("delivery_failed", None); m["delivery"] = {"ok": True, "at": time.time(), "text": str(out)[:300]}
+        m.pop("delivery_failed", None)
+        if isinstance(out, dict):   # an explicit outcome (delivery_bridge): only sent=True is recorded as contact; the rest is delivery_held
+            from .delivery_bridge import record
+            record(m, out); txt = str(out.get("text") or "")
+        else:
+            txt = str(out); m["delivery"] = {"ok": True, "at": time.time(), "text": txt[:300]}
         db.x("UPDATE queue SET meta=? WHERE id=?", (json.dumps(m), qid))
-        db.audit(by, "delivery_done", f"queue:{qid}", f"{label}: {str(out)[:160]}")
-        return {"ok": True, "text": str(out)}
+        db.audit(by, "delivery_done" if not isinstance(out, dict) or out.get("sent") else "delivery_held", f"queue:{qid}", f"{label}: {txt[:160]}")
+        if isinstance(out, dict): return {"ok": True, "text": txt, "sent": bool(out.get("sent")), "state": out.get("state")}
+        return {"ok": True, "text": txt}
     except Exception as e:
         why, retry = plain(e)
         f = m.get("delivery_failed") or {}; f = {"at": time.time(), "reason": why, "retry": retry, "attempts": int(f.get("attempts", 0)) + 1, "label": label}
