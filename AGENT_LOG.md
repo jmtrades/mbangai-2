@@ -759,3 +759,38 @@ Pick up at: CLAUDE_NEXT_PROMPT.md item 2 (F-011 Google sign-in; needs OPERATOR_G
   first), item 3 (buyer._hand_to_mail honesty), then item 4: Phase 1 rest (SMS, calendar, CRM notes + Cancel send button), Phase 2 onward.
   Also still open from S0 item 4: F-142 sweep, F-100 erase + Stripe TEST delete, F-099 copy + route-abort, F-097 axe 768/1440.
 ```
+
+```text
+Date/time: 2026-11-16 (UTC) 
+Author: Claude Code (Junior's 16 Nov bridge verification items 1-5, then CLAUDE_NEXT_PROMPT items 2 and 3)
+Commits / shas: 0c627a56   Rollback tag: pre-fix-20261115q (= 04e0ead8)   Live sha: 0c627a56
+What changed:
+  Bridge (delivery_bridge / action_safety.safe_deliver / lead_followups.delivered):
+    1) send time > 15 min past -> never sent, at approval or in send_due: "Not sent: its send time (X) has passed"; state expired.
+    2) every outcome has sent=True only for a live send the provider accepted; only that goes to meta.delivery (= contact).
+       waiting / scheduled / practice / expired / unknown / cancelled / skipped -> meta.delivery_held {state,text,send_at,action}.
+       delivered() also treats older 'ok' records whose text starts Waiting/Scheduled/PRACTICE/Not sent as not contact.
+    3) Queue card: send-state panel (Sent / Scheduled / Waiting for the owner / Practice / Not sent / Unknown) and "Cancel send"
+       with "Sends at <time>" on held emails (POST /api/queue/{qid}/cancel-send).
+    4) scheduled_sends.claimed; a row stuck in 'sending' > 10 min -> 'unknown', never resent, card says check Sent folder,
+       notifications.add to each owner (once).
+    5) test: owner approves a setter's waiting email in Actions -> one send; second tap no-op; send_due copies the outcome to the card.
+  F-011 Google: operator_ai/google_signin.py, GET /api/auth/google/start|callback (PKCE S256, HMAC-signed state cookie on
+    /api/auth/google, redirect_uri = OPERATOR_PUBLIC_URL + /api/auth/google/callback, iss/aud/exp/nonce checked, email_verified only).
+    Existing active member -> signed in to that workspace only; new address -> workspace only from the sign-up button (terms line
+    under it), never from sign-in; owner/reserved/never-contact addresses and non-member logins refused; first Google sub per address
+    is remembered (registry google_links), a different sub is refused. public_proxy: GOOGLE_PUBLIC GETs (rate-limited) + BUYER_PUBLIC.
+    Door: "Continue with Google" on sign-in and sign-up, hidden unless /api/signup/mail says google:true; plain error copy per code.
+  Item 3: provider config refusal (SendGrid 401/403, SMTP login refused, NotConfigured) -> link revoked, owner notice, 503 MAIL_OFF;
+    for 15 min every address (new, existing member, reset, resend) gets the same MAIL_OFF answer.
+Tests: test_phase1_delivery_bridge 33, test_f011_google_signin 9, test_signup_mail_config_honesty 6, test_signup_nocode 20 (one
+  assertion updated for the new google flag), f010 4, public_proxy 10, error_log_and_paths 13, lead_followups 3, followup_lifecycle 10,
+  acceptance_a 34, internal_gaps 24, agentichard_safety 12, api_ops 34, outgoing_paths 8, integration_hooks 11, f003 8,
+  production_isolation 10, refund_triage 14, chain_e2e 5, spend_guard 23, schedules 3, parity_v5 21, community_ops 10. web build + check ok.
+  Full suite: NOT RUN. Playwright: NOT run.
+Live: /health 0c627a56; / 200, /pricing 200, /api/source 401; lockdown 0 GAP(s). /api/signup/mail says google:true (a client id IS set on
+  Render), /api/auth/google/start 302s to Google with redirect_uri https://mbangai.com/api/auth/google/callback.
+Needs Junior: confirm that exact redirect URI is registered on the Google OAuth client, then try Continue with Google once on live.
+  New Google members get no recovery code (they sign in with Google; email reset still works).
+Pick up at: Phase 1 rest (SMS, calendar, CRM notes through the bridge), then Phase 2.
+```
