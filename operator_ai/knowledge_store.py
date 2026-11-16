@@ -380,11 +380,13 @@ class Store:
         r = h[-1] if ver is None else next(x for x in h if x["ver"] == int(ver))
         return r, self.read_blob(r["blob"])
 
-    def stage(self, batch, rid, data, *, source, authorship, kind, title, view, origin="", mtime=None, cite=None, meta=None, status="ok"):
-        """Queue a new version of rid if its content/status/view changed. Returns True when something was queued."""
-        cur = self.current(rid) or next((e for e in reversed(batch) if e.get("rid") == rid), None)
+    def stage(self, batch, rid, data, *, source, authorship, kind, title, view, origin="", mtime=None, cite=None, meta=None, status="ok", force=False):
+        """Queue a new version of rid if its content/status/view changed (or force: e.g. a visual record whose frame list changed while
+        its text did not). Returns True when something was queued."""
+        pend = next((e for e in reversed(batch) if e.get("rid") == rid), None)
+        cur = pend or self.current(rid)
         h, _ = self.put_blob(data)
-        if cur and cur["blob"] == h and cur.get("status", "ok") == status and cur.get("view") == view: return False
+        if cur and cur["blob"] == h and cur.get("status", "ok") == status and cur.get("view") == view and not (force and not pend): return False
         batch.append(dict(op="put", rid=rid, ver=(cur["ver"] + 1) if cur else 1, blob=h, bytes=len(data), source=source,
                           authorship=authorship, kind=kind, title=title, view=view, status=status, supersedes=cur["ver"] if cur else None,
                           mtime=mtime, origin=origin, cite=cite or {}, meta=meta or {}))
@@ -578,6 +580,31 @@ def _haynes_items(src):
                            cite=dict(c, locator="original download file"), noview=True)
     db.close()
 
+LIBRARY_DOC_KINDS = ("lesson", "video-transcript", "download-text", "video-visual")
+# visual ingest (operator_ai/visual_knowledge.py): trees it must never write to, and where the pack's image paths point
+VISUAL_FORBIDDEN = ("/workspace/course", "/workspace/sops", "/workspace/operator-ai", "/workspace/growthops", "/workspace/haynes",
+                    "/workspace/review/ship-fixes")
+VISUAL_TREE = "/workspace/haynes/visual/"
+
+def stage_library_manifest(st, batch):
+    """Regenerate the ads-library manifest for the read view (kb_sources reads it; live only after kb_build promotes it). Visual-note
+    records (kind video-visual, CLAUDE_VISUAL_PROMPT 16 Nov) are listed as doc_type "visual" with their wistia_id; their key-frame
+    stills (kind visual-frame, view=None) are blobs only and never manifest documents."""
+    pend = {e["rid"]: e for e in batch if str(e.get("rid", "")).startswith("haynes:")}
+    rows = []
+    recs = {r["rid"]: r for r in st.current_all() if r["rid"].startswith("haynes:")}
+    for rid, e in pend.items(): recs[rid] = dict(e, cite=canon(e["cite"]), status=e.get("status", "ok"))
+    for rid, r in sorted(recs.items()):
+        if not r.get("view") or r["kind"] not in LIBRARY_DOC_KINDS or r.get("status", "ok") != "ok": continue
+        cite = json.loads(r["cite"]) if isinstance(r["cite"], str) else r["cite"]
+        row = dict(id=rid.split(":", 1)[1].replace(":", "-"), file=r["view"].split("/", 2)[2], status="ok", title=r["title"],
+                   doc_type={"video-transcript": "video", "video-visual": "visual"}.get(r["kind"], "lesson"), url=cite.get("url", ""),
+                   product=cite.get("product", ""), section=cite.get("module", ""), words=int(r["bytes"] / 6))
+        if r["kind"] == "video-visual" and cite.get("wistia_id"): row["wistia_id"] = cite["wistia_id"]
+        rows.append(row)
+    return st.stage(batch, "haynes:manifest", "".join(json.dumps(r) + "\n" for r in rows).encode(), source="haynes", authorship="generated",
+                    kind="control", title=f"{LIBRARY_CORPUS} manifest", view=f"kb/{LIBRARY_CORPUS}/manifest.jsonl", origin="generated")
+
 def ingest_haynes(src, store=None, locked=False):
     st = (store or Store()).init(); batch = []
     ctx = contextlib.nullcontext() if locked else st.lock()
@@ -595,19 +622,7 @@ def ingest_haynes(src, store=None, locked=False):
                      kind=it["kind"], title=it["title"], view=view, origin=str(p or src), mtime=p.stat().st_mtime if p else None,
                      cite=dict(it["cite"], file=view or ""))
         if batch:
-            # regenerate the corpus manifest for the read view (kb_sources reads it; live only after kb_build promotes it)
-            pend = {e["rid"]: e for e in batch}
-            rows = []
-            recs = {r["rid"]: r for r in st.current_all() if r["rid"].startswith("haynes:")}
-            for rid, e in pend.items(): recs[rid] = dict(e, cite=canon(e["cite"]), status="ok")
-            for rid, r in sorted(recs.items()):
-                if not r.get("view") or r["kind"] not in ("lesson", "video-transcript", "download-text"): continue
-                cite = json.loads(r["cite"]) if isinstance(r["cite"], str) else r["cite"]
-                rows.append(dict(id=rid.split(":", 1)[1].replace(":", "-"), file=r["view"].split("/", 2)[2], status="ok", title=r["title"],
-                                 doc_type="video" if r["kind"] == "video-transcript" else "lesson", url=cite.get("url", ""),
-                                 product=cite.get("product", ""), section=cite.get("module", ""), words=int(r["bytes"] / 6)))
-            st.stage(batch, "haynes:manifest", "".join(json.dumps(r) + "\n" for r in rows).encode(), source="haynes", authorship="generated",
-                     kind="control", title=f"{LIBRARY_CORPUS} manifest", view=f"kb/{LIBRARY_CORPUS}/manifest.jsonl", origin="generated")
+            stage_library_manifest(st, batch)
             st.commit(batch, note=f"ingest haynes {src}")
             if not locked: st.build_view()
         n = len(batch)
@@ -1009,7 +1024,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m operator_ai.knowledge_store")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("sync"); s.add_argument("--only", nargs="*")
-    s = sub.add_parser("ingest"); s.add_argument("--source", required=True, choices=["haynes"]); s.add_argument("path")
+    s = sub.add_parser("ingest"); s.add_argument("--source", required=True, choices=["haynes", "haynes-visual"]); s.add_argument("path")
+    s.add_argument("--frames-root", help="haynes-visual: where /workspace/haynes/visual/ lives on this machine")
+    s.add_argument("--ingest-checkout", action="store_true", help="haynes-visual: allow the primary store (dedicated ingest checkout only)")
+    s.add_argument("--dry-run", action="store_true", help="haynes-visual: report only, write nothing")
     sub.add_parser("import-legacy"); sub.add_parser("replicate"); sub.add_parser("mirror"); sub.add_parser("stats"); sub.add_parser("reindex")
     s = sub.add_parser("seal"); s.add_argument("--all", action="store_true")
     s = sub.add_parser("verify"); s.add_argument("--quick", action="store_true")
@@ -1022,6 +1040,10 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cmd == "audit-authorship":   # before Store().init(): this command must not write anything to the store
         rows = audit_authorship(a.view, a.index); print(json.dumps({"rows": rows, "drift": [r["file"] for r in rows if r["drift"]]}, indent=1)); return 0
+    if a.cmd == "ingest" and a.source == "haynes-visual":   # before Store().init(): the guard decides whether this store may be written
+        from . import visual_knowledge
+        r = visual_knowledge.ingest_haynes_visual(a.path, Store(), frames_root=a.frames_root, allow_primary=a.ingest_checkout, dry_run=a.dry_run)
+        print(json.dumps(r, indent=1)); return 0 if r.get("ok") else 2
     st = Store().init()
     if a.cmd == "sync": print(json.dumps({"new_versions": sync(st, a.only)}))
     elif a.cmd == "ingest":

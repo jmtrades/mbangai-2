@@ -670,6 +670,58 @@ def _prev_student(history):
         if t and not re.match(r"\s*[A-Z]{3,}(?: [A-Z]{2,})+\b", t) and "SAVED BUSINESS INFO" not in t and "MEMBER MEMORY" not in t: return t[:400]
     return ""
 
+# ---- visual 16 Nov (CLAUDE_VISUAL_PROMPT): programme-library key-frame stills for visual questions --------------------------------
+VISION_RULES = ("\n\nSTILLS: you can also see up to 4 key-frame stills from the programme library notes (numbered in the order listed under STILLS). "
+                "Use what is on screen (layout, framing, caption style, structure of the funnel, board, sheet or dashboard) to make the method "
+                "concrete, described in your own words as MBang AI. NEVER name any person, company, course, platform or provider: never write "
+                "Haynes, MBang (the person), Kajabi, Wistia, High Ticket Agency, Personal Brand University, MIM or any other brand, logo, "
+                "watermark, coach or software vendor you might see. Do not copy on-screen text word for word. If the stills do not help with "
+                "the question, ignore them. Reply with the JSON object only.")
+_VIS_LEAK = re.compile(r"\b(?:haynes|jeremy|m\s?bang(?!\s+ai)|kajabi|wistia|high[\s-]*ticket\s+agency|personal\s+brand\s+university|"
+                       r"internet\s+earners?\s+summit|mim)\b", re.I)
+
+def vision_on(): return os.environ.get("OPERATOR_COACH_VISION", "1") != "0"
+
+def _vision_frames(question, nm, r=None):
+    """Safe stills for this turn ([] unless: vision on, a visual question, a library visual note in the hits, a showable still)."""
+    try:
+        from .. import visual_knowledge as vk
+        if not (vision_on() and vk.is_visual_question(question) and any(n.get("_visual") for n in nm or [])): return []
+        return vk.pick_frames(question, nm)
+    except Exception:
+        if r is not None: r.note("Vision stills could not be read; text notes only.")
+        return []
+
+def _vis_index(vis):
+    return "\n\nSTILLS (in order): " + "; ".join(f"still {i} supports note [{f['ref']}]" for i, f in enumerate(vis, 1)) + "\n"
+
+def _json_obj(txt):
+    import json
+    t = (txt or "").strip()
+    t = re.sub(r"^```(?:json)?\s*|\s*```$", "", t)
+    try: o = json.loads(t)
+    except ValueError:
+        m = re.search(r"\{.*\}", t, re.S)
+        try: o = json.loads(m.group(0)) if m else {}
+        except ValueError: o = {}
+    return o if isinstance(o, dict) else {}
+
+def _attach_still(r, nm):
+    """Optional member still on the sources card: one cited library visual note whose still went to the model; brand re-checked."""
+    try:
+        from .. import visual_knowledge as vk
+        by = {f"S{i}": n for i, n in enumerate(nm, 1)}
+        for c in r.method_cites or []:
+            n = by.get(c.get("ref")) or {}
+            if not n.get("_visual"): continue
+            f = next((x for x in getattr(r, "vision_frames", None) or [] if x["ref"] == c.get("ref")), None)
+            meta = next((x for x in vk.frames_for(f["wid"]) if x.get("sha256") == f["sha256"]), None) if f else None
+            if meta and vk.read_frame(meta):
+                c["still"] = vk.still_url(f["wid"], f["sha256"])
+                return
+    except Exception:
+        return
+
 def _best_practice(question, r=None, history=None):
     from .. import tenancy, voice_style
     if not llm.available(): return None
@@ -682,8 +734,8 @@ def _best_practice(question, r=None, history=None):
         if cite and _SRC_Q.search(question):   # "which part of the training is that from?" -> look up the earlier question's lessons
             pq = _prev_student(history)
             if pq: nq = f"{pq} {question}"
-        nm = member_method.notes_meta(nq) if cite else []
-        ns = [n["text"] for n in nm] if cite else (member_method.notes(nq) if client else [])
+        nm = member_method.notes_meta(nq) if client else []   # same rows notes() returns; non-programme members still get text only (uncited)
+        ns = [n["text"] for n in nm]
         if r is not None: r.method_n = len(ns); r.method_cites = []; r.method_texts = list(ns)
         if ns and r: r.note(f"Member method layer: {len(ns)} programme method note(s) used" + (" and cited by lesson name (no passages shown)." if cite else " as private guidance (names scrubbed, never quoted or cited)."))
         mtxt = ((member_method.CITE_PROMPT + member_method.fmt_cite(nm)) if cite else (member_method.PROMPT + member_method.fmt(ns))) if ns else ""
@@ -694,10 +746,32 @@ def _best_practice(question, r=None, history=None):
                                 "The refs are provenance for the owner's view and are removed before the member sees the answer unless they ask where it comes from, so every sentence must read cleanly without them "
                                 "and keep its own conditions, exceptions and numbers in the words. Explain the ideas as the programme's practical method; never name a person. "
                                 'Return JSON: {"answer": "markdown with [S#] refs after the points the notes support"}')
-        def call(extra=""): return llm.chat(tools.persona() + sysp + extra, f"QUESTION: {question}{biz}{mtxt}", json_mode=True, max_tokens=750, temperature=(0.15 if "ADVICE MATHS" in biz else 0.4) if client else 0.3)   # fix4: money answers stay put
+        temp = (0.15 if "ADVICE MATHS" in biz else 0.4) if client else 0.3   # fix4: money answers stay put
+        vis = _vision_frames(question, nm, r) if client and nm else []
+        vstate = {"tried": False, "used": False}
+        def call(extra=""):
+            if vis and not vstate["tried"] and not extra:   # visual 16 Nov: ONE vision call per turn, only safe stills; text is the fallback
+                vstate["tried"] = True
+                try:
+                    txt = llm.vision(tools.persona() + sysp + VISION_RULES, f"QUESTION: {question}{biz}{mtxt}{_vis_index(vis)}",
+                                     [(f["bytes"], f["mime"]) for f in vis], max_tokens=750, temperature=temp)
+                    o = _json_obj(txt)
+                    if (o.get("answer") or "").strip():
+                        vstate["used"] = True
+                        if r is not None:
+                            r.vision_frames = [{k: v for k, v in f.items() if k != "bytes"} for f in vis]; r.llm_used.append("vision")
+                            r.note(f"Vision: {len(vis)} programme-library still(s) sent to the model ({sum(len(f['bytes']) for f in vis) // 1024} KB); none flagged for branding.")
+                        return o, 0.0
+                    if r is not None: r.note("Vision reply was not usable; answered from the text notes instead.")
+                except llm.LLMError as e:
+                    if r is not None: r.note("Vision skipped (" + ("spend blocked" if isinstance(e, llm.SpendBlocked) else "AI error") + "); answered from the text notes instead.")
+                except Exception:
+                    if r is not None: r.note("Vision skipped (error); answered from the text notes instead.")
+            return llm.chat(tools.persona() + sysp + extra, f"QUESTION: {question}{biz}{mtxt}", json_mode=True, max_tokens=750, temperature=temp)
         def bad(a):
             a = tools.REF.sub("", a) if cite else a   # refs are checked separately (verify_citations); the rules still apply to the words
             return (not a or (ns and member_method.copied(a, ns)) or _BP_BAD.search(a) or (client and _CLIENT_BP_BAD.search(a)) or voice_style.first_person_claims(a) or voice_style.profanity(a) or
+                    (vstate["used"] and _VIS_LEAK.search(a)) or
                     (client and _FAKE_PROOF.search(a)) or
                     [f for f in guardrails.scan(voice_style.brand_safe(a)) if f["group"] in ("claims", "identity")
                      and not (CLAIM_Q.search(question) and f.get("rule") == "guarantee")])   # fix4: "can I say 'guaranteed'?" has to be able to answer no   # pricing wording is an outreach rule; coaching advice may say "costs"/"fee"
@@ -742,6 +816,7 @@ def _best_practice(question, r=None, history=None):
             ans, used, _bad = tools.verify_citations(tools.attach_note_refs(ans, ev), ev)
         ans = re.sub(r"[ \t]+([.,;:!?])", r"\1", ans)
         if r is not None: r.method_cites = member_method.public_cites(nm, used, ans)
+        if r is not None and vstate["used"]: _attach_still(r, nm)
         if r: r.note(f"Programme member: {len(used)} lesson/SOP citation(s) kept after verification.")
         if not visible_refs(question): ans = _mg.strip_pointers(ans)   # Package 03: refs live in method_cites (payload); the text is source-free unless asked
     elif cite:

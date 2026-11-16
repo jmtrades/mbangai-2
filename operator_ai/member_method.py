@@ -35,7 +35,10 @@ def _clean(t):
     from . import name_scrub, agent
     t = re.sub(r"\s+", " ", t or "")
     t = re.sub(r"\[\s*\d{1,2}:\d{2}(?::\d{2})?\s*\]|\b\d{1,2}:\d{2}:\d{2}\b", "", t)   # transcript timestamps
+    t = _PLATFORMS.sub(lambda m: "the course platform" if m.group(0).lower().startswith("kajabi") else "the video player", t)   # visual 16 Nov: provider names never reach a member prompt
     return name_scrub.scrub(agent.client_net(agent.safe(t))).strip()
+
+_PLATFORMS = re.compile(r"\b(?:kajabi|wistia)(?:'s)?\b", re.I)
 
 def notes(question, k=5, maxc=520):
     """Up to k scrubbed method passages for a member question ([] when off, off-topic or nothing relevant). Prompt-only."""
@@ -82,8 +85,11 @@ def notes_meta(question, k=5, maxc=520):
             title = _clean(getattr(c, "title", "") or "").strip(" -|:") or "Programme lesson"
             from . import attribution as _at, tools as _tl
             _o = _at.origin_of(str(c.path), getattr(c, "doc_id", ""), getattr(c, "title", ""), "", "")
+            from . import visual_knowledge as _vk
+            _w = _vk.wid_of(c.path)   # a library visual note: its key-frame stills may go to the vision model (coach) when they are safe
             out.append({"text": t, "title": title[:90], "kind": "SOP" if str(c.path).startswith(sop) else "lesson",
                         "_origin": _o, "_path": str(c.path), "_lines": f"{getattr(c, 'line_start', '')}-{getattr(c, 'line_end', '')}",
+                        **({"_visual": _w} if _w else {}),
                         **({"at": _tl._ts(c).get("at")} if _o == "programme" and _tl._ts(c).get("at") else {})})
         if len(out) >= k: break
     return out

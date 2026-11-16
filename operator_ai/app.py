@@ -844,6 +844,15 @@ def _coach_gated(release, *a, **kw):
     try: return coach.run(*a, **kw)
     finally: release()
 
+@app.get("/api/coach/still/{token}")
+def api_coach_still(token: str, u=Depends(R("coach"))):
+    """visual 16 Nov: a programme-library still on the sources card. The token is sealed by this server (no path / id / hash in
+    clear); the still is re-checked (licence switch, show_ok, brand flags, banned marks, sha256) on every fetch. 404 otherwise."""
+    from . import visual_knowledge as _vk
+    got = _vk.serve_still(token[:200])
+    if not got: raise HTTPException(404, "Not found")
+    return Response(got[0], media_type=got[1], headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"})
+
 @app.post("/api/coach")
 def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
     question = V.s(p, "question", maxlen=4000).strip()

@@ -230,13 +230,18 @@ def source_quote(src, answer="", ref=None, n=None):
     best = max(sents, key=lambda s: len(tw & set(re.findall(r"[a-z]{4,}", s.lower())))) if tw else sents[0]
     return _words(best, n)
 
+_STILL = re.compile(r"/api/coach/still/[A-Za-z0-9_-]{60,140}")
+def _still_ok(v):
+    """visual 16 Nov: a library still on the sources card is only ever our own sealed URL (no path, id, slug or hash in clear)."""
+    return isinstance(v, str) and bool(_STILL.fullmatch(v))
+
 def member_cite(c, answer="", origin=None, source_text=None):
     """One evidence/citation dict (any internal shape) -> the member-safe whitelist shape. Fix 13 Nov: `quote`/`preview` are a verbatim
     excerpt of the cited passage (source_text, else the evidence row's own passage), checked with quote_in_source; a cite whose quote
     can't be found in its source keeps its label but carries no quote. Library material is described, never quoted."""
     c = c if isinstance(c, dict) else {}
     if c.get("group") in GROUP_ORIGIN and "label" in c and not any(k in c for k in ("file", "path", "doc_id", "chunk_id")):
-        return {k: c.get(k) for k in ("ref", "label", "title", "group", "note", "kind", "at", "preview", "quote", "quote_verified") if k in c}   # already member-safe
+        return {k: c.get(k) for k in ("ref", "label", "title", "group", "note", "kind", "at", "preview", "quote", "quote_verified", "still") if k in c and (k != "still" or _still_ok(c.get(k)))}   # already member-safe
     o = origin or c.get("_origin") or origin_of(c.get("_path") or c.get("path") or c.get("file") or "", c.get("doc_id") or c.get("chunk_id") or "",
                                                c.get("title") or "", c.get("method") or "", c.get("kind") or "")
     group = group_name(o)

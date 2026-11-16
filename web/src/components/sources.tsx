@@ -5,9 +5,12 @@ import { cn } from "@/lib/utils";
 
 export interface Source { ref?: string | null; title?: string | null; line?: number | null; lines?: string | null; at?: string | null; quote?: string | null; file?: string | null;
   /** attribution-v1 member shape: one honest label, its group, a <=15-word preview in the assistant's own words, and what the group means. */
-  label?: string | null; group?: string | null; preview?: string | null; note?: string | null; kind?: string | null }
+  label?: string | null; group?: string | null; preview?: string | null; note?: string | null; kind?: string | null;
+  /** visual 16 Nov: a programme-library still (our own sealed URL only; brand-checked by the server on every fetch). */
+  still?: string | null }
 const LIB = /^Programme library/;
 const isMember = (c: Source) => !!(c && c.group && c.label);
+const stillOk = (u?: string | null) => !!u && /^\/api\/coach\/still\/[A-Za-z0-9_-]{60,140}$/.test(u);
 
 /** One clean chip per citation: the ref, the short label, a hover/focus preview. Library material is visibly marked as library. */
 export function CiteChip({ c }: { c: Source }) {
@@ -37,7 +40,7 @@ export function WhereFrom({ items, open, className }: { items: Source[]; open?: 
             <div className={cn("text-[11px] font-medium uppercase tracking-wide", LIB.test(g) ? "text-muted-foreground" : "text-foreground")}>{sourceOnly(g)}</div>
             {list[0]?.note ? <p className="text-[11px] text-muted-foreground">{sourceOnly(list[0].note)}</p> : null}
             <ul className="mt-1 grid gap-1">
-              {list.map((c, k) => <li key={k} className="border-l-2 border-border pl-2.5 text-muted-foreground"><span className="text-foreground">{c.ref ? `${c.ref} · ` : ""}{sourceOnly(c.label)}</span>{c.preview ? <span className="block">{sourceOnly(c.preview)}</span> : null}</li>)}
+              {list.map((c, k) => <li key={k} className="border-l-2 border-border pl-2.5 text-muted-foreground"><span className="text-foreground">{c.ref ? `${c.ref} · ` : ""}{sourceOnly(c.label)}</span>{c.preview ? <span className="block">{sourceOnly(c.preview)}</span> : null}{stillOk(c.still) ? <img src={c.still as string} alt="Example from the programme library" loading="lazy" className="mt-1.5 max-h-40 w-auto rounded-md border border-border" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} /> : null}</li>)}
             </ul>
           </section>
         ))}

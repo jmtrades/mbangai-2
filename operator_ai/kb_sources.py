@@ -190,7 +190,8 @@ def list_documents(third_party=None, include_owner_only=False):
             third = is_third_party(meta["licence_status"])
             # Student-facing title: owner's own titles are fine (provider name is scrubbed anyway); third-party titles are replaced.
             title = f"{meta['method_label']} · reference {n:03d}" if third else m.get("title", m["id"])
-            kind = "transcript" if meta["source"] == "youtube" and m.get("doc_type") != "show_notes" or m.get("doc_type") == "video" else "sop" if m.get("doc_type") == "sop" else "article"
+            kind = "transcript" if meta["source"] == "youtube" and m.get("doc_type") != "show_notes" or m.get("doc_type") == "video" else "sop" if m.get("doc_type") == "sop" \
+                else "visual" if m.get("doc_type") == "visual" else "article"   # visual: the library's key-frame notes (visual_knowledge.py)
             docs.append(dict(doc_id=f"{cid}:{m['id']}", kind=kind,
                              subkind=meta["method_label"], title=title, path=str(p), quality="ok",
                              corpus=cid, source=meta["source"], author=meta["author"], url=m.get("url", ""),
