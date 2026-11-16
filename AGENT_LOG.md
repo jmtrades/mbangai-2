@@ -901,3 +901,30 @@ Then (from operator-ai, PYTHONUTF8=1):
 Eval: still waits on Junior's yes (~$0.41 typical / $0.80 worst; grok-4.20 pricing still verified=false in ai_pricing.json).
 Tests: test_visual_knowledge 18 passed.
 ```
+
+```text
+Date/time: 2026-11-16 (UTC)
+Author: Claude Code (visual ingest into the primary store + Option B)
+Commits / shas: ac645262 (live)   Rollback tag: pre-fix-20261116c (= 67af075a)
+Decision: Option B (Junior, 16 Nov) -- frame stills in Git LFS, OPTIONAL at container start.
+Store: c0031737 = 1,550 haynes:visual + 13,563 haynes:frame + manifest (+15,114 versions; 178 duplicate frame mentions
+  unchanged; 3,478 mentions flagged never-show, 10,263 may-show; 0 missing, 0 bad hash; 615,860,144 new image bytes).
+  c0031739 = scripts/kb_promote_visual.py promotes the 1,550 visual rows into ACTIVE.json (ads_library 3034 -> 4584);
+  views/current -> c0031739. Ledger chain verified (31,739 entries); deep verify clean except "no mirror HEAD.json" (no
+  mirror on this box). kb_sources ads_library: 4,575 docs (1,657 transcript, 1,550 visual, 1,368 article).
+  kb_build.py NOT used on Windows (data/kb missing; it would re-sync from Linux-only trees and prune committed views).
+LFS: 13,563 per-blob lines at the end of .gitattributes under the optional-stills marker (scripts/visual_lfs_rules.py,
+  --check = 0 missing). GitHub accepted the push (sampled 10k of 13,563 LFS objects). index.sqlite is 82 MB (GitHub warns
+  above 50 MB, hard limit 100 MB) -- watch it on the next big ingest.
+Option B code: ks_hydration_check splits marker-section pointers out (warning only, never refuses start);
+  ks_lfs_fetch --optional-only fetches them best effort in batches of 100, always exit 0; entrypoint runs that in the
+  background after the required fetch (log: $DATA/ks_lfs_optional.log). read_frame returns None for a pointer, so answers
+  fall back to text until a still is hydrated.
+Caveat: the entrypoint seeds $KS only when it does not exist. If Render keeps the store on a persistent disk, the live
+  container keeps its OLD store and will not see the visual notes until that store is re-seeded/synced. Not verifiable from
+  outside (/api/health returns only ok). Check on the Render shell: ledger head of $KS should be c0031739.
+Tests: test_visual_knowledge 23, test_ks_lfs_fetch 7, test_release_prep 29+1 skip, test_kb_sources 15,
+  test_knowledge_store 20+1 skip -- all pass. Pre-existing, untouched: test_launch_final_f140_source.
+Live: /health ac645262; / 200, /pricing 200, /api/source 401; lockdown 0 GAP(s).
+Eval: still waits on Junior's yes (~$0.41 typical / $0.80 worst; grok-4.20 pricing verified=false). No AI spend here.
+```
