@@ -817,3 +817,56 @@ Honest gaps: no agent yet DRAFTS sms/calendar/crm items with the meta the bridge
 Needs Junior: Google OAuth redirect URI check (see previous entry); Twilio number + live_sms_enabled for a live text test.
 Pick up at: (1) full suite run; (2) wire drafters to emit meta for sms/calendar/crm items; (3) CLAUDE_ALL_PHASES_PROMPT Phase 2.
 ```
+
+```text
+Date/time: 2026-11-16 (UTC)
+Author: Claude Code (visual library notes + stills, CLAUDE_VISUAL_PROMPT)
+Commits / shas: 910211da   Rollback tag: pre-fix-20261116a (= 6b5f8a62)   Live sha: 910211da
+REAL INGEST BLOCKED: the staging pack and the frames are NOT on this Windows machine, so part (a) did not run. Nothing was
+  written to data/knowledge_store, ACTIVE.json was NOT promoted, no LFS rules were added, 0 visual records / 0 frame blobs landed.
+  Members get no visual notes or stills until Junior copies these to this machine and the steps below are run:
+    /workspace/review/visual-knowledge-20261116/  (records.jsonl, bodies/, image_blobs.json, branding_flags.jsonl, README.md,
+                                                   summary.json, dry_run_store_verify.json, load_visual_knowledge.py)
+    /workspace/haynes/visual/                     (frames/<wid>/*.jpg and lessons/*/ kept stills: image_blobs.json points here)
+  Suggested Windows locations: C:\Users\ramse\mbangai\review\visual-knowledge-20261116 and C:\Users\ramse\mbangai\haynes-visual.
+  Then, in operator-ai (PYTHONUTF8=1):
+    1. Compare the pack's own load_visual_knowledge.py with operator_ai/visual_knowledge.py (mine is reconstructed from the brief's
+       record shape; field names in records.jsonl may differ) and run the dry run; counts should match dry_run_store_verify.json
+       (1,329 visual, 1,745 frames, 493 flagged):
+       .venv/Scripts/python.exe scripts/load_visual_knowledge.py --dry-run --pack ../review/visual-knowledge-20261116 --frames-root ../haynes-visual --store data/knowledge_store
+    2. Apply on a COPY first: --apply --store <empty temp dir> --copy-from data/knowledge_store --pack ... --frames-root ... --no-view
+    3. Real ingest (writes the primary store, builds the view):
+       .venv/Scripts/python.exe scripts/load_visual_knowledge.py --apply --store data/knowledge_store --ingest-checkout --pack ../review/visual-knowledge-20261116 --frames-root ../haynes-visual
+    4. .venv/Scripts/python.exe scripts/visual_lfs_rules.py   then  --check   (per-blob LFS lines for every frame blob)
+    5. .venv/Scripts/python.exe scripts/kb_build.py   (promotes ACTIVE.json + pack build), then python -m operator_ai.knowledge_store verify
+    6. git add .gitattributes data/knowledge_store (never commit -a), push routine, then the eval (needs Junior's yes).
+What changed (910211da):
+  (a-prep) operator_ai/visual_knowledge.ingest_haynes_visual + scripts/load_visual_knowledge.py + CLI `knowledge_store ingest
+    --source haynes-visual`: record shape per the brief; body has URLs/paths stripped; frames sha256-verified; show_ok false when
+    flagged (branding_flags.jsonl / brand_flags) or the note names a mark. Rails: forbidden /workspace trees, 10 GB floor (start,
+    every 100 records, before commit and view), primary store refused unless --ingest-checkout on a jmtrades/mbangai-2 checkout.
+    Store.stage(force=) so a frame-list-only change versions the visual record; ads-library manifest gains doc_type "visual" rows
+    with wistia_id (frames never listed). scripts/visual_lfs_rules.py for the LFS step.
+  (b) kb_sources: doc_type visual -> kind "visual"; member_method.notes_meta tags visual notes (_visual) under F-020 roots,
+    LIBRARY_MAX and programme-first unchanged; Kajabi/Wistia now neutralised in all method-note text.
+  (c) coach._best_practice: visual question + visual note in hits -> ONE llm.vision call with <=4 brand_ok stills, <=800 KB,
+    ban list in the system prompt, answer rejected if it names a provider; text fallback on OPERATOR_COACH_VISION=0, SpendBlocked,
+    error, unusable reply or no safe still. Stills are read from store blobs via index.sqlite meta (read-only), sha-checked.
+  (d) GET /api/coach/still/{token}: sealed token (no path/id/hash in clear); licence switch + brand re-check on every fetch;
+    sources card shows it under "Programme library: High-ticket ads playbook". No OCR: the brand check is flags + note text only.
+Tests: test_visual_knowledge 18 (new: idempotency, chain, sha round-trip, incremental, manifest, rails, F-020, citation shape,
+  HTA still refused / clean Ads Manager allowed, coach vision/text/spend-block/leak). Regression: knowledge_store 20 (+1 skip),
+  ks_authorship 16, f020 7, fix7_member_cites 9, fix3_answers 7, fix3_coach 3, meaning_guard 25, attribution_v1 12, kb_sources 15,
+  ads_library_layer 6, coach_accuracy 3, coach_failsafe 5, coach_single_charge 6, coaching 11, fix13_coach 4, fix3_brand 3,
+  tenant_isolation_matrix 11, production_isolation 10. web build + check ok. Full suite: NOT RUN.
+  PRE-EXISTING FAIL (not this change): test_launch_final_f140_source -- GET /api/auth/google/start and /callback (0c627a56) are not
+  in tests/public_routes_reviewed.txt. Needs whoever owns F-011 to review and list them.
+Eval: NOT RUN (needs real vision calls + the real ingest). evals/visual/questions.json = 30 questions (24 vision, 4 text, 2 not
+  covered) with pass bars fixed before any run. Estimate (python evals/visual/run_visual_eval.py, no calls): grok-4.20 at
+  $1.25/M in, $2.50/M out; vision call = 3,500 text + 4 x 2,000 image tokens = 11,500 in, <=750 out -> $0.0155 typ / $0.0163 max;
+  text call $0.0055 / $0.0063. 30 questions: ~$0.41 typical, $0.80 worst case (all retries). Fits the $5 cap. Note: ai_pricing.json
+  still says grok-4.20 pricing verified=false, so the spend gate blocks every call until pricing is verified + an approval exists.
+  Command once Junior approves:  .venv/Scripts/python.exe evals/visual/run_visual_eval.py --run --approved-by "Junior"
+Live: /health 910211da; / 200, /pricing 200, /api/source 401, /api/coach/still/<junk> 401 signed out; lockdown 0 GAP(s).
+Pick up at: Junior copies the pack + frames (paths above) -> steps 1-6; then the eval on his yes.
+```
