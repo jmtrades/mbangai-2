@@ -224,12 +224,13 @@ def _remap(src, frames_root):
     """image_blobs.json paths are under VISUAL_TREE; on another machine --frames-root points at that tree's copy."""
     s = str(src or "")
     if frames_root and s.startswith(VISUAL_TREE): return Path(frames_root) / s[len(VISUAL_TREE):]
+    if frames_root and s and not s.startswith("/") and not re.match(r"[A-Za-z]:", s): return Path(frames_root) / s   # final pack: relative paths
     return Path(s)
 
 def _frame_rows(rec, blobs, flags, frames_root, report):
     """Normalised meta.frames[] for one record, with each still's bytes (missing or hash-mismatched files are dropped and counted)."""
     out = []
-    for f in rec.get("frames") or []:
+    for f in rec.get("frames") or (rec.get("meta") or {}).get("frames") or []:   # interim shape, or the final pack's store-shaped rows
         h = str(f.get("sha256") or "").lower()
         if not re.fullmatch(r"[0-9a-f]{64}", h): report["bad_frame_rows"] += 1; continue
         src = _remap(blobs.get(h) or f.get("path") or f.get("src") or "", frames_root)
@@ -274,28 +275,34 @@ def ingest_haynes_visual(pack, store=None, frames_root=None, allow_primary=False
     batch = []
     with ctx:
         for n, rec in enumerate(_read_jsonl(pack / "records.jsonl"), 1):
-            wid = str(rec.get("wistia_id") or rec.get("wid") or "").strip()
+            rc = rec.get("cite") or {}
+            wid = str(rec.get("wistia_id") or rec.get("wid") or rc.get("wistia_id") or "").strip()
             if not re.fullmatch(r"[A-Za-z0-9]+", wid): continue
             report["records"] += 1
             bp = pack / "bodies" / f"{wid}.txt"
-            try: body = clean_body(bp.read_text(encoding="utf-8"))
+            try: raw = bp.read_bytes()
             except OSError: report["bodies_missing"] += 1; continue
+            body = raw.decode("utf-8", "replace")
+            if _URL.search(body) or _FPATH.search(body): body = clean_body(body); report["bodies_cleaned"] = report.get("bodies_cleaned", 0) + 1
+            elif rec.get("text_sha256") and hashlib.sha256(raw).hexdigest() != rec["text_sha256"]: report["bodies_bad_hash"] = report.get("bodies_bad_hash", 0) + 1; continue
             if len(body.split()) < 5: report["bodies_missing"] += 1; continue
             frames = _frame_rows(rec, blobs, flags, frames_root, report)
             for fm, _ in frames:
                 report["frames_may_show" if fm["show_ok"] else "frames_flagged"] += 1
             if n % 100 == 0 and not disk_ok(st.root, disk_floor):
                 report["refused"] = "stopped: free disk fell under the 10 GB floor (nothing committed)"; return report
-            slug = ks._safe(rec.get("product_slug") or rec.get("lib_slug") or rec.get("product") or "")
+            slug = ks._safe(rec.get("product_slug") or rec.get("lib_slug") or rec.get("product") or rc.get("product") or "")
+            if not rec.get("view") and str(rc.get("file") or "").startswith(f"kb/{ks.LIBRARY_CORPUS}/"): rec = dict(rec, view=rc["file"])
             view = rec.get("view") if str(rec.get("view") or "").startswith(f"kb/{ks.LIBRARY_CORPUS}/") else f"kb/{ks.LIBRARY_CORPUS}/{ks._lib_slug(slug)}/visual_{wid}.txt"
-            post = str(rec.get("lesson_id") or rec.get("post_id") or "")
+            post = str(rec.get("lesson_id") or rec.get("post_id") or rc.get("lesson_id") or "")
             trid = f"haynes:video:{wid}"
             has_tx = bool(have_store and st.current(trid))
             if not has_tx: report["no_transcript"].append(wid)
             lrid = f"haynes:lesson:{post}" if post else ""
             tags = dict(licence=LICENCE, wistia_id=wid, lesson_id=post, transcript_rid=trid if has_tx else "", lesson_rid=lrid,
                         matching_record_id=trid if has_tx else lrid)
-            cite = dict(tags, product=rec.get("product") or "", module=rec.get("module") or "", lesson=rec.get("title") or rec.get("lesson") or "",
+            cite = dict(tags, product=rec.get("product") or rc.get("product") or "", module=rec.get("module") or rc.get("module") or "",
+                        lesson=rec.get("title") or rec.get("lesson") or rc.get("lesson") or "",
                         locator="visual notes + key frames", file=view)
             meta = dict(tags, frames=[fm for fm, _ in frames])
             title = str(rec.get("title") or rec.get("lesson") or wid)[:200]

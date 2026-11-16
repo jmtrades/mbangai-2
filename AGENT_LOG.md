@@ -870,3 +870,34 @@ Eval: NOT RUN (needs real vision calls + the real ingest). evals/visual/question
 Live: /health 910211da; / 200, /pricing 200, /api/source 401, /api/coach/still/<junk> 401 signed out; lockdown 0 GAP(s).
 Pick up at: Junior copies the pack + frames (paths above) -> steps 1-6; then the eval on his yes.
 ```
+
+```text
+Date/time: 2026-11-16 (UTC)
+Author: Claude Code (visual ingest, final pack; stopped near the context rule: HANDOFF)
+Commits / shas: this entry's commit (loader reads the final pack shape)   Rollback tag: pre-fix-20261116b (= a682f488)
+Pack: visual-knowledge-for-claude-FINAL.zip, sha256 2d4f10e0...9485 VERIFIED, unzipped to C:\Users\ramse\mbangai\visual-pack\
+  (visual-knowledge-20261116\ + haynes\visual\). The pack's own load_visual_knowledge.py was NOT run: its --dry-run rewrites the
+  pack (rmtree bodies/) and it shells out to Linux `cp -a --link`. operator_ai/visual_knowledge.py now reads the final shape
+  (store-shaped rows: meta.frames, cite.product/file/lesson_id; image paths relative to the frames root; body bytes kept as
+  shipped unless they hold a URL/path: 29 cleaned).
+Dry run vs the pack: 1,550 visual records, 13,741 frame files (13,563 unique), 0 missing, 0 bad hash; same five without
+  transcripts. Hidden from members: 3,478 frame mentions (pack: 3,262 unique) -- stricter, also hides any note naming a mark.
+TRIAL APPLY (store copy, NOT the primary): C:\Users\ramse\mbangai\ks-visual-trial, commit c0031737, +15,114 versions
+  (1,550 visual + 13,563 frames + manifest), 615,860,144 new image bytes, 28,549 live records, ledger chain ok (31,737 entries),
+  view built. Second apply: 0 staged, no commit (idempotent).
+PRIMARY STORE: NOT WRITTEN. ACTIVE.json: NOT promoted. LFS rules: NOT added. Members see no visual notes or stills yet.
+WHY STOPPED (needs Junior): Render seeds /opt/knowledge_store from the commit; any LFS pointer left by the clone is fetched on
+  first boot via the LFS batch API (OPERATOR_KS_LFS_TOKEN), and ks_hydration_check REFUSES START while a pointer remains.
+  13,563 more LFS objects (~587 MiB) means every fresh boot that lacks payloads downloads ~587 MiB from GitHub LFS (account
+  bandwidth quota) and 13.5k sequential fetches may exceed the 600 s healthcheck start period. A quota or fetch failure = site down.
+  Options: (A) LFS as briefed, after Junior confirms the LFS storage/bandwidth plan; (B) LFS, but frame blobs optional at start
+  (hydration check skips visual-frame payloads; stills simply fall back to text until fetched) -- small code change;
+  (C) frame blobs as plain Git objects (+587 MiB repo). Recommendation: B.
+Then (from operator-ai, PYTHONUTF8=1):
+  .venv/Scripts/python.exe scripts/load_visual_knowledge.py --apply --store data/knowledge_store --ingest-checkout --pack ../visual-pack/visual-knowledge-20261116 --frames-root ../visual-pack/haynes/visual
+  .venv/Scripts/python.exe scripts/visual_lfs_rules.py  (then --check)
+  .venv/Scripts/python.exe scripts/kb_build.py ; .venv/Scripts/python.exe -m operator_ai.knowledge_store verify
+  git add .gitattributes data/knowledge_store (never -a; views/current junction stays as is), push routine, tag pre-fix-20261116c.
+Eval: still waits on Junior's yes (~$0.41 typical / $0.80 worst; grok-4.20 pricing still verified=false in ai_pricing.json).
+Tests: test_visual_knowledge 18 passed.
+```
