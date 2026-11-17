@@ -965,3 +965,24 @@ Pick up at: (1) confirm the pushes below are live (/health sha); (2) Render shel
   If PROMOTE says "refused ... diverged", the live store has its own entries: needs a manual merge, nothing was touched.
   (3) P4 full e2e (scripts/e2e_full_system.py + tests + reports/e2e-<date>.md) NOT started.
 ```
+
+```text
+Date/time: 2026-11-17 (UTC)
+Author: Claude Code (CLAUDE_PROMPT_P4.md received; stopped at the context rule BEFORE starting it: HANDOFF only, no code change)
+Live: 1cf92031. Promote confirmed by Junior's Render boot log 05:21 UTC: PROMOTE promoted, view c0016622 -> c0031739,
+  entries 16622 -> 31739, 15,115 new blobs, 7.77 GB free, previous view kept; HYDRATED entries=31739 lfs=8/8.
+NOT DONE (all of CLAUDE_PROMPT_P4.md):
+ 1. Eval spend activation. Today operator_ai/ai_ledger.py activation (_read_activation / activation(), ~line 534-600) has NO expiry and
+    NO single-use field; the record is a file named by OPERATOR_AI_LEDGER_ACTIVATION (Render env, do not change) and scripts/ai_activate.py
+    writes it on the Render shell. Plan: add optional "expires_at" (refuse after) and "single_use_run" (a run id; ledger refuses a second
+    eval run once a run with that id committed or the approval's max_total_usd 0.80 is spent) to ACTIVATION_FIELDS checks + ai_activate.py
+    flags (--cap 0.80 --expires-hours 48 --single-use); tests: >$0.80 refused, second run refused, pricing sha change -> HELD
+    (already true via pricing_sha256). Junior then runs ai_activate.py on the Render shell; the eval is run by Junior's side, not Claude.
+ 2. P4 e2e (scripts/e2e_full_system.py, tests/test_e2e_full_system.py, reports/e2e-<date>.md), 11 areas per CLAUDE_PROMPT.md P4, plus:
+    visual still via /api/coach/still/{token} from the promoted store, and none of the 3,397 hidden frames (visual_knowledge.brand_ok False)
+    ever served. Live run needs a disposable labelled test member deleted at the end, and the load test (100 x 5 min) only off-peak,
+    stop at the first 5xx burst. Useful anchors: tests/test_f011_google_signin.py, test_signup_verify_live_b525.py (sign-up via fake
+    provider), test_owner_command_truth.py, test_accountability_dedupe.py, test_p2_redirect_uris.py, test_visual_knowledge.py.
+ 3. Fix what P4 finds, one push each, then the area/pass-fail/evidence/left table.
+Pick up at: step 1 in a fresh session (this one is out of context).
+```
