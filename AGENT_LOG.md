@@ -1018,3 +1018,26 @@ For Junior, on the Render shell, AFTER /health shows this deploy's sha and BEFOR
 Pick up at: P4 step 2 (full e2e) in a fresh session. Any push to master changes the deployed commit and HELDs the record, so
   coordinate: either Junior runs the eval first, or re-runs step 1 after the next deploy.
 ```
+
+```text
+Date/time: 2026-11-17 (UTC)
+Author: Claude Code (CLAUDE_PROMPT_P5.md: A image carries evals/, B = P4 steps 2+3)
+Skipped (already live): P4 step 1 (one-shot eval approval, 99f795bf/84938ddf).
+A  b30fe7d9 (rollback tag pre-fix-20261117i = 84938ddf), live /health b30fe7d9 confirmed ~31 min after push.
+   deploy/Dockerfile: COPY evals/ evals/ + build-time `test -f` for the runner, questions.json, ai_pricing.json.
+   run_visual_eval.py: result defaults to $OPERATOR_DATA_DIR/evals/visual/last_run.json (/app is root-owned) and the path is
+   checked writable BEFORE any spend. ai_activate.py --single-use refuses (writes nothing) if the runner is not in the image,
+   prints the absolute runner path. tests/test_image_includes_evals.py (6) replays the Dockerfile COPY lines over the build
+   context; proven to fail with the COPY line removed.
+B  scripts/e2e_full_system.py + tests/test_e2e_full_system.py (5) + reports/e2e-2026-11-17.md: 54 PASS, 0 FAIL, 8 NOT RUN.
+   Offline: 43 acceptance test files across areas 1-10, each its own pytest process (10 min timeout, PYTHONUTF8=1 like Linux);
+   visual: 3,397 unique hidden stills (3,478 lesson/still pairs, every pair requested) -> 0 served; 60/60 sampled showable stills
+   served via /api/coach/still/{token}; signed-out 401, forged 404. Load (local uvicorn, 100 members x 300 s): 18,020 requests,
+   0 5xx, p95 1.86 s (7,730 were 403 = routes a student role may not use; not errors, not investigated per path).
+   Live (read-only GETs): health, landing, Google CTA in bundle, /api/signup/mail, Google start 302 + redirect_uri, signed-out
+   gates, security headers: all PASS.
+   NOT RUN: live signed-in journeys (areas 2,3,4,5,6,8,9: no accounts on production) and live load (off-peak + Junior's go-ahead).
+   P4 step 3: nothing failed, nothing to fix. (test_coaching.py fails on Windows only under cp1252; passes in UTF-8.)
+Eval: NOT RUN. The activation written at 15:04 binds 84938ddf, so it is HELD now; re-run ai_activate after the final deploy.
+Pick up at: Junior re-activates + runs the eval on the final sha (commands in the P5 reply).
+```
