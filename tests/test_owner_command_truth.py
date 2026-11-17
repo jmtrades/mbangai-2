@@ -62,15 +62,20 @@ def test_every_tile_and_member_carries_as_of_and_stale(app, boss, monkeypatch):
     # the next read inside the memo window is served from cache and must say so (never presented as a fresh read)
     assert d2["freshness"]["cache_hit"] is True and d2["freshness"]["label"].startswith("CACHED")
     # a workspace the budgeted refresh skipped is flagged stale on its row and on the aggregate tiles
-    oc._STALE.add(tid)
-    try:
-        d3 = boss.get("/api/owner/command").json()
-        assert member_row(d3, tid)["stale"] is True and d3["totals"]["stale"] is True and d3["freshness"]["stale"] is True
-    finally: oc._STALE.discard(tid)
-    # cache age alone makes a tile stale once it passes the threshold
-    monkeypatch.setattr(oc, "STALE_S", 0.0)
-    time.sleep(0.01)
-    d4 = boss.get("/api/owner/command").json()
+    # 17 Nov (verify lane, Linux): refresh() is held still for these reads. A full refresh pass (the request's own, or the 8 s background
+    # loop) rebuilds _STALE from what IT skipped, so it wiped the hand-injected mark; and a re-summarise mid-request stamps as_of after
+    # the request's clock, so the age check below could read "fresh". Product behaviour is unchanged; only the test was racing.
+    with um.patch.object(oc, "refresh", lambda *a, **k: 0):
+        oc._STALE.add(tid)
+        try:
+            d3 = boss.get("/api/owner/command").json()
+            assert member_row(d3, tid)["stale"] is True and d3["totals"]["stale"] is True and d3["freshness"]["stale"] is True
+            assert d3["freshness"]["label"] in ("CACHED (stale)", "PARTLY STALE")
+        finally: oc._STALE.discard(tid)
+        # cache age alone makes a tile stale once it passes the threshold
+        monkeypatch.setattr(oc, "STALE_S", 0.0)
+        time.sleep(0.01)
+        d4 = boss.get("/api/owner/command").json()
     assert member_row(d4, tid)["stale"] is True and d4["followups"]["stale"] is True and "stale" in d4["freshness"]["label"].lower()
 
 # ------------------------------------------------------------------ approvals / blockers reconcile to the tables

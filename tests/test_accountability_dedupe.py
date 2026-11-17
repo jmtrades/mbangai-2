@@ -15,9 +15,16 @@ TODAY = dt.date.today()
 def ws(tmp_path):
     """A fresh, isolated workspace database for one test (the sweep reads/writes only this file)."""
     p = tmp_path / "acc_ws.db"
-    with db.use(p):
-        db.init()
-        yield p
+    # 17 Nov (verify lane: A.run() did not return in 30 s on Linux; not reproduced on Windows): if a test here runs past 25 s, every
+    # thread's stack goes to stderr, so the next run names the exact line that is waiting instead of a bare timeout.
+    import faulthandler, sys
+    faulthandler.dump_traceback_later(25, repeat=False, file=sys.stderr, exit=False)
+    try:
+        with db.use(p):
+            db.init()
+            yield p
+    finally:
+        faulthandler.cancel_dump_traceback_later()
 
 def student(name, email, stage="active", coach="coach_a", profile=None):
     return db.x("INSERT INTO students(name,email,niche,offer,joined,stage,goal,last_checkin,demo,coach,profile) VALUES(?,?,?,?,?,?,?,?,1,?,?)",
@@ -50,6 +57,16 @@ def test_repeated_sweeps_one_task_one_draft(ws):
     assert len(tasks(sid, "open")) == 1 and len(tasks(sid)) == 1 and len(drafts(sid)) == 1
     assert out["escalations"]["tasks"] == 1   # the open task still counts for the dashboard on every sweep
     assert all(d["status"] in ("pending", "blocked_guardrail") for d in drafts(sid))   # drafts only, never sent
+
+def test_five_sweeps_finish_well_inside_30_seconds(ws):
+    """P3-4: repeated sweeps stay bounded (the fixed intervention lookups are read once per KB snapshot, not on every sweep)."""
+    high_risk()
+    t0 = time.time(); A.run(nudge_top=8); first = time.time() - t0
+    t1 = time.time()
+    for _ in range(4): A.run(nudge_top=8)
+    rest = time.time() - t1
+    assert first + rest < 30, (first, rest)
+    assert rest < max(2.0, first), (first, rest)          # later sweeps never repeat the cold-start retrieval work
 
 def test_restart_reimport_still_one(ws):
     sid = high_risk()

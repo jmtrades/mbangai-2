@@ -208,6 +208,20 @@ def _closing_note(x, today):
     return (f"Closed by the sweep on {today}: the latest check-in ({x.get('last_week') or 'undated'}) scores {x['risk']} ({x['level']}); "
             f"signals now: {'; '.join(x['flags']) or 'none'}. Numbers as reported by the student; progress not independently verified.")
 
+_POOLS: dict = {}   # (tenant, KB signature, query) -> recall pool. The intervention queries are fixed text, so one KB snapshot gives one answer.
+def _intervention_pool(q):
+    """17 Nov (P3-4): every sweep used to re-run the same fixed retrieval queries; read once per tenant + KB snapshot instead."""
+    from .. import tenancy, index
+    t = tenancy.current() or {}
+    try: sig = index.signature()
+    except Exception: sig = None
+    key = (t.get("id"), sig, q)
+    if key not in _POOLS:
+        pool = retrieval.recall(q, [], pool=6)
+        if len(_POOLS) > 64: _POOLS.clear()
+        _POOLS[key] = [x for x in pool if x["chunk"].quality == "ok"] or [x for x in pool if x["chunk"].quality != "garbled"]
+    return _POOLS[key]
+
 def run(limit=None, nudge_top=8, _started=None, today=None):
     today = today or dt.date.today(); window = window_start(today)
     r = Run("accountability", "Weekly accountability sweep", {"limit": limit, "window": window})
@@ -222,7 +236,7 @@ def run(limit=None, nudge_top=8, _started=None, today=None):
         out = {}; ev = []
         for code, (label, q) in INTERVENTIONS.items():
             if not dist["by_signal"].get(code): continue
-            pool = retrieval.recall(q, [], pool=6); pool = [x for x in pool if x["chunk"].quality == "ok"] or [x for x in pool if x["chunk"].quality != "garbled"]
+            pool = _intervention_pool(q)
             got = tools.evidence_from(pool[:1], prefix="E", start=len(ev) + 1); ev += got
             out[code] = {"intervention": label, "students": dist["by_signal"][code], "refs": [e["ref"] for e in got]}
         return out, ev
