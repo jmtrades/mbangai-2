@@ -5,7 +5,9 @@ Citation accuracy / expected-lesson bars use the tier C judge on staging and are
 
   --estimate                        print the cost estimate; makes NO model call (default)
   --run --approved-by "<name>"      real model calls through the mandatory spend ledger (ai_ledger): needs the ledger activated,
-                                    verified pricing and an approval for purposes 'vision' and 'chat'; SpendBlocked stops it at $0.
+                                    verified pricing and the one-shot approval from `scripts/ai_activate.py --single-use` (every
+                                    call is bound to purpose eval-visual, member eval-visual and ONE run id; a second run is
+                                    refused by the ledger). Refuses up front, at $0, when the ledger would block it.
 Never run this without Junior's explicit yes. Needs the real visual ingest promoted first (otherwise every question is text-only)."""
 import argparse, json, os, sys, time
 from pathlib import Path
@@ -13,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 QFILE = Path(__file__).with_name("questions.json")
+EVAL_PURPOSE, EVAL_TENANT, EVAL_MEMBER = "eval-visual", "owner", "eval-visual"   # = scripts/ai_activate.py --single-use defaults
 
 # Estimate inputs (stated, not measured): text prompt per answer call (persona + rules + up to 5 method notes + question)
 TEXT_PROMPT_TOKENS = 3500
@@ -48,7 +51,23 @@ def estimate():
             "note": "image tokens use the spend ledger's worst-case allowance (ai_ledger.IMAGE_INPUT_TOKENS per image); the ledger "
                     "commits the provider's actual usage, so the real figure is at or below the worst case."}
 
-def run(approved_by, out_path):
+def preflight(run_id):
+    """None when the spend ledger would let this run's first call reserve now; else the plain reason (nothing is spent)."""
+    from operator_ai import ai_ledger
+    return ai_ledger.block_reason(purpose=EVAL_PURPOSE, tenant=EVAL_TENANT, member=EVAL_MEMBER, run=run_id)
+
+def run(approved_by, out_path, run_id=None):
+    run_id = run_id or "visual-" + time.strftime("%Y%m%d-%H%M%S") + "-" + os.urandom(3).hex()
+    from operator_ai import ai_ledger
+    why = preflight(run_id)
+    if why: return {"approved_by": approved_by, "run_id": run_id, "refused": f"AI spend blocked: {why}", "rows": [], "bars": {"spend_open": False}}
+    with ai_ledger.binding(purpose=EVAL_PURPOSE, tenant=EVAL_TENANT, member=EVAL_MEMBER, run=run_id):
+        res = _run(approved_by, out_path)
+    res["run_id"] = run_id
+    Path(out_path).write_text(json.dumps(res, indent=1), encoding="utf-8")
+    return res
+
+def _run(approved_by, out_path):
     from types import SimpleNamespace as NS
     os.environ.pop("OPERATOR_DISABLE_LLM", None)
     from operator_ai import llm, tenancy, visual_knowledge as vk
@@ -90,7 +109,8 @@ def main(argv=None):
         print(json.dumps(estimate(), indent=1)); return 0
     if not (a.approved_by or "").strip(): ap.error("--run needs --approved-by: real model calls are spent only with Junior's explicit yes")
     res = run(a.approved_by.strip(), a.out)
-    print(json.dumps(res["bars"], indent=1)); return 0 if all(res["bars"].values()) else 1
+    if res.get("refused"): print(res["refused"]); return 2
+    print(json.dumps({"run_id": res["run_id"], **res["bars"]}, indent=1)); return 0 if all(res["bars"].values()) else 1
 
 if __name__ == "__main__":
     sys.exit(main())

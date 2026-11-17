@@ -68,6 +68,13 @@ ENTRY_OPS = ("identity", "reserve", "commit", "release", "unknown", "reconcile",
 ACTIVATION_FIELDS = ("approver", "candidate_commit", "model", "provider", "pricing_version", "pricing_sha256", "rubric_id",
                      "cap_usd", "ledger_id")
 APPROVAL_FIELDS = ("id", "tenant", "member", "purpose", "provider", "model", "max_cost_usd", "max_total_usd")
+# Optional record-level limits (17 Nov, one-shot eval approval). When present they are enforced, never ignored:
+#   expires_at      ISO-8601 UTC; at or after it the record is HELD ("activation expired").
+#   max_total_usd   hard ceiling on everything counted (reserved+committed+unknown) under ALL of this record's approvals together.
+#   single_use_run  true: every call must carry a run id (ai_ledger.binding(run=...)); once one run has a reservation under this
+#                   record that was not released (i.e. it spent or may have spent), any other run id is refused. Requires expires_at.
+ACTIVATION_LIMIT_FIELDS = ("expires_at", "max_total_usd", "single_use_run")
+SINGLE_USE_MAX_HOURS = 48   # a single-use record may not live longer than this from approved_at
 UNITS = ("tokens", "image", "image_input", "video_second", "audio_second", "tts_kchar", "job", "call")
 PROBE_PURPOSE = "probe"   # llm._probe_bg's 1-token check: the only purpose allowed while the xAI supplier is unverified,
                           # because that check IS how the supplier becomes verified. It still needs every other condition.
@@ -583,7 +590,61 @@ def verify_requirements(candidate_commit, model, provider, pricing_version_, rub
         if not cap.is_finite() or cap <= 0 or cap > _dx(TOTAL_CAP_USD): out.append(f"cap_usd: activation={cap} exceeds TOTAL_CAP_USD={TOTAL_CAP_USD} or is not positive")
     except Exception:
         out.append("cap_usd: not a number")
+    out += _limit_problems(rec)
     return out
+
+
+def _parse_ts(v):
+    """Aware UTC datetime from an ISO-8601 string (a trailing Z is accepted; a naive value is read as UTC), else None."""
+    try:
+        t = _dt.datetime.fromisoformat(str(v).strip().replace("Z", "+00:00"))
+    except Exception:
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=_dt.timezone.utc)
+
+
+def _limit_problems(rec, now=None) -> list:
+    """Problems with the optional record-level limits (expires_at, max_total_usd, single_use_run). Empty when absent or valid."""
+    out = []
+    now = now or _dt.datetime.now(_dt.timezone.utc)
+    exp = rec.get("expires_at")
+    if exp not in (None, ""):
+        t = _parse_ts(exp)
+        if t is None: out.append(f"expires_at: {exp!r} is not an ISO-8601 time")
+        elif now >= t: out.append(f"activation expired at {t.isoformat(timespec='seconds')}: write a new record to spend again")
+    if rec.get("max_total_usd") not in (None, ""):
+        try:
+            mt = _dx(rec["max_total_usd"])
+            if not mt.is_finite() or mt <= 0: out.append("max_total_usd: must be a positive amount")
+            elif mt > _dx(rec.get("cap_usd") or 0): out.append("max_total_usd: exceeds the record's cap_usd")
+        except Exception:
+            out.append("max_total_usd: not a number")
+    su = rec.get("single_use_run")
+    if su not in (None, False):
+        if su is not True: out.append("single_use_run: must be true or absent")
+        elif exp in (None, ""): out.append("single_use_run: a single-use record must carry expires_at")
+        else:
+            t, a = _parse_ts(exp), _parse_ts(rec.get("approved_at"))
+            if a is None: out.append("single_use_run: a single-use record must carry approved_at")
+            elif t is not None and t - a > _dt.timedelta(hours=SINGLE_USE_MAX_HOURS):
+                out.append(f"expires_at: a single-use record may last at most {SINGLE_USE_MAX_HOURS} h from approved_at")
+    return out
+
+
+def _record_limit_check(act, res, run, est) -> tuple:
+    """(code, reason) when the record-level limits refuse a call of est (Decimal) for run, else None. res = _state()."""
+    lim = act.get("limits") or {}
+    ids = {a["id"] for a in act.get("approvals") or []}
+    mine = [r for r in res.values() if r.get("approval_id") in ids]
+    if lim.get("single_use_run"):
+        if not run: return "no_run", "this approval is single-use: the call must carry a run id (ai_ledger.binding(run=...))"
+        other = sorted({str(r.get("run")) for r in mine if r["state"] != "released" and r.get("run") != run})
+        if other: return "single_use_spent", f"this approval is single-use and was already used by run {other[0]}: write a new record for another run"
+    if lim.get("max_total_usd") not in (None, ""):
+        used, mt = _dsum(_counted_d(r) for r in mine), _dx(lim["max_total_usd"])
+        if used + est > mt or (est == 0 and used >= mt):
+            return "over_record_total", f"over this approval's ${mt:.2f} total: {used:.4f}+{est:.4f} (reserved+committed+unknown count)"
+    return None
 
 
 def activation() -> dict:
@@ -604,9 +665,11 @@ def activation() -> dict:
     if estimate(model, 1, 1) is None: reasons.append(f"model {model!r} not in pricing table {pricing_version()!r}: cannot estimate")
     if current_candidate() is None: reasons.append("candidate commit unknown (set OPERATOR_AI_CANDIDATE_COMMIT or run inside the repo)")
     shown = {k: rec.get(k) for k in ACTIVATION_FIELDS}
-    if reasons: return {"state": "HELD", "reasons": reasons, "record": shown, "cap_usd": 0.0, "approvals": []}
+    limits = {k: rec.get(k) for k in ACTIVATION_LIMIT_FIELDS if rec.get(k) not in (None, "")}
+    shown.update(limits)
+    if reasons: return {"state": "HELD", "reasons": reasons, "record": shown, "cap_usd": 0.0, "approvals": [], "limits": limits}
     return {"state": "ACTIVE", "reasons": [], "record": shown, "cap_usd": min(TOTAL_CAP_USD, float(rec["cap_usd"])),
-            "approvals": [dict(a) for a in rec["approvals"]]}
+            "approvals": [dict(a) for a in rec["approvals"]], "limits": limits}
 
 
 # ---------------------------------------------------------------- state derived from the chain
@@ -620,7 +683,7 @@ def _state():
             res[rid] = {"rid": rid, "purpose": e.get("purpose", ""), "est_usd": float(e.get("est_usd", 0)), "state": "open",
                         "actual_usd": None, "meta": e.get("meta") or {}, "owner": e.get("owner"), "approval_id": b.get("approval_id"),
                         "tenant": b.get("tenant"), "member": b.get("member"), "provider": b.get("provider"), "model": b.get("model"),
-                        "unit": b.get("unit"), "ts": e.get("ts")}
+                        "unit": b.get("unit"), "run": b.get("run"), "ts": e.get("ts")}
         elif op == "commit" and rid in res:
             res[rid].update(state="committed", actual_usd=float(e.get("actual_usd", 0)))
         elif op == "release" and rid in res:
@@ -713,7 +776,9 @@ def current_binding(purpose_default="chat", tenant=None, member=None, purpose=No
         except Exception:
             m = "system"
     p = purpose or (purpose_default if purpose_default == PROBE_PURPOSE else (b.get("purpose") or purpose_default))
-    return {"tenant": str(t), "member": str(m), "purpose": str(p)}
+    out = {"tenant": str(t), "member": str(m), "purpose": str(p)}
+    if b.get("run"): out["run"] = str(b["run"])   # run id for single-use approvals (eval runners set it)
+    return out
 
 
 def _match(pat, val) -> bool:
@@ -732,7 +797,7 @@ def _find_approval(approvals, tenant, member, purpose, provider, model):
 
 
 # ---------------------------------------------------------------- the gate
-def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant=None, member=None, parts=None) -> dict:
+def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant=None, member=None, parts=None, run=None) -> dict:
     """Raise LedgerHeld (with .code / .reason) unless every condition in the module docstring holds for this call. Returns
     the matching approval. parts: extra (model, unit) pairs priced into the same call (e.g. an image-edit input)."""
     model = model or config.LLM_MODEL
@@ -762,6 +827,8 @@ def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant
         ap_used = _dsum(_counted_d(r) for r in res.values() if r.get("approval_id") == ap["id"])
         if ap_used + est > _dx(ap["max_total_usd"]):
             raise LedgerOverCap(f"over approval {ap['id']} budget: {ap_used:.4f}+{est:.4f} > {_dx(ap['max_total_usd']):.2f}", "over_approval")
+        lp = _record_limit_check(act, res, run, est)
+        if lp: raise (LedgerOverCap if lp[0] == "over_record_total" else LedgerHeld)(lp[1], lp[0])
         cap = _dx(act["cap_usd"])
         if used + est > cap:
             raise LedgerOverCap(f"over cap: estimate {est:.4f} > remaining {max(Decimal(0), cap - used):.4f} of {cap:.2f} (reserved+committed+unknown count)", "over_cap")
@@ -780,16 +847,18 @@ def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant
 def allowed(cost_estimate, purpose="eval", **kw) -> bool:
     b = current_binding(purpose, kw.pop("tenant", None), kw.pop("member", None))
     try:
+        kw.setdefault("run", b.get("run"))
         check(cost_estimate, b["purpose"], tenant=b["tenant"], member=b["member"], **kw)
         return True
     except LedgerError:
         return False
 
 
-def block_reason(provider=PROVIDER, model=None, unit="tokens", purpose="chat", tenant=None, member=None):
+def block_reason(provider=PROVIDER, model=None, unit="tokens", purpose="chat", tenant=None, member=None, run=None):
     """None when a call like this could be reserved right now (ignoring the per-call amount and the xAI supplier probe);
     otherwise the plain reason it is blocked. Read-only: never writes to the ledger."""
     b = current_binding(purpose, tenant, member)
+    run = run or b.get("run")
     model = model or config.LLM_MODEL
     try:
         with _locked():
@@ -806,6 +875,8 @@ def block_reason(provider=PROVIDER, model=None, unit="tokens", purpose="chat", t
             s = summary()
             if s["remaining_usd"] <= 0: return f"the ${s['cap_usd']:.2f} cap is used up (reserved+committed+unknown)"
             if _dx(s["by_approval_usd"].get(ap["id"], 0.0)) >= _dx(ap["max_total_usd"]): return f"approval {ap['id']} budget is used up"
+            lp = _record_limit_check(act, _state(), run, Decimal(0))
+            if lp: return lp[1]
             if provider == PROVIDER and supplier()["source"] == "none": return "no xAI key source (supplier missing)"
         return None
     except LedgerError as e:
@@ -847,13 +918,15 @@ def reserve(purpose, est_usd, meta=None, *, provider=PROVIDER, model=None, unit=
         h = health()
         if not h["ok"]: raise LedgerHeld(h["reason"], h["code"])
         recover()
-        ap = check(est_usd, b["purpose"], provider=provider, model=model, unit=unit, tenant=b["tenant"], member=b["member"], parts=parts)
+        ap = check(est_usd, b["purpose"], provider=provider, model=model, unit=unit, tenant=b["tenant"], member=b["member"], parts=parts,
+                   run=b.get("run"))
         owner = _ensure_owner()
         rid = "r-" + uuid.uuid4().hex[:16]
         act = activation()
         _append({"op": "reserve", "rid": rid, "purpose": b["purpose"], "est_usd": _usd(est_usd), "meta": _public_meta(meta), "owner": owner,
                  "binding": {"approval_id": ap["id"], "tenant": b["tenant"], "member": b["member"], "provider": provider, "model": model,
-                             "unit": unit, "max_cost_usd": float(ap["max_cost_usd"]), "activation": act["record"]}})
+                             "unit": unit, "max_cost_usd": float(ap["max_cost_usd"]), "activation": act["record"],
+                             **({"run": b["run"]} if b.get("run") else {})}})
         return rid
 
 

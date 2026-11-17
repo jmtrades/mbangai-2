@@ -139,6 +139,7 @@ class Runner:
         self.max_tokens = int(max_tokens)
         self.model = model or config.LLM_MODEL
         self.tenant, self.member = tenant, member
+        self.run_id = "run-" + time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]   # carried on every reservation (single-use approvals)
 
     def binding(self) -> dict:
         return {"candidate_commit": ai_ledger.current_candidate(), "model": self.model, "provider": ai_ledger.PROVIDER,
@@ -184,7 +185,7 @@ class Runner:
             key = "smoke" if ai_ledger._is_smoke(s["purpose"]) else "eval"
             if key in seen: continue
             seen.add(key)
-            why = ai_ledger.block_reason(model=self.model, purpose=s["purpose"], tenant=self.tenant, member=self.member)
+            why = ai_ledger.block_reason(model=self.model, purpose=s["purpose"], tenant=self.tenant, member=self.member, run=self.run_id)
             if why: out.append(f"{key} steps: AI spend blocked: {why}")
         try:
             s = ai_ledger.summary()
@@ -204,7 +205,7 @@ class Runner:
         if est["refusals"]:
             return {"ran": False, "refused": est["refusals"], "estimate": est}
         from . import llm
-        run_id = "run-" + time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
+        run_id = self.run_id
         jm = JournalMeter(run_id, {"run_id": run_id, "binding": est["binding"], "adapter": getattr(self.adapter, "label", type(self.adapter).__name__),
                                    "planned_total_usd": est["total_usd"], "planned_smoke_usd": est["smoke_usd"], "n_steps": len(self.steps),
                                    "rubric": self.rubric})
@@ -213,7 +214,7 @@ class Runner:
             before = jm.snapshot()
             rec = {"kind": "step", "id": s["id"], "purpose": s["purpose"], "planned_usd": row["est_usd"]}
             try:
-                with ai_ledger.binding(purpose=s["purpose"], tenant=self.tenant, member=self.member):
+                with ai_ledger.binding(purpose=s["purpose"], tenant=self.tenant, member=self.member, run=run_id):
                     ans = self.adapter.answer(SYSTEM_PROMPT, s["question"], self.max_tokens)
                 rec.update(outcome="answered", score=score(ans, s, self.rubric))
             except llm.SpendBlocked as e:
