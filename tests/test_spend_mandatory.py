@@ -94,17 +94,23 @@ def test_unverified_pricing_is_denied_with_a_clear_reason(tmp_path, monkeypatch)
 
 
 def test_shipped_placeholder_pricing_blocks_even_a_fully_activated_ledger(tmp_path, monkeypatch):
-    """With the REAL pricing table (all placeholders) a correct activation still cannot spend."""
+    """With the REAL pricing table: a placeholder row cannot spend even under a correct activation, and the owner-verified chat rows
+    (grok-4.20, 17 Nov) still cannot spend without a human-written activation record."""
     data = tmp_path / "data"; data.mkdir()
     monkeypatch.setattr(config, "DATA_DIR", data)
     monkeypatch.setenv("OPERATOR_AI_CANDIDATE_COMMIT", F.CANDIDATE)
     monkeypatch.delenv("OPERATOR_AI_PRICING_FILE", raising=False)
-    L.init_ledger(); F.write_activation(tmp_path, monkeypatch)
-    assert L.activation()["state"] == "ACTIVE"
+    monkeypatch.delenv("OPERATOR_AI_LEDGER_ACTIVATION", raising=False)
+    L.init_ledger()
     with pytest.raises(L.LedgerHeld) as ei:
         L.reserve("chat", 0.01, tenant="owner", member="owner")
+    assert ei.value.code == "not_activated"
+    F.write_activation(tmp_path, monkeypatch)
+    assert L.activation()["state"] == "ACTIVE"
+    with pytest.raises(L.LedgerHeld) as ei:
+        L.reserve("image", 0.01, model="grok-imagine-image", unit="image", tenant="owner", member="owner")
     assert ei.value.code == "pricing_unverified"
-    assert "pricing not verified" in L.block_reason(tenant="owner", member="owner")
+    assert "pricing not verified" in L.block_reason(model="grok-imagine-image", unit="image", purpose="image", tenant="owner", member="owner")
 
 
 def test_missing_approval_binding_is_denied(gate, tmp_path, monkeypatch):
@@ -383,10 +389,8 @@ def test_readiness_never_real_ok_from_mocks_availability_or_placeholders(tmp_pat
     monkeypatch.setattr(settings, "get", lambda k, d=None: 500000 if k == "ai_token_budget" else d)
     monkeypatch.setattr(llm, "real_available", lambda: True)
     monkeypatch.setattr(llm, "budget_zero", lambda: False)
-    # model available + budget, but the shipped (placeholder) pricing: never REAL_OK
-    data = tmp_path / "data"; data.mkdir(); monkeypatch.setattr(config, "DATA_DIR", data)
-    monkeypatch.setenv("OPERATOR_AI_CANDIDATE_COMMIT", F.CANDIDATE); monkeypatch.delenv("OPERATOR_AI_PRICING_FILE", raising=False)
-    L.init_ledger(); F.write_activation(tmp_path, monkeypatch); F.verified_supplier(monkeypatch)
+    # model available + budget, but the chat model's pricing is a placeholder: never REAL_OK
+    F.setup(tmp_path, monkeypatch, verified=["grok-imagine-image"]); F.verified_supplier(monkeypatch)
     assert readiness._ai_live() is False
     rows = {r["row"]: r for r in readiness.scorecard()["rows"]}
     assert all(rows[n]["status"] == "NEEDS_AI_BUDGET" for n in readiness.AI_ROWS)

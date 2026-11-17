@@ -237,14 +237,20 @@ def test_estimate_uses_pricing_table_and_unknown_model_is_none():
     assert L.estimate_units("grok-imagine-image", 2) == round(2 * pr["models"]["grok-imagine-image"]["per_unit"], 6)
 
 
-def test_shipped_pricing_table_is_entirely_unverified_placeholders():
-    """The real table must not claim verification nobody did: every entry is unverified until a human fills the block."""
-    for k, row in json.loads(L.PRICING_FILE.read_text(encoding="utf-8"))["models"].items():
-        assert row["verification"]["verified"] is False and not row["verification"]["verified_by"], k
+OWNER_VERIFIED = {"grok-4.20-0309-non-reasoning", "grok-4.20-0309-reasoning"}   # Junior, 17 Nov 2026 (docs.x.ai, checked 16 Nov)
+
+def test_shipped_pricing_table_is_unverified_except_the_owner_checked_rows():
+    """The real table must not claim verification nobody did: only rows a human checked (named, dated, sourced) are verified."""
     monkeypatch_free = L._pricing_path() == L.PRICING_FILE
     assert monkeypatch_free, "this test must read the shipped table"
-    for k in json.loads(L.PRICING_FILE.read_text(encoding="utf-8"))["models"]:
-        assert L.price_problem(k)[0] == "pricing_unverified", k
+    for k, row in json.loads(L.PRICING_FILE.read_text(encoding="utf-8"))["models"].items():
+        v = row["verification"]
+        if k in OWNER_VERIFIED:
+            assert v["verified"] is True and "Junior" in v["verified_by"] and v["verified_at"] and "docs.x.ai" in v["source"], k
+            assert L.price_problem(k) is None, k
+        else:
+            assert v["verified"] is False and not v["verified_by"], k
+            assert L.price_problem(k)[0] == "pricing_unverified", k
 
 
 # ---------------------------------------------------------------- llm.py gate

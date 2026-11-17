@@ -140,7 +140,9 @@ def test_ai_rows_need_the_full_spend_gate_whatever_the_env_says(env, monkeypatch
         assert readiness._ai_live() is False
     live, why = readiness._ai_gate()
     assert why.startswith("AI spend blocked:")
-    # patched ACTIVE + chain ok, but the shipped pricing is a placeholder: still not REAL_OK
+    # patched ACTIVE + chain ok, but the chat model's pricing is a placeholder: still not REAL_OK
+    # (17 Nov: the shipped grok-4.20 rows are owner-verified, so the placeholder comes from a table copy with only images verified)
+    F.write_pricing(tmp_path, monkeypatch, verified=["grok-imagine-image"])
     monkeypatch.setattr(ai_ledger, "activation", lambda: {"state": "ACTIVE", "reasons": [], "approvals": [], "cap_usd": 40.0, "record": {}})
     monkeypatch.setattr(ai_ledger, "health", lambda: {"ok": True, "code": "ok", "reason": None})
     assert readiness._ai_live() is False and "pricing not verified" in readiness._ai_gate()[1]

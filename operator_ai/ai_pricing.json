@@ -1,5 +1,5 @@
 {
-  "version": "ai-pricing-2026-11-11-v3",
+  "version": "ai-pricing-2026-11-16-v4",
   "currency": "USD",
   "note": "Price table for EVERY chargeable provider call (operator_ai/ai_ledger.py gate). An entry may be used for a paid call ONLY when its `verification` block is complete: verified=true plus verified_by, verified_at and source (the provider's published price page or invoice line it was checked against). Every figure below is an UNVERIFIED placeholder (list prices copied from code comments / Builder notes) until a human checks it against the provider and fills that block; until then the gate denies the call with reason 'pricing not verified'. The activation record binds this file's `version` AND its sha256, so editing any figure or flag after activation holds the ledger until a human re-activates.",
   "units": {
@@ -20,15 +20,36 @@
       "unit": "tokens",
       "prompt": 0.00125,
       "completion": 0.0025,
+      "cached_prompt": 0.0002,
+      "long_context": {"threshold_prompt_tokens": 200000, "prompt": 0.0025, "cached_prompt": 0.0004, "completion": 0.005},
+      "batch_discount_pct": 20,
+      "image_input": "billed as input tokens",
       "verification": {
-        "verified": false,
-        "verified_by": null,
-        "verified_at": null,
+        "verified": true,
+        "verified_by": "Junior (owner), CLAUDE_PROMPT.md 17 Nov 2026",
+        "verified_at": "2026-11-16",
         "source": "https://docs.x.ai/docs/models",
-        "checked_at": "2026-11-11",
-        "note": "list price $1.25/M input, $0.20/M cached, $2.50/M output"
-      },
-      "cached_prompt": 0.0002
+        "checked_at": "2026-11-16",
+        "note": "<200k prompt tokens: $1.25/M input, $0.20/M cached, $2.50/M output; >=200k: $2.50 / $0.40 / $5.00; batch -20%; images billed as input tokens"
+      }
+    },
+    "grok-4.20-0309-reasoning": {
+      "provider": "xai",
+      "unit": "tokens",
+      "prompt": 0.00125,
+      "completion": 0.0025,
+      "cached_prompt": 0.0002,
+      "long_context": {"threshold_prompt_tokens": 200000, "prompt": 0.0025, "cached_prompt": 0.0004, "completion": 0.005},
+      "batch_discount_pct": 20,
+      "image_input": "billed as input tokens",
+      "verification": {
+        "verified": true,
+        "verified_by": "Junior (owner), CLAUDE_PROMPT.md 17 Nov 2026",
+        "verified_at": "2026-11-16",
+        "source": "https://docs.x.ai/docs/models",
+        "checked_at": "2026-11-16",
+        "note": "<200k prompt tokens: $1.25/M input, $0.20/M cached, $2.50/M output; >=200k: $2.50 / $0.40 / $5.00; batch -20%; images billed as input tokens"
+      }
     },
     "grok-4": {
       "provider": "xai",

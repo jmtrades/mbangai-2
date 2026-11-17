@@ -304,6 +304,9 @@ def estimate(model, prompt_tokens, completion_tokens):
     if not row or row.get("unit", "tokens") != "tokens":
         return None
     try:
+        lc = row.get("long_context") or {}   # 16 Nov: grok-4.20 bills the whole request at the higher rate from 200k prompt tokens
+        if lc.get("threshold_prompt_tokens") and int(prompt_tokens or 0) >= int(lc["threshold_prompt_tokens"]):
+            row = {**row, "prompt": lc.get("prompt", row["prompt"]), "completion": lc.get("completion", row["completion"])}
         return _usd(_dx(prompt_tokens or 0) / 1000 * _dx(row["prompt"]) + _dx(completion_tokens or 0) / 1000 * _dx(row["completion"]))
     except Exception:
         return None

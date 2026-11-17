@@ -153,3 +153,5 @@ POST /w/{eid}/offer
 POST /w/{eid}/ping
 PUT /p/{tok}/
 PUT /p/{tok}/{rel:path}
+GET /api/auth/google/callback
+GET /api/auth/google/start

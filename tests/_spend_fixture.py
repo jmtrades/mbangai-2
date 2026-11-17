@@ -55,6 +55,8 @@ def write_pricing(tmp_path, monkeypatch, verified=None):
             row["verification"] = dict(TEST_VERIFICATION)
             if row.get("unit") != "tokens" and row.get("per_unit") is None:
                 row["per_unit"] = 0.01   # fake figure, only in this temp copy
+        else:   # 17 Nov: the shipped table now has owner-verified rows (grok-4.20); a test that names its verified set gets ONLY that set
+            row["verification"] = {"verified": False, "verified_by": None, "verified_at": None, "source": row.get("verification", {}).get("source")}
     tab["models"][FAKE_MODEL] = {"provider": FAKE_PROVIDER, "unit": "call", "per_unit": 1.0, "verification": dict(TEST_VERIFICATION)}
     p = Path(tmp_path) / "pricing.test.json"
     p.write_text(json.dumps(tab, indent=1), encoding="utf-8")
