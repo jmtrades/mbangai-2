@@ -76,6 +76,7 @@ def promote(live, seed, floor_bytes=GIB, dry_run=False):
     head_commit = next((e["id"] for e in reversed(se) if e.get("op") == "commit"), None)
     cur = (L.views / "current").resolve().name if (L.views / "current").exists() else None
     view_needed = bool(head_commit) and not ((L.views / head_commit / ".complete").exists() and cur == head_commit)
+    if L.db_path.exists() and L.head()[0] != len(ll): view_needed = True     # index behind the ledger: finish the interrupted promote
     out.update(new_entries=len(new_lines), new_blobs=len(todo), new_blob_bytes=need, head_commit=head_commit, view_before=cur)
     if not new_lines and not todo and not view_needed: return dict(out, action="up_to_date")
     view_est = _view_estimate(S, L, head_commit, cur)
@@ -101,6 +102,10 @@ def promote(live, seed, floor_bytes=GIB, dry_run=False):
             finally: os.close(fd)
             if L.db_path.exists(): shutil.copy2(L.db_path, L.db_path.with_name(f"index.sqlite.pre-{len(ll)}"))
             L.reindex()
+        # a boot that died between the ledger append and the reindex: the ledger is complete, the derived index is behind
+        if L.head()[0] != len(_lines(L.ledger)):
+            if L.db_path.exists(): shutil.copy2(L.db_path, L.db_path.with_name(f"index.sqlite.pre-{L.head()[0]}"))
+            L.reindex(); out["reindexed"] = True
     pointers = [r["rid"] for r in L.current_all() if r.get("view") and _is_pointer(L.blob_path(r["blob"]))]
     if pointers:
         return dict(out, action="promoted_view_held", reason=f"{len(pointers)} view records are still LFS pointers (e.g. {pointers[0]}); "

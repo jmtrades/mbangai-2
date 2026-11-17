@@ -928,3 +928,40 @@ Tests: test_visual_knowledge 23, test_ks_lfs_fetch 7, test_release_prep 29+1 ski
 Live: /health ac645262; / 200, /pricing 200, /api/source 401; lockdown 0 GAP(s).
 Eval: still waits on Junior's yes (~$0.41 typical / $0.80 worst; grok-4.20 pricing verified=false). No AI spend here.
 ```
+
+```text
+Date/time: 2026-11-17 (UTC)
+Author: Claude Code (CLAUDE_PROMPT.md 17 Nov 04:05: b525 + P-1..P3; stopped near the context rule: HANDOFF, P4 not started)
+Rollback tags: pre-fix-20261117a (= a0d74353, before b525), b (= a4ef528b), c (= 7b5a91bd), d/e/f as pushed below
+Commits:
+  a4ef528b LIVE  Sign-up step 3 500 (ref b525e7e6): tenancy.provision demanded a 12+ char owner password, the door/verify accept 10+
+                 -> TenantError -> 500, plus an orphan tenant row. Check now runs before any row is written (10+ member, 12+ owner).
+  7b5a91bd LIVE  P-1: grok-4.20 non-reasoning + reasoning verified (Junior's figures, docs.x.ai 16 Nov; >=200k tier in
+                 ai_ledger.estimate; batch -20%; images = input tokens); public_routes_reviewed.txt += 2 Google routes.
+                 NOTE: any existing activation record binds the pricing sha256 -> it must be re-written before the eval can spend.
+  b84c280d       P1: GET /api/signup/mail -> ready:false + MAIL_OFF while the 15-min refusal circuit is open; refusal test = 503 contract.
+  b720f4bf       P0: every landing "Start free" CTA = Continue with Google (/api/auth/google/start?intent=signup) + terms line +
+                 "or sign up with your email" when google:true; email CTA when false. Sign-up/sign-in unchanged (Google on top).
+  c8c92d75       P2: tests only; docs == code for every provider; the 7 failing-at-console strings asserted. No code bug found.
+  0a7ff406       P3: owner-command stale test raced refresh() (a full pass rebuilds _STALE) -> held still; accountability
+                 intervention retrieval memoised per tenant+KB sig; faulthandler dump at 25 s in test_accountability_dedupe.
+  eb07d481       P-1: scripts/ks_promote_seed.py + entrypoint hook (see commit message). Runs on the next boot.
+Skipped (already live / not needed): visual ingest ac645262 (live), scripts/load_visual_knowledge.py /workspace paths (none left),
+  coaching + webinar citation tests (pass against the real store: 11 + 11; verify failures were the blob-less checkout).
+P-1.2 (3,397 vs 3,262): not a bug. Store: 13,563 unique stills; 3,397 unique hidden = 3,252 pack brand-flagged + 145 whose note names
+  a banned name/mark (jeremy 109, logo 12, shark 9, personal brand university 5, mim 5; F-020 rule) incl. 5 show_ok=false. Pack counts by file.
+Accountability hang: NOT reproduced on Windows (15 passed; first sweep 11-15 s = fastembed load + owner index build). If it still hangs
+  on Linux, the faulthandler dump in the test output names the line; send it.
+Tests (each file alone, offline, OPERATOR_DISABLE_LLM=1): b525 5, tenancy 8, signup_nocode 20, signup_mail_provider 19,
+  signup_mail_config_honesty 6, f010_signup_honest 4, f140_source 9, ai_pricing_grok420 2, ai_ledger 21, spend_mandatory 25,
+  readiness 10, p0_google_primary 5, f011_google_signin 9, p2_redirect_uris 12, oauth_connect 47, connector_states 11+1s,
+  connection_lifecycle 13, connect_security 12, phase4_connectors 5, owner_command_truth 10 (x2), coaching 11, webinar_system 11,
+  accountability_dedupe 15, agent_ops 8, brief 3, core 31, phase1_delivery_bridge 39, master_areas 3, ks_promote_seed 6,
+  knowledge_store 20+1s, ks_lfs_fetch 7, release_prep 29+1s, + 13 spend-fixture files green.
+  Pre-existing Windows-only: test_grokparity / grokparity2 one each (WinError 1314 symlink privilege).
+Deploys take ~10 min on Render with a few minutes of 502 (persistent disk: old instance stops first).
+Pick up at: (1) confirm the pushes below are live (/health sha); (2) Render shell after the promote deploy:
+  grep -E "PROMOTE|HYDRATED" in the boot log, or: ls -l /data/knowledge_store/views/current  (expect -> c0031739)
+  If PROMOTE says "refused ... diverged", the live store has its own entries: needs a manual merge, nothing was touched.
+  (3) P4 full e2e (scripts/e2e_full_system.py + tests + reports/e2e-<date>.md) NOT started.
+```

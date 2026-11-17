@@ -43,6 +43,20 @@ def test_promotes_new_entries_blobs_and_view_and_keeps_the_old_view(pair):
     assert P.promote(live.root, seed.root, floor_bytes=0)["action"] == "up_to_date"   # idempotent
 
 
+def test_a_boot_that_died_before_the_reindex_is_finished_on_the_next_boot(pair):
+    live, seed, c1, c2 = pair
+    extra = seed.ledger.read_bytes()[len(live.ledger.read_bytes()):]
+    with open(live.ledger, "ab") as f: f.write(extra)                       # ledger appended, index + view never updated
+    for sub in seed.blobs.iterdir():
+        if sub.is_dir() and len(sub.name) == 2:
+            for b in sub.iterdir():
+                d = live.blob_path(b.name)
+                if not d.exists(): d.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(b, d)
+    r = P.promote(live.root, seed.root, floor_bytes=0)
+    assert r["action"] == "promoted" and r["view_after"] == c2                 # Store.db() catches the index up from the ledger
+    assert (live.views / "current" / "kb/c.txt").read_text() == "charlie"
+
+
 def test_diverged_live_store_is_refused_untouched(pair):
     live, seed, c1, _ = pair
     _put(live, [("z", "written on the live disk")], "live-only")
