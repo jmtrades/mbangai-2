@@ -137,6 +137,10 @@ def provision(tid, name, kind="client", kb_scope=None, owner_username=None, owne
         raise LicenceError("course-derived KB is 'not for resale': only the owner tenant may use kb_scope=course")
     if get(tid): raise TenantError(f"tenant {tid} already exists")
     if kind == "owner" and any(t["kind"] == "owner" for t in all_tenants()): raise TenantError("there is already an owner tenant")
+    # ref b525e7e6 (16 Nov): checked BEFORE the registry row is written. The door and /api/signup/verify accept 10+ characters for a
+    # member workspace (buyer.PW_MIN); a 12 minimum here turned a 10-11 character password into a 500 and left an orphan tenant row.
+    pw_min = 12 if kind == "owner" else 10
+    if owner_username and (not owner_password or len(owner_password) < pw_min): raise TenantError(f"owner password must be {pw_min}+ characters")
     with _lock, contextlib.closing(_reg()) as c:
         c.execute("INSERT INTO tenants VALUES(?,?,?,?,?,?,?)", (tid, name, kind, kb_scope, "active", int(bool(legacy)), time.time())); c.commit()
     t = get(tid); tenant_dir(tid); (tenant_dir(tid) / "kb").mkdir(exist_ok=True)
@@ -149,7 +153,6 @@ def provision(tid, name, kind="client", kb_scope=None, owner_username=None, owne
             settings.put(k, v, by=by)
         settings.put("brand", brand or name, by=by)
         if owner_username:
-            if not owner_password or len(owner_password) < 12: raise TenantError("owner password must be 12+ characters")
             auth.create_user(owner_username, "owner", name, pw=owner_password, demo=False)
         if not connections.get("meta_ads", "verify_token"):
             # practice signing material: random, per tenant, never shown. Replaced by the real app secret when Meta is connected.
