@@ -51,6 +51,21 @@ def estimate():
             "note": "image tokens use the spend ledger's worst-case allowance (ai_ledger.IMAGE_INPUT_TOKENS per image); the ledger "
                     "commits the provider's actual usage, so the real figure is at or below the worst case."}
 
+def default_out():
+    """The result file on the data disk: in the deployed image /app is root-owned and the app user cannot write there."""
+    from operator_ai import config
+    return str(Path(config.DATA_DIR) / "evals" / "visual" / "last_run.json")
+
+def out_problem(out_path):
+    """None when the result file can be written; else the plain reason. Checked BEFORE any spend."""
+    p = Path(out_path)
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        probe = p.with_name(p.name + ".writecheck"); probe.write_text("ok", encoding="utf-8"); probe.unlink()
+    except OSError as e:
+        return f"cannot write the result file {p} ({type(e).__name__}); pass --out to a writable path"
+    return None
+
 def preflight(run_id):
     """None when the spend ledger would let this run's first call reserve now; else the plain reason (nothing is spent)."""
     from operator_ai import ai_ledger
@@ -58,6 +73,8 @@ def preflight(run_id):
 
 def run(approved_by, out_path, run_id=None):
     run_id = run_id or "visual-" + time.strftime("%Y%m%d-%H%M%S") + "-" + os.urandom(3).hex()
+    bad_out = out_problem(out_path)
+    if bad_out: return {"approved_by": approved_by, "run_id": run_id, "refused": f"not started (nothing spent): {bad_out}", "rows": [], "bars": {"spend_open": False}}
     from operator_ai import ai_ledger
     why = preflight(run_id)
     if why: return {"approved_by": approved_by, "run_id": run_id, "refused": f"AI spend blocked: {why}", "rows": [], "bars": {"spend_open": False}}
@@ -103,8 +120,9 @@ def _run(approved_by, out_path):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", action="store_true"); ap.add_argument("--approved-by"); ap.add_argument("--out", default=str(ROOT / "evals" / "visual" / "last_run.json"))
+    ap.add_argument("--run", action="store_true"); ap.add_argument("--approved-by"); ap.add_argument("--out", default=None, help="result JSON (default $OPERATOR_DATA_DIR/evals/visual/last_run.json)")
     a = ap.parse_args(argv)
+    a.out = a.out or default_out()
     if not a.run:
         print(json.dumps(estimate(), indent=1)); return 0
     if not (a.approved_by or "").strip(): ap.error("--run needs --approved-by: real model calls are spent only with Junior's explicit yes")

@@ -39,6 +39,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-co
     || echo "build: fonts-dejavu-core not installed; the simple ad layout uses Pillow's built-in face"
 COPY operator_ai/ operator_ai/
 COPY scripts/ scripts/
+# P5 (17 Nov): the approved evals run in the Render shell from /app/evals (evals/visual/run_visual_eval.py + questions.json import
+# only operator_ai/). Results go to $OPERATOR_DATA_DIR/evals/, not /app (root-owned). tests/test_image_includes_evals.py guards this.
+COPY evals/ evals/
+RUN test -f evals/visual/run_visual_eval.py && test -f evals/visual/questions.json && test -f operator_ai/ai_pricing.json
 # the LFS payload list for the hydration check (no git inside the image; the store is content-addressed)
 COPY .gitattributes ./
 COPY deploy/healthcheck.sh deploy/offsite_backup.sh deploy/entrypoint.sh deploy/
