@@ -137,15 +137,41 @@ def test_signup_route_sends_through_the_provider_and_keeps_its_answer_neutral(en
     assert "patroute" not in json.dumps(dict(a)) and "SU-" not in json.dumps(dict(a))
 
 
-def test_signup_route_answer_is_the_same_when_the_provider_refuses_and_the_owner_is_told(env):
-    from operator_ai import buyer
+def _mail_state():
+    from fastapi.testclient import TestClient
+    from operator_ai.app import app
+    with TestClient(app) as c: return c.get("/api/signup/mail").json()
+
+
+@pytest.mark.parametrize("status", [401, 403, "not_configured"])
+def test_signup_route_answer_is_the_same_when_the_provider_refuses_and_the_owner_is_told(env, status):
+    """Honesty contract (16-17 Nov): a config refusal is 503 MAIL_OFF for EVERY address (no enumeration), the owner is told, the
+    link is revoked, nothing claims a message went out, and GET /api/signup/mail says not ready until the circuit closes."""
+    from operator_ai import buyer, tenancy
+    buyer._MAIL_BROKEN["until"] = 0.0
     notices = []; env.setattr(buyer, "_owner_notice", lambda t, b: notices.append(t))
-    _sendgrid(env, lambda r: httpx.Response(202))
-    ok = _start(_addr("patsame"))
-    _sendgrid(env, lambda r: httpx.Response(401, text="bad key"))
-    bad = _start(_addr("patsame"))
-    assert bad.status_code == ok.status_code == 200 and bad.json() == ok.json() and notices == ["Sign-up mail failed"]
-    assert _audit("signup_mail_refused")
+    try:
+        _sendgrid(env, lambda r: httpx.Response(202))
+        ok = _start(_addr("patsame")); assert ok.status_code == 200 and _mail_state()["ready"] is True
+        if status == "not_configured": env.delenv("OPERATOR_SIGNUP_MAIL_SENDGRID_KEY"); env.setattr(SM, "ready", lambda: True)
+        else: _sendgrid(env, lambda r: httpx.Response(status, text="bad key"))
+        bad_addr = _addr("patsame")
+        bad = _start(bad_addr)
+        assert bad.status_code == 503 and bad.json()["detail"] == SM.MAIL_OFF
+        assert "sent" not in bad.text.lower().replace("can't send", "")
+        assert notices[-1] in ("Sign-up mail is refused by the provider", "Sign-up mail is not configured")
+        row = tenancy.reg_exec("SELECT revoked FROM pending_signups WHERE email_lower=? AND kind='signup'", (bad_addr.lower(),), one=True)
+        assert row and row["revoked"] == 1
+        if status != "not_configured": assert _audit("signup_mail_refused")
+        other = _start(_addr("patother"))                    # a different address: same answer while the circuit is open, nothing tried
+        assert other.status_code == 503 and other.json() == bad.json()
+        st = _mail_state(); assert st["ready"] is False and st["message"] == SM.MAIL_OFF
+        buyer._MAIL_BROKEN["until"] = 0.0                     # circuit expires
+        if status != "not_configured": _sendgrid(env, lambda r: httpx.Response(202))
+        else: env.setenv("OPERATOR_SIGNUP_MAIL_SENDGRID_KEY", "SG.DEMO-KEY")
+        assert _mail_state()["ready"] is True
+    finally:
+        buyer._MAIL_BROKEN["until"] = 0.0
 
 
 def test_readiness_names_missing_mail_settings_only_by_name(env):

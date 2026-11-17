@@ -396,7 +396,7 @@ def _hand_to_mail(request, kind, email, token, hint):
 def signup_mail_state():
     """Public: whether sign-up / reset email can be sent, so the forms can say so up front. No provider names or settings."""
     from . import signup_mail
-    ok = signup_mail.ready()
+    ok = signup_mail.ready() and not _mail_broken()   # 17 Nov: same 15-minute circuit as the POSTs, so the form never says "ready" while they 503
     from . import google_signin
     return {"ready": ok, "message": None if ok else signup_mail.MAIL_OFF, "google": google_signin.enabled()}
 
