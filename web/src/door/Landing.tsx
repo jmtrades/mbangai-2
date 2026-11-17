@@ -29,6 +29,31 @@ function CtaLink({ href, children, kind = "solid", className, id, onClick, tabIn
       className)}>{children}</a>
   );
 }
+/* P0 (17 Nov): one-click "Continue with Google" is the primary sign-up whenever the server has a Google client (GET /api/signup/mail
+   -> google: true). Prerendered HTML shows the email CTA; it swaps after load. Google off -> the email path only, as before. */
+export const GOOGLE_SIGNUP_HREF = "/api/auth/google/start?intent=signup";
+let googleOnce: Promise<boolean> | null = null;
+function useGoogleOn() {
+  const [on, setOn] = React.useState(false);
+  React.useEffect(() => {
+    googleOnce ??= fetch("/api/signup/mail", { credentials: "same-origin" }).then((r) => r.json()).then((j) => !!(j && j.google)).catch(() => false);
+    let live = true; googleOnce.then((v) => { if (live) setOn(v); }); return () => { live = false; };
+  }, []);
+  return on;
+}
+const GoogleG = () => <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48" className="shrink-0"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>;
+function StartCta({ className, id, tabIndex, label = "Start free with 500 credits", center }: { className?: string; id?: string; tabIndex?: number; label?: string; center?: boolean }) {
+  const google = useGoogleOn();
+  if (!google) return <CtaLink id={id} href="#/signup" className={className} tabIndex={tabIndex}>{label} <Arrow /></CtaLink>;
+  return (
+    <span className={cx("grid gap-2", center && "justify-items-center text-center")} data-google-signup="">
+      <CtaLink id={id} href={GOOGLE_SIGNUP_HREF} className={cx("!bg-white !text-[#1f1f1f] ring-1 ring-black/15 hover:!bg-[#f4f4f4]", className)} tabIndex={tabIndex}><GoogleG /> Continue with Google</CtaLink>
+      <span className="max-w-[26rem] text-[12px] leading-snug text-[#a8a6c4]">
+        Free, 500 credits a month. By continuing with Google you agree to the <a className="underline underline-offset-2" href="/terms" target="_blank" rel="noopener" tabIndex={tabIndex}>terms</a> and <a className="underline underline-offset-2" href="/privacy" target="_blank" rel="noopener" tabIndex={tabIndex}>privacy policy</a>, and confirm you've read the <a className="underline underline-offset-2" href="/ai-disclaimer" target="_blank" rel="noopener" tabIndex={tabIndex}>AI disclaimer</a>. Or <a className="underline underline-offset-2" href="#/signup" tabIndex={tabIndex}>sign up with your email</a>.
+      </span>
+    </span>
+  );
+}
 const Arrow = () => <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 const Example = ({ dark, className }: { dark?: boolean; className?: string }) => (
   <span className={cx("inline-flex items-center rounded-full px-2 py-[3px] text-[10.5px] font-semibold uppercase leading-none tracking-[0.08em]",
@@ -414,7 +439,7 @@ function TeamStack() {
       </ul>
       <div className="flex flex-col gap-4 bg-white/[0.05] px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <p className="text-[17px] font-semibold text-white">All of it, in one AI: {PRODUCT_BRAND}<span className="block text-[14px] font-normal text-[#a8a6c4]">Start free with 500 credits a month. No card.</span></p>
-        <CtaLink href="#/signup">Start free <Arrow /></CtaLink>
+        <StartCta label="Start free" />
       </div>
     </div>
   );
@@ -480,7 +505,7 @@ function StickyCta({ hidden }: { hidden: boolean }) {
   return (
     <div className={cx("lx-sticky-cta fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0b0a1f] px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 sm:hidden", on ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0")}
       aria-hidden={!on}>
-      <CtaLink href="#/signup" className="w-full" tabIndex={on ? 0 : -1}>Start free with 500 credits <Arrow /></CtaLink>
+      <StartCta className="w-full" tabIndex={on ? 0 : -1} center />
     </div>
   );
 }
@@ -515,7 +540,7 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
               It plans, builds, launches and follows up on its own: your offer, funnels, VSLs, webinars, ads, lead follow-up, call reviews and round-the-clock coaching. You approve anything that spends money or goes out.
             </p>
             <div className="grid gap-3 sm:flex sm:items-center">
-              <CtaLink id="hero-cta" href="#/signup" className="h-[52px] px-7 text-[16px]">Start free with 500 credits <Arrow /></CtaLink>
+              <StartCta id="hero-cta" className="h-[52px] px-7 text-[16px]" />
               <CtaLink href="#how" kind="ghost" className="h-[52px]" onClick={toHow}>See how it works</CtaLink>
             </div>
           </div>
@@ -605,7 +630,7 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
             <p className="text-[15px] font-semibold">Free</p>
             <p className="mt-3 flex items-baseline gap-2"><span className="lx-tight text-[64px] font-semibold leading-none">£0</span><span className="text-[15px] text-[#a8a6c4]">a month</span></p>
             <ul className="mt-6 grid gap-3 text-[15px] text-[#d9d7ea]">{["500 credits every month", "One seat, your own private workspace", "No card needed", "Every action priced before it runs"].map((x) => <li key={x} className="flex items-center gap-2.5"><Tick className="text-[#ff8a52]" />{x}</li>)}</ul>
-            <CtaLink href="#/signup" className="mt-8 w-full">Start free with 500 credits <Arrow /></CtaLink>
+            <span className="mt-8 grid"><StartCta className="w-full" center /></span>
           </div>
         </div>
         <div className={cx(WRAP, "pb-20 sm:pb-32")}>
@@ -643,7 +668,7 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
           <h2 id="final" className="lx-tighter mx-auto mt-8 max-w-[18ch] text-balance text-[40px] font-semibold leading-[1.0] sm:text-[64px]">Don't settle for doing it all yourself.</h2>
           <p className="mx-auto mt-5 max-w-[30rem] text-[17px] leading-relaxed text-[#c3c1d9]">Let {PRODUCT_BRAND} run it. 500 free credits a month, no card, and nothing goes out without your yes.</p>
           <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-            <CtaLink href="#/signup" className="h-[52px] px-7 text-[16px]">Start free with 500 credits <Arrow /></CtaLink>
+            <StartCta className="h-[52px] px-7 text-[16px]" center />
             <CtaLink href="#/signin" kind="ghost" className="h-[52px]">Sign in</CtaLink>
           </div>
           <p className="mt-6 text-[14px] text-[#a8a6c4]">Have an invite code? Use it when you sign up. Not ready? <a href="#/request" className="inline-flex min-h-[44px] items-center underline underline-offset-4 hover:text-white">Join the waitlist</a></p>
