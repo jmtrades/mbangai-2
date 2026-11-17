@@ -986,3 +986,35 @@ NOT DONE (all of CLAUDE_PROMPT_P4.md):
  3. Fix what P4 finds, one push each, then the area/pass-fail/evidence/left table.
 Pick up at: step 1 in a fresh session (this one is out of context).
 ```
+
+```text
+Date/time: 2026-11-17 (UTC)
+Author: Claude Code (CLAUDE_PROMPT_P4.md step 1 ONLY: one-shot eval spend approval)
+Commits: 99f795bf (code + tests) + the AGENT_LOG commit on top of it (= the deployed sha; the record binds the DEPLOYED commit)
+Rollback tag: pre-fix-20261117h (= f4c9dfef)
+What changed:
+  ai_ledger: optional record-level limits, enforced when present (absent = old behaviour):
+    expires_at      -> HELD "activation expired at ..." at/after it;
+    max_total_usd   -> hard total over ALL approvals in the record (reserved+committed+unknown count) -> over_record_total;
+    single_use_run  -> every call needs a run id (ai_ledger.binding(run=...)), else no_run; once another run has a non-released
+                       reservation under the record -> single_use_spent. Needs expires_at <= approved_at + 48 h.
+    pricing_sha256 binding unchanged: any byte change to the table -> HELD (now asserted in the new test file).
+  scripts/ai_activate.py --single-use --cap 0.80 --expires-hours 48 [--purpose eval-visual]: binds the SHIPPED owner-verified
+    ai_pricing.json (v4) byte for byte into $DATA/ai_activation/pricing.json (no re-verification, --price-verified-by not used),
+    approvals only for purpose eval-visual + probe ($0.01), tenant owner, member eval-visual; cap_usd = already counted + 0.80
+    (refuses if that passes $5); previous activation.json / pricing.json kept as *.<stamp>.bak.json. Members' chat stays closed.
+  evals/visual/run_visual_eval.py: every call bound to purpose eval-visual / member eval-visual / one run id; preflight refuses at $0.
+  ai_eval.Runner carries its run id on every step too.
+Tests (each file alone, offline): test_spend_single_use_eval 20 (new: >$0.80 refused, second run refused, expired refused,
+  changed pricing sha -> HELD, malformed limits held, ai_activate --single-use end to end, eval preflight), test_ai_ledger 21,
+  test_spend_mandatory 25, test_readiness 10, test_ledger_hold 7, test_ledger_hold_callers 14, test_ai_activate 2.
+Eval: NOT RUN (Junior's side runs it). Not written: the activation record (Junior writes it on the Render shell).
+For Junior, on the Render shell, AFTER /health shows this deploy's sha and BEFORE any further push to master:
+  1) python scripts/ai_activate.py --approver "Junior" --single-use --cap 0.80 --expires-hours 48 --purpose eval-visual
+     (expect "dry run: ACTIVE"; it prints the exact eval command with the two env vars)
+  2) OPERATOR_AI_LEDGER_ACTIVATION=/data/ai_activation/activation.json OPERATOR_AI_PRICING_FILE=/data/ai_activation/pricing.json python evals/visual/run_visual_eval.py --run --approved-by "Junior"
+     (paths: use the ones step 1 prints if $OPERATOR_DATA_DIR is not /data). No Render env change needed.
+  Spend closes by itself after that run, at the expiry, or at $0.80.
+Pick up at: P4 step 2 (full e2e) in a fresh session. Any push to master changes the deployed commit and HELDs the record, so
+  coordinate: either Junior runs the eval first, or re-runs step 1 after the next deploy.
+```
