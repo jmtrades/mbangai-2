@@ -48,6 +48,12 @@ if [ ! -e "$KS" ] && [ -d "$SEED" ]; then
   echo "entrypoint: knowledge store seeded"
 fi
 
+if [ -d "$KS" ] && [ -d "$SEED" ] && [ "${OPERATOR_KS_PROMOTE:-1}" != "0" ]; then
+  # P-1 (17 Nov): an EXISTING store (persistent disk) gets the image's newer entries: chain-verified, append-only, >=1 GiB left free,
+  # previous view kept. Refuses (and logs why) on a diverged store; never fails the boot. OPERATOR_KS_PROMOTE=0 turns it off.
+  as_app "$PY" "$APP_DIR/scripts/ks_promote_seed.py" --store "$KS" --seed "$SEED" || echo "entrypoint: knowledge store promote step failed (store left as it was)"
+fi
+
 if [ -d "$KS" ]; then
   as_app "$PY" "$APP_DIR/scripts/ks_lfs_fetch.py" --store "$KS" || echo "entrypoint: LFS payloads still missing (the hydration check below will refuse the start)"
   # Option B (16 Nov): the visual-frame stills are optional; fetched in the background, best effort, never blocking the start.
