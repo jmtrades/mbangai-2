@@ -3,6 +3,7 @@ credits/usage, what's waiting for approval, pipeline + revenue, board pack / inv
 who's off), saving the business profile from one message, and sign-in for a mini-app. Every answer comes from this workspace's
 own data; missing data is said plainly, never invented. Nothing here sends anything to anyone."""
 import json, re, time
+from . import member_context   # P9 #13: the one member-context contract
 from .config import brand as _brand
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -379,7 +380,7 @@ def business_turn(turn, text, user):
     out = {**rb, **{k: v for k, v in out.items() if isinstance(v, str) and v.strip()}}
     from . import workers
     from .runtime import scrub
-    prof = workers.get_profile(user["username"])["data"]
+    prof = member_context.profile(user["username"])
     tenant_wide = tenancy.is_client() and user.get("role") in ("owner", "admin")   # only a buyer workspace's owner sets the workspace profile; members save their own
     cur = dict(settings.get("business", {}) or {}) if tenant_wide else {"name": prof.get("business_name"), "offer": prof.get("offer"), "icp": prof.get("avatar"), "price": prof.get("price"), "goal": prof.get("goal")}
     cur = {k: v for k, v in cur.items() if v not in (None, "")}

@@ -174,7 +174,7 @@ def _phrase(reason):
     return re.sub(r"^(?:in a client's words|a different way of doing it|knowing exactly what's included):\s*", "", r)
 
 def _hook(reason, awareness, p, action):
-    offer = _t(p.get("offer")) or "this"; avatar = _lc(p.get("avatar")) or "people like you"; mech = _t(p.get("mechanism")); pain = _lc(p.get("pain"))
+    offer = _t(p.get("offer")) or "[your offer]"; avatar = _lc(p.get("avatar")) or "[who it's for]"; mech = _t(p.get("mechanism")); pain = _lc(p.get("pain"))
     ph = reason.get("aim") or _phrase(reason); cat = reason["category"]
     if cat.startswith("what a client said"):
         lead = {"unaware": f"{_cap(avatar)}: here's what one client told us, in their words.",
@@ -192,7 +192,7 @@ def _hook(reason, awareness, p, action):
     return lead.get(awareness, lead["problem_aware"])
 
 def _body(reason, p):
-    offer = _t(p.get("offer")) or "the offer"; avatar = _lc(p.get("avatar")) or "people like you"; ph = _phrase(reason); cat = reason["category"]
+    offer = _t(p.get("offer")) or "the offer"; avatar = _lc(p.get("avatar")) or "[who it's for]"; ph = _phrase(reason); cat = reason["category"]
     ev = reason["evidence"][0]
     if cat.startswith("what a client said"):
         return (f"Member-provided testimonial: \"{ev['text']}\" "

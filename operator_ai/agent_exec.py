@@ -4,6 +4,7 @@
  - reads, pauses and internal CRM writes run straight away.
 Cards: ex_connect (setup + live switch + standing permission), ex_action (approval / progress / result), ex_table (results)."""
 import json, re, time
+from . import member_context   # P9 #13: the one member-context contract
 from . import agent, exec_hub as hub
 
 BAD_CLAIMS = re.compile(r"\b(?:guarantee\w*|income|make money|get rich|\d+k\s*/\s*mo|per month|risk[- ]free|only \d+ (?:spots|places) left)\b|[£$€]\s?\d", re.I)
@@ -25,7 +26,7 @@ def _owner_only_live(turn, sid, user, aid, what):
 
 def _profile(user):
     try:
-        from . import workers; return workers.get_profile(user["username"])["data"] or {}
+        from . import workers; return member_context.profile(user["username"]) or {}
     except Exception: return {}
 
 def connect_card(turn, aid, user, note=""):

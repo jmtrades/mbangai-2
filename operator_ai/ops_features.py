@@ -43,8 +43,8 @@ def opt_num(v, name):
 
 def profile(u):
     try:
-        from . import workers
-        return dict(workers.get_profile(who(u))["data"] or {})
+        from . import member_context as _mc
+        return _mc.profile(who(u))   # P9 #13: the one profile read
     except Exception:
         return {}
 
@@ -941,13 +941,18 @@ def cb_brief(u, b):
     from . import creative_brief as CB
     for k in ("testimonials", "buying_reasons", "competitors"):
         if b.get(k) is not None: need_list(b[k], k)
-    member = {"profile": {**profile(u), **need_dict(b.get("profile") or {}, "profile")}, "testimonials": b.get("testimonials") or [],
+    from . import member_context as _mc   # P9 #13: built from the member-context contract (optionally for one of their clients)
+    cx = _mc.get(who(u), "creative_brief", client_id=b.get("client_id"))
+    over = need_dict(b.get("profile") or {}, "profile")
+    if cx["missing"] and not all(over.get(f) for f in cx["missing"]): return {"question": cx["question"], "missing": cx["missing"]}   # P9 #14
+    base = _mc.as_member(cx)
+    member = {"profile": {**base["profile"], **over}, "testimonials": b.get("testimonials") or base["testimonials"],
               "buying_reasons": b.get("buying_reasons") or [], "demo": False}
     br = CB.brief(member, awareness=b.get("awareness") or "problem_aware", action=b.get("action") or "book_call", competitors=b.get("competitors"),
                   presenter=need_str(b.get("presenter"), "presenter", 80, required=False), background=need_str(b.get("background"), "background", 200, required=False))
-    md = CB.brief_markdown(br)
-    rec = S.put("creative_brief", u, _jsonable({"brief": br, "markdown": md}), status="draft")
-    return {"id": rec["id"], "brief": br, "markdown": md}
+    md = _mc.stamp(CB.brief_markdown(br), cx)
+    rec = S.put("creative_brief", u, _jsonable({"brief": br, "markdown": md, "built_from": cx["built_from"], "client_id": (cx.get("client") or {}).get("id")}), status="draft")
+    return {"id": rec["id"], "brief": br, "markdown": md, "built_from": cx["built_from"], "client": cx.get("client")}
 
 def cb_list(u): return S.list_("creative_brief", u, limit=20)
 

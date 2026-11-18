@@ -146,7 +146,7 @@ def _ok_public(v):
 def persona(user):
     """-> (public, private) for this member. public: fields safe for buyer copy (their own words, screened). private: host-only context."""
     try:
-        from . import workers; p = workers.get_profile(user["username"])["data"] or {}
+        from . import member_context as _mc; p = _mc.profile(user)   # P9 #13
     except Exception: p = {}
     mem = []
     try:

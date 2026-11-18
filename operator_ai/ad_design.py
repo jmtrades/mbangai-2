@@ -129,7 +129,7 @@ def kit(user=None, profile=None, fetch=None):
     prof = profile
     if prof is None:
         try:
-            from . import workers; prof = workers.get_profile(user or "-")["data"]
+            from . import member_context as _mc; prof = _mc.profile(user or "-")   # P9 #13
         except Exception: prof = {}
     k = dict(DEFAULT)
     site = site_colours(str(prof.get("website") or ""), fetch=fetch) if prof.get("website") else None

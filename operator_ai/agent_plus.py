@@ -1,6 +1,7 @@
 """Agent extensions (31 Oct): the 90-day scaling plan, chat-made schedules and one-sentence assistants, plus their fast routing.
 Registered into agent.TOOLS at import time (bottom of agent.py). Nothing here sends anything anywhere."""
 from . import mbang_method as _mm
+from . import member_context   # P9 #13: the one member-context contract
 import re, time, threading, traceback
 from collections import OrderedDict
 from . import agent, agent_memory, scaling_plan as SP
@@ -325,7 +326,7 @@ def _cites(query, k=3):
 
 def t_scaling_plan(turn, sid, c, user):
     from . import workers
-    try: prof = workers.get_profile(user["username"])["data"]
+    try: prof = member_context.profile(user["username"])
     except Exception: prof = {}
     turn.step(sid, label="Reading your numbers", status="running")
     prev = SP.get(user["username"])

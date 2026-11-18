@@ -1,0 +1,328 @@
+"""P9 #13: ONE member-context contract that every generator uses.
+
+get(user, purpose, client_id=None, text="") returns, for THIS member in the bound workspace only:
+  profile        every builder field they filled (Business profile first, then their Get started answers), with currency
+  stage          their stage (profile choice, else derived from their own journey evidence)
+  goals          90-day goal + what they think is stuck
+  voice          tone + up to 3 voice samples (style only)
+  proof          ONLY the results they added as real and permissioned (never borrowed, never invented)
+  past_outputs   recent deliverables of the same kind
+  feedback       preferences learned from their ratings / notes (item 20)
+  results        what they logged (weekly check-ins), each with its source
+  limits         their standing opt-outs and caps (member_memory.constraints, honoured by meaning_guard)
+  client         optional: one of THEIR clients (client_memory, active only); then the client's offer / audience / brand are used and
+                 the member's own data only where it is about them as the service provider
+  used           field names that went into the prompt (provenance, names only)
+  missing        required fields for this purpose that are empty
+  question       the one question to ask when something required is missing (item 14), else None
+  block          the prompt text (private fields included, labelled private: prompts only, never public pages)
+  built_from     the plain "Built for you from: offer, audience, tone, 2 voice samples, your proof (1 item)" line (names, never values)
+
+Nothing here calls a model, writes anything, or reads another member's rows. Every part degrades to empty rather than raising, except an
+unknown or removed client, which is an error the caller shows ("That client isn't in your list")."""
+import contextvars, re
+
+# P9 #15: "Build it for my client". The chat's "For: me / <client>" picker sets this for the turn; every get() in that turn (and the
+# saved asset's provenance) then uses the CLIENT's facts. None = the member's own business.
+FOR_CLIENT = contextvars.ContextVar("member_context_for_client", default=None)
+
+# ---- what each purpose cannot be built without (item 14: ask for the one missing fact, never write a generic asset)
+REQUIRED = {
+    "ad": ("offer", "avatar"), "hooks": ("offer", "avatar"), "creative_brief": ("offer", "avatar"), "ad_design": ("offer",),
+    "webinar": ("offer", "avatar", "result"), "vsl": ("offer", "avatar", "result"), "funnel": ("offer", "avatar"),
+    "landing": ("offer", "avatar"), "outreach": ("offer", "avatar"), "followup": ("offer",), "booking": ("offer",),
+    "sales": ("offer",), "call_script": ("offer", "avatar"), "objections": ("offer",), "offer_doc": ("offer", "avatar", "deliverables"),
+    "plan": ("goal_90d",), "targets": ("goal_90d", "price"), "lead_reply": ("offer",),
+}
+GENERAL = ("chat", "coach", "review", "report", "checkin", "onboarding", "fulfilment", "studio", "positioning", "journey")
+PURPOSES = set(REQUIRED) | set(GENERAL)
+
+QUESTION = {
+    "offer": "What do you sell, in one line?", "avatar": "Who exactly is this for?", "result": "What result do they get?",
+    "deliverables": "What does a client actually get from you?", "goal_90d": "What do you want to have in 90 days?",
+    "price": "What does it cost?", "pain": "What do they most want to avoid?",
+}
+# private: go into prompts only, never onto public pages or into the "built from" line as values (webinarrun keeps its own split too)
+PRIVATE = {"monthly_revenue", "clients", "bottleneck", "ad_spend", "close_rate", "show_rate", "capacity", "goal_90d", "team", "crm", "calendar"}
+PLAIN = {"business_name": "business name", "avatar": "audience", "timeframe_days": "timeframe", "goal_90d": "90-day goal", "voice_samples": "voice samples",
+         "brand_style": "brand look", "offer_type": "offer type", "lead_gen": "how you find clients", "monthly_revenue": "revenue",
+         "close_rate": "close rate", "show_rate": "show rate", "ad_spend": "ad spend"}
+ORDER = ("business_name", "niche", "offer", "price", "currency", "offer_type", "mechanism", "avatar", "result", "pain", "timeframe_days",
+         "deliverables", "objections", "competitors", "messaging", "channels", "lead_gen", "funnel", "website", "links", "assets", "brand_style",
+         "tone", "stage", "goal_90d", "bottleneck", "monthly_revenue", "clients", "ad_spend", "close_rate", "show_rate", "capacity", "team")
+SETTINGS_MAP = (("name", "business_name"), ("offer", "offer"), ("icp", "avatar"), ("audience", "channels"), ("price", "price"), ("goal", "goal_90d"))
+# which past deliverables count as "the same kind" (member_memory deliverable rows are short labelled lines)
+KIND_WORDS = {"ad": r"\bad|hook|creative|brief", "hooks": r"hook", "creative_brief": r"brief|creative|\bad", "webinar": r"webinar",
+              "vsl": r"\bvsl|video sales", "funnel": r"funnel|landing|page", "landing": r"landing|page", "outreach": r"outreach|opener|\bdm|email",
+              "followup": r"follow", "sales": r"sales|call|script", "call_script": r"script|call", "offer_doc": r"offer|proposal",
+              "plan": r"plan|90", "objections": r"objection"}
+
+
+def _who(user):
+    return (user or {}).get("username") if isinstance(user, dict) else user
+
+
+def _t(v, n=600): return re.sub(r"\s+", " ", str(v if v is not None else "")).strip()[:n]
+
+
+def _filled(v): return v not in (None, "") and not (isinstance(v, str) and not v.strip())
+
+
+def profile(user, settings_fallback=True):
+    """The member's builder facts: their Business profile first (what the builders and the profile screen use), then their Get started
+    answers (settings 'business') for anything the profile lacks. The ONE profile read every generator goes through.
+    settings_fallback=False: the profile alone (mbang._context labels the Get started answers itself).
+    P9 #15: while the chat builds for one of the member's clients (FOR_CLIENT), the builders get the CLIENT's facts here, with the
+    member's own only where it is about them as the provider (currency, stage, offer type, capacity, team)."""
+    own = _own_profile(user, settings_fallback)
+    cid = FOR_CLIENT.get()
+    if not cid or not settings_fallback: return own
+    try: return _client_profile(own, _client(_who(user), cid))
+    except LookupError: return own
+
+
+PROVIDER = ("currency", "stage", "offer_type", "lead_gen", "capacity", "team")
+
+
+def _client_profile(own, client):
+    base = {k: v for k, v in own.items() if k in PROVIDER}
+    base.update(client["facts"]); base.setdefault("business_name", client["name"])
+    return base
+
+
+def _own_profile(user, settings_fallback=True):
+    u = _who(user); d = {}
+    if not u: return d
+    try:
+        from . import workers
+        d = {k: v for k, v in (workers.get_profile(u)["data"] or {}).items() if not str(k).startswith("_")}
+    except Exception: d = {}
+    if not settings_fallback: return d
+    try:
+        from . import settings as _st
+        b = _st.get("business", {}) or {}
+        for src, dst in SETTINGS_MAP:
+            if not _filled(d.get(dst)) and _filled(b.get(src)): d[dst] = _t(b.get(src), 600)
+    except Exception: pass
+    return d
+
+
+def limits(user, n=8):
+    """The member's own standing opt-outs and caps ('I don't do cold calls', 'max £50/day'); meaning_guard honours them."""
+    try:
+        from . import member_memory as MM
+        return [c["text"] for c in MM.constraints(_who(user), n)] if _who(user) else []
+    except Exception: return []
+
+
+def _items(text, n=5):
+    """Split a free-text list (proof, samples) into items; drop template slots and 'e.g.' examples."""
+    parts = [p.strip(" -•*\t") for p in re.split(r"\n\s*\n|\n|\s*[;•]\s*", str(text or "")) if p.strip(" -•*\t")]
+    return [p[:400] for p in parts if len(p) > 3 and not re.search(r"\[[^\]]*\]|^e\.?g\.?\b", p, re.I)][:n]
+
+
+def _stage(user, prof):
+    try:
+        from . import workers
+        lab = dict(workers.CHOICES["stage"])
+        if prof.get("stage") in lab: return {"key": prof["stage"], "label": lab[prof["stage"]], "source": "your Business profile"}
+    except Exception: pass
+    try:
+        from . import member_journey as MJ
+        s = MJ.stage(user, prof) or {}
+        key = s.get("key") or s.get("stage")
+        if key: return {"key": key, "label": s.get("label") or MJ.LABEL.get(key, key), "source": "worked out from what you logged"}
+    except Exception: pass
+    return None
+
+
+def _client(user, client_id):
+    from . import client_memory as CM
+    c = CM.get(user, client_id)   # active only: a removed client is never used
+    if not c: raise LookupError("That client isn't in your list (or was removed).")
+    p = c.get("profile") or {}
+    def sec(f):
+        x = p.get(f)
+        if isinstance(x, dict): return _t(x.get("user") or x.get("web") or x.get("text"), 600), bool(x.get("user"))
+        return _t(x, 600), True
+    out = {"id": c["id"], "name": c["name"], "facts": {}, "unverified": []}
+    for f, dst in (("offer", "offer"), ("audience", "avatar"), ("funnel", "funnel"), ("ads", "ads")):
+        v, mine = sec(f)
+        if v:
+            out["facts"][dst] = v
+            if not mine: out["unverified"].append(dst)
+    notes = [n.get("text") for n in (p.get("notes") or []) if isinstance(n, dict) and n.get("text")][-3:]
+    if notes: out["notes"] = notes
+    if c.get("website"): out["facts"]["website"] = _t(c["website"], 200)
+    return out
+
+
+def get(user, purpose="chat", client_id=None, text=""):
+    u = _who(user)
+    purpose = purpose if purpose in PURPOSES else "chat"
+    client_id = client_id or FOR_CLIENT.get()
+    prof = _own_profile(u) if u else {}
+    ctx = {"purpose": purpose, "user": u, "profile": {}, "stage": None, "goals": {}, "voice": {"tone": "", "samples": []}, "proof": [],
+           "past_outputs": [], "feedback": [], "results": [], "limits": [], "client": None, "used": [], "missing": [], "question": None}
+    client = _client(u, client_id) if client_id else None
+    if client:
+        # building for one of the member's clients: the CLIENT's facts; the member's own only as the provider (currency, stage, limits)
+        base = _client_profile(prof, client)
+        ctx["client"] = {"id": client["id"], "name": client["name"], "unverified": client["unverified"], "notes": client.get("notes") or []}
+        prof_use = base
+    else:
+        prof_use = prof
+    ctx["profile"] = {k: prof_use[k] for k in ORDER if _filled(prof_use.get(k))}
+    ctx["stage"] = _stage(u, prof) if u else None
+    ctx["goals"] = {k: _t(prof.get(k), 300) for k in ("goal_90d", "bottleneck") if _filled(prof.get(k))}
+    if not client:
+        ctx["voice"] = {"tone": _t(prof.get("tone"), 200), "samples": _items(prof.get("voice_samples"), 3)}
+        ctx["proof"] = [{"claim": p, "source": "your Business profile (you added it as a real, permissioned result)"} for p in _items(prof.get("proof"), 5)]
+    try:
+        from . import member_memory as MM
+        ctx["limits"] = limits(u)
+        if u:
+            prefs = MM.list_(u, ["preference"], 20)
+            ctx["feedback"] = [{"id": r["id"], "text": r["text"], "source": r.get("source") or "memory"} for r in prefs][:6]
+            rx = KIND_WORDS.get(purpose)
+            dls = MM.list_(u, ["deliverable"], 40)
+            if rx: dls = [r for r in dls if re.search(rx, r["text"], re.I)]
+            if client: dls = [r for r in dls if client["name"].lower() in r["text"].lower()]
+            ctx["past_outputs"] = [{"id": r["id"], "text": _t(r["text"], 240)} for r in dls[:3]]
+    except Exception: pass
+    try:
+        from . import member_journey as MJ
+        rows = MJ.history(u, 4) if u else []
+        ctx["results"] = [{**{k: r[k] for k in ("week", "outreach", "conversations", "booked", "shown", "closed", "cash", "currency") if r[k] not in (None, "")},
+                           "source": f"your check-in, week of {r['week']}"} for r in rows]
+    except Exception: pass
+    req = REQUIRED.get(purpose, ())
+    ctx["missing"] = [f for f in req if not _filled(ctx["profile"].get(f))]
+    if ctx["missing"]: ctx["question"] = question(ctx, ctx["missing"][0])
+    used = list(ctx["profile"])
+    if ctx["voice"]["samples"]: used.append("voice_samples")
+    if ctx["proof"]: used.append("proof")
+    if ctx["feedback"]: used.append("preferences")
+    if ctx["limits"]: used.append("limits")
+    if ctx["results"]: used.append("results")
+    if ctx["past_outputs"]: used.append("past_outputs")
+    if client: used.append(f"client:{client['id']}")
+    ctx["used"] = used
+    ctx["block"] = block(ctx)
+    ctx["built_from"] = built_from(ctx)
+    return ctx
+
+
+def question(ctx, field):
+    """One short question card (item 14) with suggestions from what the member already told us (their memory), never invented."""
+    sugg = []
+    try:
+        from . import member_memory as MM
+        if ctx.get("user"):
+            sugg = [_t(r["text"], 120) for r in MM.relevant(ctx["user"], f"{field} {PLAIN.get(field, field)} {QUESTION.get(field, '')}", ["fact", "goal"], k=3)]
+    except Exception: pass
+    return {"type": "question", "field": field, "question": QUESTION.get(field, f"What is your {PLAIN.get(field, field)}?"),
+            "suggestions": sugg, "action": "answer_and_build",
+            "why": f"I need this to build it for you; I won't write a generic version.{' (For ' + ctx['client']['name'] + '.)' if ctx.get('client') else ''}"}
+
+
+def _money(prof, v):
+    try:
+        from . import workers
+        return workers.money(prof, v)
+    except Exception: return str(v)
+
+
+def block(ctx):
+    """Prompt text. Private fields are labelled private (prompts only). Client parts from public pages are marked unverified."""
+    p = ctx.get("profile") or {}
+    who = f"this member's client {ctx['client']['name']}" if ctx.get("client") else "this member's business"
+    pub = [f"{PLAIN.get(k, k.replace('_', ' '))}: {_money(p, p[k]) if k == 'price' else _t(p[k], 400)}" for k in p if k not in PRIVATE]
+    priv = [f"{PLAIN.get(k, k.replace('_', ' '))}: {_t(p[k], 200)}" for k in p if k in PRIVATE]
+    parts = []
+    if pub: parts.append(f"FACTS ({who}; use them exactly, never invent others): " + "; ".join(pub))
+    if ctx.get("client") and ctx["client"].get("unverified"):
+        parts.append("From the client's public pages (unverified: say 'to confirm' when you use them): " + ", ".join(ctx["client"]["unverified"]))
+    if priv: parts.append("PRIVATE (for your reasoning only; never put these on a public page, ad or email): " + "; ".join(priv))
+    if ctx.get("stage"): parts.append(f"STAGE: {ctx['stage']['label']}")
+    v = ctx.get("voice") or {}
+    if v.get("tone"): parts.append(f"TONE: {v['tone']}")
+    if v.get("samples"): parts.append("HOW THEY WRITE (match the style, never copy the words): " + " | ".join(s[:200] for s in v["samples"]))
+    if ctx.get("proof"): parts.append("PROOF (only these, word for word; nothing else counts as a result): " + " | ".join(x["claim"] for x in ctx["proof"]))
+    else: parts.append("PROOF: none given. Don't claim results, numbers of clients or testimonials.")
+    if ctx.get("limits"): parts.append("THEIR RULES (never suggest, draft or plan anything these rule out): " + " | ".join(ctx["limits"][:6]))
+    if ctx.get("feedback"): parts.append("THEIR PREFERENCES (from their feedback): " + " | ".join(f["text"][:160] for f in ctx["feedback"]))
+    if ctx.get("results"): parts.append("WHAT THEY LOGGED (each figure is theirs; cite the week): " + " | ".join(
+        ", ".join(f"{k} {r[k]}" for k in r if k not in ("source", "week", "currency")) + f" ({r['source']})" for r in ctx["results"][:2]))
+    if ctx.get("past_outputs"): parts.append("BUILT BEFORE (same kind; don't repeat it): " + " | ".join(x["text"] for x in ctx["past_outputs"]))
+    return "\n".join(parts)
+
+
+def built_from(ctx):
+    """'Built for you from: offer, audience, tone, 2 voice samples, your proof (1 item)'. Field NAMES only, never values."""
+    p = ctx.get("profile") or {}
+    names = [PLAIN.get(k, k.replace("_", " ")) for k in ("offer", "avatar", "result", "pain", "mechanism", "price", "deliverables", "objections", "tone") if k in p]
+    vs = len((ctx.get("voice") or {}).get("samples") or [])
+    if vs: names.append(f"{vs} voice sample{'s' if vs != 1 else ''}")
+    pr = len(ctx.get("proof") or [])
+    if pr: names.append(f"your proof ({pr} item{'s' if pr != 1 else ''})")
+    if ctx.get("stage"): names.append("your stage")
+    if ctx.get("goals"): names.append("your goals")
+    if ctx.get("feedback"): names.append("your preferences")
+    if ctx.get("limits"): names.append("your rules")
+    if ctx.get("results"): names.append("what you logged")
+    if not names: return ""
+    head = f"Built for {ctx['client']['name']} from" if ctx.get("client") else "Built for you from"
+    return f"{head}: {', '.join(names)}"
+
+
+# ---- P9 #14: stay relevant. A question about a different channel or a different kind of business is answered as asked; the member's
+# saved profile is not forced into it (eval n02: a Google Performance Max question for B2B SaaS got "import your Instagram assets").
+CHANNELS = {"google": r"\bgoogle\b|\bpmax\b|performance max|youtube ads|search ads", "linkedin": r"linked ?in", "tiktok": r"tik ?tok",
+            "meta": r"\bfacebook\b|\binstagram\b|\bmeta ads?\b|\bfb\b|\big\b|\breels?\b", "email": r"\bemails?\b|newsletter", "seo": r"\bseo\b",
+            "x": r"\btwitter\b|\bx\.com\b", "cold_calling": r"cold call", "webinars": r"\bwebinars?\b"}
+BIZ_KINDS = r"\b(b2b saas|saas|software company|e-?commerce|ecom|dropshipping|shopify store|law firm|dental|dentist|restaurant|real estate|" \
+            r"estate agen\w+|plumb\w+|roofing|accountan\w+|physio\w*|gym|salon|clinic|agency|tutor\w*|coach\w*|consult\w*)\b"
+
+
+def relevance(text, prof):
+    """-> {'off_profile': bool, 'why': str, 'asked': [...], 'mine': [...]}. Off-profile when the question names a channel the member's
+    profile doesn't use (and none it does), or a kind of business their profile isn't."""
+    t = str(text or "").lower()
+    mine_t = " ".join(str((prof or {}).get(k) or "") for k in ("channels", "lead_gen", "funnel", "niche", "offer", "avatar", "business_name", "offer_type")).lower()
+    asked = sorted(c for c, rx in CHANNELS.items() if re.search(rx, t))
+    mine = sorted(c for c, rx in CHANNELS.items() if re.search(rx, mine_t))
+    why = []
+    if asked and mine and not set(asked) & set(mine): why.append(f"the question is about {', '.join(asked)}, which isn't one of their saved channels ({', '.join(mine)})")
+    kinds = {m.group(1) for m in re.finditer(BIZ_KINDS, t)}
+    if kinds and mine_t.strip() and not any(k.split()[0][:5] in mine_t for k in kinds):
+        why.append(f"the question is about a {sorted(kinds)[0]} business, not their saved one")
+    return {"off_profile": bool(why), "why": "; ".join(why), "asked": asked, "mine": mine}
+
+
+SKILL_PURPOSE = {"ads": "ad", "media_buying": "ad", "content": "hooks", "copy": "landing", "funnel": "funnel", "vsl": "vsl", "webinar": "webinar",
+                 "outreach": "outreach", "sales_call": "call_script", "offer": "offer_doc", "client_plan": "plan", "kpis": "targets",
+                 "report": "report", "onboarding": "onboarding", "fulfilment": "fulfilment", "retention": "followup", "icp": "positioning",
+                 "optimise": "review", "hiring": "chat"}
+
+
+def purpose_for(skill): return SKILL_PURPOSE.get(skill, skill if skill in PURPOSES else "chat")
+
+
+def stamp(md, ctx):
+    """Add the 'Built for you from' line to an asset once (field names only)."""
+    line = (ctx or {}).get("built_from") or ""
+    if not line or line in (md or ""): return md or ""
+    return (md or "").rstrip() + f"\n\n_{line}_\n"
+
+
+def public(ctx):
+    """The facts that may appear on a public page: never revenue, numbers, bottleneck or goals."""
+    return {k: v for k, v in (ctx.get("profile") or {}).items() if k not in PRIVATE}
+
+
+def as_member(ctx):
+    """The 'member' dict the pure builders (creative_brief, cold_pitch, hook_lab callers) take."""
+    return {"profile": dict(ctx.get("profile") or {}), "testimonials": [x["claim"] for x in ctx.get("proof") or []],
+            "proof": [{"claim": x["claim"], "verified": True, "permission": True} for x in ctx.get("proof") or []], "demo": False,
+            "client": (ctx.get("client") or {}).get("name")}

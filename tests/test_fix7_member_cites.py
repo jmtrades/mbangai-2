@@ -19,7 +19,7 @@ def _member(monkeypatch, answer, programme=True, seen=None):
     monkeypatch.setattr(llm, "available", lambda: True)
     monkeypatch.setattr(member_method, "notes_meta", lambda q, *a, **k: (seen.append(q) if seen is not None else None) or [dict(n) for n in NOTES])
     monkeypatch.setattr(member_method, "notes", lambda q, *a, **k: [n["text"] for n in NOTES])
-    monkeypatch.setattr(coach, "_client_business", lambda: "")
+    monkeypatch.setattr(coach, "_client_business", lambda *a: "")
     calls = []
     def chat(sys, user, **k):
         calls.append(user); return {"answer": answer}, 0.01

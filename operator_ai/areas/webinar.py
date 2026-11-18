@@ -3,6 +3,7 @@ Every op is gated. Email goes through the member's connected email (same sender 
 SMS drafts are kept and reported as not sent. DEMO registrants are never sent to, even after approval. Zoom / YouTube Live are OFF
 without keys and say so."""
 import os, re
+from .. import member_context   # P9 #13: the one member-context contract
 from .. import exec_hub as hub
 from . import email_send as em
 
@@ -94,7 +95,7 @@ def chat(X):
         turn.step(sid, label="Planning the webinar from the course method", status="running", tool="webinar")
         try:
             from .. import workers
-            prof = workers.get_profile(user["username"])["data"]
+            prof = member_context.profile(user["username"])
         except Exception: prof = {}
         demo = bool(re.search(r"\b(demo|test|practice|sample)\b", text, re.I))
         ev = W.create(text, user, demo=demo, prof=prof); p = ev["plan"]

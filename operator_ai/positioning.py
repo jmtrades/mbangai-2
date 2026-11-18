@@ -104,8 +104,8 @@ def member_facts(subject: str = "", extra: Optional[dict] = None) -> dict:
     prov: dict[str, str] = {}
     if subject:
         try:
-            from . import workers
-            d = workers.get_profile(subject)["data"] or {}
+            from . import member_context as _mc
+            d = _mc.profile(subject)
         except Exception: d = {}
         for k in PROFILE_KEYS + MEMBER_KEYS:
             if d.get(k) not in (None, ""): out[k] = d[k]; prov[k] = "profile"

@@ -5,6 +5,7 @@
 - plan_goal: open-ended goals ("get me 10 clients this month", "set up my whole business") become a visible plan that runs every step it can.
 Nothing here sends, posts, launches or touches a real ad or client account. Outward pieces are drafts in the approval queue."""
 import re, time, math, json, subprocess, tempfile, threading, traceback, contextvars
+from . import member_context   # P9 #13: the one member-context contract
 from .config import brand as _brand
 from pathlib import Path
 from datetime import datetime, timedelta
@@ -228,7 +229,7 @@ def t_video_review(turn, sid, c, user):
 def _profile(user):
     try:
         from . import workers
-        return workers.get_profile(user["username"])["data"] or {}
+        return member_context.profile(user["username"]) or {}
     except Exception: return {}
 
 def horizon(text):

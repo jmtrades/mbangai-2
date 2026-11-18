@@ -33,7 +33,8 @@ for (const v of readdirSync(join(root, "src/views")).filter((f) => f.endsWith(".
   // Goals (the workspace's own goal runs) and Members (the owner's real community sign-ups) are live records, never demo rows.
   // OwnerCommand (owner command centre) lists real member workspaces live; each demo/sample workspace's rows carry their own "Demo data" tag.
   // Computer is the member's own sandbox: their real files and task history, never demo rows.
-  if (["Agent", "Computer", "Start", "Watch", "OwnerWorkspace", "Office", "Goals", "Members", "OwnerCommand"].includes(v)) continue;
+  // MyClients (P9 #15) is the member's own client list (client_memory), live records they typed, never demo rows.
+  if (["Agent", "Computer", "Start", "Watch", "OwnerWorkspace", "Office", "Goals", "Members", "OwnerCommand", "MyClients"].includes(v)) continue;
   if (v === "Live" || v === "Beyond") { rule(/<LiveBadge\b/.test(readFileSync(p, "utf8")) && !/<Demo\b/.test(readFileSync(p, "utf8")), `views/${v}.tsx: needs the LIVE label and no DEMO label`); continue; }
   if (existsSync(p) && !/Coming next/.test(readFileSync(p, "utf8"))) rule(/<Demo\b/.test(readFileSync(p, "utf8")), `views/${v}.tsx: no DEMO label`);
 }

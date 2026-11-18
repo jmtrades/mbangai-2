@@ -1,6 +1,7 @@
 """Routes for the chat-first agent (operator_ai/agent.py). Threads are private to their author. The stream is Server-Sent Events;
 GET .../messages is the polling fallback (same events, persisted). Nothing here sends anything anywhere."""
 import asyncio, json
+from . import member_context   # P9 #13: the one member-context contract
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from . import agent, agent_memory, auth, browse, mbang, tenancy, uploads, voice, workers
@@ -15,7 +16,7 @@ def _t(tid, u):
 
 @router.get("/api/mbang/agent/hello")
 def hello(u=Depends(R("mbang"))):
-    prof = workers.get_profile(u["username"])["data"]
+    prof = member_context.profile(u["username"])
     keep = {k: prof.get(k) for k in ("business_name", "niche", "offer", "price", "tone") if prof.get(k) not in (None, "")}
     return {"brand": agent.brand(), "disclosure": agent.disclosure(), "client": agent.client(), "programme": agent.programme(), "user": u["username"], "role": u["role"],
             "profile": keep, "owner_tools": u["role"] == "owner" and not agent.client()}
@@ -47,6 +48,9 @@ def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang
             agent.db.x("DELETE FROM threads WHERE id=? AND NOT EXISTS (SELECT 1 FROM messages WHERE thread_id=?)", (tid, tid))
             if prev[1]: return {"id": prev[0], "message_id": prev[1], "replayed": True}
             raise HTTPException(409, "Still sending that one. Give it a moment.")
+    if "for_client" in p:   # P9 #15: the "For: me / <client>" picker on the first message of a new chat
+        try: agent.set_for(tid, u, p.get("for_client"))
+        except ValueError as e: raise HTTPException(400, str(e))
     try: mid = agent.post(tid, u, text if isinstance(text, str) else "", [str(a)[:40] for a in atts][:6], regen=regen) if has else None
     except ValueError as e: raise HTTPException(400, str(e))
     if cid and mid: agent.cid_done(u, cid, mid)
@@ -81,6 +85,9 @@ def message_post(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
     if p.get("attachments") is not None and not isinstance(p.get("attachments"), list): raise HTTPException(422, "attachments must be a list")
     atts = p.get("attachments") if isinstance(p.get("attachments"), list) else []
     from . import credits as _crq; _crq.require("chat_quick")   # F-002: at 0 the chat shows the out-of-credits card, never a template reply
+    if "for_client" in p:   # P9 #15: the "For: me / <client>" picker (None or "" = me)
+        try: agent.set_for(tid, u, p.get("for_client"))
+        except ValueError as e: raise HTTPException(400, str(e))
     cid = agent.client_id(p.get("client_id"))
     regen = False
     if cid:   # hardening3: same client message id = the same send; a retry after a worker restart never posts it twice
@@ -447,7 +454,7 @@ def assistants_delete(aid: str, u=Depends(R("mbang"))):
 def checklist(u=Depends(R("mbang"))):
     from . import agent_assistants as AA, agent_schedules as AS, db as _db
     me = u["username"]
-    prof = workers.get_profile(me)["data"]
+    prof = member_context.profile(me)
     def n(sql, *a):
         try: return (_db.q(sql, a, one=True) or {"n": 0})["n"]
         except Exception: return 0

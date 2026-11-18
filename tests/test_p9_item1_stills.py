@@ -22,7 +22,7 @@ def _mock(monkeypatch, programme):
     monkeypatch.setattr(member_method, "notes_meta", lambda q: [META])
     monkeypatch.setattr(llm, "available", lambda: True)
     monkeypatch.setattr(coach, "vision_on", lambda: True)
-    monkeypatch.setattr(coach, "_client_business", lambda: "")
+    monkeypatch.setattr(coach, "_client_business", lambda *a: "")
     monkeypatch.setattr(coach, "_member_memory", lambda h: "")
     monkeypatch.setattr(vk, "pick_frames", lambda q, nm, *a, **k: [{"ref": "S1", "wid": "w1", "sha256": "h1", "bytes": b"img", "mime": "image/jpeg"}])
     monkeypatch.setattr(vk, "frames_for", lambda wid, *a: [{"sha256": "h1", "show_ok": True}])

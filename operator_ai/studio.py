@@ -54,6 +54,30 @@ DEMO_BRIEF = {"business": "Northside Physio (fictional demo business)", "audienc
               "proof": "", "offer": "12-week coaching programme, $750", "student": "student-demo-03", "stage": "gets replies but no booked calls", "hours": "6",
               "client": "client-demo-07", "numbers": "41 leads, 9 booked calls, 6 showed, 2 closed", "changed": "new hook on the main ad; reminder at 2 hours added"}
 
+# P9 #13: in a member's workspace the studio is about THEIR business (never the agency's own high-ticket outreach brief or money rule)
+MEMBER_DOMAIN = {
+ "outreach": dict(what="A first message and a value-first follow-up for one of your prospects, built from your Business profile. Queued for your approval; nothing is sent.",
+                  rules=["The opener is built from your offer and who it's for: no income claims, no invented results", "The follow-up adds one real asset of yours; nothing is sent until you approve it"]),
+}
+PREFILL = (("business", "business_name"), ("audience", "avatar"), ("outcome", "result"), ("mechanism", "mechanism"), ("proof", "proof"), ("offer", "offer"))
+
+
+def _member():
+    try:
+        from . import tenancy
+        return tenancy.is_client()
+    except Exception: return False
+
+
+def member_prefill(user):
+    """The brief fields a member doesn't have to retype, from member_context (their own facts; proof only what they added as real)."""
+    from . import member_context as _mc
+    cx = _mc.get(user, "studio")
+    p = _mc.public(cx); out = {k: str(p[src])[:400] for k, src in PREFILL if src != "proof" and p.get(src) not in (None, "")}
+    if cx.get("proof"): out["proof"] = cx["proof"][0]["claim"][:400]
+    return out, cx
+
+
 def _v(b, k, dflt=""):
     v = (b.get(k) or "").strip()
     return re.sub(r"\s+", " ", v)[:400] if v else dflt
@@ -158,11 +182,13 @@ def review(asset):
 def run(domain, brief, by):
     if domain not in DOMAINS: raise KeyError(domain)
     demo = not _real()
-    b = {**(DEMO_BRIEF if demo else {}), **{k: v for k, v in (brief or {}).items() if isinstance(v, str) and v.strip()}}
+    pre, cx = member_prefill(by) if _member() else ({}, None)
+    b = {**(DEMO_BRIEF if demo else {}), **pre, **{k: v for k, v in (brief or {}).items() if isinstance(v, str) and v.strip()}}
     out = []
     for a in _assets(domain, b):
         r = review(a)
         meta = {"studio": domain, "prospect_facing": a["prospect"], "client_asset": a["client_asset"], "report": a["report"], "review": {k: r[k] for k in ("score", "passed", "rubric")}}
+        if cx and cx.get("built_from"): meta["built_from"] = cx["built_from"]
         if a["kind"] in ("outreach", "follow-up 1", "booking"):
             meta["opener"] = a["kind"] == "outreach"
             meta["outreach_loop"] = True
@@ -195,8 +221,17 @@ def catalogue():
         ai = ("on: free-form rewrite available (budget %s tokens)" % bud) if bud > 0 and not llm.budget_zero() else              "off (AI budget 0): drafts come from rules and templates; free-form rewriting needs AI budget"
     except Exception:
         ai = "off (AI budget 0): drafts come from rules and templates; free-form rewriting needs AI budget"
-    return {"domains": [{"id": k, **{x: v[x] for x in ("label", "lane", "what", "fields", "rules")}} for k, v in DOMAINS.items()],
-            "defaults": DEMO_BRIEF if demo else {}, "recent": recent, "ai": ai}
+    mem = _member()
+    doms = [{"id": k, **{x: v[x] for x in ("label", "lane", "what", "fields", "rules")}, **(MEMBER_DOMAIN.get(k, {}) if mem else {})} for k, v in DOMAINS.items()]
+    return {"domains": doms, "defaults": DEMO_BRIEF if demo else {}, "recent": recent, "ai": ai}
+
+
+def catalogue_for(user):
+    """The catalogue plus, in a member's workspace, their own facts prefilled and the 'Built for you from' line."""
+    c = catalogue()
+    if _member():
+        pre, cx = member_prefill(user); c["defaults"] = {**c["defaults"], **pre}; c["built_from"] = cx.get("built_from") or ""
+    return c
 
 def get(rid):
     demo = not _real()
@@ -254,7 +289,7 @@ def freeform(domain, brief, instruction, by):
     if domain not in DOMAINS: raise KeyError(domain)
     from . import llm, settings as _s, tools
     demo = not _real()
-    b = {**(DEMO_BRIEF if demo else {}), **{k: v for k, v in (brief or {}).items() if isinstance(v, str) and v.strip()}}
+    b = {**(DEMO_BRIEF if demo else {}), **(member_prefill(by)[0] if _member() else {}), **{k: v for k, v in (brief or {}).items() if isinstance(v, str) and v.strip()}}
     instr = (instruction or "").strip()[:800]
     ai_on = int(_s.get("ai_token_budget", 0) or 0) > 0 and not llm.budget_zero() and llm.available()
     if not ai_on or not instr:

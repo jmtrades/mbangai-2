@@ -1,6 +1,7 @@
 """Chat tools for the video ad pipeline: 'cut this into ads' on an attached video, and 'launch the A/B hook test' (Meta, one-tap
 approval, practice account unless the owner connected Meta and switched live on). See video_ads.py for the editing itself."""
 import re, time
+from . import member_context   # P9 #13: the one member-context contract
 from . import agent, uploads, video_ads as VA
 
 VIDEO_INTENT = re.compile(r"\b(?:ads?|hooks?|cut|cuts|edit|edits|variants?|versions?|reels?|clips?|shorts?|tiktoks?|crops?|captions?|thumbnails?|a/?b)\b", re.I)
@@ -48,7 +49,7 @@ def fast(text, tid, user):
 
 def _profile(user):
     from . import workers
-    try: return workers.get_profile(user["username"])["data"] or {}
+    try: return member_context.profile(user["username"]) or {}
     except Exception: return {}
 
 def _from_link(turn, sid, user):

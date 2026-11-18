@@ -125,6 +125,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   useDialog(drawerRef, () => setDrawer(false), drawer);   // mobile chat drawer: Escape closes, Tab stays inside
   const [draft, setDraft] = React.useState(() => { try { const d = sessionStorage.getItem("agent_draft"); if (d) { sessionStorage.removeItem("agent_draft"); return d; } } catch { /* ignore */ } return ""; });
   const [sending, setSending] = React.useState(false);
+  const [forClient, setForClient] = React.useState("");   // P9 #15: "" = building for your own business
   const [note, setNote] = React.useState<string | null>(null);
   const [outCr, setOutCr] = React.useState<{ message?: string; button?: OutButton } | null>(null);   // F-002: 402 out_of_credits
   const [showLib, setShowLib] = React.useState(() => location.hash.startsWith("#/agent?lib"));
@@ -195,7 +196,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
     const umeta = files.length ? { attachments: files.map((f) => ({ id: f.id, name: f.name, kind: f.kind, words: f.words })) } : {};
     // hardening3: one id per send. If the server restarts mid-send, the same send goes again with the same id and the server returns
     // the first one, so a message is never posted twice and the member doesn't have to resend it.
-    const body = { text: t, attachments: files.map((f) => f.id), client_id: newClientId() };
+    const body = { text: t, attachments: files.map((f) => f.id), client_id: newClientId(), for_client: forClient || null };
     try {
       let id = cur, mid: number;
       if (!id) {
@@ -243,10 +244,20 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   // launch v2 C6 / UX-04: no mic when speech-to-text isn't available on this server; chat still answers in text
   const [sttOk, setSttOk] = React.useState(false);
   React.useEffect(() => { api<{ stt?: { installed?: boolean } }>("/api/voice/agent").then((r) => setSttOk(!!r.stt?.installed), () => setSttOk(false)); }, []);
+  // P9 #15: "For: me / <client>". Builds in this chat use the chosen client's offer and audience (My clients); "" = your own business.
+  const [myClients, setMyClients] = React.useState<{ id: string; name: string }[]>([]);
+  React.useEffect(() => { api<{ clients: { id: string; name: string }[] }>(`${ASK_API}/clients`).then((r) => setMyClients(r.clients || []), () => setMyClients([])); }, []);
   const tools = (
     <>
       <AttachButton att={att} disabled={busyAll} />
       {sttOk && <MicButton mic={mic} handsFree={handsFree} setHandsFree={setHandsFree} disabled={busyAll} />}
+      {myClients.length > 0 && (
+        <select aria-label="Build for" title="Who this is for" value={forClient} onChange={(e) => setForClient(e.target.value)} disabled={busyAll}
+          className="ml-1 h-8 max-w-[11rem] truncate rounded-full border bg-transparent px-2 text-[12px] text-muted-foreground">
+          <option value="">For: me</option>
+          {myClients.map((c) => <option key={c.id} value={c.id}>For: {c.name}</option>)}
+        </select>
+      )}
     </>
   );
   const composerFor = (big?: boolean) => (

@@ -268,10 +268,14 @@ def _profile_guarantee(subject):
     except Exception: return False
 
 def _context(subject):
-    try:
-        from . import workers
-        d = workers.get_profile(subject)["data"]
-    except Exception: d = {}
+    from . import member_context as _mc   # P9 #13: the one member-context contract (profile + standing rules)
+    if _mc.FOR_CLIENT.get():   # P9 #15: building for one of the member's clients: the CLIENT's facts, the member only as the provider
+        try:
+            cx = _mc.get(subject, "chat")
+            return (f"BUILDING FOR THE MEMBER'S CLIENT {cx['client']['name']} (the member runs this for them as a service; write as and for the client, "
+                    f"never mention the member's own offer, audience or results): " + cx["block"].replace("\n", "; "))[:3000]
+        except LookupError: _mc.FOR_CLIENT.set(None)
+    d = _mc.profile(subject, settings_fallback=False)
     keys = ("business_name", "niche", "offer", "price", "tone", "mechanism", "avatar", "result", "pain", "timeframe_days", "channels", "funnel", "ad_spend", "close_rate", "show_rate", "goal_90d", "bottleneck", "proof", "brand_style", "links", "assets", "website")
     bits = [f"{k.replace('_', ' ')}: {str(d[k])[:400]}" for k in keys if d.get(k) not in (None, "")]
     if str(d.get("voice_samples") or "").strip():   # ux1: their own words, so copy sounds like them (style only)
@@ -289,8 +293,7 @@ def _context(subject):
         mem = agent_memory.context(subject, 500)
     except Exception: mem = ""
     try:   # Package 20: the member's own standing opt-outs / limits, always (not relevance-gated), bounded
-        from . import member_memory
-        _rs = [r["text"][:160] for r in member_memory.constraints(subject, 6)]
+        _rs = [t[:160] for t in _mc.limits(subject, 6)]
         if _rs: mem = (mem + "; " if mem else "") + "their standing rules (never break these; never suggest anything they rule out): " + " | ".join(_rs)
     except Exception: pass
     try:   # fix5i: the cost-per-client worked out in chat is the one number every later piece uses (no re-derived £332 vs £300)
@@ -963,6 +966,13 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
     if tenancy.is_client():   # P9 addendum L1/L3: a member's saved deliverable never carries a bracketed placeholder (AI or template)
         from . import fallback as _fb
         _p = _fb.member_profile(owner); title, md = _fb.fill_placeholders(title, _p), _fb.fill_placeholders(md, _p)
+        try:   # P9 #13: every member asset says, in plain words, which of their facts it was built from (names, never values)
+            from . import member_context as _mc
+            _cx = _mc.get(owner, _mc.purpose_for(skill), client_id=(meta or {}).get("client_id"))
+            md = _mc.stamp(md, _cx); meta = {**(meta or {}), "built_from": _cx["built_from"], "context_used": _cx["used"],
+                                             **({"built_for_client": _cx["client"]["id"]} if _cx.get("client") else {})}
+        except LookupError: raise
+        except Exception: pass
     src = [{k: e.get(k) for k in ("ref", "title", "method", "kind", "file", "lines", "quote")} for e in used]
     did = db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,run_id,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
                (owner, skill, title[:160], request[:2000], md, json.dumps(src)[:60000], json.dumps(meta, default=str)[:20000], run_id, time.time(), int(demo)))

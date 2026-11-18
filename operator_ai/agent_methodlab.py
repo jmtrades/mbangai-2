@@ -13,6 +13,7 @@ prompts       - the versioned prompt library and the 90-day 'what to ask' guide;
 insights      - (owner) what members ask, where there was no lesson to cite, content ideas.
 Every output is saved as a deliverable. Nothing is sent, posted or changed on any ad account."""
 import json, re, time, traceback
+from . import member_context   # P9 #13: the one member-context contract
 from . import agent, db
 
 VERSION = "agent_methodlab@1"
@@ -138,7 +139,7 @@ def _profile(user):
     try:
         from . import workers
         u = (user or {}).get("username")
-        return dict(workers.get_profile(u)["data"] or {}) if u else {}
+        return dict(member_context.profile(u) or {}) if u else {}
     except Exception: return {}
 
 # profile field -> brief key, used only when the member did not say it in this message

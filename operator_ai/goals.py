@@ -26,6 +26,7 @@ goal_id set, start_planned) with ge_* tools. Those tools may raise Blocked (a ge
 stops, independent steps continue, the run ends 'partial'), register a RECONCILER (read-back after a crash instead of 'unknown' when
 the effect is observable) and are superseded (supersede) when a newer plan version takes over. tick() also runs goal_engine.tick()."""
 from __future__ import annotations
+from . import member_context   # P9 #13: the one member-context contract
 import contextvars, hashlib, json, re, threading, time, traceback, uuid
 from concurrent.futures import ThreadPoolExecutor
 from . import db
@@ -461,7 +462,7 @@ def _artifact_meta(run, step):
 
 def _prof(username):
     try:
-        from . import workers; return workers.get_profile(username)["data"] or {}
+        from . import workers; return member_context.profile(username) or {}
     except Exception: return {}
 
 def _user(username):
@@ -768,7 +769,8 @@ def tool_booking(run, step):
     out = _j(step.get("output"), None) or {}
     out.setdefault("until", time.time() + _j(run["budget"]).get("reply_window_h", 120) * 3600)
     out.setdefault("offered", {}); out.setdefault("queue", [])
-    brand = (_prof(run["username"]).get("business_name") or "your programme")
+    from . import tenancy
+    brand = (_prof(run["username"]).get("business_name") or (tenancy.current() or {}).get("name") or "us")   # P9 #14: never "your programme"
     for t in replied(run):
         if t["name"] in out["offered"]: continue
         slots, src = _slots()

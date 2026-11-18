@@ -216,7 +216,7 @@ def _coach(monkeypatch, lib, vision):
     monkeypatch.setattr(tenancy, "is_client", lambda: True); monkeypatch.setattr(tenancy, "is_programme", lambda: True)
     monkeypatch.setattr(llm, "available", lambda: True)
     monkeypatch.setattr(member_method, "notes_meta", lambda q, *a, **k: [dict(n) for n in VIS_NOTES(lib)])
-    monkeypatch.setattr(coach, "_client_business", lambda: "")
+    monkeypatch.setattr(coach, "_client_business", lambda *a: "")
     calls = {"vision": [], "chat": []}
     def chat(sys, user, **k): calls["chat"].append(user); return {"answer": ANS}, 0.01
     monkeypatch.setattr(llm, "chat", chat)

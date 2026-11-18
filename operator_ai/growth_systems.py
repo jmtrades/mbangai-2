@@ -27,8 +27,8 @@ def _init():
 
 def _prof(user):
     try:
-        from . import workers
-        return workers.get_profile(user["username"])["data"] or {}
+        from . import member_context as _mc
+        return _mc.profile(user)   # P9 #13
     except Exception: return {}
 
 def _s(v, n=120): return re.sub(r"\s+", " ", str(v or "")).strip()[:n]
@@ -57,7 +57,7 @@ STOP_ON = ["they reply", "they book a call", "they buy", "they unsubscribe or sa
 
 def steps_for(prof, user):
     biz = _s(prof.get("business_name"), 60) or "my business"; offer = _s(prof.get("offer"), 90) or "the programme"
-    who = _s(prof.get("avatar"), 80) or "people like you"; res = _s(prof.get("result"), 90) or "the result you came for"
+    who = _s(prof.get("avatar"), 80) or "[who it's for]"; res = _s(prof.get("result"), 90) or "the result you came for"
     pain = _s(prof.get("pain"), 90) or "the thing that's been holding you back"
     me = _s((user.get("name") or "").split(" ")[0], 30) or "me"
     book = "{book_url}"

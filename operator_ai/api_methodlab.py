@@ -1,5 +1,6 @@
 """methodgap-v1 HTTP surface for the method lab: deterministic, in-house, nothing sent or changed anywhere."""
 from fastapi import APIRouter, Body, Depends, HTTPException
+from . import member_context   # P9 #13: the one member-context contract
 from . import auth, ad_compliance as AC, hook_lab as H, market_psych as M, convo_audit as CA, sop_builder as S, prompt_library as P, skill_export as K
 
 router = APIRouter()
@@ -63,7 +64,7 @@ def _member(u):
     """The caller's OWN onboarding profile (offer, price, business name): used only to word the 'why I ask' budget line. Never another member's."""
     try:
         from . import workers
-        return dict(workers.get_profile(u["username"])["data"] or {})
+        return dict(member_context.profile(u["username"]) or {})
     except Exception: return {}
 
 @router.post(B + "/convo-audit")

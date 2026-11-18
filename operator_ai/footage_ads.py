@@ -14,6 +14,7 @@ things laid over or around their footage, each one labelled. Footage stays in th
 any other workspace (video_ads._mine + the per-tenant scope_dir).
 """
 import json, os, re, shutil, tempfile, textwrap, threading, time
+from . import member_context   # P9 #13: the one member-context contract
 from pathlib import Path
 from . import video_ads as VA
 
@@ -75,7 +76,7 @@ def _logo(user):
 def _profile(user):
     try:
         from . import workers
-        return workers.get_profile(user)["data"] or {}
+        return member_context.profile(user) or {}
     except Exception: return {}
 
 

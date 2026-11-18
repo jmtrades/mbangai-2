@@ -3,6 +3,7 @@ scale winners by at most 20% a day, the daily optimisation check and its schedul
 All Graph work is in meta_ads/meta_graph. Without a connected, switched-on live account everything runs on the labelled
 PRACTICE Meta account (simulated, no real money). Nothing spends without the owner's approval unless the owner set a standing cap."""
 import re, time, json, subprocess, traceback
+from . import member_context   # P9 #13: the one member-context contract
 from pathlib import Path
 from . import agent, db
 
@@ -134,7 +135,7 @@ def t_meta_connect(turn, sid, c, user):
 def _propose_launch(turn, sid, user, text, crs):
     ma = _ma()
     from . import workers
-    try: prof = workers.get_profile(user["username"])["data"] or {}
+    try: prof = member_context.profile(user["username"]) or {}
     except Exception: prof = {}
     spec = ma.build_spec(user, text, crs, prof); summ = ma.summary(spec)
     if spec["problems"]:

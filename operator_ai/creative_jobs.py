@@ -6,6 +6,7 @@ Flow (background thread, one job per press, fresh Idempotency-Key per attempt, n
   then fails honestly; nothing below the gate is ever shown.  No key -> status "needs_key" with a friendly message.
 Safety: one running job per kind, a daily cap (HIGGSFIELD_DAILY_MAX, default 12), scrubbed prompts with the SAFE suffix."""
 import contextvars, json, re
+from . import member_context   # P9 #13: the one member-context contract
 import os
 import random
 import threading
@@ -371,7 +372,7 @@ def _copy_for(j):
     prof, ctx = {}, ""
     try:
         from . import workers, mbang
-        prof = workers.get_profile(j.get("user") or "-")["data"]; ctx = mbang._context(j.get("user") or "-")
+        prof = member_context.profile(j.get("user") or "-"); ctx = mbang._context(j.get("user") or "-")
     except Exception: pass
     c, _ = I.write_copy(j["kind"], ((j.get("ask") or "") + "\nCREATIVE IDEA: " + (j.get("brief") or "")).strip(), ctx, str(prof.get("offer") or "the programme"), str(prof.get("niche") or "business owners"))
     return c

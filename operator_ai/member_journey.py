@@ -45,8 +45,8 @@ def week_of(d=None):
 
 def profile(username):
     try:
-        from . import workers
-        return dict(workers.get_profile(username)["data"] or {})
+        from . import member_context as _mc
+        return _mc.profile(username)   # P9 #13
     except Exception:
         return {}
 

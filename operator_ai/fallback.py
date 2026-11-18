@@ -110,8 +110,8 @@ def has_placeholder(text):
 def member_profile(username):
     """The member's Business profile data ({} if none). Never raises."""
     try:
-        from . import workers
-        return workers.get_profile(username)["data"] or {}
+        from . import member_context as _mc
+        return _mc.profile(username)   # P9 #13
     except Exception:
         return {}
 

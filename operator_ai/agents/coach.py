@@ -86,6 +86,8 @@ def member_context(student, question, history=None):
         from .. import agent_memory
         cx = agent_memory.context_for(student, question)
         out["rules"], out["ids"] = list(cx.get("constraints") or []), list(cx.get("ids") or [])
+        from .. import member_context as _mc   # P9 #13: the member-context contract's standing rules always apply
+        out["rules"] = list(dict.fromkeys(out["rules"] + _mc.limits(student)))
         hb = _member_memory(history)
         out["block"] = hb.strip() if hb else cx.get("block") or ""
         out["facts"] = [c for r in agent_memory.relevant(student, question, k=3) for c in r["clauses"][:1] if c not in out["rules"]][:3]
@@ -666,11 +668,16 @@ def no_assumed_currency(answer, known=""):
         return m.group(2) if m.group(2).replace(",", "") in mine else m.group(0)
     return re.sub(r"([£$€])\s?(\d[\d,]*(?:\.\d+)?)(?![\d.,]*\s?[kKmM]\b)", fix, answer)
 
-def _client_business():
-    """The member's saved business info (Get started > Your business), for tailoring general guidance. Their own data, never the owner's."""
+def _client_business(question=""):
+    """The member's saved business info (Get started > Your business), for tailoring general guidance. Their own data, never the owner's.
+    P9 #14: when the question is about a different channel or business, the profile is not forced into the answer."""
     try:
-        from .. import settings
+        from .. import settings, member_context as _mc
         b = settings.get("business", {}) or {}
+        rel = _mc.relevance(question, {"business_name": b.get("name") or "", "channels": b.get("audience") or "", "offer": b.get("offer") or "", "avatar": b.get("icp") or ""}) if question else {"off_profile": False}
+        if rel["off_profile"]:
+            return ("\n\nBUSINESS INFO: not used for this question (" + rel["why"] + "). Answer the question exactly as asked, for the channel and "
+                    "business it names. Don't bring in the member's saved offer, audience or channels, and don't suggest reusing their assets from other channels.")
         bits = [f"{k}: {str(b.get(k))[:300]}" for k in ("name", "offer", "icp", "price", "audience", "goal") if str(b.get(k) or "").strip()]
         if str(b.get("price") or "").strip() and not price_currency_known(str(b.get("price"))):   # FINAL A3: never assume £ (or $)
             bits.append("price currency: not given. Write their price and any money amounts with no currency symbol, or ask which currency; never assume pounds or dollars.")
@@ -949,7 +956,7 @@ def _best_practice(question, r=None, history=None):
     client = tenancy.is_client()   # members' own workspaces: neutral general guidance (no owner voice, no owner names), labelled as such
     try:
         from .. import member_method
-        biz = (_client_business() + _member_memory(history)) if client else ""
+        biz = (_client_business(question) + _member_memory(history)) if client else ""
         cite = client and member_method.cites_on()   # fix7: programme members get [S#] pointers to the lesson/SOP by name
         nq = question
         if cite and _SRC_Q.search(question):   # "which part of the training is that from?" -> look up the earlier question's lessons

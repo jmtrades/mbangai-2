@@ -1,0 +1,75 @@
+/* P9 #15: the member's OWN clients (people they run ads, webinars or funnels for). Each client keeps its own offer and audience, so
+   "build an ad for Harbour Dental" uses the client's facts, not the member's. Pick the client in chat with "For:". Research reads
+   public pages only; anything it finds is marked unverified until you confirm it. Removed clients are never used. */
+import * as React from "react";
+import { api, send, type Me } from "@/lib/api";
+import { ASK_API } from "@/lib/brand";
+import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Field, Input, TextArea } from "@/components/form";
+
+interface Sec { user?: string; web?: string }
+interface Client { id: string; name: string; website?: string; status: string; research_status?: string; profile: { offer?: Sec | string; audience?: Sec | string; notes?: { text: string }[] } }
+
+const val = (s?: Sec | string) => (typeof s === "string" ? s : s?.user || s?.web || "");
+const fromWeb = (s?: Sec | string) => typeof s === "object" && !!s?.web && !s?.user;
+
+export default function MyClients(_: { me: Me; go: (k: string) => void }) {
+  const list = useAsync(() => api<{ clients: Client[] }>(`${ASK_API}/clients`), []);
+  const [name, setName] = React.useState(""); const [site, setSite] = React.useState("");
+  const [err, setErr] = React.useState<unknown>(); const [note, setNote] = React.useState("");
+  const add = async () => {
+    setErr(undefined);
+    try { await api(`${ASK_API}/clients`, { name, website: site || undefined, research: !!site }); setName(""); setSite(""); setNote("Client added. Fill in their offer and audience so builds use their facts."); list.reload(); }
+    catch (e) { setErr(e); }
+  };
+  if (list.error) return <ErrorBox error={list.error} />;
+  if (!list.data) return <Skeleton className="h-64" />;
+  return (
+    <>
+      <PageHeader title="My clients" subtitle="The businesses you build for. In chat, pick “For: <client>” and every ad, webinar or funnel uses that client's offer and audience, never yours." />
+      {note && <p className="mb-3 text-[12.5px] text-ok">{note}</p>}
+      {err !== undefined && <div className="mb-3"><ErrorBox error={err} /></div>}
+      <Card className="mb-4">
+        <CardHeader title="Add a client" />
+        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <Field label="Client name"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Harbour Dental" /></Field>
+          <Field label="Website (optional, public pages only)"><Input value={site} onChange={(e) => setSite(e.target.value)} placeholder="https://" /></Field>
+          <Button onClick={add} disabled={name.trim().length < 2}>Add client</Button>
+        </div>
+      </Card>
+      {list.data.clients.length === 0 ? <Empty title="No clients yet" hint="Add the first business you build for. Your own business stays in Business profile." /> :
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">{list.data.clients.map((c) => <ClientCard key={c.id} c={c} onChange={list.reload} />)}</div>}
+    </>
+  );
+}
+
+function ClientCard({ c, onChange }: { c: Client; onChange: () => void }) {
+  const [offer, setOffer] = React.useState(val(c.profile.offer)); const [aud, setAud] = React.useState(val(c.profile.audience));
+  const [err, setErr] = React.useState<unknown>(); const [msg, setMsg] = React.useState("");
+  const save = async () => {
+    setErr(undefined);
+    try {
+      if (offer !== val(c.profile.offer)) await api(`${ASK_API}/clients/${c.id}/note`, { field: "offer", text: offer });
+      if (aud !== val(c.profile.audience)) await api(`${ASK_API}/clients/${c.id}/note`, { field: "audience", text: aud });
+      setMsg("Saved."); onChange();
+    } catch (e) { setErr(e); }
+  };
+  const remove = async () => { setErr(undefined); try { await send("DELETE", `${ASK_API}/clients/${c.id}`); onChange(); } catch (e) { setErr(e); } };
+  return (
+    <Card>
+      <CardHeader title={c.name} actions={<>{c.website && <Badge tone="neutral">{c.website.replace(/^https?:\/\//, "").slice(0, 32)}</Badge>}</>} />
+      {err !== undefined && <div className="mb-2"><ErrorBox error={err} /></div>}
+      <div className="grid gap-3">
+        <Field label="What they sell" hint={fromWeb(c.profile.offer) ? "From their public pages: unverified until you confirm it" : undefined}>
+          <TextArea rows={2} value={offer} onChange={(e) => setOffer(e.target.value)} /></Field>
+        <Field label="Who their customers are" hint={fromWeb(c.profile.audience) ? "From their public pages: unverified until you confirm it" : undefined}>
+          <TextArea rows={2} value={aud} onChange={(e) => setAud(e.target.value)} /></Field>
+        <div className="flex items-center gap-2">
+          <Button size="sm" onClick={save}>Save</Button>
+          <Button size="sm" variant="ghost" onClick={remove}>Remove client</Button>
+          {msg && <span className="text-[12px] text-ok">{msg}</span>}
+        </div>
+      </div>
+    </Card>
+  );
+}

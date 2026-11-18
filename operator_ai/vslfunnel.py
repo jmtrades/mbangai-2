@@ -25,6 +25,7 @@ normaliser (operator_ai.agents.sales), unknowns stored as unknown (lead.qual). f
 VSL, then book) where not watching is never a reason to reject. mobile_a11y(): static 360px / label / focus-order checks. Indexing
 metadata (canonical, description) only on the approved, published watch page; previews and per-applicant pages stay noindex."""
 from __future__ import annotations
+from . import member_context   # P9 #13: the one member-context contract
 import csv, datetime as dt, hashlib, html, io, json, re, secrets, threading, time, zipfile
 from pathlib import Path
 from urllib.parse import quote, urlencode, urlparse, parse_qs
@@ -153,8 +154,8 @@ FIELDS = [
 
 def _profile(user):
     try:
-        from . import workers
-        return workers.get_profile(user["username"])["data"] or {}
+        from . import member_context as _mc
+        return _mc.profile(user)   # P9 #13
     except Exception: return {}
 
 def prefill(user, text=""):
@@ -520,7 +521,7 @@ def build(user, a, thread_id=None):
     # funnelpro: per-member design (STANDARDS S-P3/S-X1) — accent/type/hero from their profile, never a shared template look
     try:
         from . import funnel_design as FD, workers
-        prof = workers.get_profile(user["username"])["data"]
+        prof = member_context.profile(user["username"])
         design = FD.design_for({**prof, "niche": a.get("niche") or prof.get("niche"), "tone": a.get("tone") or prof.get("tone"),
                                 "offer": a.get("offer") or prof.get("offer"), "avatar": a.get("who") or prof.get("avatar")}, brand=brand)
         c["accent"] = design["accent"]

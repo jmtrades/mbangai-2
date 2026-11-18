@@ -4,6 +4,7 @@ Every role turns a plain request into REAL artifacts: a saved deliverable (markd
 objects, or approval cards. Nothing here sends, posts or spends: outward/money steps go through actions.propose / db.enqueue only.
 Member-side (client workspaces) output never names the course authors; owner-side output keeps lesson citations."""
 from __future__ import annotations
+from .. import member_context   # P9 #13: the one member-context contract
 import json, re, time
 from .. import db, llm, tenancy
 
@@ -26,7 +27,7 @@ def member(): return tenancy.is_client()
 def profile(username):
     try:
         from .. import workers
-        return workers.get_profile(username)["data"] or {}
+        return member_context.profile(username) or {}
     except Exception: return {}
 
 _OFFER_RX = re.compile(r"\b(?:for|about|promote|selling)\s+(?:my|our|the|a|an)\s+([a-z0-9][\w' -]{2,50}?\b(?:coaching|programme|program|course|offer|membership|agency|service|business|clinic|studio|app|product))\b", re.I)

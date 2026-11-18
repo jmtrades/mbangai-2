@@ -11,7 +11,7 @@ the AI disclosure is always on, budgets are read and never changed."""
 from . import mbang_method as _mm
 import os
 import contextvars, urllib.parse, json, re, threading, time, traceback
-from . import db, llm, mbang, threads, tenancy, guardrails, voice_style, browse, usage
+from . import db, llm, mbang, threads, tenancy, guardrails, voice_style, browse, usage, member_context
 from .runtime import scrub, scrub_persona
 
 SOURCE = "agent"
@@ -968,9 +968,72 @@ def _names_client(text, said=()):
     names = {w for x in said for w in re.findall(r"(?<![.!?:]\s)(?<!^)\b([A-Z][a-z]{2,15})\b", x.strip())} - {"DEMO", "Hi", "Hello", "I", "The", "We", "My", "Is", "Can", "What", "How", "Thursday", "Friday", "Monday", "Tuesday", "Wednesday", "Saturday", "Sunday"}
     return any(re.search(rf"\b{re.escape(n)}\b", t) for n in names) or bool(re.search(r"\bfor\s+[A-Z][a-z]{2,15}\b|\b[A-Z][a-z]{2,15}\s+(?:has\s+|just\s+)*(?:signed|joined|paid)\b", t))
 
+# P9 #14: ask, don't guess. A member build whose required fact is missing asks that ONE question; the next short reply is saved to their
+# Business profile (with provenance) and the build runs. Keyed by thread; expires after 30 minutes.
+_ASK = {}
+ASK_TTL = 1800
+_NEW_ASK = re.compile(r"^\s*(?:build|make|write|create|plan|draft|design|generate|review|show|help|what|how|why|can you|could you)\b", re.I)
+
+
+def _needs_fact(turn, sk, req, user, c):
+    """-> question dict when this member build lacks a required fact the request itself doesn't give; else None."""
+    if not client() or c.get("answered"): return None
+    cx = member_context.get(user, member_context.purpose_for(sk), client_id=c.get("client_id"))
+    if not cx["missing"]: return None
+    if len(re.findall(r"\w+", req)) > 14: return None   # a long ask carries its own facts (offer, audience); the model is told to use them
+    return cx["question"]
+
+
+# P9 #15: the chat's "For: me / <client>" picker, per thread. Only an ACTIVE client of THIS member; a removed client is never used.
+_FOR = {}
+CLIENT_FIELD = {"offer": "offer", "avatar": "audience"}
+
+
+def set_for(tid, user, cid):
+    if not cid: _FOR.pop(tid, None); return None
+    from . import client_memory as CM
+    c = CM.get(user, str(cid))
+    if not c: raise ValueError("That client isn't in your list (or was removed).")
+    _FOR[tid] = c["id"]; return {"id": c["id"], "name": c["name"]}
+
+
+def for_client(tid, user):
+    """The active client this thread builds for, re-checked every turn (removed since = back to 'me')."""
+    cid = _FOR.get(tid)
+    if not cid: return None
+    from . import client_memory as CM
+    if not CM.get(user, cid): _FOR.pop(tid, None); return None
+    return cid
+
+
+def take_answer(tid, text, user):
+    """The reply to a pending fact question -> the build call to resume, after saving the answer to the member's profile."""
+    qa = _ASK.get(tid)
+    if not qa or time.time() - qa["at"] > ASK_TTL or not str(text or "").strip() or _NEW_ASK.match(text) or len(text) > 400:
+        if qa and (time.time() - qa["at"] > ASK_TTL or _NEW_ASK.match(text or "")): _ASK.pop(tid, None)
+        return None
+    _ASK.pop(tid, None)
+    if qa["field"] and qa.get("client_id"):   # building for a client: the answer is about the CLIENT, saved on their record
+        from . import client_memory as CM
+        if CLIENT_FIELD.get(qa["field"]):
+            try: CM.set_field(user, qa["client_id"], CLIENT_FIELD[qa["field"]], scrub(text.strip())[:400])
+            except (ValueError, KeyError): return None
+    if qa["field"] and not qa.get("client_id"):
+        from . import workers
+        try: workers.put_profile(user["username"], {qa["field"]: scrub(text.strip())[:400], "_provenance": {qa["field"]: "chat:answer"}}, user["username"])
+        except ValueError: return None
+    return {"tool": "build", "skill": qa["skill"], "request": qa["request"], "answered": True, **({"client_id": qa["client_id"]} if qa.get("client_id") else {})}
+
+
 def t_build(turn, sid, c, user):
     sk = c["skill"]; title = mbang.BY[sk]["title"]
     req = scrub(str(c.get("request") or "").strip())[:1900] or turn.user_text
+    q = _needs_fact(turn, sk, req, user, c)
+    if q:   # never a generic asset: one question, prefilled suggestions from memory, then build
+        if turn.tid: _ASK[turn.tid] = {"field": q["field"], "skill": sk, "request": req, "at": time.time(), "client_id": c.get("client_id") or member_context.FOR_CLIENT.get()}
+        turn.step(sid, label="Need one detail first", status="done")
+        turn.question(f"{q['question']} {q['why']}", (q.get("suggestions") or [])[:3])
+        return {"tool": "build", "skill": sk, "title": title, "question": q, "deliverables": [], "ids": []}
     lock = c.get("locked") or {}
     if lock.get("mechanism") or lock.get("offer"):   # chained launch: the offer step named things; every later piece must reuse those exact names
         req = _lock_line(lock) + "\n\n" + req
@@ -1245,7 +1308,7 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
     from . import creative_jobs, full_build, workers
     d = mbang.deliverable(did); key = ((d.get("meta") or {}).get("ad_package") or {}).get("dir")
     pkg = full_build.ad_package(key) if key else []
-    try: prof = workers.get_profile(user["username"])["data"]
+    try: prof = member_context.profile(user)   # P9 #13
     except Exception: prof = {}
     if not pkg:   # outline-only build (AI off): still hand over real creatives, from plain lines built on the profile
         niche = str(prof.get("niche") or prof.get("avatar") or "business owners"); result = str(prof.get("result") or ""); offer = str(prof.get("offer") or "the programme")
@@ -1829,7 +1892,7 @@ def _aspect(text, kind):
 def _creative_brief(kind, req, user):
     """Turn 'make me a video ad' into a concrete, ad-safe text-to-image/video prompt from the saved profile."""
     from . import workers
-    try: prof = workers.get_profile(user["username"])["data"]
+    try: prof = member_context.profile(user)   # P9 #13
     except Exception: prof = {}
     offer = str(prof.get("offer") or "a coaching programme"); niche = str(prof.get("niche") or prof.get("avatar") or "business owners")
     fb_head = re.sub(r"\s+", " ", f"{offer}".strip())[:48]
@@ -1896,7 +1959,7 @@ def t_creative(turn, sid, c, user):
     if kind == "video" and not member:   # the full 10-15 s ad: hook overlay, captions, VO script, 3 variations. Planning is free; rendering all shots is a separate owner press.
         from . import creative_cut, workers
         try:
-            try: prof = workers.get_profile(user["username"])["data"]
+            try: prof = member_context.profile(user)   # P9 #13
             except Exception: prof = {}
             turn.step(sid, label="Planning the 10-15 s cut: hook, shots, captions, voice-over", status="running")
             cp = creative_cut.plan(req, mbang._context(user["username"]), str(prof.get("offer") or "the programme"), str(prof.get("niche") or prof.get("avatar") or "business owners"), aspect)
@@ -2058,6 +2121,8 @@ def advice_route(p, text):
 @_mm.applies(kind='coaching', text='text')
 def run_turn(tid, mid, user, text):
     turn = live(mid) or Turn(tid, mid, user); turn.user_text = text
+    try: member_context.FOR_CLIENT.set(for_client(tid, user) if client() else None)   # P9 #15: "For: <client>" picked in the chat
+    except Exception: member_context.FOR_CLIENT.set(None)
     try:   # gp7: stories the member told us themselves may be used in copy; anything else first-person becomes a placeholder
         from . import story_guard as _sg, member_memory as _mmm
         _own = [text or ""] + [h["text"] or "" for h in _hist(tid, 30) if h["role"] == "user"] + [r.get("text") or "" for r in _mmm.list_(user, limit=200)]
@@ -2149,8 +2214,11 @@ def run_turn(tid, mid, user, text):
         pend = automation.take(tid) if tid and automation.peek(tid) else None
         if pend and automation.STOP.search(text or ""):
             turn.say("OK, I've dropped that. Nothing ran and nothing was sent."); return turn.finish()
+        resume = take_answer(tid, text, user) if tid and tid in _ASK and not pend else None   # P9 #14: the answer to "Who exactly is this for?"
         if pend and automation.GO.search(text or ""):
             p, how = pend["plan"], "confirmed"; text = pend["text"]; turn.user_text = text
+        elif resume:
+            p, how = {"action": "tools", "calls": [resume]}, "answered"
         else:
             p, how = _attachment_plan(turn) or plan(text, tid, user)
             ask = automation.needs_ask(p.get("calls")) if p.get("action") == "tools" else []

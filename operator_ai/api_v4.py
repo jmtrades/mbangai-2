@@ -43,7 +43,7 @@ def builder_reset(u=Depends(R("builder"))):
     except PermissionError as e: raise HTTPException(403, str(e))
 
 @router.get("/api/studio")
-def studio_list(u=Depends(R("studio"))): return studio.catalogue()
+def studio_list(u=Depends(R("studio"))): return studio.catalogue_for(u["username"])   # P9 #13: member facts prefilled in a member workspace
 @router.get("/api/studio/next")
 def studio_next(u=Depends(R("studio"))): return studio.next_action(u)   # P9 #7: a member gets THEIR next action (member_journey)
 @router.post("/api/studio/kit")

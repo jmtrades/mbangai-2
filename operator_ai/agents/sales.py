@@ -404,6 +404,17 @@ def ask_line(slots, tier):
     when = f"{da} at {ta} or {tb} UK" if da == db_ else f"{a} or {b} UK"
     return f"{when} both work for a 15-minute look."
 
+def likely_objection(a, prof=None):
+    """P9 #19: the lead's own words first, then the objections the member saved (member_context), else 'not known yet'. Never a stock guess."""
+    said = next((str(a.get(k)).strip() for k in ("objection", "concern", "hesitation", "worry") if str(a.get(k) or "").strip()), "")
+    if said: return f"in their words: \"{said[:160]}\". Ask what would need to be true for them to go ahead"
+    from .. import member_context as _mc, outreach_loop as _ol
+    prof = prof if prof is not None else (_ol.member_profile() or {})
+    saved = _mc._items(prof.get("objections"), 2)
+    if saved: return "the ones you hear most: " + "; ".join(f"\"{s[:120]}\"" for s in saved) + ". Ask which one is true for them"
+    return "not known yet. Ask what has stopped them before"
+
+
 def shape_reply(a, tg, tier, slots, ai_body=None):
     """Final reply structure, always: line 1 (target), line 2 (diagnosis), ONE mechanism line, one selective line, the ask.
     The AI may supply the mechanism line (grounded in the course); it is kept only if it is short, clean and a statement."""
@@ -524,7 +535,7 @@ def run(lead, _started=None, burst=None):
         l1 = target_line(tg); _, _, _, diag, mech = play(a)
         drafts = {"reply": shape_reply(a, tg, sc["tier"], slots),
                   "setter_script": f"- Open on their form answer: \"{a.get('bottleneck') or 'growth'}\". Ask what it looks like week to week\n- What have you tried so far, and what happened?\n- If this were fixed in 90 days, what changes for you?\n- Who else weighs in on a decision like this?\n- When would you want this running?\n- Offer two times; confirm the one they pick",
-                  "pre_call_brief": f"- Score {sc['score']} ({sc['tier']}): {'; '.join(sc['breakdown'][:3])}\n- Bottleneck in their words: {a.get('bottleneck') or 'not stated'}\n- Likely angle: {tg['lever'] if not tg.get('member') else 'how your offer fits what they told you'}{'' if tg.get('member') else ' via ' + tg['channel']}\n- Likely objection: timing / 'tried this before'. Ask what was different last time",
+                  "pre_call_brief": f"- Score {sc['score']} ({sc['tier']}): {'; '.join(sc['breakdown'][:3])}\n- Bottleneck in their words: {a.get('bottleneck') or 'not stated'}\n- Likely angle: {tg['lever'] if not tg.get('member') else 'how your offer fits what they told you'}{'' if tg.get('member') else ' via ' + tg['channel']}\n- Likely objection: {likely_objection(a)}",
                   "followups": followups(a, l1, tg)}
     r.tool("propose_slots", {"calendar": "placeholder"}, lambda: slots if sc["tier"] != "cold" else [], plan_idx=4)
     def force_line1(msg):

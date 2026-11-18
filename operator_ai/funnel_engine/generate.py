@@ -135,7 +135,7 @@ def fallback(sec, f, bp):
     if t == "proof_dashboard": return {"label": roman + "The proof", "h2": "Real results, unedited"}
     if t in ("proof_wall", "testimonial"): return {"h2": "What members have shared"}
     if t == "challenge_close":
-        return {"h2": "Still working it out on your own?", "body": ["You can keep guessing, or spend one hour on a plan that's already working for people like you."],
+        return {"h2": "Still working it out on your own?", "body": ["You can keep guessing, or spend one hour on a plan built around where you are right now."],
                 "cta": "Save my seat", "micro": "Free. No card needed."}
     if t == "final_cta": return {"label": "Live", "h2": f["event_line"] or "Join the free training", "cta": "Save my seat", "micro": f["replay"]}
     if t == "faq": return {"h2": "Questions", "items": [("Is it really free?", "Yes. No card needed."), ("Will there be a replay?", f["replay"] or "Check your email after you register.")]}

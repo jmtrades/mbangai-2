@@ -61,7 +61,7 @@ def _member(monkeypatch, answer, programme=True):
     notes = [{"text": "review the follow-up sequence weekly and never contact anyone who opted out of messages", "title": "Follow-up SOP", "kind": "SOP", "_origin": "programme"}]
     monkeypatch.setattr(member_method, "notes_meta", lambda q, *a, **k: [dict(n) for n in notes])
     monkeypatch.setattr(member_method, "notes", lambda q, *a, **k: [n["text"] for n in notes])
-    monkeypatch.setattr(coach, "_client_business", lambda: "")
+    monkeypatch.setattr(coach, "_client_business", lambda *a: "")
     monkeypatch.setattr(llm, "chat", lambda sys, user, **k: ({"answer": answer}, 0.01))
 
 def test_red_sentence_through_the_real_coach_best_practice_path(monkeypatch):

@@ -8,6 +8,7 @@ deterministic rules otherwise) and passes the same claim scrubs as every answer:
 The slug is a random 12-char token (unguessable). The listing / submissions / zip API only ever returns sites made in the caller's own
 workspace (tenant id + username for non-owners)."""
 from __future__ import annotations
+from . import member_context   # P9 #13: the one member-context contract
 import datetime as dt, html, io, json, os, re, secrets, threading, time, zipfile
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -522,7 +523,7 @@ def customise(slug, user, instruction, mode=""):
     if llm.budget_zero() or not (llm.available() or llm._proxied()): raise ValueError("AI is unavailable right now, so nothing was changed. Your pages are untouched; try again in a minute.")
     try:
         from . import workers
-        prof = workers.get_profile(user["username"])["data"]
+        prof = member_context.profile(user["username"])
     except Exception: prof = {}
     md = ""
     if m.get("deliverable_id"):
@@ -718,7 +719,7 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     kind = kind if kind in PAGES else "webinar"
     try:
         from . import workers
-        prof = workers.get_profile(user["username"])["data"]
+        prof = member_context.profile(user["username"])
     except Exception: prof = {}
     c, ai = copy_for(kind, md, prof, lock or {}, title, ask)
     try:   # funnelpro: one design system per member (STANDARDS S-P3/S-P7/S-X1); two members never share the same page skeleton

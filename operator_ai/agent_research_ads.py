@@ -1,6 +1,7 @@
 """Chat tools for research-first ads (w3). ad_research: show what's winning (evidence cards) + adapted concepts.
 research_ads: research -> fresh copy in the winners' structure -> claims guard -> render (in-house / Higgsfield) -> launch on one-tap approval."""
 import re, threading, time, traceback
+from . import member_context   # P9 #13: the one member-context contract
 from . import agent, ad_research as AR
 
 RESEARCH = re.compile(r"\b(?:research|find|show|look(?:ing)? at|spy on|study|analy[sz]e|check|pull)\b.{0,40}\b(?:winning|top|best|competitors?(?:'|’)?s?|successful|proven|working|long[- ]running)\b.{0,25}\bads?\b"
@@ -20,7 +21,7 @@ def fast(text, tid, user):
 
 def _niche_offer(user, text):
     from . import workers
-    try: prof = workers.get_profile(user["username"])["data"] or {}
+    try: prof = member_context.profile(user["username"]) or {}
     except Exception: prof = {}
     niche = str(prof.get("niche") or prof.get("audience") or "").strip()
     m = re.search(r"\b(?:for|in|among)\s+(?:the\s+|my\s+)?([a-z][\w '&-]{2,40}?)(?:\s+(?:niche|market|space|industry))?(?:[?.!,;:]|\s+(?:and|then|on|in the|uk|us|before|after|so|that|to|with|who|which|because|first|please|right now|now)\b|$)", text or "", re.I)

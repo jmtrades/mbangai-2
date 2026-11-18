@@ -1,6 +1,7 @@
 """Routes for the §12 parity build: channels (Telegram + voice, MOCK), chat threads/projects/uploads, memory + business profile,
 skills/workers/triggers, read-only connectors (fixtures), MCP server, owner console. Included by app.py. Nothing here sends."""
 import json, os, re, threading, time, traceback
+from . import member_context   # P9 #13: the one member-context contract
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from . import db, settings, auth, channels, threads, workers, connectors, console, mcp_server
@@ -507,12 +508,12 @@ def live_diagnostic(u=Depends(LIVE)):
 @router.get("/api/live/lead-rescue")
 def live_lead_rescue(u=Depends(LIVE)):
     from . import live_data as L
-    out = L.lead_rescue(profile=workers.get_profile(u["username"])["data"]); L.audit(u["username"], "lead_rescue", len(out["leads"])); return out
+    out = L.lead_rescue(profile=member_context.profile(u["username"])); L.audit(u["username"], "lead_rescue", len(out["leads"])); return out
 @router.post("/api/live/lead-rescue")
 def live_lead_rescue_queue(p: dict = Body(default={}), u=Depends(LIVE)):
     """queue_dms=true puts Instagram DM drafts in the approval queue (never email, never auto-send)."""
     from . import live_data as L
-    out = L.lead_rescue(profile=workers.get_profile(u["username"])["data"], queue_dms=bool(p.get("queue_dms")), by=u["username"])
+    out = L.lead_rescue(profile=member_context.profile(u["username"]), queue_dms=bool(p.get("queue_dms")), by=u["username"])
     L.audit(u["username"], "lead_rescue", len(out.get("queued") or out["leads"])); return out
 @router.get("/api/live/setter-audit")
 def live_setter_audit(u=Depends(LIVE)):

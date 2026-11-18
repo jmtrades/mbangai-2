@@ -90,7 +90,7 @@ def member_profile(user=None):
         if not user:
             r = db.q("SELECT username FROM users WHERE role='owner' ORDER BY id LIMIT 1", one=True)
             user = r and r["username"]
-        return dict(workers.get_profile(user or "-")["data"] or {})
+        from . import member_context as _mc; return _mc.profile(user or "-")   # P9 #13
     except Exception:
         return {}
 

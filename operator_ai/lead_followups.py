@@ -125,8 +125,8 @@ def assets(owner=None, lead=None):
             out.append({"key": f"deliverable:{r['id']}", "kind": "deliverable", "id": r["id"], "skill": r["skill"], "title": title[:90], "summary": _summary(r["markdown"])})
     if owner:
         try:
-            from . import workers
-            prof = workers.get_profile(owner)["data"] or {}
+            from . import member_context as _mc
+            prof = _mc.profile(owner)   # P9 #13
         except Exception: prof = {}
         for item in re.split(r"[,;\n]+", str(prof.get("assets") or "")):
             item = re.sub(r"\s+", " ", item).strip(" .")
