@@ -140,6 +140,11 @@ def guard_failures(text, prospect, client_asset=False):
                     "source": {"title": "house rule: never name the programme owner or third-party sources in client-facing copy"}})
     return out
 
+# P6 item 5: minimum words before a page/script rubric can score above SHORT_CAP (the score scales up to the cap with length)
+MIN_WORDS = {"registration_page": 60, "thank_you_page": 30, "vsl_script": 80, "webinar_script": 120, "offer_hook": 25, "replay_followup": 50,
+             "show_up_sequence": 25, "cold_video_pitch": 40}
+SHORT_CAP = 40
+
 def score(text, kind="auto", pass_bar=PASS_BAR):
     kind = detect(text) if kind in (None, "", "auto") else ALIASES.get(str(kind).lower(), kind)
     rb = RUBRICS.get(kind) or RUBRICS["generic"]
@@ -150,6 +155,11 @@ def score(text, kind="auto", pass_bar=PASS_BAR):
     gf = guard_failures(text, rb["prospect"], rb.get("client_asset", False))
     blocks = [b for b in gf if b["blocking"]]; review = [b for b in gf if not b["blocking"]]   # review = a person must confirm a deadline/capacity is real
     sc = round(100 * got / total) if total else 100
+    words = len(re.findall(r"\w+", text or "")); need = MIN_WORDS.get(kind)
+    if need and words < need:   # P6 item 5: a 3-line "funnel page" scored 100/100; a page or script that short is a stub, not a pass
+        sc = min(sc, round(SHORT_CAP * words / need))
+        results.append({"key": "length", "label": f"Long enough to do the job ({need}+ words for a {rb['label'].lower()})", "weight": 0, "pass": False,
+                        "source": {"title": "house rule: a stub can't be scored as a finished asset"}, "fix": f"Write the full {rb['label'].lower()}: it has {words} words."})
     passed = not gf and sc >= pass_bar
     from . import coaching  # M5: the line-level layer on top of the whole-asset score
     ck = {v: k for k, v in coaching.CRITIQUE_KIND.items()}.get(kind)

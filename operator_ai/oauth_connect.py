@@ -36,6 +36,11 @@ GOOGLE_SCOPES = {"google_ads": [G + "adwords"], "booking": [G + "calendar.events
 DISCORD_PERMISSIONS = (1 << 10) | (1 << 11) | (1 << 13) | (1 << 14) | (1 << 15) | (1 << 16) | (1 << 6) | (1 << 31)
 PIN_SCOPES = {"pinterest": ["user_accounts:read", "boards:read", "boards:write", "pins:read", "pins:write"],
               "pinterest_ads": ["user_accounts:read", "ads:read", "ads:write"]}
+# P6 item 7: "Scope openid is not authorized" = the LinkedIn app lacks the product that grants openid/profile/email. openid stays: the
+# member's id (author URN for posts) comes from /v2/userinfo, which only works with openid. Products (developer portal > the app > Products):
+LI_PRODUCT_HINT = ("The owner adds these products to the MBang AI app at linkedin.com/developers (My apps > the app > Products tab): "
+                   "'Sign In with LinkedIn using OpenID Connect' (openid, profile, email) and 'Share on LinkedIn' (w_member_social); "
+                   "for LinkedIn Ads also 'Advertising API'. Then connect again.")
 LI_SCOPES = {"linkedin": ["openid", "profile", "email", "w_member_social"],
              "linkedin_ads": ["openid", "profile", "email", "r_ads", "r_ads_reporting", "rw_ads"]}
 LI_ORG_SCOPES = ["w_organization_social", "r_organization_social"]   # only once ticked on the app: OPERATOR_LINKEDIN_ORG_SCOPES=1
@@ -423,7 +428,11 @@ def callback(p, params, user):
     if (row.get("tenant") or _tenant_id()) != _tenant_id(): raise OAuthError("This sign-in was started in a different workspace.", kind="csrf")
     if not redirect_allowed(row["redirect"], p) or (params.get("redirect_uri") and params["redirect_uri"] != row["redirect"]):
         raise OAuthError("The sign-in came back through a redirect address that isn't allowed.", "Start the connection again from the app.", kind="redirect")
-    if params.get("error"): raise OAuthError("The sign-in was cancelled.", kind="cancelled")
+    if params.get("error"):
+        ed = str(params.get("error_description") or "")
+        if p == "linkedin" and (params.get("error") == "unauthorized_scope_error" or "not authorized" in ed.lower()):   # P6 item 7
+            raise OAuthError(f"LinkedIn refused a permission: {ed[:160] or params.get('error')}.", LI_PRODUCT_HINT, kind="scope", code="unauthorized_scope_error")
+        raise OAuthError("The sign-in was cancelled.", kind="cancelled")
     code = params.get("code") or params.get("auth_code") or ""
     if p == "tiktok": code = params.get("auth_code") or code
     if not code: raise OAuthError("No authorisation code came back.")

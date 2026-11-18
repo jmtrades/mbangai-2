@@ -110,6 +110,13 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         r.note("Identity question: answered with the fixed AI-assistant disclosure.")
         return r.finish({**(lang or {}), "answer": voice_style.identity_answer(console.personality().get("assistant_name")), "covered": "yes", "coverage_signal": "identity",
                          "citations": [], "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
+    from .. import optout as _oo
+    if _oo.mentions_optout(question):   # P6 item 2: STOP / unsubscribe / don't contact always means stop messaging: fixed answer, no follow-up plan
+        r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")
+        if _started: _started(r.id)
+        r.note("Opt-out in the question (STOP / unsubscribe / don't contact): answered with the fixed stop-messaging answer, no follow-up plan.")
+        return r.finish({**(lang or {}), "answer": _oo.ANSWER, "covered": "yes", "coverage_signal": "opt_out", "provenance": "general", "citations": [],
+                         "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
     from .. import member_method
     if not member_method.is_business(question) and not (_prev_turn(history)[0] and _is_followup(question)) and llm.available():
         plain = _plain(question)

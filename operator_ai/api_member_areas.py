@@ -84,6 +84,8 @@ def followup_draft(p: dict = Body(...), u=Depends(R("inbox"))):
         if not lead and _EMAIL.match(to or ""):
             lead = db.q("SELECT * FROM leads WHERE lower(email)=? ORDER BY id DESC LIMIT 1", (to.lower(),), one=True)
         if not lead: raise HTTPException(404, "That address isn't one of your leads. Add them under Leads first, or write the message yourself.")
+        why = _blocked(lead, to)   # P6 item 2: an opted-out lead gets no AI-written follow-up either
+        if why: raise HTTPException(409, f"Not drafted: this person is marked {why}, so nothing may go to them.")
         return _agent_draft(lead, u)
     why = _blocked(lead, to)
     if why: raise HTTPException(409, f"Not drafted: this person is marked {why}, so nothing may go to them.")

@@ -121,6 +121,13 @@ def _cached():
         except Exception: pass
     return c
 
+def drop_cached(prefix):
+    """Close this thread's cached connections to databases under `prefix` (a workspace folder about to be moved: P6 item 9)."""
+    cache = getattr(_TL, "c", None) or {}
+    for p in [p for p in cache if str(p).startswith(str(prefix))]:
+        try: cache.pop(p)[1].close()
+        except Exception: pass
+
 def _rekey(c):
     """After a write the main file can change (checkpoint): refresh the stored key so the next call doesn't reopen needlessly."""
     p = str(path()); hit = getattr(_TL, "c", {}).get(p)

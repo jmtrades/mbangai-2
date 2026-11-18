@@ -45,10 +45,9 @@ def test_each_line_drafts_reviews_and_queues_without_sending(env, domain):
         if a["prospect"]:
             body = a["body"]
             # Money rule: only the fixed $50k-$100k a month range is allowed (Junior standing rule); no fee/price talk.
-            stripped = body.replace(RANGE_TEXT, "")
-            assert not re.search(r"[$£€]\s?\d|\bprice\b|\bfee\b", stripped, re.I), a["title"]
+            assert not re.search(r"[$£€]\s?\d|\bprice\b|\bfee\b", body, re.I) and RANGE_TEXT not in body, a["title"]   # P6 item 3: no figure at all
             if a["kind"] == "outreach":
-                assert RANGE_TEXT in body and "?" not in body.split("\n")[0], a["title"]
+                assert "?" not in body.split("\n")[0], a["title"]
     assert not MARK.search(r.text) and not re.search(r"haynes|fladlien|\bdevin\b|m\s?-?bang", r.text, re.I)
     with db.use(db.DB):
         assert db.q("SELECT COUNT(*) n FROM queue", one=True)["n"] == before + len(j["assets"])

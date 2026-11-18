@@ -53,9 +53,10 @@ def notes_meta(question, k=5, maxc=520):
         hits = ix.search(question, k=40)
     except Exception:
         return []
-    roots = _roots(); sop = str(config.SOPS_DIR)
+    _n = lambda x: str(x or "").replace("\\", "/")   # one separator on both sides (Windows chunk paths use '\', roots end in '/')
+    roots = tuple(_n(x) for x in _roots()); sop = _n(config.SOPS_DIR)
     if not roots: return []   # every source switched Off: members get solid general practice, no notes, no refs
-    hits = [h for h in hits if str(getattr(h["chunk"], "path", "") or "").startswith(roots)]
+    hits = [h for h in hits if _n(getattr(h["chunk"], "path", "")).startswith(roots)]
     hits, _ = guardrails.screen_results(hits)
     top = max([h.get("score", 0) for h in hits] or [0])
     out, per = [], {}
@@ -64,12 +65,20 @@ def notes_meta(question, k=5, maxc=520):
         from . import mbang_method as _mm
         md = _mm.source_docs(question)
         if md:
-            fh = [h for h in ix.search(question, k=6, doc_ids=md) if str(getattr(h["chunk"], "path", "") or "").startswith(roots)]
+            fh = [h for h in ix.search(question, k=6, doc_ids=md) if _n(getattr(h["chunk"], "path", "")).startswith(roots)]
             fh = [h for h in guardrails.screen_results(fh)[0] if getattr(h["chunk"], "quality", "ok") != "garbled"]
-            sops = [h for h in fh if str(h["chunk"].path).startswith(sop)]   # an SOP states the step plainly: one SOP + one lesson when both exist
+            sops = [h for h in fh if _n(h["chunk"].path).startswith(sop)]   # an SOP states the step plainly: one SOP + one lesson when both exist
             lead = [dict(h, _lead=True) for h in (sops[:1] + [h for h in fh if h not in sops[:1]])[:2]]
     except Exception:
         lead = []
+    try:   # P6 item 10: a visual question leads with the best library visual note that has a showable still (else transcripts filled the
+        # two library slots and the vision step never saw a visual note: eval visual-20261117-235933 had 0 vision calls on 24/24 rows)
+        from . import visual_knowledge as _vk
+        if _vk.is_visual_question(question) and not any(_vk.wid_of(getattr(h["chunk"], "path", "")) for h in lead):
+            vh = _vk.best_visual_hit([h for h in hits if getattr(h["chunk"], "quality", "ok") != "garbled"], top, question=question)
+            if vh is not None: lead = lead[:1] + [dict(vh, _lead=True)] + lead[1:]
+    except Exception:
+        pass
     _cid = lambda h: getattr(h["chunk"], "id", None) or id(h["chunk"])
     seen_ids = {_cid(h) for h in lead}
     for h in lead + sorted([h for h in hits if _cid(h) not in seen_ids], key=lambda h: -h.get("score", 0)):
@@ -87,7 +96,7 @@ def notes_meta(question, k=5, maxc=520):
             _o = _at.origin_of(str(c.path), getattr(c, "doc_id", ""), getattr(c, "title", ""), "", "")
             from . import visual_knowledge as _vk
             _w = _vk.wid_of(c.path)   # a library visual note: its key-frame stills may go to the vision model (coach) when they are safe
-            out.append({"text": t, "title": title[:90], "kind": "SOP" if str(c.path).startswith(sop) else "lesson",
+            out.append({"text": t, "title": title[:90], "kind": "SOP" if _n(c.path).startswith(sop) else "lesson",
                         "_origin": _o, "_path": str(c.path), "_lines": f"{getattr(c, 'line_start', '')}-{getattr(c, 'line_end', '')}",
                         **({"_visual": _w} if _w else {}),
                         **({"at": _tl._ts(c).get("at")} if _o == "programme" and _tl._ts(c).get("at") else {})})

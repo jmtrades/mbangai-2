@@ -43,6 +43,17 @@ CLAIMS += [
     (r"\bproven\b", "'proven' claim"),
     (r"\bwe(?:'ve| have)\s+done\s+this\s+for\b", "unsourced past-result claim"),
 ]
+# P6 item 3 (17 Nov live test): "$X a month" style promises in any copy ("Let me make Acme $50k-$100k a month", "we'll get you £10k/mo",
+# "build a $50k-$100k/month business"). /terms says "We make no income claims", so no figure-per-period promise is allowed anywhere.
+_PER_FIG = (r"[$£€]\s?\d[\d,.]*\s?(?:[kKmM]\b)?(?:\s?(?:-|–|—|to)\s?[$£€]?\s?\d[\d,.]*\s?(?:[kKmM]\b)?)?\s*\+?\s*"
+            r"(?:/\s*|\b(?:a|an|per|each|every)\s+)(?:month|mo|week|wk|year|yr)\b")
+INCOME_PROMISE = re.compile(
+    r"\b(?:let\s+me|let\s+us|let's|we(?:'ll|\s+will|\s+can|\s+could|'re\s+going\s+to|\s+are\s+going\s+to)|i(?:'ll|\s+will|\s+can|\s+could|'m\s+going\s+to)|you(?:'ll|\s+will|\s+could|\s+can|'d)|"
+    r"(?:this|it|that)\s+(?:will|can|could)|help\s+(?:you|them|\w+)\s+(?:to\s+)?)\s+(?:\w+\s+){0,3}?"
+    r"(?:make|earn|add|generate|bring\s+in|hit|reach|clear|net|do|get|scale|grow)\b[^.\n]{0,40}?" + _PER_FIG +
+    r"|\b(?:build|scale|grow)\s+(?:a|an|your|my|their)\s+" + _PER_FIG + r"\s+(?:\w+\s+){0,2}(?:business|agency|practice|brand|company|offer|programme|program)\b"
+    r"|\b(?:make|earn|making|earning)\s+(?:you\s+)?" + _PER_FIG, re.I)
+CLAIMS += [(INCOME_PROMISE.pattern, "income claim ($X a month promise)")]
 _NOT = r"(?<!not )(?<!never )(?<!n't )(?<!avoid )"     # advice against a tactic isn't the tactic
 PRESSURE = [   # refused tactics the procedure review found passing: named wordings only. Self-written samples, so this shows those are stopped, not that all pressure is
     (_NOT + r"\bdouble[\s-]?dial(?:s|l?ing)?\b", "pressure: double dialling"),
@@ -239,7 +250,7 @@ def scan(text):
     return out
 
 # ---- Prospect/client-facing money rule (Junior, 18 Oct 15:39; supersedes the per-lead ~$X figure of 17 Oct) ----
-# In prospect-facing copy the ONLY dollar figure allowed is the fixed income-added range "$50k-$100k a month".
+# P6 item 3 (17 Nov): prospect-facing copy carries NO dollar or income figure. RANGE/RANGE_TEXT stay only so old drafts can be recognised.
 # No per-lead figures (including the old single '~$X a month' form), no leak-size figures, no price for our service, no
 # their-offer prices, no illustrative revenue. Internal notes/maths are exempt (non-prospect checks).
 RANGE_TEXT = "$50k-$100k a month"
@@ -251,17 +262,11 @@ DEFINITIVE_BEFORE = re.compile(r"(?:\b(?:we(?:'re|\s+are)\s+going\s+to\s+add|goi
 DEFINITIVE_AFTER = re.compile(r"^[^.\n]{0,40}?\b(?:guaranteed|for\s+sure|will\s+be\s+added|you(?:'ll|\s+will)\s+(?:make|add|get|earn))\b", re.I)
 
 def money_flags(text):
-    """Prospect copy: the only $ figure allowed is the fixed range '$50k-$100k a month', in hedged (non-promise) wording.
-    Every other amount blocks: '~$60k a month', '$7k/mo leaking', '$497', '2,000 dollars', '$50k-$150k a month'..."""
+    """Prospect copy: NO dollar or income figure at all (P6 item 3, 17 Nov live test: /terms says "We make no income claims").
+    The old '$50k-$100k a month' house range is no longer an exception: '$50k-$100k a month', '~$60k a month', '$497', '2,000 dollars' all block."""
     t = text or ""; out = []
-    spans = [(m.start(), m.end()) for m in RANGE.finditer(t)]
-    flag = lambda m, why: out.append({"group": "money", "rule": f"dollar amount in prospect-facing copy ({why})", "match": m.group(0)[:80], "at": m.start()})
     for m in MONEY.finditer(t):
-        if any(a <= m.start() < b for a, b in spans): continue
-        flag(m, f"the only figure allowed is '{RANGE_TEXT}'")
-    for m in RANGE.finditer(t):
-        if DEFINITIVE_BEFORE.search(t[max(0, m.start() - 60):m.start()]) or DEFINITIVE_AFTER.search(t[m.end():m.end() + 50]):
-            flag(m, "definitive wording: keep it a hedged target, e.g. 'Let me make [Brand] $50k-$100k a month through ...', never 'will add' or 'adds'")
+        out.append({"group": "money", "rule": "dollar or income figure in prospect-facing copy (no income claims: no figure is allowed)", "match": m.group(0)[:80], "at": m.start()})
     return out
 
 CLAUSE_END = re.compile(r"[,;:!?\u2014\u2013]|\.(?!\d)|\s-\s")
@@ -276,15 +281,12 @@ def opener_flags(text):
     masked = RANGE.sub("RANGEFIG", first)   # the range's own dash is not a clause break
     end = CLAUSE_END.search(masked); clause = masked[:end.start()] if end else masked
     out = []
-    if "RANGEFIG" not in clause and not NO_FIGURE_LINE.match(first.strip()):
-        out.append({"group": "money", "rule": f"opener: line 1 must lead with '{RANGE_TEXT}' in its first clause (or be the no-figure 'Let me help [Brand] grow through ...' line)", "match": first[:80], "at": 0})
+    if not NO_FIGURE_LINE.match(first.strip()):   # P6 item 3: the only opener is the no-figure line; the income range is gone
+        out.append({"group": "money", "rule": "opener: line 1 must be the no-figure line 'Let me help [Brand] grow through [ads/webinars], starting with [specific].'", "match": first[:80], "at": 0})
     if "?" in first:
         out.append({"group": "style", "rule": "opener: line 1 is one statement, no questions", "match": first[:80], "at": 0})
     if PLEASANTRY.search(first):
-        out.append({"group": "style", "rule": "opener: no pleasantries in line 1 (lead with the figure)", "match": PLEASANTRY.search(first).group(0), "at": 0})
-    n = len(RANGE.findall(t))
-    if n > 1:
-        out.append({"group": "money", "rule": f"opener: the range may appear once ({n} found)", "match": first[:80], "at": 0})
+        out.append({"group": "style", "rule": "opener: no pleasantries in line 1 (lead with what you'll help with)", "match": PLEASANTRY.search(first).group(0), "at": 0})
     return out
 
 def report_flags(text):
@@ -342,7 +344,7 @@ def _member_tenant():
 
 def check(text, prospect=False, opener=False, report=False, client_asset=False, coaching=False):
     """Return dict(blocked: bool, flags: [...]). Pricing and identity flags block; claims flags block too (owner must rewrite).
-    prospect=True adds the money rule: any dollar amount other than the fixed '$50k-$100k a month' range blocks.
+    prospect=True adds the money rule: any dollar or income figure blocks (no exception since P6 item 3).
     client_asset=True (Junior, 21 Oct 10:59): an asset the system builds for a student's OWN business (VSL, webinar script,
     registration/sales page, the funnel's own show-up/replay emails) follows the programme SOP, so stating the offer price is
     allowed: the pricing/fee group is skipped. Claims, guarantees, income claims, banned names and style still block.
@@ -356,7 +358,7 @@ def check(text, prospect=False, opener=False, report=False, client_asset=False, 
         f = [x for x in f if x["group"] != "pricing"]
     if prospect or opener:
         f = f + money_flags(text)
-    if opener and not _member_tenant():   # fix3: the '$50k-$100k a month' opener is the owner's agency rule; a member's outreach (e.g. a dentist to patients) never has to lead with an income figure
+    if opener and not _member_tenant():   # the agency opener shape (no-figure line) is the owner's rule; a member's outreach keeps its own first line
         f = f + opener_flags(text)
     if report:
         f = f + report_flags(text)

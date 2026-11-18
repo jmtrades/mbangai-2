@@ -89,6 +89,19 @@ def suspend_workspace(tid: str, u=Depends(R("usage_admin"))):
     tenancy.suspend(tid, u["username"]); usage._cache.clear()
     return {"id": tid, "status": "suspended", "cancelled_approvals": n}
 
+@router.post("/api/owner/workspaces/{tid}/remove")
+def remove_workspace(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
+    """P6 item 9: remove a test client workspace. Body {"confirm": "<workspace id>"}. Suspend it first. Sign-in names leave the registry;
+    the workspace folder is moved aside on the data disk (tenants/.removed/), not deleted. Stripe is not touched: cancel any subscription
+    in the Stripe dashboard yourself."""
+    _owner_only()
+    if (u or {}).get("demo"): raise HTTPException(403, "Owner account only")
+    try: out = tenancy.remove(tid, str((p or {}).get("confirm") or ""), by=u["username"])
+    except tenancy.TenantError as e:
+        raise HTTPException(404 if "no such" in str(e) else 409, str(e))
+    usage._cache.clear()
+    return out
+
 @router.post("/api/owner/workspaces/{tid}/resume")
 def resume_workspace(tid: str, u=Depends(R("usage_admin"))):
     _owner_only()

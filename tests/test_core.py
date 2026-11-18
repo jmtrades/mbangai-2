@@ -55,11 +55,12 @@ def test_reviewer_heuristic_scores_and_cites():
 
 @pytest.mark.parametrize("text", ["There's a one-time setup fee of $500.", "Our retainer is $2k/mo.", "10% revenue share on cash collected.",
     "The investment is $3,000 upfront.", "Pricing starts at $997.", "Guaranteed results in 30 days.", "We made $2M for clients last year.",
-    "Hope you're well, just checking in.", "I'm reaching out because I loved your page.", "As MBang says, this works.", "[TARGET $ needs numbers]"])
+    "Hope you're well, just checking in.", "I'm reaching out because I loved your page.", "As MBang says, this works.", "[TARGET $ needs numbers]",
+    "We're going to add $40,000/month to Acme.", "Let's add $12K a month to your income."])   # P6 item 3: income promises block
 def test_guardrail_blocks_pricing_claims_and_style(text):
     assert guardrails.check(text)["blocked"], text
 
-@pytest.mark.parametrize("text", ["We're going to add $40,000/month to Acme.", "Let's add $12K a month to your income.",
+@pytest.mark.parametrize("text", ["Let me help Acme grow through webinars, starting with the booked calls.",
     "Your cost per call is the lever.", "Tuesday 10:00 or Thursday 14:00 UK work for a quick look?"])
 def test_guardrail_allows_outcome_targets(text):
     assert not guardrails.check(text)["blocked"], guardrails.check(text)
@@ -69,7 +70,7 @@ def test_queue_blocks_then_requires_clean_edit_and_never_sends():
     assert db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True)["status"] == "blocked_guardrail"
     r = db.decide(qid, "approved")
     assert r["status"] == "blocked_guardrail"
-    r = db.decide(qid, "approved", body="Let me make Acme $50k-$100k a month through webinars, starting with the booked calls.")
+    r = db.decide(qid, "approved", body="Let me help Acme grow through webinars, starting with the booked calls.")
     assert r["status"] == "approved"
     acts = [a["action"] for a in db.q("SELECT action FROM audit")]
     assert "approve_refused_guardrail" in acts and "approved" in acts
@@ -78,12 +79,12 @@ def test_queue_blocks_then_requires_clean_edit_and_never_sends():
 def test_sales_agent_scores_targets_and_queues():
     lead = {"name": "Test Lead (DEMO)", "email": "t@example.invalid", "demo": 1, "answers": {"revenue": 20000, "capital": "yes", "timeline": "now", "decision": "yes", "bottleneck": "lots of no-shows on booked calls"}}
     o = sales.run(lead)
-    # Fixed range for every qualified lead, whatever their stated revenue (no per-lead figure, no small-lead special case)
-    assert o["score"]["tier"] == "hot" and o["target_internal"]["figure"] == "$50k-$100k a month"
-    assert o["drafts"]["reply"].startswith("Let me make your programme $50k-$100k a month through webinars, starting with the booked calls that never show up.")
+    # P6 item 3: no income figure for any lead (the old fixed range is gone)
+    assert o["score"]["tier"] == "hot" and o["target_internal"]["figure"] is None
+    assert o["drafts"]["reply"].startswith("Let me help your programme grow through webinars, starting with the booked calls that never show up.")
     big = sales.run({**lead, "name": "Big Lead (DEMO)", "answers": {**lead["answers"], "revenue": 300000}})
     assert big["drafts"]["reply"].splitlines()[0] == o["drafts"]["reply"].splitlines()[0]
-    assert sales.target({"revenue": 2_000_000}, "warm")["figure"] == "$50k-$100k a month" and sales.target({"revenue": 2_000_000}, "cold")["figure"] is None
+    assert sales.target({"revenue": 2_000_000}, "warm")["figure"] is None and sales.target({"revenue": 2_000_000}, "cold")["figure"] is None
     items = db.q("SELECT * FROM queue WHERE run_id=(SELECT MAX(id) FROM runs WHERE agent='sales')")
     assert any(i["kind"] == "booking" for i in items) and all(i["status"] in ("pending", "blocked_guardrail") for i in items)
 

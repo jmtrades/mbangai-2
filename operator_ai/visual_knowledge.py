@@ -37,9 +37,36 @@ BANNED_MARKS = re.compile(r"\b(?:jeremy|haynes|m\s?bang|kajabi|wistia|high[\s-]*
 VISUAL_Q = re.compile(r"\b(?:look(?:s)?\s+like|layout|laid\s+out|split[\s-]*screen|first\s+frame|frame[ds]?|thumbnail|slides?|screen(?:shot)?s?|"
                       r"dashboards?|ads?\s+manager|ad[\s-]*sets?\s+view|funnel\s+map|board|whiteboard|typography|fonts?|caption\s+pills?|"
                       r"lower[\s-]*thirds?|overlays?|visuals?|show\s+me|diagram|chart|mock[\s-]*ups?|builder|deck|b[\s-]*roll|shot|"
-                      r"framing|colou?rs?|design|styled?|drawn|sheet)\b", re.I)
+                      r"framing|colou?rs?|design|styled?|drawn|sheet|above\s+the\s+fold|(?:page|ad|screen|graphic|form|slide|post)\s+look)\b", re.I)
 
 def is_visual_question(q): return bool(VISUAL_Q.search(q or ""))
+
+# A question that names an ad platform the note never mentions is not covered by that note's stills (eval n01/n02: TikTok Shop,
+# Google Performance Max vs a Meta-ads library). Showing a Meta screen for a Google question would mislead.
+_PLATFORMS = {"google": r"\bgoogle\b|\bperformance\s+max\b|\bpmax\b|\badwords\b", "tiktok": r"\btik\s?tok\b", "linkedin": r"\blinked\s?in\b",
+              "youtube": r"\byou\s?tube\b", "pinterest": r"\bpinterest\b", "snapchat": r"\bsnap(?:chat)?\b", "amazon": r"\bamazon\b",
+              "x": r"\btwitter\b|\bx\s+ads\b", "meta": r"\bmeta\b|\bfacebook\b|\binstagram\b|\bads\s+manager\b"}
+def platform_mismatch(question, text):
+    """True when the question names a platform (other than Meta) that the note text never mentions."""
+    q, t = question or "", text or ""
+    return any(re.search(p, q, re.I) and not re.search(p, t, re.I) for k, p in _PLATFORMS.items() if k != "meta")
+
+def showable(wid, root=None):
+    """Number of stills of one visual note that pass brand_ok (meta only: no blob read)."""
+    return sum(1 for f in frames_for(wid, root) if brand_ok(f))
+
+def best_visual_hit(hits, top, floor=0.3, tries=8, root=None, question=""):
+    """P6 item 10: the highest-scoring retrieval hit that is a library visual note with at least one showable still (score >= floor * top),
+    else None. Notes whose stills are all brand-flagged are skipped, so the vision step gets a note it can actually use."""
+    seen = set()
+    for h in sorted(hits or [], key=lambda h: -h.get("score", 0)):
+        if h.get("score", 0) < top * floor: break
+        w = wid_of(getattr(h["chunk"], "path", ""))
+        if not w or w in seen or platform_mismatch(question, getattr(h["chunk"], "text", "")): continue
+        seen.add(w)
+        if showable(w, root): return h
+        if len(seen) >= tries: break
+    return None
 
 def wid_of(path):
     """wistia id for a visual note's view path (…/ads_library/<slug>/visual_<wid>.txt), else None."""
@@ -106,7 +133,7 @@ def pick_frames(question, notes, root=None, max_images=MAX_IMAGES, max_bytes=MAX
     qw = _words(question)
     for i, n in enumerate(notes or [], 1):
         wid = n.get("_visual") or wid_of(n.get("_path"))
-        if not wid: continue
+        if not wid or platform_mismatch(question, n.get("text")): continue
         fr = [f for f in frames_for(wid, root) if brand_ok(f)]
         fr.sort(key=lambda f: (-len(qw & _words(f.get("note"))), float(f.get("t") or 0)))
         for f in fr:

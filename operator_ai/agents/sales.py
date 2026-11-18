@@ -341,7 +341,7 @@ def classify_reply(text, definitions=None):
     if bneg or mpos_neg: return {**out, "intent": "negative", "matched": bneg + mpos_neg, "why": f"negated positive ('{(bneg + mpos_neg)[0]}')"}
     return {**out, "intent": "uncertain", "why": f"no recognised intent in '{raw.strip()[:80]}'"}
 
-# Outreach playbook (Junior 18 Oct): line 1 = 'Let me make [Brand] $50k-$100k a month through ads/webinars, starting with [specific].'
+# Outreach playbook: line 1 = 'Let me help [Brand] grow through ads/webinars, starting with [specific].' (P6 item 3: the income range is gone)
 # One row per bottleneck (first keyword match wins): channel, the specific starting point (noun phrase, no $), then two lines in an
 # operator's voice: the diagnosis (ties back to what THEY said) and the mechanism. No $, no promises, no past results.
 PLAYBOOK = [
@@ -444,15 +444,14 @@ def target(a, tier="hot"):
     no-figure line, because nothing they told us qualifies them yet and a money line to an unqualified lead reads as hype."""
     _, channel, lever, _, _ = play(a)
     qualified = tier in ("hot", "warm")
-    return {"figure": RANGE_TEXT if qualified else None, "lever": lever, "channel": channel, "brand": brand(a), "qualified": qualified,
-            "internal_math": ("Fixed house range $50k-$100k/month (not per lead): lead is qualified (" + tier + ")." if qualified
-                              else "Lead not qualified (cold): no-figure line 1, no $ in the message.")}
+    # P6 item 3 (17 Nov live test): no income figure for anyone. /terms says "We make no income claims".
+    return {"figure": None, "lever": lever, "channel": channel, "brand": brand(a), "qualified": qualified,
+            "internal_math": f"No income figure in prospect copy (P6 item 3); lead tier {tier}: no-figure line 1, no $ in the message."}
 
 def target_line(tg):
     """Line 1: one statement, no questions or pleasantries. Qualified: the fixed range is the only $. Cold: no $ at all."""
     b, ch = tg.get("brand") or "your programme", tg.get("channel") or "ads"
-    if not tg.get("figure"): return f"Let me help {b} grow through {ch}, starting with {tg['lever']}."
-    return f"Let me make {b} {RANGE_TEXT} through {ch}, starting with {tg['lever']}."
+    return f"Let me help {b} grow through {ch}, starting with {tg['lever']}."   # P6 item 3: never an income figure
 
 LINE1 = re.compile(r"^Let me make [^$?\n]+ \$50k-\$100k a month through (?:ads|webinars), starting with [^$?\n]+\.$")
 LINE1_NOFIG = re.compile(r"^Let me help [^$?\n]+ grow through (?:ads|webinars), starting with [^$?\n]+\.$")
@@ -463,6 +462,12 @@ def run(lead, _started=None, burst=None):
     if _started: _started(r.id)
     r.plan(["Score the lead against qualification rules", "Work out a conservative outcome target (internal maths)", "Retrieve the course's setter / show-rate / follow-up guidance",
             "Draft reply, setter script, pre-call brief and follow-ups", "Propose call slots (calendar placeholder)", "Queue every outgoing item for owner approval"])
+    from .. import optout as _oo
+    if _oo.lead_opted_out(lead):   # P6 item 2: an opted-out lead gets no reply, no follow-ups and no setter script: stop messaging
+        r.note(_oo.PLAN_NOTE)
+        if lead.get("id"): db.x("UPDATE leads SET status='opted_out' WHERE id=?", (lead["id"],))
+        return r.finish({"opted_out": True, "drafts": {"reply": "", "followups": [], "setter_script": "", "pre_call_brief": _oo.PLAN_NOTE},
+                         "queued": [], "note": _oo.PLAN_NOTE})
     sc = r.tool("score_lead", {"answers": a}, lambda: score_lead(a), plan_idx=0)
     lid = lead.get("id") or db.x("INSERT INTO leads(name,email,source,message,answers,score,tier,status,created,demo) VALUES(?,?,?,?,?,?,?,?,strftime('%s','now'),?)",
         (lead.get("name"), lead.get("email"), lead.get("source"), lead.get("message"), json.dumps(a), sc["score"], sc["tier"], "qualified", int(lead.get("demo", 0))))
@@ -483,14 +488,14 @@ def run(lead, _started=None, burst=None):
             "In setter_script and pre_call_brief ONLY you may also cite EXTERNAL [X#] items, always prefixed 'external best practice:'; course [E#] comes first. "
             "HOUSE STYLE for 'reply' and 'followups' (these go to the lead; write the finished message, never instructions or notes to yourself; no [E#] refs in them): "
             "line 1 is EXACTLY the TARGET line given, copied verbatim; line 2 is EXACTLY the SOURCE line given; NO question marks anywhere in reply/followups (asks are statements); "
-            "MONEY RULE: the TARGET line is the ONLY dollar figure allowed in reply/followups (if it has none, write no $ at all), and the message must START with it. Never use definitive outcome wording (we're going to add, will add, adds, you'll make); keep it hedged (could, likely, is sitting in). Never write any other $ amount, 'k' money figure or 'dollars' anywhere in them. "
+            "MONEY RULE: NO dollar, income or revenue figure anywhere in reply/followups (no $, no 'k a month', no 'dollars', no income promise); the message must START with the TARGET line. Never use outcome wording (we're going to add, will add, you'll make). "
             "then ONE short line on the mechanism, drawn from the EVIDENCE and applied to their situation, written like a senior operator talking to a peer (specific, plain, confident, no hype); then one selective/no-pressure line; then a small ask as a statement. One idea per line, 5-15 words per line (line 1 excepted), under 90 words, "
             "no greeting, no 'hey', no emoji. Hot/warm ask = '<slot A> or <slot B> both work for a 15-minute look.' with two times copied verbatim from PROPOSED SLOTS. Cold ask = 'Reply \\'breakdown\\' and I\\'ll send the short version.' "
             "Banned words (never write them, in any form): proven, price, pricing, cost/costs/costing (except 'cost per call'), fee, setup, retainer, rev share, investment, discount, guarantee, 'you will make', 'proven to', past results or case studies, "
             "'reaching out because', 'just checking in', 'let me know your thoughts', 'hope you're well'. "
             "Follow-ups: each starts with the same TARGET line, then offers ONE new asset chosen only from: a breakdown of their funnel numbers, the money model with their numbers, "
             "a short clip of the agent working on clearly fictional demo data. Never invent videos, guides, results or content that doesn't exist. "
-            "EXAMPLE reply shape:\nLet me make Brightforge Coaching $50k-$100k a month through webinars, starting with the booked calls that never show up.\nThe no-shows you mentioned are usually a trust gap before the call, not a lead problem.\nA short pre-call video and a tighter reminder sequence usually close most of it.\nIf calls aren't the focus this quarter, ignore this.\n<slot A> or <slot B> both work for a 15-minute look.\n(<slot A>/<slot B> = two of PROPOSED SLOTS, copied verbatim)\n"
+            "EXAMPLE reply shape:\nLet me help Brightforge Coaching grow through webinars, starting with the booked calls that never show up.\nThe no-shows you mentioned are usually a trust gap before the call, not a lead problem.\nA short pre-call video and a tighter reminder sequence usually close most of it.\nIf calls aren't the focus this quarter, ignore this.\n<slot A> or <slot B> both work for a 15-minute look.\n(<slot A>/<slot B> = two of PROPOSED SLOTS, copied verbatim)\n"
             "Return JSON: {\"reply\":\"email/DM reply to the lead (under 120 words, no [E#] refs inside)\",\"setter_script\":\"bulleted call opener + 5 questions, with [E#]\","
             "\"pre_call_brief\":\"bullets for the closer: situation, likely objections, angle, with [E#]\",\"followups\":[]}"),
             f"LEAD: {json.dumps(lead)}\nSCORE: {sc}\nTARGET: {json.dumps(target_line(tg))}\nSOURCE: {json.dumps(source_line(a))} (lever: {tg['lever']})\nPROPOSED SLOTS: {slots if sc['tier']!='cold' else 'none (cold lead: nurture, no booking)'}\n\nEVIDENCE:\n{tools.fmt_evidence(ev, 600)}\n\n{external.fmt(ext)}",

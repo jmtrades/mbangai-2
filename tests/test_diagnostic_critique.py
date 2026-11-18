@@ -90,7 +90,9 @@ def test_critique_guardrails_block_money_claims_and_names():
     for t in ("Let me make you $250k a month with our webinar system.", "We use the same method as Jeremy Haynes to fill webinars.",
               "Guaranteed results: we doubled every client's revenue.", "Built on MBang's programme."):
         r = K.score(t, "dm_opener"); assert r["blocking"] and not r["passed"], t
-    ok = K.score("Let me make Acme $50k-$100k a month through webinars, starting with your registration page.", "dm_opener")
+    bad = K.score("Let me make Acme $50k-$100k a month through webinars, starting with your registration page.", "dm_opener")
+    assert bad["blocking"] and not bad["passed"]   # P6 item 3: the old range blocks now
+    ok = K.score("Let me help Acme grow through webinars, starting with your registration page.", "dm_opener")
     assert not [b for b in ok["blocking"] if b["group"] == "money"]
 
 def test_rewrite_cap_and_token_budget():

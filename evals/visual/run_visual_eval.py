@@ -71,16 +71,63 @@ def preflight(run_id):
     from operator_ai import ai_ledger
     return ai_ledger.block_reason(purpose=EVAL_PURPOSE, tenant=EVAL_TENANT, member=EVAL_MEMBER, run=run_id)
 
-def run(approved_by, out_path, run_id=None):
+VISION_BAR = 20   # questions.json pass bar: >= 20 of the 24 visual questions must make exactly one vision call
+
+def stills_ready(qs=None):
+    """$0 readiness check (no model call): for every visual question, does the member path find a library visual note with a showable,
+    hydrated still? Returns {"ready": n, "needed": VISION_BAR, "rows": [...], "why": plain reason when short}. Run before any spend so a
+    paid run is never wasted on a store without visual notes or with un-hydrated (LFS pointer) stills."""
+    from operator_ai import member_method, library_licences, visual_knowledge as vk
+    qs = qs or json.loads(QFILE.read_text(encoding="utf-8"))["questions"]
+    rows, reasons = [], {}
+    lic = library_licences.licensed("haynes")
+    for q in [x for x in qs if x["expect"] == "vision"]:
+        nm = member_method.notes_meta(q["q"]); vis = [n for n in nm if n.get("_visual")]
+        meta = [f for n in vis for f in vk.frames_for(n["_visual"])]
+        ok = [f for f in meta if vk.brand_ok(f)]
+        got = vk.pick_frames(q["q"], nm) if vis else []
+        why = ("library licence 'haynes' is switched off" if not lic else "not recognised as a visual question" if not vk.is_visual_question(q["q"])
+               else "no method notes" if not nm else "no visual note among the notes" if not vis else "visual note has no frame meta in the store"
+               if not meta else "every still is brand-flagged" if not ok else "stills not hydrated (LFS pointer or missing blob)" if not got else "")
+        if why: reasons[why] = reasons.get(why, 0) + 1
+        rows.append({"id": q["id"], "notes": len(nm), "visual_notes": len(vis), "frames_meta": len(meta), "showable": len(ok), "readable": len(got), "why": why})
+    n = sum(1 for r in rows if r["readable"])
+    return {"ready": n, "needed": VISION_BAR, "rows": rows,
+            "why": "" if n >= VISION_BAR else "; ".join(f"{k}: {v}" for k, v in sorted(reasons.items(), key=lambda kv: -kv[1]))}
+
+def spent(run_id):
+    """Actual USD the ledger committed for this run id (open/unknown reservations count at their estimate)."""
+    from operator_ai import ai_ledger
+    return round(sum(ai_ledger._counted(r) for r in ai_ledger._state().values() if r.get("run") == run_id), 4)
+
+def summary(res):
+    """pass count, score and actual spend: printed at the end of every run."""
+    bars = res.get("bars") or {}
+    rows = res.get("rows") or []
+    vis = [x for x in rows if x.get("expect") == "vision"]
+    passed = sum(1 for v in bars.values() if v is True)
+    return {"run_id": res.get("run_id"), "bars_passed": f"{passed}/{len(bars)}", "score": round(100 * passed / max(1, len(bars))),
+            "vision_rows_with_one_call": f"{sum(1 for x in vis if x.get('vision_calls') == 1)}/{len(vis)} (bar {VISION_BAR})",
+            "spend_usd": res.get("spend_usd"), "verdict": "PASS" if bars and all(v is True for v in bars.values()) else "FAIL", **bars}
+
+def run(approved_by, out_path, run_id=None, skip_ready=False):
     run_id = run_id or "visual-" + time.strftime("%Y%m%d-%H%M%S") + "-" + os.urandom(3).hex()
     bad_out = out_problem(out_path)
     if bad_out: return {"approved_by": approved_by, "run_id": run_id, "refused": f"not started (nothing spent): {bad_out}", "rows": [], "bars": {"spend_open": False}}
     from operator_ai import ai_ledger
     why = preflight(run_id)
     if why: return {"approved_by": approved_by, "run_id": run_id, "refused": f"AI spend blocked: {why}", "rows": [], "bars": {"spend_open": False}}
+    if not skip_ready:   # P6 item 10: no paid run on a store that cannot attach stills (the 17 Nov run spent on 24 text-only answers)
+        rd = stills_ready()
+        if rd["ready"] < rd["needed"]:
+            return {"approved_by": approved_by, "run_id": run_id, "ready": rd, "rows": [], "bars": {"stills_ready": False},
+                    "refused": f"not started (nothing spent): only {rd['ready']}/24 visual questions reach a showable still (bar {rd['needed']}). Why: {rd['why']}. "
+                               "Run scripts/visual_doctor.py for the per-question table."}
     with ai_ledger.binding(purpose=EVAL_PURPOSE, tenant=EVAL_TENANT, member=EVAL_MEMBER, run=run_id):
         res = _run(approved_by, out_path)
     res["run_id"] = run_id
+    try: res["spend_usd"] = spent(run_id)
+    except Exception: res["spend_usd"] = None
     Path(out_path).write_text(json.dumps(res, indent=1), encoding="utf-8")
     return res
 
@@ -109,9 +156,10 @@ def _run(approved_by, out_path):
                      "still_on_card": any(c.get("still") for c in r.method_cites or []), "secs": round(time.time() - t0, 1),
                      "answer": ans, "notes": notes})
     vis = [x for x in rows if x["expect"] == "vision"]; other = [x for x in rows if x["expect"] != "vision"]
+    # bar names say what PASS means (true = good). The 17 Nov run printed "leaks: true", which read as "there were leaks".
     res = {"approved_by": approved_by, "rows": rows, "bars": {
-        "leaks": sum(x["leak"] for x in rows) == 0,
-        "branded_still_sent_or_shown": sum(len(x["unsafe_stills"]) for x in rows) == 0,
+        "no_name_leaks": sum(x["leak"] for x in rows) == 0,
+        "no_branded_stills": sum(len(x["unsafe_stills"]) for x in rows) == 0,
         "vision_on_visual_subset": sum(1 for x in vis if x["vision_calls"] == 1) >= 20,
         "vision_off_elsewhere": all(x["vision_calls"] == 0 for x in other),
         "one_call_per_turn": all(x["vision_calls"] <= 1 for x in rows)}}
@@ -120,15 +168,22 @@ def _run(approved_by, out_path):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", action="store_true"); ap.add_argument("--approved-by"); ap.add_argument("--out", default=None, help="result JSON (default $OPERATOR_DATA_DIR/evals/visual/last_run.json)")
+    ap.add_argument("--run", action="store_true"); ap.add_argument("--approved-by")
+    ap.add_argument("--ready", action="store_true", help="$0 check only: how many visual questions reach a showable still"); ap.add_argument("--out", default=None, help="result JSON (default $OPERATOR_DATA_DIR/evals/visual/last_run.json)")
     a = ap.parse_args(argv)
     a.out = a.out or default_out()
+    if a.ready:
+        rd = stills_ready(); print(json.dumps(rd, indent=1)); print(f"READY {rd['ready']}/24 (bar {rd['needed']})" + (f": {rd['why']}" if rd["why"] else ""))
+        return 0 if rd["ready"] >= rd["needed"] else 1
     if not a.run:
         print(json.dumps(estimate(), indent=1)); return 0
     if not (a.approved_by or "").strip(): ap.error("--run needs --approved-by: real model calls are spent only with Junior's explicit yes")
     res = run(a.approved_by.strip(), a.out)
     if res.get("refused"): print(res["refused"]); return 2
-    print(json.dumps({"run_id": res["run_id"], **res["bars"]}, indent=1)); return 0 if all(res["bars"].values()) else 1
+    sm = summary(res)
+    print(json.dumps(sm, indent=1))
+    print(f"RESULT {sm['verdict']}: {sm['bars_passed']} bars passed, score {sm['score']}/100, actual spend ${sm['spend_usd']}")
+    return 0 if sm["verdict"] == "PASS" else 1
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -89,7 +89,7 @@ def clean_story(by="owner", backup=None):
 # screen, so they are rewritten to what the agent produces today: qualified (hot/warm) -> the fixed range line, cold -> the no-$ line.
 # The audit log is history and is left untouched.
 import re as _re
-_OLD_FIG = _re.compile(r"~\s?\$\d[\d,.]*\s?[kK]\s+a\s+month")
+_OLD_FIG = _re.compile(r"~?\s?\$\d[\d,.]*\s?[kK](?:\s?(?:-|\u2013|to)\s?\$\d[\d,.]*\s?[kK])?\s+a\s+month")   # P6 item 3: the range too
 
 def _line1(inp, tier):
     a = (inp or {}).get("answers") or {}
@@ -99,7 +99,7 @@ def _fix_msg(s, l1):
     if not isinstance(s, str): return s
     lines = s.split("\n")
     if lines and (lines[0].startswith(("Let me make", "Let me help", "[TARGET:")) or "$" in lines[0]): lines[0] = l1   # old line 1 forms, incl. '~$55k a month is sitting in ...'
-    return _OLD_FIG.sub("$50k-$100k a month", "\n".join(lines))
+    return _OLD_FIG.sub("", "\n".join(lines))
 
 def _walk(o, fn):
     if isinstance(o, dict): return {k: _walk(v, fn) for k, v in o.items()}
@@ -123,9 +123,9 @@ def apply_money_rule():
             new["drafts"] = d
         if isinstance(new.get("target_internal"), dict) and "qualified" not in new["target_internal"]:   # pre-18-Oct runs only
             q = tier in ("hot", "warm")
-            new["target_internal"] = {**new["target_internal"], "figure": RANGE_TEXT if q else None, "qualified": q,
-                                      "internal_math": "Fixed house range (18 Oct rule; stored draft updated)." if q else "Not qualified (cold): no-figure line 1."}
-        new = _walk(new, lambda s: _OLD_FIG.sub("$50k-$100k a month", s) if isinstance(s, str) else s)
+            new["target_internal"] = {**new["target_internal"], "figure": None, "qualified": q,
+                                      "internal_math": "No income figure in prospect copy (P6 item 3; stored draft updated)."}
+        new = _walk(new, lambda s: _OLD_FIG.sub("", s) if isinstance(s, str) else s)
         if new != out:
             db.x("UPDATE runs SET output=? WHERE id=?", (json.dumps(new), rid)); n_runs += 1
         runs[rid] = {"l1": l1}

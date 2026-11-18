@@ -60,7 +60,7 @@ def test_live_reads_real_shapes_and_writes_nothing(live_files):
     assert next(x for x in p if x["handle"] == "@fict_coach_a")["score"] == 81
     assert next(x for x in p if x["handle"] == "@fict_coach_c")["stage"] == "sent"         # from the send log
     d = real.get("/api/live/diagnostic").json(); assert d["funnel"]["sent"] == 3 and d["stages"]
-    assert any(isinstance(st["benchmark"], dict) or st["benchmark"] == "no MBang benchmark" for st in d["stages"])
+    assert any(isinstance(st["benchmark"], dict) or st["benchmark"] in ("no programme benchmark", "no MBang benchmark") for st in d["stages"])
     lr = real.get("/api/live/lead-rescue").json(); assert lr["leads"] and all(l["id"] and "fict_coach" not in l["id"] for l in lr["leads"])
     sa = real.get("/api/live/setter-audit").json(); assert {c["name"] for c in sa["counts"]} >= {"Billy", "Junior"}
     assert db.q("SELECT COUNT(*) n FROM queue", one=True)["n"] == q0                      # nothing queued, nothing sent

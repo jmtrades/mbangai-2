@@ -189,7 +189,7 @@ def _safe(text):
     t = _no_fake_wire(t)
     t, _ = guardrails.redact_deceptive(t)
     t = _no_testi_style(_no_payback(t))   # fix5o
-    kept = [l for l in t.split("\n") if not (mbang.PROMISE.search(l) or mbang.INCOME.search(l) or TESTI.search(l)) or "$50k-$100k" in l.replace("–", "-")]
+    kept = [l for l in t.split("\n") if not (mbang.PROMISE.search(l) or mbang.INCOME.search(l) or TESTI.search(l))]   # P6 item 3: no income-range exception
     t = "\n".join(_renumber(kept)) if len(kept) != t.count("\n") + 1 else t   # a dropped claim line must not leave a list starting at "2."
     t = mbang._deoutcome(mbang._deproof(mbang._scrub_claims(_deurge_chat(t))), fill=False)   # chat: soften/drop, never a '[rewrite ...]' fill-in
     t = mbang.chat_clean(t)

@@ -99,6 +99,8 @@ def suppressed(lead):
         if (lead.get("email") or "").strip().lower() in {str(x).strip().lower() for x in _sup()}: return "unsubscribed"
     except Exception: pass
     if lifecycle(lead) == "opted_out": return "opted_out"
+    from . import optout as _oo
+    if _oo.lead_opted_out(lead): return "opted_out"   # P6 item 2: their own message said STOP / unsubscribe / don't contact
     return None
 
 # ------------------------------------------------------------------ the member's real assets

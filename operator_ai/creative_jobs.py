@@ -40,7 +40,7 @@ def _brief_from_copy(cp, kind):
 
 DEFAULT = {   # kept for the owner's own demo tooling only; never used as a member's brief
     "image": ["Scroll-stopping ad image for an online coaching programme: a calm, confident home office at golden hour, laptop showing a simple growth chart, bold headline space at top, premium editorial photography, high contrast.",
-              "Bold typographic ad image: 'Build a $50k–$100k/month coaching business' in clean modern type on a rich gradient background with subtle geometric shapes, premium and minimal.",
+              "Bold typographic ad image: 'Build a coaching business that books its own calls' in clean modern type on a rich gradient background with subtle geometric shapes, premium and minimal.",
               "Ad image for a free training webinar: a bright, modern desk set-up with notebook and coffee, warm light, clear empty space for a headline, magazine-quality photo."],
     "video": ["Five-second vertical ad: slow cinematic push-in on a sunlit modern home office, laptop screen glowing with a rising chart, warm golden light, premium commercial look.",
               "Five-second ad: smooth tracking shot across a tidy creative workspace at sunrise, notebook pages turning in a light breeze, calm and aspirational, high-end commercial film.",

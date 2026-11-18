@@ -102,7 +102,7 @@ def test_refund_page_numbers_come_from_the_billing_code(c):
 
 def test_aup_and_terms_rules(c):
     a = c.get("/acceptable-use").text
-    for w in ("spam", "impersonate", "Jeremy Haynes", "likeness", "fake testimonials", "income claims", "robots.txt"): assert w in a, w
+    for w in ("spam", "impersonate", "people who teach the programme", "likeness", "fake testimonials", "income claims", "robots.txt"): assert w in a, w
     t = c.get("/terms").text
     assert "no income claims" in t.lower() and "/refunds" in t and "AI output can be wrong" in t
 

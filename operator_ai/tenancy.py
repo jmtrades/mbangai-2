@@ -178,6 +178,42 @@ def resume(tid, by="owner"):
     with _lock, contextlib.closing(_reg()) as c: c.execute("UPDATE tenants SET status='active' WHERE id=? AND status='suspended'", (tid,)); c.commit()
     return get(tid)
 
+def remove(tid, confirm, by="owner"):
+    """P6 item 9: remove a (test) CLIENT workspace. Only after suspend() (so approvals are cancelled and sessions signed out), and only when
+    `confirm` equals the workspace id. Never the owner workspace or a legacy one. Its sign-in names, sign-up rows and programme mark leave the
+    registry; its folder is MOVED to tenants/.removed/<id>-<UTC stamp> (kept on the data disk, not deleted, so a mistake can be undone by
+    hand). Returns {"id", "removed": True, "moved_to", "logins_removed"}. Raises TenantError with a plain reason otherwise."""
+    t = get(tid)
+    if not t: raise TenantError("no such workspace")
+    if t.get("legacy") or t.get("kind") != "client": raise TenantError("only a client workspace can be removed")
+    if (confirm or "") != tid: raise TenantError(f"confirm must be the workspace id ({tid})")
+    if t.get("status") != "suspended": raise TenantError("suspend the workspace first (that cancels its approvals and signs everyone out)")
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    src = root() / tid; dst = root() / ".removed" / f"{tid}-{stamp}"
+    with _lock, contextlib.closing(_reg()) as c:
+        _reg_buyers(c)
+        n = c.execute("DELETE FROM logins WHERE tid=?", (tid,)).rowcount
+        for sql in ("DELETE FROM signups WHERE tid=?", "DELETE FROM programme_marks WHERE tid=?", "UPDATE pending_signups SET revoked=1 WHERE tid=?",
+                    "DELETE FROM tenants WHERE id=?"):
+            c.execute(sql, (tid,))
+        c.execute("CREATE TABLE IF NOT EXISTS removed_tenants(id TEXT, name TEXT, removed_at REAL, by TEXT, moved_to TEXT)")
+        c.execute("INSERT INTO removed_tenants VALUES(?,?,?,?,?)", (tid, t.get("name"), time.time(), str(by)[:80], str(dst)))
+        c.commit()
+    if src.exists():
+        dst.parent.mkdir(parents=True, exist_ok=True); os.chmod(dst.parent, 0o700)
+        try:
+            from . import db as _db; _db.drop_cached(src)
+        except Exception: pass
+        try: src.rename(dst)
+        except OSError:   # Windows: another thread still holds a file open; keep a copy aside and remove what can be removed
+            import shutil
+            shutil.copytree(src, dst); shutil.rmtree(src, ignore_errors=True)
+    try:
+        from . import db
+        with db.use(db.DB): db.audit(str(by)[:80], "workspace_removed", f"tenant:{tid}", f"logins={n}; data moved to {dst.name}")
+    except Exception: pass
+    return {"id": tid, "removed": True, "moved_to": str(dst) if dst.exists() else None, "logins_removed": n}
+
 
 # ---------------------------------------------------------------- buyer accounts (registry side)
 # logins: every username that signs in on the main door to a CLIENT tenant, so the door knows which workspace to open.

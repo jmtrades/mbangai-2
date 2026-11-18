@@ -52,7 +52,8 @@ def test_prospect_copy_rules_from_the_e2e_run():
     import re
     from operator_ai import critique
     assert guardrails.check("I help coaches scale to 50k/mo.", prospect=True)["blocked"]                  # bare k-per-month figure
-    assert not guardrails.check("Let me make Acme $50k-$100k a month through ads, starting with the leads.", prospect=True)["blocked"]
+    assert guardrails.check("Let me make Acme $50k-$100k a month through ads, starting with the leads.", prospect=True)["blocked"]   # P6 item 3
+    assert not guardrails.check("Let me help Acme grow through ads, starting with the leads.", prospect=True)["blocked"]
     assert not guardrails.check("Stuck at 8-12% opt-in and 2% sales.")["blocked"]                         # a conversion rate, not a price
     assert guardrails.check("We take 20% of revenue.")["blocked"]
     assert any(re.search(p, "Want to hop on a call?", re.I) for p in critique.SELFISH)

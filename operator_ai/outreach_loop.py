@@ -104,7 +104,7 @@ def draft_opener(brand, observation="", channel="webinars", lever=None, qualifie
     g = guardrails.check(body, prospect=True, opener=True)
     return {"body": body, "brand": brand, "channel": ch, "lever": lever, "figure": tg.get("figure"),
             "observation": obs, "guard": {"blocked": g["blocked"], "flags": [{"rule": f["rule"], "match": f["match"]} for f in g["flags"]]},
-            "rule": f"One blunt money sentence. Only dollar figure allowed: {RANGE_TEXT}. No questions, no pleasantries, no links on cold openers."}
+            "rule": "One plain opening sentence. No dollar or income figure. No questions, no pleasantries, no links on cold openers."}
 
 
 def draft_followup(brand, day=3, channel="webinars", lever=None):
@@ -123,7 +123,7 @@ def draft_followup(brand, day=3, channel="webinars", lever=None):
     body = assets.get(int(day), assets[3])
     g = guardrails.check(body, prospect=True)
     return {"body": body, "day": int(day), "brand": brand, "guard": {"blocked": g["blocked"], "flags": [{"rule": f["rule"], "match": f["match"]} for f in g["flags"]]},
-            "rule": "Value only. Same money line. Never 'just checking in'. No price."}
+            "rule": "Value only. Same opening line. Never 'just checking in'. No price, no income figure."}
 
 
 def draft_booking(brand, slots=None):
@@ -131,7 +131,7 @@ def draft_booking(brand, slots=None):
     brand = scrub((brand or "your programme").strip())[:80] or "your programme"
     slots = slots or next_slots(2)
     a, b = slots[0], slots[1] if len(slots) > 1 else slots[0]
-    body = (f"Let me make {brand} {RANGE_TEXT} through webinars, starting with the one leak on your page.\n"
+    body = (f"Let me help {brand} grow through webinars, starting with the one leak on your page.\n"
             f"{a} or {b} both work for a 15-minute look.")
     g = guardrails.check(body, prospect=True)
     return {"body": body, "slots": slots, "brand": brand,
@@ -407,7 +407,7 @@ def get(loop_id):
     row["summary"] = {"pending_approval": pending, "delivered_mock": delivered, "total_steps": len(row["steps"])}
     row["go_live"] = GO_LIVE_IG
     row["rules"] = ["Approval-gated: nothing auto-sends",
-                    f"Only dollar figure in prospect copy: {RANGE_TEXT}",
+                    "No dollar or income figure in prospect copy",
                     "No email outreach (full stop)",
                     "Instagram live sends need Meta key later; practice uses MOCK transport",
                     "Banned names scrubbed from client-facing copy"]

@@ -191,7 +191,7 @@ def line_fixes(text, kind):
             if dup:  # same words already explained by a coaching rule: mark it blocking instead of listing it twice
                 dup["blocking"] = True; dup["issue"] += " The copy guardrail also blocks this wording."; dup["cites"] = dup["cites"] + [GUARD]; continue
             out.append({"line": i + 1, "quote": l.strip()[:200], "match": f["match"], "rule": "guardrail:" + f["group"], "blocking": True,
-                        "issue": f"Blocked by the copy guardrail: {f['rule']}" + (" (prospect outreach: no prices or fees; the only figure allowed is \"$50k-$100k a month\")" if outreach and f["group"] in ("money", "pricing") else ""),
+                        "issue": f"Blocked by the copy guardrail: {f['rule']}" + (" (prospect outreach: no prices, fees or income figures)" if outreach and f["group"] in ("money", "pricing") else ""),
                         "fix": DECEPTION_FIX.get(f["rule"], "Remove it; the assistant never writes this, even where source material teaches it.") if f["group"] == "deception" else "Remove it or rewrite it without the claim." if f["group"] != "pricing" else "Take the price/fee out of outreach; talk about it on the call.", "cites": [GUARD]})
     t = text
     for gid, kinds, missing, where, issue, fix, cs in GAPS:
@@ -203,13 +203,14 @@ def line_fixes(text, kind):
 def review(text, kind="auto", max_rewrites=2, token_budget=0):
     """Whole-asset score + line fixes via critique.run (same rubric, same guardrails, same capped/inactive rewrite slot)."""
     from . import critique
-    kind = detect(text) if kind in (None, "", "auto") else kind
-    if kind not in KINDS: kind = "dm"
+    kind = detect(text) if kind in (None, "", "auto") else str(kind).lower()
+    ck = CRITIQUE_KIND.get(kind) or critique.ALIASES.get(kind) or (kind if kind in critique.RUBRICS else None)
+    if ck is None: kind, ck = "dm", "dm_opener"   # unknown words only; 'vsl', 'funnel', 'webinar'... keep their own rubric (P6 item 5)
     _EXCL.items = []
-    sc = critique.run(text, CRITIQUE_KIND[kind], rewriter=None, max_rewrites=max_rewrites, token_budget=token_budget)  # no rewriter: zero AI
+    sc = critique.run(text, ck, rewriter=None, max_rewrites=max_rewrites, token_budget=token_budget)  # no rewriter: zero AI
     fixes = sc["line_fixes"] or []
-    return {"kind": kind, "label": KINDS[kind], "critique_kind": sc["kind"],
-            "guardrail_mode": "prospect outreach (no prices or fees; the only figure allowed is the fixed income range)" if kind in OUTREACH else "your own asset (price allowed; claims, deceptive tactics and names still blocked)",
+    return {"kind": kind, "label": KINDS.get(kind) or sc["label"], "critique_kind": sc["kind"],
+            "guardrail_mode": "prospect outreach (no prices, fees or income figures)" if kind in OUTREACH else "your own asset (price allowed; claims, deceptive tactics and names still blocked)",
             "score": sc["score"], "pass_bar": sc["pass_bar"], "status": sc["status"] if not any(f["blocking"] for f in fixes) else "needs_human",
             "passed": sc["passed"] and not any(f["blocking"] for f in fixes), "rules": sc["rules"], "blocking": sc["blocking"], "line_fixes": fixes,
             "lines_flagged": len({f["line"] for f in fixes if not f.get("gap")}), "rewrites": sc["rewrites"],

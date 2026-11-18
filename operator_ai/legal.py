@@ -248,7 +248,7 @@ def acceptable_use():
     return _page("Acceptable Use Policy", f"""
 <p>You may not use MBang AI, or pages and messages made with it, to:</p>
 <ul><li>send spam or unsolicited bulk messages, or message people who haven't agreed to hear from you;</li>
-<li>impersonate anyone, including MBang, Jeremy Haynes or any other real person or business, in copy, voice, images, video or sender name;</li>
+<li>impersonate any real person or business, including the people who teach the programme, in copy, voice, images, video or sender name;</li>
 <li>use anyone's likeness (face or voice) without their recorded consent;</li>
 <li>publish fake testimonials, invented results, income claims, fake reviews, fake scarcity or countdown timers that don't point at a real deadline;</li>
 <li>scrape websites in breach of their terms or robots.txt, or log in to other people's accounts;</li>

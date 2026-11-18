@@ -147,6 +147,10 @@ def run(lead, _started=None):
     r = Run("sales", f"Lead: {lead.get('name', '?')}", {k: v for k, v in lead.items() if k != "answers"}, subject=lead.get("name", ""))
     if _started: _started(r.id)
     r.plan(["Score the lead against who you serve", "Draft the reply in your voice from your offer", "Line up the call", "Queue everything for your approval"])
+    from . import optout as _oo
+    if _oo.lead_opted_out(lead):   # P6 item 2: their message is an opt-out: no reply, no follow-ups
+        r.note(_oo.PLAN_NOTE)
+        return r.finish({"opted_out": True, "reply": "", "followups": [], "queued": [], "note": _oo.PLAN_NOTE})
     sc = r.tool("score_lead", {"message": msg[:200]}, lambda: score(msg, biz), plan_idx=0)
     lid = db.x("INSERT INTO leads(name,email,source,message,answers,score,tier,status,created,demo) VALUES(?,?,?,?,?,?,?,?,strftime('%s','now'),?)",
                (lead.get("name"), lead.get("email"), "chat", msg[:1500], json.dumps({"breakdown": sc["breakdown"]}), sc["score"], sc["tier"], "qualified", int(lead.get("demo", 0))))

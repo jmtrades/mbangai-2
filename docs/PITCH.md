@@ -1,8 +1,8 @@
 # Operator AI: pitch pack
 
 Status: draft for Junior. **Nothing here has been sent to anyone.**
-House rules applied: line 1 is "Let me make [Brand] $50k-$100k a month through ads/webinars, starting with [specific]." (one sentence, the fixed range is the only $, no question or pleasantry), diagnosis on line 2, short lines, no pricing/setup/fee wording, no guarantees, no past results, no named people in client-facing copy (see `research/haynes_pitch_style.md` §7).
-**Money rule (Junior, 18 Oct):** in client-facing copy the ONLY dollar figure is the fixed income-added range **$50k-$100k a month**, said as a target ("Let me make ..."), never "will add" or "adds". No per-lead figure, no price for the service, no leak sizes, no offer prices, no illustrative revenue. Enforced by `guardrails.check(text, prospect=True, opener=True)`: any other amount blocks.
+House rules applied: line 1 is "Let me help [Brand] grow through ads/webinars, starting with [specific]." (one sentence, no dollar or income figure, no question or pleasantry), diagnosis on line 2, short lines, no pricing/setup/fee wording, no guarantees, no past results, no named people in client-facing copy (see `research/haynes_pitch_style.md` §7).
+**Money rule (Junior, 18 Oct):** superseded 17 Nov (P6 item 3): client-facing copy carries NO dollar or income figure at all. /terms says "We make no income claims". No per-lead figure, no price for the service, no leak sizes, no offer prices, no illustrative revenue. Enforced by `guardrails.check(text, prospect=True, opener=True)`: any other amount blocks.
 
 > **Before use:** the range is fixed, so there is nothing to fill in. Only use it if the prospect's *public* numbers make it plausible (sanity check in §2); if they don't, use the no-figure line: "Let me help [Brand] grow through webinars, starting with [specific]."
 
@@ -10,7 +10,7 @@ House rules applied: line 1 is "Let me make [Brand] $50k-$100k a month through a
 
 ## 1. Pitch angle (client-facing, 4 sentences)
 
-Let me make your programme $50k-$100k a month through your webinars, starting with the no-shows.
+Let me help your programme grow through your webinars, starting with the no-shows.
 It comes from the students who stall in weeks 3-6 and quietly cancel, and from booked calls that never show.
 Operator AI runs your curriculum as a team of agents: a coach that cites your own lessons, a reviewer that scores student work against your SOPs, a sales desk, onboarding and an accountability agent that flags at-risk students early.
 Every message it drafts waits for your approval, under your brand. Want the 3-minute walkthrough with your numbers?
@@ -20,7 +20,7 @@ Every message it drafts waits for your approval, under your brand. Want the 3-mi
 The range in line 1 is fixed. This check only decides whether to use it or the no-figure line:
 - **Retention lever:** active paying students × monthly churn × share saved by early at-risk flags (use 20%) × monthly value per student.
 - **Show-rate lever:** booked sales calls/month × show-rate lift (use 5 points) × close rate × cash collected per sale.
-- If the levers the public numbers support reach roughly 50k a month or more, the range is plausible. If not, use the no-figure line. Never inflate the inputs to reach it.
+- Always use the no-figure line: no income range or figure (P6 item 3).
 
 Every input is an assumption until it's replaced with a public or stated number. Keep the worked maths here (internal); none of it goes into the opener.
 

@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-RANGE = "$50k-$100k a month"
+RANGE = "$50k-$100k a month"   # P6 item 3: no longer allowed anywhere in prospect copy
+NOFIG = "Let me help "
 BANNED = re.compile(r"haynes|fladlien|\bdevin\b|m\s?-?bang|ambang", re.I)
 EMAILISH = re.compile(r"\b[\w.+-]+@[\w.-]+\.\w+\b|mailto:|channel.:\s*['\"]?email", re.I)
 
@@ -30,8 +31,7 @@ def env():
 def test_draft_opener_is_one_blunt_money_sentence(env):
     from operator_ai import outreach_loop, guardrails
     op = outreach_loop.draft_opener("Summit Sales Academy", "weekly live webinar + calendar bookings")
-    assert RANGE in op["body"] and "?" not in op["body"]
-    assert op["body"].startswith("Let me make ")
+    assert op["body"].startswith(NOFIG) and RANGE not in op["body"] and "$" not in op["body"] and "?" not in op["body"]
     assert not op["guard"]["blocked"]
     g = guardrails.check(op["body"], prospect=True, opener=True)
     assert not g["blocked"], g["flags"]
@@ -40,10 +40,10 @@ def test_draft_opener_is_one_blunt_money_sentence(env):
 def test_draft_followup_and_booking_stay_in_range(env):
     from operator_ai import outreach_loop
     fu = outreach_loop.draft_followup("ClearPath Coaching", day=3)
-    assert RANGE in fu["body"] and not fu["guard"]["blocked"]
+    assert fu["body"].startswith(NOFIG) and "$" not in fu["body"] and not fu["guard"]["blocked"]
     assert "just checking in" not in fu["body"].lower()
     bk = outreach_loop.draft_booking("ClearPath Coaching")
-    assert RANGE in bk["body"] and not bk["guard"]["blocked"] and len(bk["slots"]) >= 1
+    assert bk["body"].startswith(NOFIG) and "$" not in bk["body"] and not bk["guard"]["blocked"] and len(bk["slots"]) >= 1
 
 def test_start_queues_opener_and_followups_nothing_sent(env):
     from operator_ai import db
@@ -59,7 +59,7 @@ def test_start_queues_opener_and_followups_nothing_sent(env):
     assert j["summary"]["pending_approval"] >= 1
     assert any(s["step"] == "opener" for s in j["steps"])
     assert sum(1 for s in j["steps"] if s["step"] == "followup") >= 1
-    assert RANGE in j["steps"][0]["body"]
+    assert j["steps"][0]["body"].startswith(NOFIG) and "$" not in j["steps"][0]["body"]
     assert not BANNED.search(json.dumps(j))
     with db.use(db.DEMO_DB):
         assert db.q("SELECT COUNT(*) n FROM queue WHERE status='pending'", one=True)["n"] > q_before
@@ -118,7 +118,7 @@ def test_studio_outreach_feeds_loop_format(env):
     j = r.json()
     assert j["sent"] == 0
     opener = next(a for a in j["assets"] if a["kind"] == "outreach")
-    assert RANGE in opener["body"] and "?" not in opener["body"].split("\n")[0]
+    assert RANGE not in opener["body"] and "$" not in opener["body"] and "?" not in opener["body"].split("\n")[0]
     assert opener["channel"].startswith("instagram")
     assert opener["queue_status"] in ("pending", "blocked_guardrail")
     assert not BANNED.search(opener["body"])

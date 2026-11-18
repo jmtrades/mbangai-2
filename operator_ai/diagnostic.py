@@ -19,7 +19,7 @@ PROFITABLE_NOTE = ("CTR is under 2% but the ads are profitable: the SOP says don
 BASIS = "rules"   # every field this module produces is rule arithmetic from cited lines; no model runs here
 UNKNOWN = "unknown"
 MIN_SAMPLE = 20   # house rule (not MBang's): a rate on fewer than 20 events is "too few to judge" and can't be the bottleneck
-NO_BENCH = "no MBang benchmark"
+NO_BENCH = "no programme benchmark"   # P6 item 6: the scrub turned "no MBang benchmark" into "no the programme benchmark"
 
 def _src(rel):
     root, _, rest = rel.partition("/")
@@ -105,7 +105,7 @@ def analyse(inp):
         if not b:
             row.update(benchmark=NO_BENCH, status="no_benchmark")
             if info: row.update(note=info["note"], see=info["see"])
-            elif spec and channel == "cold": row["note"] = "His material only gives a figure for warm intros; cold outreach has no MBang benchmark."
+            elif spec and channel == "cold": row["note"] = "His material only gives a figure for warm intros; cold outreach has no programme benchmark."
         else:
             row.update(benchmark={"min_pct": _pct(b["min"]), "good_pct": _pct(b.get("good")), "context": b["context"], "cite": b["cite"]})
             if rate is None: row["status"] = "no_data"
@@ -177,7 +177,7 @@ def _ads(a, econ=None):
         v = _MN.num(_MN.qd(_MN.div(spend, n), 2)); row = {"label": label, "value": v, "benchmark": NO_BENCH,
               "note": "His material sets no fixed number; judge against your own historical average cost per result.", "see": [C["cpr_hist"], C["no_static"]]}
         t = _num(a, tgt) if tgt else None
-        if t: row.update(your_target=t, vs_target="above target" if v > t else "at or below target", target_note="your own target, not an MBang benchmark")
+        if t: row.update(your_target=t, vs_target="above target" if v > t else "at or below target", target_note="your own target, not a programme benchmark")
         out[key] = row
     cash, calls = _num(a, "cash_collected"), _num(a, "booked_calls")
     if cash and calls and spend:
