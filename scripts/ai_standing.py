@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from operator_ai import ai_ledger as L, config  # noqa: E402
 
-LAUNCH_LIMIT = 5.00
+LAUNCH_LIMIT = L.standing_max_total()   # FINAL B1: $5.00 unless Junior set OPERATOR_AI_STANDING_LIFETIME_USD on Render
 
 
 def _status():

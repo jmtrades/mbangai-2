@@ -374,10 +374,26 @@ INVENTED = re.compile(r"(?:\b(?:last|this|past)\s+(?:month|week|year|quarter)\b|
                       # build1: a client before/after story with no number ('moved one of the programme's clients from stuck to scaling')
                       r"|\b(?:moved|took|helped|got|brought|turned)\s+(?:one|a|two|three|four|five|several|some|many|\d+)\s+(?:of\s+(?:the|my|our|his|her|their|[\w'’-]+['’]s?)\s+)?(?:[\w'’-]+\s+){0,3}?(?:clients?|students?|members?|customers?)\b[^.!?\n]{0,40}?\bfrom\b[^.!?\n]{1,40}?\bto\b[^.!?\n]*"
                       r"|\b(?:(?:a|one|our|my)\s+)?(?:clients?|students?|members?|customers?)\s+(?:who\s+)?went\s+from\b[^.!?\n]{1,40}?\bto\b[^.!?\n]*", re.I)
+# FINAL A3 (18 Nov live test): AI-suggested copy promised a result by a deadline ("5+ online clients in 12 weeks", "first 10k in 30 days").
+_NWORD = r"(?:\d[\d,]*\+?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|fifty|a\s+hundred)"
+RESULT_DEADLINE = re.compile(
+    r"(?<!never promise )(?<!not )(?<!no )(?<!don't promise )"
+    r"\b(?:your\s+first\s+)?(?:[£$€]\s?\d[\d,.]*\s?[kKmM]?\+?|" + _NWORD + r"(?:\s+(?:new|online|paying|more|high[\s-]ticket|booked|extra))*\s+"
+    r"(?:clients?|customers?|sales|patients|students|members|bookings?|leads?|calls|sign-?ups?|deals))"
+    r"\s+(?:in|within|by(?:\s+the\s+end\s+of)?|over)\s+(?:just\s+|only\s+|the\s+next\s+)?" + _NWORD + r"\s+(?:days?|weeks?|months?)\b"
+    r"|\byour\s+first\s+[£$€]\s?\d[\d,.]*\s?[kKmM]?\b", re.I)
+RESULT_DEADLINE_PLACEHOLDER = "[a result you can prove]"
+def strip_result_promises(text):
+    """FINAL A3: a promised result by a deadline in suggested copy (headline, hook, title) becomes a placeholder the member fills
+    with a real, provable result. Advice ABOUT the rule ('never promise 5 clients in 30 days') is left alone."""
+    return RESULT_DEADLINE.sub(RESULT_DEADLINE_PLACEHOLDER, text or "")
+
 def strip_invented_results(text):
-    """Replace any sentence-fragment that asserts a specific past result with a placeholder the student must fill truthfully."""
-    return INVENTED.sub(RESULT_PLACEHOLDER, text or "")
+    """Replace any sentence-fragment that asserts a specific past result with a placeholder the student must fill truthfully.
+    FINAL A3: results promised by a deadline ('5+ online clients in 12 weeks') too."""
+    return strip_result_promises(INVENTED.sub(RESULT_PLACEHOLDER, text or ""))
 CLAIMS.append((INVENTED.pattern, "invented past result"))
+CLAIMS.append((RESULT_DEADLINE.pattern, "result promised by a deadline"))
 
 PROSPECT_AGENTS = {"sales", "webinar_ops", "ads_ops"}
 PROSPECT_KINDS = {"ad copy", "outreach", "opener", "pitch"}

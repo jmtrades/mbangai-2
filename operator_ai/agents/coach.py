@@ -117,6 +117,12 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         r.note("Opt-out in the question (STOP / unsubscribe / don't contact): answered with the fixed stop-messaging answer, no follow-up plan.")
         return r.finish({**(lang or {}), "answer": _oo.ANSWER, "covered": "yes", "coverage_signal": "opt_out", "provenance": "general", "citations": [],
                          "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
+    if income_question(question):   # FINAL A4: income question -> honest "no promises" answer, no figures, no model call (never off-topic)
+        r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")
+        if _started: _started(r.id)
+        r.note("Income question: answered with the fixed no-promises answer (no income figure, no model call).")
+        return r.finish({**(lang or {}), "answer": INCOME_ANSWER, "covered": "yes", "coverage_signal": "income_no_promise", "provenance": "general",
+                         "citations": [], "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
     from .. import member_method
     if not member_method.is_business(question) and not (_prev_turn(history)[0] and _is_followup(question)) and llm.available():
         plain = _plain(question)
@@ -332,6 +338,10 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     # provenance "method" with an empty list; a figure that is in neither the retrieved material, the question/chat, nor the member's
     # profile is labelled as a general rule of thumb.
     real = bool(answer) and answer not in (voice_style.NO_ANSWER, voice_style.NEUTRAL_NO_ANSWER) and not answer.startswith("I couldn't find this")
+    if real:   # FINAL A3: suggested headlines/hooks in an answer go through the claims guard too ('5+ online clients in 12 weeks')
+        _a2 = guardrails.strip_result_promises(answer)
+        if _a2 != answer: r.note("Claims guard: a suggested line promised a result by a deadline; replaced with a placeholder."); answer = _a2
+        answer = no_assumed_currency(answer, _known)
     figs = unsourced_figures(answer, [str(e.get("quote") or "") for e in ev] + list(getattr(r, "method_texts", []) or []), _known) if real else []
     general = real and not cites
     if real and figs and FIG_NOTE_MARK not in answer:
@@ -342,6 +352,8 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     if cites and covered == "no": covered = "partial"                         # it IS sourced (programme method cites): not "covered: no"
     if cites and coverage in (None, "", "none", "off_topic"): coverage = "method_cited" if getattr(r, "method_cites", None) else "cited"
     if general: r.note("No citation survived verification: labelled general advice." + (f" Unsourced figures labelled: {', '.join(figs[:4])}." if figs else ""))
+    if cites and real and tenancy_client() and GROUNDED_MARK not in answer:   # FINAL A2: a neutral marker on grounded member answers
+        answer = answer.rstrip() + "\n\n" + grounded_marker(cites)
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
                      **({"memory": {"ids": mem["ids"][:40], "rules": len(mem["rules"]), "honoured": len(honoured)}} if (mem["ids"] or mem["rules"]) else {}),
                      "provenance": prov, **bp_flags, "general_advice": bool(general), **({"label": GENERAL_LABEL} if general else {}),
@@ -420,6 +432,17 @@ def polish_extract(lines, n=4):
     return out
 def _is_followup(q):
     return len(q.split()) <= 14 and bool(FOLLOWUP_RX.search(q))
+GROUNDED_MARK = "From your programme"
+_NO_NAMES = re.compile(r"\b(?:jeremy\s+)?haynes\b|\bm[\s-]?bang\b(?!\s+ai)|\b(?:kajabi|youtube|vimeo|wistia|loom|xai|grok|openai)\b", re.I)
+def grounded_marker(cites):
+    """FINAL A2: '_From your programme: Programme, <lesson>, <time>; ..._' (member-safe labels only: no teacher, brand or provider
+    names; the label is attribution.member_cite's 'Programme, <lesson>, <time>' or the programme library's topic label)."""
+    labels = []
+    for c in cites or []:
+        lab = re.sub(r"\s+", " ", _NO_NAMES.sub("", str((c or {}).get("label") or ""))).strip(" ,;:-")
+        if lab and lab not in labels: labels.append(lab)
+    return f"_{GROUNDED_MARK}" + (": " + "; ".join(labels[:3]) if labels else "") + "_"
+
 def tenancy_client():
     from .. import tenancy
     return tenancy.is_client()
@@ -433,19 +456,56 @@ GENERAL_LABEL = "General advice"
 GENERAL_NOTE = "_General advice: not taken from your course materials._"
 FIG_NOTE_MARK = "general rules of thumb"
 FIG_NOTE = "_The figures here ({figs}) are general rules of thumb, not from your course materials or your own numbers. Check them against yours._"
+_NUMW = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11,
+         "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30, "fifty": 50, "hundred": 100}
+_NW = "|".join(sorted(_NUMW, key=len, reverse=True))
 _FIG = re.compile(r"[£$€]\s?\d[\d,.]*\s*[kKmM]?(?:\s*(?:-|–|to)\s*[£$€]?\s?\d[\d,.]*\s*[kKmM]?)?\+?"
                   r"|\b\d{1,3}(?:\.\d+)?\s?(?:-|–|to)?\s?(?:\d{1,3}(?:\.\d+)?\s?)?%\+?"
-                  r"|\b\d[\d,]*\+?\s+(?:registrations?|registrants?|sign-?ups?|leads?|calls?|clients?|sales|attendees|bookings?|people|students?|members?)\b", re.I)
+                  r"|\b(?:\d[\d,]*|" + _NW + r")\+?\s+(?:more\s+|new\s+|online\s+|paying\s+)?(?:registrations?|registrants?|sign-?ups?|leads?|calls?|clients?|sales|attendees|bookings?|people|students?|members?)\b", re.I)
 _NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
+_VAL = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*([kKmM](?![a-z]))?|\b(" + _NW + r")\b", re.I)
+
+def _fig_values(fig):
+    """FINAL A3: the values one figure states, unit-aware: '£10k' -> {('money', 10000.0)}, '2%' -> {('pct', 2.0)}, 'five sales' ->
+    {('count', 5.0)}, '£4,000-£6,000' -> both ends."""
+    kind = "money" if re.search(r"[£$€]", fig) else "pct" if "%" in fig else "count"
+    out = set()
+    for m in _VAL.finditer(fig):
+        if m.group(3): v = float(_NUMW[m.group(3).lower()])
+        else:
+            try: v = float(m.group(1).replace(",", ""))
+            except ValueError: continue
+            v *= {"k": 1e3, "m": 1e6}.get((m.group(2) or "").lower(), 1)
+        out.add((kind, v))
+    return out
+
+def _fig_pool(texts):
+    """Values the sources/question/profile support: every figure they state (unit-aware) plus their bare numbers (a saved price of
+    '2000' supports '£2,000'; a bare '10' in some note no longer supports '£10k' or '10%')."""
+    pool = set()
+    for t in texts:
+        t = str(t or "")
+        for m in _FIG.finditer(t): pool |= _fig_values(m.group(0))
+        for m in _VAL.finditer(t):
+            if m.group(3): continue
+            try: v = float(m.group(1).replace(",", "")) * {"k": 1e3, "m": 1e6}.get((m.group(2) or "").lower(), 1)
+            except ValueError: continue
+            pool.add(("any", v))
+    return pool
 
 def unsourced_figures(answer, sources, known=""):
-    """Benchmarks/prices/counts in the answer whose numbers appear in none of: the retrieved passages, the question/chat, the
-    member's profile. These are the model's own figures and must be labelled (or left out)."""
-    pool = {n.replace(",", "") for n in _NUM.findall(" ".join([*(s for s in sources if s), str(known or "")]))}
+    """Benchmarks/prices/counts in the answer whose values appear in none of: the retrieved passages, the question/chat, the
+    member's profile. These are the model's own figures and must be labelled (or left out). FINAL A3: matched by value AND unit
+    ('£10k' needs 10,000 somewhere, '2%' needs a 2% figure), number words count ('five sales'), ranges check both ends."""
+    pool = _fig_pool([*(s for s in sources if s), str(known or "")])
+    def ok(k, v):
+        if (k, v) in pool: return True
+        if k == "pct": return False                     # a percentage needs a stated percentage, never a stray number
+        return ("any", v) in pool or (k == "money" and ("count", v) in pool)
     out = []
     for m in _FIG.finditer(tools.REF.sub("", str(answer or ""))):
-        nums = [n.replace(",", "") for n in _NUM.findall(m.group(0))]
-        if nums and any(n not in pool for n in nums): out.append(re.sub(r"\s+", " ", m.group(0)).strip())
+        vals = _fig_values(m.group(0))
+        if vals and not all(ok(k, v) for k, v in vals): out.append(re.sub(r"\s+", " ", m.group(0)).strip())
     return list(dict.fromkeys(out))[:8]
 
 BP_PROMPT = ("\nThe retrieved lessons are thin on this question. Answer it fully and confidently anyway, the way this coach would on a live call: predict his "
@@ -557,12 +617,29 @@ def claim_verdict(question, ans):
 
 _CLIENT_BP_BAD = re.compile(r"\bm[\s-]?bang\b|haynes|fladlien|\bdevin\b|\bthe\s+(?:lessons?|course)\b|\b(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bmy\s+programme\b", re.I)
 
+_CUR_ANY = re.compile(r"[£$€]|\b(?:gbp|usd|eur|aud|cad|nzd|pounds?|dollars?|euros?)\b", re.I)
+def price_currency_known(known=""):
+    """FINAL A3: does the member's own text (question, chat, saved profile) name a currency at all?"""
+    return bool(_CUR_ANY.search(known or ""))
+
+def no_assumed_currency(answer, known=""):
+    """FINAL A3: the saved price had no currency and the member never named one, so '£2,000' for their 2000 price is an assumption.
+    Their own figures lose the symbol ('2,000'); other money figures keep theirs (the figure check labels those)."""
+    if not answer or price_currency_known(known): return answer
+    mine = {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", known or "")}
+    if not mine: return answer
+    def fix(m):
+        return m.group(2) if m.group(2).replace(",", "") in mine else m.group(0)
+    return re.sub(r"([£$€])\s?(\d[\d,]*(?:\.\d+)?)(?![\d.,]*\s?[kKmM]\b)", fix, answer)
+
 def _client_business():
     """The member's saved business info (Get started > Your business), for tailoring general guidance. Their own data, never the owner's."""
     try:
         from .. import settings
         b = settings.get("business", {}) or {}
         bits = [f"{k}: {str(b.get(k))[:300]}" for k in ("name", "offer", "icp", "price", "audience", "goal") if str(b.get(k) or "").strip()]
+        if str(b.get("price") or "").strip() and not price_currency_known(str(b.get("price"))):   # FINAL A3: never assume £ (or $)
+            bits.append("price currency: not given. Write their price and any money amounts with no currency symbol, or ask which currency; never assume pounds or dollars.")
         return ("\n\nBUSINESS INFO (the member's own saved profile):\n" + "\n".join(bits)) if bits else ""
     except Exception:
         return ""
@@ -615,10 +692,53 @@ METHOD_CARDS = [   # fix3: rules-only method cards (no AI). Generic operating pr
     (r"mindset|motivation|stuck|overwhelm|consisten|procrastinat|focus|goal", "How to get unstuck this week", ["Pick one number that matters (calls booked, offers made) and set this week's target.", "Find the one bottleneck between you and that number.", "Do the uncomfortable task first each day, before anything else.", "Review on Friday: what worked, what didn't, what changes next week."]),
 ]
 
+# FINAL A4 (18 Nov live test): topic precedence for the no-AI method card. A funnel/page question must not get an ads framework,
+# CPM/CTR gets its own card that actually answers it, and an income question is answered honestly (no promises), never off-topic.
+AD_WORDS = re.compile(r"\b(?:ads?|advert\w*|campaigns?|creatives?|cpm|ctr|cpc|cpl|roas|ad\s+sets?|media\s+buy\w*|meta|facebook|instagram\s+ads|tik\s?tok\s+ads|google\s+ads)\b", re.I)
+FUNNEL_WORDS = re.compile(r"\b(?:funnel|landing\s+page|opt[\s-]?in|vsl|sales\s+page|booking\s+page|thank[\s-]?you\s+page|registration\s+page|application\s+page)\b", re.I)
+METRIC_WORDS = re.compile(r"\b(?:cpm|ctr|cpc|cpl|roas|click[\s-]?through(?:\s+rate)?|cost\s+per\s+(?:click|lead|thousand|mille)|hook\s+rate|thumb[\s-]?stop)\b", re.I)
+INCOME_Q = re.compile(r"\bhow\s+much\s+(?:money\s+|income\s+|revenue\s+|profit\s+)?(?:can|could|will|would|should|might|do)\s+(?:i|we)\s+(?:realistically\s+)?(?:make|earn|expect|bring\s+in|generate|take\s+home)\b"
+                      r"|\b(?:what|how\s+much)\s+(?:income|revenue|money|profit|earnings)\b[^?.\n]{0,50}\b(?:expect|make|earn|realistic|likely)\b"
+                      r"|\b(?:income|revenue|earnings)\s+(?:can|could|should|will)\s+i\s+(?:expect|make|hit)\b"
+                      r"|\bhow\s+(?:fast|quickly|soon)\s+(?:can|will|could)\s+i\s+(?:make|earn|hit|reach)\s+[£$€]?\d", re.I)
+METRICS_CARD = ("How to read CPM and CTR", [
+    "CPM is what you pay for 1,000 people to see the ad: it tells you how expensive the audience is, not whether the ad works.",
+    "CTR is the share of people who saw the ad and clicked: it tells you whether the hook and image stop the right people.",
+    "Judge both against your own cost per booked call, not a market average: work out what you can pay for a call and still profit, then work back to the cost per click that allows.",
+    "High CPM with a good CTR: the audience is pricey, so test a broader audience before changing the ad.",
+    "Low CTR: change the hook and the first line first; the offer and the page come after.",
+    "Good CTR but few leads: the problem is the page after the click, not the ad.",
+    "Track CPM, CTR, cost per lead and cost per booked call side by side for the same ad over the same days."])
+INCOME_ANSWER = ("**No one can promise you an income figure, and I won't make one up.** What you make depends on your offer, your price, how many "
+                 "people you reach and how well your calls go, so any number I gave you would be a guess.\n\n"
+                 "Here's how to work out a realistic target from your own numbers instead:\n"
+                 "1. Take your price and the number of clients you can actually deliver for each month.\n"
+                 "2. Work back: how many sales calls you need for that many clients at your own close rate, and how many leads for those calls.\n"
+                 "3. Check it against what you can spend on getting those leads and the hours you have.\n"
+                 "4. Track the real numbers each week and adjust the target from what actually happens.\n\n"
+                 "Your move today: write down your price and how many clients you could take on next month, and ask me to build the maths from there.")
+
+def income_question(q): return bool(INCOME_Q.search(q or ""))
+
+def _topic_card(question):
+    """FINAL A4: deterministic topic precedence before the fuzzy framework match."""
+    q = question or ""
+    if METRIC_WORDS.search(q): return METRICS_CARD
+    if FUNNEL_WORDS.search(q) and not AD_WORDS.search(q):
+        for rx, title, steps in METHOD_CARDS:
+            if title == "How to build a funnel that converts": return ("_FUNNEL_", title, steps)
+    return None
+
 def _method_card(question):
-    """t223u: the MBang method layer first (his frameworks in his decision order; neutral names for buyer tenants), then the generic cards."""
+    """t223u: the MBang method layer first (his frameworks in his decision order; neutral names for buyer tenants), then the generic cards.
+    FINAL A4: CPM/CTR questions get the metrics card; a funnel question never gets an ads-only framework."""
+    tc = _topic_card(question)
+    if tc and tc[0] != "_FUNNEL_": return tc
+    funnel_only = bool(tc)
     try:
-        fws = _mm.match(question or "", None, 1)
+        fws = [f for f in _mm.match(question or "", None, 3) if not (funnel_only and ("funnel" not in f.get("applies_to", [])
+               or ("webinar" in f.get("name", "").lower() and not re.search(r"webinar|masterclass|workshop", question or "", re.I))))][:1]
+        if not fws and funnel_only: return tc[1], tc[2]
         if fws:
             fw = fws[0]; buyer = _mm.audience() == "buyer"
             steps = [fw["first_move"]] + fw["sequence"][:5] + [fw["decision_rules"][0]]
@@ -639,6 +759,15 @@ def _client_no_cover(question):
         from .. import credits as _cr
         if _cr.empty(): return _cr.OUT_MSG   # F-002 / M-1: out of credits is said plainly, never a built-in template answer
     except Exception: pass
+    out = _client_no_cover_body(question)
+    try:   # FINAL B1: when a spend cap paused AI, say so first; the built-in guidance below is labelled, never passed off as AI
+        from .. import ai_ledger as _al
+        msg = _al.member_pause_message(llm.spend_block_reason("chat"))
+        if msg and isinstance(out, str): out = f"**{msg}**\n\n" + out
+    except Exception: pass
+    return out
+
+def _client_no_cover_body(question):
     from .. import mbang
     ks, _ = mbang.route_rules(question)
     try:

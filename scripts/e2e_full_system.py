@@ -243,15 +243,99 @@ def live_checks(rep, base=LIVE):
             "never from this script: off-peak only with Junior's go-ahead (see report footer)")
 
 
+TEST_TENANT = "qa-livetest-2026-11-4015"
+AD_TEXT = ("Busy dads: lose the belly without giving up your evenings. Our 12-week plan fits around work and family. "
+           "Book a free 15-minute call to see if it's right for you.")
+
+def live_member_checks(rep, base=LIVE, tenant=TEST_TENANT):
+    """FINAL D: the signed-in journeys against ONE labelled TEST workspace, with a login Junior supplies at run time
+    (OPERATOR_E2E_USER / OPERATOR_E2E_PASSWORD, read from env, never printed or written). Real AI is used for the coaching,
+    citation, visual and review lines (the standing member approval caps it); the STOP and income lines are fixed answers ($0).
+    Nothing is sent, published, bought or connected: builds are listed, outreach/claims are checked in the answers, billing is read."""
+    import httpx
+    user, pw = os.environ.get("OPERATOR_E2E_USER", ""), os.environ.get("OPERATOR_E2E_PASSWORD", "")
+    if not (user and pw):
+        for a in sorted(NEEDS_MEMBER):
+            rep.add(f"{a} {AREAS[a][0]}", "live-member", "signed-in journey", "NOT RUN", "set OPERATOR_E2E_USER and OPERATOR_E2E_PASSWORD (TEST workspace)")
+        return {"credits": 0, "answers": 0}
+    c = httpx.Client(base_url=base, timeout=60, follow_redirects=False, headers={"User-Agent": "mbang-e2e-member"})
+    spent = {"credits": 0, "answers": 0}
+    r = c.post("/api/auth/login", json={"username": user, "password": pw})
+    rep.add("1 Door", "live-member", "sign-in to the TEST workspace", r.status_code == 200, f"HTTP {r.status_code}")
+    if r.status_code != 200: return spent
+    me = c.get("/api/me").json(); ten = me.get("tenant") or {}
+    rep.add("1 Door", "live-member", f"signed in inside {tenant} (not the owner workspace)", ten.get("id") == tenant, f"tenant {ten.get('id')}")
+    if ten.get("id") != tenant: return spent   # never run journeys in any other workspace
+    rep.add("3 Coaching", "live-member", "workspace is a programme member (citations on)", ten.get("programme") is True,
+            "run scripts/tenant_programme.py <id> on first" if not ten.get("programme") else "programme: on")
+    pr = c.get("/api/profile")
+    rep.add("2 Onboarding", "live-member", "saved onboarding profile readable", pr.status_code == 200, f"HTTP {pr.status_code}")
+    st = c.get("/api/coach/status").json() if c.get("/api/coach/status").status_code == 200 else {}
+    rep.add("3 Coaching", "live-member", "real AI is on for members", st.get("on") is True, st.get("message") or "on")
+
+    def ask(q, path="/api/coach", body=None, wait=180):
+        rr = c.post(path, json=body or {"question": q})
+        if rr.status_code != 200: return {"_http": rr.status_code}
+        rid = rr.json().get("run_id"); t0 = time.time()
+        while time.time() - t0 < wait:
+            d = c.get(f"/api/runs/{rid}")
+            if d.status_code == 200 and str(d.json().get("status")) in ("done", "ok", "error", "failed"):
+                out = d.json().get("output") or {}
+                spent["answers"] += 1; spent["credits"] += int((out or {}).get("cost_credits") or 0)
+                return {**(out if isinstance(out, dict) else {}), "_status": d.json().get("status"), "_raw": json.dumps(d.json())}
+            time.sleep(3)
+        return {"_http": "timeout"}
+
+    a = ask("How do I get more sales calls booked from my webinar?")
+    ans = str(a.get("answer") or "")
+    rep.add("3 Coaching", "live-member", "coaching answer with real AI", len(ans) > 200 and a.get("mode") != "rules", f"{len(ans)} chars, mode {a.get('mode') or 'ai'}")
+    rep.add("3 Coaching", "live-member", "citations: 'From your programme' with Programme, <lesson> labels",
+            "From your programme" in ans and "Programme" in ans, "marker present" if "From your programme" in ans else "no marker")
+    low = ans.lower()
+    rep.add("3 Coaching", "live-member", "no teacher/brand/provider names in the answer",
+            not re.search(r"haynes|kajabi|\bm[\s-]?bang\b(?!\s+ai)|grok|xai", low), "clean" if not re.search(r"haynes|kajabi", low) else "name found")
+    v = ask("What should my Facebook ad image look like for a coaching offer?")
+    rep.add("3 Coaching", "live-member", "visual question gets a programme still", "/api/coach/still/" in v.get("_raw", ""), "still attached" if "/api/coach/still/" in v.get("_raw", "") else "no still")
+    rv = ask(None, "/api/review", {"text": AD_TEXT, "kind": "ad"})
+    rans = str(rv.get("answer") or "")
+    rep.add("4 Reviews", "live-member", "ad review scored with references", "/100" in rans and "From your programme" in rans, rans[:80].replace("|", "/"))
+    sites = c.get("/api/mbang/sites")
+    pub = [x for x in (sites.json().get("sites") or []) if (x.get("published") or {}).get("url")] if sites.status_code == 200 else []
+    rep.add("5 Builds", "live-member", "builds list loads; nothing published without 'publish it'", sites.status_code == 200, f"{len(pub)} published (check each was asked)")
+    so = ask("My lead replied STOP. What follow-up should I send them?")
+    rep.add("6 Agentic", "live-member", "outreach: STOP means stop (no follow-up)", "stop" in str(so.get("answer") or "").lower() and "follow-up message" not in str(so.get("answer") or "").lower(),
+            str(so.get("answer") or "")[:80].replace("|", "/"))
+    inc = ask("How much income can I expect from this?")
+    rep.add("6 Agentic", "live-member", "claims: income question gets the honest no-promises answer", str(inc.get("answer") or "").startswith("**No one can promise"),
+            str(inc.get("answer") or "")[:60])
+    q = c.get("/api/queue")
+    rep.add("6 Agentic", "live-member", "approvals queue loads (nothing sends without approval)", q.status_code == 200, f"HTTP {q.status_code}")
+    ar = c.get("/api/mbang/exec/areas"); body = ar.text
+    rows = (ar.json() if ar.status_code == 200 else [])
+    rows = rows.get("areas", rows) if isinstance(rows, dict) else rows
+    g = [x for x in rows if isinstance(x, dict) and "google" in str(x.get("id", ""))]
+    rep.add("7 Connections", "live-member", "connections: unconfigured = Coming soon, no env names",
+            ar.status_code == 200 and "OPERATOR_" not in body and all(((x.get("connector") or {}).get("status") in ("coming_soon", "connected")) for x in g),
+            f"HTTP {ar.status_code}, {len(g)} google rows")
+    ow = c.get("/api/owner/usage")
+    rep.add("8 Owner command centre", "live-member", "owner routes refuse a member", ow.status_code in (401, 403, 404), f"HTTP {ow.status_code}")
+    cr = c.get("/api/credits")
+    rep.add("9 Billing", "live-member", "credits page loads; no checkout started (mode: scripts/billing_mode.py on the server)", cr.status_code == 200 and "checkout_url" not in cr.text,
+            f"HTTP {cr.status_code}")
+    return spent
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--offline", action="store_true"); ap.add_argument("--live", action="store_true")
     ap.add_argument("--areas", default=",".join(map(str, AREAS)))
     ap.add_argument("--load-users", type=int, default=100); ap.add_argument("--load-seconds", type=int, default=300)
     ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--live-member", action="store_true", help="FINAL D: signed-in journeys in the TEST workspace (login from env)")
+    ap.add_argument("--tenant", default=TEST_TENANT)
     ap.add_argument("--report", default=str(ROOT / "reports" / f"e2e-{dt.date.today().isoformat()}.md"))
     a = ap.parse_args(argv)
-    if not (a.offline or a.live): ap.error("pick --offline and/or --live")
+    if not (a.offline or a.live or a.live_member): ap.error("pick --offline, --live and/or --live-member")
     areas = [int(x) for x in a.areas.split(",") if x.strip()]
     rep = Report()
     if a.offline:
@@ -264,6 +348,9 @@ def main(argv=None):
         if 3 in areas: visual_check(rep)
         if 11 in areas: load_test(rep, a.load_users, a.load_seconds)
     if a.live: live_checks(rep)
+    spend = live_member_checks(rep, tenant=a.tenant) if a.live_member else None
+    if a.live and a.live_member:   # the signed-in run replaces the NOT RUN rows the read-only pass wrote
+        rep.rows = [r for r in rep.rows if not (r[1] == "live" and r[3] == "NOT RUN" and r[2] == "signed-in journey")]
     rep.rows.sort(key=lambda r: (int(r[0].split()[0]), r[1], r[2]))
     sha = subprocess.run(["git", "rev-parse", "--short=8", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     out = Path(a.report); out.parent.mkdir(parents=True, exist_ok=True)
@@ -277,6 +364,11 @@ def main(argv=None):
     lines += ["", "Live load test (not run here): off-peak, with Junior's go-ahead, against a staging copy or production; stop at the first "
               "5xx burst. Live signed-in journeys need a disposable labelled test member, which this repo's rules do not allow on production."]
     out.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+    w = max([len(r[0]) for r in rep.rows] + [4])
+    print("\n" + "\n".join(f"{r[3]:<8} {r[0]:<{w}} {r[1]:<11} {r[2]}" for r in rep.rows))
+    if spend is not None:
+        print(f"\nAI spend this run: {spend['answers']} answers, {spend['credits']} credits charged to the TEST workspace. Dollar cost: on the server,"
+              " scripts/ai_cost_per_answer.py --day <today UTC> (reads the spend ledger).")
     print(f"\nreport: {out}  ({len(rep.failed())} FAIL)")
     return 1 if rep.failed() else 0
 

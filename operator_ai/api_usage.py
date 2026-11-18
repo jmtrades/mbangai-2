@@ -89,6 +89,13 @@ def suspend_workspace(tid: str, u=Depends(R("usage_admin"))):
     tenancy.suspend(tid, u["username"]); usage._cache.clear()
     return {"id": tid, "status": "suspended", "cancelled_approvals": n}
 
+@router.get("/api/owner/published")
+def published_pages(u=Depends(R("usage_admin"))):
+    """FINAL A6: every published page in every workspace (slug, workspace, kind, title, public URL, when, who). Read-only."""
+    _owner_only()
+    from . import sites
+    return {"pages": sites.published_all(), "unpublish": "Sign in to that workspace and use Unpublish on the page card (or POST /api/mbang/sites/{slug}/unpublish there)."}
+
 @router.post("/api/owner/workspaces/{tid}/remove")
 def remove_workspace(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
     """P6 item 9: remove a test client workspace. Body {"confirm": "<workspace id>"}. Suspend it first. Sign-in names leave the registry;

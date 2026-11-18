@@ -681,7 +681,25 @@ def activation() -> dict:
 # are the lower of the record's and config's (OPERATOR_AI_DAILY_CAP_USD / OPERATOR_AI_TENANT_DAILY_CAP_USD); the lifetime total
 # can never pass STANDING_MAX_TOTAL_USD (the $5 launch limit).
 STANDING_PURPOSES = ("chat", "stream", "vision", "probe")
-STANDING_MAX_TOTAL_USD = 5.00
+STANDING_MAX_TOTAL_USD = 5.00   # the launch limit: the DEFAULT lifetime ceiling (FINAL B1: only Junior raises it, see standing_max_total)
+
+def standing_max_total():
+    """FINAL B1: the lifetime ceiling for the standing member path. $5.00 unless Junior sets OPERATOR_AI_STANDING_LIFETIME_USD on Render
+    (his written approval, his env change; code never raises it). Capped at TOTAL_CAP_USD-independent $2,000 as a typo guard."""
+    try: v = float(os.environ.get("OPERATOR_AI_STANDING_LIFETIME_USD", "").strip() or STANDING_MAX_TOTAL_USD)
+    except ValueError: v = STANDING_MAX_TOTAL_USD
+    return v if 0 < v <= 2000 else STANDING_MAX_TOTAL_USD
+
+PAUSE_TODAY = ("AI answers are paused for today: today's AI allowance is used up. They're back tomorrow (after midnight UTC). "
+               "Until then you get the built-in guidance, clearly labelled as such.")
+PAUSE_TOTAL = "AI answers are paused for now: the AI allowance is used up. The owner has been told; they'll be back once it's topped up."
+
+def member_pause_message(reason):
+    """FINAL B1: the member-facing line for a blocked AI call (never names the provider or the ledger; never pretends to be AI)."""
+    r = str(reason or "")
+    if "used up" in r and "resets 00:00 UTC" in r: return PAUSE_TODAY
+    if "used up" in r: return PAUSE_TOTAL
+    return None
 STANDING_FIELDS = ("id", "approver", "approved_at", "enabled", "ledger_id", "pricing_sha256", "models", "max_cost_usd",
                    "daily_global_usd", "daily_tenant_usd", "total_cap_usd")
 
@@ -714,8 +732,8 @@ def standing() -> dict:
         try:
             caps = {k: _dx(rec[k]) for k in ("max_cost_usd", "daily_global_usd", "daily_tenant_usd", "total_cap_usd")}
             if any((not v.is_finite()) or v <= 0 for v in caps.values()): reasons.append("standing caps must be positive amounts")
-            elif caps["total_cap_usd"] > _dx(STANDING_MAX_TOTAL_USD):
-                reasons.append(f"total_cap_usd {caps['total_cap_usd']} passes the ${STANDING_MAX_TOTAL_USD:.2f} limit")
+            elif caps["total_cap_usd"] > _dx(standing_max_total()):
+                reasons.append(f"total_cap_usd {caps['total_cap_usd']} passes the ${standing_max_total():.2f} limit")
         except Exception:
             reasons.append("standing caps are not numbers"); caps = {}
         if not isinstance(rec.get("models"), list) or "*" in rec.get("models", []): reasons.append("standing models must be a named list")

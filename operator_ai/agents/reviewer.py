@@ -145,7 +145,14 @@ def run(text, kind="auto", student=None, _started=None):
     try: deep = r.tool("full_review", {"type": rub["label"]}, lambda: deep_f.result(timeout=150),
                        summarize=lambda o: {"fixes": len((o or {}).get("fixes", [])), "rewrite": bool((o or {}).get("rewrite"))})
     except Exception: deep = None
-    return r.finish({"answer": review_answer(rub["label"], total, summary, top_fixes, deep), "deep": deep, "type": kind, "type_label": rub["label"], "score": total, "mode": mode, "criteria": crit_out, "summary": summary,
+    ans = review_answer(rub["label"], total, summary, top_fixes, deep)
+    try:   # FINAL A2: ad-review points carry references too: the programme lessons/SOPs the scored points were checked against
+        from .. import attribution
+        from .coach import grounded_marker
+        labs = [attribution.member_cite(e) for e in ev_all if e["ref"] in used][:6]
+        if labs and ans: ans = ans.rstrip() + "\n\n" + grounded_marker(labs)
+    except Exception: pass
+    return r.finish({"answer": ans, "deep": deep, "type": kind, "type_label": rub["label"], "score": total, "mode": mode, "criteria": crit_out, "summary": summary,
                      "top_fixes": top_fixes, "rewrite": rewrite, "checks": h, "evidence": [e for e in ev_all if e["ref"] in used] or ev_all[:6],
                      "line_fixes": lf, "coaching_kind": ck})
 

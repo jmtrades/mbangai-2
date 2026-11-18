@@ -872,7 +872,10 @@ def _coach_ai_state():
     """P6: on only when a real member call could actually go out now (budget set AND the spend ledger would let it through).
     The member never sees the ledger's reason (it names the provider); the owner reads it on the spend page."""
     if int(settings.get("ai_token_budget", 0) or 0) <= 0: return {"on": False, "message": COACH_AI_OFF}
-    return {"on": False, "message": COACH_AI_OFF} if llm.spend_block_reason("chat") else {"on": True, "message": None}
+    why = llm.spend_block_reason("chat")
+    if not why: return {"on": True, "message": None}
+    from . import ai_ledger as _al   # FINAL B1: a cap hit says "paused, back tomorrow" plainly
+    return {"on": False, "message": _al.member_pause_message(why) or COACH_AI_OFF, **({"paused": "today"} if _al.member_pause_message(why) == _al.PAUSE_TODAY else {})}
 
 @app.get("/api/coach/status")
 def api_coach_status(u=Depends(R("coach"))):

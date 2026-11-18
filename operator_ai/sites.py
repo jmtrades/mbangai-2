@@ -1182,3 +1182,20 @@ def site_zip(slug: str, u=Depends(R("mbang"))):
         return Response(vslfunnel.download_zip(m), media_type="application/zip", headers={"Content-Disposition": 'attachment; filename="my-funnel.zip"'})
     fn = re.sub(r"[^a-z0-9]+", "-", m["title"].lower()).strip("-")[:50] or "funnel"
     return Response(zip_bytes(m), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{fn}-pages.zip"'})
+
+
+def published_all():
+    """FINAL A6: the platform owner's list of EVERY published page across all workspaces (read-only; nothing is unpublished here).
+    Used by GET /api/owner/published and scripts/published_pages.py so a page published before the 'publish it' gate (the 18 Nov
+    test webinar page) can be found and taken down by the owner with POST /api/mbang/sites/{slug}/unpublish in that workspace."""
+    out = []
+    for f in sorted(root().glob("*/site.json")):
+        try: m = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError): continue
+        pub = m.get("published") or {}
+        if m.get("archived") or not (pub.get("url") or pub.get("at")): continue
+        out.append({"slug": m.get("slug") or f.parent.name, "tenant": m.get("tenant") or "main", "kind": m.get("kind") or "site",
+                    "title": m.get("title") or "", "url": pub.get("url"), "published_at": pub.get("at"), "published_by": pub.get("by"),
+                    "built_by": m.get("username"), "where": pub.get("where")})
+    out.sort(key=lambda r: -(r.get("published_at") or 0))
+    return out
