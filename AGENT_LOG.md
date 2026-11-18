@@ -1075,3 +1075,54 @@ NOT DONE (pick up here, in order, one push each, rollback tag pre-fix-20261118<n
     Runner must print pass count, score, actual spend. Don't re-run the paid eval; Junior re-runs after deploy (needs a fresh
     ai_activate.py --single-use after the FINAL push).
 ```
+
+```text
+Date/time: 2026-11-18 (UTC)
+Author: Claude Code (CLAUDE_PROMPT_P6.md updated: items 10, 2, 3, 5 (part), 6 (part), 7, 8, 9; stopped at the context rule, HANDOFF below)
+Skipped (already live): item 1 (03769b99).
+Commit: ea4463e2 (rollback tag pre-fix-20261118b = 03769b99). Live /health: pending at push time (was 03769b99); Render takes ~30 min - confirm sha ea4463e2
+10 visual eval (run visual-20261117-235933-e843f1). Bar names were inverted in meaning: "leaks: true" / "branded_still_sent_or_shown: true"
+   were PASSES (true = zero found). Renamed no_name_leaks / no_branded_stills; runner now prints "RESULT PASS|FAIL: n/5 bars, score, actual spend".
+   Real failure = 0 vision calls. Causes found locally (same store c0031739):
+   a) member_method.notes_meta: LIBRARY_MAX=2 library slots were filled by transcripts, so no visual note reached the vision step;
+      now a visual question leads with the best visual note that has >=1 showable still (visual_knowledge.best_visual_hit);
+   b) a visual note whose stills are all brand-flagged was picked over usable ones (skipped now);
+   c) 'How should the booking page look above the fold?' was not a visual question (VISUAL_Q widened);
+   d) Windows-only: '\' chunk paths never matched '/' roots (separator-normalised; Linux unaffected);
+   e) a Google/TikTok question would get a Meta still (platform_mismatch) -> keeps vision_off_elsewhere for n01/n02.
+   Local $0 readiness: 21/24 visual questions reach a showable still (bar 20); before: 0 on live, 10 locally.
+   Live may ALSO lack hydrated stills (Option B fetches them best effort) or the promoted store (persistent-disk caveat, 16 Nov).
+   The runner now refuses at $0 when < 20 reach a still and names why. scripts/visual_doctor.py prints the per-question table.
+   Tests: tests/test_p6_visual_eval_path.py (8), test_visual_knowledge 23.
+2  STOP/opt-out: operator_ai/optout.py. Coach: any question saying a contact said STOP/unsubscribe/don't contact -> fixed
+   stop-messaging answer, no model call, no follow-up plan, no "one last message / reply START" (item 11 bullet too).
+   sales.run + member_lead.run: opted-out lead -> no reply/follow-ups/setter script; lead_followups.suppressed() reads the
+   contact's own opt-out message; /api/inbox/draft checked suppression only AFTER writing an AI draft (fixed). Tests: test_p6_optout (13).
+3  Income claims: no dollar/income figure in prospect copy at all (the "$50k-$100k a month" range is gone from sales line 1,
+   outreach_loop, demo_story migration, prompts, PITCH.md, LOOM_SCRIPT.md, creative_jobs sample). Opener = "Let me help [Brand] grow
+   through [ads/webinars], starting with [specific]." Claims guard: INCOME_PROMISE ("Let me make X $..a month", "we'll get you £10k/mo",
+   "build a $50k/month business", "we're going to add $40k/month") blocks in ANY copy. Old range tests rewritten (core, v2, outreach_loop,
+   studio, agentic_fixes, diagnostic_critique).
+5  Scoring: coaching.review mapped every kind it didn't know (vsl, funnel, webinar) to "dm" -> now each keeps its own rubric;
+   critique.MIN_WORDS caps page/script rubrics at 40 below a minimum length (3-line funnel page no longer 100/100).
+6  (part) "(DEMO sample name)" removed from the offer builder names; "no MBang benchmark" -> "no programme benchmark" (the scrub made
+   "no the programme benchmark").
+7  LinkedIn: openid KEPT (author id for posts comes from /v2/userinfo, which needs it). Owner adds products to the app at
+   linkedin.com/developers > My apps > Products: "Sign In with LinkedIn using OpenID Connect" + "Share on LinkedIn" (+ "Advertising API"
+   for ads). The callback now shows that instead of "The sign-in was cancelled."
+8  /acceptable-use: "impersonate any real person or business, including the people who teach the programme" (no names).
+9  POST /api/owner/workspaces/{id}/remove {"confirm": "<id>"} after /suspend; scripts/tenant_remove.py for the shell. Registry rows out,
+   folder moved to $DATA/tenants/.removed/<id>-<stamp> (not deleted). Stripe untouched. Tests in test_p6_misc_items (10).
+Tests (each file alone, offline, 10-min timeout): p6_misc 10, p6_optout 13, p6_visual 8, coaching 11, core 32, oauth_connect 47, lead_followups 3, spend_single_use_eval 20, image_includes_evals 6, f020 7, kb_sources 15, public_site 16, phase4_door_gate 3, legal_pages 15, tenancy 8, outreach_loop 8, visual_knowledge 23, live 3, web_preview 7 + fix6 46 (both need PYTHONUTF8=1 on Windows only), plus earlier v2/studio/agentic_fixes/diagnostic_critique/lead_qualification etc. all pass.
+NOT DONE (pick up here, in order; one push each; rollback tag pre-fix-20261118c...):
+  4  chat must use the saved onboarding profile ("what do I sell?") - not started.
+  6  rest: funnel question got the ad card; CPM/CTR unanswered; income question flagged off-topic; webinar chain 403 for members.
+     Need REPORT.md "live-test-20261117" exact prompts (not on this box).
+  11 citations: 0 citations on all 10 real-AI answers (non-programme members have cites_on() False -> no card; add a neutral
+     "From your programme" marker, no names); unsupported numbers (label or drop figures the notes don't support; don't assume £ when
+     the saved price has no currency); claims guard over AI-suggested copy (webinar headline "5+ online clients in 12 weeks");
+     ad-review points need references.
+Junior, after this deploy (Render shell, as the app user), $0 first:
+  setpriv --reuid=10001 --regid=10001 --clear-groups /app/.venv/bin/python /app/scripts/visual_doctor.py
+  then (only if it prints READY >= 20/24) re-activate the single-use eval and re-run it (commands in the P6 reply).
+```
