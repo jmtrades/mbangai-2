@@ -1126,3 +1126,30 @@ Junior, after this deploy (Render shell, as the app user), $0 first:
   setpriv --reuid=10001 --regid=10001 --clear-groups /app/.venv/bin/python /app/scripts/visual_doctor.py
   then (only if it prints READY >= 20/24) re-activate the single-use eval and re-run it (commands in the P6 reply).
 ```
+
+```text
+Date/time: 2026-11-18 (UTC)
+Author: Claude Code (CLAUDE_PROMPT_FINAL.md, all sections; REPORT.md was NOT on this box, so A4 prompts were reconstructed)
+Skipped (already live): A2 owner switch (scripts/tenant_programme.py, launch v2) and the "Programme, <lesson>, <time>" member label (F-020);
+  A6 goal gate (goals.py passes ask=run["goal"] since S0 14 Nov); B6 (tests/test_outgoing_paths.py + test_exec_generation_recheck.py).
+Commits: 349f36b7 (A1, tag pre-fix-20261118c = 1fa4ed38), aaefafa6 (rest, tag pre-fix-20261118d = 349f36b7).
+Live /health: 349f36b7 at push of aaefafa6; aaefafa6 deploying (~30 min).
+A1 ROOT CAUSE: Dockerfile sets OPERATOR_DATA_DIR=/data, so KB_DIR=/data/kb while the store's sync source is /app/data/kb; read_root()
+   read a stale /data/kb/ACTIVE.json instead of views/current/kb (which has ads_library 4584, visual 1550). kb_sources.store_managed()
+   now covers the one-disk layout. library_licences.library_health() logs at boot + prints in visual_doctor. Tests: test_final_a1 (9).
+   No ingest script needed: the visual notes and frame meta were already in the promoted store; only the read path was wrong.
+A2 coach.grounded_marker(): "_From your programme: Programme, <lesson>, <time>; ..._" on grounded member answers + ad reviews; names stripped.
+A3 unsourced_figures by value+unit (number words, ranges, %, k); no_assumed_currency(); guardrails.RESULT_DEADLINE + strip_result_promises().
+A4 _topic_card(): CPM/CTR card; funnel questions never get ads-only frameworks; INCOME_Q -> fixed INCOME_ANSWER (no figures, no model call).
+   NOT DONE: "webinar chain 403 for members" - could not reproduce without REPORT.md's exact request (chain is TENANT_HIDE by design;
+   /api/mbang/webinars is open to all roles). Need the URL/request that returned 403.
+A5 test of the profile block. A6 GET /api/owner/published + scripts/published_pages.py (read-only; nothing unpublished).
+B1 OPERATOR_AI_STANDING_LIFETIME_USD (default $5; Junior's env change only) ; PAUSE_TODAY notice; scripts/ai_cost_per_answer.py.
+B2 waves.py --emails <file> --wave N (dry run) / --approve --ok-from-junior --data-dir /data (records list only; never sends).
+B3/B4 verified + tests. B5 scripts/billing_mode.py + tests. B7 scripts/load_prod_readonly.py (NOT run). D e2e --live-member.
+Tests (each alone, 10-min timeout): final_a1 9, a2 6, a3 14, a4_a5 10, a6 6, b1 8, b2 5, b3_b4 4, b5 5, d 3; plus kb_sources 15,
+  visual_knowledge 23, p6_visual 8, f020 7, knowledge_store 20, standing 9, phase4_connectors 5, launch_final_a4 5, credits 7,
+  outgoing_paths 8, exec_generation_recheck 13, coaching 11, coach_accuracy 3, p6_optout 13, core 32, media_review_truth 9, deep_review 8.
+  test_v1 backup roundtrip fails on Windows only (bash script), pre-existing.
+Pick up at: A4 webinar 403 (needs REPORT.md request); Junior runs visual_doctor after aaefafa6 is live (expect READY >= 20/24).
+```
