@@ -309,10 +309,13 @@ def review(consent_id, rep, by, transcript=None, audio_b64=None, audio_name="cal
                     "deep": "model (screened; quotes verified)" if res.get("deep") else None, "ai_coach": "model (screened; quotes verified)" if res.get("ai_coach") else None}
     if deep or ai or bad: db.x("UPDATE calls SET result=? WHERE id=?", (json.dumps(res), cid))
     db.audit(by, "call_reviewed", f"call:{cid}", f"consent:{consent_id} rep={rep} overall={res['overall']} leak={(res['biggest_leak'] or {}).get('key')}")
+    # P9 addendum L6: the member's OWN call is scored by the rules (no AI needed) and is never labelled DEMO; only the sample call is.
     return {"call_id": cid, "call_ref": c["call_ref"], "rep": rep, "source": source, "consent": {"id": consent_id, "parties": c["parties"]}, **res,
+            "demo": bool(demo),
             "ai_slot": ({"status": "active", "what": "Full review: scorecard, rewritten lines, objection handling, next steps"} if res.get("deep") else
                         {"status": "active", "what": "Better lines for the exact moments, each tied to a cited programme rule"} if res.get("ai_coach") else
-                        {"status": "inactive", "reason": "needs AI budget", "would_add": "Judge tone and timing, and write better lines for the exact moments."}),
+                        {"status": "inactive", "reason": "AI isn't available for your workspace right now; your call was still scored by the rules below, at no cost",
+                         "would_add": "Judge tone and timing, and write better lines for the exact moments."}),
             "note": "Stage scores are rules-only keyword evidence against the programme's own sales rules (cited)" + ("; the full review is an AI pass on those same rules and the sales SOPs (cited)." if res.get("deep") else "; the better lines are an AI pass on those same rules." if res.get("ai_coach") else ", not a judgement of tone.")}
 
 def compliance(transcript, rep=None):

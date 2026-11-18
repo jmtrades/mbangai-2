@@ -119,7 +119,7 @@ def _restore_drill():
     f = max(fs, key=os.path.getmtime)
     try: d = json.loads(Path(f).read_text())
     except Exception: d = {"ok": False, "checks": [{"check": "report unreadable", "ok": False}]}
-    return {"ok": bool(d.get("ok")), "age_d": round((time.time() - os.path.getmtime(f)) / 86400, 1), "report": os.path.basename(f),
+    return {"ok": bool(d.get("ok")), "age_d": round((time.time() - os.path.getmtime(f)) / 86400, 1), "report": os.path.basename(f), "mode": d.get("mode", "full"),
             "failed": [c.get("check") for c in d.get("checks", []) if not c.get("ok")][:5]}
 
 # Config digest: binds a rollback or readiness check to the configuration this process runs with. Hashed: the names and values of the
@@ -179,7 +179,11 @@ def system(sysm):
     elif sysm.get("role") == "leader" and not sysm.get("job_workers"): al("red", "workers", "Background job workers are not running.")
     if sysm.get("disk_free_mb") is not None and sysm["disk_free_mb"] < LIMITS["disk_free_mb"]: al("red", "disk", f"Disk almost full: {sysm['disk_free_mb']} MB free.")
     if sysm.get("mem_avail_mb") is not None and sysm["mem_avail_mb"] < LIMITS["mem_avail_mb"]: al("amber", "memory", f"Memory low: {sysm['mem_avail_mb']} MB available.")
-    if age is None: al("amber", "backup", "No backup found yet.")
+    try: from . import upkeep as _uk; _ukst = _uk.state(); _ukon = _uk.on()
+    except Exception: _ukst, _ukon = {}, False
+    _ub = _ukst.get("backup") or {}
+    if _ub and not _ub.get("ok"): al("amber", "backup", f"Last automatic backup did not complete: {_ub.get('msg', '')[:160]}")
+    if age is None: al("amber", "backup", "No backup found yet." + (" The daily automatic backup runs about 10 minutes after a deploy." if _ukon else ""))
     elif age > LIMITS["backup_age_h"]: al("amber", "backup", f"Last backup is {age} hours old.")
     kd = _knowledge()
     if kd is not None:   # build1: the permanent knowledge dataset's daily integrity check
@@ -203,8 +207,10 @@ def system(sysm):
     tiles["restore_drill_age_d"] = (rd or {}).get("age_d")
     bud = _budget(); tiles["ai_budget"] = bud; th = bud["thresholds"]
     if bud["health"] not in ("ok", "ledger_missing"): al("red", "ai_ledger", f"AI spend ledger problem: {bud.get('reason')}")
-    if th["100"]: al("red", "ai_budget", f"AI budget used up: ${bud['used_usd']:.2f} of ${bud['cap_usd']:.2f} (spent + reserved + unknown).")
-    elif th["80"]: al("amber", "ai_budget", f"AI budget over 80%: ${bud['used_usd']:.2f} of ${bud['cap_usd']:.2f} (spent + reserved + unknown).")
+    # P9 addendum O4: say what it means for members and whose decision the cap is (an env change), not just the number
+    _why = " Members get the built-in (no AI) versions of answers and builds once it is used up. Raising the cap is an env change: your decision."
+    if th["100"]: al("red", "ai_budget", f"AI budget used up: ${bud['used_usd']:.2f} of ${bud['cap_usd']:.2f} (spent + reserved + unknown)." + _why)
+    elif th["80"]: al("red", "ai_budget", f"AI budget over 80%: ${bud['used_usd']:.2f} of ${bud['cap_usd']:.2f} (spent + reserved + unknown)." + _why)
     elif th["50"]: al("amber", "ai_budget", f"AI budget over 50%: ${bud['used_usd']:.2f} of ${bud['cap_usd']:.2f} (spent + reserved + unknown).")
     if bud.get("unknown_count"): al("amber", "ai_unknown", f"{bud['unknown_count']} AI call(s) with an unknown outcome are held against the budget until reconciled: python -m operator_ai.ai_ledger pending")
     tiles["config_digest"] = config_digest()["digest"]

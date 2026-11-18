@@ -73,6 +73,33 @@ def programme_mark(tid):
     except Exception: return None
     return None if r is None else bool(r["on_"])
 
+# P9 addendum O1/O5: test / QA workspaces must not pollute the owner's metrics (queue tiles, support SLA, member counts). A workspace is a
+# test workspace when the owner marked it so, else by its id/name (qa-..., test-..., e2e-..., smoke-..., "(test)", "livetest"). The owner's
+# mark wins either way (POST /api/owner/workspaces/{tid}/test). The owner workspace is never a test workspace.
+TEST_ID_PREFIXES = ("qa-", "test-", "e2e-", "smoke-")
+TEST_NAME_PREFIXES = ("qa ", "qa-", "test ", "test-", "e2e ", "smoke ")
+def test_mark(tid):
+    try: r = reg_exec("SELECT on_ FROM test_marks WHERE tid=?", (tid,), one=True)
+    except Exception: return None
+    return None if r is None else bool(r["on_"])
+def is_test(t):
+    if not t or t.get("kind") == "owner": return False
+    m = test_mark(t.get("id"))
+    if m is not None: return m
+    i, n = (t.get("id") or "").lower(), (t.get("name") or "").strip().lower()
+    return i.startswith(TEST_ID_PREFIXES) or n.startswith(TEST_NAME_PREFIXES) or "(test)" in n or "livetest" in i or "livetest" in n
+def set_test(tid, on, by="owner"):
+    """Owner only (callers check). on=True/False marks a client workspace as test / real; None clears the mark (id/name rule decides)."""
+    t = get(tid)
+    if not t or t.get("kind") != "client": raise TenantError("no such client workspace")
+    if on is None: reg_exec("DELETE FROM test_marks WHERE tid=?", (tid,), write=True)
+    else: reg_exec("INSERT OR REPLACE INTO test_marks(tid, on_, by, at) VALUES(?,?,?,?)", (tid, int(bool(on)), by, time.time()), write=True)
+    try:
+        from . import db
+        with use(t): db.audit(by, "test_workspace_set", f"tenant:{tid}", "cleared" if on is None else ("on" if on else "off"))
+    except Exception: pass
+    return {"id": tid, "test_mark": on, "test": is_test(t)}
+
 def programme_default_for_new():
     """P9 #5: PROGRAMME_DEFAULT_FOR_NEW_MEMBERS (owner env setting). Default OFF: a self sign-up is NOT a programme member unless it
     joined with the community code or the owner turns it on (one workspace or one invite wave: programme_wave())."""
@@ -251,6 +278,7 @@ def _reg_buyers(c):
     c.execute("CREATE TABLE IF NOT EXISTS recovery(username TEXT, kind TEXT, code_hash TEXT, created REAL, expires REAL, PRIMARY KEY(username, kind))")
     c.execute("CREATE TABLE IF NOT EXISTS signups(username TEXT PRIMARY KEY, tid TEXT, via TEXT, code_hint TEXT, created REAL)")
     c.execute("CREATE TABLE IF NOT EXISTS programme_marks(tid TEXT PRIMARY KEY, on_ INTEGER, by TEXT, at REAL)")   # owner's programme-member switch
+    c.execute("CREATE TABLE IF NOT EXISTS test_marks(tid TEXT PRIMARY KEY, on_ INTEGER, by TEXT, at REAL)")   # P9 addendum O5: owner's test-workspace switch
     # P18: invitation-free sign-up and password reset by email. One row per (email, kind); kind 'signup' or 'reset'. Only the sha256 of
     # the single-use token is stored (never the token); attempts counts re-requests in the window; consumed_at is set exactly once by an
     # atomic conditional UPDATE; revoked=1 (owner) kills the token. tid is filled when a signup token provisioned a workspace.

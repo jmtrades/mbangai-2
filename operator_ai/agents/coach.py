@@ -467,7 +467,7 @@ def no_still_claims(text):
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
 
 GROUNDED_MARK = "From your programme"
-_NO_NAMES = re.compile(r"\b(?:jeremy\s+)?haynes\b|\bm[\s-]?bang\b(?!\s+ai)|\b(?:kajabi|youtube|vimeo|wistia|loom|xai|grok|openai)\b", re.I)
+_NO_NAMES = re.compile(r"\b(?:jeremy\s+)?haynes\b|\bm[\s-]?bang\b(?!\s+ai)|\b(?:kajabi|youtube|vimeo|wistia|loom|xai|grok|openai|kie(?:\.ai)?)\b", re.I)   # P9 addendum L8: + kie (image/video provider)
 def grounded_marker(cites):
     """FINAL A2: '_From your programme: Programme, <lesson>, <time>; ..._' (member-safe labels only: no teacher, brand or provider
     names; the label is attribution.member_cite's 'Programme, <lesson>, <time>' or the programme library's topic label)."""

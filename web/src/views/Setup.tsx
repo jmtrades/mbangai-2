@@ -2,7 +2,7 @@
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, Demo, Card, CardHeader, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
-import { Field, Input, TextArea } from "@/components/form";
+import { Field, Input, Select, TextArea } from "@/components/form";
 import { InviteForm, KnowledgeAdd } from "@/components/buyer";
 
 interface CField { id: string; label: string; secret: boolean; required: boolean; set: boolean }
@@ -78,6 +78,12 @@ function Business({ d, ro, onSave }: { d: SetupState; ro: boolean; onSave: (b: R
           <Field label="Where your audience is" hint="Optional"><Input value={b.audience ?? ""} onChange={(e) => set("audience", e.target.value)} maxLength={600} /></Field>
           <Field label="Goal for the next 90 days" hint="Optional"><Input value={b.goal ?? ""} onChange={(e) => set("goal", e.target.value)} maxLength={120} /></Field>
         </div>
+        <Field label="Where you are now" hint="Optional. The coach and your next steps start from here.">
+          <Select value={b.stage ?? ""} onChange={(e) => set("stage", e.target.value)}>
+            <option value="">Not answered</option><option value="none">No clients yet</option><option value="first">1–3 clients</option>
+            <option value="steady">Steady clients</option><option value="scaling">Scaling with a team</option>
+          </Select></Field>
+        <p className="text-[12px] text-muted-foreground">Saving here updates your Business profile too; both screens show the same details.</p>
         <div className="flex justify-end"><Button type="submit" variant="primary" disabled={ro}>Save and continue</Button></div>
       </form></Card>
   );

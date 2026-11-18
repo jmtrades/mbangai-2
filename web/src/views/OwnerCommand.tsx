@@ -24,7 +24,7 @@ interface Cmd {
   pipeline: { stages: string[]; counts: Record<string, number>; people: Person[]; total_people: number };
   followups: Record<string, number>; fulfilment: Record<string, number>;
   reporting: { days: string[]; chats: number[]; credits: number[]; signups: number[]; p50_ms: number | null; p95_ms: number | null; error_rate: number };
-  freshness?: Fresh; approvals?: Tile; blockers?: Tile; finance?: Tile; capacity?: Tile; providers?: Providers; reconciliation?: Recon;
+  freshness?: Fresh; own_queue?: { pending: number; held: number; overdue: number; href: string } | null; approvals?: Tile; blockers?: Tile; finance?: Tile; capacity?: Tile; providers?: Providers; reconciliation?: Recon;
   privacy?: { note?: string };
 }
 /** A summed tile: numbers, or the string "unknown" when no workspace knows that field (never shown as 0). */
@@ -155,7 +155,8 @@ export default function OwnerCommand() {
 
 interface Sys { status: "green" | "amber" | "red"; alerts: { level: string; key: string; text: string }[];
   tiles: { error_rate_pct: number | null; errors_5m: number; requests_5m: number; p95_ms: number | null; queue_depth: number | null; job_workers: number;
-    disk_free_mb: number | null; mem_avail_mb: number | null; backup_age_h: number | null; workers_reporting: number } }
+    disk_free_mb: number | null; mem_avail_mb: number | null; backup_age_h: number | null; workers_reporting: number;
+    ai_budget?: { used_usd?: number; cap_usd?: number; thresholds?: Record<string, boolean | null> } } }
 /* ent-v1: system health tiles + in-app owner alerts (GET /api/owner/command/system). Alerts only show here; nothing is sent. */
 function SystemHealth() {
   const { data: s } = usePoll<Sys>("/api/owner/command/system", 15);
@@ -174,6 +175,7 @@ function SystemHealth() {
         <Big label="Disk free" value={gb(t.disk_free_mb)} sub="data volume" />
         <Big label="Memory free" value={gb(t.mem_avail_mb)} sub="server" />
         <Big label="Last backup" value={t.backup_age_h == null ? "none" : `${t.backup_age_h} h ago`} sub="newest backup file" />
+        {typeof t.ai_budget?.used_usd === "number" && typeof t.ai_budget?.cap_usd === "number" && <Big label="AI budget used" value={`$${t.ai_budget.used_usd.toFixed(2)} of $${t.ai_budget.cap_usd.toFixed(2)}`} sub={t.ai_budget.thresholds?.["100"] ? "used up: members get built-in versions" : t.ai_budget.thresholds?.["80"] ? "over 80%" : "spent + reserved"} />}
         <Big label="Status" value={s.status === "green" ? "All good" : s.status === "amber" ? "Watch" : "Action needed"} sub={`${s.alerts.length} alerts`} />
       </div>
     </section>
@@ -217,11 +219,12 @@ function OpsHealth({ d }: { d: Cmd }) {
   const tile = (label: string, v: unknown, tone?: "warn" | "bad") => (
     <div key={label}><p className="text-[11.5px] text-muted-foreground">{label}</p><p className={cn("mt-1 font-display text-[28px] leading-none tabular-nums", typeof v === "number" && v > 0 && tone === "bad" && "text-bad", typeof v === "number" && v > 0 && tone === "warn" && "text-warn", typeof v !== "number" && "text-[18px] text-muted-foreground")}>{show(v)}</p></div>);
   return (
-    <Section id="cc-health" title="Approvals and blockers" hint={`What is waiting on a person and what is stuck, across workspaces.${typeof A?.as_of === "number" ? ` Read ${ago(A.as_of)}.` : ""}`}
+    <Section id="cc-health" title="Approvals and blockers" hint={`Your own queue first (the same count as the Queue screen), then what is waiting in members' own workspaces. Members approve their own drafts; demo and test workspaces are not counted.${typeof A?.as_of === "number" ? ` Read ${ago(A.as_of)}.` : ""}`}
       right={<span className="flex flex-wrap gap-1.5">{R && <Pill tone={R.reconciled ? "ok" : "warn"}>{R.label}</Pill>}{A?.stale && <Pill tone="warn">stale</Pill>}</span>}>
       <div data-testid="cc-health" className="grid gap-6">
-        {A && <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">{[tile("Waiting for approval", A.waiting, "warn"), tile("Queue drafts pending", A.queue_pending, "warn"), tile("Held by the guardrail", A.queue_blocked, "warn"), tile("Actions awaiting a tap", A.ex_awaiting, "warn")]}</div>}
-        {B && <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">{[tile("Overdue approvals", B.overdue_approvals, "bad"), tile("Actions failed", B.ex_failed, "bad"), tile("Outcome unknown", B.ex_unknown, "warn"), tile("Goals failed", B.goals_failed, "bad")]}</div>}
+        {d.own_queue && <div data-testid="cc-own-queue"><p className="mb-2 text-[12px] font-medium">Your queue <a className="ml-1 text-muted-foreground underline" href={d.own_queue.href}>open</a></p><div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">{[tile("Your drafts pending", d.own_queue.pending, "warn"), tile("Your drafts held", d.own_queue.held, "warn"), tile("Your overdue (48h+)", d.own_queue.overdue, "bad")]}</div></div>}
+        {A && <div><p className="mb-2 text-[12px] font-medium">In members' workspaces <span className="font-normal text-muted-foreground">(they approve their own)</span></p><div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">{[tile("Waiting for approval", A.waiting, "warn"), tile("Queue drafts pending", A.queue_pending, "warn"), tile("Held by the guardrail", A.queue_blocked, "warn"), tile("Actions awaiting a tap", A.ex_awaiting, "warn")]}</div></div>}
+        {B && <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">{[tile("Overdue approvals (members)", B.overdue_approvals, "bad"), tile("Actions failed", B.ex_failed, "bad"), tile("Outcome unknown", B.ex_unknown, "warn"), tile("Goals failed", B.goals_failed, "bad")]}</div>}
         {R && !R.reconciled && R.mismatches.length > 0 && <ul className="grid gap-1 text-[12.5px] text-warn">{R.mismatches.slice(0, 8).map((m, i) => <li key={i}>{m.tid}: {m.field} shows {show(m.tile)}, the table says {show(m.direct)}</li>)}</ul>}
         {(F || C) && <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
           {F && <>{tile("Credit balance", F.balance)}{tile("Credits used", F.used)}</>}
@@ -411,7 +414,7 @@ function Pipeline({ d }: { d: Cmd }) {
             <span className="font-display text-[30px] leading-none tabular-nums">{fmtN(P.counts[s] || 0)}</span><Bar v={P.counts[s] || 0} max={max} />
           </button>))}
       </div>
-      {!people.length ? <Empty>{stage ? `Nobody at ${STAGE_LABEL[stage]} right now.` : "No leads or members yet."}</Empty> :
+      {!people.length ? <Empty>{stage ? `Nobody at ${STAGE_LABEL[stage]} right now.` : "No leads or members yet. This fills from your Leads and Pipeline screens (both empty for now) and from member sign-ups; no lead source is connected yet."}</Empty> :
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-10 sm:grid-cols-2">{people.map((p, i) => <li key={i} className="flex min-w-0 items-center justify-between gap-3 border-b border-rule/60 py-2.5"><Who name={p.name} sub={[p.workspace, p.source, p.detail].filter(Boolean).join(" · ")} demo={p.demo} /><Pill tone={p.stage === "onboarded" ? "ok" : p.stage === "member" ? "signal" : "neutral"}>{STAGE_LABEL[p.stage]}</Pill></li>)}</ul>}
     </Section>
   );
@@ -435,7 +438,7 @@ function Onboarding({ d }: { d: Cmd }) {
 
 function Followups({ d }: { d: Cmd }) {
   const F = d.followups;
-  const tiles: [string, string, number, "ok" | "warn" | "bad" | "neutral"][] = [["due", "Due today", F.due, "neutral"], ["awaiting_approval", "Drafted, awaiting your approval", F.awaiting_approval, "warn"], ["overdue", "Overdue (48h+ unapproved)", F.overdue, "bad"], ["done", "Done (approved)", F.done, "ok"]];
+  const tiles: [string, string, number, "ok" | "warn" | "bad" | "neutral"][] = [["due", "Due today", F.due, "neutral"], ["awaiting_approval", "Drafted, awaiting the member's approval", F.awaiting_approval, "warn"], ["overdue", "Overdue (48h+ unapproved)", F.overdue, "bad"], ["done", "Done (approved)", F.done, "ok"]];
   const ms = d.members.filter((m) => m.followups && (m.followups.awaiting_approval || m.followups.overdue || m.followups.due)).slice(0, 20);
   return (
     <Section id="cc-followups" title="Follow-ups" hint="Nothing is sent automatically. Every follow-up waits for the member's approval; these are the counts across workspaces.">

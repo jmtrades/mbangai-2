@@ -59,8 +59,8 @@ Write every text field like the coach types: short, direct, to "you". No em dash
  "audience": {{"core": "<interests/behaviours>", "exclusions": "<who to exclude>", "lookalike": "<seed to use once there's data>", "geo_age": "<geo + age>"}},
  "prospects": {{"fit": ["4 fit criteria"], "where": ["4 public places to find them"], "searches": ["4 exact search strings to run"], "disqualify": ["3 red flags"]}}}}"""
 
-def research(skill_key, request, ctx_line):
-    """Returns (work dict, ai_used). Rules fallback keeps the structure with [placeholders]."""
+def research(skill_key, request, ctx_line, prof=None):
+    """Returns (work dict, ai_used). Rules fallback keeps the structure, filled from the member's profile (prof), never [placeholders]."""
     m = URL.search(request or "")
     page = fetch_page(m.group(0).rstrip(".,")) if m else None
     kind = {"ads": "ad creative", "media_buying": "media buying", "outreach": "outreach/prospecting"}.get(skill_key, skill_key)
@@ -73,7 +73,14 @@ def research(skill_key, request, ctx_line):
             return _tidy(out), True
         except llm.LLMError:
             pass
-    return _tidy({"client": "[your client]", "market": "[market] · [buyer]", "pains": ["[pain 1]", "[pain 2]", "[pain 3]"],
+    # P9 addendum L1: no AI -> the member's own profile fills the structure (never "[your client]" / "[pain 1]"); what the profile
+    # doesn't have says plainly what to add in Business profile.
+    from . import fallback as _fb
+    pf = prof or {}
+    pains = _fb._pains(pf)[:3] or ["Add what your buyer wants to avoid in Business profile (the 'What they want to avoid' field)"]
+    who = (pf.get("avatar") or "").strip() or "Add who it's for in Business profile"
+    mkt = " · ".join(x for x in ((pf.get("niche") or "").strip(), (pf.get("avatar") or "").strip()) if x) or "Add your niche and who it's for in Business profile"
+    return _tidy({"client": who, "market": mkt, "pains": pains,
                   "angles": [{"angle": "Pain-first", "why": "Call out the problem they feel today."}, {"angle": "Mechanism", "why": "Show the new way it works."},
                              {"angle": "Proof", "why": "Lead with a real, permissioned result."}], "chosen": 0, "why_chosen": "Pain lands fastest cold.",
                   "image_briefs": [], "audience": {}, "prospects": {}, "page": {k: page[k] for k in ("url", "title")} if page else None}), False

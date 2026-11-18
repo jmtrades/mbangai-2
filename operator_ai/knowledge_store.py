@@ -893,7 +893,12 @@ def verify(store=None, deep=True, write=True):
         if hd["seq"] < n: warn.append(f"mirror behind by {n - hd['seq']} entries")
         mp = mirror_check(st, MIRROR, deep=deep, warnings=warn); problems += mp; mir["append_only"] = "ok" if not mp else "VIOLATED"
         if not mirror_log(st): warn.append("mirror pack log not started yet (next mirror run adopts the existing packs)")
-    elif Path(st.root) == ROOT: problems.append("no mirror HEAD.json")
+    elif Path(st.root) == ROOT:
+        # P9 addendum O3: a host with no off-box mirror configured (Render: OPERATOR_KNOWLEDGE_MIRROR unset, the dev-box default path
+        # absent) is not a corrupt store. Integrity then covers the primary (ledger chain, blobs, index, read view); the missing mirror
+        # is a warning. A host that DOES configure a mirror and lacks its HEAD.json still fails.
+        if (os.environ.get("OPERATOR_KNOWLEDGE_MIRROR") or "").strip() or MIRROR.exists(): problems.append("no mirror HEAD.json")
+        else: warn.append("no off-box mirror configured on this host (OPERATOR_KNOWLEDGE_MIRROR unset): integrity covers the primary store only")
     stats_ = stats(st)
     res = {"ok": not problems, "checked": now(), "seconds": round(time.time() - t0, 1), "deep": deep, "entries": n, "blobs": len(blobs),
            "blob_bytes": sum(blobs.values()), "view_files": vcount, "problems": problems, "warnings": warn, "replica": rep, "mirror": mir,

@@ -6,9 +6,14 @@ from concurrent.futures import ThreadPoolExecutor
 from . import retrieval, db, llm, index
 
 T = Path(__file__).resolve().parent.parent / "tests"
-def load_gold(): return json.loads((T / "gold_questions.json").read_text())
-def load_nc(): return json.loads((T / "not_covered_questions.json").read_text())
-def load_audits(): return json.loads((T / "audit_tasks.json").read_text())
+# P9 addendum O2: the image never carried tests/, so #/evals 500'd on Render (FileNotFoundError). The Dockerfile now copies these
+# three sets; a missing set reads as empty instead of failing the whole screen.
+def _load(name):
+    p = T / name
+    return json.loads(p.read_text()) if p.exists() else []
+def load_gold(): return _load("gold_questions.json")
+def load_nc(): return _load("not_covered_questions.json")
+def load_audits(): return _load("audit_tasks.json")
 def _expected(g): return {e for p in g["parts"] for e in p} if g.get("multi") else set(g["expect"])
 def norm_doc(d):
     """Gold ids for course lessons are bare ('9omyh92uef'); the multi-source KB prefixes them ('kajabi:9omyh92uef'). Same lesson."""

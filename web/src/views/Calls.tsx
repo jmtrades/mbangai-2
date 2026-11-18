@@ -11,7 +11,7 @@ interface Stage { key: string; label: string; score: number; lines: { line: numb
 interface Objection { type: string; line: number; said: string; isolated: boolean }
 interface Drill { id: number; objection: string; drill: string; practice: string; target: string; rules: Source[] }
 interface Review { call_id: number; call_ref: string; rep: string; source: string; overall: number; talk_share_pct: number; stages: Stage[]; objections: Objection[];
-  biggest_leak: { key: string; label: string; why: string; lines: { line: number; text: string }[]; rules: Source[] } | null; drills: Drill[]; deep?: CallDeepT; ai_slot: { reason: string; would_add: string }; consent: { parties: Party[] } }
+  biggest_leak: { key: string; label: string; why: string; lines: { line: number; text: string }[]; rules: Source[] } | null; drills: Drill[]; deep?: CallDeepT; ai_slot: { reason: string; would_add: string }; consent: { parties: Party[] }; demo?: boolean }
 interface Trend { rep: string; calls: number; avg_overall: number; trend: number; most_common_leak: string | null; open_drills: number; stage_avg: Record<string, number> }
 interface CallsList { calls: { id: number; call_ref: string; rep: string; overall: number; leak: string; created: number; transcript_deleted: number; consent_id: number }[]; trends: Trend[]; drills: { id: number; rep: string; objection: string; drill: Drill }[] }
 
@@ -94,7 +94,7 @@ function Result({ r }: { r: Review }) {
   return (
     <div className="grid gap-4">
       <Card>
-        <CardHeader title={`${r.call_ref}`} subtitle={`${r.rep} · ${r.source} · consent from ${r.consent.parties.map((p) => p.name).join(", ")}`} actions={<Demo />} />
+        <CardHeader title={`${r.call_ref}`} subtitle={`${r.rep} · ${r.source} · consent from ${r.consent.parties.map((p) => p.name).join(", ")}`} actions={r.demo !== false ? <Demo /> : <Badge tone="ok">Your call</Badge>} />
         <div className="grid grid-cols-3 gap-4"><Stat label="Overall (rules)" value={`${r.overall}/10`} tone={r.overall >= 6 ? "ok" : r.overall >= 4 ? "warn" : "bad"} /><Stat label="Rep talk share" value={`${r.talk_share_pct}%`} tone={r.talk_share_pct > 65 ? "warn" : undefined} /><Stat label="Objections raised" value={r.objections.length} /></div>
       </Card>
       {r.deep ? <CallDeep d={r.deep} /> : <p className="text-[12.5px] text-muted-foreground">The full AI review is unavailable right now{r.ai_slot.reason ? ` (${r.ai_slot.reason})` : ""}; the rules check below still applies.</p>}

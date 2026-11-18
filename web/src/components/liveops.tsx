@@ -6,8 +6,9 @@ import { Badge, Button, Card, CardHeader, Empty, ErrorBox, Skeleton, Stat, useAs
 import { Field, Input } from "@/components/form";
 
 export interface Week { week: string; sends_logged: number; first_dms: number; replied: number; quality_conversation: number; link_sent: number; booked: number; showed: number; closed: number; reply_rate: number | null; skool_members?: number | null; skool_engagement_pct?: number | null }
-interface Acc { week: string; level: "high" | "medium" | "low"; risk: number; flags: string[]; weeks: Week[]; targets: Record<string, number>; source: string; note: string }
-const LV = { high: ["Behind", "bad"], medium: ["Watch", "warn"], low: ["On track", "ok"] } as const;
+interface Acc { week: string; level: "high" | "medium" | "low" | "none"; risk: number; flags: string[]; weeks: Week[]; targets: Record<string, number>; source: string; note: string }
+// P9 addendum O2: a fresh owner week comes back as level "none" (nothing logged); LV[d.level] was undefined and crashed the screen.
+const LV = { high: ["Behind", "bad"], medium: ["Watch", "warn"], low: ["On track", "ok"], none: ["Nothing logged yet", "neutral"] } as const;
 const TL: Record<string, string> = { sends_per_week: "Sends a week", replies_per_week: "Replies a week", booked_per_week: "Calls booked a week", skool_engagement_pct: "Skool engagement %" };
 
 export function WeekTable({ weeks }: { weeks: Week[] }) {
@@ -29,7 +30,7 @@ export function OwnerAccountability() {
   React.useEffect(() => { if (a.data) setT(Object.fromEntries(Object.entries(a.data.targets).map(([k, v]) => [k, String(v)]))); }, [a.data]);
   if (a.error) return <ErrorBox error={a.error} />;
   if (!a.data) return <Skeleton className="h-64" />;
-  const d = a.data; const [lab, tone] = LV[d.level];
+  const d = a.data; const [lab, tone] = LV[d.level] ?? LV.none;
   const save = async () => { setErr(undefined); try { await api("/api/live/targets", Object.fromEntries(Object.entries(t).map(([k, v]) => [k, Number(v)]))); a.reload(); } catch (e) { setErr(e); } };
   return (
     <div className="grid gap-4">

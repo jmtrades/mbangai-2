@@ -6,17 +6,22 @@
   4. boot the app against the scratch dir (separate process, OPERATOR_DATA_DIR=scratch, LLM disabled) and read through it:
      /api/health, the owner DB's users/leads counts, every funnel's first page (/s/<slug>/...), every registered domain (/d/<domain>/)
   5. write a JSON report next to the archive (restore_drill_<ts>.json) and delete the scratch dir.  Exit 1 on any failure.
-Usage: scripts/restore_drill.py [archive.tgz] [--keep]"""
+Usage: scripts/restore_drill.py [archive.tgz] [--keep] [--no-boot]
+  --no-boot: skip step 4 (no second app process; for a small host such as Render, where the in-app upkeep runs it). The report
+  says mode "archive" instead of "full", so an archive-only drill is never presented as a booted one."""
 import glob, hashlib, json, os, sqlite3, subprocess, sys, tarfile, tempfile, time, shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BK = os.environ.get("OPERATOR_BACKUP_DIR", os.path.join(ROOT, "backups"))
+
+class _NoBoot(Exception): pass
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     arc = args[0] if args else max(glob.glob(os.path.join(BK, "data_*.tgz")) or [None], key=lambda f: os.path.getmtime(f) if f else 0)
     if not arc or not os.path.exists(arc): print("no backup archive found"); return 1
     scratch = tempfile.mkdtemp(prefix="restore_drill_"); os.chmod(scratch, 0o700)
-    rep = {"archive": os.path.basename(arc), "started": time.time(), "scratch": scratch, "checks": []}
+    boot = "--no-boot" not in sys.argv
+    rep = {"archive": os.path.basename(arc), "started": time.time(), "scratch": scratch, "checks": [], "mode": "full" if boot else "archive"}
     def ok(name, cond, detail=""): rep["checks"].append({"check": name, "ok": bool(cond), "detail": str(detail)[:300]}); return cond
     try:
         with tarfile.open(arc) as t: t.extractall(scratch, filter="data")
@@ -49,6 +54,7 @@ def main():
         if os.path.exists(rp):
             doms = [r[0] for r in sqlite3.connect(rp).execute("SELECT domain FROM domain_registry WHERE status='registered' AND slug IS NOT NULL")]
         # 4. boot the app on the restored data, in its own process (so the drill can't touch the running app's state)
+        if not boot: raise _NoBoot()
         probe = r'''
 import os, sys, json
 from fastapi.testclient import TestClient
@@ -76,6 +82,7 @@ print("DRILL" + json.dumps(out))
             ok("funnels serve", all(v in (200, 307) for v in o["sites"].values()) and all(v == 200 for v in o["sites_page"].values()), o["sites_page"])
             ok("domains serve", all(v in (200, 307) for v in o["domains"].values()), o["domains"])
             ok("data layer check on restored data", o["data_layer_ok"], o["data_layer_problems"])
+    except _NoBoot: pass
     except Exception as e:
         ok("drill ran", False, f"{type(e).__name__}: {e}")
     finally:

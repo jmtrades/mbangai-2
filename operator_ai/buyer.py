@@ -669,11 +669,54 @@ def _setup_state(user=None):
     have, onb_done = _setup_derived(biz, pers, kb, team, integ, user)
     return {"steps": [{"key": k, "done": bool(prog.get(k)) or have.get(k, False)} for k in STEPS],
             "finished": bool(prog.get("done")) or (onb_done and have["business"]),
-            "business": {k: biz.get(k, "") for k in ("name", "offer", "icp", "audience", "price", "goal")},
+            "business": _setup_business_view(user, biz) if user else {k: biz.get(k, "") for k in ("name", "offer", "icp", "audience", "price", "goal")},
             "voice": {k: pers.get(k) for k in ("assistant_name", "owner_display_name", "speaking_style", "instructions", "no_answer_message")},
             "voice_rules": pers.get("rules", []), "knowledge_docs": len(kb), "team_members": team, "integrations": integ,
             "sample": _sample(), "ai": {"budget": int(settings.get("ai_token_budget", 0) or 0),
                                          "note": "Answers are rules-only (quoted straight from your own material, no AI writing) until an AI budget is switched on for your workspace."}}
+
+# P9 addendum L2: "Get started > Your business" wrote only settings["business"], while every builder, the Business profile screen and
+# onboarding read the workers profile (profiles table), so a save there changed nothing the member could see. Now the same save writes
+# the profile too (one source of truth), and the screen reads the profile first, so both screens always show the same values.
+SETUP_TO_PROFILE = {"name": "business_name", "offer": "offer", "icp": "avatar", "audience": "channels", "goal": "goal_90d"}
+_CUR_SYM = (("NZ$", "NZD"), ("A$", "AUD"), ("C$", "CAD"), ("£", "GBP"), ("€", "EUR"), ("$", "USD"))
+
+def _price_parts(txt):
+    """'£1,500 programme' -> (1500, 'GBP'); '1500' -> (1500, None); 'on application' -> (None, None). Never guesses a currency."""
+    import re as _re
+    s = str(txt or ""); m = _re.search(r"(\d[\d,]*(?:\.\d+)?)\s*(k)?\b", s, _re.I)
+    if not m: return None, None
+    try: n = float(m.group(1).replace(",", "")) * (1000 if m.group(2) else 1)
+    except ValueError: return None, None
+    cur = next((c for sym, c in _CUR_SYM if sym in s), None)
+    for code in ("GBP", "USD", "EUR", "AUD", "CAD", "NZD"):
+        if _re.search(rf"\b{code}\b", s, _re.I): cur = code
+    return (int(n) if n == int(n) else n), cur
+
+def _setup_to_profile(user, biz, stage=None):
+    from . import workers
+    upd = {dst: biz.get(src) for src, dst in SETUP_TO_PROFILE.items() if (biz.get(src) or "").strip()}
+    n, cur = _price_parts(biz.get("price"))
+    if n is not None: upd["price"] = n
+    old = workers.get_profile(user)["data"]
+    if cur and not old.get("currency"): upd["currency"] = cur
+    if stage in {k for k, _ in workers.CHOICES["stage"]}: upd["stage"] = stage
+    upd["_provenance"] = {k: "setup:business" for k in upd}
+    try: workers.put_profile(user, upd, user)
+    except ValueError: pass   # a malformed number never blocks the settings save; the Business profile screen validates it
+
+def _setup_business_view(user, biz):
+    """What the Get started form shows: the profile's current value first (it is what the builders use), else the old setting."""
+    from . import workers
+    try: prof = workers.get_profile(user)["data"]
+    except Exception: prof = {}
+    out = {k: biz.get(k, "") for k in ("name", "offer", "icp", "audience", "price", "goal")}
+    for src, dst in SETUP_TO_PROFILE.items():
+        if prof.get(dst) not in (None, ""): out[src] = str(prof[dst])
+    if prof.get("price") not in (None, "") and _price_parts(out.get("price"))[0] != prof["price"]:   # keep "£1,500 programme" when it still matches
+        out["price"] = workers.money(prof, prof["price"]) if hasattr(workers, "money") else str(prof["price"])
+    if prof.get("stage"): out["stage"] = prof["stage"]
+    return out
 
 @router.get("/api/tenant/setup")
 def setup_get(u=Depends(R("setup"))): return _setup_state(u["username"])
@@ -691,6 +734,7 @@ def setup_post(p: dict = Body(...), u=Depends(R("setup"))):
         from .runtime import scrub
         biz = {k: scrub(v) for k, v in biz.items()}
         settings.put("business", biz, by=u["username"]); settings.put("brand", biz["name"], by=u["username"])
+        _setup_to_profile(u["username"], biz, data.get("stage"))
         tenancy.reg_exec("UPDATE tenants SET name=? WHERE id=?", (biz["name"], _client()["id"]), write=True)
         cur = console.personality()
         if cur.get("assistant_name", "").endswith(" assistant") or not (settings.get("personality", {}) or {}).get("assistant_name"):

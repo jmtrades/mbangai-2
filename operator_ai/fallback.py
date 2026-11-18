@@ -53,6 +53,68 @@ def mark(out, text_key="answer"):
     return out
 
 
+# ---------------------------------------------------------------- P9 addendum L1/L3: no bracketed placeholders for members
+# A member never sees "[your client]", "[pain 1]" or "[your story here]". Known placeholders are filled from the member's own Business
+# profile; anything the profile doesn't have becomes a plain, un-bracketed note saying what to add (never an invented value).
+# Kept as they are: markdown links [text](url), task boxes [ ] / [x], and short source refs such as [1], [S2], [E14].
+_PH = re.compile(r"\[(?!\s?\]|x\])([^\[\]\n]{2,80})\](?!\()")
+_REF = re.compile(r"^(?:[A-Z]{0,3}\d{1,4}|[A-Z]{1,3}-\d{1,4}|\d+(?:[,\-–]\s?\d+)*|DEMO|TEST|AI|PAUSED|ACTIVE)$")
+
+def _prof_value(key, prof):
+    v = prof.get(key)
+    return str(v).strip() if v not in (None, "") else ""
+
+def _pains(prof):
+    raw = _prof_value("pain", prof)
+    return [p.strip(" .") for p in re.split(r"[;\n,]|\band\b", raw) if p.strip(" .")] if raw else []
+
+def placeholder_value(inner, prof):
+    """The member's own value for one placeholder's inner text, or '' when their profile doesn't have it."""
+    t = inner.strip().lower(); prof = prof or {}
+    m = re.match(r"pain\s*(\d)", t)
+    if m:
+        ps = _pains(prof); i = int(m.group(1)) - 1
+        return ps[i] if 0 <= i < len(ps) else ""
+    table = (("business name", "business_name"), ("brand", "business_name"), ("company", "business_name"), ("your business", "business_name"),
+             ("client", "avatar"), ("buyer", "avatar"), ("audience", "avatar"), ("ideal client", "avatar"), ("avatar", "avatar"), ("who it", "avatar"),
+             ("niche", "niche"), ("market", "niche"), ("offer", "offer"), ("programme", "offer"), ("program", "offer"), ("product", "offer"),
+             ("result", "result"), ("outcome", "result"), ("method", "mechanism"), ("mechanism", "mechanism"), ("pain", "pain"),
+             ("timeframe", "timeframe_days"), ("booking link", "links"), ("link", "links"), ("website", "website"))
+    for word, key in table:
+        if word in t:
+            v = _prof_value(key, prof)
+            if key == "timeframe_days" and v: v = f"{v} days"
+            return v
+    return ""
+
+def _note_for(inner):
+    t = re.sub(r"^(?:insert|add|your|e\.g\.)\s+", "", inner.strip(), flags=re.I).strip(" :.")
+    if re.search(r"story|anecdote|experience", t, re.I): return "_(add one true moment from your own experience here; nothing is invented for you)_"
+    if re.search(r"proof|testimonial|result|number|claim", t, re.I): return "_(add a real, permissioned result here, or leave this part out)_"
+    return f"_(add {t[:60].lower()})_"
+
+def fill_placeholders(text, prof=None):
+    """Replace every bracketed placeholder: the member's own value when the profile has it, else a plain 'add …' note."""
+    if not text or "[" not in text: return text
+    def rep(m):
+        inner = m.group(1)
+        if _REF.match(inner.strip()): return m.group(0)
+        if inner.lower().startswith("http"): return m.group(0)
+        v = placeholder_value(inner, prof or {})
+        return v if v else _note_for(inner)
+    return _PH.sub(rep, text)
+
+def has_placeholder(text):
+    return any(not _REF.match(m.group(1).strip()) for m in _PH.finditer(text or ""))
+
+def member_profile(username):
+    """The member's Business profile data ({} if none). Never raises."""
+    try:
+        from . import workers
+        return workers.get_profile(username)["data"] or {}
+    except Exception:
+        return {}
+
 def is_fallback(out, text_key="answer"):
     if isinstance(out, dict) and out.get("replayed"): return False   # a replay is the earlier real AI answer (labelled 'Replayed'), not a template
     return isinstance(out, dict) and (out.get("fallback") is True or out.get("ai") is False or out.get("mode") == "rules"

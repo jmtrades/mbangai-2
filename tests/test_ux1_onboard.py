@@ -37,7 +37,7 @@ def test_fresh_member_needs_onboarding_prefilled(env):
     s = c.get("/api/tenant/onboard").json()
     assert s["needed"] and not s["done"] and s["next"] == "business"
     assert s["answers"]["business_name"] == "Jane's business"     # what sign-up already knew is not asked again
-    assert [x["id"] for x in s["steps"]] == ["business", "audience", "voice", "brand", "goals", "autonomy"]   # fix 13 Nov: the owner sets caps once
+    assert [x["id"] for x in s["steps"]] == ["business", "audience", "voice", "brand", "goals", "yours", "autonomy"]   # fix 13 Nov: the owner sets caps once; P9 #9: + "Make it yours"
     env["a"] = c
 
 def test_clear_errors(env):

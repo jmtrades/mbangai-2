@@ -54,6 +54,7 @@ def _start():
             from . import goals as _goals; _goals.start_ticker()     # goal runs / swarms: resumable, approval-gated, nothing sends
             _start_ops_worker()   # api_ops: lifecycle drafts, EOD completeness, retention checks (drafts/approval queue only, never sends)
         api_v3.start_scheduler()   # §12 parity build: channels, chat, workers/triggers, connectors, MCP, owner console
+        from . import upkeep as _upkeep; _upkeep.start()   # P9 addendum O3: daily backup, weekly archive restore drill, daily store verify (no cron on Render)
         _leader.start_heartbeat(jobs.alive)   # audit fix: followers read the leader's job-worker count (metrics.system alert)
     from . import leader as _leader
     _leader.when_leader(_background)

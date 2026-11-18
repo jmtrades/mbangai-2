@@ -1237,3 +1237,56 @@ What's next: Batch 2 (items 13-21, tag pre-fix-20261118h): member-context contra
   own outreach ("established high-ticket info/coaching") to members, fold into 13. Then Batch 3 (22-32, tag i), Batch 4 (33-35, tag j).
 Blockers: push waits for Junior to confirm his paid visual eval finished (a deploy voids the single-use approval). n02 decision (item 2).
 ```
+
+```text
+Date/time: 2026-11-18 (Europe/London, UTC+0)
+Author: Claude Code
+P9 addendum (CLAUDE_P9_ADDENDUM_LIVE.md, Junior's live test on f40149e9), done as Batch 1.5 before Batch 2. Base 76a18f8a (= origin/master
+= live). Rollback tag pre-fix-20261118h = 76a18f8a.
+Skipped as already live: O6 (kb_import is in TENANT_HIDE and not in CLIENT_ALLOW; corpus.stats returns member-only data: safe), O7 empty
+  states (already existed; wording improved only), L7 (no defect found).
+What done (root cause -> fix):
+O2 #/accountability crashed: backend returns level "none" when nothing is logged, UI had no entry -> liveops.tsx LV.none + fallback.
+   #/evals 500: tests/*.json gold files not in the image (FileNotFoundError) -> Dockerfile copies the 3 files; evaluation._load returns [].
+O1/O5 owner numbers counted QA workspaces; queue counts disagreed -> tenancy.test_marks + is_test (qa-/test-/e2e-/smoke- ids or names,
+   "(test)", "livetest"; owner never) + POST /api/owner/workspaces/{tid}/test (owner, audited). owner_command excludes test (and demo)
+   members from totals, reports test_members; own_queue() counts the owner queue with exactly the /api/queue filter; UI splits "Your
+   queue" from "In members' workspaces (they approve their own)". Support queue skips test workspaces and says how many.
+O3 backup/integrity/drill: live integrity.json was a stale dev-box file in the seed and nothing re-verified on Render; "no mirror" was a
+   failure on a host with no mirror configured -> knowledge_store.verify makes that a warning. NEW operator_ai/upkeep.py (leader only,
+   OPERATOR_UPKEEP=0 turns off): daily state_backup into OPERATOR_BACKUP_DIR (skips when free disk < 3x last archive, keeps 7), weekly
+   restore_drill --no-boot (new archive-only mode), daily integrity verify. First run ~10 min after deploy. metrics reads its state.
+O4 AI budget >80%: alert now red and says what members get when it runs out and that raising the cap is an env change (Junior's).
+   Owner sys tile "AI budget used $x of $y". Cause of templates live: lifetime $4.15/$4.65 used, $0.25/tenant/day, $0.10/call, full
+   builds make 7+ calls. Caps NOT changed.
+O7/O8 pipeline empty text names its sources; Channels labelled "(simulator)"; owner connect step goes to Settings -> Connections.
+L1/L3 bracketed placeholders ([your story here], [client name]...) reached members -> fallback.fill_placeholders fills from the Business
+   profile or leaves an honest "_(add ...)_" note (story/proof never invented); refs like [S1] [E14] [DEMO], links and checkboxes kept.
+   Applied to member saves, ask() answers, agent.safe(), creative briefs, showwork research. Outbound drafts NOT filled, so CONTENT_HOLE
+   still holds a draft with a hole. Persona no longer asks for "[your story here]". UI: "Template fallback" -> "Built-in version (no AI
+   used, no credits)" with a plain reason.
+L2 onboarding save didn't reach the Business profile; no stage -> setup "business" writes name/offer/icp/audience/goal/price(+currency,
+   never guessed)/stage to the profile with provenance; Get started shows the profile's current value. Setup.tsx "Where you are now".
+L4 "draft outreach to <lead>" gave generic docs, nothing queued -> agent route (member workspaces only) drafts the opener from the
+   member's profile and queues it "approval needed", transport none until approved; missing facts -> one question. Nothing sent.
+L6 members' own call review showed DEMO and an AI-slot error -> review() returns demo:false for real calls ("Your call" badge); inactive
+   AI slot says the call was still scored by rules at no cost.
+L8 "kie" on Help: not in any repo text at f40149e9 or HEAD (only binary media) -> NOT REPRODUCED; coach _NO_NAMES now scrubs kie/kie.ai.
+L5 funnel build 1100 credits vs free 500 / open sign-up 200 (welcome 2000 gated in abuse.py): NOT changed. JUNIOR DECIDES: welcome credits
+   by default for verified members, lower funnel_build, first funnel free, or split into steps.
+Also fixed (found running the suite, Batch 1 regressions): runtime.finish overwrote builder agents' ai dict with False; member_onboard
+   treated an all-optional skipped step as "next"; live_ops DEV_REVIEWED_ALLOWED lacked /api/practice/*. Tests updated for intended
+   changes: parity_v3 (rules wording), ux1_onboard (+"yours"), coach_single_charge (cost_credits 0 on fallback), acceptance_a (setup shows
+   the profile's edited name). conftest sets OPERATOR_UPKEEP=0.
+Tests/results (each file alone, 10-min timeout, OPERATOR_DISABLE_LLM=1): new p9_addendum_live 24 passed. Full suite (484 files) run; the
+  33 files with any failure were re-run against a HEAD (76a18f8a) baseline copy: every remaining failure also fails at baseline, same
+  names (Windows-only: cp1252 UnicodeDecodeError on UTF-8 sources, WinError file locks, vault 0700 mode, watchdog timing). Now passing
+  that failed before: production_isolation 10, ux1_onboard 7, member_calls 42 (+3 xfail), parity_v3 9, coach_single_charge 6,
+  acceptance_b 72, acceptance_a 34. Flaky: acceptance_a Scenario4 revoked_integration failed once in 7 runs, only under 4-way parallel
+  load (goal engine, wall-clock; not touched here; passed 4/4 alone).
+  web: tsc --noEmit clean; node web/scripts/check.mjs "UI checks passed (135 source files)"; secret_scan --cached see push note; LF.
+Not committed (kept out on purpose): CLAUDE_*.md / *.txt prompt files, C/ folder, WhatsApp image, audit .md files, " D views/current".
+Not verified live: all of the above until Render deploys; first upkeep backup/verify lands ~10 min after deploy (check #/owner alerts).
+JUNIOR DECIDES: L5 funnel price vs free credits; AI caps (env); n02 (from Batch 1).
+What's next: Batch 2 items 13-21 (member-context contract first).
+```

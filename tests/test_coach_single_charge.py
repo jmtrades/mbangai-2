@@ -59,7 +59,7 @@ def test_failed_run_charges_nothing(ws, monkeypatch):
     monkeypatch.setattr(coach, "_run", lambda *a, **k: {"answer": "Closest lines from the lessons.", "mode": "rules", "_run_id": 9})
     before, n0 = _bal(), len(_debits())
     out = coach.run("q", [], "boss")
-    assert out["mode"] == "rules" and _bal() == before and len(_debits()) == n0 and "cost_credits" not in out
+    assert out["mode"] == "rules" and _bal() == before and len(_debits()) == n0 and out.get("cost_credits", 0) == 0   # P9 #36: fallbacks say 0
     assert not usage.one_charge_active()
 
 

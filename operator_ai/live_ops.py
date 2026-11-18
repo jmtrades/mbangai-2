@@ -71,6 +71,12 @@ DEV_REVIEWED_ALLOWED = {
                                             "Policy flag for Builder/Junior: move to DEV_ONLY if production must not offer practice mode",
     "/api/diagnostic/demo": "returns live_ops.prefill (real data) whenever live_ops.real(), which is always true in production",
     "/api/coaching/demo": "returns live_ops.prefill (real data) whenever live_ops.real(), which is always true in production",
+    # P9 #12 member practice (operator_ai/member_practice.py): the member's own sales drills, text roasts of their own docs, text-only
+    # rehearsal and opener practice. Real member work in their own workspace, nothing fictional is seeded and nothing is sent.
+    "/api/practice/drills": "the member's own sales drills (real data, own workspace)", "/api/practice/drills/{cid}": "grades the member's own drill answer",
+    "/api/practice/roast": "critiques the member's own pasted copy", "/api/practice/roast/docs": "lists the member's own docs to critique",
+    "/api/practice/rehearsal": "text-only call rehearsal for the member (no paid transcription, nothing sent)",
+    "/api/practice/openers": "the member's own opener practice (drafts only)",
 }
 _DEV_RX = [(m, _re.compile(rx + r"/?"), why) for m, rx, why in DEV_ONLY]
 

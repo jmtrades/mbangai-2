@@ -147,7 +147,7 @@ def test_call_review_consent_gate_scoring_trends_drills(monkeypatch):
     assert r["biggest_leak"]["key"] in ("qualification", "value", "objections") and r["biggest_leak"]["why"]
     assert {x["type"] for x in r["objections"]} >= {"think", "price"} and not any(x["isolated"] for x in r["objections"])
     assert len(r["drills"]) >= 2 and all(d["practice"] and d["rules"] for d in r["drills"])
-    assert "needs AI budget" in r["ai_slot"]["reason"]
+    assert "scored by the rules" in r["ai_slot"]["reason"] and r["ai_slot"]["status"] == "inactive"   # P9 addendum L6: plain wording
     a = o.post("/api/calls/review", json={"audio_b64": "AAAA", "consent_id": cid, "rep": "Ana (DEMO)"}).json(); assert seen == [1] and a["source"].startswith("audio")
     better = CALL.replace("Closer: Okay. It's a great programme", "Closer: Totally fair. What part do you want to think about, is it the price? On a scale of one to ten how important is fixing it? It's a great programme")
     o.post("/api/calls/review", json={"transcript": better, "consent_id": cid, "rep": "Ana (DEMO)"})

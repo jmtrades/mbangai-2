@@ -147,7 +147,7 @@ def _webinars():
 def summarise(t, now=None):
     now = now or time.time(); p = tenancy.db_path(t)
     base = {"id": t["id"], "name": t.get("name") or t["id"], "kind": t.get("kind"), "status": t.get("status"), "created": t.get("created"),
-            "demo": is_demo(t), "sig": _sig(p), "at": now}
+            "demo": is_demo(t), "test": tenancy.is_test(t), "sig": _sig(p), "at": now}
     if not Path(p).exists(): return {**base, "empty": True}
     with _ro(p) as c:
         users = _q(c, "SELECT username, role FROM users ORDER BY id")
@@ -356,10 +356,14 @@ def _build(now, stale):
     log = sorted((dict(e, tid=s["id"], workspace=s["name"], demo=s.get("demo")) for s in live for e in s.get("log") or []), key=lambda e: -(e["ts"] or 0))[:60]
     members = []
     for s in sorted(cache.values(), key=lambda s: -(s.get("last_active") or s.get("created") or 0)):
-        members.append({k: s.get(k) for k in ("id", "name", "member", "demo", "status", "created", "last_active", "chats", "chats_24h", "builds", "funnels", "tools", "errors", "inactive", "error")}
+        members.append({k: s.get(k) for k in ("id", "name", "member", "demo", "test", "status", "created", "last_active", "chats", "chats_24h", "builds", "funnels", "tools", "errors", "inactive", "error")}
                        | {"credits": s.get("credits"), "onboarding": s.get("onboarding"), "followups": s.get("followups"), "fulfilment": s.get("fulfilment"),
                           "approvals": s.get("approvals"), "blockers": s.get("blockers"), "finance": s.get("finance"), "capacity": s.get("capacity"),
                           "as_of": s.get("at"), "stale": _stale(s.get("at"), now, s["id"]), "source": "cache"})
+    # P9 addendum O1/O5: every total and tile below counts real member workspaces only; demo and test workspaces are still listed
+    # (labelled) in feed / log / members above, but never add to the owner's numbers.
+    n_test = sum(1 for s in live if s.get("test") and not s.get("demo"))
+    live = [s for s in live if not s.get("demo") and not s.get("test")]; real = live
     def tot(f): return round(sum(f(s) or 0 for s in live), 1)
     days = [(dt.date.fromtimestamp(now) - dt.timedelta(days=13 - i)).isoformat() for i in range(14)]
     def series(key):
@@ -375,7 +379,8 @@ def _build(now, stale):
         if 0 <= i < 14: sday[i] += 1
     fu = {k: int(tot(lambda s, k=k: (s.get("followups") or {}).get(k))) for k in ("due", "awaiting_approval", "held_guardrail", "done", "overdue", "rejected")}
     ful = {k: int(tot(lambda s, k=k: (s.get("fulfilment") or {}).get(k))) for k in ("clients", "deliverables", "goals_running", "goals_done", "goals_failed")}
-    totals = {"members": len([s for s in cache.values() if not s.get("inactive")]), "real_members": len(real), "demo_members": len(live) - len(real),
+    totals = {"members": len([s for s in cache.values() if not s.get("inactive")]), "real_members": len(real),
+              "demo_members": sum(1 for s in cache.values() if s.get("demo") and not s.get("inactive")), "test_members": n_test,
               "active_24h": sum(1 for s in live if (s.get("last_active") or 0) > now - DAY), "active_7d": sum(1 for s in live if (s.get("last_active") or 0) > now - 7 * DAY),
               "chats": int(tot(lambda s: s.get("chats"))), "chats_24h": int(tot(lambda s: s.get("chats_24h"))), "replies": int(tot(lambda s: s.get("replies"))),
               "errors": int(tot(lambda s: s.get("errors"))), "builds": int(tot(lambda s: s.get("builds"))), "funnels": int(tot(lambda s: s.get("funnels"))),
@@ -474,11 +479,26 @@ def reconcile(out, budget=RECONCILE_BUDGET_S, now=None):
     out["reconciliation"] = res
     return out
 
+def own_queue():
+    """P9 addendum O1: the owner's own approval queue counted with exactly the filter #/queue (GET /api/queue) uses, so the command
+    centre's "your queue" number always equals what the Queue screen lists. The cross-workspace tiles are members' own queues: each
+    member approves their own drafts in their workspace, so those never appear on the owner's #/queue."""
+    from . import db, live_ops
+    where = ["status!='archived_demo'"]
+    if live_ops.real() and not db.is_tenant_db(): where.append("COALESCE(demo,0)=0")
+    try: rows = db.q("SELECT status, COUNT(*) n FROM queue WHERE " + " AND ".join(where) + " GROUP BY status")
+    except Exception: return None
+    q = {r["status"]: r["n"] for r in rows}
+    try: over = db.q("SELECT COUNT(*) n FROM queue WHERE status='pending' AND created<? AND " + " AND ".join(where), (time.time() - 2 * DAY,))[0]["n"]
+    except Exception: over = 0
+    return {"pending": q.get("pending", 0), "held": q.get("blocked_guardrail", 0), "overdue": over, "href": "#/queue"}
+
 @router.get("/api/owner/command")
 def command(u=Depends(R("usage_admin"))):
     _owner_only(); _role_ok(u); t0 = time.time()
     out = reconcile(_fix_credit_series(build()))
     out["providers"] = providers()
+    out["own_queue"] = own_queue()
     try: from . import media_providers as _mp; out["ai_images"] = _mp.xai_status()
     except Exception: out["ai_images"] = None
     try: from . import media_video as _mv; out["ai_video"] = _mv.status()

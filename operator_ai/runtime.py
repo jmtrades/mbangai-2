@@ -118,7 +118,9 @@ class Run:
         try:   # P9 #36: a model step fell back and none succeeded -> the output is the built-in version: ai False, labelled, 0 credits
             if isinstance(output, dict) and not self.llm_used and any(st.get("status") == "fallback" for st in self.trace.get("steps", [])):
                 from . import fallback as _fb
-                output = {**output, "ai": False, "fallback": True, "fallback_label": _fb.LABEL, "cost_credits": 0}
+                ai_v = output.get("ai")   # P9 addendum: a structured {"used": .., "reason": ..} keeps its shape (builder agents read ai["used"])
+                ai_v = {**ai_v, "used": False} if isinstance(ai_v, dict) else False
+                output = {**output, "ai": ai_v, "fallback": True, "fallback_label": _fb.LABEL, "cost_credits": 0}
                 _fb.void_charge()
         except Exception: pass
         output = json.loads(scrub_persona(json.dumps(output, default=str))); output["_run_id"] = self.id

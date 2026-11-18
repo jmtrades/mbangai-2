@@ -258,6 +258,7 @@ def state(u):
         req = [f[0] for f in s["fields"] if f[3]]
         done = bool((mine.get("steps") or {}).get(s["id"])) or (bool(req) and all(str(a.get(k, "")).strip() for k in req))
         if s["id"] == "autonomy": done = done or bool(caps.get("set_at")) or bool(mine.get("done"))   # finished without it = safe defaults kept
+        elif not req: done = done or bool(mine.get("done"))   # P9 addendum: an all-optional step ("Make it yours") skipped at finish is not "next"
         steps.append({"id": s["id"], "title": s["title"], "why": s["why"], "done": done,
                       "fields": [{"id": f[0], "label": f[1], "kind": f[2], "required": f[3], "hint": f[4], "max": CAP[f[2]],
                                   **({"options": OPTIONS[f[0]]} if f[0] in OPTIONS else {})} for f in s["fields"]]})

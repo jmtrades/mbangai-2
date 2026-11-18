@@ -57,7 +57,8 @@ def set_limits(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
 def workspaces(u=Depends(R("usage_admin"))):
     _owner_only()
     return {"workspaces": [{"id": t["id"], "name": t.get("name") or t["id"], "kind": t.get("kind"), "status": t.get("status"), "created": t.get("created"),
-                            "programme": tenancy._effective_programme(t), "programme_mark": tenancy.programme_mark(t["id"])}
+                            "programme": tenancy._effective_programme(t), "programme_mark": tenancy.programme_mark(t["id"]),
+                            "test": tenancy.is_test(t), "test_mark": tenancy.test_mark(t["id"])}
                            for t in tenancy.all_tenants() if t.get("kind") == "client"]}
 
 @router.post("/api/owner/workspaces/{tid}/programme")
@@ -67,6 +68,15 @@ def set_programme(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
     _owner_only()
     if "on" not in p or p["on"] not in (True, False, None): raise HTTPException(400, 'Body: {"on": true | false | null}')
     try: return tenancy.set_programme(tid, p["on"], by=u["username"])
+    except tenancy.TenantError: raise HTTPException(404, "no such client workspace")
+
+@router.post("/api/owner/workspaces/{tid}/test")
+def set_test_workspace(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
+    """P9 addendum O5, owner only. Body {"on": true | false | null}. true: a test workspace, left out of the owner's queue tiles, support
+    SLA counts and member totals (still listed, labelled TEST); false: a real member even if its name looks like a test; null: clear."""
+    _owner_only()
+    if "on" not in p or p["on"] not in (True, False, None): raise HTTPException(400, 'Body: {"on": true | false | null}')
+    try: return tenancy.set_test(tid, p["on"], by=u["username"])
     except tenancy.TenantError: raise HTTPException(404, "no such client workspace")
 
 @router.post("/api/owner/programme-wave")

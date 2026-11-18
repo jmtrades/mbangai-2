@@ -165,7 +165,7 @@ export const SCREENS: Screen[] = [
   { key: "money-ops", label: "Revenue and refunds", feature: "ops_lead", group: "Control", el: OpsMoney },
   { key: "migration", label: "Migration and community", feature: "ops_owner", group: "Control", el: OpsMigration },
   { key: "inbox", label: "Inbox", feature: "inbox", group: "Control", el: Inbox },
-  { key: "channels", label: "Channels", feature: "channels", group: "Control", el: Channels },
+  { key: "channels", label: "Channels (simulator)", feature: "channels", group: "Control", el: Channels },
   { key: "actions", label: "Actions", feature: "actions", group: "Control", el: Actions },
   { key: "scorecard", label: "Go-live scorecard", feature: "scorecard", group: "Control", el: Scorecard },
   { key: "console", label: "Owner console", feature: "console", group: "Control", el: Console },

@@ -105,7 +105,17 @@ def safe(text):
     t = _safe_all(text)
     try:
         from . import meaning_guard
-        return meaning_guard.preserve_final(text or "", t, hold="soften", rescrub=_safe_all)   # chat: a banned fragment is removed cleanly, never a [rewrite ...] fill-in
+        t = meaning_guard.preserve_final(text or "", t, hold="soften", rescrub=_safe_all)   # chat: a banned fragment is removed cleanly, never a [rewrite ...] fill-in
+    except Exception:
+        pass
+    return _member_fill(t)
+
+def _member_fill(t):
+    """P9 addendum L1/L3: in a member workspace no chat line carries a bracketed placeholder ([your client], [your story here: ...]):
+    it becomes a plain 'add ...' note (links, [ ] boxes and [S1]-style refs untouched)."""
+    try:
+        from . import tenancy, fallback
+        return fallback.fill_placeholders(t, {}) if tenancy.is_client() else t
     except Exception:
         return t
 
@@ -1839,7 +1849,12 @@ def _creative_brief(kind, req, user):
         out, _ = llm.chat(sysm, f"BUSINESS PROFILE: {mbang._context(user['username']) or '(none saved)'}\nUSER ASKED: {req[:800]}", json_mode=True, max_tokens=400, temperature=0.7)
         pr = str((out or {}).get("prompt") or "").strip()
         if len(pr.split()) < 8: return fallback, False
-        return {"prompt": pr[:850], "headline": str(out.get("headline") or "")[:80], "angle": str(out.get("angle") or "")[:160]}, True
+        hl = str(out.get("headline") or "")[:80]
+        if "[" in pr or "[" in hl:   # P9 addendum L3: nothing bracketed is ever rendered into an ad image: profile value, else dropped
+            from . import fallback as _fb
+            pr = re.sub(r"\[[^\]\n]{1,80}\]", lambda m: _fb.placeholder_value(m.group(0)[1:-1], prof) or "", pr)
+            hl = re.sub(r"\[[^\]\n]{1,80}\]", lambda m: _fb.placeholder_value(m.group(0)[1:-1], prof) or "", hl).strip() or fb_head
+        return {"prompt": pr[:850], "headline": hl, "angle": str(out.get("angle") or "")[:160]}, True
     except llm.LLMError:
         return fallback, False
 
@@ -2075,6 +2090,10 @@ def run_turn(tid, mid, user, text):
             turn.emit({"t": "plan", "how": "rules", "tools": ["Qualify lead"]})
             turn.step("s1", label="Qualify lead", tool="qualify_lead", status="running")
             agent_lead.t_qualify_lead(turn, "s1", {}, user); return turn.finish()
+        if agent_lead.outreach_target(text):   # P9 addendum L4: "draft outreach to <lead>" = ONE draft for that lead, queued for approval
+            turn.emit({"t": "plan", "how": "rules", "tools": ["Draft outreach for this lead"]})
+            turn.step("s1", label="Draft outreach for this lead", tool="draft_outreach", status="running")
+            agent_lead.t_outreach_to(turn, "s1", {}, user); return turn.finish()
         if tid and GO_BUILD.match((text or "").strip()) and len(text.split()) <= 8:   # capmap: "yes" to a build offer for a system: replay the build ask through the normal pipeline
             po = _pending_offer(tid)
             if po and not po.get("calls") and po.get("ask"):

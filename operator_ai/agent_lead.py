@@ -48,6 +48,51 @@ def parse_lead(text):
                "bottleneck": (next((g for g in want.groups() if g), "").strip() if want else "")}
     return {"name": name, "email": em.group(0) if em else "", "source": "chat", "message": t[:1500], "answers": answers}
 
+# ---------------------------------------------------------------- P9 addendum L4: "draft outreach to <lead>" in a member workspace
+# used to fall through to the generic builders (two template documents, no draft for that lead, nothing queued). Now: one opener for
+# that lead from the member's own profile (outreach_loop.draft_opener, P9 #8), held in the approval queue. Nothing is sent: the
+# approval queue is the only way out, and STOP / opt-out rules still apply at approval.
+OUTREACH_TO = re.compile(r"\b(?:draft|write|prepare|create)\s+(?:me\s+)?(?:an?\s+|the\s+|my\s+)?(?:first\s+|cold\s+|short\s+)?"
+                         r"(?:outreach|opener|opening message|dm|message|email|cold email|intro(?:duction)?)(?:\s+(?:message|email|dm))?\s+(?:to|for)\s+(?P<who>[^\n.?!]{2,120})", re.I)
+
+def outreach_target(text):
+    """The lead named in a 'draft outreach to <lead>' ask, in a member workspace; None otherwise (owner workspace keeps its own route)."""
+    from . import tenancy as _tn
+    if not _tn.is_client() or len(text or "") > 2000: return None
+    m = OUTREACH_TO.search(text or "")
+    if not m: return None
+    who = m.group("who").strip()
+    em = EMAIL.search(who) or EMAIL.search(text or "")
+    if re.match(r"(?:my|our|the|all|every|each|some|these|those|new|cold|warm)\b", who, re.I) and not em: return None   # "to my list" / "for cold leads": a system, not one lead
+    name = re.split(r"\s+(?:about|re|regarding|who|that|at|from|on|offering|asking|saying|,)\b|[,(]", EMAIL.sub("", who), maxsplit=1)[0].strip(" -:'\"")
+    name = " ".join(name.split()[:5])
+    if not name and em: name = em.group(0).split("@")[0].replace(".", " ").title()
+    if not name: return None
+    return {"name": name[:80], "email": em.group(0) if em else "", "note": (text or "")[m.end():m.end() + 400].strip()}
+
+def t_outreach_to(turn, sid, c, user):
+    from . import outreach_loop, tenancy as _tn
+    tg = outreach_target(turn.user_text) or {}
+    prof = outreach_loop.member_profile(user.get("username")) or {}
+    d = outreach_loop.draft_opener(tg.get("name") or "", observation=tg.get("note") or "", profile=prof)
+    body = (d.get("body") or "").strip()
+    demo = bool(db.is_demo_db() or "/demo-" in str(db.path()))
+    recipient = tg.get("email") or tg.get("name") or ""
+    if not body or d.get("missing"):   # the profile lacks the offer / who it's for: ask the one question instead of queueing a generic draft
+        turn.step(sid, label="Need one detail first", status="done")
+        turn.say(d.get("ask") or "Before I draft this, what do you offer and who is it for? Add it in Business profile and ask again.")
+        return
+    channel = "email (approval needed)" if tg.get("email") else "dm (approval needed)"
+    qid = db.enqueue(None, "outreach", "opener", channel, recipient, f"First message to {tg.get('name') or recipient}"[:160], body,
+                     meta={"prospect_facing": True, "opener": True, "transport": "none until approved", "lead": tg, "member_profile": bool(prof)}, demo=demo)
+    row = db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True) or {}
+    held = row.get("status") == "blocked_guardrail"
+    turn.step(sid, label=f"Drafted the first message to {tg.get('name') or recipient}", status="done")
+    turn.emit({"t": "card", "kind": "queue", "queued": [{"id": qid, "kind": "opener", "subject": f"First message to {tg.get('name') or recipient}"}],
+               "label": "In your approval queue. Nothing is sent until you approve it." + (" A safety check is holding it until you edit it." if held else "")})
+    turn.say(f"Here's a first message for {tg.get('name') or recipient}, written from your own offer:\n\n> {body}\n\n"
+             f"It's waiting in your approval queue{' (held by a safety check: edit it there first)' if held else ''}. Nothing is sent until you approve it.")
+
 def t_qualify_lead(turn, sid, c, user):
     from .agents import sales
     from .agent import _tail, safe

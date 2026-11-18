@@ -146,7 +146,8 @@ class TestScenario1MemberLifecycle:
         assert _client(door["app"]).post("/api/auth/reset/verify", json={"token": pr, "password": "Reset-acc-pw-88"}).status_code == 403
         assert _client(door["app"]).post("/api/auth/login", json={"username": email, "password": PW}).status_code == 401
         # the role stays correct through all of it, and the facts survived the password change
-        me = c3.get("/api/me").json(); assert me["user"]["role"] == "owner" and me["tenant"]["id"] == tid and c3.get("/api/tenant/setup").json()["business"] == biz
+        me = c3.get("/api/me").json(); assert me["user"]["role"] == "owner" and me["tenant"]["id"] == tid and c3.get("/api/tenant/setup").json()["business"] == {**biz, "name": "Own DEMO fact"}   # P9 L2: Get started shows the Business profile's current value (field 0 is business_name)
+        assert field == "business_name"
 
     def test_expired_replayed_superseded_and_wrong_kind_links_create_nothing(self, door):
         before = _tids()

@@ -29,7 +29,7 @@ export default function Channels({ me, go }: { me: Me; go: (k: string) => void }
   const [ch, setCh] = React.useState<Ch>("telegram");
   return (
     <>
-      <PageHeader title="Channels" subtitle={<>The same coach on Telegram, Slack, email, SMS and phone. Every channel here runs on a simulated transport: you play the member, and every reply the coach writes waits in the approval queue. Nothing leaves the app. <Demo className="ml-1 align-middle" /></>}
+      <PageHeader title="Channels (simulator)" subtitle={<>The same coach on Telegram, Slack, email, SMS and phone. Every channel here runs on a simulated transport: you play the member, and every reply the coach writes waits in the approval queue. Nothing leaves the app. <Demo className="ml-1 align-middle" /></>}
         actions={<Button size="sm" onClick={() => go("queue")}>Open the approval queue</Button>} />
       <div role="note" className="mb-4 border-l-2 border-warn py-1 pl-4 text-[13px]">
         <span className="font-medium">This page is a simulator.</span>{" "}

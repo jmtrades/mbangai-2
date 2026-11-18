@@ -953,9 +953,16 @@ def _practice_build(d, request):
     built["note"] = "PRACTICE build on a mock account: every object is PAUSED, no real money, no Meta account touched. Going live needs the owner's live-Meta switch and approval."
     return built
 
+def _fb_prof(user):
+    from . import fallback as _fb
+    return _fb.member_profile((user or {}).get("username", "") if isinstance(user, dict) else str(user or ""))
+
 def save(owner, skill, title, request, md, used, meta, run_id, demo):
     init()
     title, md = voice_style.tone_down(title or ""), voice_style.tone_down(md or "")   # the assistant never swears, even in a hook it borrowed from a lesson
+    if tenancy.is_client():   # P9 addendum L1/L3: a member's saved deliverable never carries a bracketed placeholder (AI or template)
+        from . import fallback as _fb
+        _p = _fb.member_profile(owner); title, md = _fb.fill_placeholders(title, _p), _fb.fill_placeholders(md, _p)
     src = [{k: e.get(k) for k in ("ref", "title", "method", "kind", "file", "lines", "quote")} for e in used]
     did = db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,run_id,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
                (owner, skill, title[:160], request[:2000], md, json.dumps(src)[:60000], json.dumps(meta, default=str)[:20000], run_id, time.time(), int(demo)))
@@ -1000,7 +1007,7 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, bu
                     summarize=lambda e: [f"{x['ref']} {x.get('method') or x['title']}" for x in e]); i += 1
         work = None
         if k in showwork.SKILLS:
-            work, _wai = r.tool("research_client_market", {"skill": k, "public_page": bool(showwork.URL.search(text))}, lambda: showwork.research(k, text, ctx_line), plan_idx=i,
+            work, _wai = r.tool("research_client_market", {"skill": k, "public_page": bool(showwork.URL.search(text))}, lambda: showwork.research(k, text, ctx_line, _fb_prof(user)), plan_idx=i,
                                 summarize=lambda o: {"client": (o[0].get("client") or "")[:80], "page": (o[0].get("page") or {}).get("url"), "pains": len(o[0].get("pains") or []), "ai": o[1]}); i += 1
             r.mark(i, "doing"); r.note(f"Angle picked: {showwork.angle(work)}. {work.get('why_chosen') or ''}".strip()); r.mark(i, "done"); i += 1
         wctx = (ctx_line + " " if ctx_line else "") + (showwork.context_line(work) if work else "")
@@ -1081,6 +1088,9 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, bu
             if pb.get("needs_keys") and k != "media_buying": meta["queued"] = list(meta.get("queued") or []) + capmap.practice_actions(pb, r.id, demo)
         if _RULES.get():   # Package 03 x 20: the finished piece never contradicts the member's own opt-outs / limits
             md = honour(md); meta["memory"] = {"rules": [x["id"] for x in _RULES.get()]}
+        if tenancy.is_client():   # P9 addendum L1: pages and funnels built from md get the member's values too, not brackets.
+            from . import fallback as _fb   # Outbound queue drafts are NOT filled: CONTENT_HOLE must still hold a draft with a hole back.
+            md = _fb.fill_placeholders(md, _fb_prof(user))
         results.append((sk, d, md, used, meta))
         if sk.get("outbound") and not OWN_REPORT.match(text or ""):   # fix6: the member's OWN weekly report is for them; it never drafts an email to a client
             meta["queued"] = list(meta.get("queued") or []) + r.tool("approval_queue.add", {"items": len(d.get("outbound") or [])}, lambda: _queue_outbound(sk, d, r.id, demo), plan_idx=i,

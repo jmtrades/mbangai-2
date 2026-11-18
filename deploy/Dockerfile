@@ -42,6 +42,8 @@ COPY scripts/ scripts/
 # P5 (17 Nov): the approved evals run in the Render shell from /app/evals (evals/visual/run_visual_eval.py + questions.json import
 # only operator_ai/). Results go to $OPERATOR_DATA_DIR/evals/, not /app (root-owned). tests/test_image_includes_evals.py guards this.
 COPY evals/ evals/
+# P9 addendum O2: #/evals reads the eval sets from /app/tests (evaluation.T); only the three JSON sets, not the test code.
+COPY tests/gold_questions.json tests/not_covered_questions.json tests/audit_tasks.json tests/
 RUN test -f evals/visual/run_visual_eval.py && test -f evals/visual/questions.json && test -f operator_ai/ai_pricing.json
 # the LFS payload list for the hydration check (no git inside the image; the store is content-addressed)
 COPY .gitattributes ./

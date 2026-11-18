@@ -10,7 +10,7 @@ type Item = { key: string; kind: string; label: string; tid: string; workspace: 
   sla: "ok" | "due_soon" | "breached"; sla_due: number; age_h: number; suggested_reply: string; known_issue: string | null;
   actions: string[]; nudge_waiting?: boolean };
 type Issue = { id: number; title: string; body: string; status: string; created: number };
-type Q = { items: Item[]; total: number; breached: number; done: number; counts: Record<string, number>; labels: Record<string, string>; issues: Issue[] };
+type Q = { items: Item[]; total: number; breached: number; done: number; test_workspaces_excluded?: number; counts: Record<string, number>; labels: Record<string, string>; issues: Issue[] };
 
 const TONE = { ok: "neutral", due_soon: "warn", breached: "bad" } as const;
 function left(due: number) {
@@ -29,7 +29,7 @@ export default function SupportQueue(_: { me: Me; go: (k: string) => void }) {
     <div className="grid gap-6">
       <PageHeader eyebrow="Control" title="Support queue"
         subtitle="Everything that needs a person, in one list, the most overdue first. Replies appear inside the member's workspace when you press Send; nothing is emailed."
-        actions={<><Demo title="Sample-workspace rows are fictional and carry a Demo badge" /><Badge tone={d.breached ? "bad" : "ok"}>{d.breached} past SLA</Badge><Badge>{d.total} open</Badge><Button size="sm" onClick={q.reload}>Refresh</Button></>} />
+        actions={<><Demo title="Sample-workspace rows are fictional and carry a Demo badge" /><Badge tone={d.breached ? "bad" : "ok"}>{d.breached} past SLA</Badge><Badge>{d.total} open</Badge>{d.test_workspaces_excluded ? <Badge>{d.test_workspaces_excluded} test workspaces not counted</Badge> : null}<Button size="sm" onClick={q.reload}>Refresh</Button></>} />
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by type">
         <Button size="sm" variant={kind ? "ghost" : "primary"} onClick={() => setKind("")}>All {d.total}</Button>
         {Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => (

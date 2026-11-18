@@ -324,13 +324,14 @@ def build(now=None, use_memo=True):
     _ensure_owner()
     issues = db.q("SELECT id, title, body, status, created, resolved FROM known_issues WHERE status='active' ORDER BY id DESC LIMIT 50")   # this owner's db (a demo owner's banners stay in the demo db)
     done = {r["key"]: r for r in db.q("SELECT key, status, at FROM support_state")}
-    items, owner = [], None
+    items, owner, test_skipped = [], None, []
     for t in tenancy.all_tenants():
         if t.get("status") not in (None, "active"): continue
         if t.get("kind") == "owner":
             if owner is not None: continue
             owner = t
         elif t.get("legacy"): continue
+        elif tenancy.is_test(t): test_skipped.append(t["id"]); continue   # P9 addendum O5: test workspaces never fill the owner's support SLA
         items += _scan_tenant(t, now, issues)
     if owner is None:   # no owner row in the registry: the owner's own database is the one bound to this request
         owner = PSEUDO_OWNER
@@ -355,6 +356,7 @@ def build(now=None, use_memo=True):
     shown = visible_items(open_items)
     out = {"items": shown, "shown": len(shown), "truncated": len(shown) < len(open_items), "total": len(open_items), "counts": counts,
            "breached": sum(1 for x in open_items if x["sla"] == "breached"), "done": len(done),
+           "test_workspaces_excluded": len(test_skipped),
            "issues": [dict(i) for i in issues], "sla_hours": SLA_H, "labels": KIND_LABEL, "at": now}
     _MEMO.update(at=now, out=out)
     return out
