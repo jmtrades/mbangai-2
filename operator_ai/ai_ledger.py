@@ -672,6 +672,89 @@ def activation() -> dict:
             "approvals": [dict(a) for a in rec["approvals"]], "limits": limits}
 
 
+# ---------------------------------------------------------------- standing member approval (P6 item 1)
+# Normal member usage (chat, stream, vision, probe) runs on a STANDING approval, separate from the per-commit activation record above
+# (which stays the path for evals and one-off approvals). It lives at $OPERATOR_DATA_DIR/ai_activation/standing.json, written by
+# `scripts/ai_standing.py`, and is NOT bound to the deployed commit, so it survives deploys. OFF until that file exists with
+# enabled=true. It IS bound to this ledger's id and to the pricing table's sha256 (a price change needs a fresh approval).
+# Caps: per-call, global per UTC day, per tenant per UTC day, and a lifetime total for the standing path. The effective daily caps
+# are the lower of the record's and config's (OPERATOR_AI_DAILY_CAP_USD / OPERATOR_AI_TENANT_DAILY_CAP_USD); the lifetime total
+# can never pass STANDING_MAX_TOTAL_USD (the $5 launch limit).
+STANDING_PURPOSES = ("chat", "stream", "vision", "probe")
+STANDING_MAX_TOTAL_USD = 5.00
+STANDING_FIELDS = ("id", "approver", "approved_at", "enabled", "ledger_id", "pricing_sha256", "models", "max_cost_usd",
+                   "daily_global_usd", "daily_tenant_usd", "total_cap_usd")
+
+
+def standing_path() -> Path:
+    p = os.environ.get("OPERATOR_AI_STANDING_FILE", "").strip()
+    return Path(p) if p else Path(config.DATA_DIR) / "ai_activation" / "standing.json"
+
+
+def _cfg_usd(name, default):
+    try: return _dx(os.environ.get(name, "").strip() or default)
+    except Exception: return _dx(default)
+
+
+def standing() -> dict:
+    """OFF (no record / enabled false), HELD (record present but not valid here, with reasons) or ACTIVE with the effective caps."""
+    p = standing_path()
+    try: rec = json.loads(p.read_text(encoding="utf-8"))
+    except FileNotFoundError: return {"state": "OFF", "reasons": ["no standing member approval (scripts/ai_standing.py not run)"], "record": None}
+    except Exception as ex: return {"state": "HELD", "reasons": [f"standing approval unreadable: {type(ex).__name__}"], "record": None}
+    if not isinstance(rec, dict): return {"state": "HELD", "reasons": ["standing approval is not a JSON object"], "record": None}
+    if rec.get("enabled") is not True: return {"state": "OFF", "reasons": ["standing member approval switched off"], "record": rec}
+    reasons = [f"standing approval missing: {f}" for f in STANDING_FIELDS if rec.get(f) in (None, "", [])]
+    if not reasons:
+        lid = _ledger_id_on_disk()
+        if lid is None: reasons.append("ledger_id: no spend ledger in this data dir")
+        elif str(rec["ledger_id"]) != lid: reasons.append(f"ledger_id: standing={rec['ledger_id']!r} ledger={lid!r}")
+        if str(rec["pricing_sha256"]) != str(pricing_sha256()):
+            reasons.append("pricing_sha256: the pricing table changed since the standing approval")
+        try:
+            caps = {k: _dx(rec[k]) for k in ("max_cost_usd", "daily_global_usd", "daily_tenant_usd", "total_cap_usd")}
+            if any((not v.is_finite()) or v <= 0 for v in caps.values()): reasons.append("standing caps must be positive amounts")
+            elif caps["total_cap_usd"] > _dx(STANDING_MAX_TOTAL_USD):
+                reasons.append(f"total_cap_usd {caps['total_cap_usd']} passes the ${STANDING_MAX_TOTAL_USD:.2f} limit")
+        except Exception:
+            reasons.append("standing caps are not numbers"); caps = {}
+        if not isinstance(rec.get("models"), list) or "*" in rec.get("models", []): reasons.append("standing models must be a named list")
+    if reasons: return {"state": "HELD", "reasons": reasons, "record": rec}
+    eff = {"max_cost_usd": caps["max_cost_usd"], "total_cap_usd": caps["total_cap_usd"],
+           "daily_global_usd": min(caps["daily_global_usd"], _cfg_usd("OPERATOR_AI_DAILY_CAP_USD", config_default("daily"))),
+           "daily_tenant_usd": min(caps["daily_tenant_usd"], _cfg_usd("OPERATOR_AI_TENANT_DAILY_CAP_USD", config_default("tenant")))}
+    return {"state": "ACTIVE", "reasons": [], "record": rec, "caps": eff}
+
+
+def config_default(which):
+    return str(getattr(config, "AI_DAILY_CAP_USD" if which == "daily" else "AI_TENANT_DAILY_CAP_USD",
+                       "1.00" if which == "daily" else "0.25"))
+
+
+def _today(): return _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%d")
+
+
+def _standing_problem(st, est, purpose, provider, model, tenant, res):
+    """None when the standing approval covers this call; else (code, reason). est is a Decimal worst-case estimate."""
+    rec, caps = st["record"], st["caps"]
+    if str(purpose) not in STANDING_PURPOSES: return ("no_approval", f"the standing approval covers member {', '.join(STANDING_PURPOSES)} calls only, not {purpose}")
+    if provider != PROVIDER or str(model) not in [str(m) for m in rec["models"]]:
+        return ("no_approval", f"the standing approval does not name {provider}/{model}")
+    if est > caps["max_cost_usd"]: return ("over_call_max", f"estimate ${est:.4f} exceeds the standing per-call max ${caps['max_cost_usd']:.4f}")
+    sid, day = standing_approval_id(rec), _today()
+    mine = [r for r in res.values() if r.get("approval_id") == sid]
+    if _dsum(_counted_d(r) for r in mine) + est > caps["total_cap_usd"]:
+        return ("over_cap", f"the standing approval's ${caps['total_cap_usd']:.2f} total is used up")
+    if _dsum(_counted_d(r) for r in res.values() if str(r.get("ts") or "")[:10] == day) + est > caps["daily_global_usd"]:
+        return ("over_daily_cap", f"today's ${caps['daily_global_usd']:.2f} AI budget is used up (resets 00:00 UTC)")
+    if _dsum(_counted_d(r) for r in mine if str(r.get("ts") or "")[:10] == day and str(r.get("tenant")) == str(tenant)) + est > caps["daily_tenant_usd"]:
+        return ("over_tenant_daily_cap", f"this workspace's ${caps['daily_tenant_usd']:.2f} AI budget for today is used up (resets 00:00 UTC)")
+    return None
+
+
+def standing_approval_id(rec): return f"standing-{rec.get('id')}"
+
+
 # ---------------------------------------------------------------- state derived from the chain
 def _state():
     """Replay the chain into reservations. Nothing is ever recomputed from anywhere else."""
@@ -807,8 +890,9 @@ def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant
         hs = hold_state()
         if hs["active"]: raise LedgerHeld(f"spend ledger on hold: {hs['reason']}", "on_hold")
         act = activation()
-        if act["state"] != "ACTIVE":
-            raise LedgerHeld("spend ledger HELD (not activated): " + "; ".join(act["reasons"]), "not_activated")
+        st = standing() if str(purpose) in STANDING_PURPOSES else {"state": "OFF", "reasons": []}
+        if act["state"] != "ACTIVE" and st["state"] != "ACTIVE":
+            raise LedgerHeld("spend ledger HELD (not activated): " + "; ".join(act["reasons"] + st["reasons"]), "not_activated")
         for m_, u_ in [(model, unit)] + list(parts or []):
             pp = price_problem(m_, u_)
             if pp: raise LedgerHeld(pp[1], pp[0])
@@ -816,7 +900,14 @@ def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant
         try: est = _dx(est_usd)
         except Exception: raise LedgerHeld(f"estimate {est_usd!r} is not an amount", "no_estimate") from None
         if not est.is_finite() or est < 0: raise LedgerHeld("negative or non-finite estimate", "no_estimate")
-        ap = _find_approval(act["approvals"], tenant, member, purpose, provider, model)
+        ap = _find_approval(act["approvals"], tenant, member, purpose, provider, model) if act["state"] == "ACTIVE" else None
+        if not ap and st["state"] == "ACTIVE":
+            sp = _standing_problem(st, est, purpose, provider, model, tenant, _state())
+            if sp: raise (LedgerOverCap if sp[0].startswith("over") else LedgerHeld)(sp[1], sp[0])
+            _supplier_gate(provider, purpose)
+            c = st["caps"]
+            return {"id": standing_approval_id(st["record"]), "tenant": "*", "member": "*", "purpose": purpose, "provider": provider,
+                    "model": model, "max_cost_usd": float(c["max_cost_usd"]), "max_total_usd": float(c["total_cap_usd"]), "standing": True}
         if not ap:
             raise LedgerHeld(f"no approval binds this call (tenant={tenant}, member={member}, purpose={purpose}, provider={provider}, model={model})",
                              "no_approval")
@@ -836,12 +927,16 @@ def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant
             smoke = _dsum(_counted_d(r) for r in res.values() if _is_smoke(r["purpose"]))
             if smoke + est > _dx(SMOKE_CAP_USD):
                 raise LedgerOverCap(f"over smoke cap: {smoke:.4f}+{est:.4f} > {SMOKE_CAP_USD:.2f} (smoke is included in the {TOTAL_CAP_USD:.2f} total)", "over_smoke_cap")
-        if provider == PROVIDER:
-            sup = supplier()
-            if sup["source"] == "none": raise LedgerHeld("no xAI key source (supplier missing)", "no_supplier")
-            if not sup["verified"] and str(purpose) != PROBE_PURPOSE:
-                raise LedgerHeld(f"supplier unverified (source={sup['source']}): no real call has succeeded since the last failure", "supplier_unverified")
+        _supplier_gate(provider, purpose)
         return ap
+
+
+def _supplier_gate(provider, purpose):
+    if provider == PROVIDER:
+        sup = supplier()
+        if sup["source"] == "none": raise LedgerHeld("no xAI key source (supplier missing)", "no_supplier")
+        if not sup["verified"] and str(purpose) != PROBE_PURPOSE:
+            raise LedgerHeld(f"supplier unverified (source={sup['source']}): no real call has succeeded since the last failure", "supplier_unverified")
 
 
 def allowed(cost_estimate, purpose="eval", **kw) -> bool:
@@ -867,10 +962,17 @@ def block_reason(provider=PROVIDER, model=None, unit="tokens", purpose="chat", t
             hs = hold_state()
             if hs["active"]: return f"spend ledger on hold: {hs['reason']}"
             act = activation()
-            if act["state"] != "ACTIVE": return "spend ledger HELD (not activated): " + "; ".join(act["reasons"])
+            st = standing() if str(b["purpose"]) in STANDING_PURPOSES else {"state": "OFF", "reasons": []}
+            if act["state"] != "ACTIVE" and st["state"] != "ACTIVE":
+                return "spend ledger HELD (not activated): " + "; ".join(act["reasons"] + st["reasons"])
             pp = price_problem(model, unit)
             if pp: return pp[1]
-            ap = _find_approval(act["approvals"], b["tenant"], b["member"], b["purpose"], provider, model)
+            ap = _find_approval(act["approvals"], b["tenant"], b["member"], b["purpose"], provider, model) if act["state"] == "ACTIVE" else None
+            if not ap and st["state"] == "ACTIVE":
+                sp = _standing_problem(st, Decimal(0), b["purpose"], provider, model, b["tenant"], _state())
+                if sp: return sp[1]
+                if provider == PROVIDER and supplier()["source"] == "none": return "no xAI key source (supplier missing)"
+                return None
             if not ap: return f"no approval binds {b['purpose']} calls for tenant={b['tenant']}, member={b['member']}, model={model}"
             s = summary()
             if s["remaining_usd"] <= 0: return f"the ${s['cap_usd']:.2f} cap is used up (reserved+committed+unknown)"

@@ -47,6 +47,9 @@ KB_STORE_SOURCE = Path(_env("OPERATOR_KS_KB_SRC", REPO_ROOT / "data" / "kb"))   
 KB_THIRD_PARTY_PUBLIC = _env("OPERATOR_KB_THIRD_PARTY_PUBLIC", "1") == "1"
 
 LLM_MODEL = _env("OPERATOR_LLM_MODEL", "grok-4.20-0309-non-reasoning")
+# P6: ceilings for the standing member AI approval (ai_ledger.standing); the approval record may only lower them. USD per UTC day.
+AI_DAILY_CAP_USD = _env("OPERATOR_AI_DAILY_CAP_USD", "1.00")
+AI_TENANT_DAILY_CAP_USD = _env("OPERATOR_AI_TENANT_DAILY_CAP_USD", "0.25")
 # Short questions: the lowest first-token latency text model on the account (measured 31 Oct: 0.69 s vs 2-8 s for the others). Override to a smaller model when one exists.
 FAST_MODEL = _env("OPERATOR_FAST_MODEL", "grok-4.20-0309-non-reasoning")
 LLM_TIMEOUT = int(_env("OPERATOR_LLM_TIMEOUT", "75"))

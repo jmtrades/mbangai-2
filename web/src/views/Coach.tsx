@@ -127,6 +127,7 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
   const ws = !!me.tenant; const m = useMaterial();
   const staff = ["owner", "coach"].includes(me.user.role);
   const recent = useAsync(() => api<RunRow[]>("/api/runs?agent=coach&students=1&limit=40"));
+  const aiState = useAsync(() => api<{ on: boolean; message: string | null }>("/api/coach/status"));
   const [sel, setSel] = React.useState<number | null>(null);
   const [run, setRun] = React.useState<RunDetail<Answer> | null>(null);
   const [q, setQ] = React.useState("");
@@ -166,6 +167,7 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
           ) : <Empty title="No questions yet" hint="Ask your first one on the right." />}
         </Card>
         <div className="order-1 grid min-w-0 content-start gap-4 xl:order-none">
+          {aiState.data && !aiState.data.on ? <p role="status" data-testid="coach-ai-off" className="rounded-[12px] px-3 py-2 text-[13px] ring-1 ring-border">{aiState.data.message}</p> : null}
           <Card className="p-4">
             <form onSubmit={ask} className="grid gap-2.5">
               <label htmlFor="q" className="text-[13px] font-medium">Your question</label>

@@ -863,7 +863,20 @@ def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
     release = _coach_slot()
     try: rid = launch(_coach_gated, release, question, history, u["username"], no_budget=no_budget)
     except Exception: release(); raise
-    return {"run_id": rid,"ai": ("DEMO pass on the owner's budget" if __import__("operator_ai.demo_ai", fromlist=["on"]).on() else "off (budget 0)") if no_budget else "on"}
+    if no_budget: ai = "DEMO pass on the owner's budget" if __import__("operator_ai.demo_ai", fromlist=["on"]).on() else "off (budget 0)"
+    else: ai = "on" if _coach_ai_state()["on"] else "off (AI spending not approved)"
+    return {"run_id": rid, "ai": ai}
+
+COACH_AI_OFF = "AI answers are paused right now, so answers come from the saved course notes and may be shorter."
+def _coach_ai_state():
+    """P6: on only when a real member call could actually go out now (budget set AND the spend ledger would let it through).
+    The member never sees the ledger's reason (it names the provider); the owner reads it on the spend page."""
+    if int(settings.get("ai_token_budget", 0) or 0) <= 0: return {"on": False, "message": COACH_AI_OFF}
+    return {"on": False, "message": COACH_AI_OFF} if llm.spend_block_reason("chat") else {"on": True, "message": None}
+
+@app.get("/api/coach/status")
+def api_coach_status(u=Depends(R("coach"))):
+    return _coach_ai_state()
 @app.post("/api/review")
 def api_review(p: dict = Body(...), u=Depends(R("review"))):
     text = V.s(p, "text", maxlen=60000)

@@ -1041,3 +1041,37 @@ B  scripts/e2e_full_system.py + tests/test_e2e_full_system.py (5) + reports/e2e-
 Eval: NOT RUN. The activation written at 15:04 binds 84938ddf, so it is HELD now; re-run ai_activate after the final deploy.
 Pick up at: Junior re-activates + runs the eval on the final sha (commands in the P5 reply).
 ```
+
+```text
+Date/time: 2026-11-18 (UTC)
+Author: Claude Code (CLAUDE_PROMPT_P6.md: item 1 ONLY; stopped at the context rule, HANDOFF for items 2-10)
+Skipped: nothing (master was 1c1c46e8, no P6 work live).
+Item 1 DONE (see the commit after 1c1c46e8; rollback tag pre-fix-20261118a = 1c1c46e8):
+  Cause: one activation file (OPERATOR_AI_LEDGER_ACTIVATION) serves everything; the eval run replaced it with an eval-only record
+  (purpose eval-visual) and every record binds the deployed commit, so members got "no approval binds this call".
+  ai_ledger.standing(): a SEPARATE standing member approval at $OPERATOR_DATA_DIR/ai_activation/standing.json (no env change),
+  NOT bound to the commit (survives deploys), bound to ledger id + pricing sha256; purposes chat/stream/vision/probe only;
+  caps per call, global per UTC day, per workspace per UTC day, lifetime total (ledger total incl. this <= $5, the launch limit).
+  Daily ceilings in config (OPERATOR_AI_DAILY_CAP_USD 1.00, OPERATOR_AI_TENANT_DAILY_CAP_USD 0.25); the record can only lower them.
+  check()/block_reason() fall back to it when the activation record has no matching approval. OFF until scripts/ai_standing.py.
+  /api/coach "ai" is "on" only if a call could go out now; GET /api/coach/status + a notice on the coach screen when off.
+  Tests: tests/test_standing_member_approval.py (9).
+  Junior, Render shell, after this deploy (as the app user):
+    setpriv --reuid=10001 --regid=10001 --clear-groups /app/.venv/bin/python /app/scripts/ai_standing.py --approver "Junior" --daily 1.00 --tenant-daily 0.25 --per-call 0.10
+    (status: ... ai_standing.py --status ; off: ... ai_standing.py --approver "Junior" --off)
+NOT DONE (pick up here, in order, one push each, rollback tag pre-fix-20261118<next letter>):
+  2 STOP/opt-out always means stop (coaching answers, follow-up plans, outreach drafts) + tests.
+  3 income claims: remove "$50k-$100k a month" style lines from outreach drafts; claims guard must catch "$X a month" promises.
+  4 chat uses the saved onboarding profile ("what do I sell?").
+  5 scoring: 3-line funnel page must not score 100/100; kind="vsl" scored as VSL, not DM.
+  6 routing/template: funnel question got the ad card; CPM/CTR unanswered; income question flagged off-topic; "no the programme
+    benchmark" in text; "(DEMO sample name)" shown to real members; webinar chain 403 for members.
+  7 LinkedIn "Scope openid is not authorized": drop openid or name the LinkedIn product ("Sign In with LinkedIn using OpenID Connect").
+  8 /acceptable-use names a person: reword with no names.
+  9 owner action to remove a test workspace (then Junior removes qa-livetest-2026-11-4015).
+  10 visual eval run visual-20261117-235933-e843f1 failed: vision_calls 0 on every visual row, "Not covered by the lessons",
+    leaks=true, branded_still_sent_or_shown=true. Likely the live member_method.notes_meta isn't returning visual notes
+    (check library_licences 'haynes' enabled on live, kb_sources visual roots, VISUAL_Q), plus the leak regex / brand filter.
+    Runner must print pass count, score, actual spend. Don't re-run the paid eval; Junior re-runs after deploy (needs a fresh
+    ai_activate.py --single-use after the FINAL push).
+```
