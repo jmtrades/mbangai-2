@@ -10,7 +10,7 @@ import { AiOffNote, EvidenceList, ExternalList, Inline, Md, RunButton, RunLabel,
 type Scen = { registrants: number; show_rate: number; attendees: number; at_offer: number; applications: number };
 type Msg = string | { when?: string; channel?: string; body?: string; text?: string };
 interface WebOut {
-  forecast: Record<"conservative" | "expected" | "strong", Scen>;
+  forecast: Partial<Record<"conservative" | "expected" | "strong", Scen>> & { ask?: string; needs?: string; assumptions?: Record<string, string>; label?: string };
   pack: { run_of_show?: Msg[]; show_up_sequence?: Msg[]; chat_moderation?: Msg[]; offer_moment?: Msg[]; replay_sequence?: Msg[]; close_sequence?: Msg[]; notes?: string };
   queued: number[]; attendees: { name: string; minutes: number; chat_msgs: number; clicked_offer: boolean; applied: boolean; heat: number }[];
   handoff: { contact: string | null; name: string; heat: number }[]; evidence: Evidence[]; external?: External[]; attendee_note?: string | null; crm_note?: string; ads_note?: string; ai?: boolean; ai_note?: string | null;
@@ -74,12 +74,13 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
             <>
               <Card>
                 <CardHeader title="Forecast" subtitle={<RunLabel run={run} />} actions={<Demo title="Forecast from fictional numbers" />} />
-                <div className="overflow-x-auto"><table className="w-full min-w-[420px] text-[13px]">
+                {o.forecast.ask ? <p role="note" className="text-[13.5px]">{o.forecast.ask} <span className="text-muted-foreground">No forecast until you answer: numbers aren't guessed.</span></p> : <div className="overflow-x-auto"><table className="w-full min-w-[420px] text-[13px]">
                   <thead><tr className="text-left text-[12px] text-muted-foreground"><th className="py-2 font-medium" />{(["conservative", "expected", "strong"] as const).map((k) => <th key={k} className="text-right font-medium capitalize">{k}</th>)}</tr></thead>
                   <tbody className="divide-y divide-border">{ROWS.map(([k, l]) => (
-                    <tr key={k}><td className="py-2 text-muted-foreground">{l}</td>{(["conservative", "expected", "strong"] as const).map((s) => <td key={s} className="text-right tabular-nums">{k === "show_rate" ? `${Math.round(o.forecast[s][k] * 100)}%` : n(o.forecast[s][k])}</td>)}</tr>
+                    <tr key={k}><td className="py-2 text-muted-foreground">{l}</td>{(["conservative", "expected", "strong"] as const).map((s) => <td key={s} className="text-right tabular-nums">{k === "show_rate" ? `${Math.round(o.forecast[s]![k] * 100)}%` : n(o.forecast[s]![k])}</td>)}</tr>
                   ))}</tbody>
-                </table></div>
+                </table></div>}
+                {o.forecast.assumptions && Object.keys(o.forecast.assumptions).length ? <ul className="mt-2 grid gap-0.5 text-[12px] text-muted-foreground">{Object.entries(o.forecast.assumptions).map(([k, v]) => <li key={k}>{k.replace(/_/g, " ")}: {v}</li>)}</ul> : null}
                 <p className="mt-2 text-[12px] text-muted-foreground">A forecast from the numbers above, not a result.</p>
               </Card>
               <Card>

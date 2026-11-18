@@ -73,6 +73,29 @@ def programme_mark(tid):
     except Exception: return None
     return None if r is None else bool(r["on_"])
 
+def programme_default_for_new():
+    """P9 #5: PROGRAMME_DEFAULT_FOR_NEW_MEMBERS (owner env setting). Default OFF: a self sign-up is NOT a programme member unless it
+    joined with the community code or the owner turns it on (one workspace or one invite wave: programme_wave())."""
+    return os.environ.get("PROGRAMME_DEFAULT_FOR_NEW_MEMBERS", "0").strip().lower() in ("1", "true", "on", "yes")
+
+def programme_wave(emails, apply=False, by="owner"):
+    """P9 #5: turn programme access on for the member workspaces owned by these sign-up emails (one invite wave). Dry run by default:
+    returns who WOULD change; apply=True writes the owner's mark (audited). Emails with no workspace are listed as not found."""
+    want = sorted({str(e or "").strip().lower() for e in emails if "@" in str(e or "")})
+    rows = []
+    for e in want:
+        sg = reg_exec("SELECT tid FROM signups WHERE lower(username)=?", (e,)) or []
+        tids = sorted({r["tid"] for r in sg})
+        if not tids: rows.append({"email": e, "workspace": None, "action": "not found"}); continue
+        for tid in tids:
+            t = get(tid)
+            if not t or t.get("kind") != "client": rows.append({"email": e, "workspace": tid, "action": "not a member workspace"}); continue
+            now = _effective_programme(t)
+            if now: rows.append({"email": e, "workspace": tid, "action": "already on"}); continue
+            if apply: set_programme(tid, True, by=by)
+            rows.append({"email": e, "workspace": tid, "action": "turned on" if apply else "would turn on"})
+    return {"dry_run": not apply, "rows": rows, "changed": sum(1 for r in rows if r["action"] in ("turned on", "would turn on"))}
+
 def set_programme(tid, on, by="owner"):
     """Owner only (callers check): mark a CLIENT workspace as a programme member (on=True: MBang AI voice, programme lessons applied and
     cited by lesson name) or as neutral (on=False); on=None removes the mark so the sign-up path decides again. Audited in the workspace."""

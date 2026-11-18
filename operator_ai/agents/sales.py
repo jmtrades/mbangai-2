@@ -385,8 +385,12 @@ def play(a):
 TOPIC = {"no-show": "no-shows", "show": "no-shows", "attendance": "live attendance", "close": "close rates", "cold": "leads going cold",
          "stopped working": "post-update ad accounts", "not enough booked": "ads that don't book calls", "booked calls from ads": "ads that don't book calls",
          "unqualified": "unqualified calls", "find clients": "offers that don't book", "": "existing pipelines"}
-def followups(a, l1):
+def followups(a, l1, tg=None):
     """Value-only follow-ups (house style): same line 1, ONE new offer each, statements only, nothing claimed as attached."""
+    if (tg or {}).get("member"):   # P9 #8: the member's own offer and audience, never "programmes like yours"
+        from .. import outreach_loop as _ol
+        prof = _ol.member_profile() or {}
+        return [_ol.draft_followup(tg.get("brand") or "", day=d, profile=prof)["body"] for d in (3, 7, 14)]
     t = TOPIC.get(play(a)[0], "existing pipelines")
     return [f"{l1}\nI mapped where {t} usually break for programmes like yours: three fixes, in order.\nReply 'map' and it's yours.",
             f"{l1}\nI can run the model on your own numbers, kept conservative.\nReply 'model' and I'll send it.",
@@ -405,6 +409,12 @@ def shape_reply(a, tg, tier, slots, ai_body=None):
     The AI may supply the mechanism line (grounded in the course); it is kept only if it is short, clean and a statement."""
     from ..guardrails import scan as _scan
     _, channel, _, diag, mech = play(a)
+    if tg.get("member"):   # P9 #8: no agency diagnosis (ads/webinars) in a member's reply; their own offer, in plain statements
+        from .. import outreach_loop as _ol
+        v = _ol.member_voice(_ol.member_profile() or {})
+        said = _ol._clean(a.get("bottleneck") or a.get("message") or "", 90)
+        lines = [target_line(tg)] + ([f"You said {_ol._lc(said)}, and that is exactly what I work on."] if said else []) +                 ([f"Clients get {_ol._lc(_ol._clean((_ol.member_profile() or {}).get('deliverables'), 120))}."] if (_ol.member_profile() or {}).get("deliverables") else []) +                 ["If now isn't the right time, ignore this.", ask_line(slots, tier)]
+        return polish("\n".join(lines))
     for x in (ai_body or []):
         x = x.strip()
         low = x.lower()
@@ -445,11 +455,20 @@ def target(a, tier="hot"):
     _, channel, lever, _, _ = play(a)
     qualified = tier in ("hot", "warm")
     # P6 item 3 (17 Nov live test): no income figure for anyone. /terms says "We make no income claims".
-    return {"figure": None, "lever": lever, "channel": channel, "brand": brand(a), "qualified": qualified,
-            "internal_math": f"No income figure in prospect copy (P6 item 3); lead tier {tier}: no-figure line 1, no $ in the message."}
+    tg = {"figure": None, "lever": lever, "channel": channel, "brand": brand(a), "qualified": qualified,
+          "internal_math": f"No income figure in prospect copy (P6 item 3); lead tier {tier}: no-figure line 1, no $ in the message."}
+    try:   # P9 #8: in a member workspace line 1 is built from the member's own offer and audience, not the agency pitch
+        from .. import outreach_loop as _ol
+        prof = _ol.member_profile()
+        if prof is not None:
+            v = _ol.member_voice(prof)
+            tg.update(member_line=_ol.member_opener_line(tg["brand"] or "your business", v, ""), channel="member", member=True)
+    except Exception: pass
+    return tg
 
 def target_line(tg):
     """Line 1: one statement, no questions or pleasantries. Qualified: the fixed range is the only $. Cold: no $ at all."""
+    if tg.get("member_line"): return tg["member_line"]
     b, ch = tg.get("brand") or "your programme", tg.get("channel") or "ads"
     return f"Let me help {b} grow through {ch}, starting with {tg['lever']}."   # P6 item 3: never an income figure
 
@@ -505,8 +524,8 @@ def run(lead, _started=None, burst=None):
         l1 = target_line(tg); _, _, _, diag, mech = play(a)
         drafts = {"reply": shape_reply(a, tg, sc["tier"], slots),
                   "setter_script": f"- Open on their form answer: \"{a.get('bottleneck') or 'growth'}\". Ask what it looks like week to week\n- What have you tried so far, and what happened?\n- If this were fixed in 90 days, what changes for you?\n- Who else weighs in on a decision like this?\n- When would you want this running?\n- Offer two times; confirm the one they pick",
-                  "pre_call_brief": f"- Score {sc['score']} ({sc['tier']}): {'; '.join(sc['breakdown'][:3])}\n- Bottleneck in their words: {a.get('bottleneck') or 'not stated'}\n- Likely angle: {tg['lever']} via {tg['channel']}\n- Likely objection: timing / 'tried this before'. Ask what was different last time",
-                  "followups": followups(a, l1)}
+                  "pre_call_brief": f"- Score {sc['score']} ({sc['tier']}): {'; '.join(sc['breakdown'][:3])}\n- Bottleneck in their words: {a.get('bottleneck') or 'not stated'}\n- Likely angle: {tg['lever'] if not tg.get('member') else 'how your offer fits what they told you'}{'' if tg.get('member') else ' via ' + tg['channel']}\n- Likely objection: timing / 'tried this before'. Ask what was different last time",
+                  "followups": followups(a, l1, tg)}
     r.tool("propose_slots", {"calendar": "placeholder"}, lambda: slots if sc["tier"] != "cold" else [], plan_idx=4)
     def force_line1(msg):
         """Line 1 is always the computed, hedged target line (never the model's own figure). Any other line carrying a $ amount is dropped."""
@@ -528,7 +547,7 @@ def run(lead, _started=None, burst=None):
     _ai_body = [x for x in _ai_lines if not (x.startswith(("Let me make", "Let me help")) or "$" in x or x.strip() == source_line(a) or x.lower().startswith("it comes from")
                                              or _g.money_flags(x) or _g.scan(x))]   # '£15k' from the lead's own form is still a figure in prospect copy: drop the line
     drafts["reply"] = shape_reply(a, tg, sc["tier"], slots, _ai_body if "drafts" in r.llm_used else None)
-    drafts["followups"] = followups(a, target_line(tg))   # deterministic, value-only (AI follow-ups drifted into repeats / 'here is' claims)
+    drafts["followups"] = followups(a, target_line(tg), tg)   # deterministic, value-only (AI follow-ups drifted into repeats / 'here is' claims)
     def queue():
         ids = []
         demo = bool(lead.get("demo"))

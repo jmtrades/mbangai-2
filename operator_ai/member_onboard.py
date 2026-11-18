@@ -38,19 +38,51 @@ STEPS = [
         ("funnel", "How people reach you", "text", False, "e.g. call funnel, webinar, DM, VSL"),
         ("calendar", "Booking tool", "text", False, "e.g. Calendly, Cal.com, a booking page. Leave blank if none yet"),
         ("capacity", "Clients you can take on a month", "number", False, "Numbers only; sets the ceiling the roadmap scales to")]},
+    # P9 #9: one short, skippable screen with what the builders read but onboarding never asked for. Everything is editable on Profile.
+    {"id": "yours", "title": "Make it yours", "why": "About 2 minutes. Ads, webinars, pages and outreach use these so nothing reads like a template. Skip anything.", "fields": [
+        ("niche", "Your niche, in your words", "text", False, "e.g. physio for desk workers in Leeds"),
+        ("offer_type", "What kind of offer is it", "choice", False, ""),
+        ("currency", "Currency you charge in", "choice", False, ""),
+        ("deliverables", "What clients get", "area", False, "e.g. 6 weekly sessions, a home plan, WhatsApp support"),
+        ("pain", "What they want to avoid", "text", False, "e.g. another month of painkillers"),
+        ("mechanism", "Your named method, if you have one", "text", False, "Leave blank, we'll help you build it"),
+        ("stage", "Where you are now", "choice", False, ""),
+        ("clients", "Clients right now", "number", False, "Private. Never shown on public pages"),
+        ("monthly_revenue", "Revenue last month", "number", False, "Private. Never shown on public pages"),
+        ("lead_gen", "How you want to find clients", "multi", False, "Pick any"),
+        ("competitors", "Up to 3 competitors or accounts you admire", "area", False, "Links, one per line"),
+        ("objections", "Top objections you hear", "area", False, "e.g. too expensive, no time, tried it before")]},
     # Fix 13 Nov (onboarding P1): caps are asked ONCE, here, and saved through the existing /api/mbang/autonomy writer (autonomy.save);
     # never into the profile or memory. Owner of a client workspace only. Skipping keeps the safe defaults (approval for everything).
     {"id": "autonomy", "title": "Spending limits", "why": "Set once. Nothing is spent or sent without your approval unless you choose otherwise here.", "fields": [
-        ("ad_cap_month", "Monthly ad spend cap (£)", "number", False, "0 means no ad spend at all"),
+        ("ad_cap_month", "Monthly ad spend cap (in your currency)", "number", False, "0 means no ad spend at all"),
         ("credits_cap", "Monthly credits cap", "number", False, "0 means every credit use waits for you"),
         ("approval", "Approval", "choice", False, "")]},
 ]
-OPTIONS = {"approval": [{"value": "ask", "label": "Ask me before every action (recommended)"},
+_BLANK = [{"value": "", "label": "Not sure / skip"}]
+OPTIONS = {**{k: _BLANK + [{"value": v, "label": l} for v, l in workers.CHOICES[k]] for k in ("offer_type", "currency", "stage")},
+           "lead_gen": [{"value": v, "label": l} for v, l in workers.CHOICES["lead_gen"]],
+           "approval": [{"value": "ask", "label": "Ask me before every action (recommended)"},
                         {"value": "standing", "label": "Run practice actions within these caps without asking (you confirm this with your password in Settings → Autonomy)"}]}
 AUTONOMY_FIELDS = ("ad_cap_month", "credits_cap", "approval")
 IDS = [s["id"] for s in STEPS]
 FIELDS = {f[0]: f for s in STEPS for f in s["fields"]}
-CAP = {"text": 300, "number": 30, "area": 800, "long": 3000, "choice": 20}
+CAP = {"text": 300, "number": 30, "area": 800, "long": 3000, "choice": 20, "multi": 200}
+# P9 #9: completeness is measured against every field the builders read (webinarrun.PUBLIC_P/PRIVATE_P, creative_brief, apply_persona),
+# not only onboarding's own questions. Each says what it unlocks.
+UNLOCKS = {
+    "business_name": "Your name on every page and message", "offer": "Every ad, page and DM says what you actually sell",
+    "price": "Offer pages and money maths", "avatar": "Copy speaks to your real buyer, not 'people like you'", "result": "Headlines and promises stay true to you",
+    "timeframe_days": "Realistic timelines in plans", "proof": "Real proof only, never invented", "tone": "Copy sounds like you",
+    "voice_samples": "Drafts in your own words", "niche": "Hooks and research for your niche", "offer_type": "The right funnel and plan shape",
+    "currency": "Prices in your own currency", "deliverables": "Offer docs list what clients really get", "pain": "Problem-aware hooks and ads",
+    "mechanism": "Solution-aware ads and webinar teaching", "stage": "A plan for where you are now", "clients": "Targets from where you are",
+    "monthly_revenue": "Targets from where you are (private)", "lead_gen": "Lead generation plan in the channels you chose",
+    "competitors": "Angles that stand apart from them", "objections": "Scripts and FAQs that answer them", "goal_90d": "Weekly targets from your goal",
+    "bottleneck": "The plan starts where you're stuck", "channels": "Where your ads and content go", "capacity": "Targets you can actually deliver",
+    "close_rate": "Call targets from your real close rate", "show_rate": "Reminder plans from your real show rate", "ad_spend": "Ad plans sized to your budget",
+}
+BUILDER_FIELDS = list(UNLOCKS)
 MEM_SKIP = {"voice_samples", "links", "website", "ad_cap_month", "credits_cap", "approval"}
 REQUIRED = [(f[0], f[1], s["id"]) for s in STEPS for f in s["fields"] if f[3]]
 
@@ -237,8 +269,17 @@ def state(u):
             "banner": in_tenant and not finished and not _sample() and not mine.get("reopened") and all(s["done"] for s in steps if s["id"] == "business")
                       and not all(s["done"] for s in steps),
             "next": next((s["id"] for s in steps if not s["done"]), None),
-            "filled": sum(1 for k in FIELDS if str(a.get(k, "")).strip()), "total": len(FIELDS),
+            **_completeness(user, a),
             "note": "Saved to your own workspace only. Edit any of it later on the Profile page."}
+
+def _completeness(user, a):
+    """P9 #9: filled/total over every field the builders use, with what each missing one unlocks."""
+    prof = workers.get_profile(user)["data"]
+    have = lambda k: str(a.get(k, "") if a.get(k, "") not in (None, "") else (prof.get(k) if prof.get(k) is not None else "")).strip()
+    miss = [{"id": k, "label": (FIELDS[k][1] if k in FIELDS else dict(x for _, _, fs in workers.PROFILE for x in fs).get(k, k)), "unlocks": UNLOCKS[k]}
+            for k in BUILDER_FIELDS if not have(k)]
+    return {"filled": len(BUILDER_FIELDS) - len(miss), "total": len(BUILDER_FIELDS), "builder_missing": miss,
+            "completeness_note": "Counts every detail the builders use. Anything here can be added later on Profile."}
 
 def _clean(step, data):
     out, errs = {}, []
@@ -248,6 +289,13 @@ def _clean(step, data):
         v = data.get(k)
         v = "" if v is None else str(v).strip()
         if len(v) > CAP[kind]: errs.append(f"{label}: keep it under {CAP[kind]} characters"); continue
+        if kind == "multi":
+            items = data.get(k) if isinstance(data.get(k), list) else v.split(",")
+            try: v = workers._choice(k, items)
+            except ValueError: errs.append(f"{label}: choose from the list"); continue
+        elif kind == "choice" and k in workers.CHOICES:
+            try: v = workers._choice(k, v)
+            except ValueError: errs.append(f"{label}: choose from the list"); continue
         if kind == "number" and v:
             v2 = v.replace(",", "").replace("£", "").replace("$", "").replace("€", "").replace("%", "").strip()
             try: float(v2)

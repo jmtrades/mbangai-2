@@ -1186,3 +1186,54 @@ Tests (each alone, 10-min timeout): p8_item5 3, p8_items123 13, p8_item4 6, p8_i
 Not verified live: stills on the member card and n02 need Junior's re-run (eval + e2e) after deploy.
 Pick up at: Junior re-runs visual_doctor -> eval -> e2e --live --live-member on e2f71f80; decides on the 3 published pages.
 ```
+
+```text
+Date/time: 2026-11-18 (Europe/London, UTC+0)
+Author: Claude Code
+P9 Batch 1 (items 1-12; item 36 largely done with item 3). Base f40149e9 (= origin/master = live /health). Rollback tag pre-fix-20261118g = f40149e9.
+Skipped as already live: nothing in items 1-12 was already live (P8 handoff checked).
+What done:
+1 stills: member_stills() keeps the sealed still URLs for every member whose answer used vision (not only programme citations); chat emits a
+   "stills" card (StillStrip, captioned "Illustrative example"). Root cause: stills were attached only inside the programme-citation branch.
+2 vision_off_elsewhere: platform regexes capture product phrases (TikTok Shop / Seller Center, Google Merchant Center / Business Profile /
+   Analytics), so an ads note no longer "covers" a Shop question. evals/visual/replay_offline.py replays last_run.json through today's gate:
+   local 4/5 bars. n02 (Google PMax) is EVIDENCE WRONG: the library has "How to Build a Local PMAX Campaign" (ads_library ref 3918) and
+   "Analyze and Improve Performance Max" (4343) with showable stills. Eval NOT loosened, gate NOT hacked. JUNIOR DECIDES: update n02's
+   expectation, or exclude Google lessons from member vision.
+3+36 fallback honesty (VERIFY FIRST confirmed 3 charge leaks): coach templates were billed for tokens of failed AI attempts; fixed-price
+   webinar/funnel builds billed when the template wrote them; agent fallbacks billed per token when a model reply was rejected.
+   operator_ai/fallback.py: one label "Built-in version (no AI used, no credits)", void_charge() zeroes the one_charge box / releases the
+   billed() hold. Runtime.finish marks fallback runs; launch() wraps agent runs in one_charge. Replays of a saved AI answer are NOT marked.
+4 titles: attribution.fix_acronyms (VSL, CPM, ROAS, DMs...) in clean_title. "Mastering Vsls" is an SOP with no timeline: "no time" is correct.
+5 programme: PROGRAMME_DEFAULT_FOR_NEW_MEMBERS env (default OFF, not flipped); tenancy.programme_wave + POST /api/owner/programme-wave
+   (owner only, dry run default) + scripts/programme_wave.py (--apply needs --ok-from-junior). NOT run.
+6 Google: GOOGLE_OAUTH_READY (unset = unchanged; false = friendly page instead of redirect); startup self_check logs states only. NOT flipped.
+7 VERIFY FIRST: no owner data leak found (live_data/live_ops paths are /nonexistent for clients; /api/owner/brief hidden). But the member
+   "next action" was meaningless ("your lead tracker"): now member_journey.next_action. /api/diagnostic/demo and /api/prefill return blank
+   for members (route walk found them returning the owner prefill).
+8 outreach: opener / day 3-7-14 follow-ups / booking ask / sales line 1 + reply + follow-ups + pre-call angle are built from the member's
+   own profile (offer, who, result, pain, method) in a member workspace; owner workspace keeps the agency line. No $ ever (profile money
+   stripped); missing offer/avatar -> asks one question.
+9 onboarding: "Make it yours" step (niche, offer type, currency, deliverables, pain, method, stage, clients, revenue, lead-gen channels,
+   competitors, objections), all optional, choices validated; completeness now counts all 27 builder fields with "what this unlocks";
+   currency used (workers.money, positioning._money: no assumed £); POST /api/ops/positioning/save writes niche/mechanism/messaging with
+   provenance (_prov). Welcome.tsx: checkbox group for multi choices.
+10 check-ins: member_journey (own workspace, any role, no students row): check-in, history ("no record" for a missed week), targets from
+   THEIR goal/price/capacity via money_model (labelled assumptions, no skool_), next action, in-app nudge only (never sent).
+   /api/journey + /api/journey/{event,stage,targets}.
+11 invented numbers: webinar_ops.forecast asks for the one missing number; "rough" lists every assumed input "assumption, not your data";
+   diagnostic confidence capped at medium while a stage is unknown; fulfilment labels model_assumptions.
+12 promise audit: scripts/promise_audit.py parses Landing.tsx, maps all 97 live items to member routes, calls each as a fresh offline member:
+   98/98 (incl. one drill-grade POST). Opened member practice: operator_ai/member_practice.py /api/practice/{drills,roast,roast/docs,
+   rehearsal,openers}, tenant + member scoped, text-only rehearsal (no paid transcription), no owner data. FOUND: /api/journey and
+   /api/practice were missing from app.CLIENT_ALLOW (members would have got 403 live): added. The item-7 route-walk test now walks nested
+   routers (was 35 of 250+ routes) and honours CLIENT_ALLOW.
+Tests/results (each file alone, 10-min timeout, OPERATOR_DISABLE_LLM=1): All pass except ONE Windows-only failure: demo_split::test_vault_stores_keys_encrypted_and_never_returns_them (secrets dir mode 0777 vs 0700; NTFS can't hold POSIX modes; vault code not touched in P9; expect it to pass on Linux). agentichard_onboarding 1, attribution_v1 12, beyond 14, client_memory 10, copy_gate 23, customise_ai 13, demo_split 9 + 1 Windows-only fail, diagnostic_critique 12, diagnostic_fidelity 7, drill_per_member 5, fix13_onboarding 3, fix6 46, growth_systems_t215 25, launch_final_security 17, lockdown 8, member_calls 42, member_journey_controlled 3, member_memory 4, member_memory_context 12, member_office_cards 2, oauth_connect 47, onboarding_roadmap 8, p8_item4_review_refs 6, p8_item5_member_403 3, p9_item11_no_invented_numbers 6, p9_item1_stills 7, p9_item2_vision_replay 6, p9_item3_36_fallback_honesty 18, p9_item4_titles 4, p9_item5_programme_wave 5, p9_item6_google_ready 11, p9_item7_10_member_isolation_checkin 11, p9_item8_member_outreach 5, p9_item9_make_it_yours 6, perfect_inputs 7, phase4_onboarding_memory 1, profile_funnel 9, promise_audit 6, studio 15, tenancy 8, ux1_onboard: 5, vslfunnel 7, webinar_system 11, webinarrun 8, webinarrun_evals 2, webinarrun_personal 4, p8_items123_vision_stills 13 (member_calls also 3 xfailed); earlier this batch: s0_one_charge_builders 12, credits 7, launch_final_f002 9, paused_for_credits 3, always_answer 3, final_b1 8, f141 6, coaching 11, core 32, footage_pause 3, viktor_credits 1, visual_knowledge+p8_items123 36, outreach_loop 8, lead_qualification 79, p6_misc 10, p6_optout 13, prospect_finder 7, agentic_fixes 30, acceptance_a 34, flows 108, realify 9, v2 35, vsl_funnel_complete 10.
+  web: tsc --noEmit clean; node web/scripts/check.mjs "UI checks passed (135 source files)"; secret_scan --cached 0 findings; staged files LF.
+Not committed (kept out on purpose): CLAUDE_*.md / *.txt prompt files, untracked C/ folder (knowledge-store-like files dated 2026-11-07,
+  predates this session: left untouched for Ramsey/Junior to look at), the WhatsApp image, " D views/current".
+Not verified live: everything above until Render deploys this commit and Junior runs: promise_audit --live, visual_doctor, replay_offline --rows last_run.json, the visual eval, e2e --live --live-member, programme_wave dry run.
+What's next: Batch 2 (items 13-21, tag pre-fix-20261118h): member-context contract (13) first; studio catalogue still describes the agency's
+  own outreach ("established high-ticket info/coaching") to members, fold into 13. Then Batch 3 (22-32, tag i), Batch 4 (33-35, tag j).
+Blockers: push waits for Junior to confirm his paid visual eval finished (a deploy voids the single-use approval). n02 decision (item 2).
+```

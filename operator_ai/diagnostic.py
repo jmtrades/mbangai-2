@@ -153,6 +153,9 @@ def _confidence(inp, stages, unknowns, ads):
     if r and r.get("recommendation") == "prerequisites_unknown":
         score -= 0.10; reasons.append("scale prerequisites (cash, settlement, capacity, margin) unknown")
     score = round(max(0.0, min(1.0, score)), 2)
+    unknown_stage = bool(unknowns["stages"]) or any(row["status"] in ("no_data", "too_few_to_judge") for row in stages)
+    if unknown_stage and score >= 0.8:   # P9 #11: confidence can't be high while any stage is unknown
+        score = 0.79; reasons.append("capped at medium: at least one stage is unknown")
     level = "high" if score >= 0.8 else "medium" if score >= 0.5 else "low"
     return {"level": level, "score": score, "reasons": reasons, "basis": BASIS}
 

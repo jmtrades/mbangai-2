@@ -57,8 +57,8 @@ export function StillStrip({ urls, className }: { urls?: (string | null | undefi
     <div className={cn("grid grid-cols-1 gap-2 sm:grid-cols-2", className)} data-programme-stills>
       {list.map((u) => (
         <figure key={u} className="overflow-hidden rounded-[10px] border border-border bg-muted/30">
-          <img src={u} alt="Still from your programme" loading="lazy" className="block h-auto w-full object-contain" />
-          <figcaption className="px-2.5 py-1.5 text-[11px] text-muted-foreground">From your programme</figcaption>
+          <img src={u} alt="Illustrative example from the method library" loading="lazy" className="block h-auto w-full object-contain" />
+          <figcaption className="px-2.5 py-1.5 text-[11px] text-muted-foreground">Illustrative example</figcaption>
         </figure>
       ))}
     </div>

@@ -45,7 +45,7 @@ def builder_reset(u=Depends(R("builder"))):
 @router.get("/api/studio")
 def studio_list(u=Depends(R("studio"))): return studio.catalogue()
 @router.get("/api/studio/next")
-def studio_next(u=Depends(R("studio"))): return studio.next_action()
+def studio_next(u=Depends(R("studio"))): return studio.next_action(u)   # P9 #7: a member gets THEIR next action (member_journey)
 @router.post("/api/studio/kit")
 def studio_kit(p: dict = Body(default={}), u=Depends(R("studio"))): return studio.launch_kit(V.d(p, "brief"), u["username"])
 def _studio_brief(p):
@@ -180,10 +180,12 @@ def outreach_practice_run(p: dict = Body(default={}), u=Depends(R("outreach"))):
     except (ValueError, PermissionError) as e: raise HTTPException(400, str(e))   # launch48: "name the real brand" is guidance, not a 500
 @router.post("/api/outreach/draft/opener")
 def outreach_draft_opener(p: dict = Body(...), u=Depends(R("outreach"))):
-    return outreach_loop.draft_opener(V.s(p, "brand", maxlen=200), V.s(p, "observation", maxlen=2000), channel=V.s(p, "channel", maxlen=60) or "webinars", lever=V.s(p, "lever", maxlen=60) or None, qualified=bool(p.get("qualified", True)))
+    return outreach_loop.draft_opener(V.s(p, "brand", maxlen=200), V.s(p, "observation", maxlen=2000), channel=V.s(p, "channel", maxlen=60) or "webinars", lever=V.s(p, "lever", maxlen=60) or None, qualified=bool(p.get("qualified", True)),
+                                      profile=outreach_loop.member_profile(u.get("username")))
 @router.post("/api/outreach/draft/followup")
 def outreach_draft_followup(p: dict = Body(...), u=Depends(R("outreach"))):
-    return outreach_loop.draft_followup(V.s(p, "brand", maxlen=200), day=V.i(p, "day", 3, lo=0, hi=365) or 3, channel=V.s(p, "channel", maxlen=60) or "webinars", lever=V.s(p, "lever", maxlen=60) or None)
+    return outreach_loop.draft_followup(V.s(p, "brand", maxlen=200), day=V.i(p, "day", 3, lo=0, hi=365) or 3, channel=V.s(p, "channel", maxlen=60) or "webinars", lever=V.s(p, "lever", maxlen=60) or None,
+                                        profile=outreach_loop.member_profile(u.get("username")), observation=V.s(p, "observation", maxlen=2000))
 @router.post("/api/outreach/rescue")
 def outreach_rescue(p: dict = Body(default={}), u=Depends(R("outreach"))):
     """Queue DM-only lead-rescue drafts (never email)."""

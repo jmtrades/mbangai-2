@@ -1434,8 +1434,17 @@ def t_coach(turn, sid, c, user):
     if offer: ans = ans.rstrip() + "\n\n" + offer["text"]
     turn.say(ans)
     if cites: turn.emit({"t": "card", "kind": "sources", "items": cites, "covered": out.get("covered")})
+    _stl = stills_card(out, cites)
+    if _stl: turn.emit(_stl)   # P9 #1: the still the answer was built from, even with no citation card (non-programme members)
     if offer: turn.emit({"t": "offer_build", "calls": offer["calls"], "ask": offer.get("ask"), "say": offer["say"]})
     return {"tool": "coach", "answered": True, "covered": out.get("covered"), "final": True}
+
+def stills_card(out, cites=None):
+    """P9 #1: a 'stills' card for the coach output's sealed still URLs that are not already on a citation (max 2), else None."""
+    from . import attribution as _at
+    on_cites = {c.get("still") for c in (cites or []) if isinstance(c, dict)}
+    urls = [u for u in ((out or {}).get("stills") or []) if _at._still_ok(u) and u not in on_cites][:2]
+    return {"t": "card", "kind": "stills", "urls": urls, "label": "Illustrative example"} if urls else None
 
 def t_review_work(turn, sid, c, user):
     from .agents import reviewer

@@ -385,6 +385,8 @@ def coh_roas(b: dict = Depends(J), u=Depends(LEAD)): return run(F.coh_min_roas, 
 def pos(b: dict = Depends(J), u=Depends(MEMBER)): return run(F.pos_cpo, u, b)
 @router.get(P + "/positioning")
 def pos_latest(u=Depends(MEMBER)): return pub(run(F.pos_latest, u))
+@router.post(P + "/positioning/save")
+def pos_save(b: dict = Depends(J), u=Depends(MEMBER)): return run(F.pos_save, u, b)
 @router.post(P + "/positioning/usp-check")
 def pos_usp(b: dict = Depends(J), u=Depends(MEMBER)): return run(F.pos_usp, u, b)
 @router.post(P + "/creative-brief")

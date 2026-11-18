@@ -7,7 +7,7 @@ import { StillStrip, WhereFrom, type Source } from "@/components/sources";
 import { CitationMarker, SourceCitationRail, type CitationSource } from "@/components/ui/source-citation-rail";
 
 interface Cite { ref: string; title: string; kind: string; file?: string; lines?: string; quote?: string; doc_id?: string; label?: string; group?: string; preview?: string; note?: string; at?: string }
-interface Answer { stills?: string[]; answer: string; mode?: "rules"; best_practice?: boolean; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[]; excluded?: { note: string }[]; budget_note?: string; replayed?: { label: string }; language?: { detected: string; note: string; searched_as: string } }
+interface Answer { fallback?: boolean; stills?: string[]; answer: string; mode?: "rules"; best_practice?: boolean; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[]; excluded?: { note: string }[]; budget_note?: string; replayed?: { label: string }; language?: { detected: string; note: string; searched_as: string } }
 interface RunRow { id: number; agent: string; title: string; status: string; started: number; asked_by?: string | null; replayed_from?: number | null }
 
 const KIND: Record<string, string> = { sop: "SOP", transcript: "Course lesson", lesson: "Course lesson", note: "Programme notes", reference: "Programme library" };
@@ -86,7 +86,7 @@ function AnswerView({ question, a, staff = false }: { question: string; a: Answe
       <div className="mb-4 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
         <CoverageDot covered={covered} />
         <span>{sources.length ? `Answered from ${m.src}` : "Coaching answer"}{staff && covered !== null ? ` · ${sources.length ? "lessons + general expertise" : "general expertise (not cited)"}` : ""}</span>
-        {a.mode === "rules" ? <><span aria-hidden>·</span><span>Search-only answer</span></> : a.budget_note && !a.replayed ? <><span aria-hidden>·</span><span>AI answer</span></> : null}
+        {a.fallback ? <><span aria-hidden>·</span><span>Built-in version (no AI used, no credits)</span></> : a.mode === "rules" ? <><span aria-hidden>·</span><span>Search-only answer</span></> : a.budget_note && !a.replayed ? <><span aria-hidden>·</span><span>AI answer</span></> : null}
         {a.replayed ? <><span aria-hidden>·</span><span>Saved answer</span></> : null}
       </div>
       {sources.length ? (

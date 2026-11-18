@@ -223,9 +223,14 @@ def live_checks(rep, base=LIVE):
     m = c.get("/api/signup/mail"); mj = m.json() if m.status_code == 200 else {}
     rep.add("1 Door", "live", "GET /api/signup/mail answers honestly", m.status_code == 200 and "ready" in mj, f"{m.status_code} {mj}")
     g = c.get("/api/auth/google/start?intent=signup"); loc = g.headers.get("location", "")
-    rep.add("1 Door", "live", "Google start 302 with the documented redirect_uri",
-            g.status_code == 302 and "accounts.google.com" in loc and "redirect_uri=https%3A%2F%2Fmbangai.com%2Fapi%2Fauth%2Fgoogle%2Fcallback" in loc,
-            f"{g.status_code} -> {loc.split('?')[0]}")
+    # P9 #6: this only proves OUR redirect is issued; whether Google accepts it (console redirect URI) is not tested here
+    if mj.get("google") is False:
+        rep.add("1 Door", "live", "Google sign-in hidden (GOOGLE_OAUTH_READY=false): start answers a friendly page, no redirect",
+                g.status_code == 200 and "accounts.google.com" not in loc, f"{g.status_code}")
+    else:
+        rep.add("1 Door", "live", "Google start: redirect issued with the documented redirect_uri (not proof Google accepts it)",
+                g.status_code == 302 and "accounts.google.com" in loc and "redirect_uri=https%3A%2F%2Fmbangai.com%2Fapi%2Fauth%2Fgoogle%2Fcallback" in loc,
+                f"{g.status_code} -> {loc.split('?')[0]}")
     gated = {}
     for p in MEMBER_ROUTES:
         r = c.get(p)

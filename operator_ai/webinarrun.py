@@ -534,6 +534,8 @@ def build(user, a, thread_id=None, demo=False):
     c0 = {**va, "price": va["price"]}
     j = ai_web(a, brand)
     if j: web = _merge_ai(web, j, c0)
+    if not j:   # P9 #36: the built-in template wrote this (AI off or failed): labelled ai False and the fixed build price is not charged
+        from . import fallback as _fb; _fb.void_charge()
     w = sites.parse_when(a.get("when") or "") if not re.match(r"^\d{4}-\d{2}-\d{2}T", a.get("when") or "") else {"iso": a["when"], "picked": True}
     starts = dt.datetime.fromisoformat(w["iso"]).timestamp()
     mode = a.get("mode") if a.get("mode") in MODES else "slides"

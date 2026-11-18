@@ -6,7 +6,7 @@ import { Button, ErrorBox } from "@/components/ui";
 import { Field, Input, TextArea } from "@/components/form";
 import { useDialog } from "@/lib/a11y";
 
-interface OField { id: string; label: string; kind: "text" | "number" | "area" | "long" | "choice"; required: boolean; hint: string; max: number; options?: { value: string; label: string }[] }
+interface OField { id: string; label: string; kind: "text" | "number" | "area" | "long" | "choice" | "multi"; required: boolean; hint: string; max: number; options?: { value: string; label: string }[] }
 interface OStep { id: string; title: string; why: string; done: boolean; fields: OField[] }
 export interface OnboardState { steps: OStep[]; answers: Record<string, string | number>; done: boolean; needed: boolean; banner?: boolean; next: string | null; note: string }
 
@@ -68,7 +68,15 @@ export default function Welcome({ initial, onClose }: { initial: OnboardState; o
             const hint = common.placeholder ? undefined : x.hint || undefined;
             return (
               <Field key={x.id} label={x.label + (x.required ? "" : " (optional)")} hint={hint}>
-                {x.kind === "choice" && x.options
+                {x.kind === "multi" && x.options
+                  ? <div role="group" aria-label={x.label} className="flex flex-wrap gap-3">{x.options.map((o) => {
+                      const picked = String(f[x.id] || "").split(",").map((v) => v.trim()).filter(Boolean);
+                      const on = picked.includes(o.value);
+                      return (
+                        <label key={o.value} className="flex items-center gap-2 text-[14px]">
+                          <input type="checkbox" checked={on} onChange={() => setF({ ...f, [x.id]: (on ? picked.filter((v) => v !== o.value) : [...picked, o.value]).join(",") })} />{o.label}</label>);
+                    })}</div>
+                  : x.kind === "choice" && x.options
                   ? <div role="radiogroup" aria-label={x.label} className="grid gap-2">{x.options.map((o, k) => (
                       <label key={o.value} className="flex items-center gap-2 text-[14px]">
                         <input type="radio" name={x.id} value={o.value} checked={(f[x.id] || x.options![0].value) === o.value} onChange={() => setF({ ...f, [x.id]: o.value })}

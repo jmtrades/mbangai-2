@@ -40,11 +40,42 @@ PROFILE = [
  ("sales", "Sales and team", [("close_rate", "Close rate % (number)"), ("show_rate", "Show rate % (number)"), ("team", "Setters / closers")]),
  ("delivery", "Delivery and capacity", [("capacity", "Clients you can take on per month"), ("deliverables", "What clients get (comma-separated)")]),
  ("goals", "Goals", [("goal_90d", "90-day goal"), ("bottleneck", "What you think is stuck")]),
+ # P9 #9: what the builders need that onboarding never asked for (the "Make it yours" step)
+ ("yours", "Make it yours", [("offer_type", "Offer type"), ("currency", "Currency"), ("stage", "Stage"), ("lead_gen", "How you want to find clients"),
+   ("competitors", "Competitors or accounts you admire (links)"), ("objections", "Top objections you hear"), ("messaging", "Core message (from positioning)")]),
  ("tools", "Tools", [("crm", "CRM"), ("calendar", "Booking tool")]),
  ("brand", "Brand, voice and links", [("proof", "Real client results (only real ones, with permission)"), ("voice_samples", "How you write or talk (paste a post, email or caption)"),
    ("brand_style", "Brand look (colours, fonts, words you never use)"), ("links", "Links (socials, booking page, lead magnet)"), ("assets", "What you already have (videos, case studies, lead magnet)")]),
 ]
 FIELDS = {k for _, _, fs in PROFILE for k, _ in fs}
+CHOICES = {   # P9 #9: stored as the value; "" = not answered
+    "offer_type": [("service", "A service I do for clients"), ("coaching", "Coaching"), ("course", "A course"), ("agency", "An agency"), ("other", "Something else")],
+    "currency": [("GBP", "£ GBP"), ("USD", "$ USD"), ("EUR", "€ EUR"), ("AUD", "$ AUD"), ("CAD", "$ CAD"), ("NZD", "$ NZD")],
+    "stage": [("none", "No clients yet"), ("first", "1–3 clients"), ("steady", "Steady clients"), ("scaling", "Scaling with a team")],
+    "lead_gen": [("cold_calling", "Cold calling"), ("dms", "DMs"), ("content", "Content"), ("ads", "Ads"), ("referrals", "Referrals"), ("webinars", "Webinars")],
+}
+MULTI = {"lead_gen"}
+SYMBOL = {"GBP": "£", "USD": "$", "EUR": "€", "AUD": "A$", "CAD": "C$", "NZD": "NZ$"}
+
+def money(prof, n):
+    """A money amount in the member's OWN currency; no symbol is assumed when they haven't said which (P9 #9)."""
+    try: n = float(n)
+    except (TypeError, ValueError): return str(n or "")
+    cur = str((prof or {}).get("currency") or "").upper(); amt = f"{n:,.0f}" if n == int(n) else f"{n:,.2f}"
+    return f"{SYMBOL[cur]}{amt}" if cur in SYMBOL else amt
+
+def _choice(k, v):
+    ok = {x for x, _ in CHOICES[k]}
+    if k in MULTI:
+        items = [str(i).strip() for i in (v if isinstance(v, (list, tuple)) else re.split(r"\s*,\s*", str(v or ""))) if str(i).strip()]
+        bad = [x for x in items if x not in ok]
+        if bad: raise ValueError(f"{k}: choose from {', '.join(sorted(ok))}")
+        return ", ".join(x for x, _ in CHOICES[k] if x in set(items))
+    v = str(v or "").strip()
+    if k == "currency": v = v.upper()
+    if v and v not in ok: raise ValueError(f"{k}: choose from {', '.join(sorted(ok))}")
+    return v
+
 NUMERIC = {"price", "timeframe_days", "monthly_revenue", "clients", "ad_spend", "close_rate", "show_rate", "capacity"}
 
 def get_profile(subject):
@@ -56,8 +87,12 @@ def get_profile(subject):
 
 def put_profile(subject, data, by, demo=False):
     cur = get_profile(subject)["data"]
+    prov = (data or {}).get("_provenance")
+    if isinstance(prov, dict):   # P9 #9: where a value came from (e.g. "positioning:pos_ab12"); positioning.py reads m["_prov"]
+        cur["_prov"] = {**(cur.get("_prov") or {}), **{str(k): str(v)[:120] for k, v in prov.items() if k in FIELDS}}
     for k, v in (data or {}).items():
         if k not in FIELDS: continue
+        if k in CHOICES: cur[k] = _choice(k, v); continue
         if k in NUMERIC and v not in (None, ""):
             try: v = float(str(v).replace(",", "").replace("$", "").replace("%", "")); v = int(v) if v == int(v) else v
             except ValueError: raise ValueError(f"{k} must be a number")

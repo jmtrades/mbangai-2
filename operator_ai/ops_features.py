@@ -915,6 +915,22 @@ def pos_usp(u, b):
     pk = b.get("price_known")
     return PO.validate_vsl_usp(need_str(b.get("text"), "text", 20000), price_known=None if pk is None else bool(pk))
 
+def pos_save(u, b):
+    """P9 #9: the member accepts a positioning output -> 'Save to my profile' writes niche, mechanism and messaging, with provenance,
+    so the builders (ads, webinars, outreach) use it. Only known facts are written; unknowns stay unknown."""
+    from . import positioning as PO, workers
+    rid = str((b or {}).get("id") or "")
+    rec = S.get(rid, "positioning", u) if rid else (S.list_("positioning", u, limit=1) or [None])[0]
+    if not rec: raise S.NotFound("positioning")
+    d = rec.get("data") or {}; cpo = d.get("cpo") or {}; off = d.get("offer") or {}
+    vals = {"niche": cpo.get("niche"), "mechanism": off.get("mechanism"), "messaging": off.get("one_line")}
+    out = {k: PO.val(v) for k, v in vals.items() if isinstance(v, dict) and not PO.is_unknown(v) and str(PO.val(v) or "").strip()}
+    out = {k: v for k, v in out.items() if "[" not in str(v)}   # a one-liner with a bracketed gap is not saved as the member's message
+    if not out: return {"saved": {}, "note": "Nothing known to save yet. Fill the gaps first."}
+    src = f"positioning:{rec.get('id')}"
+    workers.put_profile(who(u), {**out, "_provenance": {k: src for k in out}}, who(u))
+    return {"saved": out, "provenance": src, "note": "Saved to your profile. Edit it any time on Profile."}
+
 def pos_latest(u):
     xs = S.list_("positioning", u, limit=1)
     if not xs: raise S.NotFound("positioning")

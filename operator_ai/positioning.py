@@ -91,7 +91,7 @@ def _list(v: Any) -> list[str]:
 # ----------------------------------------------------------------------------------------------------------------------
 PROFILE_KEYS = ("business_name", "niche", "website", "tone", "offer", "price", "mechanism", "avatar", "result", "pain", "timeframe_days",
                 "monthly_revenue", "clients", "channels", "funnel", "ad_spend", "close_rate", "show_rate", "team", "capacity", "deliverables",
-                "goal_90d", "bottleneck", "proof", "assets", "links")
+                "goal_90d", "bottleneck", "proof", "assets", "links", "currency", "offer_type", "lead_gen", "competitors", "objections", "messaging")
 # extra facts a member may state (request, onboarding, tests); never inferred from appearance or demographics
 MEMBER_KEYS = ("awareness", "sophistication", "grand_outcome", "milestone_outcome", "immediate_outcome", "conditions", "disqualifiers",
                "has_clients", "day_job", "hours_per_week", "offers", "budget", "guarantee", "deadline", "proof_verified", "price_approved",
@@ -293,9 +293,10 @@ def _unknowns(node: Any, path: str = "") -> list[dict]:
     return out
 
 def _money(m: dict, n: float) -> str:
-    cur = _s(m.get("currency")) or "£"
-    sym = {"GBP": "£", "USD": "$", "EUR": "€"}.get(cur.upper(), cur if len(cur) == 1 else "£")
-    return f"{sym}{n:,.0f}" if n == int(n) else f"{sym}{n:,.2f}"
+    from . import workers   # P9 #9: the member's own currency; no symbol is assumed when they haven't said which
+    cur = _s(m.get("currency"))
+    if len(cur) == 1: return f"{cur}{n:,.0f}" if n == int(n) else f"{cur}{n:,.2f}"
+    return workers.money({"currency": cur}, n)
 
 # ----------------------------------------------------------------------------------------------------------------------
 # hooks per subtype (built from facts only; gaps stay visible)

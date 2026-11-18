@@ -33,7 +33,19 @@ PATH = "/api/auth/google"
 
 def client_id(): return (os.environ.get("OPERATOR_GOOGLE_CLIENT_ID") or "").strip()
 def _secret(): return (os.environ.get("OPERATOR_GOOGLE_CLIENT_SECRET") or "").strip()
-def enabled(): return bool(client_id() and _secret() and _base())
+def configured(): return bool(client_id() and _secret() and _base())
+def ready_flag():
+    """P9 #6: GOOGLE_OAUTH_READY. Unset -> None (no opinion: the button shows exactly as before when configured); 'true' -> True;
+    'false' -> False: the owner has said Google's console isn't ready (redirect_uri_mismatch), so the button is hidden."""
+    v = (os.environ.get("GOOGLE_OAUTH_READY") or "").strip().lower()
+    return None if not v else v not in ("0", "false", "no", "off")
+def enabled(): return configured() and ready_flag() is not False
+OFF_MSG = ("Google sign-in isn't available right now. Please sign in or create your account with your email address instead; "
+           "it takes a minute and works the same.")
+def self_check():
+    """Startup line for the owner's logs: names and states only, never values."""
+    return {"configured": configured(), "GOOGLE_OAUTH_READY": {None: "unset", True: "true", False: "false"}[ready_flag()], "button_shown": enabled(),
+            "redirect_uri_set": bool(_base())}
 def _base(): return (os.environ.get("OPERATOR_PUBLIC_URL") or "").strip().rstrip("/")
 def redirect_uri(): return _base() + PATH + "/callback"
 def _b64(b): return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
@@ -52,6 +64,11 @@ def _sign(v):
 
 @router.get(PATH + "/start")
 def start(request: Request, intent: str = "signin"):
+    if ready_flag() is False:   # P9 #6: a friendly page, not a redirect into Google's refusal
+        from fastapi.responses import HTMLResponse
+        return HTMLResponse("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>Sign in</title>"
+                            f"<body style='font-family:system-ui;max-width:520px;margin:12vh auto;padding:0 16px'><p>{OFF_MSG}</p>"
+                            "<p><a href='/#/signin'>Sign in with email</a> &middot; <a href='/#/signup'>Create an account</a></p></body>", status_code=200)
     if not enabled(): return _door("off")
     intent = "signup" if intent == "signup" else "signin"
     state, nonce, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(16), secrets.token_urlsafe(48)

@@ -19,6 +19,7 @@ import { FilmingScriptCard, VideoAdsCard } from "@/components/VideoAdsCard";
 import { ChatFilters, ChatList, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, Checklist, ScalingForm, ScalingPlanCard, ScalingWelcome, CrmCard, PlanCard, ApprovalsCard, TranscriptCard } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { AdResearchCard } from "@/components/AdResearchCard";
+import { StillStrip } from "@/components/sources";
 import { DayPlanCard, FilesCard, PlaybookCard, PulseCard } from "@/components/OfficeCards";
 import { cn } from "@/lib/utils";
 import { BrowserPane, BrowserToggle, useBrowserSession } from "@/components/BrowserPane";
@@ -834,6 +835,7 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "memory") return <MemoryCard c={c} />;
   if (c.kind === "lock") return <div className="flex items-start gap-3 rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px]"><Check size={16} className="mt-0.5 text-ok" /><span><span className="text-muted-foreground">Names locked from your offer, used in every piece: </span>{[c.offer, c.mechanism].filter(Boolean).map((x) => `“${String(x)}”`).join(" · ")}</span></div>;
   if (c.kind === "queue") return <a href="#/queue" className="flex items-center gap-3 rounded-[12px] border border-ok/25 bg-ok/[0.05] px-4 py-3 text-[13.5px] hover:border-ok/50"><ShieldCheck size={16} className="text-ok" /><span className="flex-1">{String(c.text)}</span><span className="text-[12.5px] font-medium text-ok">Review drafts →</span></a>;
+  if (c.kind === "stills") return <StillStrip urls={(c.urls as string[] | undefined) ?? []} />;   // P9 #1: stills with no citation card
   if (c.kind === "sources") {
     const its = (c.items as Evidence[]) ?? [];
     if (its.some((e) => e && e.group && e.label)) return <EvidenceList items={its} max={12} />;   // attribution-v1: chips + "Where this comes from"

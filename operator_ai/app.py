@@ -106,6 +106,7 @@ CLIENT_ALLOW = ("/api/me", "/api/support", "/api/ad-safety", "/api/agentpc", "/a
                 "/api/owner/alerts", "/api/owner/connections", "/api/v3/status", "/api/builder", "/api/workspace", "/api/tenant", "/api/channels/status", "/api/help", "/api/mbang", "/api/usage", "/api/credits", "/api/office")
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/ops", "/api/browser", "/api/flows")   # member workspaces: their own ops data and their own embedded browser
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/auth/sessions/revoke-others", "/api/progress")   # fix 13 Nov: the sidebar's "Sign out other devices" and task progress
+CLIENT_ALLOW = CLIENT_ALLOW + ("/api/journey", "/api/practice")   # P9 #10/#12: the member's own journey + check-in targets, and objection/script practice
 CLIENT_DENY = ("/api/ops/errors", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
 SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
 import re as _re0
@@ -497,6 +498,8 @@ from . import api_mbang as _mb
 app.include_router(_mb.router)   # Ask MBang AI: the command bar, the cycle skills and the Deliverables library
 from . import api_agent as _agent
 app.include_router(_agent.router)   # chat-first agent: threads, messages, SSE stream (agent.py)
+from . import member_practice as _practice
+app.include_router(_practice.router)   # P9 #12: member objection/script practice (drills, roast, rehearsal, openers), member-scoped
 from . import api_video as _video
 app.include_router(_video.router)   # video ad pipeline: hook cuts, crops, captions, lengths (video_ads.py)
 from . import api_meta as _meta
@@ -923,7 +926,9 @@ def _with_sources(o):
     return walk(o)
 @app.get("/api/diagnostic/demo")
 def diag_demo(u=Depends(R("diagnostic"))):
-    from . import diagnostic, live_ops
+    from . import diagnostic, live_ops, tenancy
+    if tenancy.is_client():   # P9 #7: a member starts blank (their own numbers); never the owner's tracker-shaped prefill or the DEMO set
+        return {"label": "Start with your own numbers.", "demo": False, "outbound": {}}
     if live_ops.real(): return live_ops.prefill("diagnostic")      # real owner: their own funnel, never the DEMO set
     return diagnostic.DEMO_INPUT
 @app.post("/api/diagnostic")
@@ -1073,7 +1078,7 @@ def can_see_run(u, r):
     return (r.get("subject") or "") == u["username"] or r.get("agent") in RUN_ROLE_AGENTS.get(u["role"], set())
 # F-022 / NR-78: what a member may receive for a coach answer. Search queries, provenance, coverage, method notes, excluded passages,
 # memory flags, labels, citations and the model list stay in the saved run for the owner's audit only.
-MEMBER_ANSWER_KEYS = ("answer", "mode", "replayed", "status", "cost_credits", "actions", "_run_id", "stills")   # P8 #2: sealed still URLs only
+MEMBER_ANSWER_KEYS = ("answer", "mode", "replayed", "status", "cost_credits", "actions", "_run_id", "stills", "ai", "fallback", "fallback_label")   # P9 #3   # P8 #2: sealed still URLs only
 MEMBER_RUN_KEYS = ("id", "agent", "title", "status", "started", "finished", "subject", "replayed_from")
 MEMBER_DENY_KEYS = ("queries", "provenance", "coverage_signal", "method", "excluded", "unsourced_figures", "best_practice", "memory", "general_advice",
                     "label", "citations", "covered", "launch_state", "launch_reason", "missing_env", "vendor", "provider", "model", "llm", "trace")
@@ -1262,8 +1267,19 @@ def rollback(aid: int, u=Depends(R("actions"))):
 def guard(p: dict = Body(...), u=Depends(R("chat"))): return guardrails.check(V.s(p, "text", maxlen=100000))   # Launch ONE A-5 / NR-92: signed-in only
 
 # ---- students, check-ins, settings, evals, dashboard ----
+def _member_self(u, student_id=0):
+    """P9 #10: a member checking in on THEIR OWN business (client workspace, not a linked student, no student picked)."""
+    from . import tenancy as _tq
+    return _tq.is_client() and not (u["role"] == "student" and u.get("student_id")) and not student_id
+
 @app.post("/api/checkin")
 def checkin(p: dict = Body(...), u=Depends(R("checkin"))):
+    if _member_self(u, p.get("student_id")):   # P9 #10: every member gets their own weekly check-in, stored in their workspace
+        from . import member_journey as _mj
+        try: row = _mj.checkin(u["username"], p)
+        except ValueError as e: raise HTTPException(400, str(e))
+        r = _mj.respond(u["username"])
+        return {"ok": True, "checkin": row, "response": r, "next": r["next"], "risk": {"risk": 0, "level": "low", "flags": [], "trend": "flat"}}
     sid = u.get("student_id") if u["role"] == "student" else V.i(p, "student_id", lo=1)
     if not sid: raise HTTPException(400, "Your account isn't linked to a student record yet. Ask your coach to link it, then check in." if u["role"] == "student" else "student_id required")
     if not db.q("SELECT 1 FROM students WHERE id=?", (sid,), one=True): raise HTTPException(404, "No student with that id in this workspace.")   # before any write: no orphan check-in, no 500
@@ -1278,6 +1294,14 @@ def checkin(p: dict = Body(...), u=Depends(R("checkin"))):
 @app.get("/api/checkin")
 def my_checkins(student_id: int = 0, u=Depends(R("checkin"))):
     """Recent check-ins + current risk. Students: their own only (student_id ignored). Owner/coach: any DEMO student."""
+    if _member_self(u, student_id):   # P9 #10: the member's own history (a week with no check-in reads "no record", never 0)
+        from . import member_journey as _mj
+        hist = _mj.history(u["username"], 8)
+        cks = [{**h, "calls_booked": h.get("booked"), "calls_shown": h.get("shown"), "clients": h.get("closed")} for h in hist]
+        pr = _mj.profile(u["username"])
+        return {"student": {"id": 0, "name": u.get("display") or u["username"], "niche": pr.get("niche") or "", "goal": pr.get("goal_90d") or "", "joined": "", "coach": None, "demo": 0},
+                "checkins": cks, "weeks": _mj.weeks_view(u["username"], 6), "targets": _mj.targets(u["username"]), "next": _mj.next_action(u["username"]),
+                "nudge": _mj.nudge(u["username"]), "self": True, "risk": {"risk": 0, "level": "low", "flags": [], "trend": "flat"}}
     sid = u.get("student_id") if u["role"] == "student" else student_id
     s = db.q("SELECT id,name,niche,goal,joined,coach,demo FROM students WHERE id=?", (sid,), one=True) if sid else None
     if not s and u["role"] == "student":   # account not linked to a student record (yet): an empty week, not an error screen
@@ -1287,6 +1311,26 @@ def my_checkins(student_id: int = 0, u=Depends(R("checkin"))):
     cks = db.q("SELECT week,outreach,calls_booked,calls_shown,clients,mood,blockers FROM checkins WHERE student_id=? ORDER BY week DESC, id DESC LIMIT 8", (sid,))
     full = db.q("SELECT * FROM students WHERE id=?", (sid,), one=True)
     return {"student": s, "checkins": cks, "risk": accountability.score_one(full, db.q("SELECT * FROM checkins WHERE student_id=? ORDER BY week DESC, id DESC", (sid,)))}
+@app.get("/api/journey")
+def journey_get(u=Depends(R("checkin"))):
+    """P9 #22: the member's stage (from their own evidence), the one next action and this week's targets."""
+    from . import member_journey as _mj
+    return {"stage": _mj.stage(u["username"]), "next": _mj.next_action(u["username"]), "targets": _mj.targets(u["username"]), "stages": _mj.STAGES}
+@app.post("/api/journey/event")
+def journey_event(p: dict = Body(...), u=Depends(R("checkin"))):
+    """P9 #22/#25/#27: the member logs a real event (a booked or held call, a close with cash collected...). Never written by the AI."""
+    from . import member_journey as _mj
+    try: return _mj.log_event(u["username"], V.s(p, "kind", maxlen=40), V.s(p, "detail", maxlen=300), p.get("amount"), V.s(p, "currency", maxlen=8), V.s(p, "client", maxlen=120))
+    except ValueError as e: raise HTTPException(400, str(e))
+@app.post("/api/journey/stage")
+def journey_stage(p: dict = Body(...), u=Depends(R("checkin"))):
+    from . import member_journey as _mj
+    try: return _mj.correct_stage(u["username"], V.s(p, "stage", maxlen=40), V.s(p, "why", maxlen=300))
+    except ValueError as e: raise HTTPException(400, str(e))
+@app.post("/api/journey/targets")
+def journey_targets(p: dict = Body(...), u=Depends(R("checkin"))):
+    from . import member_journey as _mj
+    return _mj.set_targets(u["username"], p)
 @app.get("/api/settings")
 def get_settings(u=Depends(R("settings"))): return settings.all_settings()
 @app.post("/api/settings")
@@ -1374,7 +1418,10 @@ def acc_state(u=Depends(R("accountability"))):
 @app.get("/api/accountability/summary")
 def acc_summary(u=Depends(R("accountability"))):
     """Cohort risk counts for the Accountability page (owner + coach). Real owner: their own weekly numbers (live_ops.accountability)."""
-    from . import live_ops
+    from . import live_ops, tenancy as _tq
+    if _tq.is_client():   # P9 #10: a member's own targets and actuals; never the owner's outreach/Skool targets
+        from . import member_journey as _mj
+        return _mj.summary(u["username"])
     if live_ops.real(): return live_ops.accountability()
     sc = _scores()
     return {"students": len(sc), "high_risk": sum(x["level"] == "high" for x in sc), "medium_risk": sum(x["level"] == "medium" for x in sc)}
@@ -1491,6 +1538,9 @@ async def _threads():
     except Exception: pass
     try:
         from . import env_selfcheck as _es; _es.log_startup()   # P2: names-only self-check in the log
+    except Exception: pass
+    try:   # P9 #6: Google sign-in self-check (states only, no values)
+        from . import google_signin as _gs0; __import__("logging").getLogger("operator_ai.google_signin").info("google sign-in: %s", _gs0.self_check())
     except Exception: pass
     try:   # FINAL A1: the licensed library (ads_library + visual notes) must be in the read view; say so loudly when it is not
         from . import library_licences as _ll; _h = _ll.library_health()

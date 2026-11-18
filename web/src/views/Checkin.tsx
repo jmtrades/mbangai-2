@@ -8,10 +8,12 @@ import { plain } from "@/components/agent";
 interface Ck { week: string; outreach: number; calls_booked: number; calls_shown: number; clients: number; mood: number; blockers: string | null }
 interface Mine { student: { id: number; name: string; niche: string; goal: string; coach: string | null }; checkins: Ck[]; risk: { risk: number; level: "high" | "medium" | "low"; flags: string[] }; unlinked?: boolean }
 const LEVEL = { high: ["High risk", "bad"], medium: ["Watch", "warn"], low: ["On track", "ok"] } as const;
+// P9 #10: a member checks in on their own business (no student record needed)
+const SELF_FIELDS: [string, string, string][] = [["outreach", "Outreach sent", "messages, DMs, emails"], ["calls_made", "Calls made", "cold or warm calls"], ["conversations", "Conversations", "real back-and-forth"], ["booked", "Calls booked", ""], ["shown", "Calls held", "can't be more than booked"], ["closed", "Clients closed", ""], ["cash", "Cash collected", "your own figure, optional"]];
 const FIELDS: [keyof Ck, string, string][] = [["outreach", "Outreach messages sent", "this week"], ["calls_booked", "Calls booked", ""], ["calls_shown", "Calls that showed", "can't be more than booked"], ["clients", "New clients", ""]];
 
 export default function Checkin({ me }: { me: Me; go: (k: string) => void }) {
-  const student = me.user.role === "student";
+  const student = me.user.role === "student" || !!me.tenant;   // P9 #10: members check in on their own business
   const list = useAsync(() => (student ? Promise.resolve(null) : api<{ id: number; name: string }[]>("/api/students?limit=200")), []);
   const [sid, setSid] = React.useState(0);
   React.useEffect(() => { if (!sid && list.data?.length) setSid(list.data[0].id); }, [list.data]); // eslint-disable-line
@@ -21,9 +23,10 @@ export default function Checkin({ me }: { me: Me; go: (k: string) => void }) {
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState<unknown>();
   const [done, setDone] = React.useState<Mine["risk"] | null>(null);
+  const [note, setNote] = React.useState<string>("");
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setErr(undefined);
-    try { const r = await api<{ risk: Mine["risk"] }>("/api/checkin", { ...f, ...(student ? {} : { student_id: sid }) }); setDone(r.risk); mine.reload?.(); } catch (x) { setErr(x); } finally { setBusy(false); }
+    try { const r = await api<{ risk: Mine["risk"]; response?: { note: string } }>("/api/checkin", { ...f, ...(student ? {} : { student_id: sid }) }); setDone(r.risk); setNote(r.response?.note ?? ""); mine.reload?.(); } catch (x) { setErr(x); } finally { setBusy(false); }
   };
   const m = mine.data;
   return (
@@ -40,7 +43,7 @@ export default function Checkin({ me }: { me: Me; go: (k: string) => void }) {
           )}
           <form onSubmit={submit} className="grid gap-2.5">
             <div className="grid grid-cols-2 gap-2.5">
-              {FIELDS.map(([k, l, h]) => (
+              {((me.tenant ? SELF_FIELDS : FIELDS) as [string, string, string][]).map(([k, l, h]) => (
                 <label key={k} className="grid gap-1 text-[12px] font-medium text-muted-foreground">{l}
                   <input inputMode="numeric" value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/\D/g, "") })} className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                   {h && <span className="font-normal">{h}</span>}
@@ -57,7 +60,7 @@ export default function Checkin({ me }: { me: Me; go: (k: string) => void }) {
             {mine.data?.unlinked && <p className="text-[12px] text-muted-foreground">Your account isn't linked to a student record yet. Ask your coach to link it, then check in here.</p>}
           </form>
           {err !== undefined && <div className="mt-3"><ErrorBox error={err} /></div>}
-          {done && <p className="mt-3 text-[13px]">Saved. Risk now <span className="tabular-nums">{done.risk}</span> <Badge tone={LEVEL[done.level][1]}>{LEVEL[done.level][0]}</Badge></p>}
+          {done && me.tenant ? <p className="mt-3 text-[13px]">{note || "Saved."}</p> : done && <p className="mt-3 text-[13px]">Saved. Risk now <span className="tabular-nums">{done.risk}</span> <Badge tone={LEVEL[done.level][1]}>{LEVEL[done.level][0]}</Badge></p>}
         </Card>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 self-start">
           {none ? <Card><Empty title="No students yet" hint="Check-ins show here once students are added on the Students screen." /></Card> : mine.error !== undefined ? <ErrorBox error={mine.error} /> : !m ? <Card><Skeleton className="h-40" /></Card> : (

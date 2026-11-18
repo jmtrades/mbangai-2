@@ -77,8 +77,82 @@ def practice_prospects():
 
 
 # ---------- draft helpers (shared with Studio + Lead Rescue) ----------
-def draft_opener(brand, observation="", channel="webinars", lever=None, qualified=True):
-    """Junior standing format: one blunt money sentence. No questions, no pleasantries, no links on cold openers."""
+# P9 #8: in a member workspace the drafts come from THAT member's own profile (offer, who they help, result, pain, tone),
+# never the owner's agency pitch ("grow through webinars"). The owner workspace keeps its agency line as its own profile.
+_MONEY = re.compile(r"[$£€]\s?\d[\d,.]*\s?[kKmM]?|\b\d[\d,.]*\s?(?:k|K)\b(?:\s*(?:a|per)\s*month)?|\b\d[\d,.]*\s*(?:dollars|pounds|euros)\b")
+
+def member_profile(user=None):
+    """The member's saved profile in a member workspace; None in the owner workspace (agency default applies there)."""
+    from . import tenancy
+    if not tenancy.is_client(): return None
+    from . import workers
+    try:
+        if not user:
+            r = db.q("SELECT username FROM users WHERE role='owner' ORDER BY id LIMIT 1", one=True)
+            user = r and r["username"]
+        return dict(workers.get_profile(user or "-")["data"] or {})
+    except Exception:
+        return {}
+
+def _clean(v, n=120):
+    t = scrub(str(v or "")).strip()
+    t = _MONEY.sub("", t).replace("?", "").strip(" ,.;:-")
+    t = re.sub(r"\s{2,}", " ", t)
+    return t[:n].rstrip(" ,.;:-")
+
+def member_voice(prof):
+    """Member context used by every outreach draft: what they sell, to whom, the result and the problem it removes."""
+    p = prof or {}
+    offer = _clean(p.get("offer"), 90)
+    if re.match(r"^[A-Za-z][A-Za-z ]{2,40}:\s", offer): offer = offer.split(":", 1)[1].strip()   # "Main offer: X" -> X (keeps "1:1")
+    who = _clean(p.get("avatar") or p.get("niche"), 80)
+    result = _clean(p.get("result"), 90)
+    pain = _clean(p.get("pain") or p.get("bottleneck"), 90)
+    sells_webinars = bool(re.search(r"\bwebinar", " ".join(str(p.get(k) or "") for k in ("offer", "niche", "channels", "funnel", "deliverables")), re.I))
+    missing = [k for k, v in (("offer", offer), ("avatar", who)) if not v]
+    return {"offer": offer, "who": who, "result": result, "pain": pain, "mechanism": _clean(p.get("mechanism"), 60),
+            "tone": _clean(p.get("tone"), 60), "name": _clean(p.get("business_name"), 60), "sells_webinars": sells_webinars, "missing": missing}
+
+def _lc(t): return t[:1].lower() + t[1:] if t and not t[:2].isupper() else t
+
+def member_opener_line(brand, v, observation=""):
+    """One statement, no question, no pleasantry, no figure: what the member does, for whom, and why this prospect."""
+    obs = _clean(observation, 110)
+    focus = f"{brand} stood out because {_lc(obs)}" if obs else f"{brand} looks like a strong fit"
+    if v["who"] and v["result"]:
+        what = f"I help {_lc(v['who'])} {_lc(v['result'])}"
+    elif v["who"] and v["offer"]:
+        what = f"I help {_lc(v['who'])} with {_lc(v['offer'])}"
+    elif v["offer"]:
+        what = f"I run {_lc(v['offer'])}"
+    else:
+        what = "I work with businesses like yours"
+    if v["mechanism"]: what += f" using {v['mechanism']}"
+    line = f"{what}, and {focus}."
+    return re.sub(r"\s{2,}", " ", line)
+
+def _member_ask(v):
+    return "What do you sell, and who is it for?" if v["missing"] else None
+
+
+def _guard(body, **kw):
+    g = guardrails.check(body, prospect=True, **kw)
+    return {"blocked": g["blocked"], "flags": [{"rule": f["rule"], "match": f["match"]} for f in g["flags"]]}
+
+def _member_opener(brand, observation, prof):
+    v = member_voice(prof); brand = scrub((brand or "").strip())[:80] or "your business"
+    body = member_opener_line(brand, v, observation)
+    out = {"body": body, "brand": brand, "channel": "member", "lever": _clean(observation, 110) or v["pain"] or "", "figure": None,
+           "observation": _clean(observation, 160), "guard": _guard(body, opener=True), "member": True, "from_profile": [k for k in ("offer", "who", "result", "pain", "mechanism") if v[k]],
+           "rule": "One plain opening sentence about YOUR offer and who you help. No dollar or income figure. No questions, no pleasantries, no links on cold openers."}
+    if v["missing"]: out.update(missing=v["missing"], ask=_member_ask(v))
+    return out
+
+def draft_opener(brand, observation="", channel="webinars", lever=None, qualified=True, profile=None):
+    """Junior standing format: one blunt money sentence. No questions, no pleasantries, no links on cold openers.
+    P9 #8: in a member workspace (or with an explicit profile) the line is built from the member's own offer and audience."""
+    prof = profile if profile is not None else member_profile()
+    if prof is not None: return _member_opener(brand, observation, prof)
     brand = scrub((brand or "your programme").strip())[:80] or "your programme"
     ch = "webinars" if (channel or "").lower().startswith("web") else "ads"
     if not lever:
@@ -107,8 +181,24 @@ def draft_opener(brand, observation="", channel="webinars", lever=None, qualifie
             "rule": "One plain opening sentence. No dollar or income figure. No questions, no pleasantries, no links on cold openers."}
 
 
-def draft_followup(brand, day=3, channel="webinars", lever=None):
+def _member_followup(brand, day, prof, observation=""):
+    v = member_voice(prof); brand = scrub((brand or "").strip())[:80] or "your business"
+    l1 = member_opener_line(brand, v, observation)
+    who = _lc(v["who"]) or "businesses like yours"; prob = _lc(v["pain"]) or "the usual early mistakes"
+    offer = _lc(v["offer"]) or "what I do"; res = _lc(v["result"]) or "this"
+    assets = {
+        3: f"{l1}\nI wrote up three fixes {who} use to avoid {prob}, in order.\nReply 'notes' and they're yours.",
+        7: f"{l1}\nI can sketch how {offer} would work for {brand}, kept simple.\nReply 'sketch' and I'll send it.",
+        14: f"{l1}\nLast note from me on this.\nIf {res} becomes a priority, reply here and I'll pick it up.",
+    }
+    body = assets.get(int(day), assets[3])
+    return {"body": body, "day": int(day), "brand": brand, "guard": _guard(body), "member": True,
+            "rule": "Value only. Same opening line. Never 'just checking in'. No price, no income figure."}
+
+def draft_followup(brand, day=3, channel="webinars", lever=None, profile=None, observation=""):
     """Value-only follow-up. Starts with the same money line; offers ONE asset; statements only."""
+    prof = profile if profile is not None else member_profile()
+    if prof is not None: return _member_followup(brand, day, prof, observation or (lever or ""))
     brand = scrub((brand or "your programme").strip())[:80] or "your programme"
     ch = "webinars" if (channel or "").lower().startswith("web") else "ads"
     lever = scrub(str(lever or "the leads already sitting in your pipeline"))[:120]
@@ -126,12 +216,17 @@ def draft_followup(brand, day=3, channel="webinars", lever=None):
             "rule": "Value only. Same opening line. Never 'just checking in'. No price, no income figure."}
 
 
-def draft_booking(brand, slots=None):
+def draft_booking(brand, slots=None, profile=None):
     """Call-booking ask after a reply. Statements + two slots; no price; no email."""
+    prof = profile if profile is not None else member_profile()
     brand = scrub((brand or "your programme").strip())[:80] or "your programme"
     slots = slots or next_slots(2)
     a, b = slots[0], slots[1] if len(slots) > 1 else slots[0]
-    body = (f"Let me help {brand} grow through webinars, starting with the one leak on your page.\n"
+    if prof is not None:   # P9 #8: the member's own offer, never the agency "grow through webinars" line
+        v = member_voice(prof)
+        what = (f"how {_lc(v['offer'])} would work for {brand}" if v["offer"] else f"where {brand} could get {_lc(v['result'])}" if v["result"] else f"what would help {brand} most")
+        body = f"Let's look at {what}.\n{a} or {b} both work for a 15-minute call."
+    else: body = (f"Let me help {brand} grow through webinars, starting with the one leak on your page.\n"
             f"{a} or {b} both work for a 15-minute look.")
     g = guardrails.check(body, prospect=True)
     return {"body": body, "slots": slots, "brand": brand,
@@ -143,7 +238,8 @@ def draft_ladder(brand, call_at=None):
     """Show-up ladder drafts (same steps as beyond.booking_ladder), prospect-facing, no price."""
     brand = scrub((brand or "your programme").strip())[:80]
     steps = [
-        ("on booking", "Booked. Here is what we'll cover on the call: where your funnel leaks and the one fix that matters most. Reply with your main question so I can prep."),
+        ("on booking", ("Booked. Here is what we'll cover on the call: where your funnel leaks and the one fix that matters most. Reply with your main question so I can prep."
+                        if member_profile() is None else "Booked. Here is what we'll cover on the call: where you are now and the one next step that matters most. Reply with your main question so I can prep.")),
         ("24 hours before", "Tomorrow's call: bring one number you want to move. If the time no longer works, reply and we'll move it."),
         ("2 hours before", "See you in two hours. Same link as before."),
         ("10 minutes before", "Jumping on in 10."),
@@ -267,7 +363,7 @@ def start(brief=None, by="owner", queue_followups=True):
 
     if queue_followups:
         for day in (3, 7):
-            fu = draft_followup(brand, day=day, channel=opener["channel"], lever=opener["lever"])
+            fu = draft_followup(brand, day=day, channel=opener["channel"], lever=opener["lever"], observation=observation)
             if fu["guard"]["blocked"]: continue
             fmid = _log_out(pid, fu["body"], "pending_approval", None, lid)
             fqid = _queue_dm("sales", f"follow-up {day}", pid, f"[DRAFT] Follow-up day {day} → {brand}", fu["body"],

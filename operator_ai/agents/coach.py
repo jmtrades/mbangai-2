@@ -14,7 +14,7 @@ their opt-outs / limits are protected clauses: meaning_guard.honour replaces any
 Another member's memory is never read (rows are keyed by username in the bound workspace database)."""
 from .. import mbang_method as _mm
 import os, re, time, traceback
-from .. import llm, tools, guardrails, db, meaning_guard as _mg
+from .. import llm, tools, guardrails, db, meaning_guard as _mg, fallback as _fb
 from ..runtime import Run, scrub
 
 WEAK_SCORE = 7.0   # top BM25 score below this = material probably doesn't cover the question (tuned on this corpus)
@@ -34,6 +34,10 @@ def run(question, history=None, student=None, _started=None, no_budget=False, de
         with usage.one_charge("coach") as box:   # F-001: every model call for this question is ONE ledger row, written when it's done
             out = _run_gated(question, history, student, _started, no_budget, demo_ok)
             if box is not None and isinstance(out, dict): box["ref"] = out.get("_run_id")
+            if isinstance(out, dict) and _fb.is_fallback(out):   # P9 #3: a built-in / template answer is labelled and costs 0 credits
+                _fb.mark(out)
+                try: db.x("UPDATE runs SET output=json_set(output,'$.cost_credits',0,'$.ai',json('false'),'$.answer',?) WHERE id=? AND json_valid(output)", (out.get("answer"), out.get("_run_id")))
+                except Exception: pass
         if box is not None and isinstance(out, dict) and box.get("credits"):
             out["cost_credits"] = int(round(box["credits"]))
             try: db.x("UPDATE runs SET output=json_set(output,'$.cost_credits',?) WHERE id=? AND json_valid(output)", (out["cost_credits"], out.get("_run_id")))
@@ -44,17 +48,17 @@ def run(question, history=None, student=None, _started=None, no_budget=False, de
         traceback.print_exc()
         try:
             with llm.offline():   # same retrieval and citation path with no AI at all
-                return _run(question, history, student, _started, note=FAILSAFE_NOTE.format(err=err))
+                return _fb.mark(_run(question, history, student, _started, note=FAILSAFE_NOTE.format(err=err)))   # P9 #3: rules-only, 0 credits
         except Exception as e2:
             traceback.print_exc()
             r = Run("coach", f"Coach: {str(question)[:80]}", {"question": question, "student": student, "ai": f"failed: {err}"}, subject=student or "")
             r.note(f"AI step failed ({err}) and the rules-only search failed too ({type(e2).__name__}).")
-            return r.finish({"answer": ("I couldn't search the material just now, so here's where to start rather than nothing: name the one number "
+            return _fb.mark(r.finish({"answer": ("I couldn't search the material just now, so here's where to start rather than nothing: name the one number "
                                         "that's furthest from where you want it, write down the step just before it in your funnel, and change only "
                                         "that step this week. Ask me again in a minute and I'll pull the lessons behind it." + ("" if tenancy_client() else "\n\n" + GENERAL_NOTE)),   # F-021
                              "covered": "no", "coverage_signal": "error", "citations": [], "related": [], "queries": [], "excluded": [],
                              "provenance": "general", "general_advice": True, "label": GENERAL_LABEL,
-                             "budget_note": FAILSAFE_NOTE.format(err=err), "mode": "rules"})
+                             "budget_note": FAILSAFE_NOTE.format(err=err), "mode": "rules"}))
 
 def _run_gated(question, history=None, student=None, _started=None, no_budget=False, demo_ok=True):
     from .. import translate   # row 34: FR/ES/PT -> English retrieval terms; with AI budget the answer is translated back
@@ -352,7 +356,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     if cites and covered == "no": covered = "partial"                         # it IS sourced (programme method cites): not "covered: no"
     if cites and coverage in (None, "", "none", "off_topic"): coverage = "method_cited" if getattr(r, "method_cites", None) else "cited"
     if general: r.note("No citation survived verification: labelled general advice." + (f" Unsourced figures labelled: {', '.join(figs[:4])}." if figs else ""))
-    stills = still_urls(cites)
+    stills = still_urls(cites) or still_urls([{"still": u} for u in (getattr(r, "member_stills", None) or [])])   # P9 #1
     if real and not stills:   # P8 #3: no image is attached, so the text may not point at one
         _a3 = no_still_claims(answer)
         if _a3 != answer: r.note("Still guard: the text referred to stills/screenshots but none is attached; those words were removed."); answer = _a3
@@ -807,7 +811,7 @@ def _client_no_cover_body(question):
     except Exception:
         biz = True
     if not biz:   # launch v2 AA-12: an off-topic question never gets a canned business card
-        return ("_Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ "
+        return (f"{_fb.MARK} _Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ "
                 "That one's outside your business, so your course materials don't cover it. For anything on your offer, leads, "
                 "content, calls or delivery I'll answer in full from your material (for example 'how do I get more calls booked?'), or tell me "
                 "what to build ('build my offer'). To teach me a new topic, add a doc on it under Your knowledge.")
@@ -816,9 +820,9 @@ def _client_no_cover_body(question):
         title, steps = card
         tail = ""
         if ks and ks[0] in mbang.BY: tail = f"\n\nWant it done for you? Say 'build my {mbang.BY[ks[0]]['title'].lower()}' and I'll make it from your profile."
-        return (f"_Built-in method guidance for your question (assumption: your saved business profile)._\n\n**{title}**\n"
+        return (f"{_fb.MARK} _Built-in method guidance for your question (assumption: your saved business profile)._\n\n**{title}**\n"
                 + "\n".join(f"{i}. {x}" for i, x in enumerate(steps, 1)) + tail)
-    head = "Your workspace docs don't cover this yet, so here's where to start rather than a guess."
+    head = f"{_fb.MARK} Your workspace docs don't cover this yet, so here's where to start rather than a guess."
     if ks and ks[0] in mbang.BY:
         s = mbang.BY[ks[0]]
         return (f"{head} What I can do right now is build your **{s['title'].lower()}** ({s['makes'][:120].rstrip('.')}). "
@@ -922,6 +926,23 @@ def _attach_still(r, nm):
     except Exception:
         return
 
+def member_stills(r):
+    """P9 #1: the sealed still URLs for the frames that really went to the model this turn (brand re-checked, readable), at most 2.
+    Independent of citations: a non-programme member gets no citation card, and a citation can be dropped later, but the still the
+    answer was built from is still shown (as an illustrative example, never as the member's own work)."""
+    out = []
+    try:
+        from .. import visual_knowledge as vk
+        for f in getattr(r, "vision_frames", None) or []:
+            meta = next((x for x in vk.frames_for(f["wid"]) if x.get("sha256") == f["sha256"]), None)
+            if not (meta and vk.brand_ok(meta) and vk.read_frame(meta)): continue
+            u = vk.still_url(f["wid"], f["sha256"])
+            if u not in out: out.append(u)
+            if len(out) >= 2: break
+    except Exception:
+        return out
+    return out
+
 def _best_practice(question, r=None, history=None):
     from .. import tenancy, voice_style
     if not llm.available(): return None
@@ -1021,6 +1042,7 @@ def _best_practice(question, r=None, history=None):
         if not visible_refs(question): ans = _mg.strip_pointers(ans)   # Package 03: refs live in method_cites (payload); the text is source-free unless asked
     elif cite:
         ans = tools.REF.sub("", ans)
+    if r is not None and vstate["used"]: r.member_stills = member_stills(r)   # P9 #1: stills reach every member, not only via a citation
     if r and not (cite and getattr(r, "method_cites", None)): r.note("Not covered by the lessons: answered from general best practice, labelled, no citations, nothing attributed to the course owner.")
     if client: ans = claim_verdict(question, ans)
     return ans if client else f"{BP_LABEL}\n\n{ans}"   # fix3: no banner on every member answer (it read as one canned reply); provenance is metadata

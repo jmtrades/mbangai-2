@@ -7,13 +7,36 @@ import json, math, random
 from .. import llm, tools, db, actions, retrieval, external
 from ..runtime import Run, scrub
 
+# P9 #11: the method's first rule is "ask for the one missing number, never guess". A forecast is built only from numbers the member
+# gave; with one missing it asks for it. If they ask for a rough picture anyway (w["rough"]), every assumed input is listed and
+# labelled "assumption, not your data".
+FC_INPUTS = [("registrants", "How many people have registered so far?", 0), ("days_left", "How many days until the webinar?", 7),
+             ("daily_registrations", "About how many new registrations do you get a day?", 10), ("show_rate", "What share of registrants usually show up (e.g. 25%)?", .25)]
+FC_OPTIONAL = {"stay_to_pitch": .6, "apply_rate": .15}
+ASSUMED = "assumption, not your data"
+
+def _given(w, k): return w.get(k) not in (None, "")
+
 def forecast(w):
-    reg, days, rate = int(w.get("registrants", 120)), int(w.get("days_left", 7)), float(w.get("daily_registrations", 25))
+    w = w or {}
+    missing = [k for k, _, _ in FC_INPUTS if not _given(w, k)]
+    if missing and not w.get("rough"):
+        k = missing[0]
+        return {"needs": k, "ask": dict((a, q) for a, q, _ in FC_INPUTS)[k], "missing": missing,
+                "note": "No forecast yet: one number is missing and it isn't guessed. Answer it, or ask for a rough picture with every assumption labelled."}
+    val = {k: (w[k] if _given(w, k) else d) for k, _, d in FC_INPUTS}
+    opt = {k: (w[k] if _given(w, k) else d) for k, d in FC_OPTIONAL.items()}
+    sr = float(val["show_rate"]); sr = sr / 100 if sr > 1 else sr
+    reg, days, rate = int(float(val["registrants"])), int(float(val["days_left"])), float(val["daily_registrations"])
     out = {}
     for name, f in (("conservative", .8), ("expected", 1.0), ("strong", 1.2)):
-        total = reg + int(days * rate * f); show = min(.6, float(w.get("show_rate", .25)) * f)
-        att = int(total * show); stay = int(att * float(w.get("stay_to_pitch", .6)))
-        out[name] = {"registrants": total, "show_rate": round(show, 3), "attendees": att, "at_offer": stay, "applications": int(stay * float(w.get("apply_rate", .15)) )}
+        total = reg + int(days * rate * f); show = min(.6, sr * f)
+        att = int(total * show); stay = int(att * float(opt["stay_to_pitch"]))
+        out[name] = {"registrants": total, "show_rate": round(show, 3), "attendees": att, "at_offer": stay, "applications": int(stay * float(opt["apply_rate"]))}
+    assumed = {k: f"{val[k]} ({ASSUMED})" for k in missing}
+    assumed.update({k: f"{v} ({ASSUMED})" for k, v in opt.items() if not _given(w, k)})
+    out["assumptions"] = assumed
+    out["label"] = "A forecast from your numbers, not a result." + (" Rough picture: the inputs listed under assumptions are not your data." if missing else "")
     return out
 
 def demo_attendees(n=40, seed=3):

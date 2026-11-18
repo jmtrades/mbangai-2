@@ -1,4 +1,5 @@
 """Agent runtime: every agent run has a visible plan, tool-call steps (input/output/timing) and a result, persisted live to SQLite."""
+import contextlib
 import contextvars, json, re, threading, time, traceback
 from . import db, config, llm
 
@@ -114,6 +115,12 @@ class Run:
             self._save()
 
     def finish(self, output, status="done"):
+        try:   # P9 #36: a model step fell back and none succeeded -> the output is the built-in version: ai False, labelled, 0 credits
+            if isinstance(output, dict) and not self.llm_used and any(st.get("status") == "fallback" for st in self.trace.get("steps", [])):
+                from . import fallback as _fb
+                output = {**output, "ai": False, "fallback": True, "fallback_label": _fb.LABEL, "cost_credits": 0}
+                _fb.void_charge()
+        except Exception: pass
         output = json.loads(scrub_persona(json.dumps(output, default=str))); output["_run_id"] = self.id
         db.x("UPDATE runs SET status=?, output=?, finished=?, llm=? WHERE id=?",
              (status, json.dumps(output, default=str), time.time(), json.dumps(self.llm_used), self.id))
@@ -126,7 +133,14 @@ def launch(fn, *args, **kw):
     ev = threading.Event()
     def target():
         try:
-            fn(*args, _started=lambda rid: (box.__setitem__("id", rid), ev.set()), **kw)
+            from . import usage as _us
+            mod = getattr(fn, "__module__", "") or ""
+            name = mod.rsplit(".", 1)[-1]
+            # P9 #36: one ledger row per agent run (uncapped: the price is the tokens used), so a run that ends in the built-in
+            # fallback can be voided instead of charging the tokens of a failed attempt. The coach keeps its own capped box.
+            boxed = mod.startswith("operator_ai.agents.") and name != "coach"
+            with (_us.one_charge(f"agent {name}", cap=1e12) if boxed else contextlib.nullcontext()) as cbox:
+                fn(*args, _started=lambda rid: (box.__setitem__("id", rid), cbox is not None and cbox.__setitem__("ref", rid), ev.set()), **kw)
         except Exception as e:
             if "id" in box:
                 traceback.print_exc()

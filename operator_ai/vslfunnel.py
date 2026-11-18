@@ -508,6 +508,8 @@ def build(user, a, thread_id=None):
     c0 = {**a, "price": a.get("price") or ""}
     j = ai_copy(a, brand, notes)
     copy = _merge_ai(base, j, c0) if j else base
+    if not j:   # P9 #36: the built-in template wrote this (AI off or failed): labelled ai False and the fixed build price is not charged
+        from . import fallback as _fb; _fb.void_charge()
     pn = price_num(a.get("price"))
     c = {**copy, "brand": brand, "accent": "#2f5bff", "offer": a.get("offer") or "", "price": a.get("price") or "", "who": a.get("who") or "", "result": a.get("result") or "",
          "not_for_text": a.get("not_for") or "", "mechanism": a.get("mechanism") or "", "timeframe": a.get("timeframe") or "", "refund": a.get("refund") or "",

@@ -32,6 +32,8 @@ def run(client, _started=None):
         if m.get(k) in (None, "") and client.get(top) not in (None, ""):
             from .sales import money
             if money(client[top]) > 0: m[k] = money(client[top])
+    _MD = {"monthly_goal": 20000, "offer_value": 3000, "close_rate": .2, "show_rate": .6, "book_rate": .1, "cost_per_lead": 15}
+    model_assumed = {k: f"{v} (assumption, not your data)" for k, v in _MD.items() if m.get(k) in (None, "")}   # P9 #11: every default is labelled
     model = r.tool("financial_model", m, lambda: money_model(float(m.get("monthly_goal", 20000)), float(m.get("offer_value", 3000)), float(m.get("close_rate", .2)),
                    float(m.get("show_rate", .6)), float(m.get("book_rate", .1)), float(m.get("cost_per_lead", 15))), plan_idx=0)
     met_given = bool(client.get("metrics")); met = client.get("metrics") or {"opt_in_rate": .18, "show_rate": .45, "close_rate": .22, "ctr": 1.4}
@@ -88,6 +90,6 @@ def run(client, _started=None):
         return {"recorded": len(rows), "states": sorted({t["state"] for t in rows}), "label": FS.DEFAULT_LABEL}
     try: tasks = r.tool("fulfilment_state.plan_client", {"client": client.get("name")}, record_plan, plan_idx=6)
     except Exception as e: tasks = {"recorded": 0, "why": f"{type(e).__name__}"}
-    return r.finish({"model": model, "bottleneck": bn, "hook_review": rvw, "pack": pack, "queued": qids, "evidence": ev,
+    return r.finish({"model": model, "model_assumptions": model_assumed, "bottleneck": bn, "hook_review": rvw, "pack": pack, "queued": qids, "evidence": ev,
                      "status": "plan_draft", "executed": False, "label": FS.DRAFT_LABEL, "tasks": tasks,
                      "inputs": {"model": "assumptions (member figures where given, defaults otherwise)", "metrics": met_src}})

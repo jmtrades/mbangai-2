@@ -132,7 +132,7 @@ def record(kind, qty=1, detail="", enforce=False, charge=True):
     box = _ONE.get()
     if box is not None and kind == "tokens" and _ACTION.get() is None:   # F-001/F-141: inside one_charge() tokens are added up, charged once
         with _ONE_LOCK:
-            if not box.get("closed"):
+            if not box.get("closed") or box.get("void"):   # a voided box absorbs late tokens too (never a separate debit)
                 box["tokens"] += qty; box["calls"] += 1
                 return
         if not detail: detail = f"{box.get('label') or box.get('what') or ''} (after the reply)"   # late work after the row was written
@@ -169,6 +169,7 @@ def _settle_one(box, what):
     with _ONE_LOCK:
         if box.get("closed"): return box.get("credits") or 0
         box["closed"] = True
+        if box.get("void"): return 0   # P9 #3: the answer was a built-in fallback (fallback.void_charge): nothing is debited
     tok = int(box.get("tokens") or 0)
     if tok <= 0: return 0
     from . import credits
@@ -249,7 +250,8 @@ def billed(name, qty=1, job_id=None, detail=""):
     need = credits.cost(name, qty) if credits._charged() and credits._v2() else 0
     hid = credits.reserve_action(name, qty, job_id=job_id, detail=detail) if need >= HOLD_AT else None
     if need and not hid: credits.check(name, qty)
-    tok = _ACTION.set({"action": name, "job_id": job_id})
+    act = {"action": name, "job_id": job_id}
+    tok = _ACTION.set(act)
     try:
         yield hid
     except BaseException:
@@ -258,6 +260,9 @@ def billed(name, qty=1, job_id=None, detail=""):
         raise
     finally:
         if tok is not None: _ACTION.reset(tok)
+    if act.get("void"):   # P9 #36: the build came from the built-in template (fallback.void_charge): nothing is charged
+        if hid: credits.release(hid, "built-in fallback, no AI used")
+        return
     if need: record_action(name, qty, detail, hold_id=hid)
 
 

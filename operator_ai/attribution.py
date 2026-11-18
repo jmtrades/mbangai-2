@@ -181,6 +181,14 @@ def topic(*texts):
     return "ads and funnels"
 
 _TS_TAIL = re.compile(r"\s*[·•|,-]\s*(?:at\s+)?\d{1,2}:\d{2}(?::\d{2})?\s*$")
+# P9 #4: one place for acronym casing in member-visible titles ("Mastering Vsls" -> "Mastering VSLs", "Cpm" -> "CPM").
+_ACRO = {"vsl": "VSL", "cpm": "CPM", "ctr": "CTR", "cpl": "CPL", "cpa": "CPA", "roas": "ROAS", "sop": "SOP", "kpi": "KPI", "icp": "ICP",
+         "dm": "DM", "cta": "CTA", "cpc": "CPC", "ugc": "UGC", "crm": "CRM", "b2b": "B2B", "b2c": "B2C", "seo": "SEO", "ai": "AI"}
+_ACRO_RX = re.compile(r"\b(" + "|".join(sorted(_ACRO, key=len, reverse=True)) + r")(s?)\b", re.I)
+def fix_acronyms(t):
+    """Upper-case known marketing acronyms (plural keeps a lower-case s: VSLs, DMs, SOPs, KPIs). 'ai' only as a standalone word."""
+    return _ACRO_RX.sub(lambda m: _ACRO[m.group(1).lower()] + ("s" if m.group(2) else ""), str(t or ""))
+
 def clean_title(t):
     """'Kajabi lesson: The Value Driven Follow up · at 0:00' -> 'Lesson: The Value Driven Follow up'. No platform names, refs or ids."""
     t = str(t or "")
@@ -194,6 +202,7 @@ def clean_title(t):
     t = re.sub(r"\b(?:[\w-]+/){2,}[\w.-]*|\b(?:course|kb|sops|data|transcripts|views|kajabi|uploads|library)/[\w./-]+|\b[\w-]+/[\w-]*\.\w{2,4}\b", "", t)
     t = re.sub(r"\.(?:txt|md)\b", "", t)
     t = re.sub(r"\s+", " ", t).strip(" -·|:,")
+    t = fix_acronyms(t)   # P9 #4
     return (t[:1].upper() + t[1:])[:90] if t else "Programme lesson"
 
 def _words(s, n=PREVIEW_WORDS):

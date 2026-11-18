@@ -69,6 +69,15 @@ def set_programme(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
     try: return tenancy.set_programme(tid, p["on"], by=u["username"])
     except tenancy.TenantError: raise HTTPException(404, "no such client workspace")
 
+@router.post("/api/owner/programme-wave")
+def programme_wave(p: dict = Body(...), u=Depends(R("usage_admin"))):
+    """P9 #5, owner only. Body {"emails": ["a@x.com", ...], "apply": false}. Dry run by default: lists the member workspaces that WOULD
+    get programme access; "apply": true turns it on for them (audited). Members get 403."""
+    _owner_only()
+    em = p.get("emails")
+    if not isinstance(em, list) or not em or len(em) > 2000: raise HTTPException(400, 'Body: {"emails": ["..."], "apply": false}')
+    return tenancy.programme_wave([str(x) for x in em], apply=p.get("apply") is True, by=u["username"])
+
 @router.post("/api/owner/workspaces/{tid}/suspend")
 def suspend_workspace(tid: str, u=Depends(R("usage_admin"))):
     """Client removed / paused mid-project. In that workspace: every pending approval is cancelled (its queue card too), every session is

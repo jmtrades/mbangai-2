@@ -43,7 +43,10 @@ def is_visual_question(q): return bool(VISUAL_Q.search(q or ""))
 
 # A question that names an ad platform the note never mentions is not covered by that note's stills (eval n01/n02: TikTok Shop,
 # Google Performance Max vs a Meta-ads library). Showing a Meta screen for a Google question would mislead.
-_PLATFORMS = {"google": r"\bgoogle\b|\bperformance\s+max\b|\bpmax\b|\badwords\b", "tiktok": r"\btik\s?tok\b", "linkedin": r"\blinked\s?in\b",
+# P9 #2: a platform PRODUCT is captured with its product word ("TikTok Shop", "Seller Center"), so a TikTok ads note that only says
+# "TikTok" and "Shop now" does not cover a TikTok Shop seller-dashboard question (eval n01).
+_PLATFORMS = {"google": r"\bgoogle(?:\s+(?:merchant\s+cent(?:er|re)|business\s+profile|analytics))?\b|\bperformance\s+max\b|\bpmax\b|\badwords\b",
+              "tiktok": r"\btik\s?tok(?:\s+(?:shop|seller\s+cent(?:er|re)|creator\s+marketplace))?\b", "linkedin": r"\blinked\s?in\b",
               "youtube": r"\byou\s?tube\b", "pinterest": r"\bpinterest\b", "snapchat": r"\bsnap(?:chat)?\b", "amazon": r"\bamazon\b",
               "x": r"\btwitter\b|\bx\s+ads\b", "meta": r"\bmeta\b|\bfacebook\b|\binstagram\b|\bads\s+manager\b"}
 def platform_mismatch(question, text):

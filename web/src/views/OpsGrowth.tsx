@@ -72,6 +72,7 @@ export const PANELS: OpsPanel[] = [
       { id: "pos", label: "Work out positioning", method: "POST", path: "/api/ops/positioning", fields: [{ k: "member.offer", label: "Offer", req: true },
         { k: "member.avatar", label: "Who it is for" }, { k: "member.pain", label: "Their main pain", t: "long" }, { k: "member.price", label: "Price" },
         { k: "research", label: "Research notes or links (one per line)", t: "list" }] },
+      { id: "possave", label: "Save positioning to my profile", method: "POST", path: "/api/ops/positioning/save", fields: [] },
       { id: "usp", label: "Check a USP line", method: "POST", path: "/api/ops/positioning/usp-check", fields: [{ k: "text", label: "USP", t: "long", req: true }, { k: "price_known", label: "Price is known", t: "bool" }] },
       { id: "cb", label: "Write a creative brief", method: "POST", path: "/api/ops/creative-brief", fields: [{ k: "testimonials", label: "Testimonials you have (one per line)", t: "list" },
         { k: "buying_reasons", label: "Why people buy (one per line)", t: "list" }, { k: "awareness", label: "Audience awareness" }, { k: "action", label: "Action wanted" },

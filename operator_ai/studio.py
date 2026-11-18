@@ -220,9 +220,15 @@ FIX = {"open_rate": ("outreach", "Few messages get opened: rewrite the first lin
        "webinar_close_rate": ("webinars", "Attendees don't buy: rework the transition and the offer segment."),
        "ctr": ("ads", "Ads don't get clicks: three new hook angles to test (paused proposal).")}
 
-def next_action():
-    """The one Studio line to run next, from the funnel diagnosis (real tracker for the owner, fictional numbers in the demo)."""
-    from . import diagnostic as dg
+def next_action(user=None):
+    """The one Studio line to run next, from the funnel diagnosis (real tracker for the owner, fictional numbers in the demo).
+    P9 #7: in a member's workspace this NEVER touches live_data (the owner's tracker / send log): it is the member's own next action."""
+    from . import diagnostic as dg, tenancy
+    if tenancy.is_client():
+        from . import member_journey
+        uname = (user or {}).get("username") if isinstance(user, dict) else user
+        na = member_journey.next_action(uname or "")
+        return {**na, "domain_label": DOMAINS.get(na.get("domain"), {}).get("label") if isinstance(DOMAINS.get(na.get("domain")), dict) else None}
     if _real():
         from . import live_data
         a = live_data.diagnostic(); src = "your lead tracker"

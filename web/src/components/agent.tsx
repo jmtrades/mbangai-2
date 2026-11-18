@@ -50,9 +50,10 @@ export function useAi() {
 
 /** How a run's output was made: AI, saved AI output shown again, or rules only. */
 export function RunLabel({ run }: { run: RunDetail<unknown> }) {
-  const out = (run.output ?? {}) as { replayed?: { label?: string } };
+  const out = (run.output ?? {}) as { replayed?: { label?: string }; fallback?: boolean };
   const used = (run.llm ?? []).length > 0;
-  const how = out.replayed ? ["Saved AI output shown again", "neutral"] : used ? ["Written with AI at the time", "neutral"] : ["Rules only, no AI", "ok"];
+  // P9 #36: a built-in fallback says so plainly: no AI used, no credits taken
+  const how = out.fallback ? ["Built-in version (no AI used, no credits)", "ok"] : out.replayed ? ["Saved AI output shown again", "neutral"] : used ? ["Written with AI at the time", "neutral"] : ["Built-in version (no AI used, no credits)", "ok"];
   return (
     <span className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
       <span>{when(run.finished ?? run.started)}</span>
