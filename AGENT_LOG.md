@@ -1153,3 +1153,36 @@ Tests (each alone, 10-min timeout): final_a1 9, a2 6, a3 14, a4_a5 10, a6 6, b1 
   test_v1 backup roundtrip fails on Windows only (bash script), pre-existing.
 Pick up at: A4 webinar 403 (needs REPORT.md request); Junior runs visual_doctor after aaefafa6 is live (expect READY >= 20/24).
 ```
+
+```text
+Date/time: 2026-11-18 (UTC)
+Author: Claude Code (CLAUDE_PROMPT_P8.md, items 1-7)
+Skipped (already live): nothing. Live was ce38f5a2 (code aaefafa6) at start; none of P8 was on it.
+Commit: e2f71f80 (rollback tag pre-fix-20261118f = ce38f5a2, pushed before the code).
+1 vision gate: coach.visual_match() = every platform/product the question names is in the note (visual_knowledge.platform_mismatch
+   now needs EVERY named phrase, so "Google Performance Max" no longer matches a Meta note that says "Google Sheet") + one shared
+   topic word. _vision_frames returns [] (no vision call, no stills) unless a visual note really matches. Eval n02 -> 0 calls.
+2 member stills: coach output "stills" (sealed /api/coach/still/<token> only, max 2); MEMBER_ANSWER_KEYS keeps it (re-validated);
+   chat sources card keeps "still" (agent.py + attribution.member_cite); new web StillStrip renders it (chat CiteBlock + Coach view).
+   If the model saw stills but cited a text note, _attach_still cites the visual note the still came from.
+   ROOT CAUSE: the still was set on citations, which members never receive, and no web component drew it.
+3 guard: coach.no_still_claims() removes sentences pointing at stills/screenshots/"as you can see" when no still is attached;
+   VISION_RULES tells the model the member may not see the stills.
+4 review refs: ROOT CAUSE: a member's review searched only the member's own (empty) KB, so ev_all was empty. reviewer.programme_evidence()
+   uses the programme method notes for programme members (E# rows, labelled Programme, <lesson>, <time>); answer + output
+   "programme_refs" carry "_From your programme: ..._"; chat review reply is told to end with that line. Note text never in output (_safe_ev).
+5 webinar 403: chain stays an owner tool (chain_student() uses the owner's offer). Members get one honest 200 note pointing to
+   "Plan my webinar" (api_member_areas aliases for /api/chain, /api/chain/webinar, /api/deck/to-webinar-chain); "chain" is not in
+   member features (TENANT_HIDE). /api/coaching/demo allowed for members: kinds list only, no owner examples/live data; Coaching page
+   loads the kinds for members (the "What is it?" list was empty for them).
+6 titles: attribution.clean_title only strips real paths (kept "Ads/Funnels"). Timestamps: tools._ts for course lessons finds the
+   chunk's opening words in the lesson's timed KB copy (kb/kajabi/<media-id>.*.txt + .times.json); unique match only, else none.
+7 scripts/unpublish_pages.py <slug...>: dry run by default; --apply needs --ok-from-junior; only named slugs; page kept (published=None).
+   NOT run.
+Tests (each alone, 10-min timeout): p8_item5 3, p8_items123 13, p8_item4 6, p8_item6 5, p8_item7 5; regressions: fix13_areas 3,
+  api_exec 3, visual_knowledge 23, p6_visual 8, f020 7, final_a2 6, final_a3 14, final_a4_a5 10, final_a6 6, final_d 3, coach_accuracy 3,
+  launch_final_security 17, deep_review 8, media_review_truth 9, coaching 11, p6_optout 13, outgoing_paths 8, attribution_v1 12, core 32, kb_sources 15, meaning_guard 25, provenance 11, topnames_layer 9, youtube_mac 6.
+  web: tsc --noEmit clean.
+Not verified live: stills on the member card and n02 need Junior's re-run (eval + e2e) after deploy.
+Pick up at: Junior re-runs visual_doctor -> eval -> e2e --live --live-member on e2f71f80; decides on the 3 published pages.
+```
