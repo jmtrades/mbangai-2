@@ -47,9 +47,16 @@ _PLATFORMS = {"google": r"\bgoogle\b|\bperformance\s+max\b|\bpmax\b|\badwords\b"
               "youtube": r"\byou\s?tube\b", "pinterest": r"\bpinterest\b", "snapchat": r"\bsnap(?:chat)?\b", "amazon": r"\bamazon\b",
               "x": r"\btwitter\b|\bx\s+ads\b", "meta": r"\bmeta\b|\bfacebook\b|\binstagram\b|\bads\s+manager\b"}
 def platform_mismatch(question, text):
-    """True when the question names a platform (other than Meta) that the note text never mentions."""
+    """True when the question names a platform (other than Meta) or one of its products that the note text never mentions.
+    P8 #1: EVERY named phrase must be in the note: 'Google Performance Max' needs 'performance max' in the note, not just any 'Google'
+    (a note that says 'put it in a Google Sheet' is not a lesson about Performance Max, so its stills are not shown)."""
     q, t = question or "", text or ""
-    return any(re.search(p, q, re.I) and not re.search(p, t, re.I) for k, p in _PLATFORMS.items() if k != "meta")
+    for k, p in _PLATFORMS.items():
+        if k == "meta": continue
+        for m in re.finditer(p, q, re.I):
+            phrase = r"\s*".join(re.escape(w) for w in m.group(0).split())
+            if not re.search(r"\b" + phrase + r"\b", t, re.I): return True
+    return False
 
 def showable(wid, root=None):
     """Number of stills of one visual note that pass brand_ok (meta only: no blob read)."""

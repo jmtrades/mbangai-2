@@ -352,12 +352,16 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     if cites and covered == "no": covered = "partial"                         # it IS sourced (programme method cites): not "covered: no"
     if cites and coverage in (None, "", "none", "off_topic"): coverage = "method_cited" if getattr(r, "method_cites", None) else "cited"
     if general: r.note("No citation survived verification: labelled general advice." + (f" Unsourced figures labelled: {', '.join(figs[:4])}." if figs else ""))
+    stills = still_urls(cites)
+    if real and not stills:   # P8 #3: no image is attached, so the text may not point at one
+        _a3 = no_still_claims(answer)
+        if _a3 != answer: r.note("Still guard: the text referred to stills/screenshots but none is attached; those words were removed."); answer = _a3
     if cites and real and tenancy_client() and GROUNDED_MARK not in answer:   # FINAL A2: a neutral marker on grounded member answers
         answer = answer.rstrip() + "\n\n" + grounded_marker(cites)
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
                      **({"memory": {"ids": mem["ids"][:40], "rules": len(mem["rules"]), "honoured": len(honoured)}} if (mem["ids"] or mem["rules"]) else {}),
                      "provenance": prov, **bp_flags, "general_advice": bool(general), **({"label": GENERAL_LABEL} if general else {}),
-                     **({"unsourced_figures": figs} if figs else {}),
+                     **({"unsourced_figures": figs} if figs else {}), **({"stills": stills} if stills else {}),
                      "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded, **({"budget_note": note} if note else {})})
 
 def tools_threshold(): return WEAK_SCORE
@@ -432,6 +436,32 @@ def polish_extract(lines, n=4):
     return out
 def _is_followup(q):
     return len(q.split()) <= 14 and bool(FOLLOWUP_RX.search(q))
+def still_urls(cites):
+    """P8 #2: the sealed programme-still URLs on these citations (member-safe: our own /api/coach/still/<token> only), at most 2."""
+    from .. import attribution
+    out = []
+    for c in cites or []:
+        u = (c or {}).get("still") if isinstance(c, dict) else None
+        if attribution._still_ok(u) and u not in out: out.append(u)
+    return out[:2]
+
+_STILL_CLAIM = re.compile(r"\b(?:the|these|those|this|that|each|both)\s+(?:stills?|screenshots?|screen\s*grabs?|images?|pictures?|key[\s-]*frames?)\b"
+                          r"|\b(?:stills?|screenshots?)\s+(?:above|below|here|attached|shown|show|shows|showing)\b"
+                          r"|\bas\s+(?:you\s+can|we\s+can|you'll)\s+see\b|\bwhat\s+you\s+(?:can\s+)?see\s+(?:here|above|below|in|on)\b"
+                          r"|\byou\s+can\s+see\s+(?:here|above|below|in\s+the|on\s+the)\b|\b(?:in|on|from)\s+(?:still|image|screenshot)\s+\d\b"
+                          r"|\bstill\s+\d\b|\b(?:shown|pictured)\s+(?:above|below|here)\b", re.I)
+def no_still_claims(text):
+    """P8 #3: drop every sentence that points at stills, screenshots, images or 'what you can see' (used when none is attached).
+    A list item / line left empty is dropped too; other lines are untouched."""
+    out = []
+    for line in (text or "").split("\n"):
+        if not _STILL_CLAIM.search(line): out.append(line); continue
+        m = re.match(r"^(\s*(?:[-*]|\d+\.)\s+|\s*#{1,4}\s+)?(.*)$", line)
+        lead, body = m.group(1) or "", m.group(2)
+        keep = [s for s in re.split(r"(?<=[.!?])\s+", body) if s.strip() and not _STILL_CLAIM.search(s)]
+        if keep: out.append(lead + " ".join(keep))
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
+
 GROUNDED_MARK = "From your programme"
 _NO_NAMES = re.compile(r"\b(?:jeremy\s+)?haynes\b|\bm[\s-]?bang\b(?!\s+ai)|\b(?:kajabi|youtube|vimeo|wistia|loom|xai|grok|openai)\b", re.I)
 def grounded_marker(cites):
@@ -812,7 +842,8 @@ VISION_RULES = ("\n\nSTILLS: you can also see up to 4 key-frame stills from the 
                 "concrete, described in your own words as MBang AI. NEVER name any person, company, course, platform or provider: never write "
                 "Haynes, MBang (the person), Kajabi, Wistia, High Ticket Agency, Personal Brand University, MIM or any other brand, logo, "
                 "watermark, coach or software vendor you might see. Do not copy on-screen text word for word. If the stills do not help with "
-                "the question, ignore them. Reply with the JSON object only.")
+                "the question, ignore them. The member may not see these stills: never write 'the stills', 'the screenshot', 'the image', 'as you can "
+                "see' or 'what you can see'; describe what to do in plain words. Reply with the JSON object only.")
 _VIS_LEAK = re.compile(r"\b(?:haynes|jeremy|m\s?bang(?!\s+ai)|kajabi|wistia|high[\s-]*ticket\s+agency|personal\s+brand\s+university|"
                        r"internet\s+earners?\s+summit|mim)\b", re.I)
 
@@ -823,10 +854,33 @@ def _vision_frames(question, nm, r=None):
     try:
         from .. import visual_knowledge as vk
         if not (vision_on() and vk.is_visual_question(question) and any(n.get("_visual") for n in nm or [])): return []
-        return vk.pick_frames(question, nm)
+        if not any(n.get("_visual") and visual_match(question, n) for n in nm or []):   # P8 #1: not covered -> no stills, no vision call
+            if r is not None: r.note("Vision: no programme visual note really matches this question; no stills used.")
+            return []
+        return vk.pick_frames(question, [n for n in nm if not n.get("_visual") or visual_match(question, n)])
     except Exception:
         if r is not None: r.note("Vision stills could not be read; text notes only.")
         return []
+
+_VQ_STOP = set("""a an the and or but for with from into onto about what which when where who how why does do did is are was were be been
+being can could should would will shall may might must my your our their his her its this that these those there here than then them they
+you me i we it of on in at to by as if so not no yes very just also more most less least much many some any each every all both either
+show shows showing look looks looking like layout laid out exact exactly screen screens screenshot screenshots image images picture pictures
+frame frames still stills example examples good great best better bad worse worst way ways set setting setup up step steps page pages
+make making made get getting got use using used want need needs help please tell give see seen thing things kind type""".split())
+def _vq_words(s): return {w for w in re.findall(r"[a-z][a-z0-9]{2,}", (s or "").lower()) if w not in _VQ_STOP}
+def visual_match(question, n):
+    """P8 #1: a library visual note 'really matches' a visual question when it names every platform/product the question names and
+    shares at least one topic word with it (title or note text). A loose retrieval hit (eval n02: Google Performance Max asked, a Meta
+    ads library note returned) is not a match, so it sends no stills to the model and shows none to the member."""
+    try:
+        from .. import visual_knowledge as vk
+        txt = f"{n.get('title') or ''} {n.get('text') or ''}"
+        if vk.platform_mismatch(question, txt): return False
+        qw = _vq_words(question)
+        return not qw or bool(qw & _vq_words(txt))
+    except Exception:
+        return False
 
 def _vis_index(vis):
     return "\n\nSTILLS (in order): " + "; ".join(f"still {i} supports note [{f['ref']}]" for i, f in enumerate(vis, 1)) + "\n"
@@ -854,6 +908,16 @@ def _attach_still(r, nm):
             meta = next((x for x in vk.frames_for(f["wid"]) if x.get("sha256") == f["sha256"]), None) if f else None
             if meta and vk.read_frame(meta):
                 c["still"] = vk.still_url(f["wid"], f["sha256"])
+                return
+        # P8 #2: the stills went to the model but the model cited a text note only: cite the visual note the still comes from
+        from .. import member_method
+        for f in getattr(r, "vision_frames", None) or []:
+            meta = next((x for x in vk.frames_for(f["wid"]) if x.get("sha256") == f["sha256"]), None)
+            if not (meta and vk.brand_ok(meta) and vk.read_frame(meta)): continue
+            add = member_method.public_cites(nm, [f["ref"]], "")
+            if add:
+                add[0]["still"] = vk.still_url(f["wid"], f["sha256"])
+                r.method_cites = list(r.method_cites or []) + add[:1]
                 return
     except Exception:
         return

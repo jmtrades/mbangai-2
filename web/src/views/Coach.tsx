@@ -3,11 +3,11 @@ import { api, runAgent, type Me, type RunDetail } from "@/lib/api";
 import { ago } from "@/lib/format";
 import { scrub, shortLabel, sourceOnly } from "@/lib/scrub";
 import { Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useMaterial } from "@/components/ui";
-import { WhereFrom, type Source } from "@/components/sources";
+import { StillStrip, WhereFrom, type Source } from "@/components/sources";
 import { CitationMarker, SourceCitationRail, type CitationSource } from "@/components/ui/source-citation-rail";
 
 interface Cite { ref: string; title: string; kind: string; file?: string; lines?: string; quote?: string; doc_id?: string; label?: string; group?: string; preview?: string; note?: string; at?: string }
-interface Answer { answer: string; mode?: "rules"; best_practice?: boolean; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[]; excluded?: { note: string }[]; budget_note?: string; replayed?: { label: string }; language?: { detected: string; note: string; searched_as: string } }
+interface Answer { stills?: string[]; answer: string; mode?: "rules"; best_practice?: boolean; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[]; excluded?: { note: string }[]; budget_note?: string; replayed?: { label: string }; language?: { detected: string; note: string; searched_as: string } }
 interface RunRow { id: number; agent: string; title: string; status: string; started: number; asked_by?: string | null; replayed_from?: number | null }
 
 const KIND: Record<string, string> = { sop: "SOP", transcript: "Course lesson", lesson: "Course lesson", note: "Programme notes", reference: "Programme library" };
@@ -108,6 +108,7 @@ function AnswerView({ question, a, staff = false }: { question: string; a: Answe
           )}
         </>
       )}
+      <StillStrip urls={[...(a.stills ?? []), ...(a.citations ?? []).map((c) => (c as { still?: string | null }).still)]} className="mt-4" />
       {a.mode === "rules" ? <p className="mt-4 text-[12px] text-muted-foreground">The AI is switched off for this workspace, so these are the closest lines from the lessons, picked by search.</p> : null}
       {a.excluded?.length ? <details className="mt-4 text-[12px] text-muted-foreground"><summary className="cursor-pointer select-none">{a.excluded.length} passage{a.excluded.length > 1 ? "s" : ""} set aside</summary><p className="mt-1">{a.excluded[0].note.replace(/^Not used:\s*/i, "")}</p></details> : null}
     </Card>

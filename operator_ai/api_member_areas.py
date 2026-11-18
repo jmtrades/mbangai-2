@@ -176,12 +176,16 @@ AREA_ALIASES = {
     "/api/notifications": ("/api/mbang/agent/notifications", None),
     "/api/domains": ("/api/mbang/custom-domains", None),
     "/api/waitlist": (None, "The waitlist is the platform's own sign-up list, not part of your workspace. People who ask about your offer land in Leads."),
+    # P8 #5: the webinar chain runs on the owner's own offer (live_ops.chain_student), so members get this note, not a 403
+    "/api/chain/webinar": (None, "The webinar chain is a platform-owner tool: it runs on the owner's own offer, so it isn't part of your workspace. For your webinar, open Webinars or ask the chat 'Plan my webinar': it builds the outline, slide script, pitch and show-up plan from your own offer, as drafts. Nothing is sent or published without your approval."),
+    "/api/chain": (None, "The webinar chain is a platform-owner tool: it runs on the owner's own offer, so it isn't part of your workspace. For your webinar, open Webinars or ask the chat 'Plan my webinar': it builds the outline, slide script, pitch and show-up plan from your own offer, as drafts. Nothing is sent or published without your approval."),
+    "/api/deck/to-webinar-chain": (None, "The webinar chain is a platform-owner tool: it runs on the owner's own offer, so it isn't part of your workspace. For your webinar, open Webinars or ask the chat 'Plan my webinar': it builds the outline, slide script, pitch and show-up plan from your own offer, as drafts. Nothing is sent or published without your approval."),
     "/api/request": (None, "Access requests go to the platform team, not your workspace. People who contact you land in Leads; questions for us go to Help."),
 }
 
 
 # Paths a member workspace may reach but whose own route is platform-only (TENANT_HIDE): always answered via the alias above.
-CLIENT_ALWAYS = {"/api/integrations"}
+CLIENT_ALWAYS = {"/api/integrations", "/api/deck/to-webinar-chain"}
 
 
 def alias_for(path, method):

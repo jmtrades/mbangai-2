@@ -32,7 +32,7 @@ export default function Coaching({ me }: { me: Me; go: (k: string) => void }) {
   }, []);
   // Rules only, same input -> same fixes: open on the first DEMO example so the page shows what it does.
   React.useEffect(() => {
-    if (ws) return;
+    if (ws) { api<DemoSet>("/api/coaching/demo").then(setDemo, () => undefined); return; }   // P8 #5: kinds only, no owner example
     api<DemoSet>("/api/coaching/demo").then((d) => {
       setDemo(d); const e = d.examples[0];
       if (e) { setKind(e.kind); setText(e.text); setIsDemo(pitch); check(e.text, e.kind, pitch); }

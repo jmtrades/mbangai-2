@@ -49,11 +49,27 @@ export function WhereFrom({ items, open, className }: { items: Source[]; open?: 
   );
 }
 
+/** P8 #2: programme stills on the answer card (our own sealed URLs only; the server re-checks the brand on every fetch). */
+export function StillStrip({ urls, className }: { urls?: (string | null | undefined)[] | null; className?: string }) {
+  const list = [...new Set((urls ?? []).filter(stillOk))].slice(0, 2) as string[];
+  if (!list.length) return null;
+  return (
+    <div className={cn("grid grid-cols-1 gap-2 sm:grid-cols-2", className)} data-programme-stills>
+      {list.map((u) => (
+        <figure key={u} className="overflow-hidden rounded-[10px] border border-border bg-muted/30">
+          <img src={u} alt="Still from your programme" loading="lazy" className="block h-auto w-full object-contain" />
+          <figcaption className="px-2.5 py-1.5 text-[11px] text-muted-foreground">From your programme</figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+}
+
 /** Chips + the expandable "Where this comes from". Used for every member citation list. */
 export function CiteBlock({ items, className, max }: { items: Source[]; className?: string; max?: number }) {
   const list = items.filter(isMember).slice(0, max ?? 99);
   if (!list.length) return null;
-  return <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-2", className)}><div className="flex flex-wrap gap-1.5">{list.map((c, k) => <CiteChip key={k} c={c} />)}</div><WhereFrom items={list} /></div>;
+  return <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-2", className)}><StillStrip urls={list.map((c) => c.still)} /><div className="flex flex-wrap gap-1.5">{list.map((c, k) => <CiteChip key={k} c={c} />)}</div><WhereFrom items={list} /></div>;
 }
 
 /** "Messaging Mastery (course lesson; lines 421-423: '...')" -> "Messaging Mastery (course lesson)" */

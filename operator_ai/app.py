@@ -106,7 +106,7 @@ CLIENT_ALLOW = ("/api/me", "/api/support", "/api/ad-safety", "/api/agentpc", "/a
                 "/api/owner/alerts", "/api/owner/connections", "/api/v3/status", "/api/builder", "/api/workspace", "/api/tenant", "/api/channels/status", "/api/help", "/api/mbang", "/api/usage", "/api/credits", "/api/office")
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/ops", "/api/browser", "/api/flows")   # member workspaces: their own ops data and their own embedded browser
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/auth/sessions/revoke-others", "/api/progress")   # fix 13 Nov: the sidebar's "Sign out other devices" and task progress
-CLIENT_DENY = ("/api/ops/errors", "/api/coaching/demo", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
+CLIENT_DENY = ("/api/ops/errors", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
 SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
 import re as _re0
 _re_ch = _re0.compile(r"/api/channels/(telegram|slack|email|sms|whatsapp)/(messages|link)")
@@ -948,7 +948,9 @@ def api_critique(p: dict = Body(...), u=Depends(R("critique"))):
 # ---- M5 part 1: student coaching mode (line-level fixes, zero AI) ----
 @app.get("/api/coaching/demo")
 def api_coaching_demo(u=Depends(R("coaching"))):
-    from . import coaching, live_ops
+    from . import coaching, live_ops, tenancy
+    if tenancy.is_client():   # P8 #5: a member gets the kinds list for the Coaching page, never the owner's live data or examples
+        return {"label": "Paste your own draft.", "kinds": coaching.KINDS, "examples": []}
     if live_ops.real(): return {**live_ops.prefill("coaching"), "kinds": coaching.KINDS}
     return {"label": coaching.DEMO_LABEL, "kinds": coaching.KINDS, "examples": [{"kind": k, "label": f"DEMO · {coaching.KINDS[k]}", "text": t} for k, t in coaching.DEMOS.items()]}
 @app.post("/api/coaching")
@@ -1071,7 +1073,7 @@ def can_see_run(u, r):
     return (r.get("subject") or "") == u["username"] or r.get("agent") in RUN_ROLE_AGENTS.get(u["role"], set())
 # F-022 / NR-78: what a member may receive for a coach answer. Search queries, provenance, coverage, method notes, excluded passages,
 # memory flags, labels, citations and the model list stay in the saved run for the owner's audit only.
-MEMBER_ANSWER_KEYS = ("answer", "mode", "replayed", "status", "cost_credits", "actions", "_run_id")
+MEMBER_ANSWER_KEYS = ("answer", "mode", "replayed", "status", "cost_credits", "actions", "_run_id", "stills")   # P8 #2: sealed still URLs only
 MEMBER_RUN_KEYS = ("id", "agent", "title", "status", "started", "finished", "subject", "replayed_from")
 MEMBER_DENY_KEYS = ("queries", "provenance", "coverage_signal", "method", "excluded", "unsourced_figures", "best_practice", "memory", "general_advice",
                     "label", "citations", "covered", "launch_state", "launch_reason", "missing_env", "vendor", "provider", "model", "llm", "trace")
@@ -1080,6 +1082,10 @@ def member_run_view(r):
     out = r.get("output")
     if isinstance(out, dict):
         keep = {k: out[k] for k in MEMBER_ANSWER_KEYS if k in out}
+        if "stills" in keep:   # P8 #2: only our own sealed /api/coach/still/<token> URLs (brand re-checked on every fetch)
+            from . import attribution as _at
+            keep["stills"] = [x for x in (keep["stills"] if isinstance(keep["stills"], list) else []) if _at._still_ok(x)][:2]
+            if not keep["stills"]: keep.pop("stills")
         rel = [x for x in (out.get("related") or []) if isinstance(x, str)][:4]   # plain follow-up suggestions only, never source passages
         if rel: keep["related"] = rel
         out = keep

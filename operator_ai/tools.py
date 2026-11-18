@@ -63,9 +63,57 @@ def focus_window(text, query_terms, maxc=900):
     return ("…" if best else "") + text[best:best + maxc - (1 if best else 0)]
 
 _TIMES = {}
+_TWIN = {}
+def _norm_words(s): return re.sub(r"[^a-z0-9' ]+", " ", str(s or "").lower().replace("’", "'")).split()
+
+def _course_twin(path):
+    """(course lines, twin lines as word strings, twin start-seconds) for a course lesson transcript whose timed copy lives in the KB
+    (kb/kajabi/<media-id>.<hash>.txt + .times.json). None when there is no timed twin."""
+    if path in _TWIN: return _TWIN[path]
+    from pathlib import Path
+    from . import kb_sources
+    out = None
+    try:
+        p = Path(path)
+        if p.parent.name == "transcripts" and p.suffix == ".txt":
+            dirs = [p.parents[2] / "kb" / "kajabi"]
+            try: dirs.append(Path(kb_sources.read_root()) / "kajabi")
+            except Exception: pass
+            for d in dirs:
+                for tw in sorted(d.glob(f"{p.stem}.*.txt")) if d.is_dir() else []:
+                    tm = kb_sources.times_for(tw)
+                    if not tm: continue
+                    tl = tw.read_text(encoding="utf-8", errors="replace").splitlines()
+                    if len(tm) < len(tl): continue
+                    out = (p.read_text(encoding="utf-8", errors="replace").splitlines(), [" ".join(_norm_words(x)) for x in tl], tm)
+                    break
+                if out: break
+    except Exception:
+        out = None
+    _TWIN[path] = out
+    return out
+
+def _course_ts(c):
+    """P8 #6: a course-lesson citation gets the time from the lesson's timed KB copy: the chunk's opening words (first line with 5+
+    words, within its first 4 lines) are found in exactly one timed paragraph. No unique match -> no timestamp (never a guess)."""
+    tw = _course_twin(str(getattr(c, "path", "") or ""))
+    if not tw: return {}
+    lines, twin, times = tw
+    from . import kb_sources
+    st = int(getattr(c, "line_start", 0) or 0)
+    for ln in range(max(1, st), min(st + 4, len(lines) + 1)):
+        w = _norm_words(lines[ln - 1])
+        if len(w) < 5: continue
+        phrase = " " + " ".join(w[:8]) + " "
+        hits = [i for i, x in enumerate(twin) if phrase in " " + x + " "]
+        if len(hits) == 1: return {"at": kb_sources.fmt_ts(times[hits[0]])}
+        if len(hits) > 1: return {}
+    return {}
+
 def _ts(c):
-    """Timestamp citation ("at": "0:12:34") for KB transcripts that have a times sidecar."""
-    if getattr(c, "corpus", "course") in ("course", "sops"): return {}
+    """Timestamp citation ("at": "0:12:34") for KB transcripts that have a times sidecar (and, P8 #6, course lessons via their timed KB copy)."""
+    if getattr(c, "corpus", "course") == "course": return _course_ts(c)
+    if getattr(c, "corpus", "course") == "sops": return {}
     from . import kb_sources
     if c.path not in _TIMES: _TIMES[c.path] = kb_sources.times_for(c.path)
     t = _TIMES[c.path]

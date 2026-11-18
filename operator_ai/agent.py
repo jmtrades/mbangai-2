@@ -1416,6 +1416,11 @@ def t_coach(turn, sid, c, user):
         ans = _co.claim_verdict(q, ans)   # fix4 hunt: "can I say 'guaranteed'?" opens on a clear No, whichever coach path answered
     ans = re.sub(r"(?m)^[ \t]*(?:\[[A-Z]{1,2}\d+\][ \t]*)+$\n?", "", ans).strip()   # a citation on its own line is an orphan superscript; the sources card carries it
     cites = [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote", "method", "kind")} for e in (out.get("citations") or [])][:8]
+    try:   # P8 #2: the programme still (sealed URL, brand re-checked on fetch) rides on its citation to the member's sources card
+        from . import attribution as _at
+        for c, e in zip(cites, (out.get("citations") or [])[:8]):
+            if _at._still_ok(e.get("still")): c["still"] = e["still"]
+    except Exception: pass
     _prog = _cl and _tn.is_programme()
     _prog_cites = _prog and bool(cites) and all(c.get("method") == "MBang's programme" for c in cites)
     turn.step(sid, label=("Answered" if _cl else "Answered from the lessons"), status="done", run_id=rid, detail=((f"{len(cites)} programme lesson{'s' if len(cites) != 1 else ''}" if _prog_cites else f"{len(cites)} of your docs") if cites else "general guidance") if _cl else f"{len(cites)} sources")
@@ -1487,8 +1492,11 @@ def t_review_work(turn, sid, c, user):
         for x in card["criteria"]: x["fix"] = _co.no_num_proof(x["fix"])
     turn.emit(card)
     turn.step(sid, label=f"Reviewed: {out.get('type_label', 'asset')} scored {out.get('score')}/100", status="done", run_id=rid)
+    _refs = str(out.get("programme_refs") or "")   # P8 #4: programme members see which lessons the review was checked against
     return {"tool": "review_work", "score": out.get("score"), "type": out.get("type_label"), "summary": card["summary"], "top_fixes": card["top_fixes"][:3],
-            "note": "The full score, criteria and rewrite are in the review card above. Reply in your own words: open with the score out of 100 and what it is, "
+            **({"programme_refs": _refs} if _refs else {}),
+            "note": (f"End your reply with this line exactly, on its own: {_refs} " if _refs else "") +
+                    "The full score, criteria and rewrite are in the review card above. Reply in your own words: open with the score out of 100 and what it is, "
                     "then the 2-3 biggest fixes from top_fixes, each with the exact line to change. " + ("Suggested lines use only the member's real offer, price and CTA: fit the structure to that price level (no application form, 'ability to invest' qualifying, 'high-ticket' or 'discovery call' for a low-priced offer). "
                      "Never invent numbers, durations, patients, results or treatments they didn't mention: write [PROOF: ...] instead. No absolute health or outcome claims in suggested lines "
                      "(pain-free, painless, guaranteed, 'fixes that in one visit'): describe the process instead. " if client() else "") + "Don't paste back their copy or the whole rewrite, don't call the "

@@ -81,8 +81,11 @@ def run(text, kind="auto", student=None, _started=None):
             res = tools.search([c["q"]], k=2, doc_ids=set(c["docs"]) or None) if c["docs"] else []
             if len(res) < 2: res += [x for x in tools.search([c["q"] + " " + rub["label"]], k=3) if x["chunk"].id not in {y["chunk"].id for y in res}][: 2 - len(res)]
             ev = tools.evidence_from(res, prefix="E", start=n); n += len(ev)
+            if not ev:   # P8 #4: a programme member's own workspace has no course KB; check the point against the programme's lessons/SOPs
+                ev = programme_evidence(c["q"] + " " + rub["label"], n, seen); n += len(ev)
             crit_ev[c["key"]] = [e["ref"] for e in ev]; ev_all.extend(ev)
         return {k: v for k, v in crit_ev.items()}
+    seen = set()
     r.tool("search_corpus_per_rule", {"rules": len(rub["criteria"])}, gather, plan_idx=3)
     crit_out, summary, top_fixes, rewrite = [], "", [], ""
     # the full "what to change" pass (verdict, before/after lines, full rewrite, the move) runs in parallel with the rubric scoring
@@ -149,12 +152,43 @@ def run(text, kind="auto", student=None, _started=None):
     try:   # FINAL A2: ad-review points carry references too: the programme lessons/SOPs the scored points were checked against
         from .. import attribution
         from .coach import grounded_marker
-        labs = [attribution.member_cite(e) for e in ev_all if e["ref"] in used][:6]
-        if labs and ans: ans = ans.rstrip() + "\n\n" + grounded_marker(labs)
-    except Exception: pass
+        refd = [e for e in ev_all if e["ref"] in used] or [e for e in ev_all if e.get("_origin") == "programme"]   # P8 #4: the lessons the points were checked against
+        labs = [attribution.member_cite(e) for e in refd][:6]
+        marker = grounded_marker(labs) if labs else ""
+        if marker and ans: ans = ans.rstrip() + "\n\n" + marker
+    except Exception: marker = ""
     return r.finish({"answer": ans, "deep": deep, "type": kind, "type_label": rub["label"], "score": total, "mode": mode, "criteria": crit_out, "summary": summary,
-                     "top_fixes": top_fixes, "rewrite": rewrite, "checks": h, "evidence": [e for e in ev_all if e["ref"] in used] or ev_all[:6],
-                     "line_fixes": lf, "coaching_kind": ck})
+                     "top_fixes": top_fixes, "rewrite": rewrite, "checks": h, "evidence": [_safe_ev(e) for e in ([e for e in ev_all if e["ref"] in used] or ev_all[:6])],
+                     "line_fixes": lf, "coaching_kind": ck, **({"programme_refs": marker} if marker else {})})
+
+
+def _safe_ev(e):
+    """P8 #4: a programme note is the rule the model checks against, never shown to the member: its row keeps the member label only."""
+    if e.get("file") != "programme": return e
+    from .. import attribution
+    try: lab = attribution.member_cite(e).get("label") or "Programme lesson"
+    except Exception: lab = "Programme lesson"
+    return {"ref": e["ref"], "title": lab, "kind": e.get("kind"), "file": "", "lines": "", "quote": "", "at": e.get("at")}
+
+def programme_evidence(q, start, seen, k=2):
+    """P8 #4: evidence rows (E#) from the programme's method notes for a programme member's review (ad, VSL, funnel page...). Each row
+    keeps its internal origin/path/time so attribution.member_cite labels it 'Programme, <lesson>, <time>'; the note text is only
+    shown to the model as the rule, never to the member. [] for the owner, buyer/white-label workspaces or on any error."""
+    try:
+        from .. import tenancy, member_method
+        if not (tenancy.is_client() and tenancy.is_programme() and member_method.cites_on()): return []
+        out = []
+        for nt in member_method.notes_meta(q):
+            key = (nt.get("_path"), nt.get("title"))
+            if key in seen: continue
+            seen.add(key)
+            out.append({"ref": f"E{start + len(out)}", "kind": nt.get("kind") or "lesson", "title": nt.get("title") or "Programme lesson",
+                        "file": "programme", "lines": "", "quote": nt.get("text") or "", "quality": "ok", "chunk_id": None, "doc_id": "",
+                        "_origin": nt.get("_origin") or "programme", "_path": nt.get("_path"), "at": nt.get("at")})
+            if len(out) >= k: break
+        return out
+    except Exception:
+        return []
 
 
 def review_answer(label, score, summary, top_fixes, deep=None):

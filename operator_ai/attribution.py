@@ -190,7 +190,9 @@ def clean_title(t):
     t = re.sub(r"\bkajabi\s+", "", t, flags=re.I); t = re.sub(r"\bkajabi\b", "programme", t, flags=re.I)
     t = re.sub(r"\s*·\s*reference\s+\d+\b", "", t, flags=re.I)
     t = _TS_TAIL.sub("", t)
-    t = re.sub(r"\.(?:txt|md)\b", "", t); t = re.sub(r"[\w-]+/[\w./-]+", "", t)
+    # P8 #6: only real paths go ("course/transcripts/x", "kb/kajabi/y", "notes/vsl.md"); a title's own "Ads/Funnels" or "DM/Email" stays
+    t = re.sub(r"\b(?:[\w-]+/){2,}[\w.-]*|\b(?:course|kb|sops|data|transcripts|views|kajabi|uploads|library)/[\w./-]+|\b[\w-]+/[\w-]*\.\w{2,4}\b", "", t)
+    t = re.sub(r"\.(?:txt|md)\b", "", t)
     t = re.sub(r"\s+", " ", t).strip(" -·|:,")
     return (t[:1].upper() + t[1:])[:90] if t else "Programme lesson"
 
@@ -269,6 +271,7 @@ def member_cite(c, answer="", origin=None, source_text=None):
     out = {"ref": ref, "label": label, "title": label, "group": group, "note": group_note(o), "kind": kind, "preview": pv or None, "quote": q,
            "quote_verified": bool(q)}
     if at: out["at"] = at
+    if _still_ok(c.get("still")): out["still"] = c["still"]   # P8 #2: the sealed programme still survives the member mapping
     if c.get("line") is not None and o == "house": out.pop("line", None)
     return {k: v for k, v in out.items() if v is not None}
 
