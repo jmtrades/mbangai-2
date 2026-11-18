@@ -138,9 +138,22 @@ def read_root():
     """Where the app READS the KB: the knowledge store's read view (datacenter-v1). Only when KB_DIR has been pointed away from the
     store-managed dir (a test fixture or a sandbox) is that dir read as-is; production KB_DIR == the store's sync source."""
     kb = Path(config.KB_DIR)
-    try: managed = kb.resolve() == Path(config.KB_STORE_SOURCE).resolve()
-    except OSError: managed = False
-    return Path(config.STORE_VIEW) / "kb" if managed else kb
+    return Path(config.STORE_VIEW) / "kb" if store_managed(kb) else kb
+
+def store_managed(kb=None):
+    """FINAL A1: True when the app must read the KB from the store view. Two cases: KB_DIR IS the store's sync source (dev boxes), or
+    the one-disk deploy (Render: OPERATOR_DATA_DIR=/data, store at /data/knowledge_store, KB_DIR defaults to /data/kb while the sync
+    source is /app/data/kb). Before this the deploy read a stale /data/kb/ACTIVE.json, so ads_library (and every visual note) was 0
+    on live although the promoted view c0031739 carries 4584 ads_library docs. A test fixture pointing KB_DIR elsewhere is still
+    read as-is (its store is not under its data dir)."""
+    kb = Path(config.KB_DIR) if kb is None else Path(kb)
+    try:
+        if kb.resolve() == Path(config.KB_STORE_SOURCE).resolve(): return True
+        data = Path(config.DATA_DIR).resolve()
+        store = Path(config.KNOWLEDGE_STORE).resolve()
+        return kb.resolve() == data / "kb" and (store == data / "knowledge_store" or data in store.parents) \
+            and (Path(config.STORE_VIEW) / "kb" / "ACTIVE.json").exists()
+    except OSError: return False
 
 def manifest_path(cid): return Path(config.KB_DIR) / cid / "manifest.jsonl"   # ingestion write side
 

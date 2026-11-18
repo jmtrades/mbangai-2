@@ -31,6 +31,8 @@ def main():
     print(json.dumps({"licences": {s: library_licences.licensed(s) for s in library_licences.SOURCES}, "store": str(ks), "view": view,
                       "ads_library_active": len(act), "visual_active": sum(1 for k in act if k.startswith("visual-")),
                       "stills_sampled": len(shas), "stills_hydrated": n_real, "stills_lfs_pointer": n_ptr}, indent=1))
+    from operator_ai import library_licences as _ll
+    print("library_health:", json.dumps(_ll.library_health()))   # FINAL A1: read_root + ads_library/visual counts + problems
     rd = ev.stills_ready()
     for r in rd["rows"]: print(r)
     print(f"READY {rd['ready']}/24 (bar {rd['needed']})" + (f": {rd['why']}" if rd["why"] else ""))

@@ -1483,6 +1483,10 @@ async def _threads():
     try:
         from . import env_selfcheck as _es; _es.log_startup()   # P2: names-only self-check in the log
     except Exception: pass
+    try:   # FINAL A1: the licensed library (ads_library + visual notes) must be in the read view; say so loudly when it is not
+        from . import library_licences as _ll; _h = _ll.library_health()
+        __import__("logging").getLogger("operator_ai.library").log(30 if _h["problems"] else 20, "library health: %s", _h)
+    except Exception as e: __import__("logging").getLogger("operator_ai.library").warning("library health failed: %s", e)
     def _footage_sweeper():   # launch FINAL A-1: on boot and every 5 minutes, refund renders a restart left stuck
         import time as _t
         from . import footage_ads as _fa

@@ -109,3 +109,17 @@ def switch_licence(p: dict = Body(...), u=Depends(auth.require("usage_admin"))):
     s = p.get("source"); on = p.get("enabled")
     if s not in SOURCES or not isinstance(on, bool): raise HTTPException(400, "source must be one of " + ", ".join(SOURCES) + " and enabled true or false")
     return set_enabled(s, on, by=u["username"])
+
+def library_health():
+    """FINAL A1 boot check (no model call, read-only): the licensed library must actually be loaded in the read view.
+    Returns {"ok", "problems": [...], "read_root", "ads_library_active", "visual_active"}. A problem is: the 'haynes' licence is on
+    but ads_library has 0 active docs, or 0 visual notes (the 18 Nov live state: READY 0/24 'no visual note among the notes')."""
+    from . import kb_sources as _kb
+    act = _kb.active_ids().get("ads_library", {})
+    vis = sum(1 for k in act if str(k).startswith("visual-"))
+    out = {"read_root": str(_kb.read_root()), "store_managed": _kb.store_managed(), "ads_library_active": len(act), "visual_active": vis, "problems": []}
+    if licensed("haynes"):
+        if not act: out["problems"].append("haynes licence is on but ads_library has 0 active docs in the read view")
+        if not vis: out["problems"].append("haynes licence is on but there are 0 visual notes in the read view")
+    out["ok"] = not out["problems"]
+    return out
