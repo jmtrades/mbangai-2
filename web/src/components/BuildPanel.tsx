@@ -5,6 +5,7 @@ import { SiteCard } from "@/components/SiteCard";
 import * as React from "react";
 import { CheckCircle2, Download, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
+import { creditsChanged } from "@/lib/credits";
 import { Badge, Button, Card, CardHeader, WorkspaceContext } from "@/components/ui";
 import { Md, NeedsInput } from "@/components/agent";
 import type { Deliverable } from "@/lib/ask";
@@ -46,7 +47,7 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
         }
       }
     } catch (e) { setMsg(e instanceof Error && e.message ? `${e.message}. Press the button again in a moment.` : "Couldn't start the build. Press the button again in a moment."); }
-    setBusy(false);
+    setBusy(false); creditsChanged();   // B12: the header credit badge shows the balance after the build, not before
   };
   const notes = run?.trace?.notes ?? []; const plan = run?.trace?.plan ?? [];
   const secs = run ? ((busy ? now / 1000 : run.finished ?? now / 1000) - run.started) : 0;
@@ -78,7 +79,7 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
         {doc.site && <div className="mb-4"><SiteCard site={doc.site} /></div>}
         <div className="mb-4 grid gap-3"><FallbackNotice d={doc} /><Customise d={doc} onNew={(nd) => { setDoc(nd); onDone?.(nd); }} /></div>
         {extra?.(doc)}
-        <div className="mb-3"><NeedsInput text={doc.markdown} items={(doc as { meta?: { needs_input?: string[] } }).meta?.needs_input} /></div>
+        <div className="mb-3"><NeedsInput text={doc.markdown} items={(doc as { meta?: { needs_input?: string[] } }).meta?.needs_input} flagged={((doc as { meta?: { claims_flagged?: string[] } }).meta?.claims_flagged || []).length} /></div>
         <div className="max-h-[1400px] overflow-y-auto pr-1"><Md text={doc.markdown} /></div>
       </Card>}
     </div>

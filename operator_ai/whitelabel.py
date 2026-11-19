@@ -30,6 +30,9 @@ RULES = [
     (re.compile(r"\bsendgrid\b", re.I), "email"),
     (re.compile(r"\bOpenAI\b"), _cap("the AI model")),
     (re.compile(r"\bopenai\b", re.I), "ai"),
+    # C6 (248be6d9): "Speech provider console login (Deepgram or ElevenLabs)" became "(the voice service or the voice service)"
+    (re.compile(r"\bSpeech provider console login \((?:Deepgram|ElevenLabs)(?: or (?:Deepgram|ElevenLabs))?\)"), _cap("your speech service account")),
+    (re.compile(r"\b(?:Deepgram or ElevenLabs|ElevenLabs or Deepgram)\b"), "ElevenLabs"),   # one name -> one "the voice service", never a pair
     (re.compile(r"\b(?:ElevenLabs|Deepgram)\b"), _cap("the voice service")),
     (re.compile(r"\b(?:elevenlabs|deepgram)\b", re.I), "voice"),
     (re.compile(r"\bLiveKit\b"), _cap("the call service")),

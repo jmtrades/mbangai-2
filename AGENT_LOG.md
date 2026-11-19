@@ -1476,3 +1476,72 @@ What to click after deploy: #/playbooks shows "Your business" from the live prof
   paid-plan list" buttons; #/my-practice etc. have no "POST" badges; #/usage per-day <= 30-day total / 7-ish and no "0 days";
   as a member, /api/ops/grok-parity -> 403, /classic/ -> 404, #/voice hidden, #/nonexistent-xyz -> "That page doesn't exist".
 ```
+
+```text
+Date/time: 2026-11-19 (Europe/London, UTC+0)
+Author: Claude Code
+What done: Junior's CLAUDE_NEXT_c0c8e26a.md, in order. Base c0c8e26a (= origin/master = live). LOCAL COMMIT ONLY until Ramsey confirms
+  no paid eval is running. Rollback tag: pre-fix-20261119d = c0c8e26a.
+Skipped (already live / not mine): B1 activation ($14 cap ACTIVE, verified by Junior); C1 Google sign-in (done and tested per Ramsey);
+  the browser-verified items (no POST badges, #/usage, unknown routes, member /classic/, Voice hidden, GBP billing, Playbooks seed text).
+B4 / n02 NOT CHANGED - needs Junior's decision. Reproduced locally on the real store (views/current, read only): 'High-ticket ads method
+  · reference 3918' is ads_library:visual-klbmryyyr8 "Lesson: How to Build a Local PMAX Campaign" - a real Google Performance Max lesson
+  whose key frames show the Asset group screen (headlines, Ad strength, 'Add at least 1 landscape image'). 13 visual notes in the ads
+  library mention Performance Max / PMax. So visual_match() is RIGHT to match n02; the "not_covered" label is stale since the ads
+  library went live. Making the matcher reject it would hide a genuine lesson from members. Options: (a) change n02 to a platform the
+  library really lacks (0 visual notes: "Reddit Ads", "Amazon Seller Central"; Reddit is not in visual_knowledge._PLATFORMS yet, so
+  add it there too), or (b) re-label n02 as a vision row. v12/v19/v21 (vision=0 on visual rows) NOT checked: the local retrieval run
+  needs the full corpus embedding and did not finish here.
+E1 write-vs-post routing: "Write me a short client success story I can post on Instagram ..." matched the publish fast-route
+  (R_POST "post on instagram") and was charged. -> social_meta.is_write(): write/draft/compose/create/... requests (no https link, no
+  "post this", no "network: caption") go to the coach in both fast() and t_post; the coach's story_request_answer then gives the
+  marked [your story: ...] slot. "post to instagram: ... https://...jpg" / "post this to instagram" still publish.
+B2 persona caption: story_guard catches "One busy dad in his 30s came to us", "A mum of two joined our programme", "Mark, 41, signed up"
+  and the follow-on beat ("He joined our...", "Juggling a full-time job..."). Client/persona stories now get CLIENT_PLACEHOLDER
+  "[your client's real story: their result, in their words, with their permission]"; first-person/family stories keep the old slot.
+B3 webinar invented claims (structural, not exact strings): new operator_ai/claim_check.py runs on every webinar/VSL build
+  (mbang build tail). Flags by SHAPE: any £/$/€ amount not in the member's profile or own words (bonus values, value-stack totals),
+  first-person backstory ("how I got here", "it left me", "N years back I", "I've been where you are", heading "My own low point"),
+  client results / crowd claims ("one dad hit...", "the dad finishes...", "most dads say", "nine out of ten", "pays for itself"),
+  guarantees/refunds unless profile.guarantee, deadlines/scarcity ("midnight", "doors shut Friday", "only 7 places") unless
+  profile.deadline, and "Add: rewrite: ..." leftovers. Each becomes a marked _(add ...)_ slot listed in Needs your input, e.g.
+  "your real origin story", "the real value of this bonus, or remove it", "your actual guarantee terms, or remove it". The webinar
+  prompt (MUST["webinar"]) no longer asks for "the offer stack" and forbids the same things up front. Tested on the live lines AND
+  paraphrases; honest lines (profile price, "no guarantee of results", "I'll show you...") are kept.
+B5 Needs your input: stage directions ([pause 2s, look straight at camera], [start with warm ... tone, slight smile]) stay as italic
+  directions and never reach the list; a bare [placeholders]/[TBD] token is dropped; slot wording is kept as written. "Nothing was
+  invented for you" shows only when the claim check removed nothing (chat card, BuildPanel/NeedsInput); otherwise "I took out N kinds
+  of claim I couldn't back up and marked the gaps."
+E2/C4 stale holds: the 1,650 "Waiting for your OK" rows are the HOSTED webinar build (pages, room, reminders: price book 1,650),
+  parked silently by mbang's make-real step right after the 72-credit SCRIPT build. -> that step now says "Your script is built
+  (charged above). Optional next step: Your hosted webinar (pages, room, slides and reminders) uses about 1,650 credits ..."; cards and
+  Billing name it "hosted webinar"/"hosted funnel"; a newer ask supersedes older waiting rows of the same build (5 -> 1); un-confirmed
+  estimates expire after 24 h (they never reserved credits). Prices themselves NOT changed (B15, Junior's economics: coach answers
+  13-26 credits metered, hosted webinar 1,650, funnel 1,100).
+B12 (part) header credit badge lag: the badge refetches after every chat turn and every BuildPanel build (it only refetched on a
+  low/empty signal change before).
+E3 owner AI panel: GET /api/ops/ai-budget (platform owner only; 403 for member workspaces) = ai_ledger.owner_panel(), read-only:
+  AI state, lifetime cap, spent (+% incl. reserved), member AI state, member spend today vs the daily cap, per-workspace/per-call caps,
+  and when activation is HELD a plain line: "activation was for commit X, this deploy is Y. Re-run scripts/ai_activate.py in the
+  Render shell after every deploy." Shown as an "AI spend" card on owner Plan and usage (#/billing). Unknown amounts say "not known",
+  never 0. "Self-critique 0 tokens" IS intentional (rules checks run; AI rewrites stay off until that budget > 0): now reads
+  "Self-critique AI rewrites: off (rules checks still run)".
+C6 Settings -> Connections "(the voice service or the voice service)": member scrub now says "your speech service account".
+Tests/results (each file alone, 10-min timeout): tests/test_live_fixes_c0c8e26a.py 52 passed (new: E1 routing, B2, B3 live lines + paraphrases, B5, E2, E3, C6, B12).
+  163 related files re-run (story/coach/social/webinar/mbang/fallback/acceptance + ledger/activate/api_ops/billing/credits/paused builds):
+  all pass except 4 that do not touch this change: test_demo_split vault 0o700 file modes and test_grokparity symlink (Windows-only),
+  test_p9_addendum_live budget alert ('Your decision.' vs 'your decision', metrics.py copy from the previous session) and
+  test_release_prep path ratchet (scripts/ai_standing.py hardcoded path). Updated on purpose: 3 old asserts accept the new client slot.
+  tsc clean; check.mjs "UI checks passed (136 source files)"; line endings match HEAD (paused_builds.py stays CRLF); secret_scan 0.
+NOT DONE (next session, in this order): B4/n02 per Junior's choice above, then v12/v19/v21; B9 roleplay page; B10 Webinars/VSL build
+  buttons; B12 rest (empty Recent questions); B13 AI outreach + manual lead + CSV import; B14 accountability mapping + AI reply; B16 e2e
+  git crash; B17 restore drill cron; C10 mobile overflow (#/credits, /cookies); C11 #/diagnostic auto-POST; C12 demo affordances; C16
+  label debits + outcome counters; D2, D4-D11 owner screens; webinar title ignoring the member's topic (E-list note).
+JUNIOR DECIDES: B4/n02 option (a) or (b); B15 credit prices (coach answer, hosted webinar/funnel); D3, D12, C14, HSTS.
+What to click after deploy: (1) re-run ai_activate.py in the Render shell (the owner Plan page now says so when HELD); (2) owner
+  #/billing -> "AI spend" card shows ACTIVE, $14 cap, spent, member spend today of $1.00; (3) as a member ask "Write me a short client
+  success story I can post on Instagram about a dad who lost weight" -> coach reply with the [your story: ...] slot, no "needs a
+  photo"; (4) Webinar ops -> Build my webinar -> no origin story / results / £ values / refund / midnight; amber slots; Needs your input
+  lists only real inputs and says "I took out N kinds of claim..."; (5) #/billing: at most one waiting hosted-webinar row, named
+  "hosted webinar"; header badge matches the balance after a build; (6) Settings -> Connections: "your speech service account".
+```

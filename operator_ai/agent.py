@@ -1062,8 +1062,11 @@ def t_build(turn, sid, c, user):
     q = sum(len(d.get("queued") or []) if isinstance(d.get("queued"), list) else int(bool(d.get("queued"))) for d in out.get("deliverables") or [])
     if q: turn.emit({"t": "card", "kind": "queue", "count": q, "text": f"{q} draft{'s' if q != 1 else ''} waiting in your approval queue. Nothing has been sent."})
     need = list(dict.fromkeys(x for d in out.get("deliverables") or [] for x in (d.get("needs_input") or [])))[:6]   # live fix A7
-    if need: turn.emit({"t": "card", "kind": "needs_input", "items": need,
-                        "text": "Before this is ready to use, tell me: " + "; ".join(need) + ". I'll fill them in. Nothing was invented for you."})
+    flagged = [x for d in out.get("deliverables") or [] for x in (d.get("claims_flagged") or [])]
+    # B5 (c0c8e26a): "Nothing was invented for you" only when the claim check found nothing to take out
+    if need: turn.emit({"t": "card", "kind": "needs_input", "items": need, **({"flagged": len(flagged)} if flagged else {}),
+                        "text": "Before this is ready to use, tell me: " + "; ".join(need) + ". I'll fill them in. "
+                                + (f"I took out {len(flagged)} kind{'s' if len(flagged) != 1 else ''} of claim I couldn't back up and marked the gaps." if flagged else "Nothing was invented for you.")})
     turn.step(sid, label=f"Built: {title}" + (" (needs your input)" if need else ""), status="done", run_id=rid, secs=round(time.time() - turn.t0, 1),
               **({"detail": f"Kept the names from your offer ({fixed} renamed mention{'s' if fixed != 1 else ''} fixed)"} if fixed else {}))
     extra = {}

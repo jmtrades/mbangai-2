@@ -71,7 +71,7 @@ INVENTED = ["One dad I worked with felt exactly like you. In 12 weeks he dropped
 def test_invented_client_stories_never_reach_copy(text):
     from operator_ai import story_guard as sg
     out = sg.scrub_stories(text, member="")
-    assert sg.PLACEHOLDER in out
+    assert sg._has_ph(out)   # c0c8e26a B2: either marked slot
     for bit in ("worked with", "client of mine", "helped hundreds", "dropped the weight", "sleeping again"):
         assert bit not in out
 

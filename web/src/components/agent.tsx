@@ -127,12 +127,12 @@ export function gapItems(text: string): string[] {
   return out;
 }
 /** B5: the "needs your input" banner over a build that still has gaps. */
-export function NeedsInput({ text, items }: { text?: string; items?: string[] }) {
+export function NeedsInput({ text, items, flagged }: { text?: string; items?: string[]; flagged?: number }) {
   const list = (items && items.length ? items : gapItems(text || "")).slice(0, 8);
   if (!list.length) return null;
   return <div role="status" className="rounded-[10px] border border-[var(--warn,#c98a1b)] bg-[color-mix(in_srgb,var(--warn,#c98a1b)_10%,transparent)] px-3.5 py-2.5 text-[13px]">
     <p className="font-semibold">Needs your input</p>
-    <p className="mt-0.5">Before this is ready to use, tell me: {list.join("; ")}. Nothing was invented for you.</p>
+    <p className="mt-0.5">Before this is ready to use, tell me: {list.join("; ")}. {flagged ? `I took out ${flagged} kind${flagged === 1 ? "" : "s"} of claim I couldn't back up and marked the gaps.` : "Nothing was invented for you."}</p>
   </div>;
 }
 export function Inline({ text }: { text: string }) {

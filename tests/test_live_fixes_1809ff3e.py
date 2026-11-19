@@ -61,7 +61,7 @@ KEEP = ["Don't promise anyone they will drop two stone in 12 weeks.", "Aim for t
 
 @pytest.mark.parametrize("line", INVENTED)
 def test_invented_stories_and_results_become_a_marked_slot(line):
-    assert SG.scrub_stories(line, member="") == SG.PLACEHOLDER
+    assert SG.scrub_stories(line, member="") in (SG.PLACEHOLDER, SG.CLIENT_PLACEHOLDER)   # c0c8e26a B2: client stories get the client slot
 
 
 @pytest.mark.parametrize("line", KEEP)
@@ -174,7 +174,7 @@ def test_b2_success_story_ask_with_no_proof_gets_only_a_slot():
                                   "One dad told us after week three he was stronger than he was in his twenties.",
                                   "I used to come home wrecked at 7pm"])
 def test_b3_live_webinar_story_lines_become_a_slot(line):
-    assert SG.scrub_stories(line, member="") == SG.PLACEHOLDER
+    assert SG.scrub_stories(line, member="") in (SG.PLACEHOLDER, SG.CLIENT_PLACEHOLDER)   # c0c8e26a B2: client stories get the client slot
 
 
 def test_b3_value_stacks_are_dropped():

@@ -132,6 +132,14 @@ def chat(X):
     R_INBOX = re.compile(r"\b(?:check|read|show|any|what)\b[^.?!\n]{0,25}\b(?:dms?|messages|inbox)\b", re.I)
     R_REPLY = re.compile(r"\b(?:reply|respond|answer)\b[^.?!\n]{0,25}\b(?:dms?|messages|inbox)\b", re.I)
     SOCIAL = re.compile(r"\b(?:instagram|insta|ig|facebook|fb|dms?|messenger)\b", re.I)
+    # E1 (live c0c8e26a): "Write me a short client success story I can post on Instagram" went to the publish tool ("Instagram posts need
+    # a photo") and was charged. A request to WRITE / draft copy is a coach job; only "post this to instagram: ..." publishes.
+    WRITE = re.compile(r"^\s*(?:(?:hey|hi),?\s+)?(?:(?:can|could|would|will) you\s+|please\s+|pls\s+|i (?:need|want|'d like)(?: you)?(?: to)?\s+|let's\s+)*"
+                       r"(?:write|re-?write|draft|compose|create|craft|come up with|give me|make me|generate|brainstorm|suggest|think up|help me)\b"
+                       r"|\b(?:write|draft|compose|craft)\s+(?:me\s+|us\s+)?(?:a|an|some|\d+|the|my)\b", re.I)
+    def is_write(t):
+        t = t or ""
+        return bool(WRITE.search(t)) and "https://" not in t and not re.search(r"\b(?:post|publish|share)\s+(?:this|it|that)\b|:\s*\S", t, re.I)
 
     def _llm(sys, user, default):
         try:
@@ -146,7 +154,7 @@ def chat(X):
         if not X._owner_or_coach(turn, sid, user, "Posting"): return {"tool": "social_post", "final": True}
         t = turn.user_text
         if (re.search(r"^\s*(?:what|which|how|any|give me)\b|\b(?:ideas?|what (?:should|can|to) (?:i |we )?post)\b", t, re.I)
-                and not re.search(r"https://", t) and ":" not in t):   # a content question the planner sent here: answer it, don't demand a photo
+                and not re.search(r"https://", t) and ":" not in t) or is_write(t):   # a content question / write request the planner sent here: answer it, don't demand a photo
             return X.agent.t_coach(turn, sid, {"question": t}, user) if hasattr(X, "agent") else {"tool": "social_post", "final": True}
         net = "instagram" if re.search(r"\b(?:instagram|insta|ig)\b", t, re.I) else "facebook"
         img = (re.findall(r"https://\S+\.(?:jpe?g|png)\b\S*", t, re.I) or [None])[0]
@@ -193,7 +201,7 @@ def chat(X):
 
     def fast(t, tid, user):
         go = lambda tool: ({"action": "tools", "say": "", "calls": [{"tool": tool}]}, "fast")
-        if (R_POST.search(t) and not re.search(r"\b(?:schedule|every|next week|tomorrow at|ads?)\b", t, re.I)
+        if (R_POST.search(t) and not is_write(t) and not re.search(r"\b(?:schedule|every|next week|tomorrow at|ads?)\b", t, re.I)
                 and not re.search(r"^\s*(?:what|which|how|why|when|should|any|give me|ideas?)\b|\b(?:ideas?|what (?:should|do|can|to)|should i)\b", t, re.I)):   # "what should I post on Instagram?" is a content question, not a publish
             return go("social_post")
         if SOCIAL.search(t) and R_REPLY.search(t): return go("social_reply")

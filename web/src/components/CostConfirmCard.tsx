@@ -9,7 +9,7 @@ import { fmt } from "@/lib/credits";
 import { cn } from "@/lib/utils";
 
 type Row = { id: string; status: string; slug?: string | null; message?: string | null; kind?: string };
-type Card = { id: string; credits: number; balance: number; balance_after: number; short: boolean; what: string; status: string; label: string };
+type Card = { id: string; credits: number; balance: number; balance_after: number; short: boolean; what: string; status: string; label: string; title?: string };
 
 const LINK: Record<string, string> = { webinar: "register", funnel: "watch" };
 
@@ -49,7 +49,7 @@ export function CostConfirmCard({ c }: { c: Card }) {
   const after = c.balance_after;
   return (
     <div className="rounded-[16px] border border-border bg-card px-5 py-4 text-[13.5px]" role="group" aria-label={`Cost of your ${c.label}`}>
-      <p className="flex items-center gap-2 font-medium"><Coins size={15} aria-hidden />Your {c.label} uses about {fmt(c.credits)} credits</p>
+      <p className="flex items-center gap-2 font-medium"><Coins size={15} aria-hidden />Your {c.title || c.label} uses about {fmt(c.credits)} credits</p>
       {c.what && <p className="mt-1 text-muted-foreground">{c.what} If it fails for a technical reason, the credits come back.</p>}
       <dl className="mt-3 grid max-w-xs grid-cols-2 gap-x-4 gap-y-1 tabular-nums">
         <dt className="text-muted-foreground">Your balance</dt><dd className="text-right">{fmt(c.balance)}</dd>

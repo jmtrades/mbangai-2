@@ -5,6 +5,14 @@ import contextvars, re
 
 MEMBER_TEXT = contextvars.ContextVar("story_member_text", default="")
 PLACEHOLDER = "[your story here: a real moment from your own experience]"
+CLIENT_PLACEHOLDER = "[your client's real story: their result, in their words, with their permission]"   # B2: a third-party story
+_CLIENTISH = re.compile(r"\b(?:client|customer|student|member|mentee|dad|mum|mom|father|mother|guy|lad|lady|woman|man|bloke|parent|couple)s?\b|\b(?:he|she) (?:joined|came)\b", re.I)
+def _has_ph(s): return PLACEHOLDER in (s or "") or CLIENT_PLACEHOLDER in (s or "")
+def _slot_for(hit):
+    """B2: a client/persona story gets the client slot; a first-person story keeps the 'your story' slot."""
+    h = hit or ""
+    if re.search(r"\b(?:my|me and my) " + _FAMILY + r"\b", h, re.I): return PLACEHOLDER   # the member's own family story
+    return CLIENT_PLACEHOLDER if _CLIENTISH.search(h) else PLACEHOLDER
 
 _FAMILY = r"(?:wife|husband|partner|fianc[ée]e?|girlfriend|boyfriend|kids|son|daughter|family|mum|mom|dad|mother|father|sister|brother|nan|gran|dog)"
 STORY = re.compile(
@@ -49,6 +57,12 @@ STORY = re.compile(
     r"|\bI (?:was|'ve been|have been) (?:exactly |once |just |right )?where you are\b|\b(?:a few|some|several|\d+|two|three|five) years (?:ago|back),? (?:I|me|my)\b"
     r"|\b(?:one|a|another|this) (?:[\w-]+ ){0,2}(?:client|dad|mum|mom|member|student|customer|guy|woman|man|lady|lad|parent)s? (?:told|said to|messaged|emailed|texted|wrote to) (?:us|me)\b"
     r"|\b(?:office|desk|corporate|full-on|full-time|9-to-5) job,? (?:and |with )?(?:two|three|\d) (?:young |little |small )?(?:kids|children)\b"
+    # B2 (c0c8e26a live caption): an invented persona told as if it happened ("One busy dad in his 30s came to us exactly like that.",
+    # "A mum of two joined our programme…", "Mark, 41, signed up last spring")
+    r"|\b(?:one|a|another|this|that|our) (?:[\w-]+ ){0,4}(?:client|dad|father|mum|mom|mother|member|student|customer|guy|woman|man|lady|lad|parent|bloke|couple)s?"
+    r"(?: of (?:two|three|\d))?(?: in (?:his|her|their) (?:\d0s|\d0's|twenties|thirties|forties|fifties|sixties|early \w+|late \w+|mid-?\w+))?,?"
+    r" (?:came to|joined|signed up (?:with|for|to)|reached out to|found|started with|enrolled (?:in|on|with)|walked into) (?:us|me|our|my)\b"
+    r"|\b[A-Z][a-z]+, (?:\d\d|a \w+ \w+),? (?:came to|joined|signed up|reached out|started)\b"
     # live fix A3 (webinar on real AI): an invented first-person life story ("I had two young kids and a full-on office job…")
     r"|\bI (?:had|have|was juggling|was raising) (?:two|three|four|\d|a|an) (?:young |little |small )?(?:kids|children|boys|girls|sons?|daughters?)\b"
     r"|\bI (?:had|was in|worked|was working) (?:a |an )?(?:full-on|full-time|demanding|desk|office|corporate|9-to-5) (?:[\w-]+ )?(?:job|role|career)\b"
@@ -58,7 +72,8 @@ _BUYER = re.compile(r"^#{1,6} .*\b(?:their words|pains?|desires?|objections?|voi
 _SENT = re.compile(r"(?<=[.!?])\s+|(?<=own experience\])\s+")
 _ADVICE = re.compile(r"\b(?:avoid|never|don't|do not|instead of|no (?:fake|invented)|made-up|invented|fake|e\.g\.|for example)\b|\blines? like\b", re.I)
 _PAST = re.compile(r"\bI (?:tried|built|made|created|found|felt|had|was|got|went|knew|thought|spent|learned|learnt|realised|realized|started|decided|changed|turned|figured|wasted)\b|\bmy (?:family|wife|husband|kids)\b"
-                   r"|\b(?:he|she|they) (?:finally |had |'d )?(?:dropped|lost|went|hit|made|closed|doubled|tripled|kept|booked|signed|got|was|were|felt|started|grew|landed|saw)\b|\b\d+ (?:days|weeks|months|years) later\b", re.I)   # F-024: the rest of an invented client's beat
+                   r"|\b(?:he|she|they) (?:finally |had |'d )?(?:dropped|lost|went|hit|made|closed|doubled|tripled|kept|booked|signed|got|was|were|felt|started|grew|landed|saw|joined|came|found|finished|ended)\b|\b\d+ (?:days|weeks|months|years) later\b"
+                   r"|^\W*(?:juggling|balancing|working|running|struggling|stuck|exhausted|tired|drained)\b", re.I)   # B2: the persona's set-up fragment   # F-024: the rest of an invented client's beat
 def _hit(x): return STORY.search((x or "").replace("\u2019", "'").replace("\u2018", "'"))
 
 def _told(sent, member):
@@ -75,9 +90,9 @@ def _seg(line, member):
         if m and not _told(s, member) and not _ADVICE.search(s[:m.start()]):
             if not put:
                 pre = re.match(r"^(?:[-*>]\s+|\d+\.\s+)?(?:\*\*[^*]{1,40}:\*\*\s*|[A-Z][\w ]{0,30}:\s+)?", s).group(0)   # keep a 'Hook:' / bullet lead-in
-                keep.append(pre + PLACEHOLDER); put = True
+                keep.append(pre + _slot_for(m.group(0))); put = True
             continue
-        if PLACEHOLDER in s: put = True   # already cut once (idempotent across passes)
+        if _has_ph(s): put = True   # already cut once (idempotent across passes)
         elif put and _PAST.search(s.replace("\u2019", "'")) and not _told(s, member): continue   # the rest of the invented beat
         keep.append(s)
     return lead + " ".join(keep) + (" " if line.endswith(" ") else "")
@@ -111,15 +126,15 @@ def story_request_answer(question, profile, memory_text=""):
 def scrub_stories(text, member=None):
     """-> text with invented first-person stories replaced by one placeholder per paragraph. Code blocks and coaching about
     stories ('avoid lines like "My wife and I…"') are left alone."""
-    if not text or not (_hit(text) or PLACEHOLDER in text): return text
+    if not text or not (_hit(text) or _has_ph(text)): return text
     member = MEMBER_TEXT.get() if member is None else member
     out, fence, buyer = [], False, False
     for line in text.split("\n"):
         if line.strip().startswith("```"): fence = not fence; out.append(line); continue
         if line.startswith("#") and not fence: buyer = bool(_BUYER.match(line))   # buyer-voice quotes (ICP pains in their words) are not the owner's story
-        if fence or buyer or not (_hit(line) or PLACEHOLDER in line): out.append(line); continue
+        if fence or buyer or not (_hit(line) or _has_ph(line)): out.append(line); continue
         if line.lstrip().startswith("|"):   # table row: each cell on its own so the columns survive
-            out.append("|".join(_seg(c, member) if (_hit(c) or PLACEHOLDER in c) else c for c in line.split("|"))); continue
+            out.append("|".join(_seg(c, member) if (_hit(c) or _has_ph(c)) else c for c in line.split("|"))); continue
         out.append(_seg(line, member))
     return "\n".join(out)
 

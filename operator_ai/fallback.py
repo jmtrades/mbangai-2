@@ -88,10 +88,21 @@ def placeholder_value(inner, prof):
     return ""
 
 def _note_for(inner):
+    if re.match(r"\s*(?:your (?:real|actual|own)|real|a real)\b", inner, re.I): return f"_(add {inner.strip(' :.')[:80]})_"   # B3: the build's own slot wording
     t = re.sub(r"^(?:insert|add|your|e\.g\.)\s+", "", inner.strip(), flags=re.I).strip(" :.")
     if re.search(r"story|anecdote|experience", t, re.I): return "_(add one true moment from your own experience here; nothing is invented for you)_"
     if re.search(r"proof|testimonial|result|number|claim", t, re.I): return "_(add a real, permissioned result here, or leave this part out)_"
     return f"_(add {t[:60].lower()})_"
+
+# B5 (c0c8e26a): stage directions in a script ("[pause 2s, look straight at camera]", "[start with warm, relatable tone, slight smile]")
+# are not inputs the member owes us; they stay as italic directions and never reach "Needs your input". A bare "[placeholders]" /
+# "[TBD]" token is model noise, not a question: it is dropped.
+STAGE = re.compile(r"^\s*(?:(?:start|open|end|close|finish)\s+(?:with|on)\b|pause\b|beat\b|look\b|lean\b|smile\b|slight\b|nod\b|laugh\b|gesture\b|point\b|"
+                   r"hold\b|slow(?:ly)?\b|speed up\b|cut to\b|b-?roll\b|music\b|sfx\b|on[- ]screen\b|show (?:slide|the slide|screen)\b|next slide\b|click\b|"
+                   r"(?:warm|calm|upbeat|serious|energetic|friendly|relaxed|conversational|excited|soft|firm)\b[^\]]{0,40}\btone\b|tone:|camera\b|to camera\b|"
+                   r"(?:sit|stand|walk|turn)\b|breathe\b|eye contact\b)", re.I)
+_NOISE = re.compile(r"^\s*(?:placeholders?|tbd|tbc|todo|to do|xxx+|insert here|fill(?: me)? in|fill this in|blank|\.\.\.|…)\s*$", re.I)
+
 
 def fill_placeholders(text, prof=None):
     """Replace every bracketed placeholder: the member's own value when the profile has it, else a plain 'add …' note."""
@@ -100,6 +111,8 @@ def fill_placeholders(text, prof=None):
         inner = m.group(1)
         if _REF.match(inner.strip()): return m.group(0)
         if inner.lower().startswith("http"): return m.group(0)
+        if _NOISE.match(inner): return ""
+        if STAGE.match(inner): return f"_{inner.strip()}_"
         v = placeholder_value(inner, prof or {})
         return v if v else _note_for(inner)
     return _PH.sub(rep, text)
@@ -115,6 +128,7 @@ def needs_input(text):
     out = [re.sub(r"\s*;.*$", "", m.group(1)).strip() for m in _ADD_NOTE.finditer(t)] + [m.group(1) for m in _ADD_PLAIN.finditer(t)]
     seen, res = set(), []
     for x in out:
+        if STAGE.match(x) or _NOISE.match(x): continue   # B5: directions and noise are not inputs
         k = x.lower()
         if k not in seen: seen.add(k); res.append(x)
     return res[:6]

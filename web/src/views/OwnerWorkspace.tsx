@@ -78,6 +78,29 @@ export function OwnerTeam({ go }: { me: Me; go: (k: string) => void }) {
   );
 }
 
+type AiBudget = { state: string | null; reason?: string | null; cap_usd: number | null; spent_usd: number | null; used_usd: number | null; used_pct: number | null;
+  member: { state: string; today_usd: number | null; daily_cap_usd: number | null; workspace_daily_cap_usd: number | null; per_call_max_usd: number | null; reasons: string[] };
+  activation: { state: string; deploy_commit: string | null; activated_commit: string | null; rerun_needed: boolean; message: string | null } };
+const usd = (v: number | null | undefined) => (v == null ? "not known" : `$${v.toFixed(2)}`);
+/** E3 (c0c8e26a): AI state, cap, spend, today's member spend vs the daily cap, and a plain "re-run activation" line when HELD. */
+export function AiBudgetCard() {
+  const b = useAsync(() => api<AiBudget>("/api/ops/ai-budget"), []);
+  const d = b.data;
+  return <Card className="sm:col-span-2"><CardHeader title="AI spend" subtitle="Real money spent on AI calls. Read-only: caps are changed only in the Render shell." />
+    {!d ? <Skeleton className="h-16" /> : <div data-testid="ai-budget-card">
+      {d.activation.message && <p role="alert" className="mb-3 rounded-[10px] border border-[var(--warn,#c98a1b)] px-3 py-2 text-[13px]">{d.activation.message}</p>}
+      <dl className="grid gap-2 text-[13.5px] sm:grid-cols-2">
+        <div className="flex justify-between gap-3"><dt>AI state</dt><dd className="font-medium">{d.state ?? "not known"}</dd></div>
+        <div className="flex justify-between gap-3"><dt>Lifetime cap</dt><dd className="font-mono">{usd(d.cap_usd)}</dd></div>
+        <div className="flex justify-between gap-3"><dt>Spent so far</dt><dd className="font-mono">{usd(d.spent_usd)}{d.used_pct != null ? ` (${d.used_pct}% incl. reserved)` : ""}</dd></div>
+        <div className="flex justify-between gap-3"><dt>Member AI</dt><dd className="font-medium">{d.member.state}</dd></div>
+        <div className="flex justify-between gap-3"><dt>Member spend today</dt><dd className="font-mono">{usd(d.member.today_usd)} of {usd(d.member.daily_cap_usd)}</dd></div>
+        <div className="flex justify-between gap-3"><dt>Per workspace / per call</dt><dd className="font-mono">{usd(d.member.workspace_daily_cap_usd)} / {usd(d.member.per_call_max_usd)}</dd></div>
+      </dl>
+      {d.state !== "ACTIVE" && d.reason && !d.activation.message && <p className="mt-2 text-[12.5px] text-muted-foreground">{d.reason}</p>}</div>}
+  </Card>;
+}
+
 export function OwnerPlan({ go }: { me: Me; go: (k: string) => void }) {
   const s = useAsync(() => api<{ ai_token_budget: number; critique_token_budget: number }>("/api/settings"), []);
   const h = useAsync(() => api<Health>("/api/health"), []);
@@ -89,7 +112,8 @@ export function OwnerPlan({ go }: { me: Me; go: (k: string) => void }) {
       <div className="grid max-w-[880px] gap-4 sm:grid-cols-2">
         <Card><CardHeader title="AI budget" subtitle="Approved token budgets. Changed only by you, outside the app." />
           {s.data ? <dl className="grid gap-2 text-[13.5px]"><div className="flex justify-between"><dt>Builds and answers</dt><dd className="font-mono">{n(s.data.ai_token_budget)} tokens</dd></div>
-            <div className="flex justify-between"><dt>Self-critique</dt><dd className="font-mono">{n(s.data.critique_token_budget)} tokens</dd></div></dl> : <Skeleton className="h-12" />}</Card>
+            <div className="flex justify-between"><dt>Self-critique AI rewrites</dt><dd className="font-mono">{s.data.critique_token_budget ? `${n(s.data.critique_token_budget)} tokens` : "off (rules checks still run)"}</dd></div></dl> : <Skeleton className="h-12" />}</Card>
+        <AiBudgetCard />
         <Card><CardHeader title="Activity" subtitle="Last 24 hours" />
           <dl className="grid gap-2 text-[13.5px]"><div className="flex justify-between"><dt>Runs</dt><dd className="font-mono">{runs.data ? n(today.length) : "…"}</dd></div>
             <div className="flex justify-between"><dt>AI status</dt><dd>{h.data?.ai.label ?? "…"}</dd></div>

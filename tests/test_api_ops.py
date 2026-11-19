@@ -534,6 +534,7 @@ def test_cohort_sop_grok(w):
     assert w["stu1"].get(P + "/sop/workflows/no-such-flow").status_code == 404
     assert w["a"].get(P + "/grok-parity").status_code == 403   # C7 (248be6d9 retest): member workspaces never read the internal stack page
     assert c.get(P + "/grok-parity").status_code == 403
+    assert w["a"].get(P + "/ai-budget").status_code == 403 and c.get(P + "/ai-budget").status_code == 403   # E3: owner panel is platform-owner only
 
 def test_member_workspaces_reach_ops_but_never_the_owner_error_log(w):
     from operator_ai import app as A

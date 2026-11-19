@@ -1284,6 +1284,45 @@ def budget_status() -> dict:
         return out
 
 
+def owner_panel() -> dict:
+    """E3 (c0c8e26a): the owner's plain AI budget panel. Read-only, never raises, creates no file:
+    - state ACTIVE/HELD (budget_status), lifetime cap, spent, reserved + unknown, % used
+    - member AI (the standing approval): state, today's spend across all workspaces vs the daily cap, per-workspace and per-call caps
+    - activation: whether the per-commit activation still matches THIS deploy; when it doesn't, a plain 're-run activation' line
+    Amounts are None when not known (never a made-up 0)."""
+    b = budget_status()
+    out = {"state": b.get("state"), "health": b.get("health"), "reason": b.get("reason"), "cap_usd": b.get("cap_usd"), "spent_usd": b.get("spent_usd"),
+           "reserved_usd": b.get("reserved_usd"), "unknown_usd": b.get("unknown_usd"), "used_usd": b.get("used_usd"), "used_pct": b.get("used_pct"),
+           "member": {"state": "OFF", "today_usd": None, "daily_cap_usd": None, "workspace_daily_cap_usd": None, "per_call_max_usd": None, "reasons": []},
+           "activation": {"state": "HELD", "deploy_commit": None, "activated_commit": None, "rerun_needed": False, "message": None}}
+    try:
+        st = standing()
+        m = out["member"]; m["state"] = st.get("state"); m["reasons"] = list(st.get("reasons") or [])[:3]
+        if st.get("state") == "ACTIVE":
+            caps = st["caps"]
+            m.update(daily_cap_usd=_usd(caps["daily_global_usd"]), workspace_daily_cap_usd=_usd(caps["daily_tenant_usd"]), per_call_max_usd=_usd(caps["max_cost_usd"]))
+        if b.get("health") == "ok":
+            with _locked():
+                day = _today()
+                m["today_usd"] = _usd(_dsum(_counted_d(r) for r in _state().values() if str(r.get("ts") or "")[:10] == day))
+    except Exception as ex:
+        out["member"]["reasons"] = [f"member AI status unreadable: {type(ex).__name__}"]
+    try:
+        act = activation(); rec = act.get("record") or {}
+        dep, was = current_candidate(), rec.get("candidate_commit")
+        a = out["activation"]; a.update(state=act.get("state"), deploy_commit=(dep or "")[:8] or None, activated_commit=(str(was)[:8] if was else None))
+        if act.get("state") != "ACTIVE":
+            moved = bool(was and dep and str(was) != str(dep))
+            a["rerun_needed"] = moved or not was
+            a["message"] = (f"AI is on hold for owner and eval calls: activation was for commit {str(was)[:8]}, this deploy is {dep[:8]}. "
+                            "Re-run scripts/ai_activate.py in the Render shell after every deploy." if moved else
+                            "AI is on hold for owner and eval calls until activation is run: scripts/ai_activate.py in the Render shell."
+                            if not was else "AI is on hold: " + "; ".join((act.get("reasons") or [])[:2]))
+    except Exception as ex:
+        out["activation"]["message"] = f"activation status unreadable: {type(ex).__name__}"
+    return out
+
+
 # ---------------------------------------------------------------- CLI (human operations; never resets anything)
 def _cli(argv=None):
     import argparse

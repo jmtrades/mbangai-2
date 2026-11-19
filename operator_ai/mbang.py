@@ -325,7 +325,12 @@ VOICE = ("VOICE: coach a growth operator the way the programme does: direct, pla
 MUST = {
     "vsl": "VSL: the FIRST section is the hook (heading like 'Hook (0:00-0:30)') and its body opens on the exact spoken words, no lead-in. Keep the summary to one line of notes for the operator (it is shown after the script). No coaching preamble or note to the operator inside the script. "
            "Write for the ear: short spoken lines, stage directions in [brackets], a timing on every section, ONE call to action.",
-    "webinar": "WEBINAR: give the slide-by-slide script with the exact words, the offer stack and the close. Every slide has a purpose line.",
+    "webinar": "WEBINAR: give the slide-by-slide script with the exact words, what the offer includes and the close. Every slide has a purpose line. "
+               "B3: use ONLY facts in THEIR BUSINESS / the request. Never write a first-person backstory or origin story (no 'how I got here', 'it left me', "
+               "'my low point'): write [your real origin story]. Never write client results, testimonials, anecdotes or crowd claims ('one dad hit…', "
+               "'most dads say…', 'pays for itself'): write [a real client result]. No £/$ value for any bonus or total value stack, no guarantee or refund, "
+               "no deadline, cart close or 'only N spots' unless THEIR BUSINESS gives it: write [real bonus value or remove], [your actual guarantee terms], "
+               "[your real deadline]. Stage directions go in (parentheses), never in [brackets].",
     "ads": "ADS: at least 3 distinct angles, each NAMED, each with 3 hook variations, primary text, headline and CTA. The first line of each hook works with the sound off.",
     "optimise": "BOTTLENECK: only use numbers the operator actually gave (saved info, uploads, connected data). If a stage's number is missing, say exactly "
                 "which number you need and label any other figure as an estimate. Name stages precisely: page to booked call = booking rate; booked to "
@@ -1098,6 +1103,13 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, bu
             if pb.get("needs_keys") and k != "media_buying": meta["queued"] = list(meta.get("queued") or []) + capmap.practice_actions(pb, r.id, demo)
         if _RULES.get():   # Package 03 x 20: the finished piece never contradicts the member's own opt-outs / limits
             md = honour(md); meta["memory"] = {"rules": [x["id"] for x in _RULES.get()]}
+        if k in ("webinar", "vsl"):   # B3 (c0c8e26a): structural claim check on the finished script (paraphrases too), slots listed as inputs
+            from . import claim_check as _cc
+            md, _slots = _cc.check(md, _fb_prof(user), text)
+            if _slots:
+                meta["claims_flagged"] = _slots
+                r.note(f"Claim check: {len(_slots)} kind(s) of claim I can't stand behind became marked slots for you to fill.")
+                if not tenancy.is_client(): meta["needs_input"] = list(dict.fromkeys(list(meta.get("needs_input") or []) + _slots)); meta["status"] = "needs_input"
         if tenancy.is_client():   # P9 addendum L1: pages and funnels built from md get the member's values too, not brackets.
             from . import fallback as _fb   # Outbound queue drafts are NOT filled: CONTENT_HOLE must still hold a draft with a hole back.
             md = _fb.fill_placeholders(md, _fb_prof(user))
@@ -1122,7 +1134,8 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, bu
         import traceback; traceback.print_exc(); built = []
     out = {"request": text, "skills": ks, "route": how, "sites": built, "deliverables": [{"id": x, "skill": sk["key"], "stage": sk["stage"], "title": scrub(str(d.get("title") or sk["title"]))[:160], "flags": m.get("flags", []),
                             "practice_build": bool(m.get("practice_build")), "queued": len(m.get("queued") or []),
-                            **({"needs_input": m["needs_input"]} if m.get("needs_input") else {})} for x, (sk, d, _md, _u, m) in zip(ids, results)], "queued": sum(len(m.get("queued") or []) for *_, m in results),
+                            **({"needs_input": m["needs_input"]} if m.get("needs_input") else {}),
+                            **({"claims_flagged": m["claims_flagged"]} if m.get("claims_flagged") else {})} for x, (sk, d, _md, _u, m) in zip(ids, results)], "queued": sum(len(m.get("queued") or []) for *_, m in results),
            "ai": any(m["ai"] for *_, m in results)}
     return r.finish(out)
 
@@ -1196,6 +1209,8 @@ def _build_real(text, user, results, ids, r):
         return [site]
     except Exception as e:
         from . import paused_builds
+        if isinstance(e, paused_builds.NeedsConfirm):   # E2: the script above is built and charged; hosting it is a separate, optional step
+            r.note("Your script is built (charged above). Optional next step: " + (e.row.get("message") or "")); r.mark(idx, "todo"); return []
         if isinstance(e, paused_builds.BuildPaused):   # 0 credits: the answers are kept and it builds by itself after a top-up
             r.note(e.row.get("message") or "Paused: out of credits."); r.mark(idx, "blocked"); return []
         import traceback; traceback.print_exc()

@@ -15,7 +15,7 @@ interface Summary {
   lots: { source: string; remaining: number; expires_at: number }[]; plans: Plan[]; actions: Record<string, ActionPrice>;
   packs_book: Record<string, PackBook>; member_discount_pct?: number | null; auto_refill: AutoRefill | null;
   spend_cap_minor: number | null; spent_this_month_minor: number; upgrade_hint: { plan: string; label: string; saved_usd: number } | null;
-  paused_jobs: { id: string; kind: string; status?: string; need_credits?: number; message?: string | null }[]; roi: Record<string, number>; payments?: string;
+  paused_jobs: { id: string; kind: string; title?: string; status?: string; need_credits?: number; message?: string | null }[]; roi: Record<string, number>; payments?: string;
   subscription?: { linked: boolean; status: string; renews: number | null };
   paid_open?: boolean; currency?: string;
 }
@@ -81,7 +81,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
 
       {d.paused_jobs.length > 0 && <Card><CardHeader title="Waiting" />
         <ul className="grid gap-2 text-[13.5px]">{d.paused_jobs.map((j) => j.status === "awaiting_confirm"
-          ? <li key={j.id} className="flex flex-wrap items-center justify-between gap-3"><span>Your {j.kind} uses about {fmt(j.need_credits)} credits. Waiting for your OK; nothing used yet.</span>
+          ? <li key={j.id} className="flex flex-wrap items-center justify-between gap-3"><span>Your {j.title || j.kind} uses about {fmt(j.need_credits)} credits. Waiting for your OK; nothing used yet.</span>
               <span className="flex gap-2"><Button size="sm" variant="primary" onClick={() => run("b" + j.id, async () => { await api(`/api/assistant/builds/${j.id}/confirm`, {}); setMsg(`Building your ${j.kind}.`); s.reload(); })}>Go ahead</Button>
                 <Button size="sm" variant="ghost" onClick={() => run("b" + j.id, async () => { await api(`/api/assistant/builds/${j.id}/cancel`, {}); setMsg("Cancelled. Nothing was used."); s.reload(); })}>Cancel</Button></span></li>
           : <li key={j.id} className="flex items-center justify-between gap-3"><span>{j.kind}: paused, nothing lost</span><Button size="sm" onClick={() => buy("pack_1k")}>Top up & resume</Button></li>)}</ul></Card>}

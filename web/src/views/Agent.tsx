@@ -29,6 +29,7 @@ import { VslFunnelCard, VslIntakeCard } from "@/components/VslFunnelCard";
 import { WebinarIntakeCard, WebinarRunCard } from "@/components/WebinarRunCard";
 import { CostConfirmCard } from "@/components/CostConfirmCard";
 import { OutOfCredits, outOfCreditsBody, type OutButton } from "@/components/out-of-credits";
+import { creditsChanged } from "@/lib/credits";
 import { SiteCard, DomainCard, PageThumb, type Site, type DomainRow } from "@/components/SiteCard";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
 
@@ -81,7 +82,7 @@ function useThread(id: number | null, onTurnDone: () => void) {
       try {
         const m = await api<Msg>(`${A}/threads/${t}/messages/${mid}`);
         patch(mid, () => m);
-        if (m.meta.status !== "running") { stop(); onTurnDone(); }
+        if (m.meta.status !== "running") { stop(); onTurnDone(); creditsChanged(); }   // B12: the header badge refetches after every turn
       } catch { /* keep polling quietly; the turn keeps running server-side */ }
     }, 900);
   }, [onTurnDone]);
@@ -95,7 +96,7 @@ function useThread(id: number | null, onTurnDone: () => void) {
     es.onmessage = (x) => {
       let e: Ev; try { e = JSON.parse(x.data); } catch { return; }
       got++; patch(mid, (m) => apply(m, e));
-      if (e.t === "done") { ended = true; es.close(); live.current = {}; onTurnDone(); }
+      if (e.t === "done") { ended = true; es.close(); live.current = {}; onTurnDone(); creditsChanged(); }
     };
     es.onerror = () => { if (ended) return; es.close(); poll(t, mid); };   // a buffering proxy or a dropped link: fall back to polling the saved state
     window.setTimeout(() => { if (!got && live.current.es === es) poll(t, mid); }, 4000);

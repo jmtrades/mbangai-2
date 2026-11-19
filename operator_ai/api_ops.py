@@ -491,6 +491,12 @@ def sop_check(wf: str, b: dict = Depends(J), u=Depends(MEMBER)): return run(F.so
 @router.get(P + "/grok-parity")
 def grok(u=Depends(OWNER)): return F.grok_status()
 
+
+@router.get(P + "/ai-budget")   # E3 (c0c8e26a): the owner's AI budget panel (platform owner only, read-only)
+def ai_budget(u=Depends(OWNER)):
+    from . import ai_ledger
+    return ai_ledger.owner_panel()
+
 # ------------------------------------------------------------------ worker (owner): run the ops tick for THIS workspace now
 @router.post(P + "/worker/tick")
 def worker_tick(u=Depends(OWNER)):
@@ -505,7 +511,7 @@ def _allow_member_workspaces():
     m = sys.modules.get(__package__ + ".app")
     if m is None or not hasattr(m, "CLIENT_ALLOW"): return False
     if P not in m.CLIENT_ALLOW: m.CLIENT_ALLOW = tuple(m.CLIENT_ALLOW) + (P,)
-    for x in (P + "/errors", P + "/grok-parity"):   # C7: the internal stack page is platform-owner only
+    for x in (P + "/errors", P + "/grok-parity", P + "/ai-budget"):   # C7: the internal stack page is platform-owner only
         if x not in m.CLIENT_DENY: m.CLIENT_DENY = tuple(m.CLIENT_DENY) + (x,)
     return True
 _allow_member_workspaces()
