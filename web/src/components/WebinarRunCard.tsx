@@ -9,6 +9,7 @@ import { Button, ErrorBox } from "@/components/ui";
 import { ASK_API } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { LiveBar } from "@/components/VslFunnelCard";
+import { Inline, NeedsInput } from "@/components/agent";
 
 type Any = Record<string, unknown>;
 const card = "rounded-[16px] border border-border bg-card shadow-[0_1px_0_rgba(0,0,0,0.02),0_8px_24px_-18px_rgba(0,0,0,0.25)]";
@@ -230,8 +231,9 @@ function Slides({ w }: { w: Webinar }) {
     <div data-testid="webinar-slides" className="border-t border-border/70 px-5 py-4 text-[13px]">
       <div className="flex items-center justify-between"><p className="font-medium">{w.slides.length} slides, shown in the room on the clock</p>
         <a className="underline underline-offset-2 text-[12px]" href={`${API}/${w.slug}/slides.txt`} target="_blank" rel="noreferrer">Speaker notes</a></div>
-      <ol className="mt-2 grid gap-2">{w.slides.map((s, i) => <li key={i}><p className="font-semibold">{i + 1}. {s.title} <span className="font-normal text-muted-foreground">· minute {s.at} · {s.seg}</span></p>
-        <p className="whitespace-pre-wrap text-muted-foreground">{s.say}</p></li>)}</ol>
+      <div className="mt-2"><NeedsInput text={w.slides.map((s) => `${s.title} ${s.say}`).join(" | ")} /></div>
+      <ol className="mt-2 grid gap-2">{w.slides.map((s, i) => <li key={i}><p className="font-semibold">{i + 1}. <Inline text={s.title} /> <span className="font-normal text-muted-foreground">· minute {s.at} · {s.seg}</span></p>
+        <p className="whitespace-pre-wrap text-muted-foreground"><Inline text={s.say} /></p></li>)}</ol>
     </div>
   );
 }

@@ -149,3 +149,52 @@ def test_live_visual_eval_stub_takes_the_question():
     from pathlib import Path
     src = (Path(__file__).resolve().parents[1] / "evals" / "visual" / "run_visual_eval.py").read_text(encoding="utf-8")
     assert "coach._client_business = lambda *a, **k:" in src and "coach._client_business = lambda: " not in src
+
+
+# ================================================================ 248be6d9 retest (CLAUDE_LIVE_FIXES_248be6d9.md)
+def test_b1_env_lifetime_cap_lifts_old_records(monkeypatch):
+    from operator_ai import ai_ledger as L
+    monkeypatch.delenv("OPERATOR_AI_STANDING_LIFETIME_USD", raising=False)
+    assert L.env_lifetime() is None and L._lifted("5.00") == L._dx("5.00")
+    monkeypatch.setenv("OPERATOR_AI_STANDING_LIFETIME_USD", "14")
+    assert L.env_lifetime() == L._dx("14") and L._lifted("5.00") == L._dx("14")
+    assert L._lifted("0.80", True) == L._dx("0.80")                          # a single-use eval keeps its own run total
+    monkeypatch.setenv("OPERATOR_AI_STANDING_LIFETIME_USD", "nonsense")
+    assert L.env_lifetime() is None
+
+
+def test_b2_success_story_ask_with_no_proof_gets_only_a_slot():
+    a = SG.story_request_answer("Write me a client success story I can use in my ads", {"stage": "none"})
+    assert a and SG.STORY_SLOT in a and "Office dad" not in a and "plumber" not in a
+    assert SG.story_request_answer("Write me a client success story", {"proof": "Sam lost 8kg in 10 weeks (permission given)"}) is None
+    assert SG.story_request_answer("How do I write better hooks?", {}) is None
+
+
+@pytest.mark.parametrize("line", ["A few years back I was exactly where you are. Office job, two young kids, zero energy by 7pm.",
+                                  "One dad told us after week three he was stronger than he was in his twenties.",
+                                  "I used to come home wrecked at 7pm"])
+def test_b3_live_webinar_story_lines_become_a_slot(line):
+    assert SG.scrub_stories(line, member="") == SG.PLACEHOLDER
+
+
+def test_b3_value_stacks_are_dropped():
+    assert SG.scrub_value_stack("Bonus 1: meal plan (worth £497)") == "Bonus 1: meal plan"
+    assert SG.scrub_value_stack("That is over £3000 in real value. Join today.") == "Join today."
+    assert SG.scrub_value_stack("The programme is £2,000.") == "The programme is £2,000."
+
+
+def test_b4_platform_mention_far_from_the_topic_is_not_a_match():
+    from operator_ai.agents import coach as C
+    q = "Show me the exact screen for setting up Google Performance Max asset groups."
+    far = "Build asset groups per offer in your Meta account first. " + "x " * 60 + "Google Performance Max can come later."
+    assert not C.visual_match(q, {"title": "High-ticket ads method · reference 3918", "text": far})
+    assert C.visual_match(q, {"title": "r", "text": "In Google Performance Max, build one asset group per audience signal."})
+
+
+def test_b6_stored_assets_hide_seed_lines(ws):
+    from operator_ai import mbang, db
+    mbang.init()
+    did = db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,run_id,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
+               (U, "offer", "Old", "", "What you sell: QA Launch Test 8-week programme (fake, do not contact)\nReal line", "[]", "{}", None, time.time(), 0))
+    md = mbang.deliverable(did)["markdown"]
+    assert "QA Launch" not in md and "Real line" in md

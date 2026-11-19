@@ -621,7 +621,7 @@ def _scrub_claims(t):
     """Last line of defence (29 Oct): invented results become a fill-in placeholder, then any sentence that still trips a claims
     guardrail (income, guarantee, 'proven', testimonial) is dropped. Headings, placeholders and citations stay as they are."""
     from . import story_guard as _sg
-    t = guardrails.strip_invented_results(_declaim(_sg.scrub_stories(t or "")))   # gp7: invented first-person stories -> placeholder
+    t = guardrails.strip_invented_results(_declaim(_sg.scrub_value_stack(_sg.scrub_stories(t or ""))))   # gp7: invented first-person stories -> placeholder; B3: no invented value stacks
     out = []
     for line in t.split("\n"):
         if line.lstrip().startswith("#") or not line.strip(): out.append(line); continue
@@ -1208,6 +1208,9 @@ def _row(r):
     if not r: return None
     d = dict(r); d["sources"] = json.loads(d.get("sources") or "[]"); d["meta"] = json.loads(d.get("meta") or "{}")
     if d.get("markdown"): d["markdown"] = _LEGACY_BP.sub(f"## {BP}\n\n", d["markdown"])   # docs saved before the 03:11 order
+    if d.get("markdown"):   # B6: assets saved before the seed filter never show QA seed text ("QA test ... (fake ...)"): those lines are hidden
+        from . import workers as _wk
+        if _wk.SEED_RX.search(d["markdown"]): d["markdown"] = "\n".join(l for l in d["markdown"].split("\n") if not _wk.SEED_RX.search(l))
     sk = BY.get(d["skill"]) or EXTRA_SKILLS.get(d["skill"]) or {}
     d["stage"] = sk.get("stage", ""); d["skill_title"] = sk.get("title", d["skill"]); return d
 

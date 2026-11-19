@@ -35,7 +35,14 @@ def run(question, history=None, student=None, _started=None, no_budget=False, de
     real, labelled rules-only answer, never an empty error run."""
     _tok = _STUDENT.set(student)
     try:
-        return _run_student(question, history, student, _started, no_budget, demo_ok)
+        out = _run_student(question, history, student, _started, no_budget, demo_ok)
+        try:   # B2: the coach page path too: no proof on file + a success-story ask -> the marked slot only
+            from .. import tenancy as _t, member_context as _mc, story_guard as _sgc
+            if student and _t.is_client() and isinstance(out, dict):
+                sa = _sgc.story_request_answer(question, _mc.profile(student), _sgc.MEMBER_TEXT.get())
+                if sa: out["answer"] = sa
+        except Exception: pass
+        return out
     finally:
         _STUDENT.reset(_tok)
 
@@ -917,7 +924,15 @@ def visual_match(question, n):
         plat = "|".join(p for k, p in vk._PLATFORMS.items() if k != "meta")
         strip = lambda s: re.sub(plat, " ", s or "", flags=re.I) if plat else (s or "")
         qw = _vq_words(strip(question))
-        return not qw or bool(qw & _vq_words(strip(txt)))
+        if not qw: return True
+        # B4 (paid eval 19 Nov: n02 still matched 'High-ticket ads method · reference 3918'): when the question names a non-Meta
+        # platform, the shared topic word must sit next to the note's mention of that platform (within ~80 characters), so a note
+        # that mentions Performance Max in passing and "asset groups" elsewhere is not a lesson on Performance Max asset groups.
+        spans = [m.span() for k, p in vk._PLATFORMS.items() if k != "meta" and re.search(p, question or "", re.I) for m in re.finditer(p, txt, re.I)]
+        if spans:
+            near = " ".join(txt[max(0, a - 80):b + 80] for a, b in spans)
+            return bool(qw & _vq_words(strip(near)))
+        return bool(qw & _vq_words(strip(txt)))
     except Exception:
         return False
 

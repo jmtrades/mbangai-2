@@ -31,7 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from operator_ai import ai_ledger as L, config  # noqa: E402
 
-MAX_CAP = 5.00
+MAX_CAP = min(L.TOTAL_CAP_USD, max(5.00, L.standing_max_total()))   # B1: $5 unless Junior's OPERATOR_AI_STANDING_LIFETIME_USD raises it
 PURPOSES = ("chat", "stream", "vision", "probe")
 EVAL_TENANT, EVAL_MEMBER = "owner", "eval-visual"   # evals/visual/run_visual_eval.py binds every call to these
 PROBE_TOTAL = 0.01                                   # the 1-token key check the first call runs, inside the run total

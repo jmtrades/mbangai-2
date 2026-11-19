@@ -525,7 +525,7 @@ def _ai_extras(j, c0):
     from . import story_guard as _sg
     def cl(v, n):   # live fix A3: no invented first-person story anywhere in the AI's lines; only the member's own story is kept
         t = V.clean_line(v, c0, n) if isinstance(v, str) else ""
-        t = _sg.scrub_stories(t, member=real) if t else t
+        t = _sg.scrub_value_stack(_sg.scrub_stories(t, member=real)) if t else t   # B3: no invented "worth £497" stacks either
         return t.replace(_sg.PLACEHOLDER, STORY_SLOT) if t else t
     story = cl(j.get("story"), 300)
     if story and real and STORY_SLOT not in story and _overlap(story, real) >= 0.3: out["story"] = story

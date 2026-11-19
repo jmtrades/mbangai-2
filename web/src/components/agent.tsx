@@ -87,7 +87,7 @@ export function Md({ text, className }: { text: string; className?: string }) {
       if (/^\s*\|[\s:|-]+\|\s*$/.test(line)) continue;   // the |---|---| separator row
       if (last && last.kind === "table") last.lines.push(line); else blocks.push({ kind: "table", lines: [line] }); continue;
     }
-    const em = /^_([^_].*)_$/.exec(line.trim());
+    const em = /^_\(add /.test(line.trim()) ? null : /^_([^_].*)_$/.exec(line.trim());   // B5: a lone gap stays a chip
     if (em) { blocks.push({ kind: "em", lines: [em[1]] }); continue; }
     const li = /^\s*(?:[-*]|\d+\.)\s+/.test(line);
     const body = li ? line.replace(/^\s*(?:[-*]|\d+\.)\s+/, "") : line;
@@ -115,9 +115,31 @@ export function Md({ text, className }: { text: string; className?: string }) {
     </div>
   );
 }
+/** B5: a gap the member must fill ("_(add date)_", "[your story: …]") shows as a highlighted chip, never as raw markup. */
+export const GAP_RX = /_\(add ([^)\n]{1,120})\)_|\[your story[^\]\n]{0,120}\]/g;
+export function GapChip({ text }: { text: string }) {
+  return <mark className="mx-0.5 inline-flex items-center rounded-[6px] border border-dashed border-[var(--warn,#c98a1b)] bg-[color-mix(in_srgb,var(--warn,#c98a1b)_12%,transparent)] px-1.5 py-0 text-[12.5px] font-medium text-foreground" title="Fill this in before you use it">
+    Add: {text}</mark>;
+}
+export function gapItems(text: string): string[] {
+  const out: string[] = [];
+  for (const m of (text || "").matchAll(GAP_RX)) { const t = (m[1] || m[0].replace(/^\[|\]$/g, "")).replace(/;.*$/, "").trim(); if (t && !out.includes(t)) out.push(t); }
+  return out;
+}
+/** B5: the "needs your input" banner over a build that still has gaps. */
+export function NeedsInput({ text, items }: { text?: string; items?: string[] }) {
+  const list = (items && items.length ? items : gapItems(text || "")).slice(0, 8);
+  if (!list.length) return null;
+  return <div role="status" className="rounded-[10px] border border-[var(--warn,#c98a1b)] bg-[color-mix(in_srgb,var(--warn,#c98a1b)_10%,transparent)] px-3.5 py-2.5 text-[13px]">
+    <p className="font-semibold">Needs your input</p>
+    <p className="mt-0.5">Before this is ready to use, tell me: {list.join("; ")}. Nothing was invented for you.</p>
+  </div>;
+}
 export function Inline({ text }: { text: string }) {
-  const parts = text.split(/(\*\*[^*]+\*\*|\[[^\]\n]{1,80}\]\((?:#\/|\/|https:\/\/)[^\s)]*\)|\[(?:[ESX]\d+(?:\]\[|,\s*)?)+\])/g);
-  return <>{parts.map((p, i) => /^\*\*/.test(p) ? <strong key={i} className="font-semibold">{p.slice(2, -2)}</strong>
+  const parts = text.split(/(_\(add [^)\n]{1,120}\)_|\[your story[^\]\n]{0,120}\]|\*\*[^*]+\*\*|\[[^\]\n]{1,80}\]\((?:#\/|\/|https:\/\/)[^\s)]*\)|\[(?:[ESX]\d+(?:\]\[|,\s*)?)+\])/g);
+  return <>{parts.map((p, i) => /^_\(add /.test(p) ? <GapChip key={i} text={p.slice(6, -2).replace(/;.*$/, "")} />
+    : /^\[your story/.test(p) ? <GapChip key={i} text={p.slice(1, -1).replace(/^your story:?\s*/, "your story: ")} />
+    : /^\*\*/.test(p) ? <strong key={i} className="font-semibold">{p.slice(2, -2)}</strong>
     : /^\[[^\]]+\]\(/.test(p) ? (() => { const m = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(p)!; const ext = m[2].startsWith("https://");
         return <a key={i} href={m[2]} {...(ext ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="font-medium underline decoration-rule underline-offset-2 hover:text-signal">{m[1].replace(/\*\*/g, "")}</a>; })()
     : /^\[[ESX]\d/.test(p) ? <sup key={i} className="ml-0.5 text-[10px] text-muted-foreground">{p.replace(/\]\[/g, ",").replace(/[[\]]/g, "")}</sup> : p)}</>;

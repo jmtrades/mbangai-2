@@ -641,7 +641,7 @@ def _record_limit_check(act, res, run, est) -> tuple:
         other = sorted({str(r.get("run")) for r in mine if r["state"] != "released" and r.get("run") != run})
         if other: return "single_use_spent", f"this approval is single-use and was already used by run {other[0]}: write a new record for another run"
     if lim.get("max_total_usd") not in (None, ""):
-        used, mt = _dsum(_counted_d(r) for r in mine), _dx(lim["max_total_usd"])
+        used, mt = _dsum(_counted_d(r) for r in mine), _lifted(lim["max_total_usd"], bool(lim.get("single_use_run")))
         if used + est > mt or (est == 0 and used >= mt):
             return "over_record_total", f"over this approval's ${mt:.2f} total: {used:.4f}+{est:.4f} (reserved+committed+unknown count)"
     return None
@@ -668,7 +668,8 @@ def activation() -> dict:
     limits = {k: rec.get(k) for k in ACTIVATION_LIMIT_FIELDS if rec.get(k) not in (None, "")}
     shown.update(limits)
     if reasons: return {"state": "HELD", "reasons": reasons, "record": shown, "cap_usd": 0.0, "approvals": [], "limits": limits}
-    return {"state": "ACTIVE", "reasons": [], "record": shown, "cap_usd": min(TOTAL_CAP_USD, float(rec["cap_usd"])),
+    return {"state": "ACTIVE", "reasons": [], "record": shown,
+            "cap_usd": min(TOTAL_CAP_USD, float(_lifted(rec["cap_usd"], bool(rec.get("single_use_run"))))),   # B1: the env lifetime cap
             "approvals": [dict(a) for a in rec["approvals"]], "limits": limits}
 
 
@@ -689,6 +690,24 @@ def standing_max_total():
     try: v = float(os.environ.get("OPERATOR_AI_STANDING_LIFETIME_USD", "").strip() or STANDING_MAX_TOTAL_USD)
     except ValueError: v = STANDING_MAX_TOTAL_USD
     return v if 0 < v <= 2000 else STANDING_MAX_TOTAL_USD
+
+def env_lifetime():
+    """B1 (19 Nov live): Junior's OPERATOR_AI_STANDING_LIFETIME_USD, as a Decimal, when he has set it (else None). It is THE lifetime
+    ceiling: the dashboard cap, the member standing total, the app approvals' totals and ai_activate's limit all read it, so a $5
+    written into an older record no longer overrides his env. Single-use eval records keep their own run total. Never above TOTAL_CAP_USD
+    when it bounds an activation (the paid-eval ceiling)."""
+    raw = os.environ.get("OPERATOR_AI_STANDING_LIFETIME_USD", "").strip()
+    if not raw: return None
+    try: ok = 0 < float(raw) <= 2000
+    except ValueError: ok = False
+    return _dx(standing_max_total()) if ok else None
+
+
+def _lifted(v, single_use=False):
+    """A record's total (Decimal), raised to the env lifetime when Junior set one; single-use eval totals are never lifted."""
+    e = env_lifetime()
+    return max(_dx(v), e) if (e is not None and not single_use) else _dx(v)
+
 
 PAUSE_TODAY = ("AI answers are paused for today: today's AI allowance is used up. They're back tomorrow (after midnight UTC). "
                "Until then you get the built-in guidance, clearly labelled as such.")
@@ -738,7 +757,7 @@ def standing() -> dict:
             reasons.append("standing caps are not numbers"); caps = {}
         if not isinstance(rec.get("models"), list) or "*" in rec.get("models", []): reasons.append("standing models must be a named list")
     if reasons: return {"state": "HELD", "reasons": reasons, "record": rec}
-    eff = {"max_cost_usd": caps["max_cost_usd"], "total_cap_usd": caps["total_cap_usd"],
+    eff = {"max_cost_usd": caps["max_cost_usd"], "total_cap_usd": _lifted(caps["total_cap_usd"]),   # B1: env lifetime cap
            "daily_global_usd": min(caps["daily_global_usd"], _cfg_usd("OPERATOR_AI_DAILY_CAP_USD", config_default("daily"))),
            "daily_tenant_usd": min(caps["daily_tenant_usd"], _cfg_usd("OPERATOR_AI_TENANT_DAILY_CAP_USD", config_default("tenant")))}
     return {"state": "ACTIVE", "reasons": [], "record": rec, "caps": eff}
@@ -934,8 +953,9 @@ def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant
         res = _state()
         used = _dsum(_counted_d(r) for r in res.values())
         ap_used = _dsum(_counted_d(r) for r in res.values() if r.get("approval_id") == ap["id"])
-        if ap_used + est > _dx(ap["max_total_usd"]):
-            raise LedgerOverCap(f"over approval {ap['id']} budget: {ap_used:.4f}+{est:.4f} > {_dx(ap['max_total_usd']):.2f}", "over_approval")
+        ap_mt = _dx(ap["max_total_usd"]) if ap.get("standing") or (act.get("limits") or {}).get("single_use_run") else _lifted(ap["max_total_usd"])
+        if ap_used + est > ap_mt:
+            raise LedgerOverCap(f"over approval {ap['id']} budget: {ap_used:.4f}+{est:.4f} > {ap_mt:.2f}", "over_approval")
         lp = _record_limit_check(act, res, run, est)
         if lp: raise (LedgerOverCap if lp[0] == "over_record_total" else LedgerHeld)(lp[1], lp[0])
         cap = _dx(act["cap_usd"])
@@ -994,7 +1014,7 @@ def block_reason(provider=PROVIDER, model=None, unit="tokens", purpose="chat", t
             if not ap: return f"no approval binds {b['purpose']} calls for tenant={b['tenant']}, member={b['member']}, model={model}"
             s = summary()
             if s["remaining_usd"] <= 0: return f"the ${s['cap_usd']:.2f} cap is used up (reserved+committed+unknown)"
-            if _dx(s["by_approval_usd"].get(ap["id"], 0.0)) >= _dx(ap["max_total_usd"]): return f"approval {ap['id']} budget is used up"
+            if _dx(s["by_approval_usd"].get(ap["id"], 0.0)) >= (_dx(ap["max_total_usd"]) if (act.get("limits") or {}).get("single_use_run") else _lifted(ap["max_total_usd"])): return f"approval {ap['id']} budget is used up"
             lp = _record_limit_check(act, _state(), run, Decimal(0))
             if lp: return lp[1]
             if provider == PROVIDER and supplier()["source"] == "none": return "no xAI key source (supplier missing)"

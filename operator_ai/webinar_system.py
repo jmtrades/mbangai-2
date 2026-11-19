@@ -267,10 +267,20 @@ Plain British English. No emojis. No 'unlock', 'game-changer', 'secret', 'skyroc
 _BAD = re.compile(r"guarantee|\b\d+\s?k\b|[$£€]\s?\d|income|earn(?:ed|ing)? \d|millionaire|spots? (?:are )?limited|only \d+ (?:spots|places)|ends tonight|unlock|game.?changer|skyrocket|secret", re.I)
 
 _REJ = []
+def _story_why(x):
+    """B3: an invented first-person story, client quote or value stack in AI copy is rejected (the rules copy stays)."""
+    try:
+        from . import story_guard as _sg
+        if _sg.scrub_stories(x, member=_sg.MEMBER_TEXT.get()) != x: return "invented story"
+        if _sg.scrub_value_stack(x) != x: return "invented value stack"
+    except Exception: pass
+    return ""
+
+
 def _ok(x, n):
     """Accept AI copy up to ~1.6x the asked length (models overshoot); reject names, money claims, scarcity, hype."""
     why = ("missing" if not isinstance(x, str) or len(x.strip()) < 3 else "too long" if len(x.strip()) > int(n * 1.6)
-           else ("claim/hype: " + _BAD.search(x).group(0)) if _BAD.search(x) else "name" if NAMES.search(x) else "")
+           else ("claim/hype: " + _BAD.search(x).group(0)) if _BAD.search(x) else "name" if NAMES.search(x) else _story_why(x))
     if why: _REJ.append(f"{why}: {str(x)[:60]}")
     return not why
 

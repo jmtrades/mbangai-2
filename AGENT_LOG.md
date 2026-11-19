@@ -1387,3 +1387,42 @@ JUNIOR DECIDES: A14/8/L5 credits vs costs; 15 owner-only Haynes source names on 
 What to click after deploy: as a member, change the Business profile price, then ask the coach a pricing question (A1); build a
   webinar with no story on file (A3: a marked [your story] slot, no invented story); as owner, #/command health tile and alerts (7).
 ```
+
+```text
+Date/time: 2026-11-19 (Europe/London, UTC+0)
+Author: Claude Code
+What done: live-fix pass on Junior's CLAUDE_LIVE_FIXES_248be6d9.md (B1-B6 must-fix). Base 248be6d9 (= origin/master = live /health).
+  LOCAL COMMIT ONLY until Junior confirms no paid eval is running. Rollback tag: pre-fix-20261119b = 248be6d9.
+Skipped / already passing per Junior's retest: A1 price, A5 citations, A11, 11 coach emphasis, 6 Studio income, Evals + Accountability
+  pages, approvals, A4 vision (21/24 live).
+Fixed (root cause -> fix):
+B1 lifetime cap stuck at $5: OPERATOR_AI_STANDING_LIFETIME_USD only raised the allowed MAXIMUM; the stored activation cap_usd, approvals'
+   max_total_usd, the standing total_cap_usd and ai_activate MAX_CAP were all still $5. -> ai_ledger.env_lifetime()/_lifted(): when
+   the env is set, stored caps read as max(stored, env), never above TOTAL_CAP_USD ($40). Single-use eval runs keep their own total.
+   ai_activate MAX_CAP = min($40, max($5, env)). No env var or cap was changed; it only reads what Render already has.
+B2 coach invents client stories: a "write me a client success story / testimonial / case study" ask with no proof on file (profile
+   proof/testimonials or member-told text) now returns only "[your story: a real client's result, in their words, with their
+   permission]" plus how to get a first one (story_guard.story_request_answer; wired in agent.t_coach and coach.run for clients).
+B3 webinar origin stories + value stacks: story_guard catches "I was exactly where you are", "N years back I…", "one dad told us…",
+   job-then-kids order; scrub_value_stack drops "(worth £497)", "- worth £397", "over £3000 in real value" and "Total value: £X"
+   sentences. Applied in webinarrun AI lines, mbang._scrub_claims and webinar_system._ok (why = "invented story"/"invented value stack").
+B4 n02 visual gate: when the question names a non-Meta platform, the shared topic word must sit within 80 chars of the note's platform
+   mention (a Meta note that mentions PMax once in passing no longer matches). UNVERIFIED against the real note 3918 (data/knowledge_store
+   is off-limits to me): Junior, run evals/visual/replay_offline.py on n02.
+B5 needs-input: "_(add …)_" blanks and "[your story…]" slots render as amber chips; a "Needs your input / Before this is ready to use,
+   tell me: …" banner on build docs (BuildPanel, meta.needs_input) and webinar slides (WebinarRunCard).
+B6 (PARTLY) old seed text: stored deliverables hide any line matching workers.SEED_RX on read (mbang._row). NOT done: ads image
+   prompts/creatives stored elsewhere, and Playbooks reading the live profile.
+Tests/results (each file alone, 10-min timeout): tests/test_live_fixes_1809ff3e.py now 35 passed (8 new B1-B6 tests).
+  59 related files re-run (ledger/spend/activate, story/webinar/coach/visual, mbang, acceptance): failing test names match the
+  1809ff3e baseline (test_coaching 2, webinar_chain demo_drafts, acceptance_b provider_errors param flake); nothing new.
+  tsc clean; check.mjs "UI checks passed (136 source files)"; line endings unchanged (all LF); secret_scan 0 findings.
+NOT DONE (next session, in this order): B6 rest (ad image prompts, Playbooks from live profile), B7 one currency, B8 raw "POST" button
+  labels, B9 roleplay page, B10 Webinars/VSL build buttons, B11 hide "coming soon" voice, B12 stale credit badge + empty Recent
+  questions, B13 AI outreach + manual lead + CSV import, B14 accountability mapping, B16 e2e git crash, B17 restore drill cron +
+  alert >8 days; then the A-list (A8, A9, A11, A10, A12+14, A13, 13, 10, 12, A15) where not covered by B7-B17.
+JUNIOR DECIDES: B15 credits economics; re-run the paid visual eval (n02) after deploy.
+What to click after deploy: as owner, AI spend page shows a $14 lifetime cap (B1); as a member ask the coach "write me a client success
+  story" with no proof saved (B2: only a marked slot); build a webinar (B3: no "one dad told us", no "Worth £497"; B5: amber chips +
+  "Needs your input" banner); open an old build that had QA seed text (B6: seed lines gone).
+```

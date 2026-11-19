@@ -6,7 +6,7 @@ import * as React from "react";
 import { CheckCircle2, Download, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, WorkspaceContext } from "@/components/ui";
-import { Md } from "@/components/agent";
+import { Md, NeedsInput } from "@/components/agent";
 import type { Deliverable } from "@/lib/ask";
 import { Customise, FallbackNotice } from "@/components/Customise";
 
@@ -78,6 +78,7 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
         {doc.site && <div className="mb-4"><SiteCard site={doc.site} /></div>}
         <div className="mb-4 grid gap-3"><FallbackNotice d={doc} /><Customise d={doc} onNew={(nd) => { setDoc(nd); onDone?.(nd); }} /></div>
         {extra?.(doc)}
+        <div className="mb-3"><NeedsInput text={doc.markdown} items={(doc as { meta?: { needs_input?: string[] } }).meta?.needs_input} /></div>
         <div className="max-h-[1400px] overflow-y-auto pr-1"><Md text={doc.markdown} /></div>
       </Card>}
     </div>

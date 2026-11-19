@@ -1487,6 +1487,12 @@ def t_coach(turn, sid, c, user):
     _cl = _tn.is_client()
     out, rid = _tail(turn, sid, "Thinking it through" if _cl else "Checking the programme's lessons", coach.run, q, hist, user["username"], no_budget=llm.budget_zero())
     ans = _no_invented_deadline(safe(out.get("answer") or ""), q + " " + " ".join(h["text"] for h in hist if h["role"] == "student"))
+    if _cl:   # B2: no proof on file + "write me a success story" -> the marked slot, never an invented or borrowed story
+        try:
+            from . import story_guard as _sgb
+            _sa = _sgb.story_request_answer(q, member_context.profile(user), _sgb.MEMBER_TEXT.get())
+            if _sa: ans = _sa
+        except Exception: traceback.print_exc()
     if _plan: ans = _AM.ensure(ans, _plan)
     if _tn0.is_client():
         from .agents import coach as _co

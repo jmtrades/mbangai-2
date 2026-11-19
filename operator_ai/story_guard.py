@@ -44,6 +44,11 @@ STORY = re.compile(
     # body/result figure by a deadline ("dropped two stone in 12 weeks"). Kept only when the member told it themselves.
     r"|\b(?:I|we) (?:had|have|once had) (?:a|an|one|this) (?:[\w-]+ ){0,3}(?:client|student|customer|member|mentee|guy|lad|dad|mum|woman|man)\b(?: (?:who|that|called|named))?"
     r"|\b(?:clients?|students?|customers?|members?|dads|mums|men|women|people|guys) (?:I|we)(?:'ve| have)? (?:work|worked|coach|coached|train|trained|help|helped) (?:with )?(?:typically |usually |often |all |tend to )?(?:drop|lose|lost|dropped|see|saw|hit|make|made|double|get|got|go|went)\b"
+    # B3 (248be6d9 live webinar): "A few years back I was exactly where you are", "One dad told us after week three…",
+    # "Office job, two young kids, zero energy by 7pm"
+    r"|\bI (?:was|'ve been|have been) (?:exactly |once |just |right )?where you are\b|\b(?:a few|some|several|\d+|two|three|five) years (?:ago|back),? (?:I|me|my)\b"
+    r"|\b(?:one|a|another|this) (?:[\w-]+ ){0,2}(?:client|dad|mum|mom|member|student|customer|guy|woman|man|lady|lad|parent)s? (?:told|said to|messaged|emailed|texted|wrote to) (?:us|me)\b"
+    r"|\b(?:office|desk|corporate|full-on|full-time|9-to-5) job,? (?:and |with )?(?:two|three|\d) (?:young |little |small )?(?:kids|children)\b"
     # live fix A3 (webinar on real AI): an invented first-person life story ("I had two young kids and a full-on office job…")
     r"|\bI (?:had|have|was juggling|was raising) (?:two|three|four|\d|a|an) (?:young |little |small )?(?:kids|children|boys|girls|sons?|daughters?)\b"
     r"|\bI (?:had|was in|worked|was working) (?:a |an )?(?:full-on|full-time|demanding|desk|office|corporate|9-to-5) (?:[\w-]+ )?(?:job|role|career)\b"
@@ -76,6 +81,32 @@ def _seg(line, member):
         elif put and _PAST.search(s.replace("\u2019", "'")) and not _told(s, member): continue   # the rest of the invented beat
         keep.append(s)
     return lead + " ".join(keep) + (" " if line.endswith(" ") else "")
+
+# B2 (19 Nov live): a member with no real proof on file asked for "a client success story I can use in my ads" and got an invented one
+# ("Office dad, 38... Three months later he's fitter") or "tell the story of the most similar plumber". The answer is a marked slot.
+STORY_ASK = re.compile(r"\b(?:success|client|customer|case|transformation|before[- ]and[- ]after)\s+(?:stor(?:y|ies)|study|studies)\b"
+                       r"|\btestimonials?\b|\b(?:write|give|make|draft)\s+(?:me\s+)?(?:a|some)\s+(?:client\s+)?(?:result|win|proof)s?\b", re.I)
+STORY_SLOT = "[your story: a real client's result, in their words, with their permission]"
+
+
+def has_proof(profile, memory_text=""):
+    """The member has real proof on file: a proof/testimonial field, or a client stage past 'none', or a told story in memory."""
+    p = profile or {}
+    if str(p.get("proof") or p.get("testimonials") or p.get("case_studies") or "").strip(): return True
+    return bool(re.search(r"\b(?:my|our|a) client\b[^.]{0,80}\b(?:got|lost|dropped|went|said|hit|made|booked)\b", memory_text or "", re.I))
+
+
+def story_request_answer(question, profile, memory_text=""):
+    """None unless the member asks for a success story / testimonial and has no proof on file; then the only honest answer."""
+    if not STORY_ASK.search(question or "") or has_proof(profile, memory_text): return None
+    return ("You don't have a client result on file yet, so I won't write one: an invented story or testimonial breaks ad platform rules "
+            "and your buyers' trust. Here's the slot to fill once you have a real one:\n\n"
+            f"**{STORY_SLOT}**\n\n"
+            "How to get your first one:\n"
+            "- Run your offer for one or two people at a reduced rate in exchange for an honest review.\n"
+            "- Before you start, write down where they are now; at the end, ask what changed, in their words, and whether you may use it.\n"
+            "- Until then, lead your ads with your method and who it's for, not a result. Don't borrow anyone else's client story.")
+
 
 def scrub_stories(text, member=None):
     """-> text with invented first-person stories replaced by one placeholder per paragraph. Code blocks and coaching about
@@ -157,3 +188,15 @@ def scrub_internal_notes(text):
             line = _STEP_DONE.sub(r"\1", line)
         out.append(line)
     return "\n".join(out)
+
+
+# B3: invented value stacks ("Bonus 1 (worth £497)", "over £3000 in real value") are dropped from AI-written copy; the member states
+# their real price, never a made-up "worth".
+_VALUE = re.compile(r"\s*\(\s*(?:worth|valued at|value|a value of|rrp)\s*:?\s*(?:over\s+)?[£$€]\s?\d[\d,]*(?:\.\d+)?\s*\)"
+                    r"|\s*[-–—,:]?\s*\b(?:worth|valued at|a value of)\s+(?:over\s+|more than\s+)?[£$€]\s?\d[\d,]*(?:\.\d+)?\b"
+                    r"|[^.!?\n]*\b(?:over|more than|almost|nearly)\s+[£$€]\s?\d[\d,]*(?:\.\d+)?\s+(?:in|of)\s+(?:real\s+|total\s+|combined\s+)?value\b[^.!?\n]*[.!?]?"
+                    r"|[^.!?\n]*\btotal\s+value\b\s*:?\s*[£$€]\s?\d[\d,]*[^.!?\n]*[.!?]?", re.I)
+
+
+def scrub_value_stack(text):
+    return re.sub(r"[ \t]{2,}", " ", _VALUE.sub("", text or "")).strip() if text and _VALUE.search(text) else text
