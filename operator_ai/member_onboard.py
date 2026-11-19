@@ -235,6 +235,8 @@ def answers(user):
         try:
             from . import console
             st = str((settings.get("personality", {}) or {}).get("speaking_style") or "").strip()
+            from . import workers as _wk
+            if _wk.is_seed(st): st = ""   # C5
             if st: d["tone"] = st[:300]
         except Exception: pass
     return {k: ("" if d.get(k) is None else d.get(k)) for k in FIELDS}

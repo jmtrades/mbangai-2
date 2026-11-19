@@ -40,6 +40,13 @@ def _msg(e):
     m = getattr(e, "message", None) or str(e) or e.__class__.__name__
     return m if isinstance(m, str) else str(m)
 
+def empty_ok(fn, *a, **k):
+    """C9 (248be6d9 retest): a page's 'nothing here yet' is a 200 {"exists": false}, not a 404 the browser logs as an error."""
+    try: return run(fn, *a, **k)
+    except HTTPException as e:
+        if e.status_code == 404: return {"exists": False}
+        raise
+
 def run(fn, *a, **k):
     try: return fn(*a, **k)
     except HTTPException: raise
@@ -156,7 +163,7 @@ def team_plan(b: dict = Depends(J), u=Depends(OWNER)): return run(F.team_plan, u
 @router.post(P + "/team-cadence")
 def cad_build(b: dict = Depends(J), u=Depends(LEAD)): return run(F.cad_build, u, b)
 @router.get(P + "/team-cadence")
-def cad_latest(u=Depends(LEAD)): return pub(run(F.cad_latest, u))
+def cad_latest(u=Depends(LEAD)): r = empty_ok(F.cad_latest, u); return r if r == {"exists": False} else pub(r)
 @router.post(P + "/team-cadence/handoff")
 def cad_handoff(b: dict = Depends(J), u=Depends(LEAD)): return run(F.cad_handoff, u, b)
 @router.post(P + "/team-cadence/progression")
@@ -240,7 +247,7 @@ def rf_act(case_id: str, action: str, b: dict = Depends(J), u=Depends(MEMBER)):
 @router.put(P + "/ecommerce/catalogue")
 def ec_put(b: dict = Depends(J), u=Depends(OWNER)): return pub(run(F.ec_put_catalogue, u, b))
 @router.get(P + "/ecommerce/catalogue")
-def ec_get(store_id: str = "main", u=Depends(OWNER)): return run(F.ec_catalogue, u, store_id)
+def ec_get(store_id: str = "main", u=Depends(OWNER)): return empty_ok(F.ec_catalogue, u, store_id)
 @router.post(P + "/ecommerce/copy-check")
 def ec_copy(b: dict = Depends(J), u=Depends(OWNER)): return run(F.ec_copy_check, u, b)
 @router.post(P + "/ecommerce/events")
@@ -370,7 +377,7 @@ def ce_cals(u=Depends(MEMBER)): return pubs(run(F.ce_calendars, u))
 @router.post(P + "/practice-plan")
 def pp_build(b: dict = Depends(J), u=Depends(MEMBER)): return pub(run(F.pp_build, u, b))
 @router.get(P + "/practice-plan")
-def pp_get(u=Depends(MEMBER)): return run(F.pp_get, u)
+def pp_get(u=Depends(MEMBER)): return empty_ok(F.pp_get, u)
 @router.post(P + "/practice-plan/{action}")
 def pp_act(action: str, b: dict = Depends(J), u=Depends(MEMBER)): return run(F.pp_act, u, action, b)
 
@@ -384,7 +391,7 @@ def coh_roas(b: dict = Depends(J), u=Depends(LEAD)): return run(F.coh_min_roas, 
 @router.post(P + "/positioning")
 def pos(b: dict = Depends(J), u=Depends(MEMBER)): return run(F.pos_cpo, u, b)
 @router.get(P + "/positioning")
-def pos_latest(u=Depends(MEMBER)): return pub(run(F.pos_latest, u))
+def pos_latest(u=Depends(MEMBER)): r = empty_ok(F.pos_latest, u); return r if r == {"exists": False} else pub(r)
 @router.post(P + "/positioning/save")
 def pos_save(b: dict = Depends(J), u=Depends(MEMBER)): return run(F.pos_save, u, b)
 @router.post(P + "/positioning/usp-check")
@@ -498,7 +505,8 @@ def _allow_member_workspaces():
     m = sys.modules.get(__package__ + ".app")
     if m is None or not hasattr(m, "CLIENT_ALLOW"): return False
     if P not in m.CLIENT_ALLOW: m.CLIENT_ALLOW = tuple(m.CLIENT_ALLOW) + (P,)
-    if P + "/errors" not in m.CLIENT_DENY: m.CLIENT_DENY = tuple(m.CLIENT_DENY) + (P + "/errors",)
+    for x in (P + "/errors", P + "/grok-parity"):   # C7: the internal stack page is platform-owner only
+        if x not in m.CLIENT_DENY: m.CLIENT_DENY = tuple(m.CLIENT_DENY) + (x,)
     return True
 _allow_member_workspaces()
 

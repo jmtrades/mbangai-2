@@ -192,7 +192,7 @@ def test_team_cadence(w):
     h = c.post(P + "/team-cadence/handoff", json={"task": {"assignee": "Rep3", "outcome": "re-engage 20 old leads"}}).json()
     assert h["status"] == "returned_for_completion"                                                           # how/deadline/resources missing
     assert w["stu1"].post(P + "/team-cadence", json={"member": CAD}).status_code == 403
-    assert w["b"].get(P + "/team-cadence").status_code == 404
+    assert w["b"].get(P + "/team-cadence").json() == {"exists": False}   # C9: empty is 200, still nothing visible
     _bad_shapes(c, "POST", P + "/team-cadence")
     assert c.post(P + "/team-cadence", json={"member": {"team": "everyone"}}).status_code == 400
 
@@ -251,7 +251,7 @@ def test_ecommerce_catalogue_events_and_proposal_gated(w):
 
 def test_ecommerce_denials(w):
     assert w["coach"].get(P + "/ecommerce/catalogue").status_code == 403
-    assert w["b"].get(P + "/ecommerce/catalogue").status_code == 404
+    assert w["b"].get(P + "/ecommerce/catalogue").json() == {"exists": False}   # C9: empty is 200, still nothing visible
     assert w["b"].post(P + f"/ecommerce/proposals/{w['ec_prop']}/submit").status_code == 404
     _bad_shapes(w["a"], "PUT", P + "/ecommerce/catalogue")
     assert w["a"].put(P + "/ecommerce/catalogue", json={"manifest": {"catalog_id": "c", "provider": "shopify", "products": "desk"}}).status_code == 400
@@ -355,9 +355,9 @@ def test_practice_plan_is_private_to_the_member(w):
     assert s1.post(P + "/practice-plan/resume", json={}).json()["status"] == "active"
     oo = s1.post(P + "/practice-plan/opt-out", json={"reason": "DEMO"}).json(); assert oo["status"] == "cancelled"
     assert s1.get(P + "/practice-plan").json()["data"]["status"] == "cancelled"                               # persisted
-    assert w["stu2"].get(P + "/practice-plan").status_code == 404                                            # another member: not visible
-    assert w["a"].get(P + "/practice-plan").status_code == 404                                               # not even to the owner
-    assert w["b"].get(P + "/practice-plan").status_code == 404
+    assert w["stu2"].get(P + "/practice-plan").json() == {"exists": False}   # C9: empty is 200, still nothing visible                                            # another member: not visible
+    assert w["a"].get(P + "/practice-plan").json() == {"exists": False}   # C9: empty is 200, still nothing visible                                               # not even to the owner
+    assert w["b"].get(P + "/practice-plan").json() == {"exists": False}   # C9: empty is 200, still nothing visible
     _bad_shapes(s1, "POST", P + "/practice-plan")
     assert s1.post(P + "/practice-plan", json={"goals": "lose weight"}).status_code == 400
     assert s1.post(P + "/practice-plan/teleport", json={}).status_code == 404
@@ -378,7 +378,7 @@ def test_positioning_creative_brief_book_challenge(w):
     pos = s1.post(P + "/positioning", json={"member": {"offer": "DEMO 8-week strength plan", "avatar": "office workers 30-45"}}).json()
     assert "cpo" in pos and "offer" in pos
     assert s1.get(P + "/positioning").json()["member"] == "ops-stu1-a"
-    assert w["stu2"].get(P + "/positioning").status_code == 404
+    assert w["stu2"].get(P + "/positioning").json() == {"exists": False}   # C9: empty is 200, still nothing visible
     cb = s1.post(P + "/creative-brief", json={"profile": {"offer": "DEMO plan", "pain": "no time to train", "avatar": "office workers"}}).json()
     assert cb["markdown"] and s1.get(P + "/creative-brief").json()["items"][0]["id"] == cb["id"]
     bf = s1.post(P + "/book-funnel", json={"member": {"book": {"title": "DEMO Book", "format": "ebook", "delivery": "email link"}}}).json()
@@ -532,13 +532,14 @@ def test_cohort_sop_grok(w):
     wf = w["stu1"].get(P + "/sop/workflows").json()["items"]; assert wf
     assert w["stu1"].get(P + f"/sop/workflows/{wf[0]['workflow']}").status_code == 200
     assert w["stu1"].get(P + "/sop/workflows/no-such-flow").status_code == 404
-    assert w["a"].get(P + "/grok-parity").json()["product_embedded"] is False
+    assert w["a"].get(P + "/grok-parity").status_code == 403   # C7 (248be6d9 retest): member workspaces never read the internal stack page
     assert c.get(P + "/grok-parity").status_code == 403
 
 def test_member_workspaces_reach_ops_but_never_the_owner_error_log(w):
     from operator_ai import app as A
     assert A.client_path_ok("/api/ops/practice-plan") and A.client_path_ok("/api/ops/rev-share/agreements")
     assert not A.client_path_ok("/api/ops/errors")
+    assert not A.client_path_ok("/api/ops/grok-parity")
     assert w["a"].get("/api/ops/errors").status_code == 403
 
 def test_signed_out_is_401(w):

@@ -108,7 +108,7 @@ CLIENT_ALLOW = ("/api/me", "/api/support", "/api/ad-safety", "/api/agentpc", "/a
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/ops", "/api/browser", "/api/flows")   # member workspaces: their own ops data and their own embedded browser
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/auth/sessions/revoke-others", "/api/progress")   # fix 13 Nov: the sidebar's "Sign out other devices" and task progress
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/journey", "/api/practice")   # P9 #10/#12: the member's own journey + check-in targets, and objection/script practice
-CLIENT_DENY = ("/api/ops/errors", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
+CLIENT_DENY = ("/api/ops/errors", "/api/ops/grok-parity", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
 SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
 import re as _re0
 _re_ch = _re0.compile(r"/api/channels/(telegram|slack|email|sms|whatsapp)/(messages|link)")
@@ -630,12 +630,23 @@ def home(request: Request = None):
         h = (WEB_DIST / page).read_text(encoding="utf-8").replace('<meta name="robots" content="noindex" />', '<meta name="robots" content="index,follow" />')
         return HTMLResponse(h, headers={k: v for k, v in _PREVIEW_HEADERS.items() if k != "X-Robots-Tag"})
     return preview(page if page == "door.html" else "", request)
+def _classic_ok(request):
+    """C2 (248be6d9 retest): the legacy UI (demo roles, DEMO DATA banner) is for the platform owner only: a signed-in, non-demo owner
+    of the platform workspace. Everyone else (logged out, members, member workspaces) gets a plain 404. Local/dev runs are unchanged."""
+    from . import tenancy as _tn, public_edge as _pe
+    if not _pe.public_host(): return True
+    if _tn.is_client(): return False
+    u = auth.current(request)
+    return bool(u and u.get("role") == "owner" and not u.get("demo"))
 @app.get("/classic", include_in_schema=False)
-def classic_redirect():
+def classic_redirect(request: Request):
     from fastapi.responses import RedirectResponse
+    if not _classic_ok(request): raise HTTPException(404, "Not found")
     return RedirectResponse("/classic/")
 @app.get("/classic/", response_class=HTMLResponse, include_in_schema=False)
-def classic(): return _classic()
+def classic(request: Request):
+    if not _classic_ok(request): raise HTTPException(404, "Not found")
+    return _classic()
 
 # ---- health ----
 @app.api_route("/health", methods=["GET", "HEAD"])   # F-110: uptime monitors probe with HEAD (was 405)
@@ -751,7 +762,7 @@ def login(request: Request, resp: Response, p: dict = Body(...)):
     auth.clear_failures(ip, username); _set_session_cookie(resp, t, remember); return {"ok": True}
 @app.post("/api/auth/logout")
 def logout(request: Request, resp: Response):
-    auth.end_session(request.cookies.get("opai_session") or request.headers.get("x-session")); resp.delete_cookie("opai_session"); return {"ok": True}
+    auth.end_session(request.cookies.get("opai_session") or request.headers.get("x-session")); resp.delete_cookie("opai_session", httponly=True, samesite="lax", secure=auth.COOKIE_SECURE)   # C15: same flags as login; return {"ok": True}
 @app.post("/api/auth/sessions/revoke-others")
 def revoke_other_sessions(request: Request):
     u = auth.current(request)

@@ -208,7 +208,9 @@ def system(sysm):
     bud = _budget(); tiles["ai_budget"] = bud; th = bud["thresholds"]
     if bud["health"] not in ("ok", "ledger_missing"): al("red", "ai_ledger", f"AI spend ledger problem: {bud.get('reason')}")
     # P9 addendum O4: say what it means for members and whose decision the cap is (an env change), not just the number
-    _why = " Members get the built-in (no AI) versions of answers and builds once it is used up. Raising the cap is an env change: your decision."
+    from . import ai_ledger as _L   # B1: name the value that actually sets the cap
+    _why = (" Members get the built-in (no AI) versions of answers and builds once it is used up. The lifetime cap is OPERATOR_AI_STANDING_LIFETIME_USD"
+            f" on Render (now ${float(_L.standing_max_total()):.2f}, never above ${float(_L.TOTAL_CAP_USD):.0f}); existing approvals follow it after a restart. Your decision.")
     if th["100"]: al("red", "ai_budget", f"AI budget used up: ${bud['used_usd']:.2f} of ${bud['cap_usd']:.2f} (spent + reserved + unknown)." + _why)
     elif th["80"]: al("red", "ai_budget", f"AI budget over 80%: ${bud['used_usd']:.2f} of ${bud['cap_usd']:.2f} (spent + reserved + unknown)." + _why)
     elif th["50"]: al("amber", "ai_budget", f"AI budget over 50%: ${bud['used_usd']:.2f} of ${bud['cap_usd']:.2f} (spent + reserved + unknown).")

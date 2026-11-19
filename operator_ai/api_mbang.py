@@ -114,6 +114,7 @@ def creatives_list(u=Depends(R("mbang"))):
         from . import credits as _cr
         rc = _cr.cost("media_render", 1) if _cr._charged() else 0
     except Exception: rc = None
+    from . import workers as _wk; mine = _wk.hide_seed(mine)   # B6: old ad image prompts with QA seed text are hidden
     done = [j for j in mine if j.get("status") == "done" and j.get("url")]
     queued = [j for j in mine if j.get("status") in ("queued", "generating", "checking", "paused")]
     if tenancy.is_client() or u.get("role") not in ("owner", "coach"):

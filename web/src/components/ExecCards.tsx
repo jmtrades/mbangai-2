@@ -179,7 +179,7 @@ export function ExActionCard({ c }: { c: Any }) {
       {x.status === "done" && res.length > 0 && (
         <dl className="mt-3 grid grid-cols-[130px_minmax(0,1fr)] gap-x-3 gap-y-1 text-[12.5px]">{res.map(([k, v]) => <React.Fragment key={k}><dt className="text-muted-foreground">{k.replace(/_/g, " ")}</dt><dd className="break-all">{cell(k, v)}</dd></React.Fragment>)}</dl>)}
       {x.calls?.length > 0 && <details className="mt-2 text-[12px] text-muted-foreground"><summary className="cursor-pointer">{x.calls.length} API call{x.calls.length === 1 ? "" : "s"}{x.mode === "live" ? "" : x.mode === "setup" ? " (not run)" : " (simulated)"}</summary>
-        <ul className="mt-1 grid gap-0.5">{x.calls.map((k, i) => <li key={i} className="break-all font-mono text-[11px]">{k.method} {k.url}</li>)}</ul></details>}
+        <ul className="mt-1 grid gap-0.5">{x.calls.map((k, i) => <li key={i} className="break-all font-mono text-[11px]">{k.method === "GET" ? "Read" : k.method === "DELETE" ? "Remove" : "Send"}: {k.url}</li>)}</ul></details>}
       {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
     </div>
   );

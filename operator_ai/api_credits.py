@@ -94,7 +94,7 @@ def subscribe(request: Request, p: dict = Body(...), u=Depends(R("usage_admin"))
     from . import oauth_connect
     try: base = oauth_connect.public_base(request)
     except Exception: base = ""
-    try: return credits.subscribe(str(p.get("plan") or ""), str(p.get("interval") or "m"), str(p.get("currency") or "usd"),
+    try: return credits.subscribe(str(p.get("plan") or ""), str(p.get("interval") or "m"), str(p.get("currency") or credits.currency()),
                                   bool(p.get("founding")), u["username"], base or "http://127.0.0.1")
     except PermissionError as e: raise HTTPException(403, str(e))
     except ValueError as e: raise HTTPException(400, str(e))
@@ -140,7 +140,7 @@ def redeem_code(p: dict = Body(...), u=Depends(R("usage_admin"))):
 def billing_summary(u=Depends(R("usage"))):
     if not credits._charged(): return {"charged": False, "message": "This workspace isn't charged credits."}
     from . import billing_view
-    return {**billing_view.summary(), "paid_open": _paid_open()}   # F-004: no payments/TEST mode in a member payload
+    return {**billing_view.summary(), "paid_open": _paid_open(), "currency": credits.currency()}   # C3: one currency per workspace; F-004: no payments/TEST mode in a member payload
 
 @router.get("/api/credits/auto-refill/consent")
 def auto_refill_consent(pack: str = "pack_1k", u=Depends(R("usage_admin"))):

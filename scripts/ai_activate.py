@@ -18,7 +18,7 @@ $OPERATOR_DATA_DIR/ai_activation/ and prints the env vars to add in Render (the 
 are set). Then it dry-runs ai_ledger.activation() against the new files and prints ACTIVE or the reasons it is HELD.
 
 Rules it keeps:
-  * cap_usd <= 5.00 here (launch v2 spend limit) and never above ai_ledger.TOTAL_CAP_USD (40);
+  * cap_usd <= the standing lifetime limit (OPERATOR_AI_STANDING_LIFETIME_USD, default 5.00) and never above ai_ledger.TOTAL_CAP_USD (40);
   * one approval per app call purpose (chat, stream, vision, probe), primary model only, any tenant/member, each with
     max_total_usd = cap (the record's cap_usd still bounds the sum across all of them);
   * the pricing verification is the named person's attestation that the primary model's price matches docs.x.ai today;
@@ -106,7 +106,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--approver", required=True, help="who approved this spend (e.g. Junior)")
     ap.add_argument("--price-verified-by", default="", help="who checked the model price on docs.x.ai today (not with --single-use)")
-    ap.add_argument("--cap", type=float, default=None, help="total USD cap for this activation (max 5.00); with --single-use, the run total")
+    ap.add_argument("--cap", type=float, default=None, help="total USD cap for this activation (max: OPERATOR_AI_STANDING_LIFETIME_USD, default 5.00); with --single-use, the run total")
     ap.add_argument("--single-use", action="store_true", help="one eval run only, bound to the shipped verified pricing table")
     ap.add_argument("--expires-hours", type=float, default=48.0, help="with --single-use: hours until the record expires (max 48)")
     ap.add_argument("--purpose", default="eval-visual", help="with --single-use: the eval purpose the run binds (default eval-visual)")
@@ -117,7 +117,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cap is None:
         if a.single_use: sys.exit("--single-use needs an explicit --cap (the run total, e.g. 0.80)")
-        a.cap = 5.00
+        a.cap = MAX_CAP
 
     if not (0 < a.cap <= MAX_CAP and a.cap <= L.TOTAL_CAP_USD): sys.exit(f"--cap must be > 0 and <= {MAX_CAP:.2f}")
     if not (0 < a.per_call <= a.cap): sys.exit("--per-call must be > 0 and <= --cap")

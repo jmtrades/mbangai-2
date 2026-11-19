@@ -198,3 +198,96 @@ def test_b6_stored_assets_hide_seed_lines(ws):
                (U, "offer", "Old", "", "What you sell: QA Launch Test 8-week programme (fake, do not contact)\nReal line", "[]", "{}", None, time.time(), 0))
     md = mbang.deliverable(did)["markdown"]
     assert "QA Launch" not in md and "Real line" in md
+
+
+def test_b6_hide_seed_keeps_real_sentences():
+    s = "What you sell: QA Launch Test 8-week programme (fake, do not contact)\nReal line. QA test Brand look (fake, QA Launch Test Ltd). Bright gym."
+    assert workers.hide_seed(s) == "Real line. Bright gym."
+    assert workers.hide_seed([{"prompt": "QA test Brand look (fake, x)", "n": 3}]) == [{"prompt": "", "n": 3}]
+    assert workers.hide_seed("Plain text") == "Plain text"
+
+
+def test_b6_playbooks_page_reads_the_live_profile_and_hides_seed_facts(ws):
+    from operator_ai import office, agent_memory
+    agent_memory.add(U, "What you sell: QA Launch Test 8-week programme (fake, do not contact)")
+    agent_memory.add(U, "My clients are busy dads")
+    workers.put_profile(U, {"offer": "12-week dad strength programme", "price": 2000}, "test")
+    d = office.playbooks({"username": U})
+    assert [f["fact"] for f in d["facts"]] == ["My clients are busy dads"]
+    assert d["profile"]["data"]["offer"] == "12-week dad strength programme" and d["profile"]["data"]["price"] == 2000
+
+
+def test_c5_seed_text_never_reaches_the_personality(ws):
+    from operator_ai import console, settings
+    settings.put("personality", {**(settings.get("personality", {}) or {}), "speaking_style": "QA test Your tone (fake, QA Launch Test Ltd)"}, "test")
+    assert "QA test" not in console.personality()["speaking_style"]
+    console.set_personality({"speaking_style": "QA test tone (fake)"}, "test")
+    assert "QA test" not in (settings.get("personality", {}) or {}).get("speaking_style", "")
+
+
+def test_c3_billing_credits_and_pricing_show_the_same_gbp_prices(ws):
+    from pathlib import Path
+    from operator_ai import credits, price_book, public_pages
+    assert credits.currency() == "gbp"
+    html = public_pages.pricing()
+    html = html if isinstance(html, str) else getattr(html, "body", b"").decode()
+    book = price_book.current()
+    for pid, p in book["plans"].items():
+        m = ((p.get("prices") or {}).get("gbp") or {}).get("m")
+        if m: assert f"£{m:,}" in html or f"£{m:,.2f}" in html, (pid, m)
+    for pk in book["packs"].values():
+        if pk.get("free_ok"): assert f"£{pk['prices']['gbp']}" in html
+    src = (Path(__file__).resolve().parents[1] / "web/src/views/Billing.tsx").read_text(encoding="utf-8")
+    assert "navigator.language" not in src and "d.currency" in src            # the workspace currency, never the browser locale
+    assert "closed ? <Button" in src and "Join the paid-plan list" in src     # no checkout from Billing while plans are closed
+
+
+def test_b7_coach_price_carries_the_workspace_currency(ws):
+    from operator_ai.agents import coach as C
+    workers.put_profile(U, {"offer": "12-week programme", "price": 2000}, "test")
+    tok = C._STUDENT.set(U)
+    try: txt = C._client_business("How should I price my programme?")
+    finally: C._STUDENT.reset(tok)
+    assert "price: £2000" in txt and "currency: not given" not in txt
+
+
+def test_c2_classic_ui_is_404_on_the_hosted_site_unless_platform_owner(monkeypatch):
+    from fastapi.testclient import TestClient
+    from operator_ai.app import app
+    monkeypatch.setenv("OPERATOR_PUBLIC_EDGE", "1")
+    c = TestClient(app)
+    assert c.get("/classic/").status_code == 404 and c.get("/classic", follow_redirects=False).status_code == 404
+
+
+def test_c15_logout_cookie_has_the_login_flags():
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "operator_ai/app.py").read_text(encoding="utf-8")
+    assert 'resp.delete_cookie("opai_session", httponly=True, samesite="lax", secure=auth.COOKIE_SECURE)' in src
+
+
+def test_c8_daily_rate_uses_the_same_window_it_divides_by(ws, monkeypatch):
+    from operator_ai import credits, office, db
+    if not credits._charged(): pytest.skip("workspace not charged")
+    now = time.time(); D = 86400
+    real = credits.balance()
+    monkeypatch.setattr(credits, "balance", lambda *a, **k: {**real, "cycle_start": now - D, "cycle_end": now + 29 * D, "balance": 100})
+    cols = [r["name"] for r in db.q("PRAGMA table_info(credit_ledger)")]
+    def debit(ts, amt):
+        import uuid; row = {"ts": ts, "kind": "debit", "amount": -amt, "ref": "coach", "username": U, "entry_id": uuid.uuid4().hex}
+        for c in cols:
+            if c not in row and c != "id": row[c] = 0 if c in ("balance_after",) else ""
+        ks = [k for k in row if k in cols]; db.x(f"INSERT INTO credit_ledger({','.join(ks)}) VALUES({','.join('?' * len(ks))})", tuple(row[k] for k in ks))
+    debit(now - 3 * D, 300)          # before this cycle began: not in a 1-day window
+    debit(now - 0.5 * D, 50)
+    fc = office.usage_breakdown(30)["forecast"]
+    assert fc["daily_rate"] == 50.0, fc
+
+
+def test_b8_c13_ui_copy():
+    from pathlib import Path
+    R = Path(__file__).resolve().parents[1] / "web/src"
+    ops = (R / "components/OpsKit.tsx").read_text(encoding="utf-8")
+    assert "<Badge>{a.method}</Badge>" not in ops                                  # B8/D1: no raw POST/GET badge on any ops page
+    assert "{k.method} {k.url}" not in (R / "components/ExecCards.tsx").read_text(encoding="utf-8")
+    app = (R / "App.tsx").read_text(encoding="utf-8")
+    assert "That page doesn't exist" in app and '"voice"]' in app                 # C13 unknown route; B11 voice hidden for members

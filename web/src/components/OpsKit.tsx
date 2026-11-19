@@ -260,7 +260,7 @@ function ActionBox({ a, picked, onDone }: { a: OpsAction; picked?: string; onDon
     <details className="group rounded-[14px] ring-1 ring-border open:pb-4">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-[14px] px-4 py-2.5 text-[14px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <span className="min-w-0">{a.label}</span>
-        <span className="flex shrink-0 items-center gap-1.5">{a.outgoing && <Badge tone="warn">approval</Badge>}<Badge>{a.method}</Badge></span>
+        <span className="flex shrink-0 items-center gap-1.5">{a.outgoing && <Badge tone="warn">approval</Badge>}{/* B8/D1: never the HTTP method */}</span>
       </summary>
       <form onSubmit={go} className="grid gap-3 px-4 pt-2" aria-label={a.label}>
         {a.note && <p className="text-[12.5px] text-muted-foreground">{a.note}</p>}
@@ -289,7 +289,9 @@ function ViewBox({ v, picked, tick }: { v: OpsView; picked?: string; tick: numbe
     catch (e) { set({ loading: false, error: e, asked: true }); }
   }, [v, vals, picked]);
   React.useEffect(() => { if (!(v.fields ?? []).length && (!v.needsPick || picked)) load(); }, [picked, tick]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const nf = state.error instanceof ApiError && state.error.status === 404 && v.empty404;
+  // C9: an empty state is a 200 {"exists": false} (no console 404); an older server's 404 still reads as empty
+  const none = !!state.data && typeof state.data === "object" && (state.data as { exists?: unknown }).exists === false;
+  const nf = ((state.error instanceof ApiError && state.error.status === 404) || none) && v.empty404;
   return (
     <section className="grid gap-3 rounded-[14px] px-4 py-3 ring-1 ring-border" aria-label={v.label}>
       <div className="flex flex-wrap items-center justify-between gap-2">

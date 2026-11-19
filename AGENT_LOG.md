@@ -1426,3 +1426,53 @@ What to click after deploy: as owner, AI spend page shows a $14 lifetime cap (B1
   story" with no proof saved (B2: only a marked slot); build a webinar (B3: no "one dad told us", no "Worth £497"; B5: amber chips +
   "Needs your input" banner); open an old build that had QA seed text (B6: seed lines gone).
 ```
+
+```text
+Date/time: 2026-11-19 (Europe/London, UTC+0)
+Author: Claude Code
+What done: second pass on Junior's UPDATED CLAUDE_LIVE_FIXES_248be6d9.md (now B1-B17 + owner D1-D12 + member/security C1-C16). Base
+  859fb604 (= origin/master = live /health, deployed earlier today). LOCAL COMMIT ONLY until Junior confirms no paid eval is running.
+  Next rollback tag: pre-fix-20261119c = 859fb604.
+Fixed (root cause -> fix):
+B6 rest  Playbooks page showed a stale business copy (old memory facts / playbooks with QA seed text): office.playbooks drops seed
+   facts/playbooks and returns the live Business profile; the page shows "Your business, live from your Business profile".
+   workers.hide_seed() hides seed lines/sentences in stored ad creatives (/api/mbang/creatives) as well as deliverables.
+C5 seed inside the personality: console.personality() ignores seed values (falls back to the default voice), set_personality never
+   saves them, member_onboard's tone fallback skips them.
+B1 follow-up: ai_activate default --cap = the env limit; help/docstring name OPERATOR_AI_STANDING_LIFETIME_USD; owner alert copy says
+   the env value (now $X, never above $40) sets the cap instead of "an env change". Test: env 14 -> --cap 14 accepted (15 refused),
+   cap_usd 14, and a $0.80 single-use eval with $4.54 counted is not refused by the lifetime limit.
+B7/C3 currency: Billing used the BROWSER locale (USD for a GBP workspace) -> uses the workspace billing currency (GBP unless the owner
+   set USD); the currency picker is gone. While paid plans are closed (OPERATOR_PAID_PLANS_OPEN unset) Choose/Buy become "Join the
+   paid-plan list" (no checkout from Billing). Test: Billing source + /pricing + price book show the same GBP prices. Coach: a profile
+   price with no currency gets the workspace currency ("£2000"), not a bare number.
+B8/D1 raw "POST": the shared OpsKit action row rendered the HTTP method as a badge on every ops page (my-practice, team-ops,
+   growth-kit, client-ops, money-ops, migration) -> removed; agent/computer call lists say Read/Send/Remove, not GET/POST.
+C7 /api/ops/grok-parity was readable by member workspaces -> on CLIENT_DENY (403); test updated (it used to assert 200).
+C2 /classic/ on the hosted site (RENDER / OPERATOR_PUBLIC_EDGE) is 404 unless a signed-in non-demo owner of the platform workspace;
+   the "Classic interface" sidebar link only shows for that owner. Local runs unchanged.
+C15 logout cookie now has the login flags (HttpOnly, SameSite=lax, Secure when COOKIE_SECURE). HSTS includeSubDomains NOT changed.
+C8 usage maths: the "7-day average" divided a full 7-day total by the days since the cycle began (1 day -> 302/day next to 426 in
+   30 days) -> window and divisor are the same span. "~0 days" -> "You're nearly out" on #/usage, #/today tile and the suggestion.
+C9 empty states: practice-plan, positioning, team-cadence, ecommerce/catalogue return 200 {"exists": false} instead of 404 (no
+   console errors); OpsKit shows the same empty message; isolation tests now assert {"exists": false} for other members.
+B11 the voice agent page is hidden from member workspaces (MEMBER_HIDDEN), test updated.
+C13 a hash that is no screen at all says "That page doesn't exist" with Home; real screens the role can't open keep the old copy.
+Tests/results (each file alone, 10-min timeout): tests/test_live_fixes_1809ff3e.py 44 passed; test_ai_activate 4; test_api_ops 34;
+  test_f149_member_screens 3; test_final_a3_figures_claims 14; test_icp_offer_fidelity 11; test_v2 35; test_public_proxy 10.
+  66 related files re-run (office, credits/billing/pricing, api_ops, auth/public, console, workers, coach, mbang, ledger/activate/spend,
+  core, v2, live_fixes): failing names are all in the 1809ff3e baseline (test_coaching 2, test_core citations); nothing new.
+  tsc clean; check.mjs "UI checks passed (136 source files)"; line endings match HEAD (console.py had flipped to CRLF; restored to LF).
+NOT DONE (next session, in this order): D4 owner-side $ labels (command centre, fulfilment, webinars) -> workspace currency;
+  B9 roleplay page; B10 Webinars/VSL build buttons; B12 stale credit badge + empty Recent questions; B13 AI outreach + manual lead +
+  CSV import; B14 accountability mapping + AI reply; B16 e2e git crash (RENDER_GIT_COMMIT or /health sha); B17 restore drill cron;
+  C4 credit estimates (same price book as the debit, expire/dedupe holds); C16 label debits + outcome counters; C6 "the voice service
+  or the voice service" scrub duplicate; C10 mobile overflow (#/credits, /cookies); C11 #/diagnostic auto-POST; C12 demo affordances;
+  D2/D3/D5-D11 owner screens.
+JUNIOR DECIDES / CONFIG: C1 Google OAuth redirect URI (add https://mbangai.com/api/auth/google/callback in Google Cloud Console; I did
+  not touch it); C14 legal footer details; B15 credits economics; D3 deleting test workspaces; D12 owner-only source names; HSTS
+  includeSubDomains; re-run the paid visual eval (n02) after deploy.
+What to click after deploy: #/playbooks shows "Your business" from the live profile, no QA text; #/billing in GBP with "Join the
+  paid-plan list" buttons; #/my-practice etc. have no "POST" badges; #/usage per-day <= 30-day total / 7-ish and no "0 days";
+  as a member, /api/ops/grok-parity -> 403, /classic/ -> 404, #/voice hidden, #/nonexistent-xyz -> "That page doesn't exist".
+```

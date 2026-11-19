@@ -17,6 +17,7 @@ interface Summary {
   spend_cap_minor: number | null; spent_this_month_minor: number; upgrade_hint: { plan: string; label: string; saved_usd: number } | null;
   paused_jobs: { id: string; kind: string; status?: string; need_credits?: number; message?: string | null }[]; roi: Record<string, number>; payments?: string;
   subscription?: { linked: boolean; status: string; renews: number | null };
+  paid_open?: boolean; currency?: string;
 }
 const STATE: Record<string, string> = { past_due: "Payment didn't go through", grace: "Payment overdue", downgraded: "Moved to Free", paused: "Pages paused",
   canceled_pending: "Ends at the period end", active: "Active", free: "Free" };
@@ -25,13 +26,16 @@ const cur = (c: string, n: number) => n.toLocaleString("en-GB", { style: "curren
 export default function Billing(_: { me: Me; go: (k: string) => void }) {
   const s = useAsync(() => api<Summary>("/api/credits/billing"), []);
   const [annual, setAnnual] = React.useState(false);
-  const [ccy, setCcy] = React.useState<"usd" | "gbp">(() => defaultCurrency(typeof navigator !== "undefined" ? navigator.language.split("-")[1] : ""));
   const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState("");
   const [arOn, setArOn] = React.useState(false); const [arPack, setArPack] = React.useState("pack_1k"); const [consent, setConsent] = React.useState("");
   const [confirmCancel, setConfirmCancel] = React.useState(false); const [cap, setCap] = React.useState("");
   if (s.error) return <ErrorBox error={s.error} />;
   if (!s.data) return <Skeleton className="h-64" />;
   const d = s.data;
+  // C3/B7 (248be6d9 retest): one currency per workspace (the workspace's billing currency, GBP unless the owner set USD), never the browser locale
+  const ccy: "usd" | "gbp" = d.currency === "usd" ? "usd" : d.currency === "gbp" ? "gbp" : defaultCurrency("GB");
+  const closed = d.paid_open === false;   // C3: while paid plans are closed, no Choose/Buy reaches checkout (same as Credits and /pricing)
+  const joinList = (pack: string) => run(pack, async () => { const r = await api<{ message: string }>("/api/credits/paid-plan-list", { pack }); setMsg(r.message); });
   if (!d.charged) return <div className="grid gap-6"><PageHeader eyebrow="Workspace" title="Plan and billing" actions={<Demo title="Sample workspace: example data" />} /><Empty title="No billing here" hint={d.message} /></div>;
   const run = async (key: string, fn: () => Promise<void>) => { setErr(undefined); setBusy(key); try { await fn(); } catch (e) { setErr(e); } finally { setBusy(""); } };
   const portal = () => run("portal", async () => { const r = await api<{ url: string }>("/api/credits/portal", {}); location.href = r.url; });
@@ -94,7 +98,8 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
       <Card>
         <CardHeader title="Plans" actions={<div className="flex items-center gap-2 text-[13px]">
           <label className="inline-flex items-center gap-1"><input type="checkbox" checked={annual} onChange={(e) => setAnnual(e.target.checked)} /> Annual</label>
-          <label className="inline-flex items-center gap-1">Currency <select value={ccy} onChange={(e) => setCcy(e.target.value as "usd" | "gbp")}><option value="usd">USD</option><option value="gbp">GBP</option></select></label></div>} />
+          <span className="text-muted-foreground">Prices in {ccy.toUpperCase()}</span></div>} />
+        {closed && <p className="mb-3 text-[13px] text-muted-foreground">Paid plans open soon. Join the list and we'll tell you here when you can choose one. Your free credits keep working.</p>}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {d.plans.filter((p) => p.id !== "free").map((p) => {
             const pr = p.prices[ccy] || {}; const price = annual ? monthlyEquivalent(pr.y ?? 0) : pr.m ?? 0;
@@ -103,7 +108,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
                 <div className="flex items-center justify-between"><h3 className="font-medium">{p.label}</h3>{p.highlight && <Badge>Most chosen</Badge>}</div>
                 <p className="mt-2 text-[20px] tabular-nums">{cur(ccy, price)}<span className="text-[13px] text-muted-foreground"> / month{annual ? ", billed yearly" : ""}</span></p>
                 <p className="mt-1 text-[13px] text-muted-foreground">{fmt(p.credits)} credits a month · {outcomeSentence(p.credits, d.actions)}</p>
-                <div className="mt-3">{d.plan === p.id ? <Badge tone="ok">Your plan</Badge> : <Button size="sm" onClick={() => subscribe(p.id)} disabled={busy === p.id}>Choose {p.label}</Button>}</div>
+                <div className="mt-3">{d.plan === p.id ? <Badge tone="ok">Your plan</Badge> : closed ? <Button size="sm" onClick={() => joinList(p.id)} disabled={busy === p.id}>Join the paid-plan list</Button> : <Button size="sm" onClick={() => subscribe(p.id)} disabled={busy === p.id}>Choose {p.label}</Button>}</div>
               </div>);
           })}
         </div>
@@ -116,7 +121,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
             <div key={id} className="rounded-lg p-4 ring-1 ring-border">
               <p className="font-medium">{fmt(p.credits)} credits</p>
               <p className="text-[13.5px] tabular-nums">{cur(ccy, memberPrice(p.prices[ccy] ?? 0, d.member_discount_pct, onPaid))}{onPaid && d.member_discount_pct ? <span className="text-muted-foreground"> plan member price</span> : null}</p>
-              <div className="mt-2"><Button size="sm" onClick={() => buy(id)} disabled={busy === id}>Buy</Button></div>
+              <div className="mt-2">{closed ? <Button size="sm" onClick={() => joinList(id)} disabled={busy === id}>Join the paid-plan list</Button> : <Button size="sm" onClick={() => buy(id)} disabled={busy === id}>Buy</Button>}</div>
             </div>))}
         </div>
         <div className="mt-4 grid gap-2 text-[13.5px]">

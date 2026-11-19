@@ -39,7 +39,8 @@ def _defaults():
     return client_defaults() if tenancy.is_neutral() else dict(PERSONALITY_DEFAULTS)   # t216u: programme members get the programme voice
 
 def personality():
-    p = _defaults(); p.update(settings.get("personality", {}) or {})
+    from . import workers as _wk   # C5: a QA seed value saved into the personality (e.g. speaking_style) falls back to the default
+    p = _defaults(); p.update({k: v for k, v in (settings.get("personality", {}) or {}).items() if not _wk.is_seed(v)})
     from . import tenancy
     if not tenancy.is_neutral() and list(p.get("rules") or []) == list(_vs.RULES): p["rules"] = list(_vs.PROGRAMME_RULES)   # t217u: saved old caveat rules -> programme rules
     if _vs.no_refusal(p.get("no_answer_message") or "") != (p.get("no_answer_message") or "").strip():   # saved before the 03:11 order
@@ -59,6 +60,8 @@ def set_personality(p, by):
         elif k in ("owner_display_name", "assistant_name"):   # the owner's own brand name is allowed here; third-party names are not
             from .runtime import SOURCE_SCRUB; v = SOURCE_SCRUB.sub("[source author]", str(v or "")).strip()[:80]
         else: v = scrub(str(v or "")).strip()[:4000 if k == "instructions" else 300]
+        from . import workers as _wk
+        if _wk.is_seed(v): continue   # C5: QA seed text is never saved into the personality
         cur[k] = v
     if not cur["owner_display_name"]: cur["owner_display_name"] = _defaults()["owner_display_name"]
     settings.put("personality", cur, by); return personality()

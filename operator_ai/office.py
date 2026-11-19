@@ -178,7 +178,7 @@ def pulse(user, with_finance=True):
                                         {"label": "Cost per result", "value": _money(ads["cpa"]) if ads.get("cpa") else "n/a", "hint": "latest analysis"}]
     if pipe["status"] == "ok": tiles.append({"label": "Pipeline", "value": _money(pipe["open_value"]), "hint": f"{pipe['open']} open deal{'' if pipe['open'] == 1 else 's'}"})
     if fin.get("status") == "ok": tiles.append({"label": "Revenue 30d", "value": fin["revenue_30d_label"], "hint": "Stripe" + (" (test mode)" if not fin.get("livemode") else "")})
-    if cred["status"] == "ok": tiles.append({"label": "Credits", "value": f"{cred['balance']:,.0f}", "hint": (f"~{cred['days_left']:.0f} days at this pace" if cred.get("days_left") is not None else "this cycle")})
+    if cred["status"] == "ok": tiles.append({"label": "Credits", "value": f"{cred['balance']:,.0f}", "hint": (("You're nearly out" if cred["days_left"] < 1 else f"~{cred['days_left']:.0f} days at this pace") if cred.get("days_left") is not None else "this cycle")})   # C8: never "~0 days"
     why = []
     if ads["status"] == "ok" and ads["high_findings"]: why.append(f"Ads: {ads['high_findings'][0]['title']}")
     if pipe["status"] == "ok" and pipe["stale"]: why.append("Pipeline: deals going cold without a next step.")
@@ -254,7 +254,7 @@ def suggestions(user, include_dismissed=False):
                     "prompt": "Remember my offer is ", "href": "#/profile", "minutes": 2})
     cr = _safe(_credits_section, {}) or {}
     if cr.get("runs_out_before_renewal"):
-        out.append({"id": _sid("credits", int(now // DAY)), "kind": "credits", "title": "Credits may run out before your renewal", "why": f"At today's pace you have about {cr.get('days_left', 0):.0f} days left.",
+        out.append({"id": _sid("credits", int(now // DAY)), "kind": "credits", "title": "Credits may run out before your renewal", "why": ("You're nearly out of credits." if (cr.get('days_left') or 0) < 1 else f"At today's pace you have about {cr.get('days_left', 0):.0f} days left."),
                     "href": "#/usage", "minutes": 1})
     try:
         from . import sites
@@ -289,8 +289,10 @@ def usage_breakdown(days=30):
             amt = -float(r["amount"] or 0); k = r["ref"] or "other"; d = time.strftime("%Y-%m-%d", time.gmtime(r["ts"]))
             by_feature[k] = by_feature.get(k, 0) + amt; by_day[d] = by_day.get(d, 0) + amt; by_user[r["username"] or "system"] = by_user.get(r["username"] or "system", 0) + amt
         cyc = db.q("SELECT COALESCE(SUM(-amount),0) s FROM credit_ledger WHERE kind='debit' AND ts>=?", (b["cycle_start"],), one=True)["s"]
-        wk = db.q("SELECT COALESCE(SUM(-amount),0) s FROM credit_ledger WHERE kind='debit' AND ts>=?", (time.time() - 7 * DAY,), one=True)["s"]
+        # C8 (248be6d9 retest): the window and the divisor are the same span (last 7 days, or since the cycle began if that's shorter);
+        # dividing a full 7-day total by a shorter span gave "302 a day" next to "426 in 30 days"
         span = max(1.0, min(7.0, (time.time() - b["cycle_start"]) / DAY))
+        wk = db.q("SELECT COALESCE(SUM(-amount),0) s FROM credit_ledger WHERE kind='debit' AND ts>=?", (time.time() - span * DAY,), one=True)["s"]
         rate = float(wk) / span
         to_renew = max(0.0, (b["cycle_end"] - time.time()) / DAY)
         days_left = (b["balance"] / rate) if rate > 0 else None
@@ -321,7 +323,12 @@ def usage_breakdown(days=30):
 
 # ======================================================================== playbooks (learned know-how the user can see and delete)
 def playbooks(user):
-    return {"playbooks": _load("playbooks", user["username"], []), "facts": [{"fact": x["fact"], "at": x.get("at")} for x in agent_memory.items(user["username"])]}
+    from . import workers as _wk   # B6: seed text never shows; the live Business profile is shown as the current copy of the business
+    pbs = [p for p in _load("playbooks", user["username"], []) if not _wk.is_seed(p.get("name")) and not _wk.is_seed(p.get("prompt"))]
+    facts = [{"fact": x["fact"], "at": x.get("at")} for x in agent_memory.items(user["username"]) if not _wk.is_seed(x.get("fact"))]
+    try: prof = _wk.get_profile(user["username"])
+    except Exception: prof = {"data": {}, "updated": None}
+    return {"playbooks": pbs, "facts": facts, "profile": {"data": {k: v for k, v in (prof.get("data") or {}).items() if not k.startswith("_")}, "updated": prof.get("updated")}}
 
 def add_playbook(user, name, prompt, steps=None, source="saved"):
     name = re.sub(r"\s+", " ", str(name or "")).strip()[:80]; prompt = str(prompt or "").strip()[:1500]

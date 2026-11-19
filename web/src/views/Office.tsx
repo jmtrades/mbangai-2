@@ -95,9 +95,9 @@ export function Usage({ go }: P) {
           {d.charged ? <Stat label={`Credits left${d.plan_label ? ` · ${d.plan_label}` : ""}`} value={Math.round(d.balance ?? 0).toLocaleString()} tone={d.forecast.runs_out_before_renewal ? "warn" : undefined} /> : <Stat label="Workspace" value="Unmetered" />}
           <Stat label="Per day (7-day average)" value={d.forecast.daily_rate.toLocaleString()} />
           <Stat label={`Used, last ${d.days} days`} value={Math.round(d.total).toLocaleString()} />
-          <Stat label="Days left at this pace" value={d.forecast.days_left == null ? "n/a" : Math.floor(d.forecast.days_left)} tone={d.forecast.runs_out_before_renewal ? "warn" : undefined} />
+          <Stat label="Days left at this pace" value={d.forecast.days_left == null ? "n/a" : d.forecast.days_left < 1 ? "Nearly out" : Math.floor(d.forecast.days_left)} tone={d.forecast.runs_out_before_renewal ? "warn" : undefined} />
         </div>
-        {d.forecast.runs_out_before_renewal && <div role="note" className="border-l-2 border-warn py-1 pl-4 text-[13.5px]"><span className="font-medium text-warn">Heads up.</span> At this pace you'll run out about {Math.floor(d.forecast.days_left ?? 0)} days from now, before your renewal in {Math.ceil(d.forecast.days_to_renewal ?? 0)} days.</div>}
+        {d.forecast.runs_out_before_renewal && <div role="note" className="border-l-2 border-warn py-1 pl-4 text-[13.5px]"><span className="font-medium text-warn">Heads up.</span> {(d.forecast.days_left ?? 0) < 1 ? "You're nearly out of credits" : `At this pace you'll run out in about ${Math.floor(d.forecast.days_left ?? 0)} day${Math.floor(d.forecast.days_left ?? 0) === 1 ? "" : "s"}`}, before your renewal in {Math.ceil(d.forecast.days_to_renewal ?? 0)} days.</div>}
         <Card>
           <CardHeader title="By feature" subtitle={d.charged ? "From your credit ledger." : d.forecast.basis} actions={<div role="tablist" className="flex gap-1">{[7, 30, 90].map((n) => <button key={n} role="tab" aria-selected={days === n} onClick={() => setDays(n)} className={cn("h-8 rounded-[10px] px-2.5 text-[12.5px] ring-1 ring-border", days === n ? "bg-foreground text-background ring-foreground" : "bg-card hover:bg-muted")}>{n}d</button>)}</div>} />
           {!d.by_feature.length ? <Empty title="No usage yet" hint="Once you chat, build or analyse, each feature's share shows up here." /> : <ul className="grid gap-2.5">{d.by_feature.map((f) => (
@@ -114,7 +114,7 @@ export function Usage({ go }: P) {
 /* ------------------------------------------------------------------ Playbooks + what I remember */
 interface PB { id: string; name: string; prompt: string; steps?: string[]; uses?: number; created?: number; source?: string }
 export function Playbooks(_: P) {
-  const d = useAsync(() => api<{ playbooks: PB[]; facts: { fact: string; at?: number }[] }>(`${O}/playbooks`));
+  const d = useAsync(() => api<{ playbooks: PB[]; facts: { fact: string; at?: number }[]; profile?: { data: Record<string, unknown>; updated?: number | null } }>(`${O}/playbooks`));
   const [name, setName] = React.useState(""); const [prompt, setPrompt] = React.useState(""); const [err, setErr] = React.useState("");
   if (d.error !== undefined) return <ErrorBox error={d.error} />;
   const add = async () => { setErr(""); try { await api(`${O}/playbooks`, { name, prompt }); setName(""); setPrompt(""); d.reload(); } catch (e) { setErr(errText(e)); } };
@@ -135,12 +135,28 @@ export function Playbooks(_: P) {
           <div className="mt-6 grid gap-2 sm:grid-cols-[1fr_2fr_auto]"><input className={input} placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} aria-label="Playbook name" /><input className={input} placeholder="What should I do? e.g. Audit my ads and list what to cut" value={prompt} onChange={(e) => setPrompt(e.target.value)} aria-label="Playbook instructions" /><Button onClick={add} disabled={!name.trim() || !prompt.trim()}><Plus size={14} /> Add</Button></div>
           {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
         </Card>
+        <div className="grid content-start gap-10">
+        <BusinessNow data={d.data.profile?.data} />
         <Card>
           <CardHeader title="What I remember" subtitle="Facts you've taught me. They shape everything I write." />
           {!d.data.facts.length ? <p className="text-[13px] text-muted-foreground">Nothing yet. Say “remember my offer is …” in the chat.</p> : <ul className="divide-y divide-border">{d.data.facts.map((f) => <li key={f.fact} className="flex items-start gap-3 py-2.5 text-[13.5px]"><span className="flex-1">{f.fact}</span><button aria-label="Forget" onClick={() => forget(f.fact)} className="text-muted-foreground hover:text-bad"><Trash2 size={14} /></button></li>)}</ul>}
         </Card>
+        </div>
       </div>}
     </>
+  );
+}
+
+/* B6 (248be6d9 retest): the business as it stands now, read live from the Business profile on every visit (never a stored copy). */
+const BIZ_ROWS: [string, string][] = [["offer", "What you sell"], ["price", "Price"], ["avatar", "Who you help"], ["result", "Result they get"], ["timeframe_days", "Timeframe (days)"], ["channels", "Main channels"]];
+function BusinessNow({ data }: { data?: Record<string, unknown> }) {
+  const rows = BIZ_ROWS.filter(([k]) => data && data[k] !== undefined && data[k] !== null && String(data[k]).trim() !== "");
+  return (
+    <Card>
+      <CardHeader title="Your business" subtitle="Live from your Business profile. Change it there and every answer uses the new version." />
+      {!rows.length ? <p className="text-[13px] text-muted-foreground">Your Business profile is empty. <a className="underline" href="#/profile">Fill it in</a> so every answer fits your business.</p>
+        : <dl className="grid gap-1.5 text-[13.5px]">{rows.map(([k, l]) => <div key={k} className="flex gap-2"><dt className="w-32 shrink-0 text-muted-foreground">{l}</dt><dd className="min-w-0 flex-1 break-words">{String(data![k])}</dd></div>)}</dl>}
+    </Card>
   );
 }
 

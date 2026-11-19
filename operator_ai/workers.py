@@ -86,6 +86,22 @@ SEED_RX = re.compile(r"\bQA[ _-]?test\b|\((?:fake|FAKE)\b|\bDELETE ME\b|\blivete
 def is_seed(v):
     return isinstance(v, str) and bool(SEED_RX.search(v))
 
+def hide_seed(x):
+    """B6/C5 (248be6d9 retest): text stored before the seed filter (old builds, ad image prompts, playbooks, memory facts) never shows
+    QA seed text. Lines/sentences matching SEED_RX are dropped; dicts and lists are cleaned recursively; other values pass through."""
+    if isinstance(x, str):
+        if not SEED_RX.search(x): return x
+        out = []
+        for l in x.split("\n"):
+            if SEED_RX.search(l):   # keep the sentences of this line that carry no seed text; drop the line if none are left
+                l = " ".join(p for p in re.split(r"(?<=[.;!?])\s+", l) if not SEED_RX.search(p))
+                if not l.strip(): continue
+            out.append(l)
+        return "\n".join(out).strip()
+    if isinstance(x, dict): return {k: hide_seed(v) for k, v in x.items()}
+    if isinstance(x, list): return [hide_seed(v) for v in x]
+    return x
+
 
 def get_profile(subject):
     r = db.q("SELECT * FROM profiles WHERE subject=?", (subject,), one=True)

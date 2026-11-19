@@ -700,6 +700,11 @@ def _client_business(question=""):
             if str(p.get(dst) or "").strip(): b[src] = p[dst]
         if str(p.get("price") or "").strip():
             cur = {"GBP": "£", "USD": "$", "EUR": "€"}.get(str(p.get("currency") or "").upper(), "")
+            if not cur:   # B7 (248be6d9 retest): no profile currency -> the workspace's one currency (GBP unless set to USD), never a bare "2000"
+                try:
+                    from .. import credits as _cr
+                    cur = {"gbp": "£", "usd": "$"}.get(_cr.currency(), "£")
+                except Exception: cur = "£"
             pr = str(p["price"]).strip(); b["price"] = pr if not cur or re.search(r"[£$€]", pr) else cur + pr
         for k in ("niche", "result", "timeframe_days", "lead_gen"):
             if str(p.get(k) or "").strip(): b[k] = p[k]

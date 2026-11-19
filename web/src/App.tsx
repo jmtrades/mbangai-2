@@ -342,7 +342,7 @@ export default function App() {
 
 /** F-149: platform tools a member workspace never sees (simulators, the owner console, go-live scorecard, quality checks, migration).
  *  screens.py reads this list too, so the headless sweep follows it. */
-export const MEMBER_HIDDEN = ["channels", "scorecard", "console", "evals", "migration"];
+export const MEMBER_HIDDEN = ["channels", "scorecard", "console", "evals", "migration", "voice"];   // B11: the voice agent is unfinished (provider voice not live)
 /** Old, guessed or chat-made hashes that mean a real screen. Tried in order; the first one this role can open wins. */
 const ALIASES: Record<string, string[]> = {
   connectors: ["channels", "office", "setup"], connect: ["channels", "office", "setup"],   // launch v2 C1
@@ -379,10 +379,12 @@ export function askFor(h: string) {
 }
 function Forward({ to }: { to: string }) { React.useEffect(() => { location.replace(`#/${to}`); }, [to]); return null; }
 function notHere(h: string): Screen {
-  return { key: "__missing", label: "Choose where to go", feature: "", group: "", el: ({ go }) => (
+  // C13 (248be6d9 retest): a hash that is no screen at all says so plainly; a real screen this role can't open keeps the "another place" copy
+  const real = SCREENS.some((s) => s.key === h.split("?")[0]);
+  return { key: "__missing", label: real ? "Choose where to go" : "Page not found", feature: "", group: "", el: ({ go }) => (
     <div role="alert" className="max-w-[56ch]">
-      <h1 className="font-display text-[34px] leading-tight">Let's get you there another way</h1>
-      <p className="mt-3 text-[14px] text-muted-foreground">“{h.slice(0, 40)}” opens from another place in your workspace. Pick where you want to go and I'll take it from there.</p>
+      <h1 className="font-display text-[34px] leading-tight">{real ? "Let's get you there another way" : "That page doesn't exist"}</h1>
+      <p className="mt-3 text-[14px] text-muted-foreground">{real ? <>“{h.slice(0, 40)}” opens from another place in your workspace. Pick where you want to go and I'll take it from there.</> : "The link may be old or mistyped. Home has every tool you can use."}</p>
       <div className="mt-6 flex flex-wrap gap-2"><Button variant="primary" onClick={() => go("start")}>Home (all tools)</Button><Button onClick={() => go("agent")}>AI chat</Button><Button onClick={() => history.back()}>Go back</Button></div>
     </div>) };
 }
@@ -399,7 +401,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
     <div className="min-h-screen lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
       <Sidebar items={allowed.filter((s) => s.key !== "ask")} cur={cur?.key}
         brand={<div className="flex items-center gap-3"><BrandMark size={30} /><div><p className="text-[15px] font-semibold tracking-[-0.02em] text-sidebar-foreground">{brand}</p><p className="text-[12px] text-sidebar-muted">{me.tenant ? me.tenant.name : "Coaching operations"}</p></div></div>}
-        footer={<UserBlock name={me.user.display} demo={!!me.user.demo} onLogout={logout} />} mobile={<MobileUser demo={!!me.user.demo} onLogout={logout} />} />
+        footer={<UserBlock name={me.user.display} demo={!!me.user.demo} onLogout={logout} classic={!me.tenant && me.user.role === "owner" && !me.user.demo} />} mobile={<MobileUser demo={!!me.user.demo} onLogout={logout} />} />
       <div className="relative isolate min-w-0 bg-background">
         <TopBar group={cur?.group} label={cur?.label} onFind={() => setFind(true)} ask={me.features.includes(ASK_FEATURE) && cur?.key !== "ask"}
           extra={metered ? <CreditsChip credits={cr.credits} onOpen={() => go("credits")} /> : undefined} />

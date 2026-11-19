@@ -9,7 +9,7 @@ FEATS = ["channels", "scorecard", "console", "evals", "ops_owner", "inbox", "set
 
 def test_member_workspace_menu_drops_platform_tools():
     hidden = screens.member_hidden()
-    assert set(hidden) == {"channels", "scorecard", "console", "evals", "migration"}
+    assert set(hidden) == {"channels", "scorecard", "console", "evals", "migration", "voice"}   # B11 (248be6d9 retest): unfinished voice page hidden from members
     member = {s[0] for s in screens.allowed_screens({"features": FEATS, "tenant": {"id": "t1"}, "user": {"role": "owner"}})}
     owner = {s[0] for s in screens.allowed_screens({"features": FEATS, "user": {"role": "owner"}})}
     assert not (member & set(hidden)) and {"inbox", "settings", "queue"} <= member
