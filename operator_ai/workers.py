@@ -78,9 +78,19 @@ def _choice(k, v):
 
 NUMERIC = {"price", "timeframe_days", "monthly_revenue", "clients", "ad_spend", "close_rate", "show_rate", "capacity"}
 
+# live fix A6 / item 9: QA seed text ("QA test Brand look (fake ...)", "DELETE ME") never reaches a builder or the profile screen;
+# it is dropped on read (so the next save cleans it out of the stored profile) and never saved.
+SEED_RX = re.compile(r"\bQA[ _-]?test\b|\((?:fake|FAKE)\b|\bDELETE ME\b|\blivetest\b", re.I)
+
+
+def is_seed(v):
+    return isinstance(v, str) and bool(SEED_RX.search(v))
+
+
 def get_profile(subject):
     r = db.q("SELECT * FROM profiles WHERE subject=?", (subject,), one=True)
     data = json.loads(r["data"]) if r else {}
+    data = {k: v for k, v in data.items() if not is_seed(v)}
     missing = [k for k in FIELDS if data.get(k) in (None, "")]
     return {"subject": subject, "data": data, "demo": bool(r and r["demo"]), "updated": r and r["updated"], "sections": PROFILE,
             "filled": len(FIELDS) - len(missing), "total": len(FIELDS), "missing": sorted(missing)}
@@ -96,6 +106,7 @@ def put_profile(subject, data, by, demo=False):
         if k in NUMERIC and v not in (None, ""):
             try: v = float(str(v).replace(",", "").replace("$", "").replace("%", "")); v = int(v) if v == int(v) else v
             except ValueError: raise ValueError(f"{k} must be a number")
+        if is_seed(v): cur.pop(k, None); continue   # A6: test/seed text is not stored
         cur[k] = scrub(v) if isinstance(v, str) else v
     db.x("INSERT INTO profiles(subject,data,demo,updated,updated_by) VALUES(?,?,?,?,?) ON CONFLICT(subject) DO UPDATE SET data=excluded.data, updated=excluded.updated, updated_by=excluded.updated_by",
          (subject, json.dumps(cur), int(demo), time.time(), by))

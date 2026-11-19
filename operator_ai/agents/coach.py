@@ -25,10 +25,22 @@ DEMO_AI_NOTE = ("DEMO workspace: this answer used the AI on the owner's existing
                 "Same retrieval, citation checks and guardrails as the live workspace.")
 FAILSAFE_NOTE = ("The AI step hit an error ({err}), so no AI answer was written. This is a rules-only answer from the material, "
                  "labelled as such. Ask again in a minute for the full answer.")
+import contextvars as _cv
+_STUDENT = _cv.ContextVar("coach_student", default=None)   # live fix A1: whose saved profile this answer reads
+
+
 @_mm.applies(kind='coaching', text=0)
 def run(question, history=None, student=None, _started=None, no_budget=False, demo_ok=True):
     """Always-answer (launch v2, 12 Nov): any failure in the AI or retrieval path (e.g. a PermissionError on the spend ledger) gives a
     real, labelled rules-only answer, never an empty error run."""
+    _tok = _STUDENT.set(student)
+    try:
+        return _run_student(question, history, student, _started, no_budget, demo_ok)
+    finally:
+        _STUDENT.reset(_tok)
+
+
+def _run_student(question, history=None, student=None, _started=None, no_budget=False, demo_ok=True):
     try:
         from .. import usage
         with usage.one_charge("coach") as box:   # F-001: every model call for this question is ONE ledger row, written when it's done
@@ -673,12 +685,24 @@ def _client_business(question=""):
     P9 #14: when the question is about a different channel or business, the profile is not forced into the answer."""
     try:
         from .. import settings, member_context as _mc
-        b = settings.get("business", {}) or {}
+        b = dict(settings.get("business", {}) or {})
+        # live fix A1: the saved Business profile (the profile screen) is read on every turn and wins over the older Get started answers
+        stu = _STUDENT.get()
+        p = _mc.profile(stu) if stu else {}
+        for src, dst in (("name", "business_name"), ("offer", "offer"), ("icp", "avatar"), ("audience", "channels"), ("goal", "goal_90d")):
+            if str(p.get(dst) or "").strip(): b[src] = p[dst]
+        if str(p.get("price") or "").strip():
+            cur = {"GBP": "£", "USD": "$", "EUR": "€"}.get(str(p.get("currency") or "").upper(), "")
+            pr = str(p["price"]).strip(); b["price"] = pr if not cur or re.search(r"[£$€]", pr) else cur + pr
+        for k in ("niche", "result", "timeframe_days", "lead_gen"):
+            if str(p.get(k) or "").strip(): b[k] = p[k]
         rel = _mc.relevance(question, {"business_name": b.get("name") or "", "channels": b.get("audience") or "", "offer": b.get("offer") or "", "avatar": b.get("icp") or ""}) if question else {"off_profile": False}
         if rel["off_profile"]:
             return ("\n\nBUSINESS INFO: not used for this question (" + rel["why"] + "). Answer the question exactly as asked, for the channel and "
                     "business it names. Don't bring in the member's saved offer, audience or channels, and don't suggest reusing their assets from other channels.")
-        bits = [f"{k}: {str(b.get(k))[:300]}" for k in ("name", "offer", "icp", "price", "audience", "goal") if str(b.get(k) or "").strip()]
+        bits = [f"{k}: {str(b.get(k))[:300]}" for k in ("name", "niche", "offer", "icp", "result", "price", "audience", "lead_gen", "goal", "timeframe_days") if str(b.get(k) or "").strip()]
+        if bits: bits.append("This saved profile is current. Where earlier messages, your earlier answers or memory give a different price, "
+                             "audience, channel or timeframe, use the profile's.")
         if str(b.get("price") or "").strip() and not price_currency_known(str(b.get("price"))):   # FINAL A3: never assume £ (or $)
             bits.append("price currency: not given. Write their price and any money amounts with no currency symbol, or ask which currency; never assume pounds or dollars.")
         return ("\n\nBUSINESS INFO (the member's own saved profile):\n" + "\n".join(bits)) if bits else ""
@@ -888,8 +912,12 @@ def visual_match(question, n):
         from .. import visual_knowledge as vk
         txt = f"{n.get('title') or ''} {n.get('text') or ''}"
         if vk.platform_mismatch(question, txt): return False
-        qw = _vq_words(question)
-        return not qw or bool(qw & _vq_words(txt))
+        # live fix 5 / A4 (n02 matched 'High-ticket ads method · reference 3918'): the platform's own name is already checked above,
+        # so it doesn't also count as the shared topic word ("google"/"performance"/"max" alone is not a lesson about asset groups)
+        plat = "|".join(p for k, p in vk._PLATFORMS.items() if k != "meta")
+        strip = lambda s: re.sub(plat, " ", s or "", flags=re.I) if plat else (s or "")
+        qw = _vq_words(strip(question))
+        return not qw or bool(qw & _vq_words(strip(txt)))
     except Exception:
         return False
 
@@ -1052,4 +1080,8 @@ def _best_practice(question, r=None, history=None):
     if r is not None and vstate["used"]: r.member_stills = member_stills(r)   # P9 #1: stills reach every member, not only via a citation
     if r and not (cite and getattr(r, "method_cites", None)): r.note("Not covered by the lessons: answered from general best practice, labelled, no citations, nothing attributed to the course owner.")
     if client: ans = claim_verdict(question, ans)
+    if client and ns:   # live fix A5: a member answer built on the playbook says which lessons, by neutral title only
+        pl = member_method.playbook_line(nm)
+        if pl and pl not in ans: ans = ans.rstrip() + "\n\n" + pl
+        if r is not None and pl: r.playbook = pl
     return ans if client else f"{BP_LABEL}\n\n{ans}"   # fix3: no banner on every member answer (it read as one canned reply); provenance is metadata

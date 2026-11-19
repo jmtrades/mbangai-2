@@ -99,10 +99,10 @@ def _own_profile(user, settings_fallback=True):
     except Exception: d = {}
     if not settings_fallback: return d
     try:
-        from . import settings as _st
+        from . import settings as _st, workers
         b = _st.get("business", {}) or {}
         for src, dst in SETTINGS_MAP:
-            if not _filled(d.get(dst)) and _filled(b.get(src)): d[dst] = _t(b.get(src), 600)
+            if not _filled(d.get(dst)) and _filled(b.get(src)) and not workers.is_seed(b.get(src)): d[dst] = _t(b.get(src), 600)
     except Exception: pass
     return d
 

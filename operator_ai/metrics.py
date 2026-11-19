@@ -212,6 +212,9 @@ def system(sysm):
     if th["100"]: al("red", "ai_budget", f"AI budget used up: ${bud['used_usd']:.2f} of ${bud['cap_usd']:.2f} (spent + reserved + unknown)." + _why)
     elif th["80"]: al("red", "ai_budget", f"AI budget over 80%: ${bud['used_usd']:.2f} of ${bud['cap_usd']:.2f} (spent + reserved + unknown)." + _why)
     elif th["50"]: al("amber", "ai_budget", f"AI budget over 50%: ${bud['used_usd']:.2f} of ${bud['cap_usd']:.2f} (spent + reserved + unknown).")
+    pe = provider_error()   # live fix 7: a failing provider is named plainly, with what members get meanwhile
+    if pe: al("red", "ai_provider", pe["label"] + ". Members get the built-in (no AI) versions until it recovers." + (" Top up or check the key with the provider: your decision." if pe["kind"] in ("credits", "auth") else ""))
+    tiles["ai_provider_error"] = pe
     if bud.get("unknown_count"): al("amber", "ai_unknown", f"{bud['unknown_count']} AI call(s) with an unknown outcome are held against the budget until reconciled: python -m operator_ai.ai_ledger pending")
     tiles["config_digest"] = config_digest()["digest"]
     status = "red" if any(x["level"] == "red" for x in alerts) else "amber" if alerts else "green"
@@ -247,3 +250,20 @@ def freshness(tiles, agg=None, kd=None, ks=None, rd=None, now=None):
     if "restore_drill_age_d" in out and rd: out["restore_drill_age_d"]["age_d"] = rd.get("age_d")
     if "mem_avail_mb" in out and tiles.get("mem_avail_mb") is None: out["mem_avail_mb"]["note"] = "not measured on this platform (no /proc/meminfo)"
     return out
+
+def provider_error():
+    """The AI provider's last failure, when it is newer than the last success: {"kind", "http", "label", "at"} or None.
+    403/402 with a credit or spending-limit body reads "AI provider out of credit (HTTP 403)"; a rejected key reads "AI provider
+    rejected the key (HTTP 401)". Per process (the request worker that served the failing call)."""
+    try:
+        from . import llm
+        st = dict(llm._ST)
+    except Exception: return None
+    at, ok = st.get("last_err_at"), st.get("last_ok")
+    if not at or (ok and ok >= at): return None
+    import re as _re
+    m = _re.search(r"HTTP (\d{3})", st.get("last_err") or ""); code = m.group(1) if m else None
+    kind = st.get("kind") or "error"
+    what = {"credits": "AI provider out of credit", "auth": "AI provider rejected the key", "rate_limit": "AI provider is rate-limiting calls",
+            "timeout": "AI provider is timing out"}.get(kind, "AI provider calls are failing")
+    return {"kind": kind, "http": code, "label": what + (f" (HTTP {code})" if code else ""), "at": at}

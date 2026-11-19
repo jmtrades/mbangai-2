@@ -46,7 +46,8 @@ function AnswerBody({ text, known }: { text: string; known: Set<string> }) {
 }
 /** `_note_` segments (the engine's mode notes) render as quiet emphasis instead of raw underscores. */
 function Em({ text, known }: { text: string; known: Set<string> }) {
-  return <>{text.split(/(\b_[^_\n]+_\B|^_[^_\n]+_)/).filter(Boolean).map((seg, k) => /^_[^_]+_$/.test(seg)
+  // live fix 11: a note anywhere on the line (not only at its start) renders as emphasis, never as raw underscores
+  return <>{text.split(/((?<![A-Za-z0-9])_[^_\n]+_(?![A-Za-z0-9]))/).filter(Boolean).map((seg, k) => /^_[^_]+_$/.test(seg)
     ? <em key={k} className="text-[13px] text-muted-foreground not-italic">{seg.slice(1, -1)} </em> : <Inline key={k} text={seg} known={known} />)}</>;
 }
 

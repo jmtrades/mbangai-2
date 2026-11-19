@@ -6,7 +6,7 @@ Every flow is the same three steps. Rules templates always run; with AI budget o
   2. REVIEW  - each asset is scored by the self-critique rubric for its type plus the approval-queue guardrails
   3. QUEUE   - each asset goes to the approval queue (db.enqueue). Held items ('blocked_guardrail') cannot be approved until edited clean.
 NOTHING is sent, posted, launched or written to any ad/client account here. Ad plans are paused-only proposals in the queue.
-Prospect-facing copy: the only dollar figure allowed is the fixed $50k-$100k a month range (money rule); client assets may state their own offer price (programme SOP). No names of people from the programme.
+Prospect-facing copy: no income figure of any kind (live fix 6: /terms says we make no income claims); client assets may state their own offer price (programme SOP). No names of people from the programme.
 The pitch demo writes to the demo DB with fictional briefs; the real owner's runs write to the real DB, no demo marker anywhere."""
 from . import mbang_method as _mm
 import json, re, time
@@ -27,7 +27,7 @@ COMMON = [F("business", "Business (the student's or client's)", "e.g. a physio s
 DOMAINS = {
  "outreach": dict(label="Outreach", lane="Sales", what="First DM and a value-first follow-up for one established high-ticket info/coaching prospect. Feeds the approval-gated outreach loop (Instagram mock transport).",
                   fields=[F("prospect", "Prospect (anonymous id or handle)", "e.g. prospect-0142"), F("observation", "Something specific you saw on their page (picks the lever; not pasted into the DM)", "e.g. their reel on pacing long runs", True), *COMMON[1:], F("business", "Brand / business name", "e.g. Northside Physio Lab")],
-                  rules=["Opener: one blunt money sentence with the fixed $50k-$100k a month range only; no questions, no pleasantries, no links (Junior standing rule)", "Follow-up: same money line + one asset, statements only; never 'just checking in'; no price (Show Rate SOP)"]),
+                  rules=["Opener: one plain sentence about what you help them do, with no income figure or promise; no questions, no pleasantries, no links", "Follow-up: the same line plus one useful asset, statements only; never 'just checking in'; no price (Show Rate SOP)"]),
  "ads": dict(label="Ads", lane="Sales", what="Three ad-copy angles plus a paused test plan. The plan is a proposal in the queue; nothing touches an ad account.",
              fields=[*COMMON, F("mechanism", "Name of the method", "e.g. the Stride Reset"), F("cta", "What the ad asks for", "e.g. watch the free 20-minute class")],
              rules=["Hook names the audience and the outcome, no income claim or guarantee", "Test plan stays paused; any spend or activation is the owner's tap (ads approval rule)"]),
@@ -101,7 +101,7 @@ def _assets(domain, b):
         poison = (obs + " " + brand)
         if (op["guard"]["blocked"]
             or any(w in poison.lower() for w in ("guarantee", "you'll make", "you will make"))
-            or (re.search(r"[$£€]\s?\d", poison) and "$50k-$100k" not in poison)):
+            or re.search(r"[$£€]\s?\d", poison)):
             # Surface the bad brief content so guardrails hold the queue item (owner must rewrite).
             body_op = (body_op + "\n" + obs) if obs else body_op
         add("outreach", "dm_opener", "First message", body_op,
@@ -299,7 +299,7 @@ def freeform(domain, brief, instruction, by):
         return {**base, "ai": "on" if ai_on else "off", "note": base["note"] + " " + note}
     sysmsg = tools.persona("copy") + (
         "\nRewrite the draft below for the owner's brief. Keep the same intent and any cited programme rules. "
-        "Do not invent results, testimonials, income claims or named people. Prospect-facing copy: only the fixed $50k-$100k a month range as a dollar figure; openers are one blunt money sentence with no questions. "
+        "Do not invent results, testimonials, income claims or named people. Prospect-facing copy: no income figures or promises at all; openers are one plain sentence with no questions. "
         "Return only the rewritten markdown body.")
     out = []
     for a in _assets(domain, b):

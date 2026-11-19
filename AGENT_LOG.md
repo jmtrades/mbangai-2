@@ -1341,3 +1341,49 @@ Not verified live: everything above until Render deploys.
 JUNIOR DECIDES: L5 funnel price vs free credits; AI caps (env); n02; template-distinctness bar; whether to run the personal eval live.
 What's next: on Junior's go, push tag pre-fix-20261118h first, then master; check /health and /readyz.
 ```
+
+```text
+Date/time: 2026-11-19 (Europe/London, UTC+0)
+Author: Claude Code
+What done: live-fix pass on Junior's two lists (CLAUDE_LIVE_FIXES_1809ff3e_AI.md, CLAUDE_LIVE_FIXES_76a18f8a.md). Base 1809ff3e (= origin/master
+  = live /health). LOCAL COMMIT ONLY, NOT PUSHED (ask first: a push voids a running paid eval). Next rollback tag: pre-fix-20261119a = 1809ff3e.
+Skipped as already live in 176edee2 (76a18f8a list was tested BEFORE it deployed): 1 #/evals 500 (gold files missing from the image),
+  2 #/accountability crash (level "none"), 3 approval counts (test workspaces excluded; "Your queue" vs members' queues split),
+  4 integrity/backup/drill (upkeep.py daily backup + verify, weekly drill; "no mirror" is a warning). JUNIOR: re-check 1-4 on the
+  next deploy (owner sign-in needed; not verifiable from the agent's side).
+Fixed (root cause -> fix):
+A1 coach used a stale price/channel: advice_math.figures read only the Get started answers (settings "business"), never the Business
+   profile, and older chat facts overrode it; coach._client_business likewise -> both read the live profile on every turn (no cache),
+   chat facts older than the last profile save no longer override it, and the coach is told the saved profile wins over earlier messages.
+A2 invented client stories/results: story_guard now also catches "I had a client who…", "dads I've coached usually drop…", and a body
+   result by a deadline ("dropped two stone in 12 weeks"); kept only when the member told it. Adversarial tests (10 invented, 6 advice).
+A3 webinar origin story: every AI-written webinar line (slides, transition, objections, ads, show-up) passes the story guard; an
+   invented story becomes "[your story: one true moment from your own experience]"; "I had two young kids and a full-on office job" caught.
+A4/5 visual eval: run_visual_eval stubbed coach._client_business with a 0-arg lambda but the coach calls it with the question ->
+   TypeError before every vision call (0/24 live). Stub fixed. n02: platform words ("google", "performance max") no longer count as the
+   shared topic word in visual_match, so a note that only mentions PMax is not a match. NOT re-run live (paid; Junior's call).
+A5 coach citations: member answers built on the playbook end with "_From your playbook: <lesson>; <lesson>_" (neutral titles: no
+   Haynes/MBang/provider names, no timestamps); programme members' citation labels are "From your playbook: <lesson>" (group kept
+   for the owner view).
+A6/9 QA seed text: workers.SEED_RX ("QA test", "(fake", "DELETE ME", "livetest") values are never saved, are dropped on read (the next
+   save cleans the stored row) and never reach a builder (profile or Get started fallback).
+A7 placeholders: a build whose copy still has "_(add …)_" notes or "Add the date and time" is marked needs_input (meta + status); the
+   chat shows "Before this is ready to use, tell me: …" and the step reads "Built: … (needs your input)".
+6  "$50k-$100k a month" removed from Studio's member-visible rules and its rewrite prompt (no income figure of any kind).
+7  owner command centre: red alert "AI provider out of credit (HTTP 403)" (or key rejected / rate-limited / timing out) whenever the
+   last provider failure is newer than the last success, saying members get built-in versions meanwhile.
+11 coach page rendered "_..._" notes as raw underscores when the note wasn't at the line start -> emphasis anywhere on the line.
+Tests/results (each file alone, 10-min timeout): NEW tests/test_live_fixes_1809ff3e.py 27 passed. 90 related files re-run: failing
+  test names identical to the 1809ff3e full run except test_visual_knowledge one_vision_call (expected label change A5; test updated,
+  23 passed). p9_item2_vision_replay 6, p6_visual_eval_path 8 passed. tsc clean; check.mjs "UI checks passed (136 source files)";
+  line endings unchanged; secret_scan --cached 0 findings.
+NOT DONE (next session, in this order): A8 outreach draft (AI personalised + lead email field; broken rules copy), A9 check-in
+  mapping (20 calls -> Outreach 0) + AI accountability reply, A11 funnel draft goes public before approval + library source name shown,
+  A10 practice/roleplay page, A12/14(76a) VSL/webinar build buttons, A13 stale credit badge, 13 manual lead + CSV import, 10 one
+  currency per workspace, 12 hide "coming soon" voice/channels, A15 e2e_full_system.py git crash (use RENDER_GIT_COMMIT or /health)
+  + document OPERATOR_E2E_USER/PASSWORD with a TEST workspace.
+JUNIOR DECIDES: A14/8/L5 credits vs costs; 15 owner-only Haynes source names on Knowledge import; 16 delete the 21 "DELETE ME"
+  support items (tenant_remove.py); Google OAuth redirect URI; xAI top-up; re-run the paid visual eval after deploy.
+What to click after deploy: as a member, change the Business profile price, then ask the coach a pricing question (A1); build a
+  webinar with no story on file (A3: a marked [your story] slot, no invented story); as owner, #/command health tile and alerts (7).
+```

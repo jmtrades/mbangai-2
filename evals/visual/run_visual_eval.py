@@ -136,7 +136,7 @@ def _run(approved_by, out_path):
     os.environ.pop("OPERATOR_DISABLE_LLM", None)
     from operator_ai import llm, tenancy, visual_knowledge as vk
     from operator_ai.agents import coach
-    tenancy.is_client = lambda: True; tenancy.is_programme = lambda: True; coach._client_business = lambda: ""
+    tenancy.is_client = lambda: True; tenancy.is_programme = lambda: True; coach._client_business = lambda *a, **k: ""   # live fix A4: it is called with the question; a 0-arg stub raised TypeError before every vision call
     calls = []
     real_vision = llm.vision
     def vision(system, prompt, images, **k):

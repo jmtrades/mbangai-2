@@ -511,6 +511,9 @@ def _merge_ai(base, j, c0):
     w.update(_ai_extras(j, c0))
     return w
 
+STORY_SLOT = "[your story: one true moment from your own experience]"   # A3: a clearly marked slot, never an invented story
+
+
 def _overlap(x, y):
     a = set(re.findall(r"[a-z]{4,}", (x or "").lower())); b = set(re.findall(r"[a-z]{4,}", (y or "").lower()))
     return len(a & b) / max(1, len(a))
@@ -518,9 +521,14 @@ def _overlap(x, y):
 def _ai_extras(j, c0):
     """The AI-written parts beyond the page copy, each kept only if it passes the guards and stays inside the member's own facts:
     a story must retell the member's story; a stack line must be one of their deliverables; numbers were already screened."""
-    out = {}; cl = lambda v, n: V.clean_line(v, c0, n) if isinstance(v, str) else ""
-    story = cl(j.get("story"), 300); real = c0.get("_story") or ""
-    if story and real and _overlap(story, real) >= 0.3: out["story"] = story
+    out = {}; real = c0.get("_story") or ""
+    from . import story_guard as _sg
+    def cl(v, n):   # live fix A3: no invented first-person story anywhere in the AI's lines; only the member's own story is kept
+        t = V.clean_line(v, c0, n) if isinstance(v, str) else ""
+        t = _sg.scrub_stories(t, member=real) if t else t
+        return t.replace(_sg.PLACEHOLDER, STORY_SLOT) if t else t
+    story = cl(j.get("story"), 300)
+    if story and real and STORY_SLOT not in story and _overlap(story, real) >= 0.3: out["story"] = story
     dl = c0.get("deliverables") or ""
     stack = [x for x in (cl(v, 120) for v in (j.get("stack") or [])[:6]) if x and _overlap(x, dl) >= 0.5]
     if stack: out["stack"] = stack

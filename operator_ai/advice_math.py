@@ -18,6 +18,8 @@ DEFAULT_CURRENCY = "£"
 PROJECTION_LABEL = "projection (planning figure worked from your inputs; not achieved revenue, not a promise)"
 UNKNOWN = "unknown"
 
+CODE_SYMBOL = {"GBP": "£", "USD": "$", "EUR": "€"}   # the profile stores a currency code
+
 def currency_of(text, default=None):
     """The first currency symbol in the text, else the given default (profile), else None. Never guesses a different currency."""
     for ch in str(text or ""):
@@ -166,8 +168,17 @@ def figures(user=None, question=""):
     if user:
         try:
             from . import member_memory as MM
-            told = [r["text"] for r in reversed(MM.list_(user, list(MM.ABOUT), 200))]   # oldest first, so newer facts override
+            told = [(r.get("at") or 0, r["text"]) for r in reversed(MM.list_(user, list(MM.ABOUT), 200))]   # oldest first, so newer facts override
         except Exception: told = []
+    # live fix A1: the Business profile screen is the member's source of truth. It was never read here (only the older Get started
+    # answers), so a saved price/goal change didn't reach the coach. Chat facts older than the last profile save don't override it.
+    prof, prof_at = {}, 0
+    if user:
+        try:
+            from . import workers
+            gp = workers.get_profile(user if isinstance(user, str) else (user or {}).get("username"))
+            prof, prof_at = gp["data"] or {}, float(gp.get("updated") or 0)
+        except Exception: prof, prof_at = {}, 0
     f = {"price": None, "units": None, "unit": None, "horizon": 90, "budget_month": None, "margin": None, "close": None, "show": None, "ltv": None, "sources": {},
          "currency": None, "period": "month"}   # currency/period are explicit fields, carried through every figure; never mixed
     def price_from(t, src):
@@ -200,9 +211,19 @@ def figures(user=None, question=""):
         if re.search(r"\bmy (?:main |current )?price\b|\bi charge\b|\bwe charge\b", t, re.I): price_from(t, src)
         if re.search(r"\bgoal\b|\bwant to (?:hit|reach|get|book|sign|close)\b", t, re.I): goal_from(t, src)
     price_from(str(b.get("price") or ""), "profile"); goal_from(str(b.get("goal") or ""), "profile")
-    for t in told: told_from(t, "memory")
+    def _at(x):
+        try: return float(x)
+        except (TypeError, ValueError): return 0.0
+    for at, t in told:
+        if _at(at) <= prof_at: told_from(t, "memory")
+    pcur = CODE_SYMBOL.get(str(prof.get("currency") or "").upper().strip())
+    pp = _num(re.sub(r"[^\d.]", "", str(prof.get("price") or ""))) if re.search(r"\d", str(prof.get("price") or "")) else None
+    if pp: f["price"] = pp; f["sources"]["price"] = "profile"
+    if str(prof.get("goal_90d") or "").strip(): goal_from(str(prof["goal_90d"]) + ("" if re.search(r"\bdays?\b|\bweeks?\b|\bmonths?\b", str(prof["goal_90d"]), re.I) else " in 90 days"), "profile")
+    for at, t in told:
+        if _at(at) > prof_at: told_from(t, "memory")
     told_from(question, "message")
-    cur = currency_of(" ".join(str(b.get(k) or "") for k in ("price", "currency")), None)
+    cur = pcur or currency_of(" ".join(str(b.get(k) or "") for k in ("price", "currency")), None)
     if cur: f["sources"]["currency"] = "profile"
     qcur = currency_of(question, None)
     if qcur: cur = qcur; f["sources"]["currency"] = "message"

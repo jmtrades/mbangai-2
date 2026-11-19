@@ -132,6 +132,25 @@ def evidence(ns):
     """Internal ev rows for tools.prune_citations / verify_citations (quote = the note text; never shown to the member)."""
     return [{"ref": f"S{i}", "quote": n["text"], "title": n["title"], "kind": n["kind"]} for i, n in enumerate(ns, 1)]
 
+_NAMES = re.compile(r"\b(?:jeremy|haynes|mbang(?:\s*ai)?|megalodon|kie(?:\.ai)?|xai|grok)\b['’]?s?", re.I)
+
+
+def neutral_title(t):
+    """Live fix A5: a lesson/SOP title as a member sees it: no person, brand or provider name, no file noise."""
+    t = re.sub(r"\.(?:txt|md|pdf|docx?)$", "", str(t or ""), flags=re.I)
+    t = _NAMES.sub("", re.sub(r"[_]+", " ", t))
+    t = re.sub(r"\s*,\s*\d{1,2}:\d{2}(?::\d{2})?\s*$", "", t)                  # no timestamps
+    t = re.sub(r"\((?:library|signed)\)", "", t, flags=re.I)
+    t = re.sub(r"\s{2,}", " ", t).strip(" -:,·")
+    return t[:80]
+
+
+def playbook_line(nm, n=2):
+    """'_From your playbook: <title>; <title>_' for the lessons/SOPs an answer was built on (neutral titles only), or ''."""
+    ts = list(dict.fromkeys(x for x in (neutral_title(m.get("title")) for m in (nm or [])) if len(x) >= 4))[:n]
+    return ("_From your playbook: " + "; ".join(ts) + "_") if ts else ""
+
+
 def public_cites(ns, used, answer=""):
     """attribution-v1: what the member sees for each cited note: one honest label ("MBang programme, <lesson>, <ts>" for his own material,
     "Programme library: High-ticket ads playbook (...)" for library material, never labelled as his), plus a <=15-word preview in MBang
@@ -144,7 +163,9 @@ def public_cites(ns, used, answer=""):
         if r not in by: continue
         n = by[r]
         src = {"ref": r, "title": n["title"], "kind": n["kind"], "_origin": n.get("_origin"), "_path": n.get("_path"), "at": n.get("at")}
-        out.append({**attribution.member_cite(src, answer, source_text=n.get("text") or ""), "_origin": n.get("_origin"), "_path": n.get("_path"), "_lines": n.get("_lines")})
+        mc = attribution.member_cite(src, answer, source_text=n.get("text") or "")
+        if neutral_title(n["title"]): mc = {**mc, "label": "From your playbook: " + neutral_title(n["title"])}   # A5: no programme/brand name
+        out.append({**mc, "_origin": n.get("_origin"), "_path": n.get("_path"), "_lines": n.get("_lines")})
     try:
         from . import tenancy
         if out and tenancy.is_client(): attribution.record("coach", "method_cites", [{**o, "title": by[o["ref"]]["title"]} for o in out], answer)

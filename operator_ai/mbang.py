@@ -1101,6 +1101,8 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, bu
         if tenancy.is_client():   # P9 addendum L1: pages and funnels built from md get the member's values too, not brackets.
             from . import fallback as _fb   # Outbound queue drafts are NOT filled: CONTENT_HOLE must still hold a draft with a hole back.
             md = _fb.fill_placeholders(md, _fb_prof(user))
+            need = _fb.needs_input(md)   # live fix A7: a build with gaps is "needs your input", not done
+            if need: meta["needs_input"] = need; meta["status"] = "needs_input"
         results.append((sk, d, md, used, meta))
         if sk.get("outbound") and not OWN_REPORT.match(text or ""):   # fix6: the member's OWN weekly report is for them; it never drafts an email to a client
             meta["queued"] = list(meta.get("queued") or []) + r.tool("approval_queue.add", {"items": len(d.get("outbound") or [])}, lambda: _queue_outbound(sk, d, r.id, demo), plan_idx=i,
@@ -1119,7 +1121,8 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, bu
     except Exception:
         import traceback; traceback.print_exc(); built = []
     out = {"request": text, "skills": ks, "route": how, "sites": built, "deliverables": [{"id": x, "skill": sk["key"], "stage": sk["stage"], "title": scrub(str(d.get("title") or sk["title"]))[:160], "flags": m.get("flags", []),
-                            "practice_build": bool(m.get("practice_build")), "queued": len(m.get("queued") or [])} for x, (sk, d, _md, _u, m) in zip(ids, results)], "queued": sum(len(m.get("queued") or []) for *_, m in results),
+                            "practice_build": bool(m.get("practice_build")), "queued": len(m.get("queued") or []),
+                            **({"needs_input": m["needs_input"]} if m.get("needs_input") else {})} for x, (sk, d, _md, _u, m) in zip(ids, results)], "queued": sum(len(m.get("queued") or []) for *_, m in results),
            "ai": any(m["ai"] for *_, m in results)}
     return r.finish(out)
 

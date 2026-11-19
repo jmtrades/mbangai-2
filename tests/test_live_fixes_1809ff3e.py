@@ -1,0 +1,151 @@
+"""Live fixes from Junior's real-AI test on 1809ff3e (CLAUDE_LIVE_FIXES_1809ff3e_AI.md) and the 76a18f8a list. Offline, no AI, no spend.
+A1 coach reads the live saved profile; A2/A3 no invented client or life stories; A5 neutral playbook citations; A6 QA seed text never
+reaches builders; A7 builds with gaps ask instead of shipping placeholders; 6 no income range in Studio; 7 provider errors named."""
+import time
+import pytest
+from operator_ai import tenancy, workers, story_guard as SG
+from tests.exec_fakes import tenant, OWNER
+
+U = OWNER["username"]
+
+
+@pytest.fixture
+def ws():
+    t = tenant()
+    with tenancy.use(t):
+        workers.init()
+        yield t
+
+
+# ---------------------------------------------------------------- A1
+def test_figures_follow_the_saved_profile_over_older_chat_facts(ws):
+    from operator_ai import advice_math as AM, member_memory as MM
+    MM.save(U, "fact", "My price is £1,500 for the 12 week programme", source="chat")
+    time.sleep(0.01)
+    workers.put_profile(U, {"price": 3500, "currency": "GBP", "goal_90d": "10 new clients"}, "test")
+    f = AM.figures(U)
+    assert f["price"] == 3500 and f["sources"]["price"] == "profile" and f["currency"] == "£" and f["units"] == 10
+    time.sleep(0.01)
+    MM.save(U, "fact", "My price is now £4,000", source="chat")            # told AFTER the profile save: newest wins
+    assert AM.figures(U)["price"] == 4000
+
+
+def test_coach_business_block_reads_the_profile_on_every_turn(ws):
+    from operator_ai import settings
+    from operator_ai.agents import coach
+    settings.put("business", {"name": "Fit Dads Coaching", "offer": "12-week fat loss for dads", "price": "£1,500", "audience": "Facebook groups"})
+    workers.put_profile(U, {"business_name": "Pipe Pros", "offer": "90-day lead system for UK plumbers", "avatar": "UK plumbers",
+                            "price": 3500, "currency": "GBP", "channels": "Instagram, cold calling"}, "test")
+    tok = coach._STUDENT.set(U)
+    try: b = coach._client_business("")
+    finally: coach._STUDENT.reset(tok)
+    assert "£3500" in b and "UK plumbers" in b and "Instagram, cold calling" in b and "Pipe Pros" in b
+    assert "1,500" not in b and "Facebook groups" not in b and "dads" not in b.lower()
+    assert "profile is current" in b
+    workers.put_profile(U, {"price": 2000}, "test")                         # changed again: the very next read has it
+    tok = coach._STUDENT.set(U)
+    try: assert "£2000" in coach._client_business("")
+    finally: coach._STUDENT.reset(tok)
+
+
+# ---------------------------------------------------------------- A2 / A3 (adversarial)
+INVENTED = ["One dad I worked with dropped two stone in 12 weeks.", "I had a client who dropped two stone in 12 weeks.",
+            "Most dads who follow this drop two stone in 12 weeks.", "Dads I have coached usually drop a dress size.",
+            "A client of mine closed three deals in a week.", "We've helped hundreds of dads get lean.",
+            "Like you, I had two young kids and a full-on office job.", "Two young kids, full-on office job, no time for the gym.",
+            "I used to dread Mondays until I built this system.", "That was me five years ago."]
+KEEP = ["Don't promise anyone they will drop two stone in 12 weeks.", "Aim for three sessions a week for 12 weeks.",
+        "Most clients need about 12 weeks to build the habit.", "If you have a full-time job, train before work.",
+        "Dads with two young kids rarely have time for the gym.", "Ask your best client for a quote you can use."]
+
+
+@pytest.mark.parametrize("line", INVENTED)
+def test_invented_stories_and_results_become_a_marked_slot(line):
+    assert SG.scrub_stories(line, member="") == SG.PLACEHOLDER
+
+
+@pytest.mark.parametrize("line", KEEP)
+def test_advice_is_left_alone(line):
+    assert SG.scrub_stories(line, member="") == line
+
+
+def test_a_story_the_member_told_is_kept():
+    s = "I had a client who dropped two stone in 12 weeks."
+    assert SG.scrub_stories(s, member="i had a client who dropped two stone in 12 weeks last spring") == s
+
+
+def test_webinar_ai_lines_never_carry_an_invented_story():
+    from operator_ai import webinarrun as W
+    say = "Quickly, about me. I had two young kids and a full-on office job. Here is the plan for tonight."
+    j = {"story": "I went from nothing to a six-figure business.", "transition": "That was me five years ago, now let's build yours.",
+         "slides": [{"title": f"Slide {i}", "say": say if i == 1 else f"Point {i} of the method."} for i in range(8)]}
+    out = W._ai_extras(j, {"_story": "", "deliverables": "weekly calls"})
+    assert "story" not in out                                                           # no story on file: none invented
+    blob = " ".join([out.get("transition", "")] + [x["say"] for x in out.get("slides", [])])
+    assert "office job" not in blob and "five years ago" not in blob and W.STORY_SLOT in blob
+
+
+# ---------------------------------------------------------------- A5
+def test_playbook_line_is_neutral():
+    from operator_ai import member_method as MM
+    pl = MM.playbook_line([{"title": "Mastering Webinars SOP (library)"}, {"title": "Jeremy Haynes - Show rate, 12:04"}])
+    assert pl == "_From your playbook: Mastering Webinars SOP; Show rate_"
+    for bad in ("Jeremy", "Haynes", "MBang", "library", "12:04"): assert bad not in pl
+
+
+# ---------------------------------------------------------------- A6 / item 9
+def test_qa_seed_text_is_never_stored_or_read(ws):
+    from operator_ai import db, member_context as MC
+    workers.put_profile(U, {"brand_style": "QA test Brand look (fake colours)", "links": "QA test Other links (fake)", "offer": "Real offer"}, "test")
+    d = workers.get_profile(U)["data"]
+    assert "brand_style" not in d and "links" not in d and d["offer"] == "Real offer"
+    import json
+    db.x("UPDATE profiles SET data=? WHERE subject=?", (json.dumps({**d, "tone": "QA test tone (fake)"}), U))   # already stored (seed rows)
+    assert "tone" not in workers.get_profile(U)["data"] and "tone" not in MC.profile(U)
+    workers.put_profile(U, {"offer": "Real offer 2"}, "test")                 # the next save cleans it out of the stored row
+    raw = json.loads(db.q("SELECT data FROM profiles WHERE subject=?", (U,), one=True)["data"])
+    assert "tone" not in raw
+
+
+# ---------------------------------------------------------------- A7
+def test_builds_with_gaps_list_what_they_need():
+    from operator_ai import fallback as F
+    md = F.fill_placeholders("Intro [your story here]. Book here: [booking link]. Add the date and time below.", {})
+    need = F.needs_input(md)
+    assert need[:1] == ["one true moment from your own experience here"] and "booking link" in need and "date and time" in need
+    assert F.needs_input("A finished page with nothing missing.") == []
+
+
+# ---------------------------------------------------------------- 6 / 7
+def test_studio_never_shows_an_income_range():
+    import inspect
+    from operator_ai import studio
+    src = inspect.getsource(studio)
+    assert "$50k" not in src and "100k a month" not in src
+
+
+def test_provider_error_is_named_for_the_owner(monkeypatch):
+    from operator_ai import llm, metrics
+    monkeypatch.setattr(llm, "_ST", {"last_ok": 1.0, "last_err": 'HTTP 403: {"error":"spending limit reached, out of credits"}', "last_err_at": 2.0,
+                                     "kind": "credits", "fails": 3, "model_err_at": None})
+    pe = metrics.provider_error()
+    assert pe["label"] == "AI provider out of credit (HTTP 403)" and pe["kind"] == "credits"
+    monkeypatch.setattr(llm, "_ST", {**llm._ST, "last_ok": 3.0})            # recovered since: no alert
+    assert metrics.provider_error() is None
+
+
+# ---------------------------------------------------------------- A4 / item 5
+def test_n02_platform_words_alone_are_not_a_visual_match():
+    from operator_ai.agents import coach as C
+    q = "Show me the exact screen for setting up Google Performance Max asset groups."
+    assert not C.visual_match(q, {"title": "High-ticket ads method · reference 3918", "text": "Run Meta first; Google Performance Max can come later."})
+    assert C.visual_match(q, {"title": "PMax setup", "text": "In Google Performance Max, build one asset group per audience signal."})
+    assert C.visual_match("Show me the Meta ads manager campaign setup screen", {"title": "Campaign setup", "text": "Ads Manager: create the campaign."})
+
+
+def test_live_visual_eval_stub_takes_the_question():
+    """A4: the live eval replaced coach._client_business with a 0-arg lambda; the coach calls it with the question, so every visual
+    question raised TypeError before its vision call (0/24 live)."""
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "evals" / "visual" / "run_visual_eval.py").read_text(encoding="utf-8")
+    assert "coach._client_business = lambda *a, **k:" in src and "coach._client_business = lambda: " not in src

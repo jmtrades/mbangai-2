@@ -104,6 +104,22 @@ def fill_placeholders(text, prof=None):
         return v if v else _note_for(inner)
     return _PH.sub(rep, text)
 
+_ADD_NOTE = re.compile(r"_\(add ([^)]{2,120})\)_")
+_ADD_PLAIN = re.compile(r"\b(?:Add|add) (?:the|your) (date and time|date|time|booking link|link|price)\b")
+
+
+def needs_input(text):
+    """Live fix A7: what a finished build still needs from the member (the 'add ...' notes fill_placeholders left, and 'Add the
+    date and time' style gaps), as short plain items. A build with any of these is not 'done': the member is asked for them."""
+    t = text or ""
+    out = [re.sub(r"\s*;.*$", "", m.group(1)).strip() for m in _ADD_NOTE.finditer(t)] + [m.group(1) for m in _ADD_PLAIN.finditer(t)]
+    seen, res = set(), []
+    for x in out:
+        k = x.lower()
+        if k not in seen: seen.add(k); res.append(x)
+    return res[:6]
+
+
 def has_placeholder(text):
     return any(not _REF.match(m.group(1).strip()) for m in _PH.finditer(text or ""))
 

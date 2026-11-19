@@ -1061,7 +1061,10 @@ def t_build(turn, sid, c, user):
     for x in dls: turn.deliverables.append(x); turn.emit({"t": "deliverable", **x})
     q = sum(len(d.get("queued") or []) if isinstance(d.get("queued"), list) else int(bool(d.get("queued"))) for d in out.get("deliverables") or [])
     if q: turn.emit({"t": "card", "kind": "queue", "count": q, "text": f"{q} draft{'s' if q != 1 else ''} waiting in your approval queue. Nothing has been sent."})
-    turn.step(sid, label=f"Built: {title}", status="done", run_id=rid, secs=round(time.time() - turn.t0, 1),
+    need = list(dict.fromkeys(x for d in out.get("deliverables") or [] for x in (d.get("needs_input") or [])))[:6]   # live fix A7
+    if need: turn.emit({"t": "card", "kind": "needs_input", "items": need,
+                        "text": "Before this is ready to use, tell me: " + "; ".join(need) + ". I'll fill them in. Nothing was invented for you."})
+    turn.step(sid, label=f"Built: {title}" + (" (needs your input)" if need else ""), status="done", run_id=rid, secs=round(time.time() - turn.t0, 1),
               **({"detail": f"Kept the names from your offer ({fixed} renamed mention{'s' if fixed != 1 else ''} fixed)"} if fixed else {}))
     extra = {}
     try: extra = _make_real(turn, sid, sk, dls, user, lock, req)
@@ -1069,6 +1072,7 @@ def t_build(turn, sid, c, user):
     except Exception: traceback.print_exc()
     show = build_inline(dls, extra, out.get("ai"), ask=turn.user_text)
     return {"tool": "build", "skill": sk, "title": title, "deliverables": [{"title": d["title"], "preview": d["preview"][:900]} for d in dls], "queued": q, "ai": out.get("ai"),
+            **({"needs_input": need} if need else {}),
             "ids": [d["id"] for d in dls], **({"inline": show} if show else {}), **extra}
 
 def t_run_playbook(turn, sid, c, user):

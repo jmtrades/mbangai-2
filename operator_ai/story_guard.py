@@ -39,7 +39,16 @@ STORY = re.compile(
     r"|\b(?:I|we) (?:recently |once )?(?:worked|coached|helped|trained|mentored) (?:with )?(?:a|an|one|this) (?:[\w-]+ ){0,3}(?:who|that|called|named|whose)\b"
     r"|\b(?:a|one|another) (?:[\w-]+ )?(?:client|student|customer|member|mentee)s? of (?:mine|ours)\b"
     r"|\b(?:my|our) (?:[\w-]+ )?(?:client|student|customer|member|mentee)s? (?:[A-Z][a-z]+ )?(?:went|hit|made|closed|lost|dropped|doubled|tripled|booked|signed|grew|scaled|landed|got|saw)\b"
-    r"|\b(?:I|we)(?:'ve| have) (?:already )?helped (?:hundreds|thousands|dozens|over \d+|\d[\d,]*\+?) (?:of )?(?:[\w-]+ ){0,3}(?:to )?\w+", re.I)
+    r"|\b(?:I|we)(?:'ve| have) (?:already )?helped (?:hundreds|thousands|dozens|over \d+|\d[\d,]*\+?) (?:of )?(?:[\w-]+ ){0,3}(?:to )?\w+"
+    # live fix A2 (19 Nov, coach on real AI): "I had a client who dropped two stone…", "dads I've coached usually drop…" and an invented
+    # body/result figure by a deadline ("dropped two stone in 12 weeks"). Kept only when the member told it themselves.
+    r"|\b(?:I|we) (?:had|have|once had) (?:a|an|one|this) (?:[\w-]+ ){0,3}(?:client|student|customer|member|mentee|guy|lad|dad|mum|woman|man)\b(?: (?:who|that|called|named))?"
+    r"|\b(?:clients?|students?|customers?|members?|dads|mums|men|women|people|guys) (?:I|we)(?:'ve| have)? (?:work|worked|coach|coached|train|trained|help|helped) (?:with )?(?:typically |usually |often |all |tend to )?(?:drop|lose|lost|dropped|see|saw|hit|make|made|double|get|got|go|went)\b"
+    # live fix A3 (webinar on real AI): an invented first-person life story ("I had two young kids and a full-on office job…")
+    r"|\bI (?:had|have|was juggling|was raising) (?:two|three|four|\d|a|an) (?:young |little |small )?(?:kids|children|boys|girls|sons?|daughters?)\b"
+    r"|\bI (?:had|was in|worked|was working) (?:a |an )?(?:full-on|full-time|demanding|desk|office|corporate|9-to-5) (?:[\w-]+ )?(?:job|role|career)\b"
+    r"|\b(?:two|three|\d) young (?:kids|children)\b[^.!?\n]{0,40}\b(?:office|desk|corporate|full-on|full-time) job\b"
+    r"|\b(?:dropp?(?:ed|ing)?|lost|los(?:e|es|ing)|gain(?:ed|s|ing)?|shed)\s+(?:about |over |around |nearly |almost )?(?:\d+(?:\.\d+)?|a|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty)\s+(?:stone|kg|kilos?|lbs?|pounds|inches|dress sizes?|percent body ?fat|% body ?fat)\b[^.!?\n]{0,30}\b(?:in|within|over)\s+(?:just |only )?(?:\d+|one|two|three|four|five|six|eight|ten|twelve)\s+(?:days?|weeks?|months?)\b", re.I)
 _BUYER = re.compile(r"^#{1,6} .*\b(?:their words|pains?|desires?|objections?|voice of (?:the )?customer|what they say)\b", re.I)
 _SENT = re.compile(r"(?<=[.!?])\s+|(?<=own experience\])\s+")
 _ADVICE = re.compile(r"\b(?:avoid|never|don't|do not|instead of|no (?:fake|invented)|made-up|invented|fake|e\.g\.|for example)\b|\blines? like\b", re.I)

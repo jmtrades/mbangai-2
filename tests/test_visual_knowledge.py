@@ -233,7 +233,8 @@ def test_visual_question_makes_one_vision_call_with_only_safe_stills(lib, monkey
     for name in ("Haynes", "MBang", "Kajabi", "Wistia", "High Ticket Agency"): assert name in sys   # the ban is stated to the model
     assert "vision" in r.llm_used and all("bytes" not in f for f in r.vision_frames)
     still = [c for c in r.method_cites if c.get("still")]
-    assert still and still[0]["label"].startswith(at.LIB_ADS) and vk.serve_still(still[0]["still"].rsplit("/", 1)[1]) is not None
+    # live fix A5: the member sees a neutral "From your playbook: <lesson>" label; the group stays the library's (owner view)
+    assert still and still[0]["label"].startswith("From your playbook: ") and still[0]["group"] == at.LIB_ADS and vk.serve_still(still[0]["still"].rsplit("/", 1)[1]) is not None
 
 def test_non_visual_question_stays_text_only(lib, monkeypatch):
     calls, r = _coach(monkeypatch, lib, lambda imgs: json.dumps({"answer": ANS}))
