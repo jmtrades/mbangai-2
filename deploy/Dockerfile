@@ -44,6 +44,8 @@ COPY scripts/ scripts/
 COPY evals/ evals/
 # P9 addendum O2: #/evals reads the eval sets from /app/tests (evaluation.T); only the three JSON sets, not the test code.
 COPY tests/gold_questions.json tests/not_covered_questions.json tests/audit_tasks.json tests/
+# P9 #21: evals/personal/run_personal_eval.py reads the 3 DEMO members from here (data only, no test code).
+COPY tests/fixtures/members3.json tests/fixtures/
 RUN test -f evals/visual/run_visual_eval.py && test -f evals/visual/questions.json && test -f operator_ai/ai_pricing.json
 # the LFS payload list for the hydration check (no git inside the image; the store is content-addressed)
 COPY .gitattributes ./

@@ -1,0 +1,41 @@
+{
+  "niche": "online language tutoring",
+  "ref_id": "R-004",
+  "sections": null,
+  "gate_ok": true,
+  "failed": [],
+  "structure": {
+    "similarity": 1.0,
+    "sequence": [
+      "hero",
+      "learn",
+      "mechanism",
+      "who_for",
+      "faq",
+      "final_cta",
+      "disclaimer"
+    ],
+    "cta": 3,
+    "cta_ref": 3,
+    "problems": [],
+    "ok": true
+  },
+  "truth_ok": true,
+  "distinctness": {
+    "ok": true,
+    "max_similarity": 0.237,
+    "compared": 1
+  },
+  "originality_ok": true,
+  "attempts": [
+    {
+      "attempt": 0,
+      "failed": [],
+      "max_similarity": 0.237
+    }
+  ],
+  "screenshot": "register.png",
+  "sources": [
+    "house"
+  ]
+}

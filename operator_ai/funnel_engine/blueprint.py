@@ -153,13 +153,14 @@ def from_house(rid="R-001"):
     secs = []
     for i, t in enumerate(reg["sequence"]):
         s = {"type": t, "order": i + 1, "copy_framework": "", "elements": [], "word_count": 0, "cta": {"count_in_section": 0}}
-        if t == "hero": s["parts"] = list(reg["hero_parts"]); s["elements"] = ["eyebrow_date", "h1", "emph_phrase", "sub_specifics", "third_party_screenshot", "countdown", "cta", "microcopy"]
+        if t == "hero": s["parts"] = list(reg["hero_parts"]); s["elements"] = list(reg.get("hero_elements") or ["eyebrow_date", "h1", "emph_phrase", "sub_specifics", "third_party_screenshot", "countdown", "cta", "microcopy"])
+        if t == "video": s["elements"] = ["video"]
         secs.append(s)
-    for t in ("hero", "learn", "challenge_close", "final_cta"):
-        next(s for s in secs if s["type"] == t)["cta"]["count_in_section"] = 1
+    for s in secs:   # P9 #18: references differ in which sections carry a button
+        if s["type"] in ("hero", "learn", "challenge_close", "final_cta", "offer"): s["cta"]["count_in_section"] = 1
     conf = [{"type": t, "order": i + 1, "elements": [], "word_count": 0} for i, t in enumerate(r["thank_you"]["sequence"])]
     return {"ref_id": rid, "source_url": f"house://{rid}", "evidence": {"days_active": r["days_active"], "ads": r["ads"]},
-            "pages": [{"role": "register", "sections": secs, "cta_total": reg["cta_total"], "form": {"fields": list(reg["form"]["fields"]), "two_step_modal": True},
+            "pages": [{"role": "register", "sections": secs, "cta_total": reg["cta_total"], "form": {"fields": list(reg["form"]["fields"]), "two_step_modal": True},   # the generator always renders the modal form; form.type in the reference is shape metadata
                        "urgency": {"countdown_to_real_event": True, "replay_policy": "no guaranteed replay"}},
                       {"role": "confirm", "sections": conf}],
             "design_tokens": dict(reg["tokens"]), "headline_formulas": ["[specific outcome+number] in [timeframe] using [named system] behind [proof figure]"]}

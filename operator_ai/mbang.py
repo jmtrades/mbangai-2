@@ -305,7 +305,7 @@ def _context(subject):
         from . import agent_assistants
         role = agent_assistants.brief(agent_assistants.ACTIVE.get())
     except Exception: role = ""
-    rule = ("write for exactly this business: use its real offer, client and place names, no invented statistics, counts ('thousands of adults in Leeds') or patient/customer stories (write [PROOF: a real, consented story] instead); never placeholders like [Your Offer], [ICP] or [specific outcome] (only [First Name], [Booking Link] and [PROOF: ...] may stay)"
+    rule = ("write for exactly this business: use its real offer, client and place names, no invented statistics, counts ('thousands of adults in your town') or patient/customer stories (write [PROOF: a real, consented story] instead); never placeholders in square brackets (such as Your Offer, ICP or specific outcome) (only [First Name], [Booking Link] and [PROOF: ...] may stay)"
             # F-146: the message outranks the saved profile ('hooks for a fitness coaching ad' got hooks for the profile's NHS nurses)
             "; BUT if the request itself names a different niche, offer, audience or business, write for the one in the request (this saved profile is "
             "background only) and at most add one closing line offering the same for their own business") if bits else ""

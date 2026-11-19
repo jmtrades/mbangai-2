@@ -179,7 +179,7 @@ def _hook(reason, awareness, p, action):
     if cat.startswith("what a client said"):
         lead = {"unaware": f"{_cap(avatar)}: here's what one client told us, in their words.",
                 "problem_aware": f"Still {_gerund(pain)}? One client said this." if pain else f"One client said this about {offer}.",
-                "solution_aware": f"Here's what one client said after trying {mech or offer}.",
+                "solution_aware": f"Here's what one client said after trying {_lc(mech or offer)}.",
                 "product_aware": f"{offer}, in one client's own words.",
                 "most_aware": f"{offer} is open. One client's words, then {ACTIONS[action][0]}."}
         return lead.get(awareness, lead["problem_aware"])
@@ -187,7 +187,7 @@ def _hook(reason, awareness, p, action):
             "problem_aware": (f"Still {_gerund(pain)}? That cost is the one thing this is built to stop." if reason["id"] == "avoid_pain" else
                               f"Still {_gerund(pain)}? Here's a way to {ph}.") if pain else f"Here's the one reason this matters: {ph}.",
             "solution_aware": f"Here's how {mech} helps {avatar} {ph}." if mech else f"Here's how {avatar} {ph}, step by step.",
-            "product_aware": f"Inside {offer}: how {avatar} {ph}.",
+            "product_aware": f"Inside {_lc(offer)}: how {avatar} {ph}.",
             "most_aware": f"{offer} is open. {_cap(ACTIONS[action][0])} if you want to {ph}."}
     return lead.get(awareness, lead["problem_aware"])
 

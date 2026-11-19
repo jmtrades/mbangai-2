@@ -1290,3 +1290,54 @@ Not verified live: all of the above until Render deploys; first upkeep backup/ve
 JUNIOR DECIDES: L5 funnel price vs free credits; AI caps (env); n02 (from Batch 1).
 What's next: Batch 2 items 13-21 (member-context contract first).
 ```
+
+```text
+Date/time: 2026-11-19 01:10 Europe/London, UTC+0
+Author: Claude Code
+What done: P9 Batch 2, items 16-21, on top of the local checkpoint 4225c88d (items 13-15). Local commits only; NOT pushed (held until Junior
+  confirms no paid eval is running). Rollback tag for the push: pre-fix-20261118h at the live sha 76a18f8a (not pushed yet).
+16 Custom ad pack (operator_ai/ad_pack.py, POST /api/ops/ad-pack): 3-5 buying reasons, each backed by a profile field or a real testimonial
+   (unbacked ones listed "needs evidence", kept out of the ads); 3 whole ads per reason (problem/solution/product aware), a creative brief
+   per ad, a static spec in their brand kit, a 60-second script; hooks only from the member's own facts (generic fallbacks, mid-phrase cuts,
+   broken lines and unbacked numbers dropped). Campaign rules from their own price/goal ("from your figures") or labelled rules of thumb;
+   a client build never uses the member's figures. Every ad runs compliance, guardrails, copy gate, fabrication scan. Saved as a draft,
+   launched false; missing facts -> one question. Offline, no AI.
+17 AI webinar: the model now also writes story, stack, transition, objections, 8 slides, 3 ads and show-up lines, from the member's real
+   story/objections. Guards: a story is kept only if it overlaps their real story, stack lines only if they match their deliverables, ads
+   must pass the copy checks. Template path says "0 credits" and is labelled; AI path source "ai".
+18 House funnel library: R-002..R-008 (vsl, application, challenge, lead magnet, low ticket, local service, b2b) with distinct sections,
+   forms, tokens; type-aware matching; other tenants' fingerprints compared on structure only (copy stripped). scripts/funnel_eval.py +
+   qa/funnel_evals/2026-11-18: 5 niches, 3 distinct references, structure gate 5/5. Findings in NOTES.md (lower-case hero, empty
+   "For you if" with audience only, form type stored but the two-step modal is always rendered). Blind review is Junior's.
+20 Learn from feedback (operator_ai/member_prefs.py): a thumbs up/down with a note becomes a preference in Memory (source "your feedback";
+   deletable, and deleting removes the effect); a bare down-vote asks "What should change?". An edit offers "Remember this for next
+   time?" and saves only on that tap (POST /api/mbang/preferences). The member's own last results (ad check, check-in) go into context
+   with their source; never for a client build.
+21 Personalisation everywhere: tests/fixtures/members3.json (3 contrasting DEMO members), evals/personal/checks.py (shared checks),
+   tests/test_personalisation_everywhere.py over 16 asset types: own facts, no other member's facts or proof, own currency, no filler,
+   proof only for B/C and only their own, C's client build uses the client's facts. Fixes it drove: generate.py learn points,
+   challenge close and mechanism steps from the member's facts; mbang rule text without square-bracket placeholders; member_journey
+   targets/nudge name one action. evals/personal/run_personal_eval.py: dry run by default (15 calls, est. $0.15 typical / $0.19 worst,
+   cap $0.80); --run needs --approved-by AND `scripts/ai_activate.py --purpose eval-personal` (single-use, bound to member
+   eval-personal); refuses at $0 when the ledger would block; restores the profile even when a call fails. Image now copies
+   tests/fixtures/members3.json. NOT RUN live (no paid calls from the agent).
+Token verify-first: OPERATOR_META_AD_LIBRARY_TOKEN NOT verified from the agent's side; Junior reads present/missing at owner
+  GET /api/owner/command/env.
+OPEN ITEM (recorded, not hidden): offline template paths fail "differs materially" for all 16 asset types (shared sentence frames,
+  Jaccard 0.5-0.9) -> test_materially_different is xfail(strict=True). JUNIOR DECIDES: rewrite template frames per voice, or accept the
+  AI path (live eval above) as the bar.
+Tests/results (each file alone, 10-min timeout): new p9 item16 7, item17 3, item18 7, item20 7, item21 5 passed;
+  personalisation_everywhere 19 passed + 16 xfailed. ai_activate 2, spend_single_use_eval 20, image_includes_evals 6 passed.
+  Full suite (493 files, 6 in parallel): 26 files with a failure, all re-run against the 76a18f8a baseline copy; every failing test
+  name also fails at baseline except acceptance_b (2 under parallel load; whole file then 3/4 clean alone; the one alone failure was
+  Scenario9 community post, which passes alone and in its class -> order/timing flake, not traced to this batch). reliability: host-only
+  (venv rebuild), as before. robustness: timed out at 10 min under load; alone 5m34s, 1 failed
+  (wrong_shaped_bodies), the same 5xx routes as baseline (/api/practice/rehearsal and /roast only; the new ad-pack and
+  preferences routes are not in it). Pre-existing, not fixed here.
+  web: tsc --noEmit clean; node web/scripts/check.mjs "UI checks passed (136 source files)". secret_scan --cached: 0 findings.
+  Line endings: every changed file keeps HEAD's (CRLF files stay CRLF); new files LF.
+Not committed (on purpose): CLAUDE_*.md / *.txt prompt files, C/ folder, WhatsApp image, audit .md files, " D views/current".
+Not verified live: everything above until Render deploys.
+JUNIOR DECIDES: L5 funnel price vs free credits; AI caps (env); n02; template-distinctness bar; whether to run the personal eval live.
+What's next: on Junior's go, push tag pre-fix-20261118h first, then master; check /health and /readyz.
+```

@@ -1,0 +1,213 @@
+{
+  "date": "2026-11-18",
+  "mode": "offline (no token, no AI, demo drafts, nothing published)",
+  "niches": 5,
+  "distinct_references": 3,
+  "gate_ok": 5,
+  "rows": [
+    {
+      "niche": "business coaching",
+      "ref_id": "R-001",
+      "sections": null,
+      "gate_ok": true,
+      "failed": [],
+      "structure": {
+        "similarity": 1.0,
+        "sequence": [
+          "hero",
+          "learn",
+          "host",
+          "challenge_close",
+          "final_cta",
+          "disclaimer"
+        ],
+        "cta": 4,
+        "cta_ref": 4,
+        "problems": [],
+        "ok": true
+      },
+      "truth_ok": true,
+      "distinctness": {
+        "ok": true,
+        "max_similarity": 0.0,
+        "compared": 0
+      },
+      "originality_ok": true,
+      "attempts": [
+        {
+          "attempt": 0,
+          "failed": [],
+          "max_similarity": 0.0
+        }
+      ],
+      "screenshot": "register.png",
+      "sources": [
+        "house"
+      ]
+    },
+    {
+      "niche": "fitness for busy mums",
+      "ref_id": "R-004",
+      "sections": null,
+      "gate_ok": true,
+      "failed": [],
+      "structure": {
+        "similarity": 1.0,
+        "sequence": [
+          "hero",
+          "learn",
+          "mechanism",
+          "who_for",
+          "faq",
+          "final_cta",
+          "disclaimer"
+        ],
+        "cta": 3,
+        "cta_ref": 3,
+        "problems": [],
+        "ok": true
+      },
+      "truth_ok": true,
+      "distinctness": {
+        "ok": true,
+        "max_similarity": 0.297,
+        "compared": 1
+      },
+      "originality_ok": true,
+      "attempts": [
+        {
+          "attempt": 0,
+          "failed": [],
+          "max_similarity": 0.297
+        }
+      ],
+      "screenshot": "register.png",
+      "sources": [
+        "house"
+      ]
+    },
+    {
+      "niche": "b2b saas",
+      "ref_id": "R-008",
+      "sections": null,
+      "gate_ok": true,
+      "failed": [],
+      "structure": {
+        "similarity": 0.875,
+        "sequence": [
+          "hero",
+          "learn",
+          "who_for",
+          "host",
+          "faq",
+          "final_cta",
+          "disclaimer"
+        ],
+        "cta": 3,
+        "cta_ref": 3,
+        "problems": [],
+        "ok": true
+      },
+      "truth_ok": true,
+      "distinctness": {
+        "ok": true,
+        "max_similarity": 0.269,
+        "compared": 2
+      },
+      "originality_ok": true,
+      "attempts": [
+        {
+          "attempt": 0,
+          "failed": [],
+          "max_similarity": 0.269
+        }
+      ],
+      "screenshot": "register.png",
+      "sources": [
+        "house"
+      ]
+    },
+    {
+      "niche": "dental clinic",
+      "ref_id": "R-001",
+      "sections": null,
+      "gate_ok": true,
+      "failed": [],
+      "structure": {
+        "similarity": 1.0,
+        "sequence": [
+          "hero",
+          "learn",
+          "host",
+          "challenge_close",
+          "final_cta",
+          "disclaimer"
+        ],
+        "cta": 4,
+        "cta_ref": 4,
+        "problems": [],
+        "ok": true
+      },
+      "truth_ok": true,
+      "distinctness": {
+        "ok": true,
+        "max_similarity": 0.333,
+        "compared": 1
+      },
+      "originality_ok": true,
+      "attempts": [
+        {
+          "attempt": 0,
+          "failed": [],
+          "max_similarity": 0.333
+        }
+      ],
+      "screenshot": "register.png",
+      "sources": [
+        "house"
+      ]
+    },
+    {
+      "niche": "online language tutoring",
+      "ref_id": "R-004",
+      "sections": null,
+      "gate_ok": true,
+      "failed": [],
+      "structure": {
+        "similarity": 1.0,
+        "sequence": [
+          "hero",
+          "learn",
+          "mechanism",
+          "who_for",
+          "faq",
+          "final_cta",
+          "disclaimer"
+        ],
+        "cta": 3,
+        "cta_ref": 3,
+        "problems": [],
+        "ok": true
+      },
+      "truth_ok": true,
+      "distinctness": {
+        "ok": true,
+        "max_similarity": 0.237,
+        "compared": 1
+      },
+      "originality_ok": true,
+      "attempts": [
+        {
+          "attempt": 0,
+          "failed": [],
+          "max_similarity": 0.237
+        }
+      ],
+      "screenshot": "register.png",
+      "sources": [
+        "house"
+      ]
+    }
+  ],
+  "blind_review": "Pending: Junior's blind review of the screenshots (Appendix F). Not done by the agent."
+}

@@ -233,8 +233,12 @@ def slides_for(a, c, priv=None, pr=None):
     brand = c.get("brand") or "Your business"; title = c["web"]["title"]; P = c["web"].get("pillars") or default_pillars(a)
     vo = V_(a); pain = a.get("pain") or ""; dl = _deliv(a); priv = priv or {}; pr = pr or promises({"mode": a.get("mode"), "duration_min": a.get("duration_min"), "qa_staffed": a.get("qa_staffed")})
     qa_end = "then answer your questions live" if pr["live_qa"] else "then go through the questions people ask most"
-    S = []
-    def add(seg, at, t, b, say, tip=""): S.append({"seg": seg, "at": at, "title": t, "bullets": [x for x in b if x][:4], "say": say, "tip": tip})
+    S = []; W_ = c.get("web") or {}; AI = W_.get("slides") or []
+    if W_.get("stack"): dl = W_["stack"][:4]
+    def add(seg, at, t, b, say, tip=""):
+        k = len(S)
+        if k < 8 and len(AI) == 8: t, say = (AI[k]["title"] if k else t), AI[k]["say"]   # the opening title stays the page title
+        S.append({"seg": seg, "at": at, "title": t, "bullets": [x for x in b if x][:4], "say": say, "tip": tip})
     add(0, 0, title, [f"For {who}", "Questions welcome in the chat at any time"],
         f"{vo['welcome']} This session is for {who} who want to {r}. Over the next {pr['duration_min']} minutes or so I'll walk you through how it works, step by step, {qa_end}.",
         "Welcome people by name as they arrive in the chat. Say what they'll learn and " + ("that live Q&A is at the end." if pr["live_qa"] else "how questions are answered (chat/email): this showing has no live Q&A, so don't promise one."))
@@ -245,7 +249,7 @@ def slides_for(a, c, priv=None, pr=None):
         f"Most {who} have tried before." + (f" If {pain} sounds familiar, you're in the right place." if pain else "") + " The usual fixes don't stick because they treat the symptom, not the cause. Let's look at why, and what's different now.",
         "Macro opportunity: explain the bigger shift that makes this the right time. Use facts you can stand behind, nothing invented.")
     add(2, 12, f"Why I teach this", [f"I'm the person behind {brand}", f"I work with {who} on exactly this"],
-        f"Quickly, who am I? I'm the person behind {brand}, and I work with {who} on exactly this.",
+        f"Quickly, who am I? I'm the person behind {brand}, and I work with {who} on exactly this." + (f" {W_['story']}" if W_.get("story") else ""),
         ("Personal authority: tell your story in your own words" + (f" (from what you told me: \"{priv['story']}\")" if priv.get("story") else "") + ", plus one real credibility point. Leave out anything you can't prove."))
     for i, p in enumerate(P[:3]):
         add(3, [17, 25, 33][i], f"Part {i + 1}: {p['t']}", p.get("b") or [],
@@ -254,7 +258,7 @@ def slides_for(a, c, priv=None, pr=None):
     add(3, 40, "Quick recap", [p["t"] for p in P[:3]], vo["recap"], "")
     if offer:
         add(4, 42, _cap(_plain(offer, 80)), ([f"The investment is {price}"] if price else []) + [f"Includes: {', '.join(dl[:3])}" if dl else "", "A short application, then a call to check it's the right fit"],
-            f"If you want help doing this, here's how we work together: {offer}." + (f" It includes {', '.join(dl[:-1]) + ' and ' + dl[-1] if len(dl) > 1 else dl[0]}." if dl else "") + (f" The investment is {price}." if price else "") +
+            (f"{W_['transition']} " if W_.get("transition") else "") + f"If you want help doing this, here's how we work together: {offer}." + (f" It includes {', '.join(dl[:-1]) + ' and ' + dl[-1] if len(dl) > 1 else dl[0]}." if dl else "") + (f" The investment is {price}." if price else "") +
             " There's a short application below the video. Fill it in and we'll have a call to see whether it's the right fit.",
             "The offer: say exactly what they get and the price. No 'worth' stack, no seat counts.")
     else:
@@ -263,8 +267,10 @@ def slides_for(a, c, priv=None, pr=None):
             "Add your offer and price in the card so this slide says exactly what they get.")
     add(4, 46, "How to apply", ["Tap the button under the video", "Answer a few short questions (about 2 minutes)", "Pick a time for a call"],
         "To apply, tap the button under the video. It takes about two minutes, then you pick a time for a call.", "")
-    add(5, 50, "Your questions", ["Will this work for me?", "Do I have the time?", "Is it worth the investment?"],
-        "Now your questions. The ones people ask most are: will this work for me, do I have the time, and is it worth it. I'll answer those honestly" +
+    OB = W_.get("objections") or []
+    add(5, 50, "Your questions", [o["q"] for o in OB] or ["Will this work for me?", "Do I have the time?", "Is it worth the investment?"],
+        ("Now your questions. " + " ".join(f"{o['q']} {o['a']}" for o in OB) + " That's the honest answer" if OB else
+         "Now your questions. The ones people ask most are: will this work for me, do I have the time, and is it worth it. I'll answer those honestly") +
         (", then take yours from the chat." if pr["live_qa"] else ". Anything you've typed in the chat goes to the team" + (" now." if pr["chat_qa"] else " and is answered by email afterwards.")),
         "Answer the top objections honestly" + (", then read questions from the chat." if pr["live_qa"] else ". Recorded showing: no live Q&A, so never say 'I'll take yours now'."))
     add(6, 65, "Your next step", [f"For {who} ready to put the work in", f"Not for {a.get('not_for') or 'anyone after a quick fix'}", "Tap the button to apply"],
@@ -454,13 +460,23 @@ def rules_web(a, brand, pr=None):
             "pillars": default_pillars(a)}
 
 WEB_SYS = """You write a free webinar for a coach or consultant (the member), in their voice. Reply JSON: {"title": str (<=110 chars, names who it's for and the outcome),
-"headline": str (<=90), "sub": str (<=170), "learn": [3 short bullets], "pillars": [3 x {"t": str, "b": [3 short bullets]}]}. Rules: plain English, no hype words,
-no invented numbers, results, clients or testimonials, no scarcity or deadlines, no guarantees, never name a real person."""
+"headline": str (<=90), "sub": str (<=170), "learn": [3 short bullets], "pillars": [3 x {"t": str, "b": [3 short bullets]}],
+"story": str (1-2 sentences retelling ONLY the member's own "story" field; "" if none was given), "stack": [one line per item in "deliverables", nothing else],
+"transition": str (the line that moves from teaching to the offer), "objections": [3 x {"q": str, "a": str}] (from "objections" when given),
+"slides": [8 x {"title": str, "say": str}] (the spoken notes for: welcome, agenda, why now, why I teach this, part 1, part 2, part 3, recap),
+"ads": [3 x {"angle": "outcome"|"pain"|"method", "hook": str (<=90), "primary": str (<=280)}] (registration ads),
+"showup": {"confirm": str (one line for the confirmation email), "reminder": str (one line for the day-before reminder)}}.
+Write for THIS member's audience in their words ("who", "pain", "result"), teach THEIR mechanism, keep THEIR tone. The big promise describes what
+the training covers, never a guaranteed outcome. Rules: plain English, no hype words, no invented numbers, results, clients or testimonials,
+no scarcity or deadlines, no guarantees, never name a real person."""
 
-def ai_web(a, brand):
+def ai_web(a, brand, extra=None):
+    """P9 #17: when AI is on, the webinar is written from the member context (their audience, mechanism, story, deliverables, objections)."""
     if llm.budget_zero() or not (llm.available() or llm._proxied()): return None
     try:
-        j, _ = llm.chat(WEB_SYS, json.dumps({k: a.get(k) for k in ("topic", "who", "result", "offer", "mechanism", "not_for", "niche", "pain", "deliverables", "tone", "voice") if a.get(k)})[:1500], json_mode=True, max_tokens=900, temperature=0.4)
+        inp = {k: a.get(k) for k in ("topic", "who", "result", "offer", "mechanism", "not_for", "niche", "pain", "deliverables", "tone", "voice") if a.get(k)}
+        inp.update({k: v for k, v in (extra or {}).items() if v})
+        j, _ = llm.chat(WEB_SYS, json.dumps(inp)[:2600], json_mode=True, max_tokens=2600, temperature=0.4)
         return _no_new_numbers(j, a) if isinstance(j, dict) else None
     except Exception as ex:
         print("webinarrun ai_web failed:", type(ex).__name__); return None
@@ -492,7 +508,40 @@ def _merge_ai(base, j, c0):
         b = [x for x in b if x]
         if t and len(b) >= 2: ps.append({"t": t, "b": b[:3]})
     if len(ps) == 3: w["pillars"] = ps
+    w.update(_ai_extras(j, c0))
     return w
+
+def _overlap(x, y):
+    a = set(re.findall(r"[a-z]{4,}", (x or "").lower())); b = set(re.findall(r"[a-z]{4,}", (y or "").lower()))
+    return len(a & b) / max(1, len(a))
+
+def _ai_extras(j, c0):
+    """The AI-written parts beyond the page copy, each kept only if it passes the guards and stays inside the member's own facts:
+    a story must retell the member's story; a stack line must be one of their deliverables; numbers were already screened."""
+    out = {}; cl = lambda v, n: V.clean_line(v, c0, n) if isinstance(v, str) else ""
+    story = cl(j.get("story"), 300); real = c0.get("_story") or ""
+    if story and real and _overlap(story, real) >= 0.3: out["story"] = story
+    dl = c0.get("deliverables") or ""
+    stack = [x for x in (cl(v, 120) for v in (j.get("stack") or [])[:6]) if x and _overlap(x, dl) >= 0.5]
+    if stack: out["stack"] = stack
+    t = cl(j.get("transition"), 240)
+    if t: out["transition"] = t
+    ob = []
+    for o in (j.get("objections") or [])[:3]:
+        if isinstance(o, dict) and cl(o.get("q"), 120) and cl(o.get("a"), 300): ob.append({"q": cl(o["q"], 120), "a": cl(o["a"], 300)})
+    if len(ob) >= 2: out["objections"] = ob
+    sl = [{"title": cl(x.get("title"), 90), "say": cl(x.get("say"), 600)} for x in (j.get("slides") or [])[:8] if isinstance(x, dict)]
+    if len(sl) == 8 and all(x["title"] and x["say"] for x in sl): out["slides"] = sl
+    ads = []
+    for x in (j.get("ads") or [])[:3]:
+        if not isinstance(x, dict): continue
+        h, pr = cl(x.get("hook"), 90), cl(x.get("primary"), 300)
+        if h and pr and not V.bad_text(h + " " + pr): ads.append({"angle": x.get("angle") if x.get("angle") in ("outcome", "pain", "method") else "outcome", "hook": h, "primary": pr})
+    if len(ads) == 3: out["ads"] = ads
+    su = j.get("showup") if isinstance(j.get("showup"), dict) else {}
+    su = {k: cl(su.get(k), 240) for k in ("confirm", "reminder") if cl(su.get(k), 240)}
+    if su: out["showup"] = su
+    return out
 
 # ------------------------------------------------------------- build / store -------------------------------------------------------------------
 def _index_file(): d = Path(config.DATA_DIR) / "webinarrun"; d.mkdir(parents=True, exist_ok=True); return d / "index.json"
@@ -518,6 +567,13 @@ def own(slug, u):
     if m.get("kind") != KIND: raise HTTPException(404, "not found")
     return m
 
+FALLBACK_LABEL = "Built from the standard template (AI was off or unavailable): 0 credits. Turn AI on for a webinar written from your profile."
+
+def _profile_field(user, k):
+    try:
+        from . import member_context as _mc; return _plain(str(_mc.profile(user).get(k) or ""), 300)
+    except Exception: return ""
+
 def build(user, a, thread_id=None, demo=False):
     """Writes every page, the slides and the run of show, and hosts it (private preview until the member approves)."""
     from . import copy_gate; copy_gate.require_ai("webinar")
@@ -531,8 +587,9 @@ def build(user, a, thread_id=None, demo=False):
     base = V.rules_copy({**va, "offer": va["offer"] or "working with us", "result": a["result"]}, brand)   # the application, confirm, received, emails: the VSL funnel's, reused
     pr0 = promises({"mode": a.get("mode") if a.get("mode") in MODES else "slides", "duration_min": a.get("duration_min") or DURATION, "qa_staffed": a.get("qa_staffed")})
     web = rules_web(a, brand, pr0)
-    c0 = {**va, "price": va["price"]}
-    j = ai_web(a, brand)
+    c0 = {**va, "price": va["price"], "_story": priv.get("story") or ""}
+    extra = {"story": priv.get("story") or "", "objections": _profile_field(user, "objections"), "proof": ""}   # proof stays off a free training's promise
+    j = ai_web(a, brand, extra)
     if j: web = _merge_ai(web, j, c0)
     if not j:   # P9 #36: the built-in template wrote this (AI off or failed): labelled ai False and the fixed build price is not charged
         from . import fallback as _fb; _fb.void_charge()
@@ -553,7 +610,8 @@ def build(user, a, thread_id=None, demo=False):
     slug = secrets.token_hex(6)
     d = sites.root() / slug; d.mkdir(parents=True, exist_ok=False)
     m = {"slug": slug, "kind": KIND, "title": f"{brand}: webinar", "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id, "created": time.time(),
-         "pages": list(PAGES), "copy": c, "ai": bool(j), "brand": brand, "event": ev, "run": {"log": []}, "host_key": secrets.token_urlsafe(18),
+         "pages": list(PAGES), "copy": c, "ai": bool(j), "credits": None if j else 0,
+         "source": "ai" if j else "template", "source_label": "" if j else FALLBACK_LABEL, "brand": brand, "event": ev, "run": {"log": []}, "host_key": secrets.token_urlsafe(18),
          "intake": {k: v for k, v in a.items() if isinstance(v, (str, bool, int, float))}, "demo": bool(demo)}
     notes = []
     if priv.get("goal_90d"): notes.append(f"Your 90-day goal is \"{priv['goal_90d']}\": the offer slide and the apply step are set up to move that.")
@@ -562,7 +620,8 @@ def build(user, a, thread_id=None, demo=False):
     m["persona"] = {"voice": a.get("voice") or "plain", "used": priv.get("used") or [], "held": priv.get("held") or [], "story": priv.get("story") or "",
                     "notes": notes, "memory_rows": priv.get("memory_rows", 0)}
     m["slides"] = slides_for(a, c, m["persona"], pr0)
-    m["ads"] = ads_for(a, c, pr0)
+    m["ads"] = [{**x, "headline": _cap(_plain(f"Free training: how to {_res(a.get('result'))}", 60)), "cta": "Register free", "status": "draft"}
+                for x in web["ads"]] if web.get("ads") else ads_for(a, c, pr0)
     _save(m); _index_set(slug, m["tenant"])
     from . import sample_scope; sample_scope.own("site", slug)
     return m
@@ -761,6 +820,8 @@ def queue_pre(m, r, now=None):
         "playful": (f"You're on the list" + (f" — bye bye {pain}" if pain else "") + (f". Built for {who}" if who else "") + "."),
         "plain": (f"You're confirmed" + (f" for the {niche} training" if niche else "") + (f" aimed at {who}" if who else "") + "."),
     }.get(ia.get("voice") or "plain", "You're confirmed.")
+    su = w.get("showup") or {}
+    if su.get("confirm"): beat = su["confirm"]   # P9 #17: the AI-written line for this member's audience
 
     # Per-member public fields (who/offer/result/pain/mech + voice) so two members never get the same email body
     about = ""
@@ -778,7 +839,7 @@ def queue_pre(m, r, now=None):
     steps = []
     if st - now > 72 * 3600: steps.append((st - (st - now) / 2, "webinar-value", (f"Before the training: your question about {pain}" if pain else "Before the training: one thing to think about")[:140],
                                            f"{hi}\n\nBefore {label(st)}, write down " + (f"the one question you most want answered about {pain}." if pain else "the one question you most want answered.") + (f" This session is {about.strip()}" if about else "") + f" Bring it with you. {pr['answer_live']}\n\nYour room: {L['room']}\n\n{sig}", "value"))
-    rem24 = f"{hi}\n\nA quick reminder: the training is tomorrow, {label(st)}. " + (f"We'll walk through {mech}, step by step" + (f", for {who}" if who else "") + ". " if mech else "") + about + f"\n\nYour room link: {L['room']}\nCalendar: {L['ics']}\n\n{sig}"
+    rem24 = f"{hi}\n\nA quick reminder: the training is tomorrow, {label(st)}. " + (f"We'll walk through {mech}, step by step" + (f", for {who}" if who else "") + ". " if mech else "") + about + (f"{su['reminder']} " if su.get("reminder") else "") + f"\n\nYour room link: {L['room']}\nCalendar: {L['ics']}\n\n{sig}"
     steps += [(st - 24 * 3600, "webinar-reminder", f"Tomorrow: {title}"[:140], rem24, "reminder-24h"),
               (st - 3600, "webinar-reminder", "Starting in 1 hour", f"{hi}\n\nWe start in 1 hour ({label(st)}). " + (f"This one's for {who}. " if who else "") + f"Your room link: {L['room']}\n\n{vo['pen']}\n\n{sig}", "reminder-1h"),
               (st, "webinar-reminder", "We're starting now", f"{hi}\n\nWe're starting now" + (f" — {title}" if title else "") + f". Join here: {L['room']}\n\n{sig}", "starting-now")]

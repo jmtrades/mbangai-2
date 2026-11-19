@@ -28,10 +28,11 @@ export function Customise({ d, onNew }: { d: Deliverable; onNew: (nd: Deliverabl
   const [msg, setMsg] = React.useState<{ tone: "ok" | "warn"; text: string } | null>(null);
   const [notes, setNotes] = React.useState<string[]>([]);
   const [vers, setVers] = React.useState<Ver[]>([]);
+  const [pref, setPref] = React.useState<{ text: string; saved?: boolean } | null>(null);   // P9 #20: "Remember this for next time?" (saved only on tap)
   React.useEffect(() => { setVers([]); api<{ items: Ver[] }>(`${ASK_API}/deliverables/${d.id}/versions`).then((r) => setVers(r.items), () => null); }, [d.id]);
   const go = async (mode: "edit" | "rewrite" | "method") => {
     if (mode === "edit" && !text.trim()) { setMsg({ tone: "warn", text: "Type what to change first, e.g. “make the offer section more direct”." }); return; }
-    setBusy(mode); setMsg(null); setNotes([]);
+    setBusy(mode); setMsg(null); setNotes([]); setPref(null);
     try {
       const r = await runAgent<Out>(`${ASK_API}/deliverables/${d.id}/revise`, { instruction: text.trim(), mode }, (t) => setNotes(t.trace?.notes ?? []));
       const o = r.output ?? {};
@@ -39,6 +40,7 @@ export function Customise({ d, onNew }: { d: Deliverable; onNew: (nd: Deliverabl
       if (!nid) setMsg({ tone: "warn", text: o.message || "That didn't finish, so nothing changed. Your current version is untouched; try again in a moment." });
       else {
         const nd = await api<Deliverable>(`${ASK_API}/deliverables/${nid}`);
+        if (mode === "edit" && !o.fallback && text.trim().length >= 3 && text.trim().length <= 160) setPref({ text: text.trim() });
         setText("");
         setMsg(o.fallback ? { tone: "warn", text: o.fallback } : { tone: "ok", text: `New version saved${o.summary ? `: ${o.summary}` : ""}. The earlier version is kept below.` });
         onNew(nd);
@@ -61,6 +63,11 @@ export function Customise({ d, onNew }: { d: Deliverable; onNew: (nd: Deliverabl
       </div>
       {busy && notes.length > 0 && <ul aria-live="polite" className="mt-2 grid gap-1 text-[12px] text-muted-foreground">{notes.slice(-3).map((n, i) => <li key={i}>· {n}</li>)}</ul>}
       {msg && <p role="status" className={cn("mt-2 rounded-md border p-2 text-[13px]", msg.tone === "ok" ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-amber-300 bg-amber-50 text-amber-900")}>{msg.text}</p>}
+      {pref && <p role="status" className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px] text-muted-foreground">
+        {pref.saved ? <>Saved to Memory: “{pref.text}”. You can delete it there.</> : <>Remember “{pref.text}” for next time?
+          <Button size="sm" onClick={() => api(`${ASK_API}/preferences`, { text: pref.text }).then(() => setPref({ ...pref, saved: true }), () => setPref(null))}>Remember this</Button>
+          <Button size="sm" variant="ghost" onClick={() => setPref(null)}>No thanks</Button></>}
+      </p>}
       {vers.length > 1 && <div className="mt-3">
         <p className="mb-1 flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground"><History size={12} aria-hidden />Versions</p>
         <ul className="flex flex-wrap gap-1.5">{vers.map((v) => (

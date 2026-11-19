@@ -46,7 +46,7 @@ def discover(niche, offer="", ftype="", countries=("GB",), links_text="", now=No
         skipped.append(("foreplay", why))
     ranked = ranking.rank(recs, niche, ftype, now=now)
     if len(ranked) < MIN_FUNNELS:
-        recs += house.search([niche]); used.append("house")
+        recs += house.search([niche], ftype=ftype); used.append("house")
         ranked = ranking.rank(recs, niche, ftype, now=now)
         notes.append("We added a reference funnel from the MBang AI library so you have a proven structure to start from.")
     return {"niche": niche, "keywords": kws, "countries": list(countries), "providers_used": used, "providers_skipped": skipped,

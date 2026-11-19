@@ -393,6 +393,10 @@ def pos_usp(b: dict = Depends(J), u=Depends(MEMBER)): return run(F.pos_usp, u, b
 def cb(b: dict = Depends(J), u=Depends(MEMBER)): return run(F.cb_brief, u, b)
 @router.get(P + "/creative-brief")
 def cb_list(u=Depends(MEMBER)): return pubs(run(F.cb_list, u))
+@router.post(P + "/ad-pack")   # P9 #16: a custom ad pack from the member's (or their client's) facts; saved as a draft, never launched
+def ad_pack(b: dict = Depends(J), u=Depends(MEMBER)):
+    from . import ad_pack as _AP
+    return run(_AP.save, u, (b or {}).get("client_id"))
 @router.post(P + "/cold-pitch")
 def cp_build(b: dict = Depends(J), u=Depends(MEMBER)): return run(F.cp_build, u, b)
 @router.get(P + "/cold-pitch")

@@ -53,7 +53,16 @@ def revise(did: int, p: dict = Body(...), u=Depends(R("mbang"))):
     instr = V.s(p, "instruction", maxlen=800).strip()
     mode = p.get("mode") if p.get("mode") in mbang.MODES else "edit"
     if not instr and mode == "edit": raise HTTPException(400, "Tell me what to change, e.g. 'make the offer section more direct'.")
-    return {"run_id": runtime.launch(mbang.run_revise, did, instr, {"username": u["username"], "role": u["role"]}, mode)}
+    from . import member_prefs   # P9 #20: offered as "Remember this for next time?"; saved only when they tap it
+    return {"run_id": runtime.launch(mbang.run_revise, did, instr, {"username": u["username"], "role": u["role"]}, mode),
+            "preference_candidate": member_prefs.candidate(instr) if mode == "edit" else None}
+
+@router.post("/api/mbang/preferences")
+def remember_pref(p: dict = Body(...), u=Depends(R("mbang"))):
+    """The member's one-tap consent: save an edit-derived preference (they can delete it in Memory)."""
+    from . import member_prefs
+    try: return member_prefs.accept(u, V.s(p, "text", maxlen=200))
+    except ValueError as e: raise HTTPException(400, str(e)) from None
 
 @router.get("/api/mbang/deliverables/{did}/versions")
 def versions(did: int, u=Depends(R("mbang"))):

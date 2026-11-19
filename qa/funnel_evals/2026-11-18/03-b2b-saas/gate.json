@@ -1,0 +1,41 @@
+{
+  "niche": "b2b saas",
+  "ref_id": "R-008",
+  "sections": null,
+  "gate_ok": true,
+  "failed": [],
+  "structure": {
+    "similarity": 0.875,
+    "sequence": [
+      "hero",
+      "learn",
+      "who_for",
+      "host",
+      "faq",
+      "final_cta",
+      "disclaimer"
+    ],
+    "cta": 3,
+    "cta_ref": 3,
+    "problems": [],
+    "ok": true
+  },
+  "truth_ok": true,
+  "distinctness": {
+    "ok": true,
+    "max_similarity": 0.269,
+    "compared": 2
+  },
+  "originality_ok": true,
+  "attempts": [
+    {
+      "attempt": 0,
+      "failed": [],
+      "max_similarity": 0.269
+    }
+  ],
+  "screenshot": "register.png",
+  "sources": [
+    "house"
+  ]
+}

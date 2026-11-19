@@ -1,0 +1,50 @@
+{
+  "_note": "DEMO members for the P9 #21 personalisation suite. Synthetic, clearly labelled, contrasting on every axis. Not real businesses.",
+  "members": {
+    "A": {
+      "username": "demo-a-physio",
+      "label": "DEMO A: UK physio clinic, local, GBP, no clients yet, cold calling, warm tone, no proof",
+      "profile": {
+        "business_name": "DEMO Kestrel Physio", "niche": "physiotherapy", "offer": "a six-week knee rehab programme",
+        "avatar": "weekend runners in Leeds with sore knees", "pain": "knee pain after every long run",
+        "result": "run without knee pain again", "mechanism": "load-based strength sessions",
+        "deliverables": "weekly clinic sessions, a home exercise plan, a return-to-running plan",
+        "price": 480, "currency": "GBP", "tone": "warm and friendly", "stage": "none", "channels": "cold calling",
+        "lead_gen": "cold_calling", "objections": "I have tried physio before and it did not stick", "goal_90d": "8 new clients", "proof": ""
+      },
+      "own": ["knee", "runner", "leeds", "physio", "rehab", "load-based"],
+      "proof": []
+    },
+    "B": {
+      "username": "demo-b-saas",
+      "label": "DEMO B: US B2B SaaS consultant, USD, 1-3 clients, LinkedIn DMs, direct tone, 1 verified proof item",
+      "profile": {
+        "business_name": "DEMO Northwind Retention", "niche": "b2b saas", "offer": "a 30-day churn audit for B2B SaaS teams",
+        "avatar": "SaaS founders with high month-one churn", "pain": "customers cancelling after the first month",
+        "result": "keep more customers past month one", "mechanism": "the onboarding moment map",
+        "deliverables": "a churn audit, an onboarding rewrite, two strategy calls",
+        "price": 4000, "currency": "USD", "tone": "direct", "stage": "first", "channels": "LinkedIn DMs",
+        "lead_gen": "dms", "objections": "we do not have time for a project right now", "goal_90d": "3 new clients",
+        "proof": "Helped a 12-person SaaS team cut month-one churn from 9% to 6%"
+      },
+      "own": ["saas", "churn", "onboarding", "founder", "month-one", "month one"],
+      "proof": ["cut month-one churn from 9% to 6%"]
+    },
+    "C": {
+      "username": "demo-c-tutor",
+      "label": "DEMO C: EU online language tutor, EUR, scaling with a team, content and webinars, playful tone, 2 proof items, one client",
+      "profile": {
+        "business_name": "DEMO Hola Club", "niche": "online language tutoring", "offer": "a 10-week Spanish speaking club",
+        "avatar": "adult beginners who freeze when speaking Spanish", "pain": "freezing up in real conversations",
+        "result": "hold a relaxed conversation in Spanish", "mechanism": "story-based speaking drills",
+        "deliverables": "weekly group calls, a phrase deck, voice-note feedback",
+        "price": 290, "currency": "EUR", "tone": "playful", "stage": "scaling", "channels": "content and webinars",
+        "lead_gen": "content, webinars", "objections": "I am too old to learn a language", "goal_90d": "40 new members", "team": "3 tutors",
+        "proof": "Marta went from silent to a 20-minute call in Spanish in ten weeks\nThe spring cohort finished with 31 of 36 members still attending"
+      },
+      "own": ["spanish", "speaking", "conversation", "story-based", "beginner"],
+      "proof": ["silent to a 20-minute call", "31 of 36 members"],
+      "client": {"name": "DEMO Casa Lingua", "offer": "Italian lessons for expats in Lisbon", "audience": "expats in Lisbon who want to speak Italian"}
+    }
+  }
+}

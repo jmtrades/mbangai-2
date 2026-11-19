@@ -1,0 +1,40 @@
+{
+  "niche": "dental clinic",
+  "ref_id": "R-001",
+  "sections": null,
+  "gate_ok": true,
+  "failed": [],
+  "structure": {
+    "similarity": 1.0,
+    "sequence": [
+      "hero",
+      "learn",
+      "host",
+      "challenge_close",
+      "final_cta",
+      "disclaimer"
+    ],
+    "cta": 4,
+    "cta_ref": 4,
+    "problems": [],
+    "ok": true
+  },
+  "truth_ok": true,
+  "distinctness": {
+    "ok": true,
+    "max_similarity": 0.333,
+    "compared": 1
+  },
+  "originality_ok": true,
+  "attempts": [
+    {
+      "attempt": 0,
+      "failed": [],
+      "max_similarity": 0.333
+    }
+  ],
+  "screenshot": "register.png",
+  "sources": [
+    "house"
+  ]
+}

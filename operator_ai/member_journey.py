@@ -159,9 +159,24 @@ def targets(username, p=None):
     if fix:
         try: t.update({k: int(v) for k, v in json.loads(fix["data"]).items() if k in t and str(v).isdigit()})
         except Exception: pass
-    return {"targets": t, "clients_90d": clients, "capped_by_capacity": capped, "used": used,
+    return {"targets": t, "clients_90d": clients, "capped_by_capacity": capped, "used": used, "focus": one_action(p, t),
             "assumptions": {k: f"{round(rates[k] * 100)}% ({ASSUME_NOTE})" for k in assumed},
             "label": "Your targets (from your own goal; edit them any time). Not programme benchmarks.", "edited": bool(fix)}
+
+
+ACTION = {"cold_calling": "{n} calls to {who}", "dms": "{n} DMs to {who}", "content": "one post written for {who}", "webinars": "one webinar invite to {who}",
+          "ads": "check this week's ad numbers for {who}", "referrals": "ask {n} past contacts who they know among {who}"}
+
+
+def one_action(p, t=None):
+    """P9 #21: the one concrete action for today, in the member's own channel and for their own audience (never a generic 'do outreach')."""
+    p = p or {}; who = str(p.get("avatar") or p.get("niche") or "").strip()
+    ch = (str(p.get("lead_gen") or "").split(",")[0].strip() or "")
+    n = max(5, min(20, int(((t or {}).get("outreach") or 50) / 5)))
+    if not who: return "Pick one person you could help and send them one message"
+    line = ACTION.get(ch, "{n} messages to {who}").format(n=n, who=who)
+    offer = str(p.get("offer") or "").strip()
+    return line[:1].upper() + line[1:] + (f", about {offer}" if offer and ch in ("cold_calling", "dms", "") else "")
 
 
 def set_targets(username, data):
@@ -291,5 +306,6 @@ def nudge(username):
     """P9 #32: a missed week gets a gentle in-app nudge and a 'restart small' plan; no guilt, nothing sent."""
     wk = weeks_view(username, 2)
     if "record" not in wk[0]: return None
-    return {"in_app": True, "sent": False, "text": "No check-in yet this week. That's fine: restart small. Log what you did, even if it's zero, and pick one action for today.",
+    act = one_action(profile(username))
+    return {"in_app": True, "sent": False, "text": f"No check-in yet this week. That's fine: restart small. Log what you did, even if it's zero, then do one thing today: {act[:1].lower() + act[1:]}.",
             "restart": ["Log this week's numbers (zeros are fine)", "Do 15 minutes of the one next action", "Check in again next week"]}

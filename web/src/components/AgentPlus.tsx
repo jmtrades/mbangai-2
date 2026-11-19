@@ -367,9 +367,16 @@ export function ChatFilters({ q, setQ, folder, setFolder, folders, reload }: { q
 export function MsgActions({ tid, mid, feedback, canRegen, onRegen }: { tid: number; mid: number; feedback?: { rating: number } | null; canRegen: boolean; onRegen: () => void }) {
   const [r, setR] = React.useState<number>(feedback?.rating ?? 0);
   const [thanks, setThanks] = React.useState("");
-  const rate = async (v: number) => {
-    const nv = r === v ? 0 : v; setR(nv);
-    try { await api(`${AG}/threads/${tid}/messages/${mid}/feedback`, { rating: nv }); setThanks(nv === 1 ? "Thanks. I'll keep doing that." : nv === -1 ? "Noted. Tell me what to change and I'll redo it." : ""); setTimeout(() => setThanks(""), 3500); }
+  const [ask, setAsk] = React.useState(""); const [note, setNote] = React.useState("");   // P9 #20: one optional question after a bare down-vote
+  const rate = async (v: number, n = "") => {
+    const nv = n ? v : r === v ? 0 : v; setR(nv);
+    try {
+      const res = await api<{ feedback: { ask?: string; preference?: { text: string } } }>(`${AG}/threads/${tid}/messages/${mid}/feedback`, { rating: nv, note: n });
+      const f = res?.feedback ?? {};
+      setAsk(f.ask ?? ""); setNote("");
+      setThanks(f.preference ? `Saved to Memory: “${f.preference.text}”. You can delete it there.` : nv === 1 ? "Thanks. I'll keep doing that." : nv === -1 && !f.ask ? "Noted. Tell me what to change and I'll redo it." : "");
+      setTimeout(() => setThanks(""), 5000);
+    }
     catch { setR(r); }
   };
   const b = (on: boolean) => cn("inline-flex items-center rounded-md p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground", on && "text-foreground");
@@ -379,6 +386,12 @@ export function MsgActions({ tid, mid, feedback, canRegen, onRegen }: { tid: num
       <button className={b(r === -1)} onClick={() => rate(-1)} aria-label="Bad answer" aria-pressed={r === -1} title="Needs work"><Thumb filled={r === -1} /></button>
       {canRegen && <button className={b(false)} onClick={onRegen} aria-label="Regenerate" title="Answer again"><svg {...ic}><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8" /><path d="M21 3v5h-5" /></svg></button>}
       {thanks && <span className="ml-1 text-[11.5px] text-muted-foreground">{thanks}</span>}
+      {ask && <form className="ml-1 inline-flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); if (note.trim()) void rate(-1, note.trim()); }}>
+        <input aria-label={ask} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder={`${ask} (optional)`}
+          className="h-7 w-56 rounded-md bg-card px-2 text-[12px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        <button type="submit" className="rounded-md px-2 py-1 text-[12px] ring-1 ring-border hover:bg-muted">Send</button>
+        <button type="button" onClick={() => setAsk("")} className="rounded-md px-1.5 py-1 text-[12px] text-muted-foreground hover:bg-muted" aria-label="Skip">Skip</button>
+      </form>}
     </span>
   );
 }

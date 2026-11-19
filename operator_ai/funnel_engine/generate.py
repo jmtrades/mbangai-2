@@ -126,21 +126,22 @@ def fallback(sec, f, bp):
                 "sub": f"A free live training hosted by {f['host']}. Bring your questions; you'll leave with a plan you can use the same week.",
                 "cta": "Save my seat", "micro": "No cost" + (f" · a {f['minutes']}-minute session" if f["minutes"] else "") + (f" · {f['replay']}" if f["replay"] else "")}
     if t == "learn":
-        pts = f["learn_points"] or [f"Where most {f['audience']} lose time, and the simple fix", f"The plan behind {mech or 'the method'}, step by step",
-                                    "What to do first, what to stop doing and what to ignore", "How to tell within a week whether it's working",
-                                    "The questions to ask before you spend another penny"]
+        pts = f["learn_points"] or [x for x in [f"Where most {f['audience']} lose time, and the simple fix", f"The plan behind {mech}, step by step" if mech else "",
+                                                 f"What to do first if you want to {f['outcome']}", f"How {f['audience']} can tell within a week whether it's working",
+                                                 f"What {f['offer']} covers, and who it is not for" if f["offer"] else ""] if x][:4]
         return {"label": roman + "What you leave with", "h2": "Inside the training", "bullets": pts, "cta": "Save my seat", "micro": "Free. Live."}
     if t == "host":
         return {"label": roman + "Your host", "h2": f"Meet {f['host']}", "bio": [f["bio"] or f"{f['host']} runs {f['brand'] or 'the business'} and teaches what they use every week."]}
     if t == "proof_dashboard": return {"label": roman + "The proof", "h2": "Real results, unedited"}
     if t in ("proof_wall", "testimonial"): return {"h2": "What members have shared"}
     if t == "challenge_close":
-        return {"h2": "Still working it out on your own?", "body": ["You can keep guessing, or spend one hour on a plan built around where you are right now."],
+        return {"h2": "Still working it out on your own?", "body": [f"You can keep guessing, or spend one hour on how {f['audience']} can {f['outcome']}" + (f" with {mech}" if mech else "") + "."],
                 "cta": "Save my seat", "micro": "Free. No card needed."}
     if t == "final_cta": return {"label": "Live", "h2": f["event_line"] or "Join the free training", "cta": "Save my seat", "micro": f["replay"]}
     if t == "faq": return {"h2": "Questions", "items": [("Is it really free?", "Yes. No card needed."), ("Will there be a replay?", f["replay"] or "Check your email after you register.")]}
     if t == "who_for": return {"h2": "Who this is for", "for": [f"You're one of the {f['audience']} ready to act"], "not_for": ["You want a shortcut with no work"]}
-    if t == "mechanism": return {"h2": f"How {mech or 'it'} works", "steps": [("Diagnose", "Find the bottleneck."), ("Fix", "Apply the plan."), ("Repeat", "Make it routine.")]}
+    if t == "mechanism": return {"h2": f"How {mech or 'it'} works", "steps": [("Where you are", f"Why {f['audience']} get stuck before they {f['outcome']}."), ("What changes", f"How {mech} works, in order." if mech else "The steps, in order."),
+                                                                     ("Your first week", f"The first step towards {f['outcome']}.")]}
     if t == "progress": return {"h1_pre": "You're registered.", "h1_em": "One more step", "sub": "Finish these quick steps so you don't miss it."}
     if t == "steps":
         return {"h2": "Finish these steps", "items": [{"h": "Add it to your calendar", "p": f["event_line"]},

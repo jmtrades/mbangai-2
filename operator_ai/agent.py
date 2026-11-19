@@ -2996,7 +2996,10 @@ def feedback(tid, user, mid, rating, note=""):
         with open(agent_memory.scope_dir("feedback") / "log.jsonl", "a") as f:
             f.write(json.dumps({"at": time.time(), "user": user["username"], "thread": tid, "message": mid, "rating": rating, "note": m["feedback"]["note"],
                                 "tools": sorted({e.get("tool") for e in m.get("events") or [] if e.get("t") == "step" and e.get("tool")})}) + "\n")
-    return m["feedback"]
+    if not rating: return m["feedback"]
+    from . import member_prefs   # P9 #20: a note becomes a preference row they can see and delete; a bare down-vote asks one optional question
+    learned = member_prefs.from_feedback(user, rating, m["feedback"]["note"])
+    return {**m["feedback"], **({"preference": learned["saved"]} if learned["saved"] else {}), **({"ask": learned["ask"]} if learned["ask"] else {})}
 
 def _unecho(reply, said):
     """The planner sometimes opens its reply by repeating the owner's message back; drop that echo."""

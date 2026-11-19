@@ -171,6 +171,8 @@ def similarity(a, b):
     n = max(len(va), len(vb)) or 1
     v = sum(1 for x, y in zip(va, vb) if x == y) / n
     i = sum(1 for x, y in zip(a["identity"], b["identity"]) if x == y) / max(1, len(a["identity"]))
+    if "copy" not in a or "copy" not in b:   # P9 #18: another workspace's build is compared on structure only (no words cross workspaces)
+        return round((0.35 * v + 0.30 * i) / 0.65, 3)
     c = _cos(a["copy"], b["copy"])
     return round(0.35 * v + 0.30 * i + 0.35 * c, 3)
 

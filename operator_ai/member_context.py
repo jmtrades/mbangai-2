@@ -183,8 +183,9 @@ def get(user, purpose="chat", client_id=None, text=""):
         ctx["limits"] = limits(u)
         if u:
             prefs = MM.list_(u, ["preference"], 20)
-            ctx["feedback"] = [{"id": r["id"], "text": r["text"], "source": r.get("source") or "memory"} for r in prefs][:6]
             rx = KIND_WORDS.get(purpose)
+            from . import member_prefs as _mp   # P9 #20: the most relevant of their preferences first (those naming this asset type)
+            ctx["feedback"] = _mp.rank([{"id": r["id"], "text": r["text"], "source": r.get("source") or "memory"} for r in prefs], rx)
             dls = MM.list_(u, ["deliverable"], 40)
             if rx: dls = [r for r in dls if re.search(rx, r["text"], re.I)]
             if client: dls = [r for r in dls if client["name"].lower() in r["text"].lower()]
@@ -196,6 +197,10 @@ def get(user, purpose="chat", client_id=None, text=""):
         ctx["results"] = [{**{k: r[k] for k in ("week", "outreach", "conversations", "booked", "shown", "closed", "cash", "currency") if r[k] not in (None, "")},
                            "source": f"your check-in, week of {r['week']}"} for r in rows]
     except Exception: pass
+    try:   # P9 #20: the last result per asset type (their own ad check / check-in), each with its source
+        from . import member_prefs as _mp
+        ctx["last_results"] = _mp.last_results(u) if u and not client else []
+    except Exception: ctx["last_results"] = []
     req = REQUIRED.get(purpose, ())
     ctx["missing"] = [f for f in req if not _filled(ctx["profile"].get(f))]
     if ctx["missing"]: ctx["question"] = question(ctx, ctx["missing"][0])
@@ -252,6 +257,7 @@ def block(ctx):
     else: parts.append("PROOF: none given. Don't claim results, numbers of clients or testimonials.")
     if ctx.get("limits"): parts.append("THEIR RULES (never suggest, draft or plan anything these rule out): " + " | ".join(ctx["limits"][:6]))
     if ctx.get("feedback"): parts.append("THEIR PREFERENCES (from their feedback): " + " | ".join(f["text"][:160] for f in ctx["feedback"]))
+    if ctx.get("last_results"): parts.append("THEIR LAST RESULTS (cite the source with any figure): " + " | ".join(f"{r['asset']}: {r['text']} ({r['source']})" for r in ctx["last_results"]))
     if ctx.get("results"): parts.append("WHAT THEY LOGGED (each figure is theirs; cite the week): " + " | ".join(
         ", ".join(f"{k} {r[k]}" for k in r if k not in ("source", "week", "currency")) + f" ({r['source']})" for r in ctx["results"][:2]))
     if ctx.get("past_outputs"): parts.append("BUILT BEFORE (same kind; don't repeat it): " + " | ".join(x["text"] for x in ctx["past_outputs"]))

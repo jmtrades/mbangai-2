@@ -752,10 +752,11 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
 def engine_on(): return os.environ.get("OPERATOR_FUNNEL_ENGINE", "0").strip() == "1"
 
 def _engine_others(limit=200):
-    out = []
+    out, tid = [], _tid()
     for f in sorted(root().glob("*/site.json"), key=lambda x: -x.stat().st_mtime)[:limit]:
-        try: fp = (json.loads(f.read_text()).get("engine") or {}).get("fingerprint")
+        try: m = json.loads(f.read_text()); fp = (m.get("engine") or {}).get("fingerprint")
         except Exception: continue
+        if fp and m.get("tenant") != tid: fp = {k: fp[k] for k in ("variants", "identity", "ref_id", "niche") if k in fp}   # P9 #18: structure only across workspaces
         if fp: out.append(fp)
     return out
 
@@ -768,7 +769,8 @@ def engine_intake(prof, c, when, slug):
             "host_name": prof.get("name") or prof.get("host_name") or "", "bio": prof.get("bio") or "", "photos": prof.get("photos") or [],
             "proof": prof.get("proof") or [], "timeframe": prof.get("timeframe") or "", "meta_pixel_id": prof.get("meta_pixel_id"), "gtm_id": prof.get("gtm_id"),
             "event": ev, "brand_colour": c.get("accent"), "register_action": f"/s/{slug}/engine-register", "confirm_url": f"/s/{slug}/confirm",
-            "demo": bool(prof.get("demo") or prof.get("sample")), "countries": prof.get("countries") or ["GB"], "funnel_type": "webinar"}
+            "demo": bool(prof.get("demo") or prof.get("sample")), "countries": prof.get("countries") or ["GB"], "funnel_type": "webinar",
+            "links_text": " ".join(str(prof.get(k) or "") for k in ("competitors", "links")).strip()}   # P9 #18: their saved competitors and pasted links first
 
 def engine_build(slug, d, prof, c, when, user):
     from .funnel_engine import engine as EN

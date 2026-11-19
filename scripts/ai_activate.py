@@ -36,6 +36,9 @@ PURPOSES = ("chat", "stream", "vision", "probe")
 EVAL_TENANT, EVAL_MEMBER = "owner", "eval-visual"   # evals/visual/run_visual_eval.py binds every call to these
 PROBE_TOTAL = 0.01                                   # the 1-token key check the first call runs, inside the run total
 EVAL_RUNNER = Path(__file__).resolve().parents[1] / "evals" / "visual" / "run_visual_eval.py"
+# P9 #21: each eval binds its own member id and runner (eval-visual unchanged)
+EVAL_RUNNERS = {"eval-visual": EVAL_RUNNER, "eval-personal": Path(__file__).resolve().parents[1] / "evals" / "personal" / "run_personal_eval.py"}
+EVAL_MEMBERS = {"eval-visual": EVAL_MEMBER, "eval-personal": "eval-personal"}
 
 
 def _backup(path: Path, stamp: str):
@@ -52,8 +55,9 @@ def single_use(a, lid, cand, out, now):
     if not purpose or purpose == "*" or purpose in PURPOSES: sys.exit("--purpose must name the eval (e.g. eval-visual), not an app purpose or '*'")
     if not (0 < a.expires_hours <= L.SINGLE_USE_MAX_HOURS): sys.exit(f"--expires-hours must be > 0 and <= {L.SINGLE_USE_MAX_HOURS}")
     if not (0 < a.per_call <= a.cap): sys.exit("--per-call must be > 0 and <= --cap")
-    if purpose == "eval-visual" and not EVAL_RUNNER.is_file():
-        sys.exit(f"refused: {EVAL_RUNNER} is not in this image, so the eval cannot run; nothing written (deploy an image with evals/)")
+    runner, member = EVAL_RUNNERS.get(purpose, EVAL_RUNNER), EVAL_MEMBERS.get(purpose, EVAL_MEMBER)
+    if purpose in EVAL_RUNNERS and not runner.is_file():
+        sys.exit(f"refused: {runner} is not in this image, so the eval cannot run; nothing written (deploy an image with evals/)")
     os.environ.pop("OPERATOR_AI_PRICING_FILE", None)          # judge the SHIPPED table, not an older copy on the disk
     models = list(dict.fromkeys([config.LLM_MODEL, os.environ.get("OPERATOR_VISION_MODEL", "").strip() or config.LLM_MODEL]))
     for mdl in models:
@@ -71,9 +75,9 @@ def single_use(a, lid, cand, out, now):
     rid = f"eval1-{stamp}"
     aps = []
     for mdl in models:
-        aps.append({"id": f"{rid}-{purpose}-{mdl}", "tenant": EVAL_TENANT, "member": EVAL_MEMBER, "purpose": purpose,
+        aps.append({"id": f"{rid}-{purpose}-{mdl}", "tenant": EVAL_TENANT, "member": member, "purpose": purpose,
                     "provider": L.PROVIDER, "model": mdl, "max_cost_usd": round(a.per_call, 4), "max_total_usd": round(a.cap, 2)})
-    aps.append({"id": f"{rid}-probe", "tenant": EVAL_TENANT, "member": EVAL_MEMBER, "purpose": L.PROBE_PURPOSE, "provider": L.PROVIDER,
+    aps.append({"id": f"{rid}-probe", "tenant": EVAL_TENANT, "member": member, "purpose": L.PROBE_PURPOSE, "provider": L.PROVIDER,
                 "model": config.LLM_MODEL, "max_cost_usd": PROBE_TOTAL, "max_total_usd": PROBE_TOTAL})
     expires = now + dt.timedelta(hours=a.expires_hours)
     rec = {"approver": a.approver.strip(), "approved_at": now.isoformat(timespec="seconds"), "candidate_commit": cand,
@@ -90,10 +94,10 @@ def single_use(a, lid, cand, out, now):
     print(f"ledger cap_usd ${cap_total:.2f} = ${float(used):.4f} already counted + ${a.cap:.2f}; models {', '.join(models)}; purpose {purpose}")
     print("dry run:", act["state"], "" if act["state"] == "ACTIVE" else act["reasons"])
     print("\nRun the eval in THIS shell (no Render env change needed):")
-    print(f"  OPERATOR_AI_LEDGER_ACTIVATION={afile} OPERATOR_AI_PRICING_FILE={pfile} {sys.executable} {EVAL_RUNNER} --run --approved-by \"{a.approver.strip()}\"")
+    print(f"  OPERATOR_AI_LEDGER_ACTIVATION={afile} OPERATOR_AI_PRICING_FILE={pfile} {sys.executable} {runner} --run --approved-by \"{a.approver.strip()}\"")
     print("  (in the Render shell prefix both commands with: setpriv --reuid=10001 --regid=10001 --clear-groups, so the ledger files stay the app user's)")
     print("Spend closes by itself after that run (single use), at the expiry, or at the run total. Members' chat stays closed:")
-    print(f"  the record only approves purpose {purpose!r} for member {EVAL_MEMBER!r}. Do not push to master before the run: the")
+    print(f"  the record only approves purpose {purpose!r} for member {member!r}. Do not push to master before the run: the")
     print("  record binds this deploy's commit.")
     return 0 if act["state"] == "ACTIVE" else 2
 
