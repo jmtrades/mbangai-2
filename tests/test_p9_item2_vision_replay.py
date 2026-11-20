@@ -43,10 +43,11 @@ def test_replay_rescores_saved_rows_without_a_model_call(tmp_path):
     assert res["bars"]["vision_off_elsewhere"] is True
     assert res["bars"]["no_name_leaks"] is False   # a stored answer with a banned name is still caught on replay
     res2 = ro.replay(None, predictor=pred)
-    assert res2["passed"] == res2["of"] == 5
+    assert res2["passed"] == res2["of"] == 6   # MASTER_FINAL A13 added the not_covered_honest bar
 
 
 def test_replay_names_a_failing_row():
-    res = ro.replay(None, predictor=lambda q: (1, ["High-ticket ads method · reference 3918"]) if "Performance Max" in q else
+    # n02 is the Reddit Ads not-covered row since the n02 decision; a predictor that sends it to vision must name it
+    res = ro.replay(None, predictor=lambda q: (1, ["High-ticket ads method · reference 3918"]) if "Reddit" in q else
                     ((1, ["n"]) if vk.is_visual_question(q) and "TikTok Shop" not in q else (0, [])))
     assert [r["id"] for r in res["failing_rows"]] == ["n02"] and res["bars"]["vision_off_elsewhere"] is False

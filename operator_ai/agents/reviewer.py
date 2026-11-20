@@ -148,7 +148,23 @@ def run(text, kind="auto", student=None, _started=None):
     try: deep = r.tool("full_review", {"type": rub["label"]}, lambda: deep_f.result(timeout=150),
                        summarize=lambda o: {"fixes": len((o or {}).get("fixes", [])), "rewrite": bool((o or {}).get("rewrite"))})
     except Exception: deep = None
+    # A16: findings only for what is in the draft (quoted span present, no tactic it doesn't use), no tics/[placeholders], rewrites
+    # through the claim/story guard; any copy-guardrail block caps the score at a failing value with a "Blocked:" headline
+    from .. import review_guard, critique
+    try:
+        from .. import member_context
+        prof = member_context.profile(student) if student else None
+    except Exception:
+        prof = None
+    cr = review_guard.clean_review({"criteria": crit_out, "summary": summary, "top_fixes": top_fixes, "rewrite": rewrite, "deep": deep}, text, prof)
+    summary, top_fixes, rewrite, deep = cr["summary"], cr["top_fixes"], cr["rewrite"], cr["deep"]
+    blocks = [b for b in critique.guard_failures(text, ck in coaching.OUTREACH, ck not in coaching.OUTREACH) if b["blocking"]] + \
+             [f for f in lf if f.get("blocking")]
+    blocked = None
+    if blocks:
+        total = min(total, critique.BLOCK_CAP); blocked = "Blocked: " + "; ".join(critique.blocked_reasons(blocks))
     ans = review_answer(rub["label"], total, summary, top_fixes, deep)
+    if blocked and ans: ans = f"**{blocked}**\n\n" + ans
     try:   # FINAL A2: ad-review points carry references too: the programme lessons/SOPs the scored points were checked against
         from .. import attribution
         from .coach import grounded_marker
@@ -157,7 +173,9 @@ def run(text, kind="auto", student=None, _started=None):
         marker = grounded_marker(labs) if labs else ""
         if marker and ans: ans = ans.rstrip() + "\n\n" + marker
     except Exception: marker = ""
-    return r.finish({"answer": ans, "deep": deep, "type": kind, "type_label": rub["label"], "score": total, "mode": mode, "criteria": crit_out, "summary": summary,
+    return r.finish({"answer": ans, "deep": deep, "type": kind, "type_label": rub["label"], "score": total, "blocked": blocked, "formula":
+                     "score = weighted average of the criterion scores (0-10) x 10; any blocked claim caps it at " + str(critique.BLOCK_CAP),
+                     "mode": mode, "criteria": crit_out, "summary": summary,
                      "top_fixes": top_fixes, "rewrite": rewrite, "checks": h, "evidence": [_safe_ev(e) for e in ([e for e in ev_all if e["ref"] in used] or ev_all[:6])],
                      "line_fixes": lf, "coaching_kind": ck, **({"programme_refs": marker} if marker else {})})
 

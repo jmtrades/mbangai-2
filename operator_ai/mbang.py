@@ -800,7 +800,11 @@ def write(skill, request, ev, ctx_line, r=None, pbx=""):
     ai = llm.available() or llm._proxied()
     if ai:
         try:
-            out, secs = llm.chat(_prompt(skill, _extra(skill, request) + (pbx or "")), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}",
+            _facts = ""
+            if skill.get("key") in ("webinar", "vsl", "funnel", "ads", "outreach", "offer", "landing", "email"):   # A3.1: say what is NOT on file
+                from . import output_guard as _og
+                _facts = _og.proof_facts(_og.PROFILE.get() or {})
+            out, secs = llm.chat(_prompt(skill, _extra(skill, request) + (pbx or "") + _facts), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}",
                                  json_mode=True, max_tokens=2600, temperature=0.4)
             if r is not None: r.llm_used.append(f"mbang:{skill['key']}")
             return out, True
@@ -1113,6 +1117,11 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, bu
         if tenancy.is_client():   # P9 addendum L1: pages and funnels built from md get the member's values too, not brackets.
             from . import fallback as _fb   # Outbound queue drafts are NOT filled: CONTENT_HOLE must still hold a draft with a hole back.
             md = _fb.fill_placeholders(md, _fb_prof(user))
+            from . import output_guard as _og   # A2/A3: every build kind, AFTER the placeholders are filled (doubled slots, dangling "[")
+            md, _s2, _rm = _og.guard(md, _fb_prof(user), text)
+            if _rm:
+                meta["claims_flagged"] = list(dict.fromkeys(list(meta.get("claims_flagged") or []) + _s2))
+                meta["claims_removed"] = int(meta.get("claims_removed") or 0) + _rm
             need = _fb.needs_input(md)   # live fix A7: a build with gaps is "needs your input", not done
             if need: meta["needs_input"] = need; meta["status"] = "needs_input"
         results.append((sk, d, md, used, meta))
@@ -1298,6 +1307,8 @@ def run_chat(*a, **k):
 def run(text, user, skills=None, _started=None, playbook=None, pb_score=None, build_real=True):
     """AI gating: real budget -> real AI; the pitch demo database -> the owner's existing budget via demo_proxy (daily cap, deadline,
     switch-off); otherwise rules-only, labelled. The budget setting is never changed here."""
+    from . import output_guard as _og0
+    _og0.use_profile((user or {}).get("username", "") if isinstance(user, dict) else str(user or ""))   # A3.1/A2: proof facts + guard price check
     if not llm.available() and db.is_demo_db():
         from . import demo_ai
         if demo_ai.on():

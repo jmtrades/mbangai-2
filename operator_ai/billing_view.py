@@ -70,7 +70,7 @@ def summary():
             hint = {"plan": nxt, "label": book["plans"][nxt].get("label"), "saved_usd": round(two / 2 - gap, 2)}
     return {**b, "state": st, "frozen": bool(w.get("frozen")), "interval": w.get("interval") or "m", "term_end": w.get("term_end"),
             "founding": bool(db.q("SELECT 1 FROM audit WHERE action='credits_subscribe_started' AND detail LIKE '%founding=True%'", one=True)),
-            "lots": lots, "plans": plans, "actions": {k: {"credits": a.get("credits"), "unit": a.get("unit")} for k, a in (book.get("actions") or {}).items()},
+            "lots": lots, "plans": plans, "actions": credits.action_costs(book),
             "packs_book": book.get("packs") or {}, "member_discount_pct": (book.get("pack_member_discount") or {}).get("pct"),
             "auto_refill": dict(ar) if ar else None, "spend_cap_minor": spend_cap(), "spent_this_month_minor": spent_this_month(),
             "upgrade_hint": hint, "paused_jobs": _paused_jobs(), "roi": _roi()}

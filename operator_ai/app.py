@@ -874,7 +874,7 @@ def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
     if not question: raise HTTPException(400, "Type a question first")
     from . import credits as _crq; _crq.require("coach_answer")   # F-002: 0 credits -> 402 with the M-1 message, never a template answer
     history = V.l(p, "history")
-    no_budget = int(settings.get("ai_token_budget", 0) or 0) <= 0   # no AI spend approved: saved/replayed answer or rules-only, never a new AI call
+    no_budget = llm.budget_zero()   # A1: the ledger's gate (activation or standing approval), not a hidden per-workspace setting
     release = _coach_slot()
     try: rid = launch(_coach_gated, release, question, history, u["username"], no_budget=no_budget)
     except Exception: release(); raise
@@ -886,7 +886,7 @@ COACH_AI_OFF = "AI answers are paused right now, so answers come from the saved 
 def _coach_ai_state():
     """P6: on only when a real member call could actually go out now (budget set AND the spend ledger would let it through).
     The member never sees the ledger's reason (it names the provider); the owner reads it on the spend page."""
-    if int(settings.get("ai_token_budget", 0) or 0) <= 0: return {"on": False, "message": COACH_AI_OFF}
+    if llm.budget_zero(): return {"on": False, "message": COACH_AI_OFF}
     why = llm.spend_block_reason("chat")
     if not why: return {"on": True, "message": None}
     from . import ai_ledger as _al   # FINAL B1: a cap hit says "paused, back tomorrow" plainly
@@ -1369,6 +1369,29 @@ def evals(u=Depends(R("evals"))):
             ex = f"AI unavailable during part of this run (outage or credit limit): {round(m['ai_fallback_share'] * 100)}% of answers were rules-only, so it is excluded from scores and trend"
         out.append({**r, "metrics": m, "excluded": ex, "rescored": r["mode"].startswith("rescored")})
     return out
+
+@app.get("/api/evals/visual")
+def evals_visual(u=Depends(R("evals"))):
+    """A8 (20 Nov): the paid visual evals run in the Render shell write $OPERATOR_DATA_DIR/evals/visual/*.json; show them here (owner only).
+    Per run: id, time (UK), bars passed, score, spend, verdict and the failing rows. Read-only; no model call."""
+    from pathlib import Path as _P
+    import datetime as _dt, zoneinfo as _zi
+    d = _P(config.DATA_DIR) / "evals" / "visual"
+    runs = []
+    for f in sorted(d.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)[:30] if d.is_dir() else []:
+        try: res = json.loads(f.read_text(encoding="utf-8"))
+        except Exception: continue
+        if not isinstance(res, dict) or "bars" not in res: continue
+        bars = {k: v for k, v in (res.get("bars") or {}).items() if isinstance(v, bool)}
+        passed = sum(1 for v in bars.values() if v)
+        rows = [r for r in (res.get("rows") or []) if isinstance(r, dict)]
+        fail = [{"id": r.get("id"), "expect": r.get("expect"), "vision_calls": r.get("vision_calls"), "images": r.get("images")} for r in rows
+                if (r.get("expect") == "vision" and r.get("vision_calls") != 1) or (r.get("expect") != "vision" and r.get("vision_calls")) or r.get("leak")]
+        ts = _dt.datetime.fromtimestamp(f.stat().st_mtime, _zi.ZoneInfo("Europe/London")).strftime("%d %b %Y %H:%M")
+        runs.append({"file": f.name, "run_id": res.get("run_id") or f.stem, "time_uk": ts, "bars": bars, "bars_passed": f"{passed}/{len(bars)}",
+                     "score": round(100 * passed / max(1, len(bars))), "spend_usd": res.get("spend_usd"), "rows": len(rows),
+                     "verdict": "PASS" if bars and passed == len(bars) else "FAIL", "failing_rows": fail[:12], "refused": res.get("refused")})
+    return {"dir_exists": d.is_dir(), "runs": runs}
 
 @app.get("/api/handover")
 def handover(u=Depends(R("handover"))):

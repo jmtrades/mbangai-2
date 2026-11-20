@@ -229,9 +229,10 @@ def features(plan_id, book=None):
     b = book or current()
     return dict((b.get("plan_features") or {}).get(plan_id) or (b.get("plan_features") or {}).get("free") or {})
 
-def outcomes(credits, book=None):
-    """What a balance buys, for the UI: e.g. 40,000 -> 40 funnels, 1,600 coaching answers, 100 five-second 1080p videos."""
-    b = book or current(); c = max(0.0, float(credits or 0)); a = b["actions"]
+def outcomes(credits, book=None, costs=None):
+    """What a balance buys, for the UI: e.g. 40,000 -> 40 funnels, 1,600 coaching answers, 100 five-second 1080p videos.
+    costs (credits.action_costs) overrides per-action credits, so every page uses the member's real average per answer (A20)."""
+    b = book or current(); c = max(0.0, float(credits or 0)); a = {**b["actions"], **(costs or {})}
     per = lambda k, q=1: max(1, a[k]["credits"] * q)
     return {"funnels": int(c // per("funnel_build")), "webinars": int(c // per("webinar_build")),
             "coaching_answers": int(c // per("coach_answer")), "quick_replies": int(c // per("chat_quick")),

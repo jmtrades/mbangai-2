@@ -10,7 +10,7 @@ import { AiOffNote, EvidenceList, Inline, Md, RunButton, RunLabel, Section, useL
 
 interface Criterion { key: string; label: string; weight: number; score: number; issue: string; quote?: string; fix: string; refs?: string[] }
 interface Review {
-  type: string; type_label: string; score: number; mode: string; criteria: Criterion[]; summary: string; top_fixes: string[]; rewrite?: string;
+  type: string; type_label: string; score: number; blocked?: string | null; mode: string; criteria: Criterion[]; summary: string; top_fixes: string[]; rewrite?: string;
   checks: { words: number; guardrail_flags: string[] }; evidence: Evidence[]; deep?: WorkDeepT | null;
 }
 const SAMPLE = "(DEMO sample) Are you a business owner who wants to unlock more growth? Our agency helps businesses elevate their marketing with cutting-edge strategies. We run Facebook ads, Google ads and email. Click the link to learn more, or DM me, or book a call today!";
@@ -68,6 +68,7 @@ function ReviewView({ run, o }: { run: RunDetail<Review>; o: Review }) {
           </div>
           <div className="flex items-center gap-1.5"><Demo /></div>
         </div>
+        {o.blocked ? <p className="mt-2 text-[13px] font-medium text-bad">{neutral(o.blocked)}</p> : null}
         <div className="mt-2"><RunLabel run={run} /></div>
         {!o.deep && <Md text={o.summary} className="mt-3" />}
         {o.checks?.guardrail_flags?.length ? <p className="mt-3 text-[12.5px] text-bad">Copy-rule flags in the work: {neutral(o.checks.guardrail_flags.join("; "))}</p> : null}
@@ -80,7 +81,7 @@ function ReviewView({ run, o }: { run: RunDetail<Review>; o: Review }) {
         </Card>
       ) : null}
       {o.deep ? <WorkDeep d={o.deep} /> : null}
-      {o.deep && <p className="mt-2 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">Rules check (scored criteria, cited)</p>}
+      {o.deep && <p className="mt-2 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">Rules check (scored criteria{o.evidence?.length ? ", cited" : ""})</p>}
       <Card>
         <CardHeader title="Criteria" subtitle="Each scored out of 10 against the course rule" />
         <ul className="grid gap-4">
@@ -95,10 +96,12 @@ function ReviewView({ run, o }: { run: RunDetail<Review>; o: Review }) {
           ))}
         </ul>
       </Card>
-      <Card>
-        <CardHeader title="Course rules cited" subtitle="The passages the scores and fixes rest on" actions={<Badge>{o.evidence?.length ?? 0} passages</Badge>} />
-        <EvidenceList items={o.evidence} max={8} />
-      </Card>
+      {o.evidence?.length ? (
+        <Card>
+          <CardHeader title="Course rules cited" subtitle="The passages the scores and fixes rest on" actions={<Badge>{o.evidence.length} passage{o.evidence.length === 1 ? "" : "s"}</Badge>} />
+          <EvidenceList items={o.evidence} max={8} />
+        </Card>
+      ) : null}
     </>
   );
 }

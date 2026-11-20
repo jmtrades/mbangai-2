@@ -57,6 +57,19 @@ CHOICES = {   # P9 #9: stored as the value; "" = not answered
 MULTI = {"lead_gen"}
 SYMBOL = {"GBP": "£", "USD": "$", "EUR": "€", "AUD": "A$", "CAD": "C$", "NZD": "NZ$"}
 
+_TYPED = (("A$", "AUD"), ("AU$", "AUD"), ("C$", "CAD"), ("CA$", "CAD"), ("NZ$", "NZD"), ("US$", "USD"), ("£", "GBP"), ("€", "EUR"), ("$", "USD"))
+_CODES = re.compile(r"\b(GBP|USD|EUR|AUD|CAD|NZD)\b", re.I)
+_NUM_STRIP = re.compile(r"(?i)[,%£€$\s]|\b(?:GBP|USD|EUR|AUD|CAD|NZD|A|C|NZ|US|AU|CA)\b(?=\$|\s|\d|$)")
+
+def currency_typed(v):
+    """A17: the currency the member typed with a price ('$2,000' -> USD, '£2k' -> GBP, '2000 EUR' -> EUR), else ''. Never guessed."""
+    s = str(v or "")
+    m = _CODES.search(s)
+    if m: return m.group(1).upper()
+    for sym, code in _TYPED:
+        if sym in s: return code
+    return ""
+
 def money(prof, n):
     """A money amount in the member's OWN currency; no symbol is assumed when they haven't said which (P9 #9)."""
     try: n = float(n)
@@ -116,11 +129,16 @@ def put_profile(subject, data, by, demo=False):
     prov = (data or {}).get("_provenance")
     if isinstance(prov, dict):   # P9 #9: where a value came from (e.g. "positioning:pos_ab12"); positioning.py reads m["_prov"]
         cur["_prov"] = {**(cur.get("_prov") or {}), **{str(k): str(v)[:120] for k, v in prov.items() if k in FIELDS}}
+    typed = currency_typed((data or {}).get("price"))
+    if typed and not str((data or {}).get("currency") or "").strip():   # A17: "$2,000" keeps its dollars (the symbol was stripped, then £ assumed)
+        cur["currency"] = typed
     for k, v in (data or {}).items():
         if k not in FIELDS: continue
         if k in CHOICES: cur[k] = _choice(k, v); continue
         if k in NUMERIC and v not in (None, ""):
-            try: v = float(str(v).replace(",", "").replace("$", "").replace("%", "")); v = int(v) if v == int(v) else v
+            try:
+                t = _NUM_STRIP.sub("", str(v)); k1000 = t.lower().endswith("k")
+                v = float(t[:-1] if k1000 else t) * (1000 if k1000 else 1); v = int(v) if v == int(v) else v
             except ValueError: raise ValueError(f"{k} must be a number")
         if is_seed(v): cur.pop(k, None); continue   # A6: test/seed text is not stored
         cur[k] = scrub(v) if isinstance(v, str) else v

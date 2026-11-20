@@ -90,9 +90,15 @@ def test_config_ceiling_lowers_an_existing_approval(ledger, monkeypatch):
 
 def test_pricing_change_or_off_stops_it(ledger, monkeypatch, tmp_path):
     _on()
-    p = tmp_path / "pricing2.json"; p.write_bytes(L.PRICING_FILE.read_bytes() + b"\n")
+    # MASTER_FINAL A1: the approval binds the PRICES, not the file bytes (a re-serialised or re-verified file must not silently hold member chat)
+    same = tmp_path / "pricing_ws.json"; same.write_bytes(L.PRICING_FILE.read_bytes() + b"\n")
+    monkeypatch.setenv("OPERATOR_AI_PRICING_FILE", str(same))
+    assert L.standing()["state"] == "ACTIVE", L.standing()["reasons"]
+    import json
+    d = json.loads(L.PRICING_FILE.read_text(encoding="utf-8")); m = next(iter(d["models"].values())); m["prompt"] = float(m["prompt"]) * 2
+    p = tmp_path / "pricing2.json"; p.write_text(json.dumps(d), encoding="utf-8")
     monkeypatch.setenv("OPERATOR_AI_PRICING_FILE", str(p))
-    assert L.standing()["state"] == "HELD" and any("pricing_sha256" in r for r in L.standing()["reasons"])
+    assert L.standing()["state"] == "HELD" and any("pricing" in r for r in L.standing()["reasons"]), L.standing()["reasons"]
     monkeypatch.delenv("OPERATOR_AI_PRICING_FILE")
     assert L.standing()["state"] == "ACTIVE"
     S.main(["--approver", "Junior", "--off"])

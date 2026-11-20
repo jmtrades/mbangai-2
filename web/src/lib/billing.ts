@@ -23,8 +23,10 @@ export function outcomes(balance: number, actions: Record<string, ActionPrice>, 
 }
 
 export function outcomeSentence(balance: number, actions: Record<string, ActionPrice>): string {
-  const o = outcomes(balance, actions);
-  if (!o.length) return "";
+  const all = outcomes(balance, actions, OUTCOME_ACTIONS.length);
+  if (!all.length) return "";
+  const o = all.filter((x) => x.count > 0).slice(0, 2);   // A20: never "About 0 funnel builds"
+  if (!o.length) { const a = OUTCOME_ACTIONS.find((x) => x.key === "coach_answer") ?? OUTCOME_ACTIONS[0]; return `Not enough for one ${a.one} yet`; }
   return "About " + o.map((x) => x.label).join(", or ");
 }
 

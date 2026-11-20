@@ -569,11 +569,16 @@ def _cwords(s):
     s = re.sub(r"\btext\s+messages?\b", "sms", s or "", flags=re.I)
     return {_stem(w) for w in re.findall(r"[A-Za-z][A-Za-z'’-]+|\d+(?:pm|am)\b", s) if w.lower() not in _CSTOP and len(w) > 1} - _CSTOP_STEMS
 
+_TONE_RULE = re.compile(r"^\s*(?:my|your|our|the)?\s*(?:tone(?:\s+of\s+voice)?|voice|brand\s+voice|writing\s+style|style)\b", re.I)
+def is_tone_rule(text):
+    """A15: 'Your tone: Direct, friendly, no hype' shapes HOW a step is written; it can never block a structural step."""
+    return bool(_TONE_RULE.match(text or ""))
+
 def is_constraint(text):
     """A saved memory line that limits what may be suggested: an opt-out / negation ('never text leads', 'I don't do cold calls') or a
-    money cap ('max ad budget £50/day')."""
+    money cap ('max ad budget £50/day'). Tone/style rules are not constraints (A15)."""
     t = (text or "").strip()
-    if not t or t.endswith("?"): return False
+    if not t or t.endswith("?") or is_tone_rule(t): return False
     if _CNEG.search(t) and _cwords(t): return True
     return bool(_CAP.search(t) and _MONEY_PER.search(t))
 
@@ -599,7 +604,7 @@ def _conflicts(sentence, c):
 def honour(text, constraints):
     """(text, hits): every sentence (or list item / table row) that recommends something the member ruled out is replaced with a note
     repeating their own rule, so a member opt-out / limit is never contradicted. Code blocks and headings are left alone."""
-    cs = [c.strip() for c in (constraints or []) if c and str(c).strip()]
+    cs = [c.strip() for c in (constraints or []) if c and str(c).strip() and not is_tone_rule(str(c))]
     if not cs or not text: return text, []
     hits, out, code = [], [], False
     for line in text.split("\n"):

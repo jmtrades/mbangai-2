@@ -30,14 +30,16 @@ CONFIRM_WORD = "ALLOW"
 def limits():
     """The most this workspace may set. Ad cap: one beta-wide maximum. Credits cap: what the workspace could actually spend
     this month (balance plus the monthly allowance), never less than the allowance itself."""
-    cr = 500
+    cr = 500; why = "the most this workspace can spend"
     try:
         from . import credits
         b = credits.balance()
-        if b.get("charged"): cr = int(max(float(b.get("allowance") or 0), float(b.get("balance") or 0) + float(b.get("allowance") or 0), 1))
-        else: cr = 1_000_000   # the owner's own workspace isn't charged credits
+        if b.get("charged"):
+            cr = int(max(float(b.get("allowance") or 0), float(b.get("balance") or 0) + float(b.get("allowance") or 0), 1))
+            why = "your current balance plus this month's allowance"   # A20: the cap number is explained, never bare
+        else: cr = 1_000_000; why = "this workspace isn't charged credits"   # the owner's own workspace isn't charged credits
     except Exception: pass
-    return {"ad_cap_month": AD_CAP_MAX, "credits_cap": cr}
+    return {"ad_cap_month": AD_CAP_MAX, "credits_cap": cr, "credits_cap_why": why}
 
 
 def standing_active(c=None):

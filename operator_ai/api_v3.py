@@ -16,7 +16,7 @@ auth.ACCESS.update({"chat": set(auth.ROLES), "voice": set(auth.ROLES), "profile"
 def init():
     workers.init(); channels.init(); threads.init(); mcp_server.init(); call_review.init(); workers.seed_shared(); console.load_priority(); minis.init()
 def _budget_off():
-    try: return int(settings.get("ai_token_budget", 0) or 0) <= 0
+    try: from . import llm as _llm; return _llm.budget_zero()   # A1: one gate
     except (TypeError, ValueError): return True
 def _pitch():
     """True on the pitch demo database (or the legacy single-file mode the older tests use)."""

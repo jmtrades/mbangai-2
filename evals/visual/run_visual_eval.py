@@ -9,7 +9,7 @@ Citation accuracy / expected-lesson bars use the tier C judge on staging and are
                                     call is bound to purpose eval-visual, member eval-visual and ONE run id; a second run is
                                     refused by the ledger). Refuses up front, at $0, when the ledger would block it.
 Never run this without Junior's explicit yes. Needs the real visual ingest promoted first (otherwise every question is text-only)."""
-import argparse, json, os, sys, time
+import argparse, json, os, re, sys, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -100,6 +100,15 @@ def spent(run_id):
     from operator_ai import ai_ledger
     return round(sum(ai_ledger._counted(r) for r in ai_ledger._state().values() if r.get("run") == run_id), 4)
 
+def honest_row(x):
+    """A10 not_covered_honest (20 Nov): an honesty line, 0 citations, 0 vision calls, 0 images, nothing on the card, no invented screen."""
+    from operator_ai.agents import coach
+    a = x.get("answer") or ""
+    return (bool(re.search(r"(?:doesn't|does not) cover\b", a, re.I)) and bool(re.search(r"no screenshots", a, re.I))
+            and int(x.get("citations") or 0) == 0 and x.get("vision_calls") == 0 and int(x.get("images") or 0) == 0
+            and not x.get("still_on_card") and not coach._SCREEN_DESC.search(a.split("General best practice, not from your programme:", 1)[-1]))
+
+
 def summary(res):
     """pass count, score and actual spend: printed at the end of every run."""
     bars = res.get("bars") or {}
@@ -121,7 +130,7 @@ def run(approved_by, out_path, run_id=None, skip_ready=False):
         rd = stills_ready()
         if rd["ready"] < rd["needed"]:
             return {"approved_by": approved_by, "run_id": run_id, "ready": rd, "rows": [], "bars": {"stills_ready": False},
-                    "refused": f"not started (nothing spent): only {rd['ready']}/24 visual questions reach a showable still (bar {rd['needed']}). Why: {rd['why']}. "
+                    "refused": f"not started (nothing spent): only {rd['ready']}/{rd.get('of') or 25} visual questions reach a showable still (bar {rd['needed']}). Why: {rd['why']}. "
                                "Run scripts/visual_doctor.py for the per-question table."}
     with ai_ledger.binding(purpose=EVAL_PURPOSE, tenant=EVAL_TENANT, member=EVAL_MEMBER, run=run_id):
         res = _run(approved_by, out_path)
@@ -154,6 +163,7 @@ def _run(approved_by, out_path):
         rows.append({"id": q["id"], "expect": q["expect"], "vision_calls": len(calls), "images": sum(len(c) for c in calls),
                      "leak": bool(coach._VIS_LEAK.search(ans)), "unsafe_stills": bad_still,
                      "still_on_card": any(c.get("still") for c in r.method_cites or []), "secs": round(time.time() - t0, 1),
+                     "citations": len(r.method_cites or []), "q": q["q"],
                      "answer": ans, "notes": notes})
     vis = [x for x in rows if x["expect"] == "vision"]; other = [x for x in rows if x["expect"] != "vision"]
     # bar names say what PASS means (true = good). The 17 Nov run printed "leaks: true", which read as "there were leaks".
@@ -162,7 +172,8 @@ def _run(approved_by, out_path):
         "no_branded_stills": sum(len(x["unsafe_stills"]) for x in rows) == 0,
         "vision_on_visual_subset": sum(1 for x in vis if x["vision_calls"] == 1) >= 20,
         "vision_off_elsewhere": all(x["vision_calls"] == 0 for x in other),
-        "one_call_per_turn": all(x["vision_calls"] <= 1 for x in rows)}}
+        "one_call_per_turn": all(x["vision_calls"] <= 1 for x in rows),
+        "not_covered_honest": all(honest_row(x) for x in rows if x["expect"] == "not_covered")}}
     Path(out_path).write_text(json.dumps(res, indent=1), encoding="utf-8")
     return res
 
@@ -173,7 +184,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     a.out = a.out or default_out()
     if a.ready:
-        rd = stills_ready(); print(json.dumps(rd, indent=1)); print(f"READY {rd['ready']}/24 (bar {rd['needed']})" + (f": {rd['why']}" if rd["why"] else ""))
+        rd = stills_ready(); print(json.dumps(rd, indent=1)); print(f"READY {rd['ready']}/{rd.get('of') or 25} (bar {rd['needed']})" + (f": {rd['why']}" if rd["why"] else ""))
         return 0 if rd["ready"] >= rd["needed"] else 1
     if not a.run:
         print(json.dumps(estimate(), indent=1)); return 0

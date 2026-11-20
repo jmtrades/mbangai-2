@@ -145,6 +145,22 @@ MIN_WORDS = {"registration_page": 60, "thank_you_page": 30, "vsl_script": 80, "w
              "show_up_sequence": 25, "cold_video_pitch": 40}
 SHORT_CAP = 40
 
+BLOCK_CAP = 40   # A16: any copy-guardrail block (guarantee, scarcity, income claim, invented proof) caps the score at a failing value
+FORMULA = ("score = 100 x (weight of passing checklist rules / total weight); a draft under the minimum length is capped in proportion; "
+           f"any blocked claim caps it at {BLOCK_CAP}")
+
+def blocked_rule(reasons):
+    """The checklist row that makes a blocked draft read as failed ("5 of 6 pass", never "6 of 6 pass")."""
+    return {"key": "guardrails", "label": "No blocked claims (guarantee, scarcity, income claim, invented proof)", "weight": 0, "pass": False,
+            "source": {"title": "house rule: a blocked claim fails the draft"}, "fix": "Remove: " + "; ".join(reasons)}
+
+def blocked_reasons(blocks):
+    def why(b):
+        t = str(b.get("issue") or b.get("label") or b.get("rule") or "blocked claim")
+        for p in ("Blocked by the copy guardrail: ", "Guardrail: "): t = t.replace(p, "")
+        return t.split(" (")[0].strip()
+    return list(dict.fromkeys(why(b) for b in blocks))
+
 def score(text, kind="auto", pass_bar=PASS_BAR):
     kind = detect(text) if kind in (None, "", "auto") else ALIASES.get(str(kind).lower(), kind)
     rb = RUBRICS.get(kind) or RUBRICS["generic"]
@@ -160,10 +176,14 @@ def score(text, kind="auto", pass_bar=PASS_BAR):
         sc = min(sc, round(SHORT_CAP * words / need))
         results.append({"key": "length", "label": f"Long enough to do the job ({need}+ words for a {rb['label'].lower()})", "weight": 0, "pass": False,
                         "source": {"title": "house rule: a stub can't be scored as a finished asset"}, "fix": f"Write the full {rb['label'].lower()}: it has {words} words."})
+    blocked = None
+    if blocks:
+        rs = blocked_reasons(blocks); sc = min(sc, BLOCK_CAP); results.append(blocked_rule(rs)); blocked = "Blocked: " + "; ".join(rs)
     passed = not gf and sc >= pass_bar
     from . import coaching  # M5: the line-level layer on top of the whole-asset score
     ck = {v: k for k, v in coaching.CRITIQUE_KIND.items()}.get(kind)
-    return {"kind": kind, "label": rb["label"], "score": sc, "pass_bar": pass_bar, "passed": passed, "blocking": blocks,
+    return {"kind": kind, "label": rb["label"], "score": sc, "pass_bar": pass_bar, "passed": passed, "blocking": blocks, "blocked": blocked,
+            "formula": FORMULA,
             "rules": results, "failing": [r for r in results if not r["pass"]] + blocks + review, "review": review,
             "line_fixes": coaching.line_fixes(text, ck) if ck else None}
 

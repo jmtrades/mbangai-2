@@ -65,7 +65,8 @@ def test_outreach_guardrail_on_dms_client_asset_rules_on_own_assets():
 def test_review_reuses_critique_with_rewrites_off():
     out = coaching.review(coaching.DEMOS["follow_up"], "auto")
     assert out["kind"] == "follow_up" and out["critique_kind"] == "follow_up"
-    assert out["status"] == "needs_human" and not out["rewrites"]["active"] and out["rewrites"]["used"] == 0
+    # A16: the demo follow-up trips a blocking guardrail ("needy follow-up"), so it is "blocked" and capped, not just "needs_human"
+    assert out["status"] == "blocked" and out["score"] <= critique.BLOCK_CAP and not out["rewrites"]["active"] and out["rewrites"]["used"] == 0
     assert out["rewrite"]["status"] == "off"
     s = critique.score(coaching.DEMOS["dm"], "dm_opener")       # self-critique now carries the same line layer
     assert s["line_fixes"] and s["line_fixes"] == coaching.line_fixes(coaching.DEMOS["dm"], "dm")
@@ -111,7 +112,7 @@ def test_coaching_tab_wired_for_student_and_coach():
     for role in ("student", "coach"):   # the current app's nav (web/src/App.tsx SCREENS) for that role's features
         feats = [f for f, roles in auth.ACCESS.items() if role in roles]
         assert "coaching" in [k for k, *_ in allowed_screens({"user": {"role": role}, "features": feats})], role
-    html = (Path(__file__).resolve().parents[1] / "operator_ai/static/index.html").read_text()
+    html = (Path(__file__).resolve().parents[1] / "operator_ai/static/index.html").read_text(encoding="utf-8")
     assert '["coaching","Coaching","coaching"]' in html and "VIEWS.coaching" in html and "DEMO" in html
 
 

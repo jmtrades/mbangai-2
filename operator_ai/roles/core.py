@@ -217,7 +217,17 @@ def inline(md, did, label, limit=INLINE_MAX):
     body = re.sub(r"\n+-{3,}\s*\n+_AI-generated[^\n]*_?\s*$", "", body).strip()
     body = re.sub(r"\A>\s*\*\*Template fallback[^\n]*(?:\n>[^\n]*)*\n*", "", body).strip()
     link = f"[Open the saved {label}](#/deliverables?id={did})"
+    from .. import completeness as _cm   # A15: no empty sections; a cut-short deliverable says so instead of "the full ... is saved"
+    body, miss = _cm.honest(body)
     if not body: return link
+    if miss:
+        if len(body) > limit:
+            cut, n = [], 0
+            for line in body.split("\n"):
+                if n + len(line) > limit * 0.7 and cut: break
+                cut.append(line); n += len(line) + 1
+            body = "\n".join(cut).rstrip() + "\n\n" + _cm.note(miss)
+        return body + "\n\n" + link
     if len(body) <= limit: return body + "\n\n" + link
     cut, n = [], 0
     for line in body.split("\n"):

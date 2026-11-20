@@ -128,6 +128,11 @@ def _safe_all(text):
     t = _safe(OWN_HOST.sub(_keep, text or ""))
     from . import story_guard as _sg   # gp7: no invented first-person stories, no internal tool names
     t = _sg.scrub_internal_notes(_sg.scrub_build_notes(_sg.scrub_tool_names(_sg.scrub_stories(t))))   # polish2: no [course author] / (step 27) in its own line
+    try:   # A2 (20 Nov): the same claim/story/hygiene pass as the coach and builders, on every member-visible agent reply
+        from . import tenancy as _tg, output_guard as _og
+        if _tg.is_client(): t = _og.guard(t)[0]
+    except Exception:
+        pass
     return re.sub(r"opaihost(\d+)x", lambda m: hosts[int(m.group(1))] if int(m.group(1)) < len(hosts) else m.group(0), t) if hosts else t
 
 _STORY_PH = re.compile(r"\[your story here[^\]]*\]", re.I)
@@ -2141,6 +2146,23 @@ def run_turn(tid, mid, user, text):
         _own = [text or ""] + [h["text"] or "" for h in _hist(tid, 30) if h["role"] == "user"] + [r.get("text") or "" for r in _mmm.list_(user, limit=200)]
         _sg.MEMBER_TEXT.set("\n".join(_own)[:200000])
     except Exception: pass
+    try:
+        if client():
+            from . import output_guard as _ogt; _ogt.use_profile((user or {}).get("username", ""))   # A2: the guard knows this member's own prices
+    except Exception: pass
+    try:
+        from . import optout as _oot, off_topic as _otp
+        if not getattr(turn, "att_kinds", None) and _oot.is_optout_message(text):
+            # A18 (20 Nov E2E: STOP cost 18 credits and got "Understood. Stopping now."): no model call, 0 credits, no conversation.
+            try:
+                from . import automation as _au
+                if tid and _au.peek(tid): _au.take(tid)   # drop anything waiting to run in this chat
+                db.audit((user or {}).get("username", ""), "chat_stop", str(tid), "member typed STOP: pending actions in this chat dropped")
+            except Exception: pass
+            turn.emit({"t": "plan", "how": "stopped", "tools": []}); turn.say(_otp.STOPPED); return turn.finish()
+        if client() and not getattr(turn, "att_kinds", None) and _otp.is_off_topic(text):
+            turn.emit({"t": "plan", "how": "off_topic", "tools": []}); turn.say(_otp.REDIRECT); return turn.finish()   # A14: free redirect
+    except Exception: traceback.print_exc()
     try:
         turn.emit({"t": "status", "text": "Reading your request"})
         _idq = (text or "").replace("[course author]", "MBang")   # post() scrubs the name out of the user's text; "are you really MBang?" must still be heard

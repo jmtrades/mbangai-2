@@ -24,6 +24,53 @@ const routed = (s: string | null) => {
 };
 const money = (v?: number) => (v === undefined ? "–" : v >= 1000 ? `$${Math.round(v / 1000)}k / month` : `$${v} / month`);
 
+/** A19: add a lead by hand, or paste a CSV (preview + dedupe first). Nothing is sent from here. */
+function AddLead({ onDone }: { onDone: () => void }) {
+  const [open, setOpen] = React.useState<"" | "one" | "csv">("");
+  const [f, setF] = React.useState({ name: "", email: "", phone: "", source: "", notes: "" });
+  const [csv, setCsv] = React.useState("");
+  const [prev, setPrev] = React.useState<{ preview: { name: string; email: string; skip: string | null }[]; will_add: number; will_skip: number } | null>(null);
+  const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState<unknown>(undefined); const [busy, setBusy] = React.useState(false);
+  const run = async (fn: () => Promise<void>) => { setBusy(true); setErr(undefined); try { await fn(); } catch (e) { setErr(e); } finally { setBusy(false); } };
+  const inp = "h-8 rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]";
+  return (
+    <Card className="mb-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-[13px] font-medium">Add leads</p>
+        <Button size="sm" variant={open === "one" ? "primary" : undefined} onClick={() => { setOpen(open === "one" ? "" : "one"); setMsg(""); }}>Add a lead</Button>
+        <Button size="sm" variant={open === "csv" ? "primary" : undefined} onClick={() => { setOpen(open === "csv" ? "" : "csv"); setMsg(""); }}>Import a CSV</Button>
+        {msg && <span role="status" className="text-[12.5px] text-ok">{msg}</span>}
+      </div>
+      {open === "one" && (
+        <form className="mt-3 grid gap-2 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void run(async () => {
+          const r = await api<{ message: string }>("/api/leads", { method: "POST", body: JSON.stringify(f) });
+          setMsg(r.message); setF({ name: "", email: "", phone: "", source: "", notes: "" }); onDone(); }); }}>
+          {(["name", "email", "phone", "source", "notes"] as const).map((k) => (
+            <input key={k} aria-label={k} placeholder={{ name: "Name", email: "Email", phone: "Phone (optional)", source: "Where they came from (optional)", notes: "Notes (optional)" }[k]}
+              value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={cn(inp, k === "notes" && "sm:col-span-2")} />))}
+          <div><Button size="sm" variant="primary" type="submit" disabled={busy || (!f.name.trim() && !f.email.trim())}>{busy ? "Saving…" : "Save lead"}</Button></div>
+        </form>
+      )}
+      {open === "csv" && (
+        <div className="mt-3 grid gap-2">
+          <textarea aria-label="CSV rows" rows={5} value={csv} onChange={(e) => { setCsv(e.target.value); setPrev(null); }}
+            placeholder={"name,email,phone,source,notes\nSam Lee,sam@example.com,,Instagram,asked about pricing"} className={cn(inp, "h-auto py-2 font-mono text-[12px]")} />
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" disabled={busy || !csv.trim()} onClick={() => void run(async () => setPrev(await api("/api/leads/import", { method: "POST", body: JSON.stringify({ csv, dry_run: true }) })))}>Preview</Button>
+            {prev && <Button size="sm" variant="primary" disabled={busy || !prev.will_add} onClick={() => void run(async () => {
+              const r = await api<{ message: string }>("/api/leads/import", { method: "POST", body: JSON.stringify({ csv, dry_run: false }) });
+              setMsg(r.message); setCsv(""); setPrev(null); onDone(); })}>Import {prev.will_add}</Button>}
+          </div>
+          {prev && <ul className="grid gap-0.5 text-[12.5px]">{prev.preview.slice(0, 20).map((x, i) => (
+            <li key={i} className={x.skip ? "text-muted-foreground" : ""}>{x.name || x.email}{x.email && x.name ? ` · ${x.email}` : ""}{x.skip ? ` · skipped: ${x.skip}` : ""}</li>))}
+            {prev.preview.length > 20 ? <li className="text-muted-foreground">…and {prev.preview.length - 20} more</li> : null}</ul>}
+        </div>
+      )}
+      {err !== undefined && <div className="mt-2"><ErrorBox error={err} /></div>}
+    </Card>
+  );
+}
+
 export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
   const [q, setQ] = React.useState(""); const [term, setTerm] = React.useState("");
   const [offset, setOffset] = React.useState(0);
@@ -41,6 +88,7 @@ export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="Leads" subtitle={ov("Every enquiry, scored on your criteria. Hot goes to a closer, warm to a setter, the rest to nurture. Replies get drafted; you hit send, nothing goes out from here.", "Every enquiry, scored on your criteria and routed: hot to closers, warm to setters, the rest to nurture. Replies are drafted for approval; nothing is sent from here.")} actions={<Demo title="Fictional leads" />} />
+      {me.features.includes("leads") || me.user.role === "owner" ? <AddLead onDone={page.reload} /> : null}
       {page.error !== undefined ? <ErrorBox error={page.error} /> : page.data && total === 0 && !term ? <LeadsEmpty me={me} go={go} /> : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">

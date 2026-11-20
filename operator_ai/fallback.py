@@ -100,7 +100,12 @@ def _note_for(inner):
 STAGE = re.compile(r"^\s*(?:(?:start|open|end|close|finish)\s+(?:with|on)\b|pause\b|beat\b|look\b|lean\b|smile\b|slight\b|nod\b|laugh\b|gesture\b|point\b|"
                    r"hold\b|slow(?:ly)?\b|speed up\b|cut to\b|b-?roll\b|music\b|sfx\b|on[- ]screen\b|show (?:slide|the slide|screen)\b|next slide\b|click\b|"
                    r"(?:warm|calm|upbeat|serious|energetic|friendly|relaxed|conversational|excited|soft|firm)\b[^\]]{0,40}\btone\b|tone:|camera\b|to camera\b|"
-                   r"(?:sit|stand|walk|turn)\b|breathe\b|eye contact\b)", re.I)
+                   r"(?:sit|stand|walk|turn)\b|breathe\b|eye contact\b|"
+                   # A4 (20 Nov live): pace / tone / delivery directions ("start vulnerable, slower pace", "normal energy", "lean in")
+                   r"(?:start|open|begin|go|get|stay|be|sound)\s+(?:vulnerable|soft(?:er)?|slow(?:er)?|quiet(?:er)?|calm(?:er)?|warm(?:er)?|honest|open|real|intimate|"
+                   r"personal|serious|confident|excited|upbeat|high[- ]energy|low[- ]key|conversational)\b|(?:slower|faster|normal|steady|easy|relaxed) (?:pace|energy|tempo|voice)\b|"
+                   r"(?:pace|energy|tempo|delivery|voice):|(?:normal|high|low|calm|big) energy\b|vulnerable\b|(?:lower|raise) (?:your )?voice\b|beat,|emphasi[sz]e\b|"
+                   r"(?:smile|grin)s?\b|lean (?:in|forward|back)\b)", re.I)
 _NOISE = re.compile(r"^\s*(?:placeholders?|tbd|tbc|todo|to do|xxx+|insert here|fill(?: me)? in|fill this in|blank|\.\.\.|…)\s*$", re.I)
 
 
@@ -129,7 +134,10 @@ def needs_input(text):
     seen, res = set(), []
     for x in out:
         if STAGE.match(x) or _NOISE.match(x): continue   # B5: directions and noise are not inputs
-        k = x.lower()
+        if all(STAGE.match(p.strip()) for p in re.split(r"[,;]", x) if p.strip()): continue   # A4: "start vulnerable, slower pace"
+        b = re.fullmatch(r"\s*(?:your\s+)?bonus\s*#?\s*(\d)\s*", x, re.I)   # A4: a bare "bonus 1" says what is needed
+        if b: x = f"your bonus {b.group(1)}: what it is and its real value, or remove it"
+        k = " ".join(re.sub(r"\b(?:your|the|a|an|real|actual|own|or remove it|or leave this part out)\b|[^a-z0-9 ]", " ", x.lower()).split())
         if k not in seen: seen.add(k); res.append(x)
     return res[:6]
 

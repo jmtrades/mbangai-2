@@ -278,6 +278,29 @@ def pricing_sha256():
         return None
 
 
+def prices_fingerprint(path=None):
+    """A1 (20 Nov): sha256 of the PRICES only (currency, units, every model row without its 'verification' block), so a byte-different
+    copy of the same table (ai_activate.py re-writes /data/ai_activation/pricing.json with verified_by/verified_at and sorted keys)
+    still matches. A real price change still changes it. None when the file can't be read."""
+    try:
+        d = json.loads(Path(path or _pricing_path()).read_text(encoding="utf-8"))
+        rows = {m: {k: v for k, v in (r or {}).items() if k != "verification"} for m, r in (d.get("models") or {}).items()}
+        return hashlib.sha256(_canon({"currency": d.get("currency"), "units": d.get("units"), "models": rows}).encode()).hexdigest()
+    except Exception:
+        return None
+
+
+def _standing_pricing_ok(rec) -> bool:
+    """The standing approval's prices are the ones this process prices calls with: same file bytes, or the same prices."""
+    if str(rec.get("pricing_sha256")) == str(pricing_sha256()): return True
+    cur = prices_fingerprint()
+    if cur is None: return False
+    if rec.get("pricing_prices_sha256"): return str(rec["pricing_prices_sha256"]) == cur
+    try: shipped_sha = hashlib.sha256(PRICING_FILE.read_bytes()).hexdigest()
+    except Exception: return False
+    return str(rec.get("pricing_sha256")) == shipped_sha and prices_fingerprint(PRICING_FILE) == cur   # older records bound the shipped file
+
+
 def _row(model):
     return (pricing().get("models") or {}).get(str(model or ""))
 
@@ -746,8 +769,8 @@ def standing() -> dict:
         lid = _ledger_id_on_disk()
         if lid is None: reasons.append("ledger_id: no spend ledger in this data dir")
         elif str(rec["ledger_id"]) != lid: reasons.append(f"ledger_id: standing={rec['ledger_id']!r} ledger={lid!r}")
-        if str(rec["pricing_sha256"]) != str(pricing_sha256()):
-            reasons.append("pricing_sha256: the pricing table changed since the standing approval")
+        if not _standing_pricing_ok(rec):
+            reasons.append(f"pricing: the prices in {_pricing_path()} differ from the ones the standing approval was made with (re-run scripts/ai_standing.py)")
         try:
             caps = {k: _dx(rec[k]) for k in ("max_cost_usd", "daily_global_usd", "daily_tenant_usd", "total_cap_usd")}
             if any((not v.is_finite()) or v <= 0 for v in caps.values()): reasons.append("standing caps must be positive amounts")
@@ -1293,14 +1316,22 @@ def owner_panel() -> dict:
     b = budget_status()
     out = {"state": b.get("state"), "health": b.get("health"), "reason": b.get("reason"), "cap_usd": b.get("cap_usd"), "spent_usd": b.get("spent_usd"),
            "reserved_usd": b.get("reserved_usd"), "unknown_usd": b.get("unknown_usd"), "used_usd": b.get("used_usd"), "used_pct": b.get("used_pct"),
-           "member": {"state": "OFF", "today_usd": None, "daily_cap_usd": None, "workspace_daily_cap_usd": None, "per_call_max_usd": None, "reasons": []},
+           "member": {"state": "OFF", "today_usd": None, "daily_cap_usd": None, "workspace_daily_cap_usd": None, "per_call_max_usd": None, "reasons": [],
+                      "standing_file": None, "pricing_file": None, "models": [], "chat": None, "unknown_why": None},
            "activation": {"state": "HELD", "deploy_commit": None, "activated_commit": None, "rerun_needed": False, "message": None}}
     try:
         st = standing()
         m = out["member"]; m["state"] = st.get("state"); m["reasons"] = list(st.get("reasons") or [])[:3]
+        m["standing_file"] = str(standing_path()); m["pricing_file"] = str(_pricing_path())
+        m["models"] = [str(x) for x in ((st.get("record") or {}).get("models") or [])]
         if st.get("state") == "ACTIVE":
             caps = st["caps"]
             m.update(daily_cap_usd=_usd(caps["daily_global_usd"]), workspace_daily_cap_usd=_usd(caps["daily_tenant_usd"]), per_call_max_usd=_usd(caps["max_cost_usd"]))
+        else:
+            m["unknown_why"] = "member AI is not ACTIVE, so its caps don't apply: " + ("; ".join(m["reasons"]) or "no standing approval")
+        # A1: what member chat would get right now, from the SAME gate the chat path uses (llm.ai_state)
+        why = block_reason(purpose="chat", tenant="probe-tenant", member="probe-member")
+        m["chat"] = "allowed" if why is None else why
         if b.get("health") == "ok":
             with _locked():
                 day = _today()
@@ -1311,7 +1342,9 @@ def owner_panel() -> dict:
         act = activation(); rec = act.get("record") or {}
         dep, was = current_candidate(), rec.get("candidate_commit")
         a = out["activation"]; a.update(state=act.get("state"), deploy_commit=(dep or "")[:8] or None, activated_commit=(str(was)[:8] if was else None))
-        if act.get("state") != "ACTIVE":
+        if act.get("state") == "ACTIVE":
+            a["message"] = f"Activation: commit {str(was)[:8] if was else 'not known'}, this deploy {(dep or '')[:8] or 'not known'}: OK"
+        else:
             moved = bool(was and dep and str(was) != str(dep))
             a["rerun_needed"] = moved or not was
             a["message"] = (f"AI is on hold for owner and eval calls: activation was for commit {str(was)[:8]}, this deploy is {dep[:8]}. "

@@ -144,13 +144,48 @@ class offline:
     def __enter__(self): self.prev = getattr(_OFF, "on", False); _OFF.on = True; return self
     def __exit__(self, *a): _OFF.on = self.prev
 def budget_zero():
-    """AI budget gate (Junior, 21 Oct 12:08): settings.ai_token_budget defaults to 0 = no AI spend approved. While it is 0,
-    no thread can make an xAI call (agents fall back to saved/replayed output or their rules-only path, labelled)."""
+    """True = no AI spend approved for this workspace right now (agents use saved/replayed output or their rules-only path, labelled).
+    A1 (20 Nov): ONE gate. The spend ledger (the per-commit activation or Junior's standing member approval, the same check every real
+    call passes through in _ledger_begin) decides. The older per-workspace settings.ai_token_budget can still switch AI ON for a
+    workspace (the ledger then still gates every real call), but a 0 there no longer turns member AI OFF behind the ledger's back:
+    on 74f11483 it did, so chat answered rules-only while ai_standing.py printed ACTIVE."""
     try:
         from . import settings
-        return int(settings.get("ai_token_budget", 0) or 0) <= 0
+        if int(settings.get("ai_token_budget", 0) or 0) > 0: return False
     except Exception:
         return True   # fail closed
+    return _ledger_blocks()
+def _ledger_blocks(purpose="chat"):
+    try:
+        from . import ai_ledger
+        return ai_ledger.block_reason(purpose=purpose) is not None
+    except Exception:
+        return True   # fail closed
+
+AI_OFF_PLAIN = {   # member-facing reasons: plain words, never a provider, a file or a ledger term
+    "disabled": "AI answers are switched off on this server",
+    "no_key": "AI answers are not connected on this server yet",
+    "paused": "AI answers are paused right now",
+    "today": "AI answers are paused for today: today's AI allowance is used up (back after midnight UTC)",
+    "used_up": "AI answers are paused: the AI allowance is used up",
+    "meter": "this workspace has reached today's usage limit",
+}
+def ai_state(purpose="chat"):
+    """A1: the single 'is AI on for this member right now' answer, with a plain reason. Same inputs as the real call path:
+    DISABLE_LLM / offline(), the key, the spend ledger (block_reason: activation or standing approval, caps) and the usage meter.
+    Returns {"on": bool, "code": str, "reason": str|None (member-facing), "detail": str|None (owner-facing)}."""
+    if config.DISABLE_LLM or getattr(_OFF, "on", False): return {"on": False, "code": "disabled", "reason": AI_OFF_PLAIN["disabled"], "detail": "DISABLE_LLM/offline"}
+    if not _load_key(): return {"on": False, "code": "no_key", "reason": AI_OFF_PLAIN["no_key"], "detail": "no AI key source"}
+    try:
+        from . import ai_ledger
+        why = ai_ledger.block_reason(purpose=purpose)
+    except Exception as ex:
+        why = f"ledger unreadable: {type(ex).__name__}"
+    if why:
+        code = "today" if ("resets 00:00 UTC" in why) else ("used_up" if "used up" in why else "paused")
+        return {"on": False, "code": code, "reason": AI_OFF_PLAIN[code], "detail": why}
+    if _meter_over(): return {"on": False, "code": "meter", "reason": AI_OFF_PLAIN["meter"], "detail": "usage meter over"}
+    return {"on": True, "code": "on", "reason": None, "detail": None}
 def _meter_over():
     try:
         from . import usage as _um; return _um.over("tokens") or _um.over("llm_call")

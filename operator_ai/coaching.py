@@ -209,12 +209,18 @@ def review(text, kind="auto", max_rewrites=2, token_budget=0):
     _EXCL.items = []
     sc = critique.run(text, ck, rewriter=None, max_rewrites=max_rewrites, token_budget=token_budget)  # no rewriter: zero AI
     fixes = sc["line_fixes"] or []
-    return {"kind": kind, "label": KINDS.get(kind) or sc["label"], "critique_kind": sc["kind"],
+    rules, score_, blocked = list(sc["rules"]), sc["score"], sc.get("blocked")
+    bl = [f for f in fixes if f.get("blocking")]
+    if bl and not blocked:   # A16: a line-level block fails the whole draft too (score capped, headline, checklist row)
+        rs = critique.blocked_reasons(bl); score_ = min(score_, critique.BLOCK_CAP); rules.append(critique.blocked_rule(rs)); blocked = "Blocked: " + "; ".join(rs)
+    elif blocked:
+        score_ = min(score_, critique.BLOCK_CAP)
+    return {"kind": kind, "label": KINDS.get(kind) or sc["label"], "critique_kind": sc["kind"], "blocked": blocked, "formula": sc.get("formula"),
             "guardrail_mode": "prospect outreach (no prices, fees or income figures)" if kind in OUTREACH else "your own asset (price allowed; claims, deceptive tactics and names still blocked)",
-            "score": sc["score"], "pass_bar": sc["pass_bar"], "status": sc["status"] if not any(f["blocking"] for f in fixes) else "needs_human",
-            "passed": sc["passed"] and not any(f["blocking"] for f in fixes), "rules": sc["rules"], "blocking": sc["blocking"], "line_fixes": fixes,
+            "score": score_, "pass_bar": sc["pass_bar"], "status": "blocked" if blocked else sc["status"],
+            "passed": sc["passed"] and not bl and not blocked, "rules": rules, "blocking": sc["blocking"], "line_fixes": fixes,
             "lines_flagged": len({f["line"] for f in fixes if not f.get("gap")}), "rewrites": sc["rewrites"],
-            "rewrite": {"status": "off", "reason": "AI rewrite slot inactive (token budget 0): fixes are rule-based"},
+            "rewrite": {"status": "off", "reason": "Rule-based check: this checker doesn't use AI, so fixes are rule-based instructions"},
             "excluded": list(_EXCL.items)}
 
 DEMOS = {

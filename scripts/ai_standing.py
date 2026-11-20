@@ -6,6 +6,7 @@ Run in the Render shell as the app user, AFTER Junior approves the budget:
     python scripts/ai_standing.py --approver "Junior" --daily 1.00 --tenant-daily 0.25 --per-call 0.10
     python scripts/ai_standing.py --approver "Junior" --off          # switch member AI spend off again (kept on disk, enabled=false)
     python scripts/ai_standing.py --status                          # show the state, write nothing
+    python scripts/ai_standing.py --check                           # what the WEB process sees (paths, state, reasons), write nothing
 
 Writes $OPERATOR_DATA_DIR/ai_activation/standing.json (previous copy kept as standing.<stamp>.bak.json). No Render env change,
 no model call, never prints a key. Rules: binds this disk's ledger id and the shipped pricing table's sha256 (a price change needs
@@ -32,6 +33,23 @@ def _status():
     return 0 if st["state"] == "ACTIVE" else 2
 
 
+def _check():
+    """A1 (20 Nov): the web process's view, with ITS env (OPERATOR_AI_PRICING_FILE / OPERATOR_AI_STANDING_FILE / OPERATOR_DATA_DIR are
+    NOT popped here), so it agrees with the owner 'AI spend' card. Paths, states and reasons only: never a key or a secret."""
+    p = L.owner_panel(); m, act = p["member"], p["activation"]
+    print("data dir:        ", config.DATA_DIR)
+    print("standing file:   ", m["standing_file"], "(exists)" if Path(m["standing_file"]).is_file() else "(missing)")
+    print("pricing file:    ", m["pricing_file"], "(OPERATOR_AI_PRICING_FILE set)" if os.environ.get("OPERATOR_AI_PRICING_FILE", "").strip() else "(shipped table)")
+    print("chat model:      ", config.LLM_MODEL, "| standing models:", ", ".join(m["models"]) or "none")
+    print("member AI:       ", m["state"], ("; ".join(m["reasons"]) if m["reasons"] else ""))
+    if m["state"] == "ACTIVE":
+        print(f"  caps: ${m['daily_cap_usd']:.2f}/day all members, ${m['workspace_daily_cap_usd']:.2f} per workspace per day, ${m['per_call_max_usd']:.2f}/call; today ${m['today_usd'] or 0:.4f}")
+    print("member chat now: ", m["chat"])
+    print("activation:      ", act["state"], "-", act["message"] or "")
+    print("budget:          ", p["state"], f"cap ${p['cap_usd']}" if p.get("cap_usd") is not None else "", f"spent ${p['spent_usd']}" if p.get("spent_usd") is not None else "")
+    return 0 if m["chat"] == "allowed" else 2
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--approver", default="")
@@ -40,7 +58,9 @@ def main(argv=None):
     ap.add_argument("--per-call", type=float, default=0.10, help="USD max for one call")
     ap.add_argument("--total", type=float, default=None, help="lifetime USD for this approval (default: what is left of $5.00)")
     ap.add_argument("--off", action="store_true"); ap.add_argument("--status", action="store_true")
+    ap.add_argument("--check", action="store_true", help="print what the WEB process sees (its env, paths, state, reasons); writes nothing")
     a = ap.parse_args(argv)
+    if a.check: return _check()
     if a.status: return _status()
     if not a.approver.strip(): ap.error("--approver is required (who approved this budget)")
     out = L.standing_path(); out.parent.mkdir(parents=True, exist_ok=True)
@@ -56,7 +76,7 @@ def main(argv=None):
     ceil_d, ceil_t = float(L._cfg_usd("OPERATOR_AI_DAILY_CAP_USD", L.config_default("daily"))), float(L._cfg_usd("OPERATOR_AI_TENANT_DAILY_CAP_USD", L.config_default("tenant")))
     if not (0 < a.per_call <= a.tenant_daily <= a.daily): sys.exit("refused: need 0 < --per-call <= --tenant-daily <= --daily")
     if a.daily > ceil_d or a.tenant_daily > ceil_t:
-        sys.exit(f"refused: config ceilings are ${ceil_d:.2f}/day and ${ceil_t:.2f}/workspace/day; ask for those to be raised first")
+        sys.exit(f"refused: config ceilings are ${ceil_d:.2f}/day and ${ceil_t:.2f} per workspace per day; ask for those to be raised first")
     used = float(L._dsum(L._counted_d(r) for r in L._state().values()))
     room = math.floor((LAUNCH_LIMIT - used) * 100 + 1e-9) / 100
     total = room if a.total is None else a.total
@@ -67,7 +87,8 @@ def main(argv=None):
         pp = L.price_problem(m, "tokens")
         if pp: sys.exit(f"refused: {pp[1]}")
     rec = {"id": f"members-{stamp}", "approver": a.approver.strip(), "approved_at": now.isoformat(timespec="seconds"), "enabled": True,
-           "ledger_id": lid, "pricing_sha256": L.pricing_sha256(), "pricing_version": L.pricing_version(), "models": models,
+           "ledger_id": lid, "pricing_sha256": L.pricing_sha256(), "pricing_prices_sha256": L.prices_fingerprint(),
+           "pricing_version": L.pricing_version(), "models": models,
            "purposes": list(L.STANDING_PURPOSES), "max_cost_usd": round(a.per_call, 4), "daily_global_usd": round(a.daily, 2),
            "daily_tenant_usd": round(a.tenant_daily, 2), "total_cap_usd": round(total, 2),
            "note": "standing member AI approval; not bound to a commit; resets daily at 00:00 UTC"}

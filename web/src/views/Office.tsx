@@ -80,7 +80,7 @@ export function Today(_: P) {
 
 /* ------------------------------------------------------------------ Usage */
 interface UsageT { charged: boolean; days: number; total: number; by_feature: { key: string; label: string; credits: number; share: number }[]; by_day: { day: string; credits: number }[]; by_user: { user: string; credits: number }[];
-  forecast: { daily_rate: number; days_left: number | null; runs_out_before_renewal: boolean; projected_cycle?: number; days_to_renewal?: number; spent_this_cycle?: number; basis: string };
+  forecast: { daily_rate: number; days_left: number | null; runs_out_before_renewal: boolean; too_early?: boolean; projected_cycle?: number; days_to_renewal?: number; spent_this_cycle?: number; basis: string };
   balance: number | null; allowance?: number; allowance_left?: number; topup_left?: number; plan_label?: string; policy: { text: string; topups_expire: boolean; allowance_rollover_months: number } }
 export function Usage({ go }: P) {
   const [days, setDays] = React.useState(30);
@@ -95,7 +95,7 @@ export function Usage({ go }: P) {
           {d.charged ? <Stat label={`Credits left${d.plan_label ? ` · ${d.plan_label}` : ""}`} value={Math.round(d.balance ?? 0).toLocaleString()} tone={d.forecast.runs_out_before_renewal ? "warn" : undefined} /> : <Stat label="Workspace" value="Unmetered" />}
           <Stat label="Per day (7-day average)" value={d.forecast.daily_rate.toLocaleString()} />
           <Stat label={`Used, last ${d.days} days`} value={Math.round(d.total).toLocaleString()} />
-          <Stat label="Days left at this pace" value={d.forecast.days_left == null ? "n/a" : d.forecast.days_left < 1 ? "Nearly out" : Math.floor(d.forecast.days_left)} tone={d.forecast.runs_out_before_renewal ? "warn" : undefined} />
+          <Stat label="Days left at this pace" value={d.forecast.too_early ? "Too early to say" : d.forecast.days_left == null ? "n/a" : d.forecast.days_left < 1 ? "Nearly out" : Math.floor(d.forecast.days_left)} tone={d.forecast.runs_out_before_renewal ? "warn" : undefined} />
         </div>
         {d.forecast.runs_out_before_renewal && <div role="note" className="border-l-2 border-warn py-1 pl-4 text-[13.5px]"><span className="font-medium text-warn">Heads up.</span> {(d.forecast.days_left ?? 0) < 1 ? "You're nearly out of credits" : `At this pace you'll run out in about ${Math.floor(d.forecast.days_left ?? 0)} day${Math.floor(d.forecast.days_left ?? 0) === 1 ? "" : "s"}`}, before your renewal in {Math.ceil(d.forecast.days_to_renewal ?? 0)} days.</div>}
         <Card>
@@ -199,7 +199,7 @@ function Automation() {
 
 /* ------------------------------------------------------------------ Approval rules + audit */
 interface RuleRow { id: string; label: string; gated_ops: string[]; rule: string; standing: boolean; mode: string }
-interface AutonomyCfg { standing: boolean; channels: string[]; ad_cap_month: number; credits_cap: number; paused: boolean; mode: string; standing_pending?: boolean; note?: string; confirm_word?: string; limits?: { ad_cap_month: number; credits_cap: number } }
+interface AutonomyCfg { standing: boolean; channels: string[]; ad_cap_month: number; credits_cap: number; paused: boolean; mode: string; standing_pending?: boolean; note?: string; confirm_word?: string; limits?: { ad_cap_month: number; credits_cap: number; credits_cap_why?: string } }
 /** Launch v2 CP-03 / AU-01: one-time autonomy setup (caps, channels, standing approval) and the kill switch. Sandbox only. */
 function AutonomyCard({ tools }: { tools: RuleRow[] }) {
   const d = useAsync(() => api<AutonomyCfg>(`${ASK_API}/autonomy`));
@@ -222,7 +222,7 @@ function AutonomyCard({ tools }: { tools: RuleRow[] }) {
       {f.paused && <p className="mb-3 rounded-md border border-border p-3 text-[13px]"><Badge tone="warn">Paused</Badge> Everything automatic is stopped. Resume when you're ready.</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-[13px]">Monthly ad-spend cap (£{f.limits ? `, up to ${f.limits.ad_cap_month.toLocaleString("en-GB")}` : ""})<input type="number" min={0} max={f.limits?.ad_cap_month} value={f.ad_cap_month} onChange={(e) => setF({ ...f, ad_cap_month: Number(e.target.value) })} className={cn(input, "mt-1 w-full")} /></label>
-        <label className="text-[13px]">Credits cap{f.limits ? ` (up to ${f.limits.credits_cap.toLocaleString("en-GB")})` : ""}<input type="number" min={0} max={f.limits?.credits_cap} value={f.credits_cap} onChange={(e) => setF({ ...f, credits_cap: Number(e.target.value) })} className={cn(input, "mt-1 w-full")} /></label>
+        <label className="text-[13px]">Credits cap{f.limits ? ` (up to ${f.limits.credits_cap.toLocaleString("en-GB")}${f.limits.credits_cap_why ? `: ${f.limits.credits_cap_why}` : ""})` : ""}<input type="number" min={0} max={f.limits?.credits_cap} value={f.credits_cap} onChange={(e) => setF({ ...f, credits_cap: Number(e.target.value) })} className={cn(input, "mt-1 w-full")} /></label>
       </div>
       <p className="mt-4 text-[12.5px] font-medium text-muted-foreground">Where I may act on my own</p>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">{tools.length ? tools.map((t) => (

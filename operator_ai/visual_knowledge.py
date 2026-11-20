@@ -48,7 +48,8 @@ def is_visual_question(q): return bool(VISUAL_Q.search(q or ""))
 _PLATFORMS = {"google": r"\bgoogle(?:\s+(?:merchant\s+cent(?:er|re)|business\s+profile|analytics))?\b|\bperformance\s+max\b|\bpmax\b|\badwords\b",
               "tiktok": r"\btik\s?tok(?:\s+(?:shop|seller\s+cent(?:er|re)|creator\s+marketplace))?\b", "linkedin": r"\blinked\s?in\b",
               "youtube": r"\byou\s?tube\b", "pinterest": r"\bpinterest\b", "snapchat": r"\bsnap(?:chat)?\b", "amazon": r"\bamazon\b",
-              "x": r"\btwitter\b|\bx\s+ads\b", "meta": r"\bmeta\b|\bfacebook\b|\binstagram\b|\bads\s+manager\b"}
+              "x": r"\btwitter\b|\bx\s+ads\b", "reddit": r"\breddit(?:\s+ads)?\b",   # A9 (Junior, 20 Nov): Reddit has no library visuals
+              "meta": r"\bmeta\b|\bfacebook\b|\binstagram\b|\bads\s+manager\b"}
 def platform_mismatch(question, text):
     """True when the question names a platform (other than Meta) or one of its products that the note text never mentions.
     P8 #1: EVERY named phrase must be in the note: 'Google Performance Max' needs 'performance max' in the note, not just any 'Google'

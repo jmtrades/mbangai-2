@@ -123,6 +123,7 @@ def test_needs_login_rows_name_the_exact_login(env):
     t = o.post("/api/owner/connections/slack/test", json={}).json(); assert not t["ran"] and "Slack workspace admin login" in t["message"]
     assert env["pitch"].get("/api/owner/connections").status_code == 403           # the pitch demo can't see the vault
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX file modes (0o700/0o600): Windows has no chmod bits; runs on Linux CI and Render")
 def test_vault_stores_keys_encrypted_and_never_returns_them(env, monkeypatch):
     from operator_ai import connections, config
     o = env["owner"]; secret = "xoxb-test-only-" + "9" * 20
@@ -160,7 +161,7 @@ def test_profile_and_prefill_come_from_live_files(env):
     onb = o.get("/api/live/onboarding").json(); assert onb["joins"][-1]["new_members"] == 7
 
 def test_signin_opens_on_the_owner_login():
-    s = (ROOT / "web/src/App.tsx").read_text()
+    s = (ROOT / "web/src/App.tsx").read_text(encoding="utf-8")
     sign = s[s.index("function SignIn("):s.index("function OwnerSignIn(")]
     assert "<OwnerSignIn" in sign and "Pitch demo" not in s and "Open the demo workspace" not in sign   # launch v2 CP-01: role switcher deleted
     assert "Demo workspace</button>" not in s                       # no demo switcher inside the real owner's workspace

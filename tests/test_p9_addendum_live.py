@@ -261,7 +261,7 @@ def test_budget_alert_explains_member_effect(monkeypatch):
     monkeypatch.setattr(metrics, "_budget", lambda: {"health": "ok", "used_usd": 4.15, "cap_usd": 4.65, "thresholds": {"50": True, "80": True, "100": False}})
     out = metrics.system({"queue_depth": 0, "job_workers": 1, "disk_free_mb": 99999, "mem_avail_mb": 99999})
     a = next(x for x in out["alerts"] if x["key"] == "ai_budget")
-    assert a["level"] == "red" and "$4.15 of $4.65" in a["text"] and "built-in" in a["text"] and "your decision" in a["text"]
+    assert a["level"] == "red" and "$4.15 of $4.65" in a["text"] and "built-in" in a["text"] and "your decision" in a["text"].lower()
     assert out["tiles"]["ai_budget"]["used_usd"] == 4.15
 
 

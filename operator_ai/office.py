@@ -296,9 +296,13 @@ def usage_breakdown(days=30):
         rate = float(wk) / span
         to_renew = max(0.0, (b["cycle_end"] - time.time()) / DAY)
         days_left = (b["balance"] / rate) if rate > 0 else None
+        first = (db.q("SELECT MIN(ts) m FROM credit_ledger WHERE kind='debit'", one=True) or {}).get("m")
+        too_early = not first or (time.time() - float(first)) / DAY < 3   # A20: no "run out in 2 days" alarm on a day-old account
+        if too_early: days_left = None
         fc = {"daily_rate": round(rate, 1), "spent_this_cycle": round(float(cyc), 1), "projected_cycle": round(float(cyc) + rate * to_renew, 0),
-              "days_to_renewal": round(to_renew, 1), "days_left": round(days_left, 1) if days_left is not None else None,
-              "runs_out_before_renewal": bool(days_left is not None and days_left < to_renew), "basis": "average of the last 7 days (or since the cycle began)"}
+              "days_to_renewal": round(to_renew, 1), "days_left": round(days_left, 1) if days_left is not None else None, "too_early": too_early,
+              "runs_out_before_renewal": bool(days_left is not None and days_left < to_renew),
+              "basis": "Too early to estimate: needs 3 days of use" if too_early else "average of the last 7 days (or since the cycle began)"}
         rollover = int(credits.config().get("rollover_months") or 0)
         extra = {"balance": b["balance"], "allowance": b["allowance"], "allowance_left": b["allowance_left"], "topup_left": b["topup_left"], "low": b["low"],
                  "cycle_start": b["cycle_start"], "cycle_end": b["cycle_end"], "plan_label": b["plan_label"],

@@ -36,12 +36,18 @@ def run(question, history=None, student=None, _started=None, no_budget=False, de
     _tok = _STUDENT.set(student)
     try:
         out = _run_student(question, history, student, _started, no_budget, demo_ok)
-        try:   # B2: the coach page path too: no proof on file + a success-story ask -> the marked slot only
-            from .. import tenancy as _t, member_context as _mc, story_guard as _sgc
-            if student and _t.is_client() and isinstance(out, dict):
-                sa = _sgc.story_request_answer(question, _mc.profile(student), _sgc.MEMBER_TEXT.get())
+        try:   # B2/A2: EVERY path (AI, rules-only, saved replay, fallback): no proof on file + a success-story ask -> the marked slot only
+            from .. import tenancy as _t, member_context as _mc, story_guard as _sgc, output_guard as _og
+            if isinstance(out, dict):
+                prof = (_mc.profile(student) if student else {}) or {}
+                sa = _sgc.story_request_answer(question, prof, _sgc.MEMBER_TEXT.get())
                 if sa: out["answer"] = sa
-        except Exception: pass
+                elif _t.is_client() or student:   # A2: one claim/story/hygiene pass on whatever path produced the answer
+                    _og.guard_answer(out, _fb.member_profile(student) if student else None, _sgc.MEMBER_TEXT.get())
+                if sa or out.get("claims_removed"):
+                    try: db.x("UPDATE runs SET output=json_set(output,'$.answer',?) WHERE id=? AND json_valid(output)", (out.get("answer"), out.get("_run_id")))
+                    except Exception: pass
+        except Exception: traceback.print_exc()
         return out
     finally:
         _STUDENT.reset(_tok)
@@ -148,7 +154,13 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         r.note("Income question: answered with the fixed no-promises answer (no income figure, no model call).")
         return r.finish({**(lang or {}), "answer": INCOME_ANSWER, "covered": "yes", "coverage_signal": "income_no_promise", "provenance": "general",
                          "citations": [], "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
-    from .. import member_method
+    from .. import member_method, off_topic as _otp
+    if _otp.is_off_topic(question) and not member_method.is_business(question):   # A14: classified before any model call: free redirect, no filler step
+        r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")
+        if _started: _started(r.id)
+        r.note("Off-topic question: polite redirect, no model call, no lessons searched, 0 credits.")
+        return r.finish({**(lang or {}), "answer": _otp.REDIRECT, "covered": "no", "coverage_signal": "off_topic", "provenance": "general",
+                         "citations": [], "related": [], "queries": [], "excluded": [], "cost_credits": 0, "ai": False})
     if not member_method.is_business(question) and not (_prev_turn(history)[0] and _is_followup(question)) and llm.available():
         plain = _plain(question)
         if plain:   # fix3: off-topic -> a plain short answer: no retrieval, no [S#], no pivot onto the member's offer, no 'Your move today'
@@ -374,7 +386,14 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     if general and not tenancy_client() and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL)) and GENERAL_NOTE not in answer:   # F-021: members never see the stamped label; provenance stays in the record
         answer = answer.rstrip() + "\n\n" + GENERAL_NOTE
     if general: prov = "general"
-    if cites and covered == "no": covered = "partial"                         # it IS sourced (programme method cites): not "covered: no"
+    if real:   # A13 (20 Nov eval n01 + E2E Reddit Ads): not covered -> honest line first, 0 citations, 0 stills, no invented screen
+        _unc = not_covered_platform(question, cites)
+        if _unc or (covered == "no" and not getattr(r, "method_cites", None) and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL))):
+            answer = honest_not_covered(answer, _unc)
+            if cites: r.note(f"Not covered ({_unc or 'covered: no'}): {len(cites)} citation(s) removed; the passages don't cover it.")
+            cites = []; covered = "no"; general = True; prov = "general"
+            try: r.member_stills = []
+            except Exception: pass
     if cites and coverage in (None, "", "none", "off_topic"): coverage = "method_cited" if getattr(r, "method_cites", None) else "cited"
     if general: r.note("No citation survived verification: labelled general advice." + (f" Unsourced figures labelled: {', '.join(figs[:4])}." if figs else ""))
     stills = still_urls(cites) or still_urls([{"still": u} for u in (getattr(r, "member_stills", None) or [])])   # P9 #1
@@ -486,6 +505,50 @@ def no_still_claims(text):
         keep = [s for s in re.split(r"(?<=[.!?])\s+", body) if s.strip() and not _STILL_CLAIM.search(s)]
         if keep: out.append(lead + " ".join(keep))
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
+
+NOT_COVERED_LINE = "The programme doesn't cover {what}, and there are no screenshots of it in your library."
+NOT_COVERED_BP = "General best practice, not from your programme:"
+_SCREEN_DESC = re.compile(r"\b(?:shows?|displays?|lists?|gives you)\b[^.!?\n]{0,60}\b(?:in one (?:clean )?view|at a glance|on (?:one|a single) (?:screen|page))\b"
+                          r"|\b(?:you'll|you will|you'd|you should) see\b|\bon the (?:left|right)(?:-hand side)?\b|\bat the (?:top|bottom) of the (?:screen|page|dashboard)\b"
+                          r"|\b(?:the|its|this|their|your) (?:seller )?(?:dashboard|screen|page|panel|tab|home ?page|interface|ui)\b[^.!?\n]{0,40}\b(?:shows?|has|lists?|displays?|gives|includes?|lays out)\b"
+                          r"|\breal-time (?:metrics|data|stats)\b", re.I)
+
+
+def not_covered_platform(question, cites):
+    """A13: the platform/product the question names (Reddit Ads, TikTok Shop, Pinterest...) when NONE of the cited passages covers it,
+    else None. Meta is the library's home platform and never counts here."""
+    try:
+        from .. import visual_knowledge as vk
+    except Exception:
+        return None
+    for k, p in vk._PLATFORMS.items():
+        if k == "meta": continue
+        ms = [m.group(0) for m in re.finditer(p, question or "", re.I)]
+        if not ms: continue
+        txt = " ".join(str(c.get("quote") or "") + " " + str(c.get("title") or c.get("doc") or "") for c in (cites or []))
+        if not cites or all(vk.platform_mismatch(x, txt) for x in ms):   # covered when the passages name ANY of the platform's phrases asked about
+            m0 = max(ms, key=len)
+            return re.sub(r"\s+", " ", m0).strip().title().replace("Tiktok", "TikTok").replace("Youtube", "YouTube").replace("Linkedin", "LinkedIn").replace("Pmax", "PMax")
+    return None
+
+
+def honest_not_covered(answer, what=None):
+    """A13: honesty line first, invented UI / screen / metric descriptions removed, anything left labelled general best practice.
+    Idempotent."""
+    head = NOT_COVERED_LINE.format(what=what or "this")
+    a = answer or ""
+    if a.lstrip().startswith(head): return a
+    a = re.sub(r"\[S\d+\]", "", a)
+    keep = []
+    for line in a.split("\n"):
+        m = re.match(r"^(\s*(?:[-*]|\d+\.)\s+|\s*#{1,4}\s+)?(.*)$", line)
+        lead, body = m.group(1) or "", m.group(2)
+        sents = [s for s in re.split(r"(?<=[.!?])\s+", body) if s.strip() and not _SCREEN_DESC.search(s)]
+        if sents or not body.strip(): keep.append(lead + " ".join(sents) if sents else "")
+    a = re.sub(r"\n{3,}", "\n\n", "\n".join(keep)).strip()
+    a = re.sub(r"(?im)^\s*_?from your programme:.*$", "", a).strip()
+    return head + ("\n\n" + NOT_COVERED_BP + "\n\n" + a if a else "")
+
 
 GROUNDED_MARK = "From your programme"
 _NO_NAMES = re.compile(r"\b(?:jeremy\s+)?haynes\b|\bm[\s-]?bang\b(?!\s+ai)|\b(?:kajabi|youtube|vimeo|wistia|loom|xai|grok|openai|kie(?:\.ai)?)\b", re.I)   # P9 addendum L8: + kie (image/video provider)
@@ -608,7 +671,9 @@ CLIENT_BP_PROMPT = ("\nThis workspace's own documents don't cover this question 
              "NO INVENTED PROOF: never invent customer or patient stories, counts ('dozens', 'most of my patients', 'hundreds of clients'), reviews or "
              "first-person experiences for them to post as if they were a customer ('I avoided the dentist for 8 years'); where a real story would help, write [PROOF: a real, consented story]. "
              "Ad targeting: by location and age, never by health, medical, money or other sensitive conditions. "
-             "If they ask whether they can say or claim something in ads or posts, answer yes or no in the first line, say why (UK advertising rules and Meta's ad "
+             "LOCATION: never assume which country the member or their clients are in (no 'UK dads', no country-only platforms, rules or prices as fact) "
+             "unless BUSINESS INFO or their message says where; when it changes the answer, ask. "
+             "If they ask whether they can say or claim something in ads or posts, answer yes or no in the first line, say why (their country's advertising rules, e.g. the UK CAP Code or the US FTC, and Meta's ad "
              "policies; health and 'guaranteed' outcome claims need proof), and give a compliant line they can use instead. Legal, tax or medical specifics: say to check with a qualified professional. "
              "ACCURACY: a funnel example must chain every step (e.g. 40 sign-ups x 40% attend x 25% book = 4 consults), never skip a rate; "
              "every number in a worked example must add up (check totals, per-client sums and instalments, e.g. £1,000 over 3 months is about £333 a month) "
@@ -1098,6 +1163,13 @@ def _best_practice(question, r=None, history=None):
     elif cite:
         ans = tools.REF.sub("", ans)
     if r is not None and vstate["used"]: r.member_stills = member_stills(r)   # P9 #1: stills reach every member, not only via a citation
+    _unc = not_covered_platform(question, [{"quote": t} for t in (getattr(r, "method_texts", None) or [])] + list(getattr(r, "method_cites", None) or [])) if r is not None else None
+    if _unc and not vstate["used"]:   # A13 (eval n01, E2E Reddit Ads): a platform the notes don't cover -> honest line, 0 citations, 0 stills
+        ans = honest_not_covered(ans, _unc)
+        if r is not None:
+            r.note(f"Not covered: the notes don't cover {_unc}; {len(getattr(r, 'method_cites', None) or [])} citation(s) removed, honesty line first.")
+            r.method_cites = []; r.member_stills = []
+        return ans
     if r and not (cite and getattr(r, "method_cites", None)): r.note("Not covered by the lessons: answered from general best practice, labelled, no citations, nothing attributed to the course owner.")
     if client: ans = claim_verdict(question, ans)
     if client and ns:   # live fix A5: a member answer built on the playbook says which lessons, by neutral title only

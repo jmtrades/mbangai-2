@@ -12,7 +12,7 @@ export interface Fix { line: number; quote: string | null; match?: string; rule:
 interface Rule { key: string; label: string; weight: number; pass: boolean; source: Source | null; fix?: string }
 interface Result {
   kind: string; label: string; score: number; pass_bar: number; passed: boolean; status: string; lines_flagged: number;
-  guardrail_mode: string; line_fixes: Fix[]; rules: Rule[]; rewrite: { status: string; reason: string }; excluded?: { title?: string; note: string }[];
+  guardrail_mode: string; line_fixes: Fix[]; rules: Rule[]; rewrite: { status: string; reason: string }; excluded?: { title?: string; note: string }[]; blocked?: string | null; formula?: string;
 }
 
 export default function Coaching({ me }: { me: Me; go: (k: string) => void }) {
@@ -97,6 +97,7 @@ function ResultView({ r, demo, busy }: { r: Result; demo: boolean; busy: boolean
           </div>
           <div className="flex items-center gap-1.5">{demo && <Demo />}<Badge tone={r.passed ? "ok" : "warn"}>{r.passed ? "Good to go" : `${r.line_fixes.length} fix${r.line_fixes.length === 1 ? "" : "es"} on ${r.lines_flagged} line${r.lines_flagged === 1 ? "" : "s"}`}</Badge></div>
         </div>
+        {r.blocked ? <p className="mt-3 text-[13px] font-medium text-bad">{neutral(r.blocked)}</p> : null}
         <p className="mt-3 text-[12px] text-muted-foreground">Copy rules applied: {neutral(r.guardrail_mode)}.</p>
       </Card>
 
@@ -119,7 +120,7 @@ function ResultView({ r, demo, busy }: { r: Result; demo: boolean; busy: boolean
           ))}
         </ul>
         {r.excluded?.length ? <details className="mt-4 text-[12px] text-muted-foreground"><summary className="cursor-pointer select-none">{r.excluded.length} passage{r.excluded.length > 1 ? "s" : ""} set aside</summary><p className="mt-1">{r.excluded[0].note.replace(/^Not used:\s*/i, "")}</p></details> : null}
-        <p className="mt-4 text-[12px] text-muted-foreground">AI rewrite: off (no AI budget). Fixes are rule-based instructions with short examples.</p>
+        <p className="mt-4 text-[12px] text-muted-foreground">Rule-based check: no AI used, 0 credits. Fixes are rule-based instructions with short examples.</p>
       </Card>
     </div>
   );

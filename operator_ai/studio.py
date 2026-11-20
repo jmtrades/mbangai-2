@@ -217,8 +217,7 @@ def catalogue():
     recent = [{"id": r["id"], "domain": r["domain"], "by": r["by"], "created": r["created"], "assets": len(json.loads(r["assets"] or "[]"))} for r in rows]
     try:
         from . import llm, settings as _s
-        bud = int(_s.get("ai_token_budget", 0) or 0)
-        ai = ("on: free-form rewrite available (budget %s tokens)" % bud) if bud > 0 and not llm.budget_zero() else              "off (AI budget 0): drafts come from rules and templates; free-form rewriting needs AI budget"
+        ai = "on: free-form rewrite available" if not llm.budget_zero() else "off (AI answers paused): drafts come from rules and templates; free-form rewriting comes back when AI is on"
     except Exception:
         ai = "off (AI budget 0): drafts come from rules and templates; free-form rewriting needs AI budget"
     mem = _member()
@@ -291,7 +290,7 @@ def freeform(domain, brief, instruction, by):
     demo = not _real()
     b = {**(DEMO_BRIEF if demo else {}), **(member_prefill(by)[0] if _member() else {}), **{k: v for k, v in (brief or {}).items() if isinstance(v, str) and v.strip()}}
     instr = (instruction or "").strip()[:800]
-    ai_on = int(_s.get("ai_token_budget", 0) or 0) > 0 and not llm.budget_zero() and llm.available()
+    ai_on = not llm.budget_zero() and llm.available()   # A1: one gate
     if not ai_on or not instr:
         base = run(domain, brief, by)
         note = ("Free-form rewrite skipped (AI budget off or unavailable)." if not ai_on

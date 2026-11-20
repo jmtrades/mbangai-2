@@ -89,7 +89,7 @@ export default function Critique(_: { me: Me; go: (k: string) => void }) {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-4 text-[12px] text-muted-foreground">AI rewrite slots: {res.rewrites.used} of {res.rewrites.cap} used · {res.rewrites.active ? "active" : "off (no AI budget)"} · token budget {res.rewrites.token_budget}</p>
+                <p className="mt-4 text-[12px] text-muted-foreground">AI rewrite slots: {res.rewrites.used} of {res.rewrites.cap} used · {res.rewrites.active ? "active" : "off (rules checks still run)"}</p>
               </Card>
             </div>
           )}

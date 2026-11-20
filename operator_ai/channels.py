@@ -34,7 +34,7 @@ def init():
     exec_hub.add_columns("channel_messages", ("provider_message_id TEXT", "delivery_status TEXT"))
 
 def _budget_off():
-    try: return int(settings.get("ai_token_budget", 0) or 0) <= 0
+    try: from . import llm as _llm; return _llm.budget_zero()   # A1: one gate
     except (TypeError, ValueError): return True
 
 def _memory_history(username, question):

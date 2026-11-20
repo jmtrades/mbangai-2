@@ -126,7 +126,7 @@ def test_timing_and_price_objections_are_not_opt_outs():
     assert {o["kind"] for o in a["objections"]} & {"timing", "price"}
 
 # ---- why-before-ask (pgdzgtnbry:5-8,15-35) and member-specific wording
-A = {"offer": "Roof Repair Package", "price": 2400, "business_name": "Leeds Roofing Co (DEMO)"}
+A = {"offer": "Roof Repair Package", "price": 2400, "currency": "GBP", "business_name": "Leeds Roofing Co (DEMO)"}
 B = {"offer": "12-week Strength Coaching Programme", "price": "£3,000", "business_name": "Northside Fitness (DEMO)"}
 
 def _reason_before_question(msg):

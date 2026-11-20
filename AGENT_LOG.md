@@ -1545,3 +1545,92 @@ What to click after deploy: (1) re-run ai_activate.py in the Render shell (the o
   lists only real inputs and says "I took out N kinds of claim..."; (5) #/billing: at most one waiting hosted-webinar row, named
   "hosted webinar"; header badge matches the balance after a build; (6) Settings -> Connections: "your speech service account".
 ```
+
+```text
+Date/time: 2026-11-20 15:30 (Europe/London, UTC+0)
+Author: Claude Code
+What done: Junior's CLAUDE_MASTER_FINAL.md batch 1 (+ CLAUDE_NEXT_74f11483.md and CLAUDE_N02_DECISION.md folded in, duplicates dropped).
+  Base 74f11483 (= origin/master = live). Rollback tag: pre-fix-20261120a = 74f11483 (pushed before this commit).
+SKIPPED as already live (MASTER_FINAL section 7, re-checked, not rebuilt): webinar topic field + estimate/confirmation, deduped
+  "Waiting for your OK" holds (c0c8e26a), auth/session flags, workspace 403s, billing GBP test mode, no name leaks, A5 citation format.
+A1 ROOT CAUSE (member chat said "AI budget at 0" while the ledger was ACTIVE): chat/coach/studio/channels/api_v3 decided "AI off" from
+  settings.ai_token_budget (0 on Render by design) instead of the ledger. -> llm.budget_zero() now asks ai_ledger.block_reason("chat")
+  (fail closed); llm.ai_state() gives one plain member reason (disabled / no key / paused / today's limit / used up / meter).
+  Second cause: standing approval bound to the pricing FILE sha, so a re-verified prices.json held member chat silently. -> it now binds
+  the PRICES (prices_fingerprint: currency, units, models minus "verification"); legacy records still accepted when prices match.
+  scripts/ai_standing.py --check prints the web process's view (data dir, standing file, pricing file, model, member chat now: allowed
+  or the reason, activation, budget); exit 0 allowed / 2 blocked. "AI budget at 0" copy removed and banned in check.mjs.
+A6 owner AI card: member block shows standing/pricing files, models, "member chat now", unknown_why; ACTIVE line "commit X, deploy Y: OK".
+A2/A3/A4/A12 claims: new operator_ai/output_guard.py runs story_guard -> claim_check -> hygiene on EVERY client path (coach run incl.
+  story requests, agent _safe_all, mbang build tail). claim_check: third-person vignettes/ages/"from <Place>"/result verbs, "I'd..."
+  backstory, risk-reversal guarantees, "only a few" scarcity, "say something like"; the whole sentence becomes ONE slot and follow-on
+  sentences of the same story are dropped; unbalanced "[" and duplicate slots cleaned. Write prompts get a FACTS ON FILE block saying
+  what the member has NOT given (so the model leaves slots). fallback: pace/tone stage directions never reach Needs your input; a bare
+  "bonus N" becomes "your bonus N: what it is and its real value, or remove it".
+A13 not-covered honesty: coach.not_covered_platform()/honest_not_covered(): when covered=no or the question names a platform the
+  sources don't cover, the answer opens "The programme doesn't cover ..., and there are no screenshots of it in your library.", general
+  advice is labelled "General best practice, not from your programme", 0 citations, 0 stills, no screen descriptions. Supersedes the
+  03:11 "no refusals in text" order (test_core updated to say so). Reddit added to visual_knowledge._PLATFORMS.
+A9 n02 (Junior's decision): n02 = Reddit Ads not_covered; old PMAX question kept as vision row v25 (note 3918) -> 31 questions.
+  replay_offline: SUPERSEDED n02 so the old last_run row doesn't count; rescore applies the honesty line to saved not-covered answers.
+A10 honesty bar: run_visual_eval + replay_offline gain bar "not_covered_honest" (honest line + 0 citations + 0 images).
+A14 off-topic: operator_ai/off_topic.py; trivia/off-topic from members gets a fixed redirect before any model call (0 credits).
+A18 STOP: optout message in chat drops pending automation, audits chat_stop, replies "Stopped." with no model call.
+A8 evals page: GET /api/evals/visual (owner, R("evals")) lists DATA_DIR/evals/visual/*.json; Evals page "Visual evals (paid runs)" card.
+Q13 copy ratchet: "/workspace/day" -> "per workspace per day"; UI footers say whether AI wrote it and what it cost.
+A15 cut-short outputs: new operator_ai/completeness.py: empty headings / empty "Label:" items are never shown; numbered sequences
+  with gaps (Story 4 missing) or fewer items than promised ("7-story") replace any "the full ... is saved" with "This was cut short:
+  Story 4, Story 6 and Story 7 are missing. Ask me to "continue it"". Wired into roles/core.inline and output_guard (every client path).
+  Tone rules ("Your tone: Direct, friendly, no hype") are no longer constraints, so they never drop a step ("Left out on purpose").
+  NOT done: partial-credit charging for a cut-short output (needs the B15 credit economics: Junior).
+A16 reviewers: critique.BLOCK_CAP=40: any copy-guardrail block caps the score, adds a failing checklist row (never "6 of 6 pass")
+  and a "Blocked: <reason>" headline (DM checker + Work Reviewer + UI). Score formula returned with each review. New
+  operator_ai/review_guard.py: a finding whose quoted span isn't in the draft is dropped; accusations of scarcity/guarantee/income/fake
+  proof the draft doesn't contain are dropped; tics ("Right?") stripped; [Insert ...] -> marked slot, [Booking Link] -> the profile link
+  or "_(add your booking link)_"; rewrites go through output_guard and drop invented second-person scenarios ("You've tried quick apps
+  and weekend bursts", "come home wrecked") unless the member's draft says so. Reviewer "Course rules cited" card and "cited" label only
+  show with >=1 passage. DM checker rewrite note no longer says "token budget 0".
+A17 currency: workers.put_profile keeps the typed currency ("$2,000" -> 2000 + USD, "£2k" -> 2000 + GBP; an explicit currency wins;
+  no symbol -> none assumed). convo_audit took the first LETTER of the code ("U2,000") and defaulted to £ -> profile symbol or none.
+  review_guard.keep_currency: a rewrite never turns "$2,000" into "£2,000" or "two thousand pounds". Coach prompt: never assume the
+  member's country (ad-claims line no longer says "UK advertising rules" as the default).
+  Also fixed: claim_check ate the space after a slotted amount ("_(add the real figure)_for 12 weeks"); output_guard's glued-profile
+  clean-up removed a profile URL standing alone after "Book:".
+BATCH 2 (started, in this same push): A7 voice/mail copy: connections.py login text is neutral for the owner too ("Your speech
+  service account", "Your mail service's admin login"); provider names kept in a non-rendered `tech` field pending D12. "Connections"
+  heading already existed.
+A19 (part): the "course provider personal name" rule fired on the PRODUCT name in "New lead from MBang AI" (CRM Propose contact).
+  The rule itself is unchanged (non-transactional "MBang AI: ..." items must stay held, test_launch_final_a9_a10_a13); a GHL CRM change
+  is now an internal (transactional) queue item, so its note isn't held. "Test"/"Lead"/"Dad" never matched the rule. GHL queue rows show "Test Lead <lead1@example.invalid>" not "Test".
+  Leads page: "Add a lead" form + "Import a CSV" (POST /api/leads/import: preview, dedupe by email or name-only, nothing sent).
+  NOT done: Qualify flow and "Propose a time" booking (next session).
+A20 credit numbers: Billing used the price book's flat 45 credits/answer, Credits used the real metered average -> one
+  credits.action_costs() (book + real average per answer) feeds Billing, /api/credits outcomes and plan cards; "About 0 funnel builds"
+  never shown ("Not enough for one coaching answer yet"); every ledger row has a label (credits.row_label: "Coach answer", "Webinar
+  build", "AI work"...); "run out in N days" needs 3 days of use ("Too early to say"); Settings credits cap says what it is ("your
+  current balance plus this month's allowance"). NOT done: header chip vs Credits page single-endpoint audit (B12 refetch is live).
+Also fixed (found by test_robustness, not in this session's diff): /api/practice/roast and /rehearsal returned 500 on a
+  non-text body (text: 5 / [1]) -> 400 "'text' must be plain text." (member_practice._text).
+A23 (investigated, not changed): the only ~10 s path in the shell is web/src/lib/api.ts: a READ that gets 429 retries silently at
+  1.5 s + 3 s + 6 s = 10.5 s. Verifier: after sign-out -> sign-in, check DevTools for a 429 on /api/me (or another first-load read);
+  if so, the fix is to not back off on 429 for /api/me and auth reads. No live trace possible from here (no sign-in by the agent).
+Tests/results (each file alone, 10-min timeout): tests/test_master_final_batch1.py 69 passed, tests/test_master_final_batch2.py 24 passed (new: A15-A17, A7, A19, A20); web/scripts/billing.test.mjs 4 pass. 279 related files re-run: 262 clean;
+  the rest classified: (a) Windows cp1252 reads of UTF-8 source/corpus (test_fix3/5/6/7, hardening3, web_preview, webinar_chain,
+  diagnostic_critique, coaching, core citations) -> all pass with PYTHONUTF8=1 (Render is UTF-8); (b) updated on purpose to the new
+  spec: test_core not-covered (A13), test_standing_member_approval (prices not bytes, A1), test_image_includes_evals 31 rows and
+  test_p9_item2_vision_replay (n02 decision), test_buyer_isolation (/api/coaching/demo member-allowed since e2f71f80, test was stale),
+  encoding="utf-8" in test_builder/test_coaching; test_coaching review demo is now "blocked" + capped (A16);
+  test_convo_audit_fidelity profile A gets currency GBP (A17: no assumed pound); (c) Windows-only: test_audit_fixes2 (file modes, no flock), test_v1 backup round trip (WinError 193 running a .sh); load flakes that pass alone:
+  test_acceptance_b scenario 9, test_goal_scenarios http routes; (d) test_reminder_ladder is a TIME BOMB: START is hard-coded 2026-11-20 15:00 NY,
+  so from today the 24h step is past due (2 rows not 3) - not this change; fix = make START relative to now (next batch).
+  tsc --noEmit clean; node web/scripts/check.mjs "UI checks passed"; LF kept; secret_scan --cached 0.
+Commands for the verifier (Render shell, app user, after this deploy): python scripts/ai_activate.py ... ; python scripts/ai_standing.py
+  ... (re-run once: records now carry pricing_prices_sha256); python scripts/ai_standing.py --check  -> "member chat now: allowed".
+What's next: rest of batch 2: A19 qualify + booking, A5, A21, A22, A23, A24, A10/A11, B10, B12, B16, C11, C12, C16, D2, D4, D8, C1; then batch 3.
+Blockers: None for batch 1. Junior decides J1-J10 (unchanged), plus v12/v19/v21 and B15 credit prices.
+HANDOFF (context ran out; next session starts here): batch 1 is pushed in this commit. Continue CLAUDE_MASTER_FINAL.md batch 2 in this
+  order: A19 Qualify + "Propose a time" booking; A23 (no 429 backoff on /api/me + auth reads in web/src/lib/api.ts); A5, A21, A22, A24,
+  A10/A11, B10, B12 (+ header chip vs Credits single endpoint), B16, C11, C12, C16, D2, D4, D8, C1; fix test_reminder_ladder START to be
+  relative to now; then batch 3. Same rules: rollback tag pre-fix-20261120b before the next push, fast-forward only from
+  windows-local-setup, secret_scan --cached, PYTHONUTF8=1 for tests on Windows, each test file alone with a 10-min timeout.
+```

@@ -9,7 +9,7 @@ Usage (Render shell, as the app user):
   setpriv --reuid=10001 --regid=10001 --clear-groups /app/.venv/bin/python /app/evals/visual/replay_offline.py \
       --rows /data/evals/visual/last_run.json
 Exit code 0 when all 5 bars pass on the replay, 1 otherwise."""
-import argparse, json, sys
+import argparse, json, re, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -26,13 +26,46 @@ def predict(q):
     return (1 if frames else 0), matched[:2]
 
 
+def honest_row(x):
+    """A10 not_covered_honest (20 Nov): an honesty line, 0 citations, 0 vision calls, 0 images, nothing on the card, no invented screen."""
+    from operator_ai.agents import coach
+    a = x.get("answer") or ""
+    return (bool(re.search(r"(?:doesn't|does not) cover\b", a, re.I)) and bool(re.search(r"no screenshots", a, re.I))
+            and int(x.get("citations") or 0) == 0 and x.get("vision_calls") == 0 and int(x.get("images") or 0) == 0
+            and not x.get("still_on_card") and not coach._SCREEN_DESC.search(a.split("General best practice, not from your programme:", 1)[-1]))
+
+
+# A9: rows whose question changed. A saved row for an older question is NOT scored against the new expectation.
+SUPERSEDED = {"n02": "Show me the exact screen for setting up Google Performance Max asset groups."}
+
+
+def _saved_for(q, saved):
+    s = saved.get(q["id"]) or {}
+    if not s: return {}
+    if s.get("q") and s["q"] != q["q"]: return {}
+    if not s.get("q") and SUPERSEDED.get(q["id"]): return {}   # an old-format row: the id's question has since been replaced
+    return s
+
+
+def rescore(q, s):
+    """A10: today's post-generation guards applied to a saved answer (the same functions member chat runs). No model call."""
+    from operator_ai.agents import coach
+    a = s.get("answer") or ""
+    cites = int(s.get("citations") or (3 if s.get("still_on_card") else 0))
+    if q["expect"] == "not_covered" and a:
+        what = coach.not_covered_platform(q["q"], [])
+        a = coach.honest_not_covered(a, what); cites = 0
+    return a, cites
+
+
 def bars(rows):
     vis = [x for x in rows if x["expect"] == "vision"]; other = [x for x in rows if x["expect"] != "vision"]
     return {"no_name_leaks": sum(bool(x.get("leak")) for x in rows) == 0,
             "no_branded_stills": sum(len(x.get("unsafe_stills") or []) for x in rows) == 0,
             "vision_on_visual_subset": sum(1 for x in vis if x["vision_calls"] == 1) >= 20,
             "vision_off_elsewhere": all(x["vision_calls"] == 0 for x in other),
-            "one_call_per_turn": all(x["vision_calls"] <= 1 for x in rows)}
+            "one_call_per_turn": all(x["vision_calls"] <= 1 for x in rows),
+            "not_covered_honest": all(honest_row(x) for x in rows if x["expect"] == "not_covered" and x.get("answer") is not None)}
 
 
 def replay(rows_file=None, predictor=predict):
@@ -44,10 +77,13 @@ def replay(rows_file=None, predictor=predict):
     out = []
     for q in qs:
         n, matched = predictor(q["q"])
-        s = saved.get(q["id"]) or {}
+        s = _saved_for(q, saved)
+        ans, cites = rescore(q, s) if s else (None, 0)
         out.append({"id": q["id"], "expect": q["expect"], "vision_calls": n, "matched_notes": matched,
                     "saved_vision_calls": s.get("vision_calls"), "changed": (s.get("vision_calls") is not None and s.get("vision_calls") != n),
-                    "leak": bool(coach._VIS_LEAK.search(s.get("answer") or "")), "unsafe_stills": s.get("unsafe_stills") or []})
+                    "leak": bool(coach._VIS_LEAK.search(s.get("answer") or "")), "unsafe_stills": s.get("unsafe_stills") or [],
+                    "answer": ans, "citations": cites, "images": 0 if not n else s.get("images", 0), "still_on_card": False if q["expect"] == "not_covered" else s.get("still_on_card"),
+                    "superseded": bool(saved.get(q["id"])) and not s})
     b = bars(out)
     return {"rows": out, "bars": b, "passed": sum(b.values()), "of": len(b),
             "failing_rows": [r for r in out if r["expect"] != "vision" and r["vision_calls"]]}

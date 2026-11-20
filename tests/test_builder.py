@@ -103,4 +103,4 @@ def test_reset_is_demo_only_and_clears_undecided_drafts(env):
 def test_ui_and_api_strings_have_no_banned_names():
     root = Path(__file__).resolve().parent.parent
     for f in ["operator_ai/departments.py", "web/src/views/Builder.tsx"]:
-        assert not BANNED.search((root / f).read_text()), f
+        assert not BANNED.search((root / f).read_text(encoding="utf-8")), f

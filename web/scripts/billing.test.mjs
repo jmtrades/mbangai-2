@@ -14,6 +14,11 @@ test("outcomes come before credits and round down", () => {
   assert.equal(B.outcomes(-50, actions)[1].count, 0);
 });
 
+test("A20: no 'About 0 ...' line; a balance below one answer says so", () => {
+  assert.equal(B.outcomeSentence(250, actions), "About 10 coaching answers, or 2 images");
+  assert.equal(B.outcomeSentence(10, actions), "Not enough for one coaching answer yet");
+});
+
 test("confirm tiers: preview from 100, explicit 'I understand' from 1,000", () => {
   assert.equal(B.confirmTier(99), "none");
   assert.equal(B.confirmTier(100), "preview");

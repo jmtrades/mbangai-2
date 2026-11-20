@@ -21,7 +21,7 @@ How it works:
 - Isolation: the wallet, ledger and orders live in each workspace's own DB. The platform config (plans, packs, rates) is one JSON
   file that only the owner can change. The owner's own workspace is never charged.
 """
-import calendar, contextlib, json, math, os, secrets, threading, time
+import calendar, contextlib, json, math, os, re, secrets, threading, time
 from .config import brand as _brand
 from pathlib import Path
 from . import db
@@ -374,6 +374,15 @@ def answer_cost():
         return max(1, round(sum(vals) / len(vals))) if vals else ANSWER_COST_DEFAULT
     except Exception: return ANSWER_COST_DEFAULT
 
+def action_costs(book=None):
+    """A5/A20: the ONE price list every "what's left" line uses (Billing, Credits, plan cards, the low-balance line): the live price
+    book, with a coach answer at this workspace's real metered average (answer_cost) instead of the book's flat figure."""
+    from . import price_book
+    b = book or price_book.current()
+    out = {k: {"credits": a.get("credits"), "unit": a.get("unit")} for k, a in (b.get("actions") or {}).items()}
+    if "coach_answer" in out: out["coach_answer"] = {"credits": answer_cost(), "unit": "answer", "basis": "your average per answer"}
+    return out
+
 def _resume_init():
     db.x("CREATE TABLE IF NOT EXISTS credit_resume(token TEXT PRIMARY KEY, ts REAL, username TEXT, kind TEXT, path TEXT, inputs TEXT, used REAL)")
 
@@ -555,7 +564,31 @@ def _warn_if_low():
                                   f"{max(0, tot):,.0f} credits left this cycle. Top up to keep AI, renders and sends running.")
         except Exception: pass
 
+ROW_LABEL = {"coach": "Coach answer", "coach_answer": "Coach answer", "chat": "Chat answer", "chat_quick": "Quick reply", "review": "Ad review",
+             "reviewer": "Work review", "critique": "Draft check", "webinar": "Webinar build", "webinar_build": "Webinar build",
+             "funnel": "Funnel build", "funnel_build": "Funnel build", "vsl": "VSL build", "image": "Image", "video": "Video",
+             "voice_minute": "Voice minutes", "tokens": "AI answer", "llm_call": "AI request", "tool_call": "Agent step",
+             "browser_page": "Web research", "media_render": "Video or image render", "send": "Approved send", "api_action": "Connected-app action",
+             "grant": "Monthly allowance", "topup": "Credit top-up", "refund": "Credits given back"}
+
+def row_label(r):
+    """A20: every ledger row says what it was for ("Coach answer", "Ad review"); never a bare "-3 (887 tokens)"."""
+    ref = str(r.get("ref") or "").lower(); kind = str(r.get("kind") or "").lower(); det = str(r.get("detail") or "")
+    for k in (ref, ref.split(":")[0], kind):
+        if k in ROW_LABEL: return ROW_LABEL[k]
+    m = re.search(r"\b(coach|review|webinar|funnel|vsl|image|video|research|send)\b", (ref + " " + det).lower())
+    if m: return ROW_LABEL.get(m.group(1), m.group(1).title())
+    return "Credits added" if float(r.get("amount") or 0) > 0 else "AI work"
+
 def history(limit=100):
+    rows = [dict(r) for r in _history_rows(limit)]
+    for r in rows:
+        r["label"] = row_label(r)
+        if re.match(r"^\s*[\d.,]+\s+\w+\s*$", str(r.get("detail") or "")) or not str(r.get("detail") or "").strip():
+            r["detail"] = (r["label"] + (" · " + str(r["detail"]).strip() if str(r.get("detail") or "").strip() else "")).strip()
+    return rows
+
+def _history_rows(limit=100):
     if not _charged(): return []
     _init()
     if _v2():
@@ -1207,7 +1240,7 @@ def _v2_balance_extra():
     from . import price_book
     w = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True) or {}
     tot = (w.get("allowance_left") or 0) + (w.get("topup_left") or 0)
-    return {"lots": L.lots_view(), "outcomes": price_book.outcomes(tot), "price_book_version": price_book.current()["version"],
+    return {"lots": L.lots_view(), "outcomes": price_book.outcomes(tot, costs=action_costs()), "price_book_version": price_book.current()["version"],
             "interval": w.get("interval") or "m", "term_end": w.get("term_end")}
 
 

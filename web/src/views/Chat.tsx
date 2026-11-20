@@ -118,7 +118,7 @@ function ThreadView({ id, onChange, staff = false }: { id: number; onChange: () 
           className="min-h-9 flex-1 resize-none bg-transparent px-1 py-1.5 text-[13.5px] outline-none" />
         <Button type="submit" variant="primary" size="sm" disabled={busy || reading || (!text.trim() && !files.length)}>{busy ? "Sending…" : "Send"}</Button>
       </form>
-      <p className="mt-2 text-[11.5px] text-muted-foreground">Files are read on this server (text extraction and local OCR, no AI). With the AI budget at 0, answers are saved replays or rules-only extracts from the course: needs AI budget for written answers.</p>
+      <p className="mt-2 text-[11.5px] text-muted-foreground">Files are read on this server (text extraction and local OCR, no AI). Each answer says whether AI wrote it and what it cost.</p>
     </Card>
   );
 }

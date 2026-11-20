@@ -24,6 +24,13 @@ def _b(fn, *a, **k):
     except ValueError as e: raise HTTPException(400, str(e))
 
 
+def _text(p, k):
+    """A wrong-shaped body (text: 5 or [1]) is the caller's mistake: a 400, never a 500."""
+    v = p.get(k)
+    if v is not None and not isinstance(v, str): raise HTTPException(400, f"'{k}' must be plain text.")
+    return v
+
+
 @router.get("/api/practice/drills")
 def drills(u=Depends(R("practice"))): return beyond.drills_for(u)
 
@@ -37,7 +44,7 @@ def roast(p: dict = Body(...), u=Depends(R("practice"))):
     """Roast the member's own pasted document. Titles are namespaced per member so versions never mix across members."""
     title = str(p.get("title") or "Untitled")[:120]
     beyond.init()
-    out = _b(beyond.roast, p.get("text") or "", f"{_mk(u)}{SEP}{title}", p.get("kind", "auto"), _mk(u))
+    out = _b(beyond.roast, _text(p, "text") or "", f"{_mk(u)}{SEP}{title}", p.get("kind", "auto"), _mk(u))
     out["title"] = title
     return out
 
@@ -53,7 +60,7 @@ def roast_docs(u=Depends(R("practice"))):
 def rehearsal(p: dict = Body(...), u=Depends(R("practice"))):
     if p.get("audio_b64"): raise HTTPException(400, "Paste the transcript of your run-through. Audio upload isn't available for practice yet.")
     beyond.init()
-    return _b(beyond.rehearsal, p.get("transcript"), None, "rehearsal.txt", str(p.get("title") or "Rehearsal")[:120], p.get("minutes"), _mk(u))
+    return _b(beyond.rehearsal, _text(p, "transcript"), None, "rehearsal.txt", str(p.get("title") or "Rehearsal")[:120], p.get("minutes"), _mk(u))
 
 
 @router.get("/api/practice/rehearsal")

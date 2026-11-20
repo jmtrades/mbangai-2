@@ -36,6 +36,33 @@ function Spark({ vals }: { vals: number[] }) {
   return <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden className="text-foreground/60"><polyline points={pts} fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>;
 }
 
+type VisualRun = { file: string; run_id: string; time_uk: string; bars: Record<string, boolean>; bars_passed: string; score: number; spend_usd: number | null;
+  rows: number; verdict: string; failing_rows: { id: string; expect: string; vision_calls: number | null; images: number | null }[]; refused?: string | null };
+
+/** A8: the paid visual evals run in the server shell (stored on the data disk), newest first. */
+function VisualRuns() {
+  const v = useAsync(() => api<{ dir_exists: boolean; runs: VisualRun[] }>("/api/evals/visual"));
+  if (v.error !== undefined || !v.data) return null;
+  const runs = v.data.runs;
+  return (
+    <Card className="mt-4">
+      <CardHeader title="Visual evals (paid runs)" subtitle={runs.length ? `${runs.length} run${runs.length > 1 ? "s" : ""} on the data disk, newest first` : "No visual eval runs on the data disk yet."} />
+      {runs.length ? (
+        <ul className="grid gap-2 text-[13px]">
+          {runs.map((r) => (
+            <li key={r.file} className="grid gap-0.5">
+              <p><span className={r.verdict === "PASS" ? "text-ok" : "text-bad"}>{r.verdict}</span> · {r.run_id} · {r.time_uk} UK · bars {r.bars_passed} · score {r.score}/100{r.spend_usd != null ? ` · US$${Number(r.spend_usd).toFixed(4)}` : ""}</p>
+              {r.refused ? <p className="text-[12px] text-muted-foreground">Not run: {r.refused}</p> : null}
+              {Object.entries(r.bars).filter(([, ok]) => !ok).length ? <p className="text-[12px] text-muted-foreground">Failed bars: {Object.entries(r.bars).filter(([, ok]) => !ok).map(([k]) => k).join(", ")}</p> : null}
+              {r.failing_rows.length ? <p className="text-[12px] text-muted-foreground">Rows: {r.failing_rows.map((x) => `${x.id} (${x.expect}, vision ${x.vision_calls ?? "?"})`).join(", ")}</p> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </Card>
+  );
+}
+
 export default function Evals(_: { me: Me; go: (k: string) => void }) {
   const d = useAsync(() => Promise.all([api<EvalRun[]>("/api/evals"), api<EvalSet>("/api/evalset")]));
   const [all, setAll] = React.useState(false);
@@ -45,7 +72,8 @@ export default function Evals(_: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="Quality checks" subtitle={`${es.total} questions: ${es.gold} answerable (${es.multi} multi-part, ${es.tricky} tricky) and ${es.not_covered} out of scope, plus ${es.audits} review tasks. Every run is stored; the trend shows recent runs.`} actions={<Demo title="Measured on the demo build" />} />
-      {!M.length ? <Card><Empty title="No eval runs yet" hint="Evals are run offline from the scripts folder." /></Card> : (
+      <VisualRuns />
+      {!M.length ? <Card><Empty title="No answer-quality runs yet" hint="Answer evals are run offline from the scripts folder. Paid visual evals are listed above." /></Card> : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {M.map((m) => {
             const [th, label, help, lower] = T[m.k], v = m.vals[m.vals.length - 1], prev = m.vals.length > 1 ? m.vals[m.vals.length - 2] : null;

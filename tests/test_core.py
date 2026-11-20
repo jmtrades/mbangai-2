@@ -46,7 +46,8 @@ def test_coach_fallback_is_cited_and_honest():
     assert o.get("mode") == "rules" or "doesn't cover" in o["answer"] or "lessons touch on" in o["answer"]
     o2 = coach.run("zzqx flurble wombat quantum")
     # Coach P1 (a43abe1a, 13 Nov): an answer with no valid citation is recorded as provenance "general" (it was "best_knowledge")
-    assert o2["covered"] == "no" and o2.get("provenance") == "general" and o2.get("general_advice") is True and "doesn't cover" not in o2["answer"]   # 03:11 order: no refusals in text
+    # MASTER_FINAL A13 (20 Nov) supersedes the 03:11 "no refusals" order: a not-covered answer must open with the honest line and carry 0 citations
+    assert o2["covered"] == "no" and o2.get("provenance") == "general" and o2.get("general_advice") is True and "doesn't cover" in o2["answer"] and not o2.get("citations")
 
 def test_reviewer_heuristic_scores_and_cites():
     o = reviewer.run("Unlock growth! Click here, DM me, or book a call. Guaranteed results.", kind="ad")

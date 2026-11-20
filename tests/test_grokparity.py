@@ -95,6 +95,7 @@ def test_ai_image_tool_edits_upload(base, xon):
     assert "AI edit" in r and (sb.store(k) / "images" / "edited.png").exists() and xon[0]["url"].endswith("/edits")
     with pytest.raises(Exception): T.ai_image(c, {"prompt": "x", "edit": "../../etc/passwd"})
 
+@pytest.mark.skipif(os.name == "nt", reason="creates a symlink: needs a privilege Windows dev machines lack; runs on Linux CI and Render")
 def test_publish_preview_and_serve(base):
     k = "e" * 32; d = sb.store(k) / "site"; d.mkdir(parents=True)
     (d / "index.html").write_text("<h1>hi</h1>"); (d / "app.js").write_text("1"); (d / ".env").write_text("SECRET")

@@ -43,6 +43,45 @@ def lead_create(p: dict = Body(...), u=Depends(R("leads"))):
             "message": "Saved to your leads. Nothing was sent." + (" Marked do not contact: no follow-up or message will ever go to them." if dnc else "")}
 
 
+@router.post("/api/leads/import")
+def lead_import(p: dict = Body(...), u=Depends(R("leads"))):
+    """A19: CSV import with a preview. Header row optional (name,email,phone,source,notes). Rows whose email is already a lead, or
+    repeated in the file, are skipped (dedupe). dry_run=true only previews. Nothing is ever sent."""
+    import csv, io
+    raw = str(p.get("csv") or "")[:200_000]
+    rows = [r for r in csv.reader(io.StringIO(raw)) if any(c.strip() for c in r)]
+    if not rows: raise HTTPException(400, "Paste at least one row: name, email, phone, source, notes.")
+    cols = ["name", "email", "phone", "source", "notes"]
+    if any(c.strip().lower() in ("name", "email") for c in rows[0]):
+        cols = [c.strip().lower() for c in rows[0]]; rows = rows[1:]
+    have = {str(r["email"] or "").lower() for r in db.q("SELECT email FROM leads WHERE email IS NOT NULL AND email<>''")}
+    have_names = {str(r["name"] or "").strip().lower() for r in db.q("SELECT name FROM leads WHERE email IS NULL OR email=''")}
+    seen, out = set(), []
+    for r in rows[:500]:
+        d = {cols[i]: c.strip() for i, c in enumerate(r) if i < len(cols)}
+        name, email = d.get("name", "")[:120], d.get("email", "")[:200].lower()
+        why = None
+        if not name and not email: why = "no name or email"
+        elif email and not _EMAIL.match(email): why = "email doesn't look right"
+        elif email and email in have: why = "already a lead"
+        elif email and email in seen: why = "repeated in this file"
+        elif not email and name.lower() in have_names: why = "already a lead"
+        elif not email and ("n:" + name.lower()) in seen: why = "repeated in this file"
+        seen.add(email or "n:" + name.lower())
+        out.append({"name": name, "email": email, "phone": d.get("phone", "")[:40], "source": d.get("source", "")[:80] or "CSV import",
+                    "notes": d.get("notes", "")[:300], "skip": why})
+    add = [x for x in out if not x["skip"]]
+    if p.get("dry_run", True):
+        return {"ok": True, "preview": out, "will_add": len(add), "will_skip": len(out) - len(add), "sent": 0}
+    for x in add:
+        extra = {k: x[k] for k in ("phone", "notes") if x[k]}
+        db.x("INSERT INTO leads(name,email,source,message,answers,score,tier,status,created,demo) VALUES(?,?,?,?,?,?,?,?,?,0)",
+             (x["name"] or x["email"], x["email"], x["source"], "", json.dumps(extra), None, None, "new", time.time()))
+    db.audit(u["username"], "leads_imported", "leads", f"{len(add)} added, {len(out) - len(add)} skipped; nothing sent")
+    return {"ok": True, "added": len(add), "skipped": len(out) - len(add), "sent": 0,
+            "message": f"Added {len(add)} lead{'s' if len(add) != 1 else ''}; skipped {len(out) - len(add)}. Nothing was sent."}
+
+
 @router.patch("/api/leads/{lid}")
 def lead_update(lid: int, p: dict = Body(...), u=Depends(R("leads"))):
     row = db.q("SELECT * FROM leads WHERE id=?", (lid,), one=True)

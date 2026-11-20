@@ -130,7 +130,8 @@ def _is_answer(reply):
     if QUESTION_ONLY.match(t) and len(t.split()) <= 8: return False
     return True
 
-def _fmt_price(p, cur="£"):
+def _fmt_price(p, cur=""):
+    """A17: the symbol the member typed, else their profile currency, else none (never an assumed £)."""
     if p in (None, ""): return ""
     try:
         v = float(str(p).replace(",", "").replace("£", "").replace("$", "").replace("€", "").strip())
@@ -143,7 +144,8 @@ def budget_ask(member=None, prospect=None):
     Member-specific when a profile with offer/price is supplied; otherwise an honest generic reason. Never a universal minimum or a loan/credit line."""
     m = member or {}
     offer = str(m.get("offer") or m.get("core_offer") or "").strip()[:80]
-    price = _fmt_price(m.get("price"), str(m.get("currency") or "£")[:1] if m.get("currency") else "£")
+    from .workers import SYMBOL
+    price = _fmt_price(m.get("price"), SYMBOL.get(str(m.get("currency") or "").upper(), ""))
     biz = str(m.get("business_name") or "").strip()[:60]
     if offer and price: why = f"Here's why I ask: {offer} is {price}, so I'd rather tell you straight whether it fits than waste your time."
     elif offer: why = f"Here's why I ask: {offer} takes real time and money to do properly, so I'd rather tell you straight whether it fits than waste your time."
