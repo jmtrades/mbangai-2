@@ -56,21 +56,21 @@ export function CostPreview({ cost, what, balance, balanceAfter, upto, paidOpen,
         {balance !== undefined && (
           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-[13.5px] tabular-nums">
             <dt className="text-muted-foreground">Your balance</dt><dd className="text-right">{fmt(balance)}</dd>
-            <dt className="text-muted-foreground">Balance after</dt>
-            <dd className={cn("text-right", (balanceAfter ?? balance - cost) < 0 && "text-warn")}>{fmt(Math.max(0, balanceAfter ?? balance - cost))}</dd>
+            {(balanceAfter ?? balance - cost) < 0 ? <><dt className="text-muted-foreground">You need</dt><dd className="text-right text-warn">{fmt(-(balanceAfter ?? balance - cost))} more</dd></>
+              : <><dt className="text-muted-foreground">Balance after</dt><dd className="text-right">{fmt(balanceAfter ?? balance - cost)}</dd></>}
           </dl>)}
         {balance !== undefined && (balanceAfter ?? balance - cost) >= 0 && (
           <p className="mt-2 text-[13px] text-muted-foreground">Included in your credits.</p>)}
         {balance !== undefined && (balanceAfter ?? balance - cost) < 0 && (
           <p className="mt-2 text-[13px] text-warn">{upto ? "It runs until your credits run out, then pauses. Nothing found so far is lost."
-            : paidOpen ? "You don't have enough yet: it pauses with nothing lost and builds by itself after a top-up."
+            : paidOpen ? `You need ${fmt(-(balanceAfter ?? balance - cost))} more credits for this. Top up first, or pick a smaller build.`
             : "Your credits don't cover this yet. Builds this size need a paid plan, and paid plans open soon. Nothing has been charged."}</p>)}
         {tier === "understand" && (
           <label className="mt-3 inline-flex items-start gap-2 text-[13.5px]"><input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />
             <span>I understand this uses {fmt(cost)} credits</span></label>)}
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="ghost" onClick={onCancel}>Cancel</Button>
-          <Button variant="primary" onClick={onConfirm} disabled={!canConfirm(tier, ticked) || (!upto && paidOpen === false && balance !== undefined && (balanceAfter ?? balance - cost) < 0)}>Go ahead</Button>
+          <Button variant="primary" onClick={onConfirm} disabled={!canConfirm(tier, ticked) || (!upto && balance !== undefined && (balanceAfter ?? balance - cost) < 0)}>Go ahead</Button>
         </div>
       </div>
     </div>

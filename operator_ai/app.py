@@ -892,6 +892,13 @@ def _coach_ai_state():
     from . import ai_ledger as _al   # FINAL B1: a cap hit says "paused, back tomorrow" plainly
     return {"on": False, "message": _al.member_pause_message(why) or COACH_AI_OFF, **({"paused": "today"} if _al.member_pause_message(why) == _al.PAUSE_TODAY else {})}
 
+@app.get("/api/owner/ai-health")
+def api_health_owner(u=Depends(R("settings"))):
+    """D8: the owner Plan page's AI status and model. They read '…' forever: on the public host /api/health is cut to {ok} (public_edge),
+    so the page needs its own signed-in route. No secrets, no model call."""
+    st = llm.ai_state("chat")
+    return {"ai": {"on": bool(st["on"]), "label": "On" if st["on"] else (st.get("reason") or "Off")}, "model": config.LLM_MODEL,
+            "llm": "available" if st["on"] else "unavailable"}
 @app.get("/api/coach/status")
 def api_coach_status(u=Depends(R("coach"))):
     return _coach_ai_state()
@@ -1078,7 +1085,8 @@ def runs(agent: str = "", limit: int = 50, students: bool = False, subject: str 
     extra = sorted(RUN_ROLE_AGENTS.get(u["role"], set()))   # same rule as can_see_run (detail)
     mine = "" if u["role"] in ("owner", "coach") else " AND (subject=?" + (f" OR agent IN ({','.join('?' * len(extra))})" if extra else "") + ")"
     args = ([agent] if agent else []) + ([u["username"], *extra] if mine else []) + [limit]
-    who = " AND subject LIKE 'student%'" if students else ""
+    who = " AND (subject LIKE 'student%' OR subject=?)" if students else ""   # B12: a member's own questions count too (subject = their username)
+    if students: args.insert(-1, u["username"])
     if subject: who += " AND subject=?"; args.insert(-1, subject)
     return db.q("SELECT id,agent,title,subject,status,started,finished,llm,CASE WHEN json_valid(input) THEN json_extract(input,'$.student') END asked_by,"
                 " CASE WHEN json_valid(input) THEN json_extract(input,'$.replayed_from') END replayed_from FROM runs WHERE 1=1"

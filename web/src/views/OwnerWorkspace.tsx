@@ -28,7 +28,7 @@ export function OwnerSetup({ go }: { me: Me; go: (k: string) => void }) {
   const prof = useAsync(() => api<Prof>("/api/profile"), [tick]);
   const kb = useAsync(() => api<Corpus[]>("/api/owner/kb"), []);
   const con = useAsync(() => api<Conn[]>("/api/connectors"), []);
-  const h = useAsync(() => api<Health>("/api/health"), []);
+  const h = useAsync(() => api<Health>("/api/owner/ai-health"), []);
   const dl = useAsync(() => api<{ items: { skill: string; practice?: boolean }[] }>(`${ASK_API}/deliverables`), []);
   const built = (dl.data?.items ?? []).filter((x) => !x.practice && (x.skill === "webinar" || x.skill === "ads")).length;
   const p = prof.data; const d = (p?.data ?? {}) as Record<string, unknown>;
@@ -103,7 +103,7 @@ export function AiBudgetCard() {
 
 export function OwnerPlan({ go }: { me: Me; go: (k: string) => void }) {
   const s = useAsync(() => api<{ ai_token_budget: number; critique_token_budget: number }>("/api/settings"), []);
-  const h = useAsync(() => api<Health>("/api/health"), []);
+  const h = useAsync(() => api<Health>("/api/owner/ai-health"), []);
   const runs = useAsync(() => api<{ started: number; llm?: string | null }[]>("/api/runs?limit=200"), []);
   const day = Date.now() / 1000 - 86400; const today = (runs.data ?? []).filter((r) => r.started > day);
   return (
@@ -115,9 +115,10 @@ export function OwnerPlan({ go }: { me: Me; go: (k: string) => void }) {
             <div className="flex justify-between"><dt>Self-critique AI rewrites</dt><dd className="font-mono">{s.data.critique_token_budget ? `${n(s.data.critique_token_budget)} tokens` : "off (rules checks still run)"}</dd></div></dl> : <Skeleton className="h-12" />}</Card>
         <AiBudgetCard />
         <Card><CardHeader title="Activity" subtitle="Last 24 hours" />
-          <dl className="grid gap-2 text-[13.5px]"><div className="flex justify-between"><dt>Runs</dt><dd className="font-mono">{runs.data ? n(today.length) : "…"}</dd></div>
-            <div className="flex justify-between"><dt>AI status</dt><dd>{h.data?.ai.label ?? "…"}</dd></div>
-            <div className="flex justify-between"><dt>Model</dt><dd className="font-mono text-[12px]">{h.data?.model ?? "…"}</dd></div></dl></Card>
+          <dl className="grid gap-2 text-[13.5px]"><div className="flex justify-between"><dt>Runs in this workspace</dt><dd className="font-mono">{runs.data ? n(today.length) : runs.error !== undefined ? "Couldn't load" : "…"}</dd></div>
+            <div className="flex justify-between"><dt>AI status</dt><dd>{h.data?.ai.label ?? (h.error !== undefined ? "Couldn't load" : "…")}</dd></div>
+            <div className="flex justify-between"><dt>Model</dt><dd className="font-mono text-[12px]">{h.data?.model ?? (h.error !== undefined ? "Couldn't load" : "…")}</dd></div>
+            <p className="text-[12px] text-muted-foreground">Members' credit use is on <button className="underline" onClick={() => go("usage")}>Usage</button>.</p></dl></Card>
         <Card className="sm:col-span-2"><CardHeader title="Client plans" subtitle="Each client workspace has its own Plan and billing page with its plan and limits." />
           <Button size="sm" onClick={() => go("settings")}>Settings</Button></Card>
       </div>

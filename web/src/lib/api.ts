@@ -82,8 +82,10 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
       }
     }
     // Busy (rate limit): reads retry quietly with backoff instead of showing an error; writes never auto-repeat.
-    if (r.status !== 429 || body !== undefined || i >= 3) break;
-    await new Promise((z) => setTimeout(z, 1500 * 2 ** i));
+    // A23: the session/auth reads the shell waits on after sign-in get ONE quick retry (0.5 s), never the 10.5 s backoff ladder.
+    const quick = /^\/api\/(me|auth\/|session|login)/.test(url);
+    if (r.status !== 429 || body !== undefined || i >= (quick ? 1 : 3)) break;
+    await new Promise((z) => setTimeout(z, quick ? 500 : 1500 * 2 ** i));
   }
   if (!r.ok) return fail(r);
   noteCredits(r);

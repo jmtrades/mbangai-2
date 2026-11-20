@@ -18,6 +18,8 @@ const parse = (a: Lead["answers"]): Answers => { if (typeof a !== "string") retu
 const plain = (s: string) => s.replace(/\s*\(DEMO\)$/, "");
 /** "routed:closer_demo_1" -> "Closer 1"; "routed:nurture-list" -> "Nurture list" */
 const routed = (s: string | null) => {
+  const QS: Record<string, string> = { qualified: "Qualified", not_yet: "Not yet qualified", not_a_fit: "Not a fit", do_not_contact: "Do not contact" };
+  if (s && QS[s]) return QS[s];
   if (!s || !s.startsWith("routed:")) return s === "new" || !s ? "Not routed yet" : s;
   const w = s.slice(7).replace(/_demo_?/, " ").replace(/-/g, " ");
   return w.charAt(0).toUpperCase() + w.slice(1);
@@ -158,6 +160,7 @@ function Detail({ l, drafts, canQueue, go }: { l: Lead; drafts: QItem[]; canQueu
         {row("Routed to", routed(l.status))}
         {row("Email", l.email)}
       </dl>
+      {!l.demo && <LeadActions key={l.id} l={l} go={go} />}
       {canQueue && (
         <div className="mt-4 border-t border-border pt-4">
           <p className="mb-2 text-[12px] font-medium">Drafts for this lead</p>
@@ -170,6 +173,51 @@ function Detail({ l, drafts, canQueue, go }: { l: Lead; drafts: QItem[]; canQueu
         </div>
       )}
     </Card>
+  );
+}
+
+interface QQ { key: string; q: string; options?: string[] }
+/** A19: Qualify (record the answers, scored by the same rules as every inbound lead) and Propose a time (a booking draft for approval). */
+function LeadActions({ l, go }: { l: Lead; go: (k: string) => void }) {
+  const [open, setOpen] = React.useState<"" | "qualify" | "book">("");
+  const [qs, setQs] = React.useState<QQ[]>([]); const [ans, setAns] = React.useState<Record<string, string>>({});
+  const [slots, setSlots] = React.useState(["", "", ""]); const [mins, setMins] = React.useState("30");
+  const [msg, setMsg] = React.useState(""); const [qid, setQid] = React.useState<number | null>(null);
+  const [err, setErr] = React.useState<unknown>(undefined); const [busy, setBusy] = React.useState(false);
+  const run = async (fn: () => Promise<void>) => { setBusy(true); setErr(undefined); try { await fn(); } catch (e) { setErr(e); } finally { setBusy(false); } };
+  const inp = "h-8 w-full rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]";
+  const openQ = () => { setOpen(open === "qualify" ? "" : "qualify"); setMsg(""); if (!qs.length) void run(async () => setQs((await api<{ questions: QQ[] }>("/api/leads/qualify/questions")).questions)); };
+  const iso = (v: string) => { const d = new Date(v); return isNaN(d.getTime()) ? "" : (() => { const o = -d.getTimezoneOffset(), s = o >= 0 ? "+" : "-", a = Math.abs(o);
+    return `${v.length === 16 ? v + ":00" : v}${s}${String(Math.floor(a / 60)).padStart(2, "0")}:${String(a % 60).padStart(2, "0")}`; })(); };
+  return (
+    <div className="mt-4 border-t border-border pt-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant={open === "qualify" ? "primary" : undefined} onClick={openQ}>Qualify</Button>
+        <Button size="sm" variant={open === "book" ? "primary" : undefined} disabled={!l.email} title={l.email ? undefined : "Add an email first"} onClick={() => { setOpen(open === "book" ? "" : "book"); setMsg(""); }}>Propose a time</Button>
+      </div>
+      {msg && <p role="status" className="mt-2 text-[12.5px] text-ok">{msg}{qid !== null && <> <button className="underline" onClick={() => go(`queue?item=${qid}`)}>Open it</button></>}</p>}
+      {err !== undefined && <div className="mt-2"><ErrorBox error={err} /></div>}
+      {open === "qualify" && (
+        <form className="mt-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); void run(async () => {
+          const r = await api<{ label: string; score: number; ask_next: string[] }>(`/api/leads/${l.id}/qualify`, { method: "POST", body: JSON.stringify({ answers: ans }) });
+          setQid(null); setMsg(`${r.label} (score ${r.score}).${r.ask_next.length ? ` Still to ask: ${r.ask_next.join(", ")}.` : ""} Nothing was sent.`); }); }}>
+          {qs.map((q) => (<label key={q.key} className="grid gap-1 text-[12.5px]"><span>{q.q}</span>
+            {q.options ? <select className={inp} value={ans[q.key] ?? ""} onChange={(e) => setAns({ ...ans, [q.key]: e.target.value })}><option value="">Not asked yet</option>{q.options.map((o) => <option key={o}>{o}</option>)}</select>
+              : <input className={inp} value={ans[q.key] ?? ""} onChange={(e) => setAns({ ...ans, [q.key]: e.target.value })} />}</label>))}
+          <div><Button size="sm" variant="primary" type="submit" disabled={busy || !Object.values(ans).some((v) => v.trim())}>{busy ? "Saving…" : "Save answers"}</Button></div>
+        </form>
+      )}
+      {open === "book" && (
+        <form className="mt-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); void run(async () => {
+          const r = await api<{ message: string; draft: { id: number } }>(`/api/leads/${l.id}/propose-time`, { method: "POST", body: JSON.stringify({ slots: slots.filter(Boolean).map(iso), minutes: Number(mins), tz: Intl.DateTimeFormat().resolvedOptions().timeZone }) });
+          setQid(r.draft.id); setMsg(r.message); }); }}>
+          <p className="text-[12.5px] text-muted-foreground">Up to three times you're free. A draft goes to your approval queue; nothing is sent or booked until you approve it.</p>
+          {slots.map((s, i) => <input key={i} type="datetime-local" aria-label={`Time ${i + 1}`} className={inp} value={s} onChange={(e) => setSlots(slots.map((x, j) => (j === i ? e.target.value : x)))} />)}
+          <label className="flex items-center gap-2 text-[12.5px]">Length <select className={cn(inp, "w-auto")} value={mins} onChange={(e) => setMins(e.target.value)}>{["15", "30", "45", "60"].map((m) => <option key={m} value={m}>{m} min</option>)}</select></label>
+          <div><Button size="sm" variant="primary" type="submit" disabled={busy || !slots.some(Boolean)}>{busy ? "Saving…" : "Draft the invite"}</Button></div>
+        </form>
+      )}
+    </div>
   );
 }
 

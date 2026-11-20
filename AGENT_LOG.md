@@ -1634,3 +1634,47 @@ HANDOFF (context ran out; next session starts here): batch 1 is pushed in this c
   relative to now; then batch 3. Same rules: rollback tag pre-fix-20261120b before the next push, fast-forward only from
   windows-local-setup, secret_scan --cached, PYTHONUTF8=1 for tests on Windows, each test file alone with a 10-min timeout.
 ```
+
+```text
+Date/time: 2026-11-20 (Europe/London)
+Author: Claude Code
+What done: CLAUDE_MASTER_FINAL.md batch 2 (part). Base 29b01706 (= live). Rollback tag: pre-fix-20261120b = 29b01706 (pushed first).
+Time bomb: tests/test_reminder_ladder.py drafted with the real clock against a hard-coded 20 Nov 2026 15:00 NY booking -> the ladder's
+  clock is frozen at 1 Nov 2026 in the test (fixture _frozen_clock). 8/8 pass. (Addendum G36 part 1.)
+A19 rest: POST /api/leads/{id}/qualify records answers to the qualifying questions (agents.sales.QUESTIONS) and scores them with the one
+  scorer every inbound path uses (sales.score_lead): status qualified / not_yet (missing core answers listed) / not_a_fit; GET
+  /api/leads/qualify/questions. POST /api/leads/{id}/propose-time: 1-3 slots (ISO with offset; past or zone-less -> 400) -> ONE booking
+  draft in the approval queue carrying meta.booking {start, minutes, tz, options}, so approval books through the connected calendar
+  (delivery_bridge says PRACTICE when none is connected). Nothing is sent or booked. Leads detail: "Qualify" and "Propose a time" forms;
+  statuses read "Qualified / Not yet qualified / Not a fit".
+A23: web/src/lib/api.ts: /api/me, /api/auth/*, session reads get ONE 0.5 s retry on 429 instead of the 1.5+3+6 s ladder (the ~10 s hang).
+  Not traced live (no sign-in by the agent); verifier: sign out -> sign in reaches Home in < 2 s.
+A21: cost cards (CostConfirmCard, CostPreview) never show "Balance after 0": they show "You need N more", disable Go ahead, link Top up;
+  a webinar card adds "Or ask for the script and slides only".
+  NOT done: hosted-vs-script routing (A5 "no hold without an explicit Host it for me"): "build my webinar" in chat still starts the hosted
+  1,650-credit flow (webinarrun.wants_webinar); ~10 test files assert that routing, so it needs its own change + test rework.
+A22: greeting uses the FIRST name ("Test Dad" -> "Good morning, Test"; an all-caps TEST/DEMO marker is still skipped). Wizard moves by
+  step id (a changed step list used to skip steps and close early) and fires "profile-saved"; every useAsync screen refetches on it, so
+  Get started / Profile show saved values at once. Not traced live (root cause of "closes after step 4" is the likely one above).
+A24: check-in reply now quotes the numbers just submitted against the member's targets ("Logged for the week of 16 Nov: 20 outreach
+  (target 50), 2 calls booked (target 4)."), then the one next step; a profile step is prefixed "Separately". The table shows "Week of" and
+  a new "Submitted" date (workspace time zone). NOT done: the command-centre error-like line (text never captured: VERIFY FIRST).
+B12: Coach "Recent questions" showed none for members: /api/runs?students=1 only matched subject LIKE 'student%' -> also the asker's own.
+B16: scripts/e2e_full_system.py code_sha(): git -> RENDER_GIT_COMMIT -> live /health sha (no crash without git).
+C11: #/diagnostic no longer POSTs on view: it GETs the example numbers into the form; runs only on the member's click.
+C12: "(DEMO)" sample buttons -> "Practice example (not your data)" (Calls, Reviewer); Builder subtitle says practice example.
+D4: Fulfilment model labels "(your currency, example)" not "($, demo)"; owner AI budget tile labelled US$.
+D8: owner Plan page "AI status / Model" read "..." forever: /api/health is cut to {ok} on the public host -> new signed-in
+  GET /api/owner/ai-health; "Runs" relabelled "Runs in this workspace" with a link to Usage for members' credits.
+Tests: tests/test_master_final_batch2.py 31 passed (new: A19 qualify/propose, A22, A24, B12, B16, C11/C12/D4, D8); test_reminder_ladder 8;
+  91 related files re-run one per process, 10-min timeout: all pass (test_personalisation_everywhere has 16 expected xfails). tsc + check.mjs + billing.test.mjs clean.
+NOT done in batch 2 (next session, this order): A5 hosted opt-in routing (above); A10/A11 (paid eval runs: Junior); C16 outcome counters
+  from the ledger; D2 command-centre contradictions; C1 Google self-check (GOOGLE_OAUTH_READY + redirect URI on health); then batch 3;
+  then CLAUDE_ADDENDUM_GAPS.md code items in its section 6 order, skipping done ones (G31 practice 400 and G36 time bomb are done;
+  G19 "Draft follow-up" -> POST /api/inbox/draft and G20 add-lead are partly done by A19).
+ADDENDUM non-code items for Junior (not attempted): separate pages domain or sandbox choice (G1); Sentry/uptime accounts + alert email
+  (G4); off-site backup bucket (G5); Render plan size + staging + deploy-after-CI (G6/G7); Google OAuth verification vs Calendly/SendGrid
+  (G28); search API key for prospecting (G23); yt-dlp use + STT provider (G15/J10); Meta app review (G26); DMARC/CAA (G11); legal page
+  wording + US hosting (G13).
+HANDOFF: next session continues from "NOT done in batch 2" above. Same rules; next rollback tag pre-fix-20261120c.
+```

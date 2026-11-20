@@ -92,6 +92,81 @@ def lead_update(lid: int, p: dict = Body(...), u=Depends(R("leads"))):
     return {"ok": True, "lead": db.q("SELECT * FROM leads WHERE id=?", (lid,), one=True)}
 
 
+QUAL_STATUS = {"hot": "qualified", "warm": "qualified"}
+
+
+@router.get("/api/leads/qualify/questions")
+def qualify_questions(u=Depends(R("leads"))):
+    from .agents import sales
+    return {"questions": sales.QUESTIONS, "note": "Ask these on a call or by message, then record the answers. Nothing is sent from here."}
+
+
+@router.post("/api/leads/{lid}/qualify")
+def lead_qualify(lid: int, p: dict = Body(...), u=Depends(R("leads"))):
+    """A19: record the lead's answers to the qualifying questions and score them with the same transparent scorer every inbound path
+    uses (agents.sales.score_lead). Status: qualified (hot/warm) / not_yet (unanswered core questions) / not_a_fit. Nothing is sent."""
+    from .agents import sales
+    row = db.q("SELECT * FROM leads WHERE id=?", (lid,), one=True)
+    if not row: raise HTTPException(404, "That lead isn't in your workspace.")
+    keys = [q["key"] for q in sales.QUESTIONS]
+    ans = {k: _s(p.get("answers") if isinstance(p.get("answers"), dict) else p, k, 500) for k in keys}
+    if not any(ans.values()): raise HTTPException(400, "Record at least one answer to the qualifying questions.")
+    sc = sales.score_lead(ans, asked=[k for k in keys if ans[k]])
+    status = QUAL_STATUS.get(sc["tier"]) or ("not_yet" if sc["unknown"] else "not_a_fit")
+    if (row.get("status") or "") == "do_not_contact": status = "do_not_contact"
+    try: prev = json.loads(row.get("answers") or "{}")
+    except Exception: prev = {}
+    prev = prev if isinstance(prev, dict) else {}
+    prev["qualification"] = {"answers": ans, "score": sc["score"], "tier": sc["tier"], "breakdown": sc["breakdown"], "unknown": sc["unknown"], "at": time.time()}
+    db.x("UPDATE leads SET answers=?, score=?, tier=?, status=? WHERE id=?", (json.dumps(prev), sc["score"], sc["tier"], status, lid))
+    db.audit(u["username"], "lead_qualified", f"lead:{lid}", f"{status} ({sc['tier']}, {sc['score']}); nothing sent")
+    label = {"qualified": "Qualified", "not_yet": "Not yet: some answers are missing", "not_a_fit": "Not a fit right now", "do_not_contact": "Do not contact"}[status]
+    return {"ok": True, "status": status, "label": label, "score": sc["score"], "tier": sc["tier"], "breakdown": sc["breakdown"],
+            "ask_next": sc["unknown"], "lead": db.q("SELECT * FROM leads WHERE id=?", (lid,), one=True), "sent": 0}
+
+
+def _slot(v):
+    import datetime as dt
+    s = str(v or "").strip()
+    try: d = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except ValueError: return None
+    return d if d.tzinfo else None
+
+
+@router.post("/api/leads/{lid}/propose-time")
+def lead_propose_time(lid: int, p: dict = Body(...), u=Depends(R("leads"))):
+    """A19: "Propose a time". The member gives 1-3 slots (ISO time with an offset) from their own availability; one booking DRAFT goes to
+    the approval queue carrying meta.booking (start, minutes, tz) so approving it books through the connected calendar (delivery_bridge,
+    which says PRACTICE when none is connected). Reminders are only drafted after a booking is confirmed. Nothing is sent or booked here."""
+    import datetime as dt
+    row = db.q("SELECT * FROM leads WHERE id=?", (lid,), one=True)
+    if not row: raise HTTPException(404, "That lead isn't in your workspace.")
+    to = (row.get("email") or "").strip()
+    if not to: raise HTTPException(400, "Add an email address to this lead first: the invite goes to their email.")
+    why = _blocked(row, to)
+    if why: raise HTTPException(409, f"Not drafted: this person is marked {why}, so nothing may go to them.")
+    raw = p.get("slots") if isinstance(p.get("slots"), list) else [p.get("start")]
+    slots = [d for d in (_slot(x) for x in raw[:3]) if d]
+    if not slots: raise HTTPException(400, "Give at least one time with its time zone, e.g. 2026-12-01T15:00:00+00:00.")
+    now = dt.datetime.now(dt.timezone.utc)
+    if any(d <= now for d in slots): raise HTTPException(400, "That time has already passed. Pick a time in the future.")
+    try: minutes = max(10, min(120, int(p.get("minutes") or 30)))
+    except (TypeError, ValueError): minutes = 30
+    tz = _s(p, "tz", 60) or "Europe/London"
+    first = (row.get("name") or "").split()[0] if (row.get("name") or "").strip() and "@" not in (row.get("name") or "") else "there"
+    fmt = lambda d: d.strftime("%a %d %b %Y %H:%M") + (" UTC" if d.utcoffset() == dt.timedelta(0) else d.strftime(" (UTC%z)"))
+    times = "\n".join(f"- {fmt(d)}" for d in slots)
+    body = (f"Hi {first},\n\nThanks for the chat. Would one of these times work for a {minutes}-minute call?\n{times}\n\n"
+            "Reply with the one that suits you and I'll send the invite.")
+    qid = db.enqueue(None, "sales", "booking", "calendar", to, "A time for our call", body,
+                     meta={"prospect_facing": True, "transactional": True, "lead_id": lid, "draft_only": True, "source": "propose_time",
+                           "booking": {"start": slots[0].isoformat(), "minutes": minutes, "tz": tz, "title": "Call", "options": [d.isoformat() for d in slots]}})
+    item = db.q("SELECT id, status, kind, channel, recipient, subject, body, created FROM queue WHERE id=?", (qid,), one=True)
+    db.audit(u["username"], "booking_proposed", f"queue:{qid}", f"lead:{lid}; draft only, waiting for approval")
+    return {"ok": True, "draft": item, "sent": False, "booked": False,
+            "message": "Booking draft saved in your approval queue. Nothing is sent or booked until you approve it there."}
+
+
 def _blocked(lead, to):
     """Why nothing may go to this person (plain words), or None. A lead uses every send path's own check; a bare address the
     never-contact list and the email suppression list."""

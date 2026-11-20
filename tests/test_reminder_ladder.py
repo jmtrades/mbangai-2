@@ -21,6 +21,15 @@ ACC = dict(account_id="bookings@example.com", generation="gen-a", mode="live")
 START = dt.datetime(2026, 11, 20, 15, 0, tzinfo=NY)          # 20:00 UTC
 BOOKED = re.compile(r"your call is booked|thanks for booking|congratulations|congrats|you're booked|see you on the call", re.I)
 
+FROZEN = dt.datetime(2026, 11, 1, 12, 0, tzinfo=dt.timezone.utc).timestamp()   # the ladder's clock is frozen before START (was the real clock: a time bomb from 20 Nov 2026)
+
+
+@pytest.fixture(autouse=True)
+def _frozen_clock(monkeypatch):
+    import types, time as _t
+    monkeypatch.setattr(RL, "time", types.SimpleNamespace(**{**{k: getattr(_t, k) for k in dir(_t) if not k.startswith("_")}, "time": lambda: FROZEN}))
+
+
 @pytest.fixture(autouse=True)
 def _offline(monkeypatch):
     monkeypatch.setattr(llm, "budget_zero", lambda: True)

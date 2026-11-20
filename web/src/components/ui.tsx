@@ -258,5 +258,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: React.DependencyList = [
   React.useEffect(() => {
     run();
   }, [run]);
+  // A22 read-after-write: a profile save (onboarding wizard, Profile page) refreshes every screen's data, so Get started shows it at once
+  React.useEffect(() => { const h = () => run(); window.addEventListener("profile-saved", h); return () => window.removeEventListener("profile-saved", h); }, [run]);
   return { ...state, reload: run };
 }

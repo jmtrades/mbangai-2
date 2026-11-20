@@ -1,4 +1,4 @@
-/* ux1: one short guided onboarding (5 steps, about 3 minutes). Answers save to the member's own profile on every step, so closing the
+/* ux1: one short guided onboarding (every step in order, about 3 minutes). Answers save to the member's own profile on every step, so closing the
    tab loses nothing. Shown once: finished or skipped means it never appears again; everything stays editable on the Profile page. */
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
@@ -44,8 +44,11 @@ export default function Welcome({ initial, onClose }: { initial: OnboardState; o
     setErr(undefined); setBusy(true);
     try {
       const r = await post({ step: step.id, data: Object.fromEntries(step.fields.map((x) => [x.id, f[x.id] || (x.kind === "choice" ? x.options?.[0]?.value ?? "" : "")])) });
-      setSt(r);
-      if (last) { await post({ step: "done" }); onClose(); } else setI(i + 1);
+      setSt(r); window.dispatchEvent(new Event("profile-saved"));
+      // A22: move by step id, not by position: the saved state's step list can differ (e.g. the owner-only limits step), which used to
+      // skip steps and close the wizard early
+      const nextId = st.steps[i + 1]?.id; const j = nextId ? r.steps.findIndex((x) => x.id === nextId) : -1;
+      if (last || j < 0) { await post({ step: "done" }); window.dispatchEvent(new Event("profile-saved")); onClose(); } else setI(j);
     } catch (e) { setErr(e); } finally { setBusy(false); }
   };
   const skip = async () => { setBusy(true); try { await post({ step: "skip" }); } catch { /* closing anyway */ } setBusy(false); onClose(); };

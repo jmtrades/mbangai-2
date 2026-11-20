@@ -9,8 +9,8 @@ import { AiOffNote, EvidenceList, Inline, Pre, RunButton, RunLabel, plain, useLa
 interface Client { id: number; name: string; niche: string; offer: string; student: string }
 type Scen = Record<string, number>;
 interface FulOut { model: Record<"conservative" | "expected" | "strong", Scen>; pack: { launch_plan: string[]; ad_hooks: string[]; vsl_outline: string[]; client_report: string }; queued: number[]; evidence: Evidence[] }
-const MODEL: [string, string, number][] = [["monthly_goal", "Monthly goal ($, demo)", 20000], ["offer_value", "Offer value ($, demo)", 3000], ["close_rate", "Close rate", 0.2],
-  ["show_rate", "Show rate", 0.6], ["book_rate", "Booking rate", 0.1], ["cost_per_lead", "Cost per lead ($, demo)", 15]];
+const MODEL: [string, string, number][] = [["monthly_goal", "Monthly goal (your currency, example)", 20000], ["offer_value", "Offer value (your currency, example)", 3000], ["close_rate", "Close rate", 0.2],
+  ["show_rate", "Show rate", 0.6], ["book_rate", "Booking rate", 0.1], ["cost_per_lead", "Cost per lead (your currency, example)", 15]];
 const COLS: [string, string][] = [["leads", "Leads"], ["booked_calls", "Booked calls"], ["shows", "Shows"], ["sales", "Sales"], ["ad_spend", "Ad spend"], ["close_rate", "Close"], ["show_rate", "Show"], ["book_rate", "Book"]];
 
 export default function Fulfilment({ me, go }: { me: Me; go: (k: string) => void }) {

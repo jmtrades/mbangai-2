@@ -5,7 +5,7 @@ import { neutral } from "@/lib/scrub";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
 import { plain } from "@/components/agent";
 
-interface Ck { week: string; outreach: number; calls_booked: number; calls_shown: number; clients: number; mood: number; blockers: string | null }
+interface Ck { week: string; outreach: number; calls_booked: number; calls_shown: number; clients: number; mood: number; blockers: string | null; ts?: number }
 interface Mine { student: { id: number; name: string; niche: string; goal: string; coach: string | null }; checkins: Ck[]; risk: { risk: number; level: "high" | "medium" | "low"; flags: string[] }; unlinked?: boolean }
 const LEVEL = { high: ["High risk", "bad"], medium: ["Watch", "warn"], low: ["On track", "ok"] } as const;
 // P9 #10: a member checks in on their own business (no student record needed)
@@ -76,9 +76,9 @@ export default function Checkin({ me }: { me: Me; go: (k: string) => void }) {
                 <CardHeader title={student ? "Your recent check-ins" : "Recent check-ins"} />
                 {!m.checkins.length ? <Empty title="No check-ins yet" hint="The first one is due at the end of the first week." /> : (
                   <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table (scrolls sideways)"><table className="w-full min-w-[460px] text-[13px]">
-                    <thead><tr className="text-left text-[12px] text-muted-foreground"><th className="py-2 font-medium">Week of</th><th className="text-right font-medium">Outreach</th><th className="text-right font-medium">Booked</th><th className="text-right font-medium">Showed</th><th className="text-right font-medium">Clients</th><th className="text-right font-medium">Mood</th></tr></thead>
+                    <thead><tr className="text-left text-[12px] text-muted-foreground"><th className="py-2 font-medium">Week of</th><th className="font-medium">Submitted</th><th className="text-right font-medium">Outreach</th><th className="text-right font-medium">Booked</th><th className="text-right font-medium">Showed</th><th className="text-right font-medium">Clients</th><th className="text-right font-medium">Mood</th></tr></thead>
                     <tbody className="divide-y divide-border">{m.checkins.map((c, i) => (
-                      <tr key={i}><td className="py-2">{new Date(c.week + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td><td className="text-right tabular-nums">{n(c.outreach)}</td><td className="text-right tabular-nums">{c.calls_booked}</td><td className="text-right tabular-nums">{c.calls_shown}</td><td className="text-right tabular-nums">{c.clients}</td><td className="text-right tabular-nums">{c.mood}/5</td></tr>
+                      <tr key={i}><td className="py-2">{new Date(c.week + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td><td className="text-muted-foreground">{c.ts ? new Date(c.ts * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "–"}</td><td className="text-right tabular-nums">{n(c.outreach)}</td><td className="text-right tabular-nums">{c.calls_booked}</td><td className="text-right tabular-nums">{c.calls_shown}</td><td className="text-right tabular-nums">{c.clients}</td><td className="text-right tabular-nums">{c.mood}/5</td></tr>
                     ))}</tbody>
                   </table></div>
                 )}

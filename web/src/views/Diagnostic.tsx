@@ -48,8 +48,9 @@ export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
   const loadDemo = React.useCallback(async () => {
     try { const d = await api<Input>("/api/diagnostic/demo"); setInput(d); await run(d); } catch (e) { setErr(e); }
   }, [run]);
-  // Deterministic maths, no AI: opening the screen runs the DEMO set so there is something to read straight away.
-  React.useEffect(() => { loadDemo(); }, [loadDemo]);
+
+  // C11: opening the screen only READS the example numbers into the form (a GET). Nothing is posted or audited until the member clicks.
+  React.useEffect(() => { api<Input>("/api/diagnostic/demo").then((d) => { setInput(d); setEditing(true); }, setErr); }, []);
 
   return (
     <>
@@ -66,7 +67,8 @@ export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
       {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}
 
       {!result ? (
-        <div className="grid gap-4"><Skeleton className="h-44" /><Skeleton className="h-72" /></div>
+        busy ? <div className="grid gap-4"><Skeleton className="h-44" /><Skeleton className="h-72" /></div>
+          : <p className="text-[13.5px] text-muted-foreground">Enter your numbers above and run it, or run the example to see how it reads.</p>
       ) : (
         <div className={cn("grid gap-4 transition-opacity", busy && "opacity-60")}>
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">

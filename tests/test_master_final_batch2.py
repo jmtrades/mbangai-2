@@ -173,6 +173,32 @@ def test_a19_add_lead_and_csv_import_preview_dedupe_round_trip():
     assert c.post("/api/leads/import", json={"csv": csv, "dry_run": False}).json()["added"] == 0   # idempotent: all dupes now
 
 
+def test_a19_qualify_stores_answers_and_propose_time_is_a_pending_draft_not_a_send():
+    import json
+    from tests.test_v2 import client
+    from operator_ai import db
+    c = client("owner")
+    lid = c.post("/api/leads", json={"name": "Test Lead", "email": "lead.q@example.invalid"}).json()["lead"]["id"]
+    assert [q["key"] for q in c.get("/api/leads/qualify/questions").json()["questions"]][:2] == ["business", "revenue"]
+    r = c.post(f"/api/leads/{lid}/qualify", json={"answers": {"revenue": "12k", "capital": "yes", "timeline": "now", "decision": "yes",
+                                                              "bottleneck": "not enough booked calls each week"}}).json()
+    assert r["status"] == "qualified" and r["tier"] == "hot" and r["sent"] == 0
+    row = db.q("SELECT * FROM leads WHERE id=?", (lid,), one=True)
+    assert row["status"] == "qualified" and json.loads(row["answers"])["qualification"]["answers"]["capital"] == "yes"
+    half = c.post(f"/api/leads/{lid}/qualify", json={"answers": {"bottleneck": "unsure"}}).json()
+    assert half["status"] == "not_yet" and set(half["ask_next"]) == {"revenue", "capital", "timeline", "decision"}
+    assert c.post(f"/api/leads/{lid}/qualify", json={"answers": {}}).status_code == 400
+    sends = db.q("SELECT COUNT(*) n FROM queue WHERE status='sent'", one=True)["n"]
+    p = c.post(f"/api/leads/{lid}/propose-time", json={"slots": ["2030-01-08T15:00:00+00:00", "2030-01-09T10:00:00+00:00"], "minutes": 30}).json()
+    assert p["sent"] is False and p["booked"] is False and p["draft"]["status"] in ("pending", "waiting", "new")
+    item = db.q("SELECT * FROM queue WHERE id=?", (p["draft"]["id"],), one=True)
+    meta = json.loads(item["meta"]) if isinstance(item["meta"], str) else item["meta"]
+    assert meta["booking"]["start"] == "2030-01-08T15:00:00+00:00" and item["recipient"] == "lead.q@example.invalid"
+    assert "Wed 09 Jan 2030 10:00 UTC" in item["body"] and db.q("SELECT COUNT(*) n FROM queue WHERE status='sent'", one=True)["n"] == sends
+    assert c.post(f"/api/leads/{lid}/propose-time", json={"slots": ["2020-01-01T10:00:00+00:00"]}).status_code == 400
+    assert c.post(f"/api/leads/{lid}/propose-time", json={"slots": ["2030-01-01T10:00:00"]}).status_code == 400   # no time zone
+
+
 def test_a19_name_guard_ignores_test_names_and_the_product_name_but_holds_real_names():
     from operator_ai import guardrails as G
     # the CRM change is internal (transactional), so the product name in its note doesn't hold it; prospect mail still is held
@@ -218,3 +244,60 @@ def test_a20_credits_cap_is_explained():
     from operator_ai import autonomy
     lim = autonomy.limits()
     assert lim["credits_cap_why"] and isinstance(lim["credits_cap"], int)
+
+
+# ---- A22 / A24 -----------------------------------------------------------------------------------------------------------------
+def test_a22_greeting_uses_the_first_name_never_the_last_word():
+    from operator_ai import office
+    assert office.given_name({"display": "Test Dad"}) == "Test"
+    assert office.given_name({"display": "TEST FitLife Owner"}) == "FitLife" and office.given_name({"display": "TEST"}) == "there"
+
+
+def test_a24_checkin_reply_quotes_the_submitted_numbers_and_the_submit_date(monkeypatch):
+    import datetime as dt
+    from operator_ai import member_journey as MJ, db
+    from tests.test_v2 import client; client("owner"); MJ._init()
+    user = "a24_member"
+    db.x("DELETE FROM member_checkins WHERE username=?", (user,))
+    monkeypatch.setattr(MJ, "targets", lambda u, p=None: {"targets": {"outreach": 50, "booked": 4}, "label": "t"})
+    monkeypatch.setattr(MJ, "next_action", lambda u, p=None: {"domain": "setup", "action": "Run the offer session and save it to your profile"})
+    MJ.checkin(user, {"outreach": 20, "booked": 2, "shown": 1})
+    r = MJ.respond(user)
+    assert "20 outreach (target 50)" in r["note"] and "2 calls booked (target 4)" in r["note"]
+    assert r["note"].startswith("Logged for the week of ") and "Separately" in r["note"]
+    today = dt.datetime.now(MJ._tz()).date()
+    assert r["submitted"] == f"{today.day} {today.strftime('%b')}"
+
+
+# ---- B12 / C11 / C12 / D4 / D8 / B16 ---------------------------------------------------------------------------------------------
+def test_d8_owner_ai_health_route_resolves_status_and_model():
+    from tests.test_v2 import client
+    j = client("owner").get("/api/owner/ai-health").json()
+    assert j["ai"]["label"] and j["model"] and j["llm"] in ("available", "unavailable")
+    assert client("student").get("/api/owner/ai-health").status_code in (401, 403)
+
+
+def test_b12_recent_questions_include_the_askers_own_runs():
+    from tests.test_v2 import client
+    from operator_ai import db
+    c = client("owner")
+    db.x("INSERT INTO runs(agent,title,status,input,trace,started,subject) VALUES('coach','Coach: b12 own question','done','{}','[]',?,?)", (9e9, c.get("/api/me").json()["user"]["username"]))
+    assert any(r["title"] == "Coach: b12 own question" for r in c.get("/api/runs?agent=coach&students=1&limit=40").json())
+
+
+def test_c11_c12_d4_ui_copy():
+    import pathlib
+    W = pathlib.Path("web/src/views")
+    d = (W / "Diagnostic.tsx").read_text(encoding="utf-8")
+    assert "useEffect(() => { loadDemo(); }" not in d and 'api<Input>("/api/diagnostic/demo").then' in d
+    assert "(DEMO)" not in (W / "Calls.tsx").read_text(encoding="utf-8").split("Practice example")[0][-200:]
+    assert "Practice example (not your data)" in (W / "Reviewer.tsx").read_text(encoding="utf-8")
+    assert "($, demo)" not in (W / "Fulfilment.tsx").read_text(encoding="utf-8")
+
+
+def test_b16_e2e_sha_falls_back_without_git(monkeypatch):
+    import importlib.util, subprocess
+    spec = importlib.util.spec_from_file_location("e2e_full", "scripts/e2e_full_system.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    def boom(*a, **k): raise FileNotFoundError("git")
+    monkeypatch.setattr(m.subprocess, "run", boom); monkeypatch.setenv("RENDER_GIT_COMMIT", "29b017061233")
+    assert m.code_sha() == "29b01706"

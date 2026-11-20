@@ -49,7 +49,7 @@ export default function Builder({ go }: { me: Me; go: (k: string) => void }) {
   return (
     <div>
       <PageHeader eyebrow="AI departments" title={build ? build.business.name : "Build a business's AI team"}
-        subtitle={build ? `${build.business.offer} · for ${build.business.audience}` : "Pick a business, generate its five AI departments, then run any agent on demo data. Every output is reviewed and waits in your approval queue; nothing is sent."}
+        subtitle={build ? `${build.business.offer} · for ${build.business.audience}` : "Pick a business, generate its five AI departments, then run any agent on a practice example (not your data). Every output is reviewed and waits in your approval queue; nothing is sent."}
         actions={<>{build && <Button onClick={startOver} data-testid="builder-start-over"><RotateCcw size={14} />Start over</Button>}<Button onClick={() => go("queue")}><Inbox size={14} />Approval queue</Button></>} />
       {cat.error ? <ErrorBox error={cat.error} /> : !cat.data ? <Skeleton className="h-64" /> : !build ? (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)]">

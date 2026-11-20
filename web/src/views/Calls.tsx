@@ -70,7 +70,7 @@ function ReviewCall({ onDone }: { onDone: () => void }) {
                 <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={p.consented} onChange={(e) => upd(i, { consented: e.target.checked })} />{p.name || "This person"} agreed to the call being recorded and reviewed</label>
               </div>
             ))}
-            <div className="flex flex-wrap gap-2">{!isDemo && <Button size="sm" variant="ghost" onClick={sample}>Try a sample call (DEMO)</Button>}<Button size="sm" onClick={() => setParties([...parties, { name: "", role: "other", consented: false, method: "verbal_on_recording", at: now() }])}><Plus size={14} />Add person</Button><Button size="sm" variant="primary" disabled={!allYes || !!consentId} onClick={record}>Record consent</Button></div>
+            <div className="flex flex-wrap gap-2">{!isDemo && <Button size="sm" variant="ghost" onClick={sample}>Practice example (not your data)</Button>}<Button size="sm" onClick={() => setParties([...parties, { name: "", role: "other", consented: false, method: "verbal_on_recording", at: now() }])}><Plus size={14} />Add person</Button><Button size="sm" variant="primary" disabled={!allYes || !!consentId} onClick={record}>Record consent</Button></div>
           </div>
         </Card>
         <Card>

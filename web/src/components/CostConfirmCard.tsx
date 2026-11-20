@@ -6,7 +6,6 @@ import { Coins } from "lucide-react";
 import { Button } from "@/components/ui";
 import { api } from "@/lib/api";
 import { fmt } from "@/lib/credits";
-import { cn } from "@/lib/utils";
 
 type Row = { id: string; status: string; slug?: string | null; message?: string | null; kind?: string };
 type Card = { id: string; credits: number; balance: number; balance_after: number; short: boolean; what: string; status: string; label: string; title?: string };
@@ -53,12 +52,13 @@ export function CostConfirmCard({ c }: { c: Card }) {
       {c.what && <p className="mt-1 text-muted-foreground">{c.what} If it fails for a technical reason, the credits come back.</p>}
       <dl className="mt-3 grid max-w-xs grid-cols-2 gap-x-4 gap-y-1 tabular-nums">
         <dt className="text-muted-foreground">Your balance</dt><dd className="text-right">{fmt(c.balance)}</dd>
-        <dt className="text-muted-foreground">Balance after</dt><dd className={cn("text-right", after < 0 && "text-warn")}>{fmt(Math.max(0, after))}</dd>
+        {after < 0 ? <><dt className="text-muted-foreground">You need</dt><dd className="text-right text-warn">{fmt(-after)} more</dd></>
+          : <><dt className="text-muted-foreground">Balance after</dt><dd className="text-right">{fmt(after)}</dd></>}
       </dl>
-      {st === "ask" && c.short && <p className="mt-2 text-[13px] text-warn">You don't have enough yet. If you go ahead it waits, with nothing lost, and builds by itself after a top-up.</p>}
+      {st === "ask" && after < 0 && <p className="mt-2 text-[13px] text-warn">You need {fmt(-after)} more credits for this. <a href="#/credits" className="font-medium hover:underline">Top up →</a>{c.label === "webinar" ? " Or ask for the script and slides only: that's a much smaller build." : ""}</p>}
       {st === "ask" && (
         <div className="mt-3 flex gap-2">
-          <Button size="sm" variant="primary" onClick={() => act("confirm")}>Go ahead</Button>
+          <Button size="sm" variant="primary" disabled={after < 0} onClick={() => act("confirm")}>Go ahead</Button>
           <Button size="sm" variant="ghost" onClick={() => act("cancel")}>Cancel</Button>
         </div>)}
       {(st === "running" || st === "resuming") && <p className="mt-3 text-muted-foreground" role="status">{c.label === "ad set" ? "Rendering your ad set… each creative lands in Deliverables as it finishes." : <>Building your {c.label}… it also appears under {c.label === "webinar" ? "Webinars" : "Funnels"} when it's ready.</>}</p>}

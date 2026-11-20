@@ -39,7 +39,7 @@ export default function Reviewer({ me }: { me: Me; go: (k: string) => void }) {
             className="mt-1 min-h-[180px] w-full rounded-[12px] bg-card p-3 text-[13.5px] leading-[1.55] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <RunButton label="Review" busyLabel="Reviewing… (about 30 seconds)" busy={busy} disabled={text.trim().length < 20} onClick={() => start({ text, kind })} />
-            {<button type="button" className="text-[12.5px] text-muted-foreground underline underline-offset-2" onClick={() => { setText(SAMPLE); setKind("ad"); }}>Use the sample ad{pitch ? "" : " (DEMO)"}</button>}
+            {<button type="button" className="text-[12.5px] text-muted-foreground underline underline-offset-2" onClick={() => { setText(SAMPLE); setKind("ad"); }}>{pitch ? "Use the sample ad" : "Practice example (not your data)"}</button>}
             <Demo />
           </div>
           <AiOffNote className="mt-3" what="Reviewing" />

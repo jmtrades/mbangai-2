@@ -330,6 +330,20 @@ def live_member_checks(rep, base=LIVE, tenant=TEST_TENANT):
     return spent
 
 
+def code_sha():
+    """B16: the code sha without git (the Render container has none): git, then RENDER_GIT_COMMIT, then the live /health sha."""
+    try:
+        r = subprocess.run(["git", "rev-parse", "--short=8", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=10)
+        if r.returncode == 0 and r.stdout.strip(): return r.stdout.strip()
+    except (OSError, subprocess.SubprocessError): pass
+    if os.environ.get("RENDER_GIT_COMMIT"): return os.environ["RENDER_GIT_COMMIT"][:8]
+    try:
+        import urllib.request
+        with urllib.request.urlopen(os.environ.get("OPERATOR_E2E_BASE", "https://mbangai.com") + "/health", timeout=10) as r:
+            return str(json.loads(r.read().decode()).get("sha") or "unknown")[:8] + " (from /health)"
+    except Exception: return "unknown"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--offline", action="store_true"); ap.add_argument("--live", action="store_true")
@@ -357,7 +371,7 @@ def main(argv=None):
     if a.live and a.live_member:   # the signed-in run replaces the NOT RUN rows the read-only pass wrote
         rep.rows = [r for r in rep.rows if not (r[1] == "live" and r[3] == "NOT RUN" and r[2] == "signed-in journey")]
     rep.rows.sort(key=lambda r: (int(r[0].split()[0]), r[1], r[2]))
-    sha = subprocess.run(["git", "rev-parse", "--short=8", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    sha = code_sha()
     out = Path(a.report); out.parent.mkdir(parents=True, exist_ok=True)
     lines = [f"# MBang AI full-system e2e, {dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}", "",
              f"Code: `{sha}`. Modes: {'offline ' if a.offline else ''}{'live (read-only)' if a.live else ''}. "

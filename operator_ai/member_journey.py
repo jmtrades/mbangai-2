@@ -86,7 +86,7 @@ def checkin(username, data):
 
 def history(username, n=8):
     _init()
-    return db.q("SELECT week,outreach,calls_made,conversations,booked,shown,closed,cash,currency,blockers,mood FROM member_checkins WHERE username=? "
+    return db.q("SELECT week,outreach,calls_made,conversations,booked,shown,closed,cash,currency,blockers,mood,ts FROM member_checkins WHERE username=? "
                 "ORDER BY week DESC LIMIT ?", (username, n))
 
 
@@ -298,8 +298,33 @@ def respond(username):
     prev = h[1] if len(h) > 1 else {}
     moved = [f"{k.replace('_', ' ')} {int(prev.get(k) or 0)} -> {int(cur.get(k) or 0)}" for k in CK_NUM if prev and int(cur.get(k) or 0) != int(prev.get(k) or 0)]
     na = next_action(username)
-    note = ("Logged. One stage at a time: " + na["action"].rstrip(".") + ".") if na.get("domain") != "keep" else "Logged. Every stage is on target this week."
-    return {"moved": moved or (["first check-in logged"] if not prev else ["no change from last week"]), "next": na, "note": note}
+    # A24: the reply is about THIS check-in: the numbers just submitted, against the member's own targets, then the one next step
+    tg = (targets(username).get("targets") or {}) if cur else {}
+    LBL = (("outreach", "outreach"), ("conversations", "conversations"), ("booked", "calls booked"), ("shown", "calls held"), ("closed", "clients closed"))
+    got = {k: int(cur.get(k) or 0) + (int(cur.get("calls_made") or 0) if k == "outreach" else 0) for k, _ in LBL}
+    nums = ", ".join(f"{got[k]} {l}" + (f" (target {tg[k]})" if k in tg else "") for k, l in LBL if got[k] or k in tg)
+    head = f"Logged for the week of {_d(cur.get('week'))}: {nums or 'no numbers yet'}." if cur else "Logged."
+    if na.get("domain") == "keep": tail = " Every stage is on target this week."
+    elif na.get("domain") in LBL_KEYS: tail = f" Next, one stage at a time: {na['action'].rstrip('.')}."
+    else: tail = f" Separately, so the next plan fits: {na['action'].rstrip('.')}."
+    return {"moved": moved or (["first check-in logged"] if not prev else ["no change from last week"]), "next": na, "note": head + tail,
+            "submitted": _d(dt.datetime.fromtimestamp(cur["ts"], _tz()).date().isoformat()) if cur.get("ts") else None}
+
+
+LBL_KEYS = ("outreach", "conversations", "booked", "shown", "closed")
+
+
+def _tz():
+    from zoneinfo import ZoneInfo
+    try:
+        from . import settings
+        return ZoneInfo(str(settings.get("timezone") or "Europe/London"))
+    except Exception: return ZoneInfo("Europe/London")
+
+
+def _d(iso):
+    try: d = dt.date.fromisoformat(str(iso)[:10]); return f"{d.day} {d.strftime('%b')}"
+    except ValueError: return str(iso or "")
 
 
 def nudge(username):

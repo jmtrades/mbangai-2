@@ -59,7 +59,9 @@ def given_name(user):
     anything with digits ("Good morning, TEST." / "Good morning, stress12b")."""
     for w in str(user.get("display") or "").replace("(", " ").replace(")", " ").split():
         w = w.strip(".,:;!-'")
-        if w and w.isalpha() and w.lower() not in _NOT_NAMES and not (w.isupper() and len(w) > 1): return w[:1].upper() + w[1:]
+        # A22: the FIRST name token ("Test Dad" -> "Test", never the last word). Only an all-caps TEST/DEMO marker is skipped.
+        if w and w.isalpha() and (w.lower() not in _NOT_NAMES or (w.lower() in ("test", "demo") and not w.isupper())) and not (w.isupper() and len(w) > 1):
+            return w[:1].upper() + w[1:]
     return "there"
 
 def waiting(user):
