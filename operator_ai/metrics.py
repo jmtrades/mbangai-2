@@ -196,14 +196,15 @@ def system(sysm):
         if i is None: al("amber", "knowledge_store", "Knowledge store has not been verified yet (daily cron: python -m operator_ai.knowledge_store daily).")
         elif not i.get("ok"): al("red", "knowledge_store", "Knowledge store integrity check FAILED: " + ("; ".join(i.get("problems", []))[:220] or "see data/knowledge_store/integrity.json"))
         elif i.get("age_h", 0) > 50: al("amber", "knowledge_store", f"Knowledge store not verified for {i['age_h']} hours (daily cron).")
-        if d is None: al("amber", "knowledge_store_drill", "No knowledge store restore drill yet (weekly cron).")
+        _kd = (_ukst.get("ks_drill") or {}).get("msg") or ""   # B17: the in-app upkeep runs this drill weekly; show its last attempt
+        if d is None: al("amber", "knowledge_store_drill", "No knowledge store restore drill yet (the app runs it weekly)." + (f" Last attempt: {_kd[:160]}" if _kd else ""))
         elif not d.get("ok"): al("red", "knowledge_store_drill", "Knowledge store restore drill FAILED: " + "; ".join(d.get("problems", []))[:200])
-        elif d.get("age_h", 0) > 8 * 24: al("amber", "knowledge_store_drill", f"Knowledge store restore drill is {round(d['age_h'] / 24, 1)} days old (weekly cron).")
+        elif d.get("age_h", 0) > 8 * 24: al("amber", "knowledge_store_drill", f"Knowledge store restore drill is {round(d['age_h'] / 24, 1)} days old (the app runs it weekly)." + (f" Last attempt: {_kd[:160]}" if _kd else ""))
         tiles["knowledge_store_head"] = (i or {}).get("entries"); tiles["knowledge_store_ok"] = (i or {}).get("ok")
     rd = _restore_drill()
     if rd is None: al("amber", "restore_drill", "No restore drill has been run yet (weekly cron runs scripts/restore_drill.py).")
     elif not rd["ok"]: al("red", "restore_drill", f"Last restore drill FAILED ({', '.join(rd['failed'])}). Report: backups/{rd['report']}")
-    elif rd["age_d"] > 8: al("amber", "restore_drill", f"Last restore drill was {rd['age_d']} days ago (weekly cron).")
+    elif rd["age_d"] > 8: al("amber", "restore_drill", f"Last restore drill was {rd['age_d']} days ago (the app runs it weekly)." + (f" Last attempt: {(_ukst.get('drill') or {}).get('msg', '')[:160]}" if (_ukst.get('drill') or {}).get('msg') else ""))
     tiles["restore_drill_age_d"] = (rd or {}).get("age_d")
     bud = _budget(); tiles["ai_budget"] = bud; th = bud["thresholds"]
     if bud["health"] not in ("ok", "ledger_missing"): al("red", "ai_ledger", f"AI spend ledger problem: {bud.get('reason')}")

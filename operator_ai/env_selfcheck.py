@@ -72,7 +72,12 @@ def report():
 def summary():
     gs = report()
     n = {s: sum(1 for g in gs if g["state"] == s) for s in ("ready", "partial", "missing", "optional")}
-    return {"groups": gs, "counts": n, "never_read": list(NEVER_READ),
+    from . import config
+    # J6: where provider keys may come from on this host (no values, no file path). docs/PROVIDER_KEYS.md: rotation = env change + re-run activation.
+    src = ("environment only" if not config.secrets_file_allowed() else
+           "environment, then OPERATOR_SECRETS_FILE: move these keys to env vars and unset it (J6)" if config.secrets_file_in_use_on_public_host() else
+           "environment, then the local OPERATOR_SECRETS_FILE (dev box only)")
+    return {"groups": gs, "counts": n, "never_read": list(NEVER_READ), "key_source": src,
             "note": "Names only. Values are never read into this report. 'via' names the alias that satisfied a canonical name."}
 
 

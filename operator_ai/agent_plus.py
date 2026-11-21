@@ -95,8 +95,13 @@ def _checkin(turn, sid, user):
     report = re.sub(r"(?i)^\s*(?:weekly\s+|friday\s+)?check[\s-]?in\s*[:\-]\s*", "", turn.user_text or "").strip()
     try: MM.save(user["username"], "goal", f"Check-in week {w}: {report}", source="chat", tid=turn.tid, key=f"checkin:{y}-W{w:02d}")
     except Exception: pass
+    try:   # B14: the numbers typed here ("made 20 calls, 2 booked") land in the weekly check-in, so Accountability shows them
+        from . import member_journey as _mj
+        logged = _mj.from_chat(user["username"], report)
+    except Exception: logged = None
     turn.step(sid, label="Check-in saved", status="done", detail=("against: " + (this or last))[:200] if (this or last) else "no commitments on file for this week")
     return {"tool": "accountability", "mode": "checkin", "reported": report[:600], "commitments_this_week": this, "latest_commitments_on_file": last,
+            "numbers_logged": (logged or {}).get("saved"),
             "note": "This is the member's weekly check-in. Reply short and direct: a tick list of each commitment as done / partly / missed using ONLY what they reported "
                     "(never invent numbers), one line of credit for what got done, the single reason the miss most likely happened and the one fix, then propose next week's "
                     "commitments (same targets or adjusted) and ask them to confirm. If no commitments are on file, say so in one line, score what they did, and ask what they commit to next week. "

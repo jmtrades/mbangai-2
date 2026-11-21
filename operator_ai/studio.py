@@ -89,7 +89,23 @@ def _assets(domain, b):
     def add(kind, rubric, title, body, agent="studio", channel="draft", recipient="", prospect=False, client_asset=False, report=False):
         A.append(dict(kind=kind, rubric=rubric, title=title, body=body.strip(), agent=agent, channel=channel, recipient=recipient,
                       prospect=prospect, client_asset=client_asset, report=report))
-    if domain == "outreach":
+    if domain == "outreach" and _member():
+        # B13: a member's outreach is written with AI from their profile and only the facts they gave about this prospect (the member-AI
+        # gate, one charge, the claim checker and the P9 #8 house rules: outreach_loop.lead_drafts). AI paused -> the clean built-in
+        # version, labelled as a template. Never an invented observation ("your last post"): no observation means none is mentioned.
+        from . import outreach_loop as _ol
+        p = _v(b, "prospect", "")
+        prof = _ol.member_profile() or {}
+        d = _ol.lead_drafts({"name": p, "answers": {"company": p}}, prof, observation=_v(b, "observation", ""), days=(3,),
+                            label=f"Studio outreach: {p or 'prospect'}")
+        if d.get("missing"):   # no offer / audience on file: the plain template (the launch kit must not fail), labelled, no AI call
+            op, fus = _ol._rules_drafts(p or "your business", prof, d["facts"].get("observation", ""), (3,))
+            d = {"opener": op["body"], "followups": fus, "ai": False, "template": True, "label": _ol.TEMPLATE_LABEL,
+                 "reason": "add what you sell and who it's for in your Business profile so the drafts can be written for you"}
+        add("outreach", "dm_opener", "First message", d["opener"], agent="sales", channel="instagram_dm", recipient=p or "prospect", prospect=True)
+        add("follow-up 1", "follow_up", "Follow-up with value (day 3)", d["followups"][0], agent="sales", channel="instagram_dm", recipient=p or "prospect", prospect=True)
+        for a in A: a.update(ai=bool(d["ai"]), template=bool(d["template"]), label=d["label"], reason=d.get("reason"))
+    elif domain == "outreach":
         # Junior standing format via outreach_loop (approval-gated; Instagram mock when approved).
         from . import outreach_loop as _ol
         p, obs = _v(b, "prospect", "prospect"), _v(b, "observation", "your last post")
@@ -188,6 +204,7 @@ def run(domain, brief, by):
     for a in _assets(domain, b):
         r = review(a)
         meta = {"studio": domain, "prospect_facing": a["prospect"], "client_asset": a["client_asset"], "report": a["report"], "review": {k: r[k] for k in ("score", "passed", "rubric")}}
+        meta.update({k: a[k] for k in ("ai", "template", "label") if k in a})   # B13: the queue says whether AI or the built-in template wrote it
         if cx and cx.get("built_from"): meta["built_from"] = cx["built_from"]
         if a["kind"] in ("outreach", "follow-up 1", "booking"):
             meta["opener"] = a["kind"] == "outreach"
@@ -199,7 +216,8 @@ def run(domain, brief, by):
                 meta["prior_contact"] = "studio follow-up / prior draft in same run"
         qid = db.enqueue(None, a["agent"], a["kind"], a["channel"], a["recipient"] or "-", a["title"], a["body"], meta=meta, demo=demo)
         st = db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True)["status"]
-        out.append({**{k: a[k] for k in ("kind", "title", "body", "channel", "recipient", "prospect", "client_asset")}, "review": r, "queue_id": qid, "queue_status": st})
+        out.append({**{k: a[k] for k in ("kind", "title", "body", "channel", "recipient", "prospect", "client_asset")}, **{k: a[k] for k in ("ai", "template", "label", "reason") if k in a},
+                    "review": r, "queue_id": qid, "queue_status": st})
     rid = db.x("INSERT INTO studio_runs(domain,brief,assets,by,created,demo) VALUES(?,?,?,?,?,?)", (domain, json.dumps(b), json.dumps(out), by, time.time(), int(demo)))
     db.audit(by, "studio_run", f"studio:{rid}", f"{domain}: {len(out)} drafts queued for approval, nothing sent")
     return {"id": rid, "domain": domain, "steps": _steps(out), "assets": out, "sent": 0,

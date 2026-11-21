@@ -5,7 +5,7 @@ import { Tabs } from "@/components/form";
 
 interface Src { key: string; path: string; exists: boolean; rows: number; updated: string | null }
 interface Login { feature: string; needs: string; login: string }
-interface Summary { label: string; paused: boolean; sources: Src[]; prospects: number; unclear_rows: number;
+interface Summary { label: string; paused: boolean; sources: Src[]; prospects: number; unclear_rows: number; connected?: boolean; status?: string; status_note?: string | null;
   funnel: Record<string, number | string>; skool: Record<string, number | string | null> | null;
   kb: { corpus: string; licence: string; ok: number; live: number; words: number }[]; logins: Login[] }
 interface Prospect { id: string; name: string; handle: string; stage: string; touches: number; last_touch: string | null; days_quiet: number | null; score: number | null; sender: string; next_step: string; unclear: boolean }
@@ -17,22 +17,38 @@ interface Audit { headline: string; counts: { name: string; sent: number; replie
 
 const FUN = ["sent", "opened", "replied", "quality_conversation", "link_sent", "booked", "showed", "closed"];
 const lab = (k: string) => k.replace(/_/g, " ");
+const SRC: Record<string, string> = { lead_tracker: "Lead tracker", send_log: "Send log", dossiers: "Prospect dossiers", skool_log: "Skool log" };
 
 export default function Live(_: { me: Me; go: (k: string) => void }) {
   const [tab, setTab] = React.useState("overview");
   const s = useAsync(() => api<Summary>("/api/live/summary"), []);
+  // D5: when none of the owner's data files is on this server, say so in plain words and offer only what still works
+  const off = s.data?.connected === false;
   return (
     <div>
-      <PageHeader title="Live (owner)" subtitle={<>Real data from the box: the lead tracker, the send log, the dossiers and the Skool log. It names real people, so it is owner only and never appears in the pitch, screenshots, student views or MCP tools. Read-only: nothing here queues or sends. <LiveBadge className="ml-1 align-middle" /></>} />
+      <PageHeader title="Live (owner)" subtitle={<>Your own outreach data, read from files on this server: the lead tracker, the send log, the dossiers and the Skool log. It names real people, so it is owner only and never appears in the pitch, screenshots, student views or MCP tools. Read-only: nothing here queues or sends. <LiveBadge className="ml-1 align-middle" /></>}
+        actions={s.data?.status ? <Badge tone={s.data.connected ? (s.data.status === "connected" ? "ok" : "warn") : "neutral"}>{s.data.status === "connected" ? "Connected" : s.data.status === "partly connected" ? "Partly connected" : "Not connected"}</Badge> : undefined} />
       {s.data?.paused && <div className="mb-4 rounded-[12px] px-3 py-2 text-[12.5px] ring-1 ring-[var(--warn)]">DM pause is on. Nothing should be sent until it is cleared.</div>}
-      <Tabs className="mb-4" value={tab} onChange={setTab} items={[["overview", "Overview"], ["prospects", "Prospects"], ["diagnostic", "Diagnostic"], ["rescue", "Lead rescue"], ["audit", "Send audit"], ["logins", "Logins needed"]]} />
+      {off && <div role="note" data-testid="live-not-connected" className="mb-4 border-l-2 border-warn py-1 pl-4 text-[13px]"><span className="font-medium">Not connected.</span> <span className="text-muted-foreground">{s.data?.status_note ?? "None of your data files is on this server yet, so there is nothing to show."}</span></div>}
+      <Tabs className="mb-4" value={tab} onChange={setTab} items={off ? [["overview", "Overview"], ["logins", "Logins needed"]] : [["overview", "Overview"], ["prospects", "Prospects"], ["diagnostic", "Diagnostic"], ["rescue", "Lead rescue"], ["audit", "Send audit"], ["logins", "Logins needed"]]} />
       {s.error !== undefined && <ErrorBox error={s.error} />}
-      {tab === "overview" && (s.loading ? <Skeleton className="h-40" /> : s.data && <Overview d={s.data} />)}
+      {tab === "overview" && (s.loading ? <Skeleton className="h-40" /> : s.data && (off ? <NotConnected d={s.data} /> : <Overview d={s.data} />))}
       {tab === "prospects" && <Prospects />}
       {tab === "diagnostic" && <Diagnostic />}
       {tab === "rescue" && <RescueTab />}
       {tab === "audit" && <AuditTab />}
       {tab === "logins" && s.data && <Logins items={s.data.logins} />}
+    </div>
+  );
+}
+
+function NotConnected({ d }: { d: Summary }) {
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Card><CardHeader title="Data sources" subtitle="Each one is a file on this server. None is there yet, so no numbers are shown." />
+        <ul className="grid gap-1.5 text-[12.5px]">{d.sources.map((x) => <li key={x.key} className="flex justify-between gap-2"><span>{SRC[x.key] ?? lab(x.key)}</span><span className="text-muted-foreground">Not connected</span></li>)}</ul></Card>
+      <Card><CardHeader title="Knowledge base (real content)" subtitle="Third-party material is licence_pending and source_unconfirmed." />
+        <ul className="grid gap-1.5 text-[12.5px]">{d.kb.map((x) => <li key={x.corpus} className="flex justify-between gap-2"><span>{x.corpus} <Badge>{x.licence}</Badge></span><span className="tabular-nums text-muted-foreground">{x.live} live / {x.ok} ingested</span></li>)}</ul></Card>
     </div>
   );
 }
@@ -47,7 +63,7 @@ function Overview({ d }: { d: Summary }) {
         {sk ? <div className="grid grid-cols-3 gap-3"><Stat label="members" value={String(sk.members ?? "-")} /><Stat label="visitors (30 days)" value={String(sk.visitors_30d ?? "-")} /><Stat label="sign-ups (30 days)" value={String(sk.signups_30d ?? "-")} />
           <Stat label="conversion %" value={String(sk.conversion_pct ?? "-")} /><Stat label="engagement %" value={String(sk.engagement_pct ?? "-")} /><Stat label="MRR" value={String(sk.mrr ?? "-")} /></div> : <Empty title="No Skool readings" />}</Card>
       <Card><CardHeader title="Sources" subtitle="Read at request time; never copied." />
-        <ul className="grid gap-1.5 text-[12.5px]">{d.sources.map((x) => <li key={x.key} className="flex justify-between gap-2"><span>{lab(x.key)}</span><span className="text-muted-foreground">{x.exists ? `${x.rows} rows · ${x.updated}` : "missing"}</span></li>)}</ul></Card>
+        <ul className="grid gap-1.5 text-[12.5px]">{d.sources.map((x) => <li key={x.key} className="flex justify-between gap-2"><span>{SRC[x.key] ?? lab(x.key)}</span><span className="text-muted-foreground">{x.exists ? `${x.rows} rows · ${x.updated}` : "Not connected"}</span></li>)}</ul></Card>
       <Card><CardHeader title="Knowledge base (real content)" subtitle="Third-party material is licence_pending and source_unconfirmed." />
         <ul className="grid gap-1.5 text-[12.5px]">{d.kb.map((x) => <li key={x.corpus} className="flex justify-between gap-2"><span>{x.corpus} <Badge>{x.licence}</Badge></span><span className="tabular-nums text-muted-foreground">{x.live} live / {x.ok} ingested</span></li>)}</ul></Card>
     </div>

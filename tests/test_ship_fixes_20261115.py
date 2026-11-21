@@ -211,11 +211,18 @@ def test_about_page_names_no_hosting_vendor():
 
 
 # ---- F-082: the voice status a member sees names no engine, vendor, vault or webhook ----
-def test_member_voice_status_has_no_vendor_or_stack_names():
+def test_member_voice_status_has_no_vendor_or_stack_names(monkeypatch):
     import json
+    from fastapi import HTTPException
     from operator_ai import api_v5, tenancy
     from tests.exec_fakes import tenant
-    with tenancy.use(tenant()):
+    t = tenant()
+    monkeypatch.delenv("OPERATOR_VOICE_MEMBERS", raising=False)
+    with tenancy.use(t):   # J10: voice is hidden from members by default (plain 403, no vendor names)
+        try: api_v5.va_home({"role": "owner", "username": "boss", "demo": 0}); raise AssertionError("voice should be gated")
+        except HTTPException as e: assert e.status_code == 403 and "provider" not in str(e.detail).lower()
+    monkeypatch.setenv("OPERATOR_VOICE_MEMBERS", "1")   # switched on: what members see still names no vendor or stack
+    with tenancy.use(t):
         out = api_v5.va_home({"role": "owner", "username": "boss", "demo": 0})
     def vals(o): return [x for v in o.values() for x in (vals(v) if isinstance(v, dict) else v if isinstance(v, list) else [v])]
     blob = json.dumps([vals(out[k]) for k in ("stt", "tts", "phone")]).lower()   # values members can see (field names are the UI's)

@@ -2,6 +2,11 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
+/** C10: the shared wrapper for a wide table. The table scrolls sideways inside it, so the page never gets wider than the screen. */
+export function TableScroll({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <div className={cn("max-w-full overflow-x-auto", className)}>{children}</div>;
+}
+
 export function Card({ className, children, ...rest }: React.HTMLAttributes<HTMLElement>) {
   return (
     <section

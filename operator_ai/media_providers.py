@@ -226,6 +226,7 @@ def _secret(name):
     if v: return v
     try:
         from . import config
+        if not config.secrets_file_allowed(): return ""   # J6: env only on the public host
         for line in config.SECRETS_FILE.read_text().splitlines():
             if line.strip().startswith(name + "="):
                 return line.split("=", 1)[1].strip().strip('"').strip("'")

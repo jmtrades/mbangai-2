@@ -1784,3 +1784,57 @@ NOT done / Junior: Google console - add redirect URI https://mbangai.com/api/aut
 What's next: batch 3, then CLAUDE_ADDENDUM_GAPS section 6 code items.
 HANDOFF: next rollback tag pre-fix-20261120f.
 ```
+
+
+```
+2026-11-20 | MASTER_FINAL batch 3 | rollback tag pre-fix-20261120f (on 56d4a195)
+B9: new Practice calls page (web/src/views/Practice.tsx): role-play, drills, copy feedback, rehearsal, openers on /api/practice/*
+  (member-safe; /api/beyond stays owner-only). GET /api/practice/roleplay (own offer, price, objections). agent_roleplay.py chat
+  tool keeps the prospect role until "score me"/"stop the role-play" (one chat charge per turn, claim guard). Rehearsal history and
+  openers now scoped to the member (were workspace-wide). promise_audit points at /api/practice/roleplay.
+B14: member check-in returns member_journey.status() (actual vs own targets, flags, "no record") instead of a hard-coded 0/low;
+  outreach = messages + calls made; chat check-ins feed the weekly numbers; missed weeks show "no record"; member scorecard on
+  Accountability; POST /api/journey/reply (member_accountability.py) goes through api_coach (credit check, one charge, guards).
+B13: outreach_loop.lead_drafts(): one AI call for opener + follow-ups from stored lead facts + member context, inside one_charge,
+  A1 gate, credits check, output_guard, code-checked house rules (any break or error -> void charge + labelled template). Rules
+  fallback rewritten as whole sentences (no "your last post." / "use to avoid"). POST /api/leads/{id}/outreach queues opener + day 3/7
+  follow-ups; Studio + chat t_outreach_to use it; STOP/do-not-contact/suppressed -> 409, no model call. Sales gets the Add leads
+  card; CSV import 413 over-size, over_limit note >500 rows, 400 unreadable.
+D3/J4: tenancy.is_test catches "(test 2)", "[test]", "DELETE ME"; test workspaces hidden by default on Members, Client credits,
+  Command Centre (switch to show); billing metrics exclude them. scripts/tenant_remove.py dry run by default, confirm phrase to act.
+D5: #/live says "Not connected" (owner files read from OPERATOR_LIVE_TRACKER/_SEND_LOG/_DOSSIERS/_SKOOL); members 403 already.
+D6: Inbox counts cover all channels, client-side filter, per-channel titles/empty states, stale-response guard.
+D7: simulator chips labelled "Example check-in (made-up numbers)" and only fill the box; simulated check-ins saved as DEMO.
+D11: not reproduced; fixed likely causes ("client credits" chat intent, RevShare month box fetch per keystroke, route aliases).
+J7: setting show_source_names (default true); owner kb/queries/library/live show "Library source X" when off; member routes
+  always neutral (test over 40+ routes).
+B17: upkeep runs a weekly ks_drill (knowledge_store restore-drill --auto from mirror or seed, never the primary); restore_drill.py
+  UnboundLocalError fixed; failed upkeep retries in 6h; empty-pack drill fails; mirror adopts a verified unlogged pack; owner
+  notification "Restore drill overdue" after 8 days. Measured on a synthetic Windows fixture only (not production): rehearse
+  rto 8.75s rpo 11.54s; ks drill 5.9s; state drill 1.76s.
+C10: TableScroll + mobile CSS (tables scroll under 640px, long words wrap) on Credits, Billing, Students, cookies, pricing.
+C15/J8: OPERATOR_HSTS_INCLUDE_SUBDOMAINS=1 adds includeSubDomains (default off, never preload).
+D9/J10: voice API gated for members unless OPERATOR_VOICE_MEMBERS=1; voice_provider.py (OPERATOR_VOICE_PROVIDER=livekit +
+  OPERATOR_LIVEKIT_URL/_API_KEY/_API_SECRET) else "Live voice: not connected"; ModePicker replaces broken tabs. promise_audit marks
+  "Speak your question" rolling out while the switch is off.
+J1: price-book estimates + first_week mix; owner GET /api/owner/credits/first-week + FirstWeek card (1,690 credits/typical week now).
+J2: OPERATOR_LEGAL_TRADING_NAME + public GET /api/legal/business; footer shows set values; draft banner until all set.
+J3: OPERATOR_PAID_PLANS_OPEN default off (tests added). J9: programme default off + wave dry run (test added).
+J6: on Render keys come from env only, EXCEPT an explicitly set OPERATOR_SECRETS_FILE keeps working (safe rollout so a deploy can't
+  switch AI off) and env_selfcheck key_source says to move them to env vars. docs/PROVIDER_KEYS.md has names + rotation.
+Fixed cross-helper reds: live_ops DEV_REVIEWED_ALLOWED gets /api/practice/roleplay; test_ship_fixes voice-status test covers the
+  J10 gate (403 by default, no vendor names when on); test_p9_addendum_live real workspaces renamed (were "(TEST DELETE ME)").
+Tests (one file per process): new b9_b14 13, b13 30, owner_b3 11, platform_b3 26; combined re-run green: c16 10, c1 11, d2 7,
+  p9_addendum_live 24, promise_audit 6, agent 24, build1 13, credits 7, tenant_isolation_matrix 11, p9_item7_10 11,
+  brand_surfaces 34, web_ops_screens 30, batch2 31, batch1 69, fix6 46, env_selfcheck 31, legal_pages 15, public_edge 8,
+  owner_command_truth 10, outreach_loop 8, studio 15, production_isolation 10, ship_fixes_20261115 80, acceptance_b 72; helpers
+  also ran ~100 more related files green. Windows-only reds (not code): audit_fixes2 0600 + flock, backup_restore 0600,
+  grokparity2 symlink. tsc, check.mjs (141 files), billing.test.mjs clean.
+NOT done / Junior: D5 real data (set the OPERATOR_LIVE_* paths or leave "Not connected"); J1 pick an option (A: free 2,000/month;
+  B: coach answer 25; C: coach 20 + free 1,000) or keep; J2 legal values; J4 run tenant_remove.py dry run then --apply; J6 if
+  key_source says "move these keys", move them to env vars and unset OPERATOR_SECRETS_FILE; J8 HSTS once all subdomains are HTTPS;
+  J10 speech provider. Live checks: role-play quality, check-in reply, outreach drafts with AI on/paused, test filter, inbox tabs,
+  #/live, client credits route, mobile tables.
+What's next: CLAUDE_ADDENDUM_GAPS section 6 code items.
+HANDOFF: next rollback tag pre-fix-20261120g.
+```

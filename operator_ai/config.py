@@ -26,6 +26,21 @@ def brand():
 PORT = int(_env("OPERATOR_PORT", "8850"))
 SECRETS_FILE = Path(_env("OPERATOR_SECRETS_FILE", "/etc/operator-ai/secrets.env"))   # optional; on Render every key is a host env var
 
+def secrets_file_allowed():
+    """J6: on the public host (Render, or OPERATOR_PUBLIC_EDGE=1) provider keys come from the process environment ONLY; no file is read,
+    so a key rotation is: change the env var on Render, redeploy/restart, re-run activation. A local dev box may still point
+    OPERATOR_SECRETS_FILE at its own file outside the repo. OPERATOR_SECRETS_FILE_OFF=1 turns the file off anywhere."""
+    if (os.environ.get("OPERATOR_SECRETS_FILE_OFF") or "").strip().lower() in ("1", "true", "on", "yes"): return False
+    if os.environ.get("RENDER") or os.environ.get("OPERATOR_PUBLIC_EDGE") == "1":
+        # Safe rollout: a file someone set on purpose (e.g. a Render Secret File) keeps working so a deploy can't switch AI off;
+        # env_selfcheck flags it ("move these keys to env vars"). The default path is never read on the public host.
+        return bool((os.environ.get("OPERATOR_SECRETS_FILE") or "").strip())
+    return True
+
+def secrets_file_in_use_on_public_host():
+    """J6: True when the public host still reads keys from an explicitly set OPERATOR_SECRETS_FILE (to be moved to env vars)."""
+    return bool(os.environ.get("RENDER") or os.environ.get("OPERATOR_PUBLIC_EDGE") == "1") and secrets_file_allowed()
+
 # Knowledge data center (datacenter-v1, operator_ai/knowledge_store.py): the ONLY place the app reads knowledge from.
 # Append-only, versioned, content-addressed; views/current is the read view materialised from the ledger. The raw originals
 # (course, SOPs, KB ingest dirs, Haynes crawl) are only ever read by the store's sync, never by the app.

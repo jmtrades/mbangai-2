@@ -34,15 +34,21 @@ SUFFIX = {"audio/webm": ".webm", "audio/ogg": ".ogg", "audio/wav": ".wav", "audi
 def _suffix(mime): return SUFFIX.get((mime or "audio/webm").split(";")[0].strip().lower(), ".webm")
 
 # ---------------------------------------------------------------- voice agent
+def _voice_gate():
+    """J10: voice stays hidden from members until it ships (OPERATOR_VOICE_MEMBERS=1 turns it on)."""
+    from . import voice_provider
+    if voice_provider.member_blocked(): raise HTTPException(403, "The voice agent isn't available yet.")
+
 @router.get("/api/voice/agent")
 def va_home(u=Depends(R("voice_agent"))):
-    from . import channels
+    from . import channels, voice_provider
+    _voice_gate()
     voice_agent.init()
     modes = {k: v for k, v in voice_agent.MODES.items() if k == "coach" or u["role"] in ("owner", "setter", "closer", "coach")}
     stt, tts, gates = voice_agent.stt_status(), voice_agent.tts_status(), twilio.gates("phone")["reasons"]
     out = {"modes": modes, "stt": stt, "tts": tts, "quota": channels.voice_quota(u["username"]),
            "phone": {"gates": gates, "voice": twilio.VOICE, "webhook": "/api/twilio/voice"},
-           "metrics": voice_agent.metrics(), "demo": bool(u.get("demo", 1))}
+           "metrics": voice_agent.metrics(), "demo": bool(u.get("demo", 1)), "live_voice": voice_provider.status(for_member=_member_workspace())}
     if _member_workspace():   # F-082: members see what works, never the engine, vendor, vault or webhook behind it
         out["stt"] = {"engine": "Speech to text", "model": "standard", "installed": bool(stt.get("installed")), "warm": bool(stt.get("warm")), "cost": "included"}
         out["tts"] = {"engine": "Standard voice", "voice": "neutral voice, never a copy of a real person's", "live": bool(tts.get("live")),
@@ -57,9 +63,11 @@ def _member_workspace():
     except Exception: return False
 @router.post("/api/voice/agent/start")
 def va_start(p: dict = Body(default={}), u=Depends(R("voice_agent"))):
+    _voice_gate()
     return _e(voice_agent.start, u, p.get("consent") is True, V.s(p, "mode", "coach", maxlen=10) or "coach")
 @router.post("/api/voice/agent/{sid}/turn")
 def va_turn(sid: int, p: dict = Body(default={}), u=Depends(R("voice_agent"))):
+    _voice_gate()
     audio = _b64(p)
     text = V.s(p, "text", "", maxlen=2000) if not audio else None
     if not audio and not text: raise HTTPException(400, "say or type something")

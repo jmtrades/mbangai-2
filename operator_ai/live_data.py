@@ -220,8 +220,14 @@ def sources():
     return out
 
 def summary():
-    ps = prospects(); f = funnel(ps); sk = skool()["latest"]
-    return {"label": LABEL, "paused": paused(), "sources": sources(), "funnel": f, "funnel_by_account": funnel_by_account(ps), "prospects": len(ps),
+    ps = prospects(); f = funnel(ps); sk = skool()["latest"]; src = sources()
+    # D5: say plainly when none of the owner's data files is on this server, instead of "missing" rows and a 0 that looks like a fact
+    n_ok = sum(1 for s in src if s["exists"])
+    return {"label": LABEL, "paused": paused(), "sources": src, "funnel": f,
+            "connected": n_ok > 0, "connected_sources": n_ok,
+            "status": "connected" if n_ok == len(src) else "partly connected" if n_ok else "not connected",
+            "status_note": None if n_ok else ("Not connected: the lead tracker, send log, dossiers and Skool log are not on this server, "
+                                              "so there is nothing to show yet. Nothing is broken and nothing is sent from here."), "funnel_by_account": funnel_by_account(ps), "prospects": len(ps),
             "unclear_rows": sum(1 for p in ps if p["unclear"]), "skool": sk, "kb": kb_counts(), "logins": LOGINS}
 
 def audit(by, what, n): db.audit(by, "live_read", what, f"{n} rows (counts only)")

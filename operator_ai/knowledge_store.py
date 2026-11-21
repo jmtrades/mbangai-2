@@ -702,6 +702,38 @@ def _log_pack(st, rec):
 def _pack_range(name):
     a = name.split(".")[0].split("-"); return int(a[0][1:]), int(a[1]), int(a[2])
 
+def _pack_ledger(p):
+    """The ledger.jsonl segment inside a (possibly multi-volume) mirror pack, as parsed entries."""
+    vols = _vols(p); tmp = None
+    try:
+        if len(vols) > 1:
+            fd, tmp = tempfile.mkstemp(prefix="ks_pack_", suffix=".tar"); os.close(fd)
+            with open(tmp, "wb") as w:
+                for q in vols:
+                    with open(q, "rb") as f: shutil.copyfileobj(f, w, 1 << 20)
+        with tarfile.open(tmp or p) as tf:
+            m = tf.extractfile("ledger.jsonl")
+            return [json.loads(l) for l in m.read().decode().splitlines() if l.strip()] if m else []
+    finally:
+        if tmp: os.unlink(tmp)
+
+def _adoptable(st, dest, name, logd):
+    """B17: True when an unlogged complete pack continues the pack log exactly (next number, next seq), its content hashes to its
+    .sha256 and its ledger segment is the primary's entries for that range. Otherwise a short reason (for an actionable message)."""
+    try: n, a, b = _pack_range(name)
+    except (ValueError, IndexError): return "its name is not a pack name"
+    last = _pack_range(logd[-1]["pack"]) if logd else (0, 0, 0)
+    if n != last[0] + 1 or a != last[2] + 1: return f"it does not continue the log (log ends at pack {last[0]}, seq {last[2]})"
+    p = Path(dest) / "packs" / name; mk = Path(str(p) + ".sha256")
+    try:
+        if pack_sha(p) != mk.read_text().split()[0]: return "its content does not match its .sha256 (corrupt or rewritten)"
+        seg = _pack_ledger(p)
+    except Exception as e: return f"it cannot be read ({type(e).__name__})"
+    if not seg or seg[0]["seq"] != a or seg[-1]["seq"] != b: return "its ledger segment does not cover the range in its name"
+    prim = {e["seq"]: e["h"] for e in st.read_ledger() if a <= e["seq"] <= b}
+    if any(prim.get(e["seq"]) != e["h"] for e in seg): return "its ledger entries differ from the primary ledger"
+    return True
+
 def mirror_check(st, dest=None, deep=False, entries_n=None, warnings=None):
     """Append-only check of the mirror against the primary's pack log: every logged pack present with the same sha256, no extra or
     rewritten packs, numbering and ledger ranges contiguous from seq 1, HEAD.json never older than the last HEAD written (logged).
@@ -721,7 +753,20 @@ def mirror_check(st, dest=None, deep=False, entries_n=None, warnings=None):
         elif pack_size(p) != r["size"] or (deep and pack_sha(p) != r["sha256"]): probs.append(f"mirror pack {r['pack']} REWRITTEN (sha256/size differs from log)")
     logged = {r["pack"] for r in logd}
     extra = sorted(n for n in on_disk if n not in logged and (dest / "packs" / (n + ".sha256")).exists())
-    if extra: probs.append(f"{len(extra)} mirror pack(s) not in the primary's pack log (e.g. {extra[0]})")
+    # B17: a complete pack written by a mirror run that stopped before logging it (the earlier p000028-... failure) is not corruption.
+    # It is adoptable when it continues the log exactly, its .sha256 matches and its ledger segment equals the primary's entries.
+    while extra and _adoptable(st, dest, extra[0], logd) is True:
+        a = extra.pop(0)
+        if warnings is not None:
+            warnings.append(f"mirror pack {a} is complete but missing from the primary pack log (an interrupted mirror run); it matches the "
+                            "primary ledger, and the next `python -m operator_ai.knowledge_store mirror` adopts it")
+        logd = logd + [{"pack": a, **dict(zip(("n", "from", "to"), _pack_range(a)))}]
+        break   # adopt at most the one pack that continues the log; any further extras are problems below
+    for n in extra:
+        why = _adoptable(st, dest, n, logd)
+        probs.append(f"mirror pack {n} is on the mirror but not in the primary's pack log (mirror_log.jsonl): {why}. Fix: if the primary "
+                     f"ledger is right, move the pack and its .sha256/.index aside (rename to {n}.orphan-<date>) and re-run "
+                     "`python -m operator_ai.knowledge_store mirror`; never delete it before the restore drill passes")
     hdf = dest / "HEAD.json"; heads = [r for r in logh if "head" in r]
     if hdf.exists():
         hd = json.loads(hdf.read_text())
@@ -761,6 +806,13 @@ def mirror(store=None, dest=None):
                 _log_pack(st, {"pack": p.name, "sha256": d, "size": pack_size(p), "from": a_, "to": b_, "at": now(), "adopted": True})
             if (dest / "HEAD.json").exists():
                 hd0 = json.loads((dest / "HEAD.json").read_text()); _log_pack(st, {"head": hd0["seq"], "packs": hd0["packs"], "at": now(), "adopted": True})
+        lg = [r for r in mirror_log(st) if "pack" in r]
+        for p in packs:   # B17: a complete pack an interrupted run wrote but never logged is adopted once, after the full check
+            if p.name in {r["pack"] for r in lg}: continue
+            if _adoptable(st, dest, p.name, lg) is not True: break
+            n_, a_, b_ = _pack_range(p.name)
+            rec = {"pack": p.name, "sha256": pack_sha(p), "size": pack_size(p), "from": a_, "to": b_, "at": now(), "recovered": "interrupted run"}
+            _log_pack(st, rec); lg.append(rec); log(f"mirror: adopted interrupted pack {p.name}", st.root)
         probs = mirror_check(st, dest, warnings=[])
         if probs:   # never paper over a deleted/rewritten pack by writing new ones on top: alert and stop
             _alert(st, probs, "mirror"); raise RuntimeError("mirror append-only check failed: " + "; ".join(probs)[:400])
@@ -915,6 +967,8 @@ def restore_drill(mirror_dir=None, keep=None, store=None, write=True):
     out = Path(keep) if keep else Path(tempfile.mkdtemp(prefix="ks_restore_", dir=tmp_dir))
     rs = Store(out); (out / "ledger").mkdir(parents=True, exist_ok=True); (out / "blobs").mkdir(parents=True, exist_ok=True)
     problems = []; nblob = 0
+    if not [p for p in (mirror_dir / "packs").glob("p*.tar") if Path(str(p) + ".sha256").exists()]:   # B17: nothing restored is a failure, never a pass
+        problems.append(f"no complete mirror packs under {mirror_dir}/packs: nothing to restore from (set OPERATOR_KNOWLEDGE_MIRROR, or run the seed drill)")
     with open(rs.ledger, "wb") as led:
         for p in sorted((mirror_dir / "packs").glob("p*.tar")):
             mk = Path(str(p) + ".sha256")
@@ -960,11 +1014,80 @@ def restore_drill(mirror_dir=None, keep=None, store=None, write=True):
                 if not same: problems.append("rebuilt view differs from the primary view")
             bad = sum(1 for rel, h in rv.items() if sha_file(view / rel) != h)
             if bad: problems.append(f"{bad} rebuilt view files do not hash to their blobs")
-    res = {"ok": not problems, "ran": now(), "seconds": round(time.time() - t0, 1), "mirror": str(mirror_dir), "entries": n,
+    res = {"ok": not problems, "ran": now(), "seconds": round(time.time() - t0, 1), "mirror": str(mirror_dir), "source": "mirror", "entries": n,
            "blobs_restored": nblob, "compare": cmp_, "problems": problems, "restored_to": str(out) if keep else "(temp dir, removed)"}
     if not keep: shutil.rmtree(out, ignore_errors=True)
     if write:
         (st.root / "restore_drill.json").write_text(json.dumps(res, indent=1))
+    return res
+
+def _rm_scratch(p):
+    """Remove a drill's scratch store. View files are written read-only, which Windows refuses to unlink: make them writable first."""
+    import stat
+    def again(fn, path, _exc):
+        try: os.chmod(path, stat.S_IWRITE | stat.S_IREAD); fn(path)
+        except OSError: pass
+    shutil.rmtree(p, onexc=again) if sys.version_info >= (3, 12) else shutil.rmtree(p, onerror=again)
+
+def restore_drill_from_store(source_root, keep=None, store=None, write=True, tmp_dir=None):
+    """B17: a drill on a host with no off-box mirror (Render). Rebuild a fresh store in an ISOLATED temp dir from a separate copy of the
+    store (the image seed, OPERATOR_KS_SEED, default /opt/knowledge_store): ledger copied, every referenced blob copied and re-hashed,
+    chain verified, index rebuilt, read view built, then the restored head/commit/view compared with the primary. It is a data
+    rebuild only: no app process, no queue, no outgoing action (no effect replay). The primary store is only read."""
+    src = Store(Path(source_root)); st = store or Store(); t0 = time.time(); problems = []
+    tmp_dir = tmp_dir or os.environ.get("OPERATOR_KS_TMP") or tempfile.gettempdir()
+    out = Path(keep) if keep else Path(tempfile.mkdtemp(prefix="ks_restore_", dir=tmp_dir))
+    rs = Store(out); (out / "ledger").mkdir(parents=True, exist_ok=True); (out / "blobs").mkdir(parents=True, exist_ok=True)
+    nblob = 0; n = 0; cmp_ = {}
+    try:
+        if not src.ledger.exists(): problems.append(f"no ledger in the drill source {source_root}")
+        else:
+            shutil.copyfile(src.ledger, rs.ledger)
+            entries = list(rs.read_ledger()); ok, msg, n = verify_chain(entries)
+            if not ok: problems.append(f"restored ledger: {msg}")
+            for h in sorted({e["blob"] for e in entries if e["op"] == "put"}):
+                sp = src.blob_path(h)
+                if not sp.exists(): problems.append(f"blob {h[:12]} missing from the drill source"); continue
+                q = rs.blob_path(h); q.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(sp, q)
+                if sha_file(q) != h: problems.append(f"blob {h[:12]} does not hash to its address"); continue
+                nblob += 1
+            os.environ.setdefault("OPERATOR_KS_NO_FLAGS", "1")
+            rs.reindex(); view = rs.build_view() if not problems else None
+            prim = {e["seq"]: e["h"] for e in st.read_ledger()}
+            if entries:
+                if prim.get(n) != entries[-1]["h"]: problems.append("restored head is not in the primary ledger (the primary diverged from the drill source)")
+                last_commit = next((e for e in reversed(entries) if e["op"] == "commit"), None)
+                if last_commit:
+                    pc = st.db().execute("select root, records_total from commits where id=?", (last_commit["id"],)).fetchone()
+                    rc = rs.db().execute("select root, records_total from commits where id=?", (last_commit["id"],)).fetchone()
+                    cmp_ = {"commit": last_commit["id"], "root_match": pc == rc, "records": rc and rc[1]}
+                    if pc != rc: problems.append("commit root hash differs from the primary")
+                    if view:
+                        rv = json.loads((Path(view) / ".view.json").read_text())["files"]; cmp_["view_files"] = len(rv)
+                        bad = sum(1 for rel, h in rv.items() if sha_file(Path(view) / rel) != h)
+                        if bad: problems.append(f"{bad} rebuilt view files do not hash to their blobs")
+            else: problems.append("the drill source ledger is empty: nothing was restored")
+    except Exception as e:
+        problems.append(f"drill stopped: {type(e).__name__}: {str(e)[:160]}")
+    res = {"ok": not problems, "ran": now(), "seconds": round(time.time() - t0, 1), "source": "store copy", "source_root": str(source_root),
+           "entries": n, "blobs_restored": nblob, "compare": cmp_, "problems": problems, "effects_replayed": False,
+           "restored_to": str(out) if keep else "(temp dir, removed)"}
+    if rs._db is not None: rs._db.close(); rs._db = None
+    if not keep: _rm_scratch(out)
+    if write: (st.root / "restore_drill.json").write_text(json.dumps(res, indent=1))
+    return res
+
+def drill_auto(store=None, write=True):
+    """B17: the weekly drill the in-app upkeep runs. Mirror reachable -> rebuild from the mirror packs alone. Otherwise the image seed
+    (OPERATOR_KS_SEED, default /opt/knowledge_store) when it is a different directory from the primary. Neither -> an honest failure."""
+    st = store or Store()
+    if (MIRROR / "HEAD.json").exists(): return restore_drill(MIRROR, None, st, write=write)
+    seed = Path(os.environ.get("OPERATOR_KS_SEED") or "/opt/knowledge_store")
+    if seed.is_dir() and (seed / "ledger" / "ledger.jsonl").exists() and seed.resolve() != Path(st.root).resolve():
+        return restore_drill_from_store(seed, None, st, write=write)
+    res = {"ok": False, "ran": now(), "source": None, "problems": ["no drill source on this host: no mirror (OPERATOR_KNOWLEDGE_MIRROR) and no separate "
+           "seed copy (OPERATOR_KS_SEED). Set one of them; the drill never restores from the primary onto itself"]}
+    if write: (st.root / "restore_drill.json").write_text(json.dumps(res, indent=1))
     return res
 
 # ---------------------------------------------------------------- reporting
@@ -1036,7 +1159,8 @@ def main(argv=None):
     sub.add_parser("import-legacy"); sub.add_parser("replicate"); sub.add_parser("mirror"); sub.add_parser("stats"); sub.add_parser("reindex")
     s = sub.add_parser("seal"); s.add_argument("--all", action="store_true")
     s = sub.add_parser("verify"); s.add_argument("--quick", action="store_true")
-    s = sub.add_parser("restore-drill"); s.add_argument("--mirror"); s.add_argument("--keep")
+    s = sub.add_parser("restore-drill"); s.add_argument("--mirror"); s.add_argument("--keep"); s.add_argument("--from-store", help="B17: rebuild from this store copy (seed) instead of mirror packs")
+    s.add_argument("--auto", action="store_true", help="B17: mirror if reachable, else the image seed (what the in-app upkeep runs weekly)")
     s = sub.add_parser("history"); s.add_argument("rid")
     s = sub.add_parser("get"); s.add_argument("rid"); s.add_argument("--ver")
     s = sub.add_parser("daily", help="sync + replicate + mirror + verify (cron)")
@@ -1062,7 +1186,8 @@ def main(argv=None):
     elif a.cmd == "verify":
         r = verify(st, deep=not a.quick); print(json.dumps(r, indent=1)); return 0 if r["ok"] else 2
     elif a.cmd == "restore-drill":
-        r = restore_drill(a.mirror, a.keep, st); print(json.dumps(r, indent=1)); return 0 if r["ok"] else 2
+        r = (drill_auto(st) if a.auto else restore_drill_from_store(a.from_store, a.keep, st) if a.from_store else restore_drill(a.mirror, a.keep, st))
+        print(json.dumps(r, indent=1)); return 0 if r["ok"] else 2
     elif a.cmd == "history":
         for r in st.history(a.rid): print(json.dumps({k: r[k] for k in ("ver", "blob", "bytes", "status", "seq", "batch", "view")}))
     elif a.cmd == "get":

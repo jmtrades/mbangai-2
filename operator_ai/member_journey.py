@@ -284,11 +284,111 @@ def summary(username):
     t = targets(username)
     wk = weeks_view(username, 6)
     cur = wk[0]
-    actual = {k: (cur.get(k) if "record" not in cur else None) for k in ("outreach", "conversations", "booked", "shown", "closed")}
+    act = actual(cur)
     return {"subject": "you (your own numbers)", "week": cur["week"], "targets": t.get("targets") or {}, "targets_label": t.get("label"),
-            "assumptions": t.get("assumptions") or {}, "missing": t.get("missing") or [], "actual": actual if "record" not in cur else "no record",
-            "weeks": wk, "next": next_action(username), "stage": stage(username), "students": 0, "high_risk": 0, "medium_risk": 0,
+            "assumptions": t.get("assumptions") or {}, "missing": t.get("missing") or [], "ask": t.get("ask"), "actual": act if act else "no record",
+            "weeks": [{**w, "actual": actual(w)} if "record" not in w else w for w in wk], "status": status(username),
+            "next": next_action(username), "stage": stage(username), "students": 0, "high_risk": 0, "medium_risk": 0,
             "source": "your check-ins and logged calls"}
+
+
+# ------------------------------------------------------------------------------------------------------------------- B14 scorecard
+LBL_PAIRS = (("outreach", "outreach"), ("conversations", "conversations"), ("booked", "calls booked"), ("shown", "calls held"), ("closed", "clients closed"))
+
+
+def actual(row):
+    """B14: one check-in row -> the numbers the scorecard shows. Outreach counts every message AND every call made (20 calls logged is
+    20 outreach, never 0); messages and calls made are also shown on their own. A missed week (no row) is None: 'no record', never 0."""
+    if not row or "record" in row: return None
+    g = lambda k: int(row.get(k) or 0)
+    return {"outreach": g("outreach") + g("calls_made"), "messages": g("outreach"), "calls_made": g("calls_made"), "conversations": g("conversations"),
+            "booked": g("booked"), "shown": g("shown"), "closed": g("closed")}
+
+
+STATUS_LABEL = {"no_record": "No check-in this week", "no_targets": "No targets yet", "behind": "Behind your targets", "on_track": "On target this week"}
+
+
+def status(username, p=None):
+    """B14: what the check-in screen says about THIS week, from the member's own numbers against their own targets. Replaces the
+    cohort risk score, which read '0/100 On track, nothing flagged' for a week with no outreach at all."""
+    p = profile(username) if p is None else p
+    cur = weeks_view(username, 1)[0]
+    t = targets(username, p); tg = t.get("targets") or {}
+    base = {"week": cur["week"], "targets": tg, "targets_label": t.get("label"), "assumptions": t.get("assumptions") or {}, "source": "your check-ins"}
+    if "record" in cur:
+        last = next(iter(history(username, 1)), None)
+        return {**base, "level": "no_record", "label": STATUS_LABEL["no_record"], "actual": None,
+                "flags": ["No check-in this week (no record)." + (f" Your last one was for the week of {_d(last['week'])}." if last else "")]}
+    a = actual(cur); flags = []
+    if a["outreach"] == 0: flags.append("No outreach or calls logged in this check-in.")
+    if not tg: flags.append(t.get("ask") or "Add your 90-day goal and price so your targets can be worked out.")
+    for k, l in LBL_PAIRS:
+        if k in tg and a[k] < tg[k]: flags.append(f"{l[:1].upper() + l[1:]}: {a[k]} of your {tg[k]} target.")
+    level = "no_targets" if not tg else ("behind" if flags else "on_track")
+    return {**base, "level": level, "label": STATUS_LABEL[level], "actual": a, "flags": flags}
+
+
+def reply_question(username):
+    """B14: the question the coach answers for an AI accountability reply: this check-in's numbers, last week's, the member's own targets
+    (assumptions named) and what's in the way. The coach reads the profile itself (member context). None when nothing is logged yet."""
+    h = history(username, 2)
+    if not h: return None
+    cur, a = h[0], actual(h[0])
+    st = status(username); tg = st["targets"]
+    q = [f"Here is my weekly check-in for the week of {_d(cur['week'])}. Give me a short accountability reply: what these numbers say against my own "
+         "targets, the one stage to fix next week and one concrete action for it. Use only the numbers below and don't invent any others.",
+         f"This week: {a['messages']} outreach messages, {a['calls_made']} calls made, {a['conversations']} conversations, {a['booked']} calls booked, "
+         f"{a['shown']} calls held, {a['closed']} clients closed."]
+    if len(h) > 1:
+        b = actual(h[1])
+        q.append(f"Previous check-in (week of {_d(h[1]['week'])}): {b['outreach']} outreach including calls, {b['booked']} booked, {b['shown']} held, {b['closed']} closed.")
+    if tg:
+        q.append("My weekly targets, worked out from my own goal and price: " + ", ".join(f"{l} {tg[k]}" for k, l in LBL_PAIRS if k in tg) + "."
+                 + (f" The {', '.join(k.replace('_', ' ') for k in st['assumptions'])} behind them are assumptions, not my data." if st["assumptions"] else ""))
+    else:
+        q.append("I haven't got weekly targets yet because my 90-day goal or price is missing.")
+    if (cur.get("blockers") or "").strip(): q.append(f"What's in the way: {str(cur['blockers']).strip()[:300]}")
+    q.append(f"How confident I feel: {int(cur.get('mood') or 3)}/5. My stage: {stage(username)['label']}.")
+    return "\n".join(q)
+
+
+# B14: a check-in typed in the AI chat ("Check-in: made 20 calls, 2 booked") lands in the same weekly numbers as the form
+_N = r"(\d{1,5})"
+CHAT_NUMS = [
+    ("booked", re.compile(_N + r"\s+(?:(?:sales\s+|discovery\s+)?calls?\s+|appointments?\s+|meetings?\s+)?(?:booked|scheduled|set)\b|\bbooked\s+" + _N + r"\b", re.I)),
+    ("shown", re.compile(_N + r"\s+(?:(?:sales\s+)?calls?\s+|people\s+)?(?:held|showed(?:\s+up)?|show[- ]?ups?|shows|taken)\b|\bheld\s+" + _N + r"\b", re.I)),
+    ("closed", re.compile(_N + r"\s+(?:new\s+|paying\s+)?(?:clients?|customers?|deals?|sales?)\s+(?:closed|signed|won)\b|" + _N + r"\s+(?:closes|closed deals?)\b|"
+                          r"\b(?:closed|signed)\s+" + _N + r"\b", re.I)),
+    ("conversations", re.compile(_N + r"\s+(?:real\s+)?(?:conversations?|convos?|replies)\b", re.I)),
+    ("calls_made", re.compile(_N + r"\s+(?:cold\s+|warm\s+|sales\s+|phone\s+|outbound\s+)?(?:calls?|dials?)\b|\bcalled\s+" + _N + r"\b", re.I)),
+    ("outreach", re.compile(_N + r"\s+(?:cold\s+|outreach\s+|new\s+)?(?:dms?|messages?|emails?|texts?|outreach(?:es)?|connection requests?)\b", re.I)),
+]
+
+
+def parse_report(text):
+    """{field: number} from a typed check-in. Each phrase counts once (booked/held phrases are taken before plain 'calls')."""
+    t, out = " " + str(text or "") + " ", {}
+    for k, rx in CHAT_NUMS:
+        for m in list(rx.finditer(t)):
+            n = next((g for g in m.groups() if g), None)
+            if n is None: continue
+            out[k] = out.get(k, 0) + int(n)
+        t = rx.sub(lambda m: " " * len(m.group(0)), t)
+    return out
+
+
+def from_chat(username, text):
+    """Merge the numbers in a chat check-in into this week's check-in (fields not mentioned keep their value). None when no number was
+    found or the numbers don't add up (held more than booked)."""
+    got = parse_report(text)
+    if not got: return None
+    this = next(iter(history(username, 1)), None)
+    this = this if this and this.get("week") == week_of() else {}
+    data = {k: (got[k] if k in got else (this or {}).get(k) or 0) for k in CK_NUM}
+    data.update({"mood": (this or {}).get("mood") or 3, "blockers": (this or {}).get("blockers") or "", "cash": (this or {}).get("cash")})
+    try: row = checkin(username, data)
+    except ValueError: return None
+    return {"saved": got, "row": row}
 
 
 def respond(username):

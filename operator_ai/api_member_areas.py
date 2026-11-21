@@ -48,16 +48,20 @@ def lead_import(p: dict = Body(...), u=Depends(R("leads"))):
     """A19: CSV import with a preview. Header row optional (name,email,phone,source,notes). Rows whose email is already a lead, or
     repeated in the file, are skipped (dedupe). dry_run=true only previews. Nothing is ever sent."""
     import csv, io
-    raw = str(p.get("csv") or "")[:200_000]
-    rows = [r for r in csv.reader(io.StringIO(raw)) if any(c.strip() for c in r)]
+    raw = str(p.get("csv") or "")
+    if len(raw) > CSV_MAX_CHARS:   # B13: said, never silently cut mid-row
+        raise HTTPException(413, f"That file is too big to import in one go (up to {CSV_MAX_ROWS} rows / 200 KB). Split it and import each part.")
+    try: rows = [r for r in csv.reader(io.StringIO(raw)) if any(c.strip() for c in r)]
+    except csv.Error: raise HTTPException(400, "That doesn't read as a CSV. Use one lead per line: name, email, phone, source, notes.")
     if not rows: raise HTTPException(400, "Paste at least one row: name, email, phone, source, notes.")
     cols = ["name", "email", "phone", "source", "notes"]
     if any(c.strip().lower() in ("name", "email") for c in rows[0]):
         cols = [c.strip().lower() for c in rows[0]]; rows = rows[1:]
     have = {str(r["email"] or "").lower() for r in db.q("SELECT email FROM leads WHERE email IS NOT NULL AND email<>''")}
     have_names = {str(r["name"] or "").strip().lower() for r in db.q("SELECT name FROM leads WHERE email IS NULL OR email=''")}
+    over = max(0, len(rows) - CSV_MAX_ROWS)
     seen, out = set(), []
-    for r in rows[:500]:
+    for r in rows[:CSV_MAX_ROWS]:
         d = {cols[i]: c.strip() for i, c in enumerate(r) if i < len(cols)}
         name, email = d.get("name", "")[:120], d.get("email", "")[:200].lower()
         why = None
@@ -72,14 +76,19 @@ def lead_import(p: dict = Body(...), u=Depends(R("leads"))):
                     "notes": d.get("notes", "")[:300], "skip": why})
     add = [x for x in out if not x["skip"]]
     if p.get("dry_run", True):
-        return {"ok": True, "preview": out, "will_add": len(add), "will_skip": len(out) - len(add), "sent": 0}
+        return {"ok": True, "preview": out, "will_add": len(add), "will_skip": len(out) - len(add), "over_limit": over, "sent": 0,
+                **({"note": f"Only the first {CSV_MAX_ROWS} rows are read; {over} more were left out. Import them separately."} if over else {})}
     for x in add:
         extra = {k: x[k] for k in ("phone", "notes") if x[k]}
         db.x("INSERT INTO leads(name,email,source,message,answers,score,tier,status,created,demo) VALUES(?,?,?,?,?,?,?,?,?,0)",
              (x["name"] or x["email"], x["email"], x["source"], "", json.dumps(extra), None, None, "new", time.time()))
     db.audit(u["username"], "leads_imported", "leads", f"{len(add)} added, {len(out) - len(add)} skipped; nothing sent")
-    return {"ok": True, "added": len(add), "skipped": len(out) - len(add), "sent": 0,
-            "message": f"Added {len(add)} lead{'s' if len(add) != 1 else ''}; skipped {len(out) - len(add)}. Nothing was sent."}
+    return {"ok": True, "added": len(add), "skipped": len(out) - len(add), "over_limit": over, "sent": 0,
+            "message": f"Added {len(add)} lead{'s' if len(add) != 1 else ''}; skipped {len(out) - len(add)}." +
+                       (f" {over} rows past the {CSV_MAX_ROWS}-row limit were left out." if over else "") + " Nothing was sent."}
+
+
+CSV_MAX_ROWS, CSV_MAX_CHARS = 500, 200_000
 
 
 @router.patch("/api/leads/{lid}")
@@ -165,6 +174,57 @@ def lead_propose_time(lid: int, p: dict = Body(...), u=Depends(R("leads"))):
     db.audit(u["username"], "booking_proposed", f"queue:{qid}", f"lead:{lid}; draft only, waiting for approval")
     return {"ok": True, "draft": item, "sent": False, "booked": False,
             "message": "Booking draft saved in your approval queue. Nothing is sent or booked until you approve it there."}
+
+
+@router.post("/api/leads/{lid}/outreach")
+def lead_outreach(lid: int, p: dict = Body(default={}), u=Depends(R("leads"))):
+    """B13: a first message (and value-only follow-ups) for THIS lead, written with AI from the member's profile and only what is stored on
+    the lead (outreach_loop.lead_drafts: the member-AI gate, one charge, the claim checker, the P9 #8 house rules). AI paused -> the
+    built-in version, labelled as a template, 0 credits. Every draft waits in the approval queue; nothing is sent. A do-not-contact /
+    STOP / unsubscribed person gets no draft at all (Q4)."""
+    from . import outreach_loop as OL
+    row = db.q("SELECT * FROM leads WHERE id=?", (lid,), one=True)
+    if not row: raise HTTPException(404, "That lead isn't in your workspace.")
+    to = (row.get("email") or "").strip()
+    why = _blocked(row, to)
+    if why: raise HTTPException(409, f"No draft: this person is marked {why}, so nothing may go to them.")
+    obs = _s(p, "observation", 300)
+    if obs:   # what the member saw becomes a fact stored on the lead, so the draft only ever uses stored facts
+        try: a = json.loads(row.get("answers") or "{}")
+        except Exception: a = {}
+        a = a if isinstance(a, dict) else {}
+        a["observation"] = obs
+        db.x("UPDATE leads SET answers=? WHERE id=?", (json.dumps(a), lid)); row["answers"] = json.dumps(a)
+    prof = OL.member_profile(u["username"])
+    if prof is None:
+        try:
+            from . import member_context as _mc; prof = _mc.profile(u["username"]) or {}
+        except Exception: prof = {}
+    days = (3, 7) if p.get("followups", True) else ()
+    name = (row.get("name") or to or "this lead").strip()
+    d = OL.lead_drafts(row, prof, days=days, label=f"Outreach draft: {name}")
+    if d.get("missing"):
+        raise HTTPException(400, "Add what you sell and who it's for in your Business profile first, then draft again. Nothing was charged.")
+    channel = "email (approval needed)" if to else "dm (approval needed)"
+    recipient = to or name
+    base = {"prospect_facing": True, "lead_id": lid, "draft_only": True, "transport": "none until approved", "outreach": True,
+            "ai": bool(d["ai"]), "template": bool(d["template"]), "label": d["label"], "lead": {"name": name, "email": to}}
+    ids = [db.enqueue(None, "outreach", "opener", channel, recipient, f"First message to {name}"[:160], d["opener"], meta={**base, "opener": True})]
+    for day, body in zip(d["days"], d["followups"]):
+        ids.append(db.enqueue(None, "outreach", f"follow-up day {day}", channel, recipient, f"Follow-up (day {day}) to {name}"[:160], body,
+                              meta={**base, "opener": False, "day": day, "prior_contact": f"opener queue {ids[0]}"}))
+    rows = [db.q("SELECT id, status, kind, channel, recipient, subject, body FROM queue WHERE id=?", (i,), one=True) for i in ids]
+    db.audit(u["username"], "outreach_drafted", f"lead:{lid}", f"{len(ids)} drafts ({'AI' if d['ai'] else 'built-in template'}); nothing sent")
+    held = sum(1 for r in rows if r and r["status"] == "blocked_guardrail")
+    what = f"a first message and {len(ids) - 1} follow-up{'s' if len(ids) != 2 else ''}" if len(ids) > 1 else "a first message"
+    msg = (f"Drafted {what} with AI from your profile and this lead's details ({d['cost_credits']} credits)." if d["ai"]
+           else f"{TEMPLATE_NOTE}: {d['reason']}. Drafted {what} from your profile.")
+    msg += " They're in your approval queue; nothing is sent until you approve them." + (f" {held} held by a safety check until you edit it." if held else "")
+    return {"ok": True, "ai": d["ai"], "template": d["template"], "label": d["label"], "reason": d["reason"], "cost_credits": d["cost_credits"],
+            "facts_used": d["facts"], "drafts": rows, "sent": 0, "message": msg}
+
+
+TEMPLATE_NOTE = "This is the built-in template, not an AI draft"
 
 
 def _blocked(lead, to):

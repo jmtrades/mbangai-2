@@ -112,13 +112,13 @@ function Detail({ s }: { s: Student }) {
             <p className="text-[12px] font-medium">Outreach, last {weeks.length} week{weeks.length === 1 ? "" : "s"}</p>
             {weeks.length > 1 && <Sparkline data={weeks.map((c) => c.outreach)} className="w-28" slot={1} height={28} />}
           </div>
-          <table className="w-full text-[12.5px]">
+          <div className="overflow-x-auto"><table className="w-full text-[12.5px]">
             <thead><tr className="text-[11.5px] text-muted-foreground"><th className="py-1 text-left font-medium">Week of</th><th className="py-1 text-right font-medium">Outreach</th><th className="py-1 text-right font-medium">Calls</th><th className="py-1 text-right font-medium">Clients</th><th className="py-1 text-right font-medium">Mood</th></tr></thead>
             <tbody>{s.checkins.map((c) => (
               <tr key={c.week} className="border-t border-border"><td className="py-1">{new Date(c.week + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td>
                 <td className="py-1 text-right tabular-nums">{c.outreach}</td><td className="py-1 text-right tabular-nums">{c.calls_shown}/{c.calls_booked}</td>
                 <td className="py-1 text-right tabular-nums">{c.clients || "–"}</td><td className="py-1 text-right tabular-nums">{c.mood}/5</td></tr>))}</tbody>
-          </table>
+          </table></div>
           <p className="mt-2 text-[12px] text-muted-foreground">{tot.sh} of {tot.b} booked calls showed · {tot.cl} client{tot.cl === 1 ? "" : "s"} won in this period.</p>
         </div>
       ) : <p className="mt-4 border-t border-border pt-4 text-[13px] text-muted-foreground">No check-ins yet. The first one is due at the end of their first week.</p>}

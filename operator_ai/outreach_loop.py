@@ -94,11 +94,17 @@ def member_profile(user=None):
     except Exception:
         return {}
 
+_DANGLING = re.compile(r"\s+(?:from|for|at|of|only|just|starting|around|about|over|under|up to|to|in|by|with|and|or)$", re.I)
+
 def _clean(v, n=120):
     t = scrub(str(v or "")).strip()
+    had_money = bool(_MONEY.search(t))
     t = _MONEY.sub("", t).replace("?", "").strip(" ,.;:-")
     t = re.sub(r"\s{2,}", " ", t)
-    return t[:n].rstrip(" ,.;:-")
+    t = t[:n].rstrip(" ,.;:-")
+    if had_money:   # B13: "webinar funnels from £2,000" -> "webinar funnels", never "... from"
+        for _ in range(3): t = _DANGLING.sub("", t).rstrip(" ,.;:-")
+    return t
 
 def member_voice(prof):
     """Member context used by every outreach draft: what they sell, to whom, the result and the problem it removes."""
@@ -106,7 +112,7 @@ def member_voice(prof):
     offer = _clean(p.get("offer"), 90)
     if re.match(r"^[A-Za-z][A-Za-z ]{2,40}:\s", offer): offer = offer.split(":", 1)[1].strip()   # "Main offer: X" -> X (keeps "1:1")
     who = _clean(p.get("avatar") or p.get("niche"), 80)
-    result = _clean(p.get("result"), 90)
+    result = "" if _MONEY.search(str(p.get("result") or "")) else _clean(p.get("result"), 90)   # an income result never reaches prospect copy
     pain = _clean(p.get("pain") or p.get("bottleneck"), 90)
     sells_webinars = bool(re.search(r"\bwebinar", " ".join(str(p.get(k) or "") for k in ("offer", "niche", "channels", "funnel", "deliverables")), re.I))
     missing = [k for k, v in (("offer", offer), ("avatar", who)) if not v]
@@ -115,21 +121,48 @@ def member_voice(prof):
 
 def _lc(t): return t[:1].lower() + t[1:] if t and not t[:2].isupper() else t
 
+# B13: the rules-only (built-in) lines must read as clean sentences whatever shape the member typed: an observation may be a noun
+# phrase ("your last post") or a clause ("their booking page has no prices"); a result may be a verb phrase ("get through the workday")
+# or a noun phrase ("more booked calls"). Old copy glued them in raw: "X stood out because your last post.", "use to avoid no clients yet".
+_PRON = ((r"\bthey're\b", "you're"), (r"\bthey've\b", "you've"), (r"\bthey'll\b", "you'll"), (r"\btheirs\b", "yours"),
+         (r"\btheir\b", "your"), (r"\bthemselves\b", "yourself"), (r"\bthem\b", "you"), (r"\bthey\b", "you"))
+_SAW = re.compile(r"^(?:(?:i|we)\s+)?(?:(?:just|recently)\s+)?(?:saw|seen|see|noticed|notice|read|watched|loved|liked|spotted|found)\s+(?:that\s+)?", re.I)
+_NOUNISH = {"a", "an", "the", "more", "less", "fewer", "better", "their", "your", "my", "our", "no", "zero", "consistent", "steady",
+            "real", "full", "fuller", "bigger", "higher", "lower", "faster", "stronger", "clear", "clearer", "booked", "regular"}
+
+def _observed(observation):
+    """'their reel on pacing' / 'I saw their reel' / 'your last post' -> 'your reel on pacing' (said to the prospect, second person)."""
+    o = _clean(observation, 110)
+    if not o: return ""
+    o = _SAW.sub("", o).strip()
+    if not o: return ""
+    if not o[:2].isupper(): o = o[:1].lower() + o[1:]
+    for rx, rep in _PRON: o = re.sub(rx, rep, o, flags=re.I)
+    return o
+
+def _result_phrase(r):
+    """A result the member typed, made to follow 'I help <who>': verb phrase as is, noun phrase after 'get', -ing after 'with'."""
+    r = re.sub(r"^(?:to|so (?:that )?they (?:can )?|help(?:ing)?(?: them)?(?: to)?)\s+", "", _lc(r or ""), flags=re.I).strip()
+    if not r: return ""
+    first = r.split()[0].lower()
+    if first in _NOUNISH or re.match(r"^\d", first): return f"get {r}"
+    if first.endswith("ing") and first not in ("bring",): return f"with {r}"
+    return r
+
+def _what(v):
+    if v["who"] and v["result"]: what = f"I help {_lc(v['who'])} {_result_phrase(v['result'])}"
+    elif v["who"] and v["offer"]: what = f"I help {_lc(v['who'])} with {_lc(v['offer'])}"
+    elif v["offer"]: what = f"I run {_lc(v['offer'])}"
+    else: what = "I work with businesses like yours"
+    if v["mechanism"]: what += f" using {v['mechanism']}"
+    return what
+
 def member_opener_line(brand, v, observation=""):
     """One statement, no question, no pleasantry, no figure: what the member does, for whom, and why this prospect."""
-    obs = _clean(observation, 110)
-    focus = f"{brand} stood out because {_lc(obs)}" if obs else f"{brand} looks like a strong fit"
-    if v["who"] and v["result"]:
-        what = f"I help {_lc(v['who'])} {_lc(v['result'])}"
-    elif v["who"] and v["offer"]:
-        what = f"I help {_lc(v['who'])} with {_lc(v['offer'])}"
-    elif v["offer"]:
-        what = f"I run {_lc(v['offer'])}"
-    else:
-        what = "I work with businesses like yours"
-    if v["mechanism"]: what += f" using {v['mechanism']}"
-    line = f"{what}, and {focus}."
-    return re.sub(r"\s{2,}", " ", line)
+    obs = _observed(observation)
+    focus = f"I noticed {obs}" if obs else f"I think it could be a good fit for {brand or 'your business'}"
+    line = f"{_what(v)}, and {focus}."
+    return re.sub(r"\s{2,}", " ", line).replace(",,", ",").replace("..", ".")
 
 def _member_ask(v):
     return "What do you sell, and who is it for?" if v["missing"] else None
@@ -184,12 +217,15 @@ def draft_opener(brand, observation="", channel="webinars", lever=None, qualifie
 def _member_followup(brand, day, prof, observation=""):
     v = member_voice(prof); brand = scrub((brand or "").strip())[:80] or "your business"
     l1 = member_opener_line(brand, v, observation)
-    who = _lc(v["who"]) or "businesses like yours"; prob = _lc(v["pain"]) or "the usual early mistakes"
-    offer = _lc(v["offer"]) or "what I do"; res = _lc(v["result"]) or "this"
+    who = _lc(v["who"]) or "people in your position"; prob = _lc(v["pain"])
+    offer = _lc(v["offer"])
+    # B13: every line is a whole sentence whatever the profile's wording ("use to avoid no clients yet" read as broken copy)
+    sticking = f"One sticking point I see a lot with {who}: {prob}." if prob else f"The same few sticking points come up again and again for {who}."
     assets = {
-        3: f"{l1}\nI wrote up three fixes {who} use to avoid {prob}, in order.\nReply 'notes' and they're yours.",
-        7: f"{l1}\nI can sketch how {offer} would work for {brand}, kept simple.\nReply 'sketch' and I'll send it.",
-        14: f"{l1}\nLast note from me on this.\nIf {res} becomes a priority, reply here and I'll pick it up.",
+        3: f"{l1}\n{sticking}\nI can send over three practical fixes for it, in order. Reply 'notes' and I'll send them.",
+        7: f"{l1}\n" + (f"I can sketch how {offer} would work for {brand}, kept simple." if offer else f"I can sketch a simple first step for {brand}.")
+           + "\nReply 'sketch' and I'll send it.",
+        14: f"{l1}\nLast note from me on this.\nIf it becomes a priority for {brand}, reply here and I'll pick it up.",
     }
     body = assets.get(int(day), assets[3])
     return {"body": body, "day": int(day), "brand": brand, "guard": _guard(body), "member": True,
@@ -224,7 +260,8 @@ def draft_booking(brand, slots=None, profile=None):
     a, b = slots[0], slots[1] if len(slots) > 1 else slots[0]
     if prof is not None:   # P9 #8: the member's own offer, never the agency "grow through webinars" line
         v = member_voice(prof)
-        what = (f"how {_lc(v['offer'])} would work for {brand}" if v["offer"] else f"where {brand} could get {_lc(v['result'])}" if v["result"] else f"what would help {brand} most")
+        rp = _result_phrase(v["result"]) if v["result"] else ""
+        what = (f"how {_lc(v['offer'])} would work for {brand}" if v["offer"] else f"how {brand} could {rp}" if rp and not rp.startswith("with ") else f"what would help {brand} most")
         body = f"Let's look at {what}.\n{a} or {b} both work for a 15-minute call."
     else: body = (f"Let me help {brand} grow through webinars, starting with the one leak on your page.\n"
             f"{a} or {b} both work for a 15-minute look.")
@@ -252,6 +289,153 @@ def draft_ladder(brand, call_at=None):
         out.append({"when": when, "text": text, "guard": {"blocked": g["blocked"], "flags": [{"rule": f["rule"], "match": f["match"]} for f in g["flags"]]}})
     return {"brand": brand, "call_at": call_at, "drafts": out,
             "rule": "Drafts only. You send them yourself after approval. No price, no email."}
+
+
+# ---------- B13: AI outreach drafts for one lead (the member-AI path) ----------
+# One model call writes the opener and the follow-ups, personalised with ONLY what is stored on the lead (name, company, where they came
+# from, the member's notes and observation, their own message) and the member's own profile. It runs on the same path as every member AI
+# answer: the A1 gate (llm.budget_zero / available: paused AI never calls the model), one ledger row for the whole draft
+# (usage.one_charge), the claim / story checker (output_guard.guard) and the prospect guardrails. The P9 #8 house rules are checked in
+# code, not only asked for: a draft that breaks one (or names a fact that isn't on file) is not used, its charge is voided
+# (fallback.void_charge) and the built-in version is used instead, labelled as a template. Nothing is sent from here.
+TEMPLATE_LABEL = "Built-in template (no AI used, no credits)"
+_CHECKING_IN = re.compile(r"\b(?:just\s+)?check(?:ing)?[\s-]+in\b|\bfollow(?:ing)?[\s-]+up\s+on\b|\bjust\s+following\s+up\b|\bbump(?:ing)?\s+(?:this|my)\b"
+                          r"|\bcircl(?:e|ing)\s+back\b|\btouch(?:ing)?\s+base\b|\bfloat(?:ing)?\s+this\b|\bany\s+update\b|\bdid\s+you\s+(?:see|get)\b", re.I)
+_PLEASANTRY = re.compile(r"^\s*(?:hi|hey|hiya|hello|dear|good\s+(?:morning|afternoon|evening))\b[^,.!\n]{0,40}[,.!]?\s*", re.I)
+_HOPE = re.compile(r"\bhope\s+(?:you|this|all|it)\b|\bhow\s+are\s+you\b|\bquick\s+question\b", re.I)
+_INCOME = re.compile(r"\b(?:income|revenue|turnover|profit|salary|six[- ]figures?|seven[- ]figures?|[0-9]+\s*x\s+(?:your|their)|double\s+your)\b", re.I)
+_LINK = re.compile(r"https?://|www\.|\b[\w-]+\.(?:com|co\.uk|io|net|org)\b", re.I)
+_ALLOW_CAPS = {"i", "i'm", "i've", "i'll", "i'd", "uk", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+               "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december",
+               "reply", "dm", "ai"}
+
+
+def lead_facts(lead, observation=""):
+    """What is actually stored on this lead (never researched, never guessed). Email and phone are contact details, not facts to quote."""
+    lead = lead or {}
+    a = lead.get("answers")
+    if isinstance(a, str):
+        try: a = json.loads(a or "{}")
+        except Exception: a = {}
+    a = a if isinstance(a, dict) else {}
+    f = {}
+    def put(k, v, n=300):
+        t = re.sub(r"\s+", " ", scrub(str(v or ""))).strip()[:n]
+        if t: f[k] = t
+    put("name", lead.get("name"), 120)
+    if f.get("name") and "@" in f["name"]: f.pop("name")
+    put("company", a.get("company") or a.get("brand") or a.get("business"), 120)
+    src = str(lead.get("source") or "").strip()
+    if src.lower() not in ("added by hand", "csv import", "chat", ""): put("came_from", src, 80)
+    put("notes", a.get("notes"))
+    put("observation", observation or a.get("observation"))
+    put("their_message", lead.get("message"), 600)
+    return f
+
+
+def _known(facts, profile):
+    from . import review_guard
+    prof = {k: v for k, v in (profile or {}).items() if k not in _PRICE_KEYS}   # the member's price is never quoted to a prospect
+    return (review_guard._flat(facts) + "\n" + review_guard._flat(prof)).lower()
+_PRICE_KEYS = ("price", "prices", "price_point", "fee", "fees", "revenue", "income", "monthly_revenue", "goal_income")
+
+
+def house_rule_breaks(text, opener=False, known=""):
+    """The P9 #8 house rules, checked on the text itself. Returns the broken rules ([] = clean)."""
+    t = (text or "").strip(); out = []
+    if not t: return ["empty"]
+    if "?" in t: out.append("a question" if opener else "a question in a follow-up")
+    if _MONEY.search(t) or re.search(r"[$£€]", t): out.append("a price or money figure")
+    if _INCOME.search(t): out.append("an income or result claim")
+    if _LINK.search(t): out.append("a link")
+    if opener:
+        if "\n" in t or len(re.findall(r"[.!](?=\s|$)", t)) > 1: out.append("more than one statement")
+        if _PLEASANTRY.match(t) or _HOPE.search(t): out.append("a pleasantry")
+    elif _CHECKING_IN.search(t): out.append("'just checking in'")
+    kn = (known or "").lower()
+    if opener and re.search(r"\d", t): out.append("a number")
+    if any(n.strip(",.") not in kn for n in re.findall(r"\d[\d,.]*", t)): out.append("a number that isn't on file")
+    for sent in re.split(r"(?<=[.!])\s+|\n+", t):
+        sent = sent.lstrip(" \"'“‘(-")
+        for w in (m.group(0) for m in re.finditer(r"\b[A-Z][\w'’-]*", sent) if m.start() > 0):   # a sentence's first word is capitalised anyway
+            if w.lower() not in _ALLOW_CAPS and re.sub(r"['’]s$", "", w.lower()) not in kn:
+                out.append(f"a name or fact that isn't on file ({w})"); break
+    return list(dict.fromkeys(out))
+
+
+def _rules_drafts(brand, profile, observation, days):
+    op = _member_opener(brand, observation, profile)
+    fus = [_member_followup(brand, d, profile, observation)["body"] for d in days]
+    return op, fus
+
+
+def _ai_call(facts, profile, days):
+    from . import llm, member_context as _mc
+    pub = profile if isinstance(profile, dict) else {}
+    member = {k: _clean(pub.get(k), 200) for k in ("business_name", "offer", "avatar", "niche", "result", "pain", "mechanism", "tone", "deliverables") if _clean(pub.get(k), 200)}
+    sysmsg = ("You write cold outreach for a small business owner (the MEMBER) to one prospect (the LEAD). The member approves and sends it "
+              "themselves, so write AS the member in the first person. Never claim to be anyone else and never mention AI. Plain UK English, "
+              "warm, specific, short, contractions. Use ONLY the facts in MEMBER and LEAD. Never invent anything about the lead (posts, results, "
+              "numbers, names, situation) or about the member (clients, results, testimonials). If a LEAD fact is missing, don't refer to it. "
+              "OPENER: exactly ONE statement sentence under 35 words: what the member does and for whom, tied to one real LEAD fact when there "
+              "is one. No question, no greeting or pleasantry, no link, no price, no number, no income or result figure. "
+              f"FOLLOW-UPS ({', '.join(f'day {d}' for d in days) or 'none'}): each is 2-3 short statements that give one useful, specific piece "
+              "of value or offer one concrete thing the member can send (e.g. 'Reply notes and I'll send them'). No question marks, no digits, no price, no "
+              "income or result figures, no link, never 'just checking in', 'following up', 'circling back' or 'bumping this'. "
+              "Return JSON {\"opener\": \"...\", \"followups\": [\"...\"]} with exactly one follow-up per day listed.")
+    usr = f"MEMBER: {json.dumps(member, ensure_ascii=False)}\nLEAD: {json.dumps(facts, ensure_ascii=False)}"
+    out, _ = llm.chat(sysmsg, usr, json_mode=True, max_tokens=700, temperature=0.4)
+    return out if isinstance(out, dict) else {}
+
+
+def _tidy(t):
+    t = re.sub(r"^[\s\"'“”]+|[\s\"'“”]+$", "", str(t or ""))
+    return re.sub(r"[ \t]{2,}", " ", t).strip()
+
+
+def lead_drafts(lead, profile, observation="", days=(3, 7), label=None):
+    """-> {"opener", "followups", "ai", "template", "label", "reason", "cost_credits", "facts", "brand"} for one lead. AI when the member's
+    AI is on (one charge for the lot), else the clean built-in version labelled as a template. Missing offer/audience -> {"missing", "ask"}."""
+    from . import llm, fallback as _fb, usage, credits
+    prof = profile or {}
+    v = member_voice(prof)
+    facts = lead_facts(lead, observation)
+    brand = facts.get("company") or "your business"
+    obs = facts.get("observation", "")
+    base = {"facts": facts, "brand": brand, "days": list(days)}
+    if v["missing"]: return {**base, "missing": v["missing"], "ask": _member_ask(v)}
+    def template(reason):
+        op, fus = _rules_drafts(brand, prof, obs, days)
+        return {**base, "opener": op["body"], "followups": fus, "ai": False, "template": True, "label": TEMPLATE_LABEL, "reason": reason, "cost_credits": 0}
+    if llm.budget_zero() or not llm.available():
+        try: why = llm.ai_state().get("reason") or "AI answers are paused right now"
+        except Exception: why = "AI answers are paused right now"
+        return template(why)
+    try: credits.check("tokens", 1)
+    except usage.OutOfCredits: return template("you're out of credits, so the AI writer is paused until you top up")
+    known = _known(facts, prof)
+    res, broke = None, []
+    with usage.one_charge("Outreach draft", label=(label or f"Outreach draft: {facts.get('name') or brand}")[:120]) as box:
+        try:
+            out = _ai_call(facts, prof, days)
+            op = _PLEASANTRY.sub("", _tidy(out.get("opener")), count=1).strip()
+            op = op[:1].upper() + op[1:] if op else op
+            fus = [_tidy(x) for x in (out.get("followups") or []) if isinstance(x, str)][:len(days)]
+            if len(fus) != len(days): broke.append("missing follow-ups")
+            from . import output_guard as _og
+            for i, t in enumerate([op] + fus):
+                broke += house_rule_breaks(t, opener=(i == 0), known=known)
+                if guardrails.check(t, prospect=True, opener=(i == 0))["blocked"]: broke.append("a safety rule")
+                g, slots, _removed = _og.guard(t, prof)
+                if g != t or slots: broke.append("an invented claim")
+            if not broke: res = {"opener": op, "followups": fus}
+        except Exception as e:   # the model failed: nothing is charged, the built-in version is used
+            broke.append(f"the AI writer didn't answer ({type(e).__name__})")
+        if res is None: _fb.void_charge()
+    if res is None:
+        return template("the AI draft broke a house rule (" + ", ".join(dict.fromkeys(broke))[:160] + "), so it wasn't used" if broke else "the AI draft wasn't usable")
+    cost = int(round(box["credits"])) if box and box.get("credits") else 0
+    return {**base, **res, "ai": True, "template": False, "label": "Written with AI from your profile and this lead's details", "reason": None, "cost_credits": cost}
 
 
 # ---------- queue + mock IG delivery ----------

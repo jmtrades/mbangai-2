@@ -61,7 +61,7 @@ def pricing():
 <p>{free.get('monthly_credits', 0):,} credits a month, one seat, one live page on mbangai.com. No card needed.
 <a href='/#/signup'>Create your account</a>.</p>
 <h2>Plans</h2>
-<table><thead><tr><th>Plan</th><th>Price</th><th>Credits</th><th>Includes</th></tr></thead><tbody>{''.join(rows)}</tbody></table>
+<div class='tw'><table><thead><tr><th>Plan</th><th>Price</th><th>Credits</th><th>Includes</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
 <p class='muted'>Prices are in pounds sterling and exclude VAT where it applies. Annual billing is ten times the monthly price. Unused plan credits roll over once, up to half.</p>
 <h2>Credit packs</h2>
 <ul>{''.join(packs)}</ul>

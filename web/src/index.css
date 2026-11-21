@@ -176,3 +176,10 @@ main table tbody tr:hover { background: color-mix(in oklab, var(--foreground) 2.
 .apple-section-gap { display: grid; gap: 2rem; }
 .eyebrow { font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-foreground); }
 .ask-input:focus-visible { outline: none; } /* the Ask bar frame shows focus via focus-within */
+
+/* C10 (mobile overflow): a wide table never widens the page. Every table sits in an overflow-x-auto wrapper (TableScroll or a div);
+   on a phone, any table that does not (and never an sr-only one) scrolls inside itself, and long unbroken strings wrap. */
+@media (max-width: 640px) {
+  table:not(.sr-only table) { display: block; max-width: 100%; overflow-x: auto; }
+  main, footer, td, th, p, li { overflow-wrap: anywhere; }
+}

@@ -19,7 +19,7 @@ def test_legal_banner_until_details_then_ico(monkeypatch):
     assert legal.DRAFT_TEXT in t
     assert legal.DRAFT_TEXT not in legal._page("About", "<p>x</p>", "about").body.decode()   # business pages carry no legal banner
     for k, v in (("OPERATOR_LEGAL_ENTITY", "Acme Ltd"), ("OPERATOR_LEGAL_ADDRESS", "1 High St"), ("OPERATOR_SUPPORT_EMAIL", "help@acme.test"),
-                 ("OPERATOR_PUBLIC_URL", "https://app.acme.test"), ("OPERATOR_LEGAL_COMPANY_NO", "01234567"), ("OPERATOR_LEGAL_VAT_NO", "none"),
+                 ("OPERATOR_PUBLIC_URL", "https://app.acme.test"), ("OPERATOR_LEGAL_COMPANY_NO", "01234567"), ("OPERATOR_LEGAL_VAT_NO", "none"), ("OPERATOR_LEGAL_TRADING_NAME", "none"),
                  (legal.ICO_ENV, "ZA123456")):
         monkeypatch.setenv(k, v)
     t = legal._page("Terms of Service", "<p>x</p>", "terms").body.decode()

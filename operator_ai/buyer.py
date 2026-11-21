@@ -990,7 +990,7 @@ def buyers_overview(u=Depends(OWNER)):
     for t in tenancy.all_tenants():
         if t["kind"] != "client" or t["id"] == SAMPLE_TID: continue
         r = {"id": t["id"], "name": t["name"], "status": t["status"], "created": t["created"], "via": (sig.get(t["id"]) or {}).get("via", "cli"),
-             "owner": (sig.get(t["id"]) or {}).get("username", "")}
+             "owner": (sig.get(t["id"]) or {}).get("username", ""), "test": tenancy.is_test(t)}   # D3: the owner's list hides these by default
         try:
             with tenancy.use(t) if t["status"] == "active" else _null():
                 if t["status"] == "active":
@@ -1004,7 +1004,9 @@ def buyers_overview(u=Depends(OWNER)):
         except Exception as e: r["error"] = type(e).__name__
         rows.append(r)
     rows.sort(key=lambda r: -(r["created"] or 0))
+    real = [r for r in rows if not r["test"]]
     out = {"members": rows, "total": len(rows), "last_24h": sum(1 for r in rows if (r["created"] or 0) > day),
+           "real_total": len(real), "real_last_24h": sum(1 for r in real if (r["created"] or 0) > day), "test_total": len(rows) - len(real),
            "codes": tenancy.reg_exec("SELECT hint,note,created,expires,max_uses,uses,revoked FROM community_codes ORDER BY created DESC LIMIT 50"),
            "requests": tenancy.reg_exec("SELECT id,name,email,business,created,status FROM access_requests ORDER BY created DESC LIMIT 100")}
     _OV.update(t=time.time(), v=out); return out

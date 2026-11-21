@@ -139,7 +139,8 @@ def tenant_rows(tid, frm, to):
 
 def _clients():
     from . import tenancy
-    return [r["id"] for r in (tenancy.reg_exec("SELECT id FROM tenants WHERE kind='client'", ()) or [])]
+    # D3 / P9 addendum O5: test and QA workspaces never count in the owner's billing metrics or alerts
+    return [r["id"] for r in (tenancy.reg_exec("SELECT id FROM tenants WHERE kind='client'", ()) or []) if not tenancy.is_test(tenancy.get(r["id"]))]
 
 
 def _agg(rows, key):

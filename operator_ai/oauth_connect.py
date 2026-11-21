@@ -210,6 +210,7 @@ CALLBACK = "/api/oauth/callback/"
 def _secret_file():
     out = {}
     try:
+        if not config.secrets_file_allowed(): return out   # J6: env only on the public host
         for line in config.SECRETS_FILE.read_text().splitlines():
             if "=" in line and not line.lstrip().startswith("#"):
                 k, v = line.split("=", 1); out[k.strip().removeprefix("export ").strip()] = v.strip().strip('"').strip("'")

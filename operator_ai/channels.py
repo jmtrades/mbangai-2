@@ -20,6 +20,13 @@ GO_LIVE = {"telegram": "needs a Telegram bot token", "voice": "needs a voice pro
            "whatsapp": "needs a WhatsApp Business number (Meta Cloud API keys in Settings > Connections), the owner's live switch and approval"}
 LABEL = {"telegram": "Telegram", "slack": "Slack", "email": "Email", "sms": "SMS", "phone": "Phone", "instagram": "Instagram DM"}
 CH = contextvars.ContextVar("channel", default="telegram")   # which adapter is handling the current update
+# D7: True while the owner's in-app simulator drives a channel. A practice /checkin is then saved as DEMO, so its made-up numbers never
+# reach Accountability, the command centre or any metric as if they were real.
+SIMULATED = contextvars.ContextVar("channel_simulated", default=False)
+def simulate(fn, *a, **kw):
+    tok = SIMULATED.set(True)
+    try: return fn(*a, **kw)
+    finally: SIMULATED.reset(tok)
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channel_links(id INTEGER PRIMARY KEY, channel TEXT, external_id TEXT, username TEXT, code TEXT, created REAL, linked REAL);
 CREATE TABLE IF NOT EXISTS channel_messages(id INTEGER PRIMARY KEY, channel TEXT, direction TEXT, chat_id TEXT, chat_type TEXT, external_user TEXT,
@@ -155,9 +162,10 @@ def handle_update(update, bot_username=None):
         if not vals: return {"action": "checkin_help", "reply": _reply(chat, frm, user, "Send it like: /checkin outreach=50 booked=4 shown=3 clients=1 revenue=3000")}
         wk = time.strftime("%G-W%V")
         db.x("INSERT INTO checkins(student_id,week,outreach,calls_booked,calls_shown,clients,revenue,blockers,mood,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",   # demo only in the demo database
-             (user["student_id"], wk, int(vals.get("outreach", 0)), int(vals.get("booked", 0)), int(vals.get("shown", 0)), int(vals.get("clients", 0)), vals.get("revenue", 0), f"via {LABEL[CH.get()]} (mock)", None, int(db.is_demo_db())))
-        db.x("UPDATE students SET last_checkin=? WHERE id=?", (time.strftime("%Y-%m-%d"), user["student_id"]))
+             (user["student_id"], wk, int(vals.get("outreach", 0)), int(vals.get("booked", 0)), int(vals.get("shown", 0)), int(vals.get("clients", 0)), vals.get("revenue", 0), f"via {LABEL[CH.get()]} ({'simulator, DEMO' if SIMULATED.get() else 'mock'})", None, int(db.is_demo_db() or SIMULATED.get())))
+        if not SIMULATED.get(): db.x("UPDATE students SET last_checkin=? WHERE id=?", (time.strftime("%Y-%m-%d"), user["student_id"]))
         sr = f" Show rate {round(100 * vals['shown'] / vals['booked'])}%." if vals.get("booked") else ""
+        if SIMULATED.get(): return {"action": "checkin", "week": wk, "demo": True, "reply": _reply(chat, frm, user, f"Practice check-in for {wk} saved as DEMO (made-up numbers, not counted anywhere).")}
         return {"action": "checkin", "week": wk, "reply": _reply(chat, frm, user, f"Logged {wk}.{sr} Your coach sees it in Accountability.")}
     q = re.sub(r"^/ask(?:@\w+)?\s*", "", clean, flags=re.I).strip()
     if not q: return {"action": "empty", "reply": _reply(chat, frm, user, HELP)}

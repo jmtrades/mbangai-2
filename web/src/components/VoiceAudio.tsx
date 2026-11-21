@@ -2,7 +2,7 @@ import * as React from "react";
 import { Hand, Mic, PhoneCall, PhoneOff, Square, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, ErrorBox, useAsync } from "@/components/ui";
-import { Tabs } from "@/components/form";
+import { ModePicker } from "@/components/ModePicker";
 import { cn } from "@/lib/utils";
 
 /** Package 40: push-to-talk audio calls (api_audio.py). The microphone is captured with getUserMedia + Web Audio, encoded here as
@@ -153,7 +153,7 @@ export default function VoiceAudio({ modes }: { modes: Record<string, string> })
       </ul>}
       {c && !engine && <p className="rounded-[12px] border border-dashed border-rule px-4 py-6 text-[13px] text-muted-foreground">Audio calls aren't available on this server: there is no local speech engine here. Use "Talk to it (browser)" and type instead.</p>}
       {c && engine && !live && <div className="grid gap-3">
-        <Tabs value={mode} onChange={setMode} items={Object.keys(modes).map((k) => [k, k === "setter" ? "Appointment setter" : "Student coach"] as [string, string])} />
+        <ModePicker modes={modes} value={mode} onChange={setMode} />
         <label className="flex items-start gap-2 border-l-2 border-rule py-2 pl-4 text-[13px]"><input type="checkbox" className="mt-0.5" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
           <span>{c.consent_statement}</span></label>
         <div><Button variant="primary" size="sm" onClick={start} disabled={!agree}><PhoneCall size={14} />Start the audio call</Button></div>

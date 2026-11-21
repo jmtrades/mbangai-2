@@ -6,6 +6,7 @@ import re
 from . import auth
 
 # (hash, feature in auth.ACCESS, label, phrase regex). First match wins, so specific phrases sit above general ones.
+CLIENT_CREDITS = r"(?:client|member)s?'?\s+(?:credits?|balances?|wallets?)"
 TARGETS = [
     ("agent?lib", "mbang", "your Library (every page and funnel built for you)", r"(?:my |the )?(?:funnels?|landing pages?|sales pages?|opt-?in pages?|pages|sites?|websites?|library|builds|things? (?:you|we) (?:built|made))"),
     ("queue", "queue", "Approvals", r"(?:approval(?:s| queue)?|queue|drafts? (?:waiting|to approve)|things to approve)"),
@@ -26,6 +27,9 @@ TARGETS = [
     ("coach", "coach", "Coach", r"(?:the )?coach"),
     ("onboarding", "onboarding", "Onboarding", r"onboarding"),
     ("fulfilment", "fulfilment", "Client fulfilment", r"(?:client )?fulfil?ment"),
+    # D11: "client credits" is the owner's Client credits screen. Before this it fell past every target, and the "clients" guard sent
+    # it to the chat, which could answer with the Students screen. Above students and credits so it wins.
+    ("client-credits", "usage_admin", "Client credits", CLIENT_CREDITS),
     ("students", "students", "Students", r"(?:students?|clients list|my clients)"),
     ("diagnostic", "diagnostic", "Bottleneck diagnostic", r"(?:bottleneck )?diagnostic"),
     ("profile", "profile", "Business profile", r"(?:business )?profile"),
@@ -55,9 +59,11 @@ ALT = {"crm": [("leads", "leads", "Leads")], "pipeline": [("leads", "leads", "Le
        "usage": [("credits", "usage", "Credits")],
        "coaching": [("coach", "coach", "Coach")], "today": [("start", "mbang", "Home (all tools)")], "reviewer": [("calls", "calls", "Call review")]}
 
+_BARE_CC = re.compile(r"^\s*(?:the\s+)?" + CLIENT_CREDITS + r"(?:\s+(?:screen|page|tab))?[\s?.!]*$", re.I)   # D11: just "client credits"
 def match(text):
     t = (text or "").strip()
     if not t or len(t) > 90 or len(t.split()) > 12 or _BUILDY.search(t): return None
+    if _BARE_CC.match(t): return {"href": "#/client-credits", "feature": "usage_admin", "label": "Client credits"}
     for h, f, l, rx in _RX:
         if rx.search(t): return {"href": "#/" + h, "feature": f, "label": l}
     return None
@@ -99,6 +105,9 @@ def turn(turn_obj, text, user):
     if not auth.allowed(user, m["feature"]):
         for h, f, l in ALT.get(m["href"][2:], []):   # the closest real screen this role has, when the alias is clear
             if auth.allowed(user, f): m = {"href": "#/" + h, "feature": f, "label": l}; break
+    if m["href"] == "#/client-credits":   # D11: a member workspace has no Client credits screen; their own balance is Credits
+        from . import tenancy
+        if tenancy.is_client(): m = {"href": "#/credits", "feature": "usage", "label": "Credits"}
     if not auth.allowed(user, m["feature"]) and m["href"] == "#/students": return False   # t214: a member's "my clients" is their client memory (chat card)
     if not auth.allowed(user, m["feature"]):
         return do_instead(re.sub(r"\s*\(.*\)$", "", m["label"]))

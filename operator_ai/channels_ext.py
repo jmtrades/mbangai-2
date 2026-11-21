@@ -145,9 +145,10 @@ def inbox(channel=None, limit=200):
                     "pending": r["pending"] or 0, "updated": r["updated"], "last": (last.get("text") or "")[:160], "last_direction": last.get("direction"),
                     "lang": lang, "language": translate.NAMES.get(lang, lang), "live": live_state(r["channel"])["live"]})
     voice = db.q("SELECT id, username, started, ended, status, recap_queue_id FROM voice_sessions ORDER BY id DESC LIMIT 20")
-    counts = {}
-    for c in out: counts[c["channel"]] = counts.get(c["channel"], 0) + 1
-    return {"conversations": out, "voice_calls": voice, "counts": counts, "channels": {k: {"label": v, **live_state(k)} for k, v in channels.LABEL.items() if k not in ("instagram",)}}
+    # D6: the tab counts are always across every channel (a filtered list used to blank every other tab's count), and the reply says
+    # which channel it was filtered to so the screen can show that channel's own empty state and status
+    counts = {r["channel"]: r["n"] for r in db.q("SELECT channel, COUNT(DISTINCT chat_id) n FROM channel_messages GROUP BY channel")}
+    return {"conversations": out, "voice_calls": voice, "counts": counts, "channel": channel or "", "channels": {k: {"label": v, **live_state(k)} for k, v in channels.LABEL.items() if k not in ("instagram",)}}
 
 def thread(channel, chat_id):
     rows = db.q("SELECT m.*, q.status AS queue_status FROM channel_messages m LEFT JOIN queue q ON q.id=m.queue_id WHERE m.channel=? AND m.chat_id=? ORDER BY m.id", (channel, str(chat_id)))

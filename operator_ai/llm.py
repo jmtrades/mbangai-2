@@ -123,6 +123,7 @@ def _load_key():
         if KEY_SOURCE == "none": KEY_SOURCE = "env"
         return k
     try:
+        if not config.secrets_file_allowed(): raise OSError("J6: env only on this host")
         for line in config.SECRETS_FILE.read_text().splitlines():
             if line.strip().startswith("XAI_API_KEY="):
                 v = line.split("=", 1)[1].strip().strip('"').strip("'")

@@ -6,11 +6,13 @@ import { Field, GoLive, Input, Tabs, TextArea } from "@/components/form";
 import { cn } from "@/lib/utils";
 import VoiceAudio from "@/components/VoiceAudio";
 import MemberCall from "@/components/MemberCall";
+import { ModePicker } from "@/components/ModePicker";
 
 interface Cite { ref: string; title: string; lines?: string; kind?: string }
 interface Pct { p50: number | null; p95: number | null; n: number }
+interface LiveVoice { state: string; connected: boolean; members_enabled: boolean; message: string; provider?: string | null; missing_env?: string[] }
 interface Home {
-  modes: Record<string, string>; demo: boolean;
+  modes: Record<string, string>; demo: boolean; live_voice?: LiveVoice;
   stt: { engine: string; installed: boolean; warm: boolean; model: string; cost: string };
   tts: { engine: string; live: boolean; gates: string[]; voice: string };
   quota: { used_min: number; quota_min: number; left_min: number };
@@ -56,6 +58,7 @@ export default function VoiceAgent({ me, go }: { me: Me; go: (k: string) => void
         <Card>
           <CardHeader title="Engine" subtitle="What runs each part of the call" />
           {home.error !== undefined && <ErrorBox error={home.error} />}
+          {h?.live_voice && <p data-testid="live-voice" className="mb-2 text-[13px]"><span className="font-medium">Live voice: </span>{h.live_voice.connected ? "connected" : "not connected"}. <span className="text-muted-foreground">{h.live_voice.message}{h.live_voice.missing_env?.length ? ` Missing: ${h.live_voice.missing_env.join(", ")}.` : ""}</span></p>}
           {h && <ul className="grid gap-2 text-[13px]">
             <li className="grid gap-0.5"><span className="font-medium">Speech to text</span><span className="text-muted-foreground">{h.stt.engine} · {h.stt.model} · {h.stt.installed ? (h.stt.warm ? "loaded" : "loads on first call") : "not installed: type instead"} · cost {h.stt.cost}</span></li>
             <li className="grid gap-0.5"><span className="font-medium">Voice</span><span className="text-muted-foreground">{h.tts.engine}. {h.tts.voice}.</span>{!h.tts.live && <GoLive>Provider voice: {h.tts.gates.join("; ")}</GoLive>}</li>
@@ -107,7 +110,7 @@ function Talk({ modes, onTurn }: { modes: Record<string, string>; onTurn: () => 
       <CardHeader title={sid ? `On a call · ${mode === "setter" ? "appointment setter" : "student coach"}` : "Start a call"} subtitle={modes[mode]}
         actions={<label className="flex items-center gap-1.5 text-[12px] text-muted-foreground"><input type="checkbox" checked={voiceOn} onChange={(e) => setVoiceOn(e.target.checked)} /><Volume2 size={13} />Read replies aloud</label>} />
       {!sid && <div className="grid gap-3">
-        <Tabs value={mode} onChange={setMode} items={Object.keys(modes).map((k) => [k, k === "setter" ? "Appointment setter" : "Student coach"] as [string, string])} />
+        <ModePicker modes={modes} value={mode} onChange={setMode} />
         <label className="border-l-2 border-rule pl-4 flex items-start gap-2 py-3 text-[13px]"><input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span>I understand I'm talking to an AI and the call is saved as a transcript.</span></label>
         <div><Button variant="primary" size="sm" onClick={start}><PhoneCall size={14} />Start the call</Button></div>

@@ -204,7 +204,7 @@ def tg_simulate(p: dict = Body(...), u=Depends(R("channels"))):
     upd = {"update_id": int(time.time() * 1000) % 10**9, "message": {"message_id": 1, "date": int(time.time()), "text": p.get("text", ""),
            "chat": {"id": p.get("chat_id", 1001), "type": p.get("chat_type", "private"), "title": p.get("chat_title")},
            "from": {"id": p.get("from_id", 5001), "is_bot": False, "first_name": p.get("first_name", "Member")}}}
-    return channels.handle_update(upd)
+    return channels.simulate(channels.handle_update, upd)   # D7: practice check-ins are saved as DEMO
 @router.post("/api/channels/telegram/webhook/{secret}")
 async def tg_webhook(secret: str, request: Request):
     if not channels.verify_secret(secret): raise HTTPException(404)
@@ -218,7 +218,7 @@ def ch_messages(channel: str, chat_id: str = "", u=Depends(R("channels"))): retu
 def slack_simulate(p: dict = Body(...), u=Depends(R("channels"))):
     V.scalars(p, ("text", "user", "channel", "channel_type"), maxlen=8000)
     dm = p.get("channel_type", "im") == "im"
-    return channels.slack_event({"type": "event_callback", "event": {"type": "app_mention" if p.get("mention") else "message", "user": p.get("user", "U0MEMBER1"),
+    return channels.simulate(channels.slack_event, {"type": "event_callback", "event": {"type": "app_mention" if p.get("mention") else "message", "user": p.get("user", "U0MEMBER1"),
                                  "text": p.get("text", ""), "channel": p.get("channel", "D0DM1" if dm else "C0GROUP1"), "channel_type": "im" if dm else "channel"}})
 @router.post("/api/channels/slack/events")
 async def slack_events(request: Request):
@@ -242,9 +242,9 @@ async def email_inbound_hook(request: Request):
     except ValueError: raise HTTPException(400)
     return channels.email_webhook(V.scalars(body, ("from", "subject", "text", "message_id"), maxlen=50000))
 @router.post("/api/channels/email/simulate")
-def email_simulate(p: dict = Body(...), u=Depends(R("channels"))): return channels.email_inbound(V.scalars(p, ("from", "subject", "text"), maxlen=50000))
+def email_simulate(p: dict = Body(...), u=Depends(R("channels"))): return channels.simulate(channels.email_inbound, V.scalars(p, ("from", "subject", "text"), maxlen=50000))
 @router.post("/api/channels/sms/simulate")
-def sms_simulate(p: dict = Body(...), u=Depends(R("channels"))): return _e(channels.sms_inbound, {"From": V.s(p, "from", maxlen=200) or None, "Body": V.s(p, "text", maxlen=5000)})
+def sms_simulate(p: dict = Body(...), u=Depends(R("channels"))): return channels.simulate(_e, channels.sms_inbound, {"From": V.s(p, "from", maxlen=200) or None, "Body": V.s(p, "text", maxlen=5000)})
 @router.post("/api/channels/phone/simulate")
 def phone_simulate(p: dict = Body(...), u=Depends(R("channels"))): return _e(channels.phone_call, p)
 _CH_NAME = {"telegram": "Telegram", "slack": "Slack", "email": "Email", "sms": "SMS", "whatsapp": "WhatsApp", "phone": "Phone", "voice": "Voice calls"}

@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 interface S {
   brand: string; lead_weights: Record<string, number>; hot_threshold: number; warm_threshold: number; risk_checkin_days: number; risk_min_outreach: number;
-  ads_target_cost_per_call: number; llm_concurrency: number;
+  ads_target_cost_per_call: number; llm_concurrency: number; show_source_names?: boolean;
   demo_story?: { cohort: string; students: number; at: string } | null; scale_test?: { students: number; checkins: number; tested?: string } | null;
 }
 const NUM: [keyof S, string, string][] = [
@@ -81,6 +81,10 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
           </div>
           {form.warm_threshold >= form.hot_threshold && <p className="mt-3 text-[12.5px] text-bad">The warm score must be lower than the hot score.</p>}
         </Card>
+        {!_.me.tenant && _.me.user.role === "owner" && <Card data-testid="source-names-setting">
+          <CardHeader title="Source names on owner pages" subtitle="Your knowledge, Knowledge import, Owner console and Live. When off, these pages say “Library source A”, “Library source B” and so on instead of the real source names. Members never see source names either way." />
+          <label className="flex items-center gap-2 text-[13.5px]"><input type="checkbox" checked={form.show_source_names !== false} onChange={(e) => set("show_source_names", e.target.checked)} />Show source names on my owner pages</label>
+        </Card>}
         <div className="sticky bottom-0 z-[2] -mx-1 flex flex-wrap items-center gap-3 rounded-[14px] bg-background/95 px-1 py-3">
           <Button variant="primary" disabled={!changed.length || !valid || busy} onClick={save}>{busy ? "Saving…" : changed.length ? `Save ${changed.length} change${changed.length === 1 ? "" : "s"}` : "No changes"}</Button>
           {changed.length > 0 && <Button variant="ghost" onClick={() => setForm(orig)}>Discard</Button>}

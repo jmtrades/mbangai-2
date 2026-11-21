@@ -378,6 +378,9 @@ async def _metrics_mw(request: Request, call_next):   # ent-v1: error rate + p95
     finally:
         if not request.url.path.startswith(("/assets/", "/static/")): _mx.record(status, int((time.perf_counter() - t0) * 1000))
 
+from . import source_names as _srcnames   # J7/D12: owner setting show_source_names (neutral labels on owner-only source pages when false)
+app.middleware("http")(_srcnames.middleware)   # registered before _bind_db, so it runs inside the bound database
+
 @app.get("/api/owner/command/env")
 def owner_env(u=Depends(auth.require("usage_admin"))):   # P2: names present/missing per connector; never values
     from . import env_selfcheck as _es, tenancy as _tn
@@ -501,6 +504,8 @@ from . import api_agent as _agent
 app.include_router(_agent.router)   # chat-first agent: threads, messages, SSE stream (agent.py)
 from . import member_practice as _practice
 app.include_router(_practice.router)   # P9 #12: member objection/script practice (drills, roast, rehearsal, openers), member-scoped
+from . import member_accountability as _macc
+app.include_router(_macc.router)   # B14: AI accountability reply to the member's own check-in, through the coach route (one charge, guards)
 from . import api_video as _video
 app.include_router(_video.router)   # video ad pipeline: hook cuts, crops, captions, lengths (video_ads.py)
 from . import api_meta as _meta
@@ -1310,8 +1315,8 @@ def checkin(p: dict = Body(...), u=Depends(R("checkin"))):
         from . import member_journey as _mj
         try: row = _mj.checkin(u["username"], p)
         except ValueError as e: raise HTTPException(400, str(e))
-        r = _mj.respond(u["username"])
-        return {"ok": True, "checkin": row, "response": r, "next": r["next"], "risk": {"risk": 0, "level": "low", "flags": [], "trend": "flat"}}
+        r = _mj.respond(u["username"]); st = _mj.status(u["username"])   # B14: the member's own targets, never a cohort risk score
+        return {"ok": True, "checkin": row, "response": r, "next": r["next"], "status": st, "risk": {"risk": None, "level": "none", "flags": st["flags"], "trend": None}}
     sid = u.get("student_id") if u["role"] == "student" else V.i(p, "student_id", lo=1)
     if not sid: raise HTTPException(400, "Your account isn't linked to a student record yet. Ask your coach to link it, then check in." if u["role"] == "student" else "student_id required")
     if not db.q("SELECT 1 FROM students WHERE id=?", (sid,), one=True): raise HTTPException(404, "No student with that id in this workspace.")   # before any write: no orphan check-in, no 500
@@ -1333,7 +1338,8 @@ def my_checkins(student_id: int = 0, u=Depends(R("checkin"))):
         pr = _mj.profile(u["username"])
         return {"student": {"id": 0, "name": u.get("display") or u["username"], "niche": pr.get("niche") or "", "goal": pr.get("goal_90d") or "", "joined": "", "coach": None, "demo": 0},
                 "checkins": cks, "weeks": _mj.weeks_view(u["username"], 6), "targets": _mj.targets(u["username"]), "next": _mj.next_action(u["username"]),
-                "nudge": _mj.nudge(u["username"]), "self": True, "risk": {"risk": 0, "level": "low", "flags": [], "trend": "flat"}}
+                "nudge": _mj.nudge(u["username"]), "self": True, "status": (st := _mj.status(u["username"])),
+                "risk": {"risk": None, "level": "none", "flags": st["flags"], "trend": None}}   # B14: no "0/100 On track" for a member's own week
     sid = u.get("student_id") if u["role"] == "student" else student_id
     s = db.q("SELECT id,name,niche,goal,joined,coach,demo FROM students WHERE id=?", (sid,), one=True) if sid else None
     if not s and u["role"] == "student":   # account not linked to a student record (yet): an empty week, not an error screen

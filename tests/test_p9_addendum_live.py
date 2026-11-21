@@ -165,7 +165,7 @@ def test_kie_is_a_banned_member_name():
 # ------------------------------------------------------------------ O1 / O5: test workspaces never pollute the owner's numbers
 def test_is_test_rules_and_owner_mark():
     t, _ = _ws(prefix="qa-")
-    r, _ = _ws(prefix="rl")
+    r, _ = _ws(prefix="rl", name="Addendum Real Co")
     assert tenancy.is_test(tenancy.get(t)) and not tenancy.is_test(tenancy.get(r))
     tenancy.set_test(r, True, by="test"); assert tenancy.is_test(tenancy.get(r))
     tenancy.set_test(t, False, by="test"); assert not tenancy.is_test(tenancy.get(t))
@@ -179,7 +179,7 @@ def test_command_tiles_exclude_test_workspaces_and_own_queue_matches_queue_scree
     with tenancy.use(t):
         db.init()
         for i in range(3): db.enqueue(None, "outreach", "opener", "dm", f"p{i}@x.invalid", "s", "A plain draft.", demo=False)
-    r, _ = _ws(prefix="rl")
+    r, _ = _ws(prefix="rl", name="Addendum Real Co")
     with tenancy.use(r):
         db.init(); db.enqueue(None, "outreach", "opener", "dm", "real@x.invalid", "s", "A plain draft.", demo=False)
     s = OC.summarise(tenancy.get(t)); sr = OC.summarise(tenancy.get(r))
@@ -225,6 +225,7 @@ def test_evals_sets_ship_in_the_image_and_missing_set_is_empty(monkeypatch, tmp_
 def test_upkeep_backup_drill_verify_schedule(monkeypatch, tmp_path):
     from operator_ai import upkeep, config
     monkeypatch.setattr(config, "BACKUP_DIR", tmp_path / "bk", raising=False)
+    monkeypatch.setattr(config, "KNOWLEDGE_STORE", tmp_path / "no_ks", raising=False)   # B17: no store here, so no weekly store drill (tests/test_master_final_platform_b3.py covers it)
     calls = []
     def fake_run(args, timeout, env=None):
         calls.append(args[0] if args[0] != "-c" else "verify")

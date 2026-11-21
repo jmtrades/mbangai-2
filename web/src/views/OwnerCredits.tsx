@@ -4,6 +4,8 @@ import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
 import { Field, Input, Select } from "@/components/form";
+import { TestTag, TestToggle, useShowTest, withoutTests } from "@/components/TestFilter";
+import { FirstWeek } from "@/components/FirstWeek";
 import { day, fmt, money, type CreditsConfig, type OwnerCredits as O } from "@/lib/credits";
 
 const th = "py-2 font-medium";
@@ -19,6 +21,7 @@ export default function OwnerCredits(_: { me: Me; go: (k: string) => void }) {
       <Workspaces data={o.data} reload={o.reload} />
       <Metrics />
       <RevShare />
+      <FirstWeek />
       <Config cfg={o.data.config} reload={o.reload} />
     </div>
   );
@@ -28,6 +31,12 @@ function Workspaces({ data, reload }: { data: O; reload: () => void }) {
   const [err, setErr] = React.useState<unknown>(); const [note, setNote] = React.useState("");
   const [grant, setGrant] = React.useState<Record<string, { amount: string; why: string }>>({});
   const plans = Object.entries(data.config.plans);
+  // D3: which workspaces are test workspaces (same rule as the totals: tenancy.is_test); hidden here unless the owner shows them
+  const ws = useAsync(() => api<{ workspaces: { id: string; test: boolean }[] }>("/api/owner/workspaces").catch(() => ({ workspaces: [] })), []);
+  const testIds = new Set((ws.data?.workspaces ?? []).filter((w) => w.test).map((w) => w.id));
+  const [showTest, setShowTest] = useShowTest();
+  const rows = withoutTests(data.workspaces, (w) => testIds.has(w.tenant), showTest);
+  const nTest = data.workspaces.filter((w) => testIds.has(w.tenant)).length;
   const setPlan = async (tid: string, plan: string) => { setErr(undefined); try { await api(`/api/owner/credits/${tid}/plan`, { plan }); setNote(`Plan changed for ${tid}. This cycle's usage carries over.`); reload(); } catch (e) { setErr(e); } };
   const doGrant = async (tid: string) => {
     const g = grant[tid]; setErr(undefined);
@@ -36,14 +45,14 @@ function Workspaces({ data, reload }: { data: O; reload: () => void }) {
   };
   return (
     <Card>
-      <CardHeader title="Client workspaces" subtitle="Balances right now. Cycle dates are UTC. A negative adjustment removes credits (for example after a chargeback)." />
+      <CardHeader title="Client workspaces" subtitle="Balances right now. Cycle dates are UTC. A negative adjustment removes credits (for example after a chargeback). Test workspaces are hidden unless you choose to show them." actions={<TestToggle count={nTest} show={showTest} onChange={setShowTest} />} />
       {note && <p role="status" className="mb-4 border-l-2 border-ok py-1 pl-4 text-[13.5px]">{note}</p>}
       {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}
-      {!data.workspaces.length ? <Empty title="No client workspaces yet" /> :
+      {!rows.length ? <Empty title={data.workspaces.length ? "Only test workspaces so far (hidden)" : "No client workspaces yet"} /> :
         <table className="w-full text-left text-[13px] [&_td]:px-2 [&_th]:px-2"><thead className="text-muted-foreground"><tr><th className={th}>Workspace</th><th className={th}>Plan</th><th className={`${th} text-right`}>Allowance left</th><th className={`${th} text-right`}>Top-ups</th><th className={`${th} text-right`}>Balance</th><th className={th}>Cycle ends</th><th className={th}>Adjust</th></tr></thead>
-          <tbody>{data.workspaces.map((w) => (
+          <tbody>{rows.map((w) => (
             <tr key={w.tenant} className="border-t border-rule align-middle">
-              <td className="py-2.5"><p className="font-medium">{w.name ?? w.tenant}</p><p className="text-[11.5px] text-muted-foreground">{w.tenant}{w.status !== "active" && ` · ${w.status ?? w.error}`}</p></td>
+              <td className="py-2.5"><p className="font-medium">{w.name ?? w.tenant}{testIds.has(w.tenant) && <> <TestTag /></>}</p><p className="text-[11.5px] text-muted-foreground">{w.tenant}{w.status !== "active" && ` · ${w.status ?? w.error}`}</p></td>
               <td>{w.status === "active" && <Select aria-label={`Plan for ${w.tenant}`} className="h-8 w-[130px]" value={w.plan} onChange={(e) => setPlan(w.tenant, e.target.value)}>{plans.map(([id, p]) => <option key={id} value={id}>{p.label}</option>)}</Select>}</td>
               <td className="text-right tabular-nums">{fmt(w.allowance_left)} / {fmt(w.allowance)}</td>
               <td className="text-right tabular-nums">{fmt(w.topup_left)}</td>
@@ -162,16 +171,22 @@ function Metrics() {
 function RevShare() {
   const now = new Date(); const last = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
   const [period, setPeriod] = React.useState(`${last.getUTCFullYear()}-${String(last.getUTCMonth() + 1).padStart(2, "0")}`);
-  const r = useAsync(() => api<{ partner: string; partner_total: number; statements: Record<string, { partner_pct: number; net_revenue: number; partner_share: number }> }>(`/api/owner/billing/revshare?period=${period}`), [period]);
+  // D11: only ask the server for a whole YYYY-MM month. Typing in the box used to send one request per keystroke ("2026-1", "2026-",
+  // "", ...), each refused with 400/422, which filled the console with errors while the owner edited the period.
+  const ok = /^\d{4}-(0[1-9]|1[0-2])$/.test(period);
+  const [asked, setAsked] = React.useState(period);
+  React.useEffect(() => { if (!ok) return; const t = window.setTimeout(() => setAsked(period), 400); return () => window.clearTimeout(t); }, [period, ok]);
+  const r = useAsync(() => api<{ partner: string; partner_total: number; statements: Record<string, { partner_pct: number; net_revenue: number; partner_share: number }> }>(`/api/owner/billing/revshare?period=${asked}`), [asked]);
   return (
     <Card>
       <CardHeader title={`${r.data?.partner ?? "Partner"} revenue share`} subtitle="Statement only: it needs your approval and nothing is paid or invoiced automatically." actions={
         <div className="flex items-center gap-2"><Input aria-label="Period (YYYY-MM)" className="h-9 w-28" value={period} onChange={(e) => setPeriod(e.target.value.trim())} />
-          <a className="text-[13px] underline" href={`/api/owner/billing/revshare?period=${period}&format=csv`}>CSV</a></div>} />
+          <a className="text-[13px] underline" href={`/api/owner/billing/revshare?period=${asked}&format=csv`}>CSV</a></div>} />
+      {!ok && <p className="mb-2 text-[12.5px] text-muted-foreground">Type a month as YYYY-MM, for example {asked}.</p>}
       {r.error ? <ErrorBox error={r.error} /> : !r.data ? <Skeleton className="h-20" /> : (
         <div className="grid gap-2 text-[13.5px]">
           {Object.entries(r.data.statements).map(([k, s]) => <p key={k} className="tabular-nums">{k === "dfy" ? "Done-for-you" : "Member net revenue"}: {usd(s.net_revenue)} × {s.partner_pct}% = {usd(s.partner_share)}</p>)}
-          <p className="font-medium tabular-nums">Total for {period}: {usd(r.data.partner_total)}</p>
+          <p className="font-medium tabular-nums">Total for {asked}: {usd(r.data.partner_total)}</p>
         </div>)}
     </Card>
   );

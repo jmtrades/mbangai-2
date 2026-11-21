@@ -77,6 +77,7 @@ DEV_REVIEWED_ALLOWED = {
     "/api/practice/roast": "critiques the member's own pasted copy", "/api/practice/roast/docs": "lists the member's own docs to critique",
     "/api/practice/rehearsal": "text-only call rehearsal for the member (no paid transcription, nothing sent)",
     "/api/practice/openers": "the member's own opener practice (drafts only)",
+    "/api/practice/roleplay": "the member's own offer, price and objections for a role-play brief (own workspace, read only)",
 }
 _DEV_RX = [(m, _re.compile(rx + r"/?"), why) for m, rx, why in DEV_ONLY]
 

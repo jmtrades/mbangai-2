@@ -76,6 +76,7 @@ def load_priority():
     index.PRIORITY.clear(); index.PRIORITY.update({k: float(v) for k, v in (settings.get("kb_priority", {}) or {}).items()})
 
 def set_priority(corpus, mult, by):
+    from . import source_names; corpus = source_names.resolve(corpus)   # J7: a neutral id from the screen maps back
     if corpus not in kb_sources.CORPORA and corpus not in ("course", "sops"): raise ValueError("unknown corpus")
     mult = max(0.5, min(1.5, float(mult))); p = dict(settings.get("kb_priority", {}) or {}); p[corpus] = mult
     settings.put("kb_priority", p, by); load_priority(); return p
@@ -105,6 +106,7 @@ def kb_overview():
     return out
 
 def kb_docs(corpus, q="", limit=100):
+    from . import source_names; corpus = source_names.resolve(corpus)   # J7: a neutral id from the screen maps back
     if corpus not in kb_sources.CORPORA: raise ValueError("unknown corpus")
     man = kb_sources.read_manifest(corpus); rows = list(man.values()) if isinstance(man, dict) else man
     rows = [m for m in rows if not q or q.lower() in (m.get("title") or "").lower()]

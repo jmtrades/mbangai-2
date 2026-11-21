@@ -74,23 +74,39 @@ def t_outreach_to(turn, sid, c, user):
     from . import outreach_loop, tenancy as _tn
     tg = outreach_target(turn.user_text) or {}
     prof = outreach_loop.member_profile(user.get("username")) or {}
-    d = outreach_loop.draft_opener(tg.get("name") or "", observation=tg.get("note") or "", profile=prof)
-    body = (d.get("body") or "").strip()
+    # B13: the lead's stored facts (if they are already a lead) and Q4: a STOP / unsubscribed / do-not-contact person gets no draft at all
+    lead = None
+    if tg.get("email"): lead = db.q("SELECT * FROM leads WHERE lower(email)=lower(?) ORDER BY id DESC LIMIT 1", (tg["email"],), one=True)
+    if not lead and tg.get("name"): lead = db.q("SELECT * FROM leads WHERE lower(name)=lower(?) ORDER BY id DESC LIMIT 1", (tg["name"],), one=True)
+    from .api_member_areas import _blocked
+    from . import optout as _oo
+    why = _blocked(lead, tg.get("email") or "") if (lead or tg.get("email")) else None
+    if why or _oo.mentions_optout(turn.user_text):
+        turn.step(sid, label="No draft: they asked not to be contacted", status="done")
+        turn.say(f"I haven't drafted anything for {tg.get('name') or tg.get('email') or 'them'}: "
+                 f"{'they are marked ' + why if why else 'they asked not to be contacted'}, so nothing goes to them from here, on any channel.")
+        return
+    d = outreach_loop.lead_drafts(lead or {"name": tg.get("name"), "email": tg.get("email")}, prof, observation=tg.get("note") or "", days=(),
+                                  label=f"Outreach draft: {tg.get('name') or tg.get('email') or 'lead'}")
+    body = (d.get("opener") or "").strip()
     demo = bool(db.is_demo_db() or "/demo-" in str(db.path()))
-    recipient = tg.get("email") or tg.get("name") or ""
+    recipient = tg.get("email") or (lead or {}).get("email") or tg.get("name") or ""
     if not body or d.get("missing"):   # the profile lacks the offer / who it's for: ask the one question instead of queueing a generic draft
         turn.step(sid, label="Need one detail first", status="done")
         turn.say(d.get("ask") or "Before I draft this, what do you offer and who is it for? Add it in Business profile and ask again.")
         return
-    channel = "email (approval needed)" if tg.get("email") else "dm (approval needed)"
+    channel = "email (approval needed)" if "@" in recipient else "dm (approval needed)"
     qid = db.enqueue(None, "outreach", "opener", channel, recipient, f"First message to {tg.get('name') or recipient}"[:160], body,
-                     meta={"prospect_facing": True, "opener": True, "transport": "none until approved", "lead": tg, "member_profile": bool(prof)}, demo=demo)
+                     meta={"prospect_facing": True, "opener": True, "transport": "none until approved", "lead": tg, "member_profile": bool(prof),
+                           "lead_id": (lead or {}).get("id"), "ai": bool(d.get("ai")), "template": bool(d.get("template")), "label": d.get("label")}, demo=demo)
     row = db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True) or {}
     held = row.get("status") == "blocked_guardrail"
     turn.step(sid, label=f"Drafted the first message to {tg.get('name') or recipient}", status="done")
     turn.emit({"t": "card", "kind": "queue", "queued": [{"id": qid, "kind": "opener", "subject": f"First message to {tg.get('name') or recipient}"}],
                "label": "In your approval queue. Nothing is sent until you approve it." + (" A safety check is holding it until you edit it." if held else "")})
-    turn.say(f"Here's a first message for {tg.get('name') or recipient}, written from your own offer:\n\n> {body}\n\n"
+    how = ("written with AI from your own offer" + (" and what's on file for them" if lead else "") if d.get("ai")
+           else f"from the built-in template, not AI ({d.get('reason') or 'AI is paused'})")
+    turn.say(f"Here's a first message for {tg.get('name') or recipient}, {how}:\n\n> {body}\n\n"
              f"It's waiting in your approval queue{' (held by a safety check: edit it there first)' if held else ''}. Nothing is sent until you approve it.")
 
 def t_qualify_lead(turn, sid, c, user):

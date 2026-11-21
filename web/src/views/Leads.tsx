@@ -27,11 +27,11 @@ const routed = (s: string | null) => {
 const money = (v?: number) => (v === undefined ? "–" : v >= 1000 ? `$${Math.round(v / 1000)}k / month` : `$${v} / month`);
 
 /** A19: add a lead by hand, or paste a CSV (preview + dedupe first). Nothing is sent from here. */
-function AddLead({ onDone }: { onDone: (id?: number) => void }) {
+export function AddLead({ onDone }: { onDone: (id?: number) => void }) {
   const [open, setOpen] = React.useState<"" | "one" | "csv">("");
   const [f, setF] = React.useState({ name: "", email: "", phone: "", source: "", notes: "" });
   const [csv, setCsv] = React.useState("");
-  const [prev, setPrev] = React.useState<{ preview: { name: string; email: string; skip: string | null }[]; will_add: number; will_skip: number } | null>(null);
+  const [prev, setPrev] = React.useState<{ preview: { name: string; email: string; skip: string | null }[]; will_add: number; will_skip: number; note?: string } | null>(null);
   const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState<unknown>(undefined); const [busy, setBusy] = React.useState(false);
   const run = async (fn: () => Promise<void>) => { setBusy(true); setErr(undefined); try { await fn(); } catch (e) { setErr(e); } finally { setBusy(false); } };
   const inp = "h-8 rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]";
@@ -64,6 +64,7 @@ function AddLead({ onDone }: { onDone: (id?: number) => void }) {
               const r = await api<{ message: string }>("/api/leads/import", { csv, dry_run: false });
               setMsg(r.message); setCsv(""); setPrev(null); onDone(); })}>Import {prev.will_add}</Button>}
           </div>
+          {prev?.note && <p className="text-[12.5px] text-warn">{prev.note}</p>}
           {prev && <ul className="grid gap-0.5 text-[12.5px]">{prev.preview.slice(0, 20).map((x, i) => (
             <li key={i} className={x.skip ? "text-muted-foreground" : ""}>{x.name || x.email}{x.email && x.name ? ` · ${x.email}` : ""}{x.skip ? ` · skipped: ${x.skip}` : ""}</li>))}
             {prev.preview.length > 20 ? <li className="text-muted-foreground">…and {prev.preview.length - 20} more</li> : null}</ul>}
@@ -180,7 +181,9 @@ function Detail({ l, drafts, canQueue, go }: { l: Lead; drafts: QItem[]; canQueu
 interface QQ { key: string; q: string; options?: string[] }
 /** A19: Qualify (record the answers, scored by the same rules as every inbound lead) and Propose a time (a booking draft for approval). */
 function LeadActions({ l, go }: { l: Lead; go: (k: string) => void }) {
-  const [open, setOpen] = React.useState<"" | "qualify" | "book">("");
+  const [open, setOpen] = React.useState<"" | "qualify" | "book" | "outreach">("");
+  const [obs, setObs] = React.useState(""); const [tpl, setTpl] = React.useState("");
+  const dnc = (l.status ?? "") === "do_not_contact";
   const [qs, setQs] = React.useState<QQ[]>([]); const [ans, setAns] = React.useState<Record<string, string>>({});
   const [slots, setSlots] = React.useState(["", "", ""]); const [mins, setMins] = React.useState("30");
   const [msg, setMsg] = React.useState(""); const [qid, setQid] = React.useState<number | null>(null);
@@ -194,10 +197,21 @@ function LeadActions({ l, go }: { l: Lead; go: (k: string) => void }) {
     <div className="mt-4 border-t border-border pt-4">
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant={open === "qualify" ? "primary" : undefined} onClick={openQ}>Qualify</Button>
+        <Button size="sm" variant={open === "outreach" ? "primary" : undefined} disabled={dnc} title={dnc ? "Marked do not contact: nothing is drafted for them" : undefined} onClick={() => { setOpen(open === "outreach" ? "" : "outreach"); setMsg(""); setTpl(""); }}>Draft outreach</Button>
         <Button size="sm" variant={open === "book" ? "primary" : undefined} disabled={!l.email} title={l.email ? undefined : "Add an email first"} onClick={() => { setOpen(open === "book" ? "" : "book"); setMsg(""); }}>Propose a time</Button>
       </div>
-      {msg && <p role="status" className="mt-2 text-[12.5px] text-ok">{msg}{qid !== null && <> <button className="underline" onClick={() => go(`queue?item=${qid}`)}>Open it</button></>}</p>}
+      {msg && <p role="status" className={cn("mt-2 text-[12.5px]", tpl ? "text-muted-foreground" : "text-ok")}>{msg}{qid !== null && <> <button className="underline" onClick={() => go(`queue?item=${qid}`)}>Open it</button></>}</p>}
       {err !== undefined && <div className="mt-2"><ErrorBox error={err} /></div>}
+      {open === "outreach" && (
+        <form className="mt-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); void run(async () => {
+          // B13: a first message + two value-only follow-ups for this lead, written from your profile and what's on file for them
+          const r = await api<{ message: string; template: boolean; drafts: { id: number }[] }>(`/api/leads/${l.id}/outreach`, obs.trim() ? { observation: obs } : {});
+          setQid(r.drafts[0]?.id ?? null); setMsg(r.message); setTpl(r.template ? "template" : ""); }); }}>
+          <p className="text-[12.5px] text-muted-foreground">Drafts a first message and two follow-ups from your Business profile and only what's on file for this lead. They wait in your approval queue; nothing is sent.</p>
+          <input aria-label="Something specific you saw (optional)" placeholder="Something specific you saw on their page (optional)" className={inp} value={obs} onChange={(e) => setObs(e.target.value)} />
+          <div><Button size="sm" variant="primary" type="submit" disabled={busy}>{busy ? "Drafting…" : "Draft the messages"}</Button></div>
+        </form>
+      )}
       {open === "qualify" && (
         <form className="mt-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); void run(async () => {
           const r = await api<{ label: string; score: number; ask_next: string[] }>(`/api/leads/${l.id}/qualify`, { answers: ans });

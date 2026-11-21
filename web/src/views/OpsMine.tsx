@@ -57,5 +57,5 @@ export const PANELS: OpsPanel[] = [
 ];
 
 export default function OpsMine({ me }: { me: Me; go: (k: string) => void }) {
-  return <OpsScreen me={me} eyebrow="Private to you" title="My practice" subtitle="Your practice plan, your thinking time and your own requests. Your workspace owner can't open your practice plan or thinking sessions." panels={PANELS} demo={<Demo />} />;
+  return <OpsScreen me={me} eyebrow="Private to you" title="My practice" subtitle="Your practice plan, your thinking time and your own requests. Your workspace owner can't open your practice plan or thinking sessions. Objection role-play and drills are on Practice calls." panels={PANELS} demo={<Demo />} />;
 }

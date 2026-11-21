@@ -63,11 +63,24 @@ def my_credits(u=Depends(R("usage"))):
             "rates": {k: round(v, 4) for k, v in credits.public_config()["rate_credits"].items()},
             # retest 29b01706 item 8 (A21): the live price list and the script-only webinar estimate, so every page that shows a cost
             # (Webinar ops, Webinars, the chat intake card) can show "You need N more" against this same balance
-            "actions": credits.action_costs(), "estimates": ESTIMATES}
+            "actions": credits.action_costs(), "estimates": estimates()}
 
 # A21: the "script and slides only" webinar build is metered by the AI work it takes, not a fixed price-book action. Live builds measured
 # 70-82 credits (CLAUDE_MASTER_FINAL A21), so pages quote "about 80" before it starts. The hosted webinar uses the price book (webinar_build).
-ESTIMATES = {"webinar_script": {"credits": 80, "unit": "build", "basis": "measured live builds (70 to 82 credits)"}}
+# J1: the figure lives in the price book (estimates.webinar_script), so the owner changes it by publishing a version, no deploy.
+def estimates():
+    from . import price_book
+    return {"webinar_script": price_book.estimate("webinar_script")}
+ESTIMATES = estimates()   # import-time snapshot kept for older imports; the route reads the live book
+
+@router.get("/api/owner/credits/first-week")
+def owner_first_week(u=Depends(R("usage_admin"))):
+    """J1: "credits per typical first week" at the current price book (owner workspace only). The mix is an assumption, labelled."""
+    _owner_only()
+    from . import price_book
+    try: costs = credits.action_costs()
+    except Exception: costs = None
+    return price_book.first_week(costs=costs)
 
 @router.post("/api/credits/paid-plan-list")
 def paid_plan_list(p: dict = Body(default={}), u=Depends(R("usage"))):

@@ -98,6 +98,7 @@ const OpsTeam = lazyR(() => import("@/views/OpsTeam"));
 const OpsClients = lazyR(() => import("@/views/OpsClients"));
 const OpsGrowth = lazyR(() => import("@/views/OpsGrowth"));
 const OpsMine = lazyR(() => import("@/views/OpsMine"));
+const Practice = lazyR(() => import("@/views/Practice"));   // B9: objection role-play, drills, feedback, rehearsal, openers
 const OpsMigration = lazyR(() => import("@/views/OpsMigration"));
 const Flows = lazyR(() => import("@/views/Flows"));   // automation flows (operator_ai/api_flows.py)
 const GoalRuns = lazyR(() => import("@/views/GoalRuns"));   // closed-loop goals (operator_ai/goal_engine.py)
@@ -136,6 +137,7 @@ export const SCREENS: Screen[] = [
   { key: "my-clients", label: "My clients", feature: "profile", group: "Strategy", el: MyClients },   // P9 #15: build for a client
   { key: "workers", label: "Skills and workers", feature: "workers", group: "Strategy", el: Workers },
   { key: "my-practice", label: "My practice", feature: "ops_member", group: "Strategy", el: OpsMine },
+  { key: "practice-calls", label: "Practice calls", feature: "practice", group: "Strategy", el: Practice },
   { key: "team-ops", label: "Hiring and team", feature: "ops_lead", group: "Strategy", el: OpsTeam },
   { key: "leads", label: "Leads", feature: "leads", group: "Get clients", el: Leads },
   { key: "sales", label: "Sales", feature: "sales", group: "Get clients", el: Sales },
@@ -350,7 +352,7 @@ const ALIASES: Record<string, string[]> = {
   funnels: ["agent?lib"], funnel: ["agent?lib"], "my-funnels": ["agent?lib"], pages: ["agent?lib"], "landing-pages": ["agent?lib"], landing: ["agent?lib"],
   sites: ["agent?lib"], site: ["agent?lib"], library: ["agent?lib"], builds: ["agent?lib"],
   emails: ["deliverables"], email: ["deliverables"], scripts: ["deliverables"], vsl: ["deliverables"], docs: ["deliverables"], documents: ["deliverables"],
-  approvals: ["queue"], approval: ["queue"], "practice-plan": ["my-practice"], "thinking-time": ["my-practice"], refunds: ["money-ops", "my-practice"],
+  approvals: ["queue"], approval: ["queue"], "practice-plan": ["my-practice"], roleplay: ["practice-calls"], "role-play": ["practice-calls"], drills: ["practice-calls"], "thinking-time": ["my-practice"], refunds: ["money-ops", "my-practice"],
   "rev-share": ["money-ops"], experiments: ["money-ops"], ecommerce: ["money-ops"], hiring: ["team-ops"], "lead-magnets": ["growth-kit"], referrals: ["growth-kit"],
   "content-calendar": ["growth-kit"], retention: ["client-ops"], lifecycle: ["client-ops"], reporting: ["client-ops"], dashboard: ["start"], tools: ["tools", "start"], home: ["today", "start"], scorecard: ["setup", "settings"],
   domains: ["settings"], domain: ["settings"], integrations: ["settings"], connections: ["settings"], account: ["settings"],
@@ -359,7 +361,10 @@ const ALIASES: Record<string, string[]> = {
   memory: ["settings"], plan: ["billing", "credits"], pricing: ["billing", "credits"], kb: ["knowledge"], kbimport: ["knowledge"], students: ["students", "accountability"],
   // fix prompt v2 / launch I-12: the hashes the audit found dead, and every nav_intent TARGET, land on a real screen for every role
   followups: ["queue"], "follow-ups": ["queue"], "get-started": ["setup", "start"], setup: ["setup", "start"],
-  "setup-wizard": ["setup", "profile", "start"], wizard: ["setup", "profile", "start"],   // item 9: OnboardGate opens the 7-step wizard over it fulfillment: ["fulfilment", "client-ops"], fulfilment: ["fulfilment", "client-ops"],
+  "setup-wizard": ["setup", "profile", "start"], wizard: ["setup", "profile", "start"],   // item 9: OnboardGate opens the 7-step wizard over it
+  fulfillment: ["fulfilment", "client-ops"], fulfilment: ["fulfilment", "client-ops"],
+  // D11: the owner's Client credits never falls through to another screen; in a member workspace it is their own Credits page
+  "client-credits": ["client-credits", "credits", "billing"], "clients-credits": ["client-credits", "credits"], "member-credits": ["client-credits", "credits"], "owner-credits": ["client-credits", "credits"],
   reports: ["client-ops", "deliverables"], report: ["client-ops", "deliverables"], booking: ["calls", "sales", "crm", "leads"], bookings: ["calls", "sales", "crm", "leads"],
   notifications: ["inbox", "queue"], "watch-it-work": ["watch", "start"], more: ["start", "today"], beyond: ["start", "today"], autonomy: ["settings", "rules"],
   usage: ["usage", "credits"], credits: ["credits", "billing"], goals: ["goals", "goal-engine"], reviewer: ["reviewer", "critique"], review: ["reviewer", "critique", "agent"], reviews: ["reviewer", "critique", "agent"], coach: ["coach", "agent"],

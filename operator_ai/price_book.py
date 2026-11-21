@@ -124,7 +124,40 @@ DEFAULT_BOOK = {
     "plan_prices": {},           # Stripe lookup_key / price id -> plan or pack (filled by scripts/stripe_bootstrap.py)
     "notice_days": {"price_change": 30, "action_rate_change": 14},
     "per_run_caps": {"browser_minutes": 60},
+    # J1 (A21): metered builds with no fixed action price are quoted from here before they start ("about N credits").
+    "estimates": {"webinar_script": {"credits": 80, "unit": "build", "basis": "measured live builds (70 to 82 credits)"}},
+    # J1: what a TYPICAL first week looks like, for the owner's "credits per typical first week" view. An assumption, not member data.
+    "first_week": {"coach_answer": 15, "chat_quick": 20, "webinar_script": 1, "ad_review": 2, "funnel_review": 1, "vsl_script": 1,
+                   "followup_message": 10, "report_weekly": 1},
 }
+
+
+def estimate(key, book=None):
+    """{credits, unit, basis} for a metered build quoted before it starts (J1). A book published before `estimates` existed uses the default."""
+    b = book or current()
+    return dict((b.get("estimates") or {}).get(key) or DEFAULT_BOOK["estimates"][key])
+
+
+def first_week(book=None, costs=None):
+    """J1 owner view: credits a typical first week uses at the CURRENT price book, against the free allowance and the welcome credits.
+    costs: per-action overrides (credits.action_costs, e.g. the measured coach-answer average). Labelled as an assumption."""
+    b = book or current(); acts = {**(b.get("actions") or {}), **(costs or {})}
+    mix = b.get("first_week") or DEFAULT_BOOK["first_week"]
+    rows = []
+    for k, n in mix.items():
+        per = (acts.get(k) or {}).get("credits")
+        if per is None: per = estimate(k, b)["credits"] if k in (b.get("estimates") or DEFAULT_BOOK["estimates"]) else None
+        if per is None: continue
+        if k in (b.get("free_actions") or []): per = 0
+        rows.append({"action": k, "count": int(n), "credits_each": float(per), "credits": int(math.ceil(float(per) * int(n) - 1e-9))})
+    total = sum(r["credits"] for r in rows)
+    free = b.get("free") or {}
+    monthly = int(free.get("monthly_credits", (b.get("plans", {}).get("free") or {}).get("monthly_credits", 0)) or 0)
+    welcome = int(free.get("welcome_credits", 0) or 0)
+    return {"version": b.get("version"), "rows": rows, "total": total, "free_monthly": monthly, "welcome": welcome,
+            "weeks_on_free_monthly": round(monthly / total, 2) if total else None,
+            "weeks_on_welcome": round((monthly + welcome) / total, 2) if total else None,
+            "label": "assumption, not your data: a typical first week's mix of actions at the current prices"}
 
 
 # ---------------------------------------------------------------- storage

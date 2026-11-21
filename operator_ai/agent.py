@@ -819,6 +819,11 @@ def plan(text, tid, user):
         if NO.search(text or ""):
             return {"action": "reply", "reply": "No problem. Nothing was scored or stored. Get everyone's OK on the recording first, then paste it back here and I'll review it."}, "consent"
     t0 = (text or "").strip()
+    try:   # B9: an objection role-play chat (started from Practice calls) keeps the AI in the prospect's role, turn after turn
+        from . import agent_roleplay as _rp
+        rp = _rp.fast(t0, tid, user)
+        if rp: return rp
+    except Exception: traceback.print_exc()
     if tid and GO_BUILD.match(t0) and len(t0.split()) <= 8:
         po = _pending_offer(tid)
         if po and po.get("calls"): return {"action": "tools", "say": po.get("say") or "On it.", "calls": po["calls"]}, "offer"

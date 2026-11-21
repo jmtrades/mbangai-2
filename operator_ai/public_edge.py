@@ -12,6 +12,14 @@ REDIRECTS = {"/login": "/#/signin", "/signin": "/#/signin", "/sign-in": "/#/sign
              "/register": "/#/signup", "/reset": "/#/reset", "/forgot-password": "/#/reset", "/terms": "/#/terms", "/privacy": "/#/privacy"}
 API_PREFIX = ("/api/", "/s/", "/t/", "/w/", "/mcp", "/preview/", "/media/", "/assets/")
 HSTS = "max-age=31536000"
+HSTS_SUBDOMAINS_ENV = "OPERATOR_HSTS_INCLUDE_SUBDOMAINS"   # C15 / J8: Junior's switch. Off until every subdomain serves HTTPS.
+
+
+def hsts():
+    """The Strict-Transport-Security value. includeSubDomains only when OPERATOR_HSTS_INCLUDE_SUBDOMAINS is 1/true/on/yes (default off).
+    `preload` is never added here: that is a separate, hard-to-undo decision for Junior."""
+    on = (os.environ.get(HSTS_SUBDOMAINS_ENV) or "").strip().lower() in ("1", "true", "on", "yes")
+    return HSTS + ("; includeSubDomains" if on else "")
 
 
 HEALTH = ("/health", "/healthz", "/ready", "/readyz", "/api/health")
@@ -104,6 +112,6 @@ def install(app, brand=""):
                     and "text/html" in (request.headers.get("accept") or "") and "json" in (resp.headers.get("content-type") or "")):
                 resp = HTMLResponse(_html_404(brand), status_code=404)
         https = request.url.scheme == "https" or (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip() == "https"
-        if https or pub: resp.headers.setdefault("Strict-Transport-Security", HSTS)
+        if https or pub: resp.headers.setdefault("Strict-Transport-Security", hsts())
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         return resp

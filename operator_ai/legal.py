@@ -26,9 +26,9 @@ VERSION = "2026-11-13"   # bump on any wording change; the hash of each page bod
 SUPPORT_EMAIL_DEFAULT = "hello@mbangai.com"   # fix 13 Nov (Junior): the public contact. The one hard-coded fallback; OPERATOR_SUPPORT_EMAIL wins. A RECEIVING address: never mailed by the app.
 FIELDS = [("OPERATOR_LEGAL_ENTITY", "Legal entity (company or sole-trader name)"), ("OPERATOR_LEGAL_ADDRESS", "Registered or trading address"),
           ("OPERATOR_SUPPORT_EMAIL", "Support / privacy email"), ("OPERATOR_PUBLIC_URL", "Public https address of the app")]
-OPTIONAL = [("OPERATOR_LEGAL_COMPANY_NO", "Company number (or \"none\" if not incorporated)"), ("OPERATOR_LEGAL_VAT_NO", "VAT number (or \"none\" if not registered)")]
+OPTIONAL = [("OPERATOR_LEGAL_TRADING_NAME", "Trading name (the name the business trades under)"), ("OPERATOR_LEGAL_COMPANY_NO", "Company number (or \"none\" if not incorporated)"), ("OPERATOR_LEGAL_VAT_NO", "VAT number (or \"none\" if not registered)")]
 ICO_ENV = "OPERATOR_LEGAL_ICO_NO"   # Launch FINAL A-10: ICO data-protection registration number, shown when set (never required, never invented)
-PLACEHOLDER = {"OPERATOR_LEGAL_ENTITY": "{COMPANY_LEGAL_NAME}", "OPERATOR_LEGAL_ADDRESS": "{REGISTERED_ADDRESS}",
+PLACEHOLDER = {"OPERATOR_LEGAL_ENTITY": "{COMPANY_LEGAL_NAME}", "OPERATOR_LEGAL_ADDRESS": "{REGISTERED_ADDRESS}", "OPERATOR_LEGAL_TRADING_NAME": "{TRADING_NAME}",
                "OPERATOR_LEGAL_COMPANY_NO": "{COMPANY_NUMBER}", "OPERATOR_LEGAL_VAT_NO": "{VAT_NUMBER}"}
 PLACEHOLDER_RX = re.compile(r"\{[A-Z][A-Z_]{2,}\}|\[\[[^\]]*\]\]")   # any {COMPANY_LEGAL_NAME}-style (or old [[...]]) token
 NOT_APPLICABLE = {"none", "n/a", "na", "not applicable"}
@@ -106,7 +106,7 @@ CSS = ("body{font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;max-width
        "h1{font-size:28px;margin-bottom:4px}h2{font-size:19px;margin-top:28px}.muted{color:#555;font-size:14px}"
        ".draft{border:2px solid #c60;background:#fff4e5;padding:12px 16px;border-radius:8px;margin:16px 0}.ph{background:#ffe08a;padding:0 3px;font-weight:600}"
        "nav a,footer a{margin-right:14px;display:inline-block;min-height:24px}footer{margin-top:40px;border-top:1px solid #ddd;padding-top:12px}"
-       "code{background:#f3f3f3;padding:1px 4px;border-radius:4px}table{border-collapse:collapse;font-size:14px}td,th{border:1px solid #ddd;padding:4px 8px;text-align:left}"
+       "code{background:#f3f3f3;padding:1px 4px;border-radius:4px}body{overflow-wrap:anywhere}.tw{overflow-x:auto;max-width:100%}table{border-collapse:collapse;font-size:14px}td,th{border:1px solid #ddd;padding:4px 8px;text-align:left}"
        "blockquote{border-left:3px solid #ccc;margin:8px 0;padding:4px 12px;color:#333}")
 _NAV = "".join(f"<a href='/{k}'>{v.replace(' Policy', '').replace(' of Service', '')}</a>" for k, v in PAGES.items())
 
@@ -145,14 +145,17 @@ def _contact():
     # Phase 4: company and VAT number show their placeholder until set; "none" (not incorporated / not registered) hides the line
     if not _show_draft():   # fix 13 Nov: only the details that are really set; the rest "on request", never a token
         bits = [f"email <a href='mailto:{e(em)}'>{e(em)}</a>"]
+        tn = d["OPERATOR_LEGAL_TRADING_NAME"]   # J2: trading name, shown when set ("none" = trades under the legal name)
+        if not _is_placeholder(tn) and not _na(tn): bits.insert(0, f"trading as {e(tn)}")
         if not _is_placeholder(d["OPERATOR_LEGAL_ADDRESS"]): bits.append(f"post: {e(d['OPERATOR_LEGAL_ADDRESS'])}")
         if not _is_placeholder(no) and not _na(no): bits.append(f"company number {e(no)}")
         if not _is_placeholder(vat) and not _na(vat): bits.append(f"VAT number {e(vat)}")
         ico = _env(ICO_ENV)
         if ico and not _na(ico) and not _is_placeholder(ico): bits.append(f"ICO registration {e(ico)}")
-        unset = any(_is_placeholder(d[k]) for k in ("OPERATOR_LEGAL_ADDRESS", "OPERATOR_LEGAL_COMPANY_NO", "OPERATOR_LEGAL_VAT_NO"))
+        unset = any(_is_placeholder(d[k]) for k in ("OPERATOR_LEGAL_ADDRESS", "OPERATOR_LEGAL_TRADING_NAME", "OPERATOR_LEGAL_COMPANY_NO", "OPERATOR_LEGAL_VAT_NO"))
         return "; ".join(bits) + (f". Other business details on request, contact <a href='mailto:{e(ON_REQUEST_EMAIL)}'>{e(ON_REQUEST_EMAIL)}</a>." if unset else ".")
-    return (f"email <a href='mailto:{e(em)}'>{e(em)}</a>; post: {_v('OPERATOR_LEGAL_ADDRESS')}"
+    return (("" if _na(d["OPERATOR_LEGAL_TRADING_NAME"]) else f"trading as {_v('OPERATOR_LEGAL_TRADING_NAME')}; ")
+            + f"email <a href='mailto:{e(em)}'>{e(em)}</a>; post: {_v('OPERATOR_LEGAL_ADDRESS')}"
             + ("" if _na(no) else f"; company number {_v('OPERATOR_LEGAL_COMPANY_NO')}")
             + ("" if _na(vat) else f"; VAT number {_v('OPERATOR_LEGAL_VAT_NO')}")
             + (f"; ICO registration {e(_env(ICO_ENV))}" if _env(ICO_ENV) and not _na(_env(ICO_ENV)) else "") + ".")
@@ -270,7 +273,7 @@ def cookies():
     rows = "".join(f"<tr><td>{n}</td><td>{t}</td><td>{w}</td><td>{c}</td><td>{l}</td></tr>" for n, t, w, c, l in COOKIES)
     return _page("Cookie Policy", f"""
 <p>MBang AI itself uses only strictly necessary cookies and storage, so the app doesn't need to ask for consent. Pages that members publish with MBang AI may use a Meta pixel or Google Tag Manager to measure their ads: those load <b>only after the visitor chooses Allow</b>, and saying no is just as easy. The choice can be changed later from the page.</p>
-<table><tr><th>Name</th><th>Type</th><th>What it does</th><th>Category</th><th>How long</th></tr>{rows}</table>
+<div class='tw'><table><tr><th>Name</th><th>Type</th><th>What it does</th><th>Category</th><th>How long</th></tr>{rows}</table></div>
 <p>Contact: {_contact()}</p>""", "cookies", "MBang AI uses one essential sign-in cookie and no analytics or advertising cookies.")
 
 @router.get("/ai-disclaimer", include_in_schema=False)
@@ -381,3 +384,14 @@ def data_deletion_status(code: str = ""):
 
 @router.get("/api/legal/readiness")
 def legal_readiness(u=Depends(auth.require("settings"))): return readiness()
+
+@router.get("/api/legal/business")
+def legal_business():
+    """J2: the business details the public footer shows, only the ones that are really set (they are public on every legal page anyway).
+    No secrets, no placeholders. `draft` stays true until every detail is set (the legal pages keep the draft banner meanwhile)."""
+    d = details(); out = {}
+    for k, key in (("OPERATOR_LEGAL_TRADING_NAME", "trading_name"), ("OPERATOR_LEGAL_ENTITY", "entity"), ("OPERATOR_LEGAL_ADDRESS", "address"),
+                   ("OPERATOR_LEGAL_COMPANY_NO", "company_number"), ("OPERATOR_LEGAL_VAT_NO", "vat_number")):
+        v = d.get(k) or ""
+        if not _is_placeholder(v) and not _na(v): out[key] = v[:200]
+    return {**out, "draft": not readiness()["ready"]}

@@ -205,11 +205,24 @@ function CookieNotice({ onOk }: { onOk: () => void }) {
   );
 }
 
+/* J2: the business details line, from the server's env-backed config (only the details that are really set; nothing is invented). */
+interface Business { trading_name?: string; entity?: string; address?: string; company_number?: string; vat_number?: string; draft?: boolean }
+export function businessLine(b: Business | null): string {
+  if (!b) return "";
+  const bits = [b.entity && `Operated by ${b.entity}`, b.trading_name && `trading as ${b.trading_name}`, b.address,
+    b.company_number && `Company number ${b.company_number}`, b.vat_number && `VAT number ${b.vat_number}`].filter(Boolean);
+  return bits.length ? bits.join(" · ") + "." : "";
+}
+
 function Footer({ brand, dark }: { brand: string; dark?: boolean }) {
+  const [biz, setBiz] = React.useState<Business | null>(null);
+  React.useEffect(() => { fetch("/api/legal/business", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then(setBiz).catch(() => null); }, []);
+  const line = businessLine(biz);
   return (
     <footer className={dark ? "border-t border-white/[0.08] bg-[#0b0a1f] [&_a:hover]:!text-white" : "border-t border-[var(--rule)]"}>
       <div className={cx("mx-auto flex max-w-[1200px] flex-col gap-3 px-5 py-8 text-[13px] sm:flex-row sm:items-center sm:justify-between sm:px-8", dark ? "text-[#a8a6c4]" : "text-[var(--muted-foreground)]")}>
-        <p>{brand} is an AI assistant, not a person. It can be wrong, and it never sends anything without your approval.</p>
+        <div className="min-w-0 break-words"><p>{brand} is an AI assistant, not a person. It can be wrong, and it never sends anything without your approval.</p>
+          {line && <p data-testid="business-details" className="mt-1">{line}</p>}</div>
         <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-1 [&>a]:inline-flex [&>a]:min-h-[28px] [&>a]:items-center">
           <a href="/about" className="hover:text-[var(--foreground)]">About</a>
           <a href="/pricing" className="hover:text-[var(--foreground)]">Pricing</a>

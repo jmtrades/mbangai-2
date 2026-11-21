@@ -78,6 +78,8 @@ def programme_mark(tid):
 # mark wins either way (POST /api/owner/workspaces/{tid}/test). The owner workspace is never a test workspace.
 TEST_ID_PREFIXES = ("qa-", "test-", "e2e-", "smoke-")
 TEST_NAME_PREFIXES = ("qa ", "qa-", "test ", "test-", "e2e ", "smoke ")
+# D3/J4: also "Fit Dads Coaching (test 2)", "Acme [test]", "Gym Co (TEST DELETE ME)", "Anything - DELETE ME"
+TEST_NAME_MARKS = ("(test", "[test", "delete me", "delete-me")
 def test_mark(tid):
     try: r = reg_exec("SELECT on_ FROM test_marks WHERE tid=?", (tid,), one=True)
     except Exception: return None
@@ -87,7 +89,8 @@ def is_test(t):
     m = test_mark(t.get("id"))
     if m is not None: return m
     i, n = (t.get("id") or "").lower(), (t.get("name") or "").strip().lower()
-    return i.startswith(TEST_ID_PREFIXES) or n.startswith(TEST_NAME_PREFIXES) or "(test)" in n or "livetest" in i or "livetest" in n
+    return (i.startswith(TEST_ID_PREFIXES) or n.startswith(TEST_NAME_PREFIXES) or "livetest" in i or "livetest" in n
+            or any(m in n for m in TEST_NAME_MARKS))
 def set_test(tid, on, by="owner"):
     """Owner only (callers check). on=True/False marks a client workspace as test / real; None clears the mark (id/name rule decides)."""
     t = get(tid)

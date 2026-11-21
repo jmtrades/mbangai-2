@@ -5,7 +5,7 @@ import { ago, n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
 import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
-import { LeadsEmpty } from "@/views/Leads";
+import { AddLead, LeadsEmpty } from "@/views/Leads";
 import { AiOffNote, EvidenceList, ExternalList, Pre, RunButton, RunLabel, Section, plain, type Evidence, type External } from "@/components/agent";
 
 interface Lead { id: number; name: string; source: string; message: string; answers: string; score: number | null; tier: string | null; status: string | null; created: number; demo: number }
@@ -45,6 +45,7 @@ export default function Sales({ me, go }: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="Sales agent" subtitle={ov("It scores every enquiry, writes a short reply in your voice and gets it to the right person: hot to a closer, warm to a setter. You approve every reply.", "Scores each enquiry on your criteria, drafts a short reply in your voice and routes it: hot to closers, warm to setters, the rest to nurture. Replies wait for approval.")} actions={<Demo title="Fictional leads" />} />
+      {me.features.includes("leads") || me.user.role === "owner" ? <AddLead onDone={() => leads.reload?.()} /> : null}
       {leads.data && !leads.data.total && !query && !q ? <LeadsEmpty me={me} go={go} sales /> : (
       <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Card className="self-start p-0">

@@ -4,10 +4,18 @@ import { n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
 import { plain } from "@/components/agent";
+import { CheckinReply } from "@/components/CheckinReply";
 
 interface Ck { week: string; outreach: number; calls_booked: number; calls_shown: number; clients: number; mood: number; blockers: string | null; ts?: number }
-interface Mine { student: { id: number; name: string; niche: string; goal: string; coach: string | null }; checkins: Ck[]; risk: { risk: number; level: "high" | "medium" | "low"; flags: string[] }; unlinked?: boolean }
-const LEVEL = { high: ["High risk", "bad"], medium: ["Watch", "warn"], low: ["On track", "ok"] } as const;
+interface Mine { student: { id: number; name: string; niche: string; goal: string; coach: string | null }; checkins: Ck[]; risk: { risk: number | null; level: "high" | "medium" | "low" | "none"; flags: string[] }; unlinked?: boolean; self?: boolean; status?: MemberStatus; weeks?: Wk[]; nudge?: { text: string } | null }
+// B14: a member's own week: their numbers against their own targets (never a cohort risk score); a missed week reads "no record"
+type Nums = { outreach: number; messages: number; calls_made: number; conversations: number; booked: number; shown: number; closed: number };
+interface MemberStatus { level: "no_record" | "no_targets" | "behind" | "on_track"; label: string; flags: string[]; targets: Partial<Record<keyof Nums, number>>; targets_label?: string; assumptions: Record<string, string>; actual: Nums | null; week: string }
+interface Wk { week: string; record?: string; outreach?: number; calls_made?: number; conversations?: number; booked?: number; shown?: number; closed?: number; mood?: number }
+const ST_TONE = { no_record: "neutral", no_targets: "neutral", behind: "warn", on_track: "ok" } as const;
+const ROWS: [keyof Nums, string][] = [["outreach", "Outreach (messages + calls)"], ["conversations", "Conversations"], ["booked", "Calls booked"], ["shown", "Calls held"], ["closed", "Clients closed"]];
+const wkDate = (w: string) => new Date(w + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const LEVEL = { high: ["High risk", "bad"], medium: ["Watch", "warn"], low: ["On track", "ok"], none: ["Nothing scored", "neutral"] } as const;
 // P9 #10: a member checks in on their own business (no student record needed)
 const SELF_FIELDS: [string, string, string][] = [["outreach", "Outreach sent", "messages, DMs, emails"], ["calls_made", "Calls made", "cold or warm calls"], ["conversations", "Conversations", "real back-and-forth"], ["booked", "Calls booked", ""], ["shown", "Calls held", "can't be more than booked"], ["closed", "Clients closed", ""], ["cash", "Cash collected", "your own figure, optional"]];
 const FIELDS: [keyof Ck, string, string][] = [["outreach", "Outreach messages sent", "this week"], ["calls_booked", "Calls booked", ""], ["calls_shown", "Calls that showed", "can't be more than booked"], ["clients", "New clients", ""]];
@@ -63,7 +71,7 @@ export default function Checkin({ me }: { me: Me; go: (k: string) => void }) {
           {done && me.tenant ? <p className="mt-3 text-[13px]">{note || "Saved."}</p> : done && <p className="mt-3 text-[13px]">Saved. Risk now <span className="tabular-nums">{done.risk}</span> <Badge tone={LEVEL[done.level][1]}>{LEVEL[done.level][0]}</Badge></p>}
         </Card>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 self-start">
-          {none ? <Card><Empty title="No students yet" hint="Check-ins show here once students are added on the Students screen." /></Card> : mine.error !== undefined ? <ErrorBox error={mine.error} /> : !m ? <Card><Skeleton className="h-40" /></Card> : (
+          {none ? <Card><Empty title="No students yet" hint="Check-ins show here once students are added on the Students screen." /></Card> : mine.error !== undefined ? <ErrorBox error={mine.error} /> : !m ? <Card><Skeleton className="h-40" /></Card> : m.self && m.status ? <MemberWeek m={m} st={m.status} /> : (
             <>
               <Card>
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -87,6 +95,45 @@ export default function Checkin({ me }: { me: Me; go: (k: string) => void }) {
           )}
         </div>
       </div>
+    </>
+  );
+}
+
+function MemberWeek({ m, st }: { m: Mine; st: MemberStatus }) {
+  const tg = st.targets, a = st.actual;
+  return (
+    <>
+      <Card>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><p className="text-[12px] text-muted-foreground">Week of {wkDate(st.week)}{m.student.goal ? ` · your goal: ${neutral(m.student.goal)}` : ""}</p><h2 className="text-[16px] font-semibold">This week</h2></div>
+          <Badge tone={ST_TONE[st.level]}>{st.label}</Badge>
+        </div>
+        {a ? (
+          <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="This week against your targets"><table className="w-full min-w-[320px] text-[13px]">
+            <thead><tr className="text-left text-[12px] text-muted-foreground"><th className="py-1.5 font-medium">Stage</th><th className="text-right font-medium">You logged</th><th className="text-right font-medium">Your target</th></tr></thead>
+            <tbody className="divide-y divide-border">{ROWS.map(([k, l]) => (
+              <tr key={k}><td className="py-1.5">{l}{k === "outreach" && <span className="block text-[11.5px] text-muted-foreground">{a.messages} messages, {a.calls_made} calls made</span>}</td>
+                <td className="text-right tabular-nums">{n(a[k])}</td><td className="text-right tabular-nums text-muted-foreground">{tg[k] != null ? n(tg[k] as number) : "not set"}</td></tr>
+            ))}</tbody>
+          </table></div>
+        ) : <p className="mt-3 text-[13px] text-muted-foreground">No record for this week yet.</p>}
+        {st.flags.length ? <ul className="mt-3 grid list-disc gap-0.5 pl-5 text-[13px] marker:text-muted-foreground">{st.flags.map((x, i) => <li key={i}>{neutral(x)}</li>)}</ul> : null}
+        {Object.keys(st.assumptions).length ? <p className="mt-2 text-[12px] text-muted-foreground">Targets use these rates: {Object.entries(st.assumptions).map(([k, v]) => `${k.replace(/_/g, " ")} ${v}`).join("; ")}.</p> : null}
+        {st.targets_label && <p className="mt-1 text-[12px] text-muted-foreground">{st.targets_label}</p>}
+        {m.nudge?.text && st.level === "no_record" && <p className="mt-2 text-[13px]">{m.nudge.text}</p>}
+        <div className="mt-4"><CheckinReply disabled={st.level === "no_record" && !m.checkins.length} /></div>
+      </Card>
+      <Card>
+        <CardHeader title="Your recent weeks" subtitle="A week with no check-in reads no record, never zero." />
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table (scrolls sideways)"><table className="w-full min-w-[520px] text-[13px]">
+          <thead><tr className="text-left text-[12px] text-muted-foreground"><th className="py-2 font-medium">Week of</th><th className="text-right font-medium">Outreach</th><th className="text-right font-medium">Calls made</th><th className="text-right font-medium">Conversations</th><th className="text-right font-medium">Booked</th><th className="text-right font-medium">Held</th><th className="text-right font-medium">Closed</th><th className="text-right font-medium">Mood</th></tr></thead>
+          <tbody className="divide-y divide-border">{(m.weeks ?? []).map((w) => w.record ? (
+            <tr key={w.week}><td className="py-2">{wkDate(w.week)}</td><td colSpan={7} className="text-right text-muted-foreground">no record</td></tr>
+          ) : (
+            <tr key={w.week}><td className="py-2">{wkDate(w.week)}</td><td className="text-right tabular-nums">{n((w.outreach ?? 0) + (w.calls_made ?? 0))}</td><td className="text-right tabular-nums">{n(w.calls_made ?? 0)}</td><td className="text-right tabular-nums">{n(w.conversations ?? 0)}</td><td className="text-right tabular-nums">{n(w.booked ?? 0)}</td><td className="text-right tabular-nums">{n(w.shown ?? 0)}</td><td className="text-right tabular-nums">{n(w.closed ?? 0)}</td><td className="text-right tabular-nums">{w.mood ?? "–"}/5</td></tr>
+          ))}</tbody>
+        </table></div>
+      </Card>
     </>
   );
 }

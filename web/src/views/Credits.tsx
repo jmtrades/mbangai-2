@@ -109,25 +109,25 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
       </Card>
       {(d.orders?.length ?? 0) > 0 && <Card>
         <CardHeader title="Orders" />
-        <table className="w-full text-left text-[13px]"><thead className="text-muted-foreground"><tr><th className="py-2 font-medium">Placed</th><th className="font-medium">Pack</th><th className="font-medium">Price</th><th className="font-medium">Status</th><th /></tr></thead>
+        <div className="overflow-x-auto"><table className="w-full text-left text-[13px]"><thead className="text-muted-foreground"><tr><th className="py-2 font-medium">Placed</th><th className="font-medium">Pack</th><th className="font-medium">Price</th><th className="font-medium">Status</th><th /></tr></thead>
           <tbody>{d.orders!.map((o) => (
             <tr key={o.id} className="border-t border-rule">
               <td className="py-2.5">{when(o.created)}</td><td>{fmt(o.credits)} credits</td><td>{money(o.price_minor, o.currency)}</td>
               <td><Badge tone={o.status === "paid" ? "ok" : o.status.includes("refund") ? "bad" : "neutral"}>{o.status.replace("_", " ")}</Badge></td>
               <td />
-            </tr>))}</tbody></table>
+            </tr>))}</tbody></table></div>
       </Card>}
       <Card>
         <CardHeader title="Usage history" subtitle="Most recent first. Times are in your browser's time zone." />
         {usedLine(d.used_for) && <p className="mb-3 text-[13px] text-muted-foreground">This cycle: {usedLine(d.used_for)}.</p>}
         {!d.history?.length ? <Empty title="Nothing used yet" /> :
-          <table className="w-full text-left text-[13px]"><thead className="text-muted-foreground"><tr><th className="py-2 font-medium">When</th><th className="font-medium">What</th><th className="font-medium">Detail</th><th className="text-right font-medium">Credits</th></tr></thead>
+          <div className="overflow-x-auto"><table className="w-full text-left text-[13px]"><thead className="text-muted-foreground"><tr><th className="py-2 font-medium">When</th><th className="font-medium">What</th><th className="font-medium">Detail</th><th className="text-right font-medium">Credits</th></tr></thead>
             <tbody>{d.history.map((h, i) => (
               <tr key={i} className="border-t border-rule">
                 <td className="py-2.5 whitespace-nowrap">{when(h.ts)}</td><td>{h.label || (LEDGER[h.kind] ?? h.kind)}</td>
                 <td className="max-w-[44ch] truncate text-muted-foreground" title={h.detail}>{h.detail || h.ref}</td>
                 <td className={`text-right tabular-nums ${h.amount < 0 ? "" : "text-ok"}`}>{h.amount > 0 ? "+" : ""}{fmt(h.amount)}</td>
-              </tr>))}</tbody></table>}
+              </tr>))}</tbody></table></div>}
       </Card>
     </div>
   );

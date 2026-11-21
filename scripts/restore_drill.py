@@ -32,7 +32,9 @@ def main():
         kx = (man.get("kb_index") or {})
         if kx.get("cached"):   # warm start: the cached index sits beside the archives, not inside them
             src = os.path.join(os.path.dirname(arc), kx["cached"])
-            if ok("kb index cache present", os.path.exists(src), kx["cached"]): import shutil; shutil.copy2(src, os.path.join(scratch, kx["newest"]))
+            # B17: no local `import shutil` here: it made `shutil` a local name in main(), so whenever this branch was skipped the
+            # finally block raised UnboundLocalError and the drill died WITHOUT writing its report (the report then just aged).
+            if ok("kb index cache present", os.path.exists(src), kx["cached"]): shutil.copy2(src, os.path.join(scratch, kx["newest"]))
         dbs = glob.glob(os.path.join(scratch, "**", "*.db"), recursive=True)
         ok("owner db present", os.path.exists(os.path.join(scratch, "operator.db")))
         for p in dbs:

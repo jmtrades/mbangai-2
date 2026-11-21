@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 interface Conv { channel: string; label: string; chat_id: string; who: string; messages: number; pending: number; updated: number; last: string; last_direction: string; language: string; lang: string; live: boolean }
 interface ChState { label: string; live: boolean; reasons: string[] }
-interface InboxRes { conversations: Conv[]; counts: Record<string, number>; channels: Record<string, ChState>; voice_calls: { id: number; username: string; started: number; status: string; recap_queue_id: number | null }[] }
+interface InboxRes { conversations: Conv[]; counts: Record<string, number>; channel?: string; channels: Record<string, ChState>; voice_calls: { id: number; username: string; started: number; status: string; recap_queue_id: number | null }[] }
 interface Msg { id: number; direction: string; text: string; status: string; queue_id: number | null; queue_status: string | null; created: number; username: string | null }
 
 export default function Inbox({ me, go }: { me: Me; go: (k: string) => void }) {
@@ -15,6 +15,12 @@ export default function Inbox({ me, go }: { me: Me; go: (k: string) => void }) {
   const box = useAsync(() => api<InboxRes>(`/api/inbox${ch ? `?channel=${ch}` : ""}`), [ch]);
   const [open, setOpen] = React.useState<Conv>();
   const chans = box.data?.channels ?? {};
+  // D6: every tab used to look the same. The list is now filtered on the screen too (only rows of the chosen channel, and never a reply
+  // that was asked for another tab), and the empty state, the going-live card and voice calls follow the tab.
+  const fresh = !!box.data && (box.data.channel === undefined || box.data.channel === ch);
+  const convs = fresh ? (box.data?.conversations ?? []).filter((c) => !ch || c.channel === ch) : [];
+  const chLabel = ch ? (chans[ch]?.label ?? ch) : "";
+  const live = Object.entries(chans).filter(([k]) => !ch || k === ch);
   const tabs: [string, string][] = [["", "All"], ...Object.entries(chans).map(([k, v]) => [k, `${v.label}${box.data?.counts[k] ? ` · ${box.data.counts[k]}` : ""}`] as [string, string])];
   return (
     <>
@@ -26,16 +32,16 @@ export default function Inbox({ me, go }: { me: Me; go: (k: string) => void }) {
           {box.error !== undefined && <ErrorBox error={box.error} />}
           {open ? <Thread conv={open} owner={me.user.role === "owner"} onBack={() => { setOpen(undefined); box.reload(); }} /> : (
             <Card>
-              <CardHeader title="Conversations" subtitle="Newest first. Pending = replies waiting for approval." />
-              {!box.data?.conversations.length ? <Empty title="No conversations yet" hint={me.tenant ? "Messages from your connected channels and website chat show up here." : "Send a message from the WhatsApp or website simulators, or from Channels."} /> :
-                <ul className="grid">{box.data.conversations.map((c) => (
+              <CardHeader title={ch ? `${chLabel} conversations` : "Conversations"} subtitle={ch ? `Only ${chLabel}. Newest first. Pending = replies waiting for approval.` : "Every channel. Newest first. Pending = replies waiting for approval."} />
+              {!fresh ? <p className="text-[13px] text-muted-foreground">Loading…</p> : !convs.length ? <Empty title={ch ? `No ${chLabel} conversations yet` : "No conversations yet"} hint={ch ? (chans[ch]?.live ? `New ${chLabel} messages show up here.` : `${chLabel} isn't connected, so no messages arrive here yet.`) : me.tenant ? "Messages from your connected channels and website chat show up here." : "Send a message from the WhatsApp or website simulators, or from Channels."} /> :
+                <ul className="grid">{convs.map((c) => (
                   <li key={c.channel + c.chat_id}><button onClick={() => setOpen(c)} className="grid w-full gap-0.5 border-b border-border py-2.5 text-left last:border-0 hover:bg-[var(--color-bg-secondary)]">
                     <span className="flex flex-wrap items-center gap-1.5 text-[13px]"><Badge>{c.label}</Badge><span className="font-medium">{c.who}</span>{c.lang !== "en" && <Badge>{c.language}</Badge>}
                       {c.pending > 0 && <Badge tone="warn">{c.pending} pending</Badge>}<span className="ml-auto text-[11.5px] text-muted-foreground">{when(c.updated)}</span></span>
                     <span className="truncate text-[12.5px] text-muted-foreground">{c.last_direction === "out" ? "Draft: " : ""}{c.last}</span>
                   </button></li>))}</ul>}
             </Card>)}
-          {!open && !!box.data?.voice_calls.length && <Card><CardHeader title="Voice calls" subtitle="Browser and phone calls; recaps wait for approval." />
+          {!open && (!ch || ch === "phone") && !!box.data?.voice_calls.length && <Card><CardHeader title="Voice calls" subtitle="Browser and phone calls; recaps wait for approval." />
             <ul className="grid gap-1 text-[13px]">{box.data.voice_calls.slice(0, 8).map((v) => <li key={v.id} className="flex justify-between gap-2 border-b border-border pb-1 last:border-0"><span>Call · {v.username}</span><span className="text-muted-foreground">{v.status}{v.recap_queue_id ? " · recap waiting for approval" : ""} · {when(v.started)}</span></li>)}</ul></Card>}
         </div>
         <div className="grid gap-4">
@@ -45,8 +51,8 @@ export default function Inbox({ me, go }: { me: Me; go: (k: string) => void }) {
             {!me.tenant && <WidgetCard onSent={box.reload} />}
           </>}
           <Card>
-            <CardHeader title="Going live" subtitle="Each channel sends for real only when all three are true." />
-            <ul className="grid gap-2 text-[12.5px]">{Object.entries(chans).map(([k, v]) => <li key={k} className="grid gap-1 border-b border-border pb-2 last:border-0">
+            <CardHeader title={ch ? `${chLabel}: going live` : "Going live"} subtitle="A channel sends for real only when all three are true." />
+            <ul className="grid gap-2 text-[12.5px]">{live.map(([k, v]) => <li key={k} className="grid gap-1 border-b border-border pb-2 last:border-0">
               <span className="flex justify-between"><span>{v.label}</span><Badge tone={v.live ? "ok" : "neutral"}>{v.live ? "live" : "practice"}</Badge></span>
               {!v.live && <GoLive>{v.reasons.join("; ")}</GoLive>}</li>)}</ul>
           </Card>

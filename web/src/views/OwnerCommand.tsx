@@ -9,12 +9,13 @@ import { api } from "@/lib/api";
 import { Skeleton } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { useDialog } from "@/lib/a11y";
+import { TestToggle, useShowTest } from "@/components/TestFilter";
 
 type Credits = { opened?: boolean; plan?: string; allowance?: number; allowance_left: number; topup_left: number; balance: number; used: number; used_all_time?: number; topups: number } | null;
 type Onb = { steps: { label: string; done: boolean }[]; done: number; total: number } | null;
 type FU = { awaiting_approval: number; held_guardrail: number; done: number; rejected: number; overdue: number; due: number } | null;
 type Ful = { clients: number; deliverables: number; goals_running: number; goals_done: number; goals_failed: number } | null;
-interface Member { id: string; name: string; member?: string; demo?: boolean; status?: string; created?: number; last_active?: number; chats?: number; chats_24h?: number; builds?: number; funnels?: number; tools?: number; errors?: number; inactive?: boolean; error?: string; credits: Credits; onboarding: Onb; followups: FU; fulfilment: Ful }
+interface Member { id: string; name: string; member?: string; demo?: boolean; test?: boolean; status?: string; created?: number; last_active?: number; chats?: number; chats_24h?: number; builds?: number; funnels?: number; tools?: number; errors?: number; inactive?: boolean; error?: string; credits: Credits; onboarding: Onb; followups: FU; fulfilment: Ful }
 interface Feed { ts: number; member: string; kind: string; what: string; tid: string; workspace: string; demo?: boolean }
 interface Log { ts: number; member: string; area: string; status: string; ms?: number; first_ms?: number; title?: string; thread_id?: number; request_chars?: number; response_chars?: number; href?: string | null; credits?: number; tid: string; workspace: string; demo?: boolean; msg_id: number }
 interface Person { name: string; stage: string; source: string; ts?: number; demo?: boolean; detail?: string; workspace?: string }
@@ -107,11 +108,14 @@ function usePoll<T>(url: string, every: number) {
 }
 
 export default function OwnerCommand() {
-  const { data: d, error, at, reload } = usePoll<Cmd>("/api/owner/command", 10);
+  const { data: raw, error, at, reload } = usePoll<Cmd>("/api/owner/command", 10);
+  const [showTest, setShowTest] = useShowTest();   // D3: test workspaces are hidden from the lists by default (totals never count them)
   const [, tick] = React.useState(0);
   React.useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 5000); return () => clearInterval(t); }, []);
-  if (error && !d) return <Unavailable what="The command centre" retry={reload} />;
-  if (!d) return <div className="grid gap-4"><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
+  if (error && !raw) return <Unavailable what="The command centre" retry={reload} />;
+  if (!raw) return <div className="grid gap-4"><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
+  const testIds = new Set(raw.members.filter((m) => m.test).map((m) => m.id));
+  const d: Cmd = showTest ? raw : { ...raw, members: raw.members.filter((m) => !m.test), feed: raw.feed.filter((e) => !testIds.has(e.tid)), log: raw.log.filter((e) => !testIds.has(e.tid)) };
   const T = d.totals, R = d.reporting;
   return (
     <div className="grid gap-2 pb-24" data-testid="owner-command">
@@ -125,6 +129,7 @@ export default function OwnerCommand() {
           {d.freshness && <span data-testid="cc-freshness"><Pill tone={d.freshness.stale ? "warn" : d.freshness.cache_hit ? "neutral" : "ok"}>{d.freshness.label}</Pill></span>}
           <span>Updated {ago(at / 1000)} · refreshes every {d.refresh_secs}s while open{d.freshness?.stale_workspaces ? ` · ${d.freshness.stale_workspaces} workspaces stale` : d.stale ? ` · ${d.stale} workspaces catching up` : ""}</span>
           <button onClick={reload} className="h-8 rounded-full border border-rule px-3 text-[12.5px] text-foreground hover:bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)]">Refresh</button>
+          <TestToggle count={testIds.size} show={showTest} onChange={setShowTest} />
           <a href="/api/owner/command/export.csv" className="h-8 rounded-full bg-foreground px-3 text-[12.5px] leading-8 text-background">Export CSV</a>
         </div>
       </div>
@@ -132,7 +137,7 @@ export default function OwnerCommand() {
         {NAV.map(([k, l]) => <a key={k} href={`#cc-${k}`} onClick={(e) => { e.preventDefault(); document.getElementById(`cc-${k}`)?.scrollIntoView({ behavior: "smooth" }); }} className="shrink-0 rounded-full px-3 py-1.5 text-[12.5px] text-muted-foreground hover:bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)] hover:text-foreground">{l}</a>)}
       </nav>
       <div className="grid grid-cols-2 gap-x-8 gap-y-6 border-t border-rule pt-7 pb-4 sm:grid-cols-3 lg:grid-cols-6">
-        <Big label="Members" value={fmtN(T.members)} sub={<>{fmtN(T.real_members)} real · {fmtN(T.demo_members)} demo</>} spark={R.signups} />
+        <Big label="Members" value={fmtN(showTest ? T.members : T.members - (T.test_members || 0))} sub={<>{fmtN(T.real_members)} real · {fmtN(T.demo_members)} demo{T.test_members ? <> · {fmtN(T.test_members)} test{showTest ? "" : " (hidden)"}</> : null}</>} spark={R.signups} />
         <Big label="Active 24h" value={fmtN(T.active_24h)} sub={`${fmtN(T.active_7d)} this week`} />
         <Big label="Chats 24h" value={fmtN(T.chats_24h)} sub={`${fmtN(T.chats)} all time`} spark={R.chats} />
         <Big label="Builds" value={fmtN(T.builds)} sub={`${fmtN(T.funnels)} funnels live`} />

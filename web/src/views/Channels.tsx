@@ -29,7 +29,7 @@ export default function Channels({ me, go }: { me: Me; go: (k: string) => void }
   const [ch, setCh] = React.useState<Ch>("telegram");
   return (
     <>
-      <PageHeader title="Channels (simulator)" subtitle={<>The same coach on Telegram, Slack, email, SMS and phone. Every channel here runs on a simulated transport: you play the member, and every reply the coach writes waits in the approval queue. Nothing leaves the app. <Demo className="ml-1 align-middle" /></>}
+      <PageHeader title="Channel simulator (practice only)" subtitle={<>The same coach on Telegram, Slack, email, SMS and phone. Every channel here runs on a simulated transport: you play the member, and every reply the coach writes waits in the approval queue. Nothing leaves the app, and nothing on this page is real data. <Demo className="ml-1 align-middle" /></>}
         actions={<Button size="sm" onClick={() => go("queue")}>Open the approval queue</Button>} />
       <div role="note" className="mb-4 border-l-2 border-warn py-1 pl-4 text-[13px]">
         <span className="font-medium">This page is a simulator.</span>{" "}
@@ -44,7 +44,7 @@ export default function Channels({ me, go }: { me: Me; go: (k: string) => void }
           <ul className="grid gap-2 text-[13px]">
             {(["telegram", "slack", "email", "sms", "whatsapp", "phone"] as const).map((c) => (
               <li key={c} className="grid gap-1 border-b border-border pb-2 last:border-0">
-                <div className="flex justify-between gap-2"><span>{c === "phone" ? "Phone calls" : c === "whatsapp" ? "WhatsApp" : META[c].label}</span><span className="text-muted-foreground">{st.data?.[c]?.linked ?? 0} linked · simulated</span></div>
+                <div className="flex justify-between gap-2"><span>{c === "phone" ? "Phone calls" : c === "whatsapp" ? "WhatsApp" : META[c].label}</span><span className="text-muted-foreground">{st.data?.[c]?.linked ?? 0} linked · practice only</span></div>
                 {st.data?.[c] && <div><GoLive>{cap(st.data[c].go_live)}</GoLive></div>}
               </li>))}
             <li className="flex justify-between gap-2"><span>Web voice calls</span><span className="text-muted-foreground">{st.data?.voice.quota.used_min ?? 0} of {st.data?.voice.quota.quota_min ?? 0} min</span></li>
@@ -114,7 +114,9 @@ function Simulator({ ch, onSent, canMembers }: { ch: Exclude<Ch, "phone" | "what
         {ch === "email" ? <TextArea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={m.place} aria-label="Message" /> : <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={group ? "@coach how do I…" : m.place} aria-label="Message" />}
         <Button type="submit" size="sm" variant="primary" disabled={busy} className="self-end"><Send size={14} />Send</Button>
       </form>
-      <div className="mt-2 flex flex-wrap gap-1.5">{m.chips.map((c) => <button key={c} onClick={() => send(c)} className="rounded-[6px] px-2 py-0.5 text-[11.5px] text-muted-foreground ring-1 ring-border hover:text-foreground">{c}</button>)}</div>
+      {/* D7: example messages, never data. A check-in example fills the box (with made-up numbers) instead of being sent as if it were real. */}
+      <p className="mt-3 text-[11.5px] text-muted-foreground" data-testid="sim-examples-note">Example messages to try as the pretend member. Any numbers in them are made up for practice, not your data, and a practice check-in is saved as DEMO.</p>
+      <div className="mt-1.5 flex flex-wrap gap-1.5">{m.chips.map((c) => <button key={c} onClick={() => (/^\/checkin/.test(c) ? setText(c) : send(c))} title={/^\/checkin/.test(c) ? "Example only: made-up numbers. Puts it in the box so you can change it." : undefined} className="rounded-[6px] px-2 py-0.5 text-[11.5px] text-muted-foreground ring-1 ring-border hover:text-foreground">{/^\/checkin/.test(c) ? `Example check-in (made-up numbers)` : c}</button>)}</div>
     </Card>
   );
 }

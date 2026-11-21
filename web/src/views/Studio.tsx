@@ -1,5 +1,5 @@
 import { ov } from "@/lib/brand";
-/* Studio (22 Oct): seven lines of work end to end. Brief → draft (rules only) → review (rubric + guardrails) → approval queue.
+/* Studio (22 Oct): seven lines of work end to end. Brief → draft (member outreach: AI when on, else the labelled template, B13) → review (rubric + guardrails) → approval queue.
    Nothing is sent, posted or written to an ad or client account. */
 import * as React from "react";
 import { ArrowRight, Check, CircleDashed, Clapperboard, FileText, Inbox, Megaphone, MonitorPlay, PackageCheck, Presentation, Send, ShieldCheck, Target, Users } from "lucide-react";
@@ -13,7 +13,7 @@ interface FieldDef { id: string; label: string; placeholder: string; long: boole
 interface Domain { id: string; label: string; lane: string; what: string; fields: FieldDef[]; rules: string[] }
 interface Cat { domains: Domain[]; defaults: Record<string, string>; recent: { id: number; domain: string; created: number; assets: number }[]; ai: string }
 interface Review { score: number; pass_bar: number; rubric: string; passed: boolean; blocked: boolean; failing: { label: string; fix?: string; blocking: boolean }[]; flags: { rule: string; match: string }[]; sources: string[] }
-interface Asset { kind: string; title: string; body: string; channel: string; recipient: string; prospect: boolean; client_asset: boolean; review: Review; queue_id: number; queue_status: string }
+interface Asset { kind: string; title: string; body: string; channel: string; recipient: string; prospect: boolean; client_asset: boolean; review: Review; queue_id: number; queue_status: string; ai?: boolean; template?: boolean; label?: string; reason?: string | null }
 interface Result { id: number; domain: string; steps: { key: string; label: string; detail: string }[]; assets: Asset[]; note: string; site?: Site; site_error?: string }
 const ICON: Record<string, typeof Send> = { outreach: Send, ads: Megaphone, funnels: FileText, creatives: Clapperboard, webinars: Presentation, training: Users, delivery: PackageCheck };
 const STEP_ICON = [FileText, ShieldCheck, Inbox];
@@ -33,7 +33,7 @@ export default function Studio({ go }: { me: Me; go: (k: string) => void }) {
   const run = async () => { setBusy(true); setErr(undefined); try { setRes(await api<Result>(`/api/studio/${d}`, { brief })); cat.reload(); } catch (e) { setErr(e); } finally { setBusy(false); } };
   return (
     <div>
-      <PageHeader eyebrow="Studio" title="Draft, review, approve" subtitle={ov("Seven lines of work, start to finish. Give it a brief, it drafts on the method, scores its own work and drops it in your approval queue. Nothing leaves without you.", "Seven lines of work end to end. Each brief becomes drafts built from the programme's rules, every draft is scored and checked, and everything lands in your approval queue. Nothing is sent from here.")}
+      <PageHeader eyebrow="Studio" title="Draft, review, approve" subtitle={ov("Seven lines of work, start to finish. Give it a brief, it drafts on the method, scores its own work and drops it in your approval queue. Nothing leaves without you.", "Seven lines of work end to end. Each brief becomes drafts written from your profile on the programme's method; every draft is scored and checked, and everything lands in your approval queue. Nothing is sent from here.")}
         actions={<Button onClick={() => go("queue")}><Inbox size={14} />Approval queue</Button>} />
       {cat.error ? <ErrorBox error={cat.error} /> : !cat.data ? <Skeleton className="h-64" /> : <>
         {nxt.data && <Card className="mb-4 flex flex-wrap items-center justify-between gap-4 p-4">
@@ -81,7 +81,7 @@ export default function Studio({ go }: { me: Me; go: (k: string) => void }) {
           <div className="grid content-start gap-4">
             <Card>
               <ol className="grid gap-3 sm:grid-cols-3" aria-label="Steps">
-                {(res?.steps ?? [{ key: "draft", label: "Draft", detail: "From your brief, rules only" }, { key: "review", label: "Review", detail: "Rubric and guardrails" }, { key: "queue", label: "Approval queue", detail: "Waits for you" }]).map((s, i) => { const I = STEP_ICON[i]; return (
+                {(res?.steps ?? [{ key: "draft", label: "Draft", detail: "From your brief and your profile" }, { key: "review", label: "Review", detail: "Rubric and guardrails" }, { key: "queue", label: "Approval queue", detail: "Waits for you" }]).map((s, i) => { const I = STEP_ICON[i]; return (
                   <li key={s.key} className="flex gap-2.5">
                     <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full ring-1", res ? "bg-primary text-primary-foreground ring-transparent" : "bg-[var(--color-bg-secondary)] text-muted-foreground ring-border")}>{res ? <I size={14} aria-hidden /> : <CircleDashed size={14} aria-hidden />}</span>
                     <div className="min-w-0"><p className="text-[13px] font-medium">{s.label}</p><p className="text-[12px] leading-[1.4] text-muted-foreground">{s.detail}</p></div>
@@ -108,7 +108,8 @@ function AssetCard({ a }: { a: Asset }) {
   return (
     <Card>
       <CardHeader title={a.title} subtitle={`${a.kind} · ${a.prospect ? "prospect-facing: no price" : a.client_asset ? "client asset" : "internal"}${a.recipient && a.recipient !== "-" ? ` · for ${a.recipient}` : ""}`}
-        actions={<><Badge tone={a.review.passed ? "ok" : a.review.blocked ? "bad" : "warn"}>{a.review.rubric} · {a.review.score}/100</Badge><Badge tone={held ? "bad" : "neutral"}>{held ? "Held until edited" : `Queue #${a.queue_id}`}</Badge></>} />
+        actions={<>{a.template ? <Badge tone="neutral">Built-in template</Badge> : a.ai ? <Badge tone="neutral">Written with AI</Badge> : null}<Badge tone={a.review.passed ? "ok" : a.review.blocked ? "bad" : "warn"}>{a.review.rubric} · {a.review.score}/100</Badge><Badge tone={held ? "bad" : "neutral"}>{held ? "Held until edited" : `Queue #${a.queue_id}`}</Badge></>} />
+      {a.template && <p className="mb-2 text-[12.5px] text-muted-foreground">{a.label}{a.reason ? `: ${a.reason}.` : "."}</p>}
       <pre className="max-h-[320px] overflow-auto rounded-[12px] bg-[var(--color-bg-secondary)] p-3.5 font-sans text-[13px] leading-[1.6] whitespace-pre-wrap">{a.body}</pre>
       {(a.review.failing.length > 0 || a.review.flags.length > 0) && <ul className="mt-3 grid gap-1.5">
         {a.review.flags.map((f, i) => <li key={`f${i}`} className="text-[12.5px] text-bad">Guardrail: {f.rule} (“{f.match}”)</li>)}

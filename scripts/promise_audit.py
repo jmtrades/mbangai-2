@@ -23,7 +23,8 @@ MAP = {
     # 24/7 coaching
     "Ask anything, day or night": "/api/coach/status", "Coached in the programme's method": "/api/coach/status",
     "Remembers your business": "/api/mbang/agent/memory", "Finds your one bottleneck": "/api/journey", "Your next moves, in order": "/api/studio/next",
-    "Objection and script practice": "/api/practice/drills", "Feedback on anything you paste": "/api/practice/roast/docs",
+    "Objection and script practice": "/api/practice/roleplay",   # B9: the role-play page's own data endpoint
+    "Feedback on anything you paste": "/api/practice/roast/docs",
     # talk
     "Speak your question": "/api/voice/agent", "Hear every answer read aloud": "/api/voice/audio/capabilities",
     # reviews
@@ -79,6 +80,15 @@ MAP = {
 }
 
 
+# Promises behind an owner switch that is OFF by default: while the switch is off the item counts as "Rolling out" (never a 403 failure);
+# with the switch on, its route is called like any live item. J10: voice stays hidden from members until it ships.
+SWITCHED = {"Speak your question": "OPERATOR_VOICE_MEMBERS"}
+
+
+def _switch_on(name):
+    return (os.environ.get(name) or "").strip().lower() in ("1", "true", "on", "yes")
+
+
 def landing_items(text=None):
     """[(group, item, rolling_out)] parsed from the RUNS constant in Landing.tsx."""
     src = text if text is not None else LANDING.read_text(encoding="utf-8")
@@ -129,7 +139,7 @@ def audit(client=None, text=None, live=False):
     c = client or _offline_client()
     rows, cache = [], {}
     for g, item, ro in landing_items(text):
-        if ro:
+        if ro or (item in SWITCHED and not _switch_on(SWITCHED[item])):
             rows.append({"group": g, "item": item, "status": "rolling out", "ok": True}); continue
         route = MAP.get(item)
         if not route:

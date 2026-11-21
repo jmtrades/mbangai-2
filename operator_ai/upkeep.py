@@ -6,6 +6,11 @@
     MANIFEST checksums; no second app process on a small host). Its report says mode "archive".
   * daily knowledge-store verify (shallow: ledger chain, blobs present, index, read view) -> KNOWLEDGE_STORE/integrity.json, so the
     owner's System health reads today's result instead of the one baked into the seed.
+  * B17: weekly knowledge-store restore drill (`knowledge_store restore-drill --auto`: the mirror packs if reachable, else the image
+    seed) into an isolated temp dir, no effect replay -> KNOWLEDGE_STORE/restore_drill.json. Before B17 nothing on Render ran it, so
+    the seed's report just aged ("9.6 days old").
+  * B17: a failed step is retried after RETRY_S (6 h), not a whole period later; and when either drill report is older than
+    STALE_DRILL_S (8 days) or missing, the owner gets an in-app notification (at most one a day). Nothing leaves the app.
 
 OPERATOR_UPKEEP=0 turns the loop off (a box with its own cron: deploy/systemd). Every step is a subprocess with a timeout, so a stuck
 step never blocks the app. State: DATA_DIR/run/upkeep.json (last run per step, ok, short message; no file contents)."""
@@ -15,7 +20,9 @@ from . import config
 
 ROOT = Path(__file__).resolve().parent.parent
 KEEP = int(os.environ.get("OPERATOR_UPKEEP_KEEP", "7"))
-EVERY = {"backup": 24 * 3600, "drill": 7 * 24 * 3600, "ks_verify": 24 * 3600}
+EVERY = {"backup": 24 * 3600, "drill": 7 * 24 * 3600, "ks_verify": 24 * 3600, "ks_drill": 7 * 24 * 3600}
+RETRY_S = 6 * 3600                 # B17: a failed step tries again after 6 h
+STALE_DRILL_S = 8 * 24 * 3600      # B17: owner alert when a drill report is older than this
 TICK_S = 3600
 FIRST_DELAY_S = float(os.environ.get("OPERATOR_UPKEEP_FIRST_S", "600"))   # let the app warm up after a deploy first
 
@@ -67,15 +74,61 @@ def ks_verify():
                     "print('ok' if r['ok'] else 'FAILED: ' + '; '.join(r['problems'])[:200]); sys.exit(0 if r['ok'] else 1)"], timeout=1800)
     return _save("ks_verify", ok, msg)
 
-STEPS = {"backup": backup, "drill": drill, "ks_verify": ks_verify}
+def _ks_root(): return Path(getattr(config, "KNOWLEDGE_STORE", "") or "")
+def _ks_present():
+    r = _ks_root(); return bool(str(r)) and (r / "ledger" / "ledger.jsonl").exists()
+
+def ks_drill():
+    """B17: weekly knowledge-store restore drill into an isolated temp dir (no effect replay); the report lands in restore_drill.json."""
+    ok, msg = _run(["-m", "operator_ai.knowledge_store", "restore-drill", "--auto"], timeout=3600)
+    try:
+        r = json.loads((_ks_root() / "restore_drill.json").read_text())
+        msg = ("ok" if r.get("ok") else "FAILED: " + "; ".join(r.get("problems") or [])[:200]) + f" (source: {r.get('source')}, {r.get('seconds')} s)"
+    except Exception: pass
+    return _save("ks_drill", ok, msg)
+
+STEPS = {"backup": backup, "drill": drill, "ks_verify": ks_verify, "ks_drill": ks_drill}
 
 def due(now=None):
     now = now or time.time(); s = state(); out = []
-    for k in ("backup", "drill", "ks_verify"):
-        last = (s.get(k) or {}).get("at") or 0
+    for k in ("backup", "drill", "ks_verify", "ks_drill"):
+        st = s.get(k) or {}; last = st.get("at") or 0
         if k == "drill" and not archives(): continue
-        if now - last >= EVERY[k]: out.append(k)
+        if k == "ks_drill" and not _ks_present(): continue
+        if now - last >= EVERY[k] or (st and not st.get("ok") and now - last >= RETRY_S): out.append(k)
     return out
+
+def drill_ages(now=None):
+    """Age in seconds of the newest app-state drill report (backups/restore_drill_*.json) and of the knowledge-store drill report.
+    None = no report. Read-only."""
+    now = now or time.time(); out = {}
+    fs = glob.glob(str(backup_dir() / "restore_drill_*.json"))
+    out["app_state"] = (now - max(os.path.getmtime(f) for f in fs)) if fs else None
+    p = _ks_root() / "restore_drill.json"
+    out["knowledge_store"] = (now - p.stat().st_mtime) if _ks_present() and p.exists() else (None if _ks_present() else "n/a")
+    return out
+
+def stale_alert(now=None, notify=True):
+    """B17: owner notification when a drill is more than 8 days old (or has never run). In-app only, at most once per 24 h."""
+    now = now or time.time(); ages = drill_ages(now); stale = []
+    for k, label in (("app_state", "Backup restore drill"), ("knowledge_store", "Knowledge store restore drill")):
+        a = ages.get(k)
+        if a == "n/a": continue
+        if k == "app_state" and a is None and not archives(): continue   # no backup yet: the backup alert covers it
+        if a is None: stale.append(f"{label} has never run")
+        elif a > STALE_DRILL_S: stale.append(f"{label} is {round(a / 86400, 1)} days old")
+    if not stale or not notify: return stale
+    s = state(); last = (s.get("stale_alert") or {}).get("at") or 0
+    if now - last < 24 * 3600: return stale
+    try:
+        from . import db, notifications
+        with db.use(db.DB):
+            for o in db.q("SELECT username FROM users WHERE role='owner' AND demo=0") or []:
+                notifications.add(o["username"], "Restore drill overdue", "#/owner", kind="warn",
+                                  body="; ".join(stale) + ". The weekly drill runs inside the app; System health shows the last result and why it failed.")
+    except Exception as e: print("upkeep stale alert:", type(e).__name__)
+    _save("stale_alert", True, "; ".join(stale))
+    return stale
 
 def tick(now=None):
     """Run every step that is due, backup before drill. Returns {step: result}."""
@@ -83,6 +136,8 @@ def tick(now=None):
     for k in due(now):
         try: res[k] = STEPS[k]()
         except Exception as e: res[k] = _save(k, False, f"{type(e).__name__}: {e}")
+    try: stale_alert(now)
+    except Exception as e: print("upkeep stale alert:", type(e).__name__, e)
     return res
 
 def start():
