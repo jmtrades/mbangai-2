@@ -1,5 +1,6 @@
 """Sales Agent: qualifies + scores an inbound lead (transparent rules), drafts reply / setter script / pre-call brief / follow-ups grounded
-in the course's sales SOPs, proposes a call slot (calendar placeholder). Everything outgoing goes to the approval queue."""
+in the course's sales SOPs, offers call times (G21, member_booking: read from the connected calendar, else the member's own booking link,
+else it says booking isn't connected; never an invented slot). Everything outgoing goes to the approval queue."""
 import json, re
 from .. import llm, tools, db
 from ..runtime import Run
@@ -390,18 +391,25 @@ def followups(a, l1, tg=None):
     if (tg or {}).get("member"):   # P9 #8: the member's own offer and audience, never "programmes like yours"
         from .. import outreach_loop as _ol
         prof = _ol.member_profile() or {}
-        return [_ol.draft_followup(tg.get("brand") or "", day=d, profile=prof)["body"] for d in (3, 7, 14)]
+        from .. import followup_cadence as _fc   # G22: the shared cadence (default 3/7/14)
+        return [_ol.draft_followup(tg.get("brand") or "", day=d, profile=prof)["body"] for d in _fc.days()]
     t = TOPIC.get(play(a)[0], "existing pipelines")
     return [f"{l1}\nI mapped where {t} usually break for programmes like yours: three fixes, in order.\nReply 'map' and it's yours.",
             f"{l1}\nI can run the model on your own numbers, kept conservative.\nReply 'model' and I'll send it.",
             f"{l1}\nLast note from me on this.\nIf it becomes a priority, reply 'clip' for a two-minute walkthrough on demo data."]
 
-def ask_line(slots, tier):
-    """Small ask as a statement. Same-day slots read 'Mon 19 Oct at 10:00 or 14:00 UK'."""
-    if tier == "cold" or len(slots) < 2: return "Reply 'breakdown' and I'll send the short version."
+def ask_line(slots, tier, book=None):
+    """Small ask as a statement. Same-day slots read 'Mon 19 Oct at 10:00 or 14:00 UK'. G21: slots are only ever times read from the
+    member's connected calendar; with none, the ask is their own booking link or a plain 'reply with a time' (never an invented slot)."""
+    book = book or {}
+    if tier == "cold": return "Reply 'breakdown' and I'll send the short version."
+    if book.get("link"): return f"Pick a time that suits you for a 15-minute look here: {book['link']}"
+    if len(slots) < 2:
+        return "Reply with a time that suits you for a 15-minute look." if book else "Reply 'breakdown' and I'll send the short version."
+    z = book.get("zone") or "UK"
     a, b = slots[0].replace(" UK", ""), slots[1].replace(" UK", "")
     da, ta = a.rsplit(" ", 1); db_, tb = b.rsplit(" ", 1)
-    when = f"{da} at {ta} or {tb} UK" if da == db_ else f"{a} or {b} UK"
+    when = f"{da} at {ta} or {tb} {z}" if da == db_ else f"{a} or {b} {z}"
     return f"{when} both work for a 15-minute look."
 
 def likely_objection(a, prof=None):
@@ -415,16 +423,17 @@ def likely_objection(a, prof=None):
     return "not known yet. Ask what has stopped them before"
 
 
-def shape_reply(a, tg, tier, slots, ai_body=None):
+def shape_reply(a, tg, tier, slots, ai_body=None, book=None):
     """Final reply structure, always: line 1 (target), line 2 (diagnosis), ONE mechanism line, one selective line, the ask.
     The AI may supply the mechanism line (grounded in the course); it is kept only if it is short, clean and a statement."""
     from ..guardrails import scan as _scan
+    _ask = lambda s, t: ask_line(s, t, book)   # G21: the booking state decides the ask (calendar times / own link / reply with a time)
     _, channel, _, diag, mech = play(a)
     if tg.get("member"):   # P9 #8: no agency diagnosis (ads/webinars) in a member's reply; their own offer, in plain statements
         from .. import outreach_loop as _ol
         v = _ol.member_voice(_ol.member_profile() or {})
         said = _ol._clean(a.get("bottleneck") or a.get("message") or "", 90)
-        lines = [target_line(tg)] + ([f"You said {_ol._lc(said)}, and that is exactly what I work on."] if said else []) +                 ([f"Clients get {_ol._lc(_ol._clean((_ol.member_profile() or {}).get('deliverables'), 120))}."] if (_ol.member_profile() or {}).get("deliverables") else []) +                 ["If now isn't the right time, ignore this.", ask_line(slots, tier)]
+        lines = [target_line(tg)] + ([f"You said {_ol._lc(said)}, and that is exactly what I work on."] if said else []) +                 ([f"Clients get {_ol._lc(_ol._clean((_ol.member_profile() or {}).get('deliverables'), 120))}."] if (_ol.member_profile() or {}).get("deliverables") else []) +                 ["If now isn't the right time, ignore this.", _ask(slots, tier)]
         return polish("\n".join(lines))
     for x in (ai_body or []):
         x = x.strip()
@@ -433,7 +442,7 @@ def shape_reply(a, tg, tier, slots, ai_body=None):
         if 6 <= len(x.split()) <= 20 and not _scan(x) and not low.startswith(("it comes from", "you mentioned")):
             mech = x if x.endswith(".") else x + "."
         break
-    return polish("\n".join([target_line(tg), diag, mech, f"If {channel} aren't the focus this quarter, ignore this.", ask_line(slots, tier)]))
+    return polish("\n".join([target_line(tg), diag, mech, f"If {channel} aren't the focus this quarter, ignore this.", _ask(slots, tier)]))
 
 def brand(a):
     return (a.get("brand") or "").strip() or "your programme"
@@ -491,7 +500,7 @@ def run(lead, _started=None, burst=None):
     r = Run("sales", f"Lead: {lead.get('name','?')}", lead, subject=lead.get("name", ""))
     if _started: _started(r.id)
     r.plan(["Score the lead against qualification rules", "Work out a conservative outcome target (internal maths)", "Retrieve the course's setter / show-rate / follow-up guidance",
-            "Draft reply, setter script, pre-call brief and follow-ups", "Propose call slots (calendar placeholder)", "Queue every outgoing item for owner approval"])
+            "Draft reply, setter script, pre-call brief and follow-ups", "Offer call times (connected calendar, your booking link, or say it isn't connected)", "Queue every outgoing item for owner approval"])
     from .. import optout as _oo
     if _oo.lead_opted_out(lead):   # P6 item 2: an opted-out lead gets no reply, no follow-ups and no setter script: stop messaging
         r.note(_oo.PLAN_NOTE)
@@ -509,7 +518,9 @@ def run(lead, _started=None, burst=None):
     ev = tools.evidence_from(res, prefix="E")
     from .. import external
     ext = external.snippets("sales,setter")[:3]
-    slots = next_slots(3)
+    from .. import member_booking as _mb   # G21: real free times from the connected calendar, else the member's own link, else "not connected"
+    book = _mb.offer(n=3) if sc["tier"] != "cold" else _mb.none("cold lead: nurture, no call offered")
+    slots = book["slots"]
     drafts = None
     try:
         if burst and not burst.get("use_ai", True): raise llm.LLMError("AI disabled for this burst (rules-only drafts)")
@@ -533,11 +544,12 @@ def run(lead, _started=None, burst=None):
         r.llm_used.append("drafts"); drafts = out
     except llm.LLMError:
         l1 = target_line(tg); _, _, _, diag, mech = play(a)
-        drafts = {"reply": shape_reply(a, tg, sc["tier"], slots),
+        drafts = {"reply": shape_reply(a, tg, sc["tier"], slots, book=book),
                   "setter_script": f"- Open on their form answer: \"{a.get('bottleneck') or 'growth'}\". Ask what it looks like week to week\n- What have you tried so far, and what happened?\n- If this were fixed in 90 days, what changes for you?\n- Who else weighs in on a decision like this?\n- When would you want this running?\n- Offer two times; confirm the one they pick",
                   "pre_call_brief": f"- Score {sc['score']} ({sc['tier']}): {'; '.join(sc['breakdown'][:3])}\n- Bottleneck in their words: {a.get('bottleneck') or 'not stated'}\n- Likely angle: {tg['lever'] if not tg.get('member') else 'how your offer fits what they told you'}{'' if tg.get('member') else ' via ' + tg['channel']}\n- Likely objection: {likely_objection(a)}",
                   "followups": followups(a, l1, tg)}
-    r.tool("propose_slots", {"calendar": "placeholder"}, lambda: slots if sc["tier"] != "cold" else [], plan_idx=4)
+    r.tool("offer_call_times", {"calendar": book["mode"]}, lambda: {"mode": book["mode"], "slots": slots, "link": book["link"], "note": book["note"]}, plan_idx=4)
+    if book["mode"] in ("link", "none") and book.get("note"): r.note(book["note"])
     def force_line1(msg):
         """Line 1 is always the computed, hedged target line (never the model's own figure). Any other line carrying a $ amount is dropped."""
         l1 = target_line(tg)
@@ -557,17 +569,18 @@ def run(lead, _started=None, burst=None):
     from .. import guardrails as _g
     _ai_body = [x for x in _ai_lines if not (x.startswith(("Let me make", "Let me help")) or "$" in x or x.strip() == source_line(a) or x.lower().startswith("it comes from")
                                              or _g.money_flags(x) or _g.scan(x))]   # '£15k' from the lead's own form is still a figure in prospect copy: drop the line
-    drafts["reply"] = shape_reply(a, tg, sc["tier"], slots, _ai_body if "drafts" in r.llm_used else None)
+    drafts["reply"] = shape_reply(a, tg, sc["tier"], slots, _ai_body if "drafts" in r.llm_used else None, book=book)
     drafts["followups"] = followups(a, target_line(tg), tg)   # deterministic, value-only (AI follow-ups drifted into repeats / 'here is' claims)
     def queue():
         ids = []
         demo = bool(lead.get("demo"))
         ids.append(db.enqueue(r.id, "sales", "reply", "email", lead.get("email") or lead.get("name"), "Re: your application", drafts["reply"], {"lead_id": lid, "prior_contact": "lead application"}, demo))
-        if sc["tier"] != "cold":
-            ids.append(db.enqueue(r.id, "sales", "booking", "calendar (placeholder)", lead.get("email") or lead.get("name"), f"Strategy call: {lead.get('name')}",
-                                  f"Proposed slots: {', '.join(slots)}\n(Calendar not connected in v0; on approval, book manually.)", {"lead_id": lid, "slots": slots}, demo))
-        for i, f in enumerate([] if burst else drafts.get("followups", [])[:3]):
-            ids.append(db.enqueue(r.id, "sales", f"follow-up {i+1}", "email", lead.get("email") or lead.get("name"), "Following up", f, {"lead_id": lid, "day": [4, 11, 18][i], "prior_contact": "lead application"}, demo))   # they applied: a real prior contact
+        if sc["tier"] != "cold":   # G21: a real booking draft (meta.booking) only when times were read from the connected calendar; never a placeholder row
+            bq = _mb.queue_draft(r.id, "sales", lead.get("email"), f"Strategy call: {lead.get('name') or 'lead'}", book, {"lead_id": lid, "slots": slots}, demo)
+            if bq: ids.append(bq)
+        from .. import followup_cadence as _fc   # G22: the shared cadence (default day 3/7/14)
+        for i, (f, day) in enumerate(zip([] if burst else drafts.get("followups", []), _fc.days())):
+            ids.append(db.enqueue(r.id, "sales", f"follow-up {i+1}", "email", lead.get("email") or lead.get("name"), "Following up", f, {"lead_id": lid, "day": day, "prior_contact": "lead application"}, demo))   # they applied: a real prior contact
         return ids
     qids = r.tool("queue_for_approval", {"items": "reply, booking, follow-ups (guardrail-checked)"}, queue, plan_idx=5)
     for k in ("reply",):
@@ -584,10 +597,12 @@ def run(lead, _started=None, burst=None):
                             f"Lead scored {sc['score']} ({sc['tier']}): " + "; ".join(rt["reasons"]), account="crm", run_id=r.id, demo=bool(lead.get("demo")))
         db.x("UPDATE leads SET status=? WHERE id=?", (f"routed:{owner}", lid))
         return {"assigned_to": owner, "role": role or "nurture", "reasons": rt["reasons"], "crm_contact": (c.get("result") or {}).get("id"),
-                "booked": False, "booking": "draft slots in the approval queue (calendar placeholder); nothing is booked until an event exists on a calendar" if sc["tier"] != "cold" else "none"}
+                "booked": False, "booking": ("none" if sc["tier"] == "cold" else
+                                             "a booking draft with times read from your calendar is in the approval queue; it is booked only once the calendar confirms it" if book["mode"] == "calendar"
+                                             else book["note"])}
     routing = r.tool("route_lead (mock CRM)", {"tier": sc["tier"]}, route)
     setter, _, _ = tools.verify_citations(tools.verify_external(drafts.get("setter_script", ""), ext), ev)
     brief, used, _ = tools.verify_citations(tools.verify_external(drafts.get("pre_call_brief", ""), ext), ev)
     _, u2, _ = tools.verify_citations(setter, ev)
     return r.finish({"external": ext, "lead_id": lid, "score": sc, "routing": routing, "target_internal": tg, "drafts": {**drafts, "setter_script": setter, "pre_call_brief": brief}, "slots": slots if sc["tier"] != "cold" else [],
-                     "queued": qids, "evidence": [e for e in ev if e["ref"] in set(used) | set(u2)] or ev[:4]})
+                     "booking": {k: book.get(k) for k in ("mode", "link", "note", "tz")}, "queued": qids, "evidence": [e for e in ev if e["ref"] in set(used) | set(u2)] or ev[:4]})

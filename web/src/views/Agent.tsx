@@ -847,6 +847,18 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "memory") return <MemoryCard c={c} />;
   if (c.kind === "lock") return <div className="flex items-start gap-3 rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px]"><Check size={16} className="mt-0.5 text-ok" /><span><span className="text-muted-foreground">Names locked from your offer, used in every piece: </span>{[c.offer, c.mechanism].filter(Boolean).map((x) => `“${String(x)}”`).join(" · ")}</span></div>;
   if (c.kind === "queue") return <a href="#/queue" className="flex items-center gap-3 rounded-[12px] border border-ok/25 bg-ok/[0.05] px-4 py-3 text-[13.5px] hover:border-ok/50"><ShieldCheck size={16} className="text-ok" /><span className="flex-1">{String(c.text)}</span><span className="text-[12.5px] font-medium text-ok">Review drafts →</span></a>;
+  if (c.kind === "fulfilment_board") {   // G27: one row per client asset with its real state and a link to the saved document
+    const ts = (c.tasks as { id: string; title: string; state: string; blocked_reason?: string | null; link?: string | null }[] | undefined) ?? [];
+    return (
+      <div className={shell} data-testid="fulfilment-board">
+        <p className="text-[13.5px] font-medium">Client board: {String(c.client ?? "")}</p>
+        <ul className="mt-2 grid gap-1.5 text-[13px]">{ts.map((t) => (
+          <li key={t.id} className="flex flex-wrap items-baseline gap-2"><span className={t.state === "done" ? "text-ok" : t.state === "blocked" ? "text-bad" : "text-muted-foreground"}>{t.state === "in_progress" ? "in progress" : t.state}</span>
+            {t.link ? <a href={t.link} className="underline">{t.title}</a> : <span>{t.title}</span>}{t.blocked_reason ? <span className="text-[12px] text-muted-foreground">({t.blocked_reason})</span> : null}</li>))}</ul>
+        <p className="mt-2 text-[12px] text-muted-foreground">{String(c.label ?? "")}</p>
+      </div>
+    );
+  }
   if (c.kind === "stills") return <StillStrip urls={(c.urls as string[] | undefined) ?? []} />;   // P9 #1: stills with no citation card
   if (c.kind === "sources") {
     const its = (c.items as Evidence[]) ?? [];
@@ -858,7 +870,7 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
     const max = crit.length && crit.every((x) => x.score <= 10) ? 10 : 100;
     return (
       <div className={shell}>
-        <div className="flex items-center gap-4"><ScoreRing v={Number(c.score ?? 0)} max={100} /><div className="min-w-0"><p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">Review · {String(c.type_label ?? "asset")}</p><p className="mt-0.5 text-[14px] leading-[1.5]">{String(c.verdict || c.summary || "")}</p></div></div>
+        <div className="flex items-center gap-4">{c.score == null ? <span className="shrink-0 text-[12px] text-muted-foreground">No score: too little shown to check</span> : <ScoreRing v={Number(c.score)} max={100} />}<div className="min-w-0"><p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">Review ·{String(c.type_label ?? "asset")}</p><p className="mt-0.5 text-[14px] leading-[1.5]">{String(c.verdict || c.summary || "")}</p></div></div>
         {(c.top_fixes as string[])?.length ? <div className="mt-4"><p className="text-[12px] font-medium text-muted-foreground">Fix these first</p><ol className="mt-1.5 grid gap-1.5">{(c.top_fixes as string[]).map((f, i) => <li key={i} className="flex gap-2.5 text-[13.5px] leading-[1.55]"><span className="font-display text-[16px] text-signal">{i + 1}</span><span>{f}</span></li>)}</ol></div> : null}
         {crit.length > 0 && <div className="mt-4 grid gap-1.5">{crit.map((x) => <Bar key={x.label} label={x.label} v={x.score} max={max} />)}</div>}
         {(c.deep_rewrite || c.rewrite) ? <div className="mt-4"><button onClick={() => setMore(!more)} className="text-[12.5px] font-medium underline decoration-rule underline-offset-2">{more ? "Hide the rewrite" : "Show the rewrite"}</button>{more && <div className="mt-2 rounded-[10px] bg-background px-4 py-3 text-[13.5px]"><Md text={String(c.deep_rewrite || c.rewrite)} /></div>}</div> : null}
@@ -917,7 +929,7 @@ function LibraryView({ open }: { open: (id: number) => void }) {
                   {x.status === "done" && x.url ? (x.kind === "video" ? <video src={x.url} muted playsInline controls preload="metadata" className="max-h-full max-w-full" /> : <img src={x.url} alt={x.title} className="max-h-full max-w-full object-contain" />)
                     : <span className="px-4 text-center text-[12.5px] text-muted-foreground">{x.status === "no_credits" ? "Not rendered: professional renders are out of credits." : x.status === "failed" ? "This render didn't finish. Ask me for another." : x.status === "blocked" ? "Held back by the quality check." : "Rendering…"}</span>}
                 </div>
-              ) : x.type === "site" && x.url ? <a href={x.url} target="_blank" rel="noreferrer" className="block"><PageThumb url={x.url} label={x.title} className="aspect-[4/3] rounded-none border-0 border-b" /></a>
+              ) : x.type === "site" && x.url ? <a href={x.url} target="_blank" rel="noreferrer" aria-label={`Open ${x.title} (new tab)`} className="block"><PageThumb url={x.url} label={x.title} className="aspect-[4/3] rounded-none border-0 border-b" /></a>
                 : <div className="grid aspect-[4/3] place-items-center bg-primary-soft/60"><FileText size={30} className="text-foreground/50" /></div>}
               <div className="flex flex-1 flex-col gap-1 px-4 py-3">
                 <p className="text-[10.5px] font-medium tracking-[0.12em] text-signal uppercase">{x.type === "creative" ? `${x.kind === "video" ? "Video" : "Image"} ad · ${x.source === "inhouse" ? "made in-house" : x.source === "xai" ? "AI image" : "professional render"}` : x.type === "site" ? `${x.kind === "webinar" ? "Webinar funnel" : x.kind === "tool" ? "Mini-app" : "VSL funnel"} · ${x.pages?.length ?? 0} pages · ${x.submissions ?? 0} ${x.submissions === 1 ? "entry" : "entries"}` : x.skill_title ?? "Document"}</p>

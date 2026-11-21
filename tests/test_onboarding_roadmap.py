@@ -154,9 +154,8 @@ def test_repeat_run_no_duplicate_milestones_or_welcome_kickoff_is_requested_noth
     assert len(tasks) == 4 and len({t["title"] for t in tasks}) == 4 and r2["assignment"]["tasks"] == 0 and r3["assignment"]["tasks"] == 0
     assert any(t["title"].startswith("Kickoff check: ") and "owner:" in t["title"] for t in tasks)
     q = db.q("SELECT kind, channel, subject, body, status, meta FROM queue WHERE agent='onboarding' AND meta LIKE ?", (f'%"student_id": {sid}%',))
-    assert sorted(x["kind"] for x in q) == ["booking", "welcome"] and r2["queued"] == [] and r3["queued"] == []   # welcome drafted once
-    k = next(x for x in q if x["kind"] == "booking")
-    assert "requested" in k["subject"].lower() and "not booked" in k["subject"] and "placeholder" in k["channel"]
-    assert "not a confirmed booking" in k["body"] and "confirmed" not in k["subject"].lower() and '"booking_status": "requested"' in k["meta"]
+    # G21: no connected calendar here, so no booking row at all (never a placeholder); the kickoff says plainly that booking isn't connected
+    assert sorted(x["kind"] for x in q) == ["welcome"] and r2["queued"] == [] and r3["queued"] == []   # welcome drafted once
+    assert r1["plan"]["kickoff"]["mode"] in ("none", "link") and ("Booking isn't connected" in r1["plan"]["kickoff"]["note"] or r1["plan"]["kickoff"]["link"])
     assert all(x["status"] in ("pending", "blocked_guardrail") for x in q)       # drafts only, nothing sent
     assert "yoga studios" in next(x for x in q if x["kind"] == "welcome")["body"]

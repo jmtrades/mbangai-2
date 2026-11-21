@@ -22,6 +22,12 @@ def _mocks(monkeypatch):
     monkeypatch.setattr(goals, "BACKOFF", lambda t: 0)
     def _no_browser(name, user, **a): raise RuntimeError("no browser in tests")
     monkeypatch.setattr(goals, "_web", _no_browser)   # legacy path: plain search + verified snapshot; the browser path has its own test
+    # G23: a member workspace never gets snapshot rows; prospects come from a configured search API. Fake one (no network) whose
+    # results are the fixture rows (read through prospect_scan.match at call time, so a test that slows that fake still applies).
+    from operator_ai import lead_search
+    monkeypatch.setattr(lead_search, "connected", lambda: True)
+    monkeypatch.setattr(lead_search, "find", lambda text, n=None, user=None, save=True, **k: {"connected": True, "rows": prospect_scan.match(text, int(n or 12))[0],
+                        "saved": [], "openers": [], "message": "", "label": lead_search.LABEL, "provider": "fake"})
     goals._INFLIGHT.clear()
 
 def _st(r): return {s["tool"]: s["status"] for s in r["steps"]}
@@ -65,6 +71,20 @@ def test_clients_goal_runs_as_team_and_waits_for_approval():
         db.x("UPDATE goal_steps SET output=?, not_before=0 WHERE id=?", (json.dumps({**b["output"], "until": time.time() - 1}), b["id"]))
         r = goals.drive(r["id"])
         assert r["status"] == "done"
+        assert db.q("SELECT COUNT(*) n FROM queue WHERE status='sent'", one=True)["n"] == 0
+
+def test_member_goal_without_lead_search_saves_no_snapshot_leads(monkeypatch):
+    from operator_ai import lead_search
+    monkeypatch.setattr(lead_search, "connected", lambda: False)
+    monkeypatch.setattr(prospect_scan, "match", lambda *a, **k: (_ for _ in ()).throw(AssertionError("snapshot rows in a member workspace")))
+    t = tenant()
+    with tenancy.use(t):
+        threads.init(); th = threads.create(OWNER, "goal")
+        r = goals.start(OWNER, "Get me 3 booked calls from fitness coaches", thread_id=th)
+        r = goals.drive(r["id"])
+        p = [s for s in r["steps"] if s["tool"] == "prospects"][0]
+        assert p["output"]["found"] == 0 and p["output"]["note"] == lead_search.NOT_CONNECTED
+        assert db.q("SELECT COUNT(*) n FROM leads WHERE source LIKE ?", (f"goal {r['id']}%",), one=True)["n"] == 0
         assert db.q("SELECT COUNT(*) n FROM queue WHERE status='sent'", one=True)["n"] == 0
 
 def test_ready_roles_run_in_parallel_under_the_cap(monkeypatch):

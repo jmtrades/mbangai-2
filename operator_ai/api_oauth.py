@@ -55,7 +55,7 @@ def _start_inner(provider, area, request, u, access=None):
                                   "fix": "Set " + " and ".join(e.missing) + " (see docs/CONNECT_SETUP.md), restart, then press Connect again."})
     except KeyError: raise HTTPException(404, "Unknown provider")
     except ValueError as e: raise HTTPException(400, str(e))
-    except oc.OAuthError as e: raise HTTPException(400, {"kind": e.kind, "message": str(e), "fix": e.fix})
+    except oc.OAuthError as e: raise HTTPException(409 if e.kind == "rolling_out" else 400, {"kind": e.kind, "message": str(e), "fix": e.fix})   # G28
 
 @router.post("/api/oauth/{provider}/start")
 def start(provider: str, request: Request, p: dict = Body(default={}), u=Depends(R("ads"))):

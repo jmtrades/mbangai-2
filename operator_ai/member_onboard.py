@@ -250,6 +250,13 @@ def _caps():
     return c, ({"ad_cap_month": f"{float(c['ad_cap_month'] or 0):g}", "credits_cap": str(int(c["credits_cap"] or 0)),
                 "approval": "standing" if c["standing"] else "ask"} if c.get("set_at") else {})
 
+def _weekly_report_default(u):
+    """G30: a member workspace that finished onboarding has the weekly report schedule (created once; a deleted one stays deleted)."""
+    if not tenancy.is_client() or _sample(): return None
+    try:
+        from . import weekly_report; return weekly_report.ensure_default(u)
+    except Exception: return None
+
 def state(u):
     user = u["username"]; mine = _mine(user); a = answers(user)
     caps, capa = _caps() if _caps_owner(u) else ({}, {})
@@ -266,6 +273,7 @@ def state(u):
                                   **({"options": OPTIONS[f[0]]} if f[0] in OPTIONS else {})} for f in s["fields"]]})
     finished = bool(mine.get("done"))
     in_tenant = bool((tenancy.current() or {}).get("kind") == "client")
+    if finished and in_tenant and not _sample(): _weekly_report_default(u)   # G30: members who finished before the schedule existed get it too (once)
     return {"steps": steps, "answers": a, "done": finished, "skipped": bool(mine.get("skipped")), "missing": missing(a), "roadmap": roadmap(user),
             # launch v2 CP-05 / master I-5: no global overlay once the core facts (business name + offer) are saved; the rest is a banner
             "needed": in_tenant and not finished and not _sample() and (bool(mine.get("reopened")) or not all(s["done"] for s in steps if s["id"] == "business")),
@@ -349,6 +357,7 @@ def post_onboard(p: dict = Body(...), u=Depends(R("profile"))):
                 raise HTTPException(400, head + "Missing: " + ", ".join(m["label"] for m in miss))
         mine["done"] = time.time(); mine["skipped"] = step == "skip"
         _put_mine(user, mine, user); db.audit(user, "onboard_" + step, f"onboard:{user}", "")
+        _weekly_report_default(u)   # G30: onboarding complete -> the default weekly report schedule (Monday 08:00 UK), once
         return state(u)
     if step == "reopen":
         mine.pop("done", None); mine.pop("skipped", None); mine["reopened"] = True; _put_mine(user, mine, user); return state(u)

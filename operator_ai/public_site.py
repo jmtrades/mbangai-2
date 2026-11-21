@@ -63,7 +63,7 @@ def security_txt(now=None):
     """RFC 9116 (F-104). Expires is always about six months ahead, so the file never goes stale between deploys."""
     exp = time.strftime("%Y-%m-%dT00:00:00.000Z", time.gmtime((now or time.time()) + 180 * 86400)); b = _base()
     lines = ["Contact: mailto:hello@mbangai.com", f"Expires: {exp}", "Preferred-Languages: en", f"Canonical: {b}/.well-known/security.txt",
-             f"Policy: {b}/contact", "",
+             f"Policy: {b}/security", "",
              "# Found a security problem? Email us with the steps to reproduce it. Please give us reasonable time to fix it",
              "# before telling anyone else, and don't access, change or delete other people's data while testing."]
     return "\n".join(lines) + "\n"
@@ -71,6 +71,33 @@ def security_txt(now=None):
 @router.get("/.well-known/security.txt", include_in_schema=False)
 @router.get("/security.txt", include_in_schema=False)
 def security_txt_route(): return PlainTextResponse(security_txt(), headers=_CACHE)
+
+
+def security_policy_html():
+    """G37: the disclosure policy that security.txt's Policy: line points at. Plain UK English, no promises of rewards."""
+    from . import config as _cfg
+    e = html.escape; b = e(_cfg.BRAND)
+    return (f"<!doctype html><html lang='en-GB'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+            f"<title>Reporting a security problem · {b}</title><link rel='icon' href='/favicon.ico'><style>"
+            "body{font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;max-width:640px;margin:60px auto;padding:0 20px;color:#111;background:#fbfaf7}"
+            "h1{font-size:26px}h2{font-size:18px;margin-top:28px}</style></head><body>"
+            f"<p><a href='/'>{b}</a></p><h1>Reporting a security problem</h1>"
+            "<p>If you think you've found a security problem in this service, please tell us. We read every report.</p>"
+            "<h2>How to report</h2><p>Email <a href='mailto:hello@mbangai.com'>hello@mbangai.com</a> with &ldquo;Security&rdquo; in the subject. "
+            "Include the page or address involved, the steps to reproduce it, and what you saw. Screenshots help.</p>"
+            "<h2>What we ask</h2><ul><li>Give us reasonable time to fix the problem before you tell anyone else.</li>"
+            "<li>Only test with your own account. Don't access, change or delete other people's data.</li>"
+            "<li>Don't run tests that slow the service down for others (no load, spam or denial-of-service testing).</li>"
+            "<li>Don't use social engineering or physical attacks against our team or our members.</li></ul>"
+            "<h2>What we'll do</h2><ul><li>Reply to say we've received your report.</li>"
+            "<li>Look into it and keep you updated on what we find and fix.</li>"
+            "<li>Not take legal action against good-faith research that follows this page.</li></ul>"
+            "<p>We don't currently run a paid bug bounty.</p>"
+            "<p><a href='/.well-known/security.txt'>security.txt</a> · <a href='/contact'>Contact</a></p></body></html>")
+
+
+@router.get("/security", include_in_schema=False)   # HEAD: edge_guard (G9)
+def security_policy(): return HTMLResponse(security_policy_html(), headers={**_CACHE, "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'"})
 
 
 @router.get("/sitemap.xml", include_in_schema=False)
@@ -143,11 +170,14 @@ def wants_html(request):
 def error_page(status, ref=""):
     from . import legal
     t, msg = TITLES.get(status, TITLES[500]); e = html.escape; em = legal.details()["OPERATOR_SUPPORT_EMAIL"]
+    from . import config as _cfg
+    b = _cfg.BRAND   # G10: the server's product name (OPERATOR_BRAND), never a workspace's own business brand
     r = f"<p class='m'>Reference: <code>{e(ref)}</code></p>" if ref else ""
+    links = "" if status >= 500 else "<p class='l'><a href='/pricing'>Pricing</a> · <a href='/#/signin'>Sign in</a></p>"   # G10: no path echo
     doc = (f"<!doctype html><html lang='en-GB'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-           f"<meta name='robots' content='noindex'><title>{e(t)} · MBang AI</title><link rel='icon' href='/favicon.ico'><style>"
+           f"<meta name='robots' content='noindex'><title>{e(t)} · {e(b)}</title><link rel='icon' href='/favicon.ico'><style>"
            "body{font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;max-width:560px;margin:80px auto;padding:0 20px;color:#111;background:#fbfaf7}"
-           "h1{font-size:26px}.m{color:#555;font-size:14px}a.b{display:inline-block;margin-top:12px;padding:10px 16px;border-radius:10px;background:#e4521b;color:#fff;text-decoration:none;font-weight:600}"
-           f"</style></head><body><h1>{e(t)}</h1><p>{e(msg)}</p>{r}<a class='b' href='/'>Go to the home page</a>"
+           "h1{font-size:26px}.m{color:#555;font-size:14px}.l a{color:#111}a.b{display:inline-block;margin-top:12px;padding:10px 16px;border-radius:10px;background:#e4521b;color:#fff;text-decoration:none;font-weight:600}"
+           f"</style></head><body><p class='m'><strong>{e(b)}</strong></p><h1>{e(t)}</h1><p>{e(msg)}</p>{r}<a class='b' href='/'>Go to the home page</a>{links}"
            f"<p class='m'>Need help? Email <a href='mailto:{e(em)}'>{e(em)}</a>.</p></body></html>")
     return HTMLResponse(doc, status_code=status, headers={"Cache-Control": "no-store"})

@@ -1,7 +1,10 @@
 """Webinar Ops Agent: forecast registrations/show-up, run-of-show, show-up sequence, live-chat moderation + offer-moment prompts,
-replay + close sequences, and post-webinar handoff to sales with lead heat scores (mock CRM writes + setter tasks).
-Pitch demo: attendee data is fictional DEMO. Real owner: attendees come only from an export the owner uploads (attendees_csv:
-name/email optional, minutes, chat_msgs, clicked_offer, applied); CRM hand-off needs the GHL login. Messages are drafts in the approval queue."""
+replay + close sequences, and post-webinar handoff to sales with lead heat scores.
+G25: in a real or member workspace attendance comes from the webinar the member hosts in the app (webinarrun's web_regs: live watch time,
+chat messages, offer clicks, applications, replay), never from a demo generator. The hand-off writes to the member's own Leads (heat score,
+tier, what they did in the room) and drafts one value-led follow-up per hot lead into the approval queue (lead_followups.draft: a real asset
+or held with a reason; nothing is sent). An uploaded export (attendees_csv) is only a fallback when no hosted room has attendance yet.
+The fictional DEMO attendees and the mock CRM writes are only for the pitch demo database, never a member workspace."""
 from .. import mbang_method as _mm
 import json, math, random
 from .. import llm, tools, db, actions, retrieval, external
@@ -52,8 +55,58 @@ def heat(a, length=90):
     return int(round(s))
 
 def _real():
-    from .. import live_ops
-    return live_ops.real()
+    from .. import live_ops, tenancy
+    return live_ops.real() or tenancy.is_client()   # G25: a member workspace is always real (never the DEMO attendee generator)
+
+def room_attendees(slug=None):
+    """G25: attendance from the member's own hosted webinar room (webinarrun web_regs), newest webinar when no slug is given.
+    Returns (slug, [attendee]). Each attendee keeps its lead_id (registration created the lead) so the hand-off updates that lead."""
+    try:
+        if not db.q("SELECT name FROM sqlite_master WHERE name='web_regs'"): return None, []
+        if not slug:
+            r = db.q("SELECT slug FROM web_regs WHERE COALESCE(demo,0)=0 ORDER BY created DESC LIMIT 1", one=True)
+            slug = r and r["slug"]
+        if not slug: return None, []
+        cols = {c["name"] for c in db.q("PRAGMA table_info(web_regs)")}
+        rows = db.q("SELECT * FROM web_regs WHERE slug=? AND COALESCE(demo,0)=0 ORDER BY created", (slug,))
+    except Exception:
+        return None, []
+    out = []
+    for r in rows:
+        out.append({"name": r.get("name") or "Registrant", "email": r.get("email") or "", "lead_id": r.get("lead_id"), "token": r.get("token"),
+                    "minutes": int(r.get("live_s") or 0) // 60, "chat_msgs": int(r.get("chat_n") or 0), "clicked_offer": bool(r.get("offer_click")),
+                    "applied": bool(str(r.get("applied") or "").strip()), "replay": bool(r.get("replay_s")), "attended": bool(r.get("attended")),
+                    "opted_out": bool(r.get("opted_out")) if "opted_out" in cols else False, "source": f"webinar room {slug}"})
+    return slug, out
+
+def tier_of(h): return "hot" if h >= 60 else "warm" if h >= 35 else "cold"
+
+def handoff_to_leads(att, slug, by="webinar_ops"):
+    """G25: write each scored attendee onto the member's own lead (score, tier, what they did in the room) and draft one value-led follow-up
+    per hot lead into the approval queue. Opted-out people get nothing. Returns one row per attendee. Nothing is sent."""
+    from .. import lead_followups as LF, followup_cadence as FC
+    out = []
+    for a in att:
+        lid = a.get("lead_id")
+        row = db.q("SELECT * FROM leads WHERE id=?", (lid,), one=True) if lid else None
+        if not row:
+            out.append({"name": a["name"], "heat": a["heat"], "tier": tier_of(a["heat"]), "lead_id": None, "followup": "no lead record for this registrant"}); continue
+        try: ans = json.loads(row.get("answers") or "{}")
+        except Exception: ans = {}
+        ans = ans if isinstance(ans, dict) else {}
+        ans["webinar"] = {"slug": slug, "heat": a["heat"], "live_minutes": a["minutes"], "chat_messages": a["chat_msgs"], "clicked_offer": a["clicked_offer"],
+                          "applied": a["applied"], "watched_replay": a["replay"], "attended": a.get("attended"), "source": "your hosted webinar room"}
+        t = tier_of(a["heat"])
+        db.x("UPDATE leads SET score=?, tier=?, answers=? WHERE id=?", (a["heat"], t, json.dumps(ans), lid))
+        fu = None
+        if t == "hot" and not a.get("opted_out"):
+            res = LF.draft({**row, "tier": t, "answers": json.dumps(ans)}, n_days=FC.days()[0], kind="webinar follow-up", by=by,
+                           extra_meta={"webinar": slug, "heat": a["heat"]})
+            fu = f"queue {res['queue_id']}" if res.get("queue_id") else f"held: {res.get('held')}"
+        out.append({"name": a["name"], "heat": a["heat"], "tier": t, "lead_id": lid, "followup": fu or ("opted out: nothing drafted" if a.get("opted_out") else None)})
+    try: db.audit(by, "webinar_handoff", f"webinar:{slug}", f"{len(out)} leads updated, {sum(1 for x in out if str(x.get('followup') or '').startswith('queue'))} follow-ups drafted; nothing sent")
+    except Exception: pass
+    return out
 
 def parse_attendees(csv_text):
     """Owner's own webinar-platform export -> attendee rows. Names are replaced by anonymous ids before anything is stored."""
@@ -78,7 +131,8 @@ def run(w, _started=None):
     if _started: _started(r.id)
     r.plan(["Forecast registrations and show-up (3 scenarios)", "Retrieve course webinar playbook (run-of-show, reminders, chat, offer, replay)",
             "Draft run-of-show, show-up sequence, chat + offer prompts, replay + close sequences", "Queue sequences for approval (guardrailed)",
-            "Post-webinar: score attendee heat (" + ("your attendee export" if real else "DEMO data") + ")", "Hand off to sales: CRM upserts + setter tasks for hot leads"])
+            "Post-webinar: score attendee heat (" + ("your hosted webinar room" if real else "DEMO data") + ")",
+            "Hand off to sales: " + ("update your Leads + draft follow-ups for hot leads" if real else "DEMO CRM upserts + setter tasks for hot leads")])
     fc = r.tool("forecast_show_up", {k: w.get(k) for k in ("registrants", "days_left", "daily_registrations", "show_rate")}, lambda: forecast(w), plan_idx=0)
     def ev_fn():
         res = []
@@ -137,8 +191,10 @@ def run(w, _started=None):
                 ids.append(db.enqueue(r.id, "webinar_ops", seq.replace("_", " "), (m.get("channel") if isinstance(m, dict) else None) or "email", "registrants" if real else "DEMO registrants", f"{seq.split('_')[0]}: {m.get('when','') if isinstance(m, dict) else ''}", body, {"when": m.get("when") if isinstance(m, dict) else None}, not real))
         return ids
     qids = r.tool("queue_sequences", {}, queue, plan_idx=3)
-    src = parse_attendees(w.get("attendees_csv")) if real else demo_attendees()
-    att = r.tool("score_attendee_heat", {"attendees": f"{len(src)} from your export" if real else "DEMO x40"}, lambda: sorted([{**a, "heat": heat(a, int(w.get("length_min", 90)))} for a in src], key=lambda a: -a["heat"]), plan_idx=4,
+    slug, room = room_attendees(w.get("slug")) if real else (None, [])
+    src = room if room else (parse_attendees(w.get("attendees_csv")) if real else demo_attendees())
+    where = (f"{len(src)} from your hosted webinar room" if room else f"{len(src)} from your export") if real else "DEMO x40"
+    att = r.tool("score_attendee_heat", {"attendees": where}, lambda: sorted([{**a, "heat": heat(a, int(w.get("length_min", 90)))} for a in src], key=lambda a: -a["heat"]), plan_idx=4,
                  summarize=lambda x: {"hot(>=60)": sum(a["heat"] >= 60 for a in x), "warm(35-59)": sum(35 <= a["heat"] < 60 for a in x), "top3": [(a["name"], a["heat"]) for a in x[:3]]})
     def handoff():
         done = []; setters = [u["username"] for u in db.q("SELECT username FROM users WHERE role='setter' LIMIT 5")] if db.q("SELECT name FROM sqlite_master WHERE name='users'") else []
@@ -152,11 +208,15 @@ def run(w, _started=None):
         return done
     if real:
         from .. import connections
-        hot = [{"contact": None, "name": a["name"], "heat": a["heat"]} for a in att if a["heat"] >= 35][:15]
-        hand = r.tool("handoff_to_sales", {"min_heat": 35}, lambda: hot, plan_idx=5,
-                      summarize=lambda x: f"{len(x)} warm/hot attendees listed; CRM write-back {connections.needs('ghl')}")
+        if room:   # G25: the member's own Leads, from the room's real attendance; hot leads get a value follow-up draft
+            hand = r.tool("handoff_to_sales (your Leads)", {"webinar": slug}, lambda: handoff_to_leads(att, slug), plan_idx=5,
+                          summarize=lambda x: f"{len(x)} leads updated; {sum(1 for h in x if str(h.get('followup') or '').startswith('queue'))} follow-ups drafted for hot leads")
+        else:
+            hand = r.tool("handoff_to_sales", {"min_heat": 35}, lambda: [{"contact": None, "name": a["name"], "heat": a["heat"]} for a in att if a["heat"] >= 35][:15], plan_idx=5,
+                          summarize=lambda x: f"{len(x)} warm/hot attendees listed from your export (not linked to leads)")
         return r.finish({"forecast": fc, "pack": pack, "ai": not ai_note, "ai_note": ai_note, "queued": qids, "attendees": att[:20], "handoff": hand, "evidence": ev, "external": ext,
-                         "attendee_note": None if att else "No attendee export yet: upload one after the webinar to score heat.",
-                         "crm_note": f"CRM hand-off {connections.needs('ghl')}", "ads_note": f"Ad costs {connections.needs('meta_ads')}"})
+                         "attendance_source": "hosted webinar room" if room else ("your export" if att else None), "webinar": slug,
+                         "attendee_note": None if att else "No attendance yet: host the webinar in the app and attendance is read from the room automatically after it runs.",
+                         "crm_note": "Hand-off written to your Leads." if room else f"CRM hand-off {connections.needs('ghl')}", "ads_note": f"Ad costs {connections.needs('meta_ads')}"})
     hand = r.tool("handoff_to_sales (mock CRM)", {"min_heat": 35}, handoff, plan_idx=5, summarize=lambda x: f"{len(x)} contacts upserted, {sum(h['heat'] >= 60 for h in x)} setter tasks")
     return r.finish({"forecast": fc, "pack": pack, "ai": not ai_note, "ai_note": ai_note, "queued": qids, "attendees": att[:20], "handoff": hand, "evidence": ev, "external": ext})

@@ -55,6 +55,7 @@ def _start():
             _start_ops_worker()   # api_ops: lifecycle drafts, EOD completeness, retention checks (drafts/approval queue only, never sends)
         api_v3.start_scheduler()   # §12 parity build: channels, chat, workers/triggers, connectors, MCP, owner console
         from . import upkeep as _upkeep; _upkeep.start()   # P9 addendum O3: daily backup, weekly archive restore drill, daily store verify (no cron on Render)
+        from . import ops_alerts as _ops_alerts; _ops_alerts.start(_sys_metrics)   # G4: push alerts (off until OPERATOR_ALERT_WEBHOOK / _EMAIL)
         _leader.start_heartbeat(jobs.alive)   # audit fix: followers read the leader's job-worker count (metrics.system alert)
     from . import leader as _leader
     _leader.when_leader(_background)
@@ -230,7 +231,7 @@ async def _idem_mw(request: Request, call_next):
         return JSONResponse({"detail": "Idempotency-Key must be 8-128 letters, digits, '-', '_', '.', ':'.", "code": "bad_idempotency_key"}, status_code=400)
     raw = await request.body()
     who = request.cookies.get("opai_session") or request.headers.get("x-session") or request.headers.get("authorization") or \
-        ("anon:" + (request.client.host if request.client else ""))
+        ("anon:" + __import__("operator_ai.buyer", fromlist=["client_ip"]).client_ip(request))   # G2: trusted-hop IP, not forgeable XFF
     k = _AS.idem_scope(key, _hl.sha256(who.encode()).hexdigest(), request.method, request.url.path)
     fp = _hl.sha256(raw or b"").hexdigest()
     st, row = await asyncio.to_thread(_AS.idem_begin, k, fp)
@@ -314,6 +315,7 @@ async def _unhandled(request, exc):
                "type": type(exc).__name__, "msg": str(exc)[:300], "at": f"{os.path.basename(fr[0].filename)}:{fr[0].lineno}" if fr else ""}
         with open(ERR_LOG, "a") as f: f.write(json.dumps(_rl.scrub_error_record(rec)) + "\n")
     except Exception: pass
+    from . import ops_alerts as _oa; _oa.capture_exception(exc, request.method, request.url.path)   # G4: off unless OPERATOR_SENTRY_DSN; scrubbed, no bodies
     from . import public_site as _ps
     if _ps.wants_html(request): return _ps.error_page(500, ref)   # launch D6: a branded page for a browser, never a stack trace
     return JSONResponse({"detail": f"Something went wrong on our side. It's logged (ref {ref}); please try again.", "ref": ref}, status_code=500)
@@ -917,10 +919,12 @@ def api_review(p: dict = Body(...), u=Depends(R("review"))):
         try: fetched = _ri.resolve(link)
         except _ri.Unfetchable as e:
             db.audit(u["username"], "review_unfetchable", (link or "")[:120], e.reason or "unfetchable")
+            from . import credits as _crn; _crn.no_charge("Work review: the link couldn't be opened")   # G18: said in the history
             raise HTTPException(422, e.msg)   # no run, nothing scored, 0 credits; the page shows this line as it is
         text = fetched["text"]
         if kind == "auto" and fetched["kind"] == "video": kind = "vsl"
-    if len(text.strip()) < 20: raise HTTPException(400, "Paste the asset text (20+ characters), or a link to the page or video")
+    if len(text.strip()) < 20 or _ri.words(_ri.URL.sub(" ", text)) < _ri.MIN_WORDS:   # G16: under 15 real words: ask for the work, no run
+        raise HTTPException(400, f"Paste more of the work to review: at least {_ri.MIN_WORDS} words of copy, or a link to the page or video. Nothing was charged.")
     from . import credits as _crq; _crq.require("ad_review")   # F-002
     out = {"run_id": launch(reviewer.run, text, kind, u["username"])}
     if fetched: out["fetched"] = {"url": fetched["url"], "kind": fetched["kind"], "title": fetched.get("title") or "", "words": fetched["words"]}
@@ -983,6 +987,7 @@ def api_critique(p: dict = Body(...), u=Depends(R("critique"))):
     cap = min(int(settings.get("critique_max_rewrites", critique.MAX_REWRITES)), critique.MAX_REWRITES)
     budget = int(settings.get("critique_token_budget", 0))   # 0 = no AI budget approved: rewrite slots stay inactive
     out = critique.run(text, V.s(p, "kind", "auto", maxlen=40) or "auto", rewriter=None, max_rewrites=cap, token_budget=budget)
+    out["ai"] = {"on": bool(_coach_ai_state()["on"]), "used": False}   # G32: the one member-AI gate; this check itself never calls AI or charges
     if out["status"] == "needs_human":
         db.audit(u["username"], "critique_needs_human", out["kind"], "; ".join(f["label"] for f in out["failing"])[:500])
     return _with_sources(out)
@@ -1042,7 +1047,7 @@ def ads_account(u=Depends(R("ads"))):
     a = ads_mod.get_adapter()
     created = {json.loads(x["result"]).get("id") for x in db.q("SELECT result FROM actions WHERE system='ads' AND op LIKE 'create_%' AND status='executed' AND result IS NOT NULL")}
     objs = [{**o, "origin": "created by agent (PAUSED on create)" if o["id"] in created else "existing DEMO campaign"} for o in a.list_objects()]
-    return {"account": a.account(), "objects": objs, "mode": ads_mod.MODE, "allowlist": sorted(ads_mod.ALLOWLIST)}
+    return ads_mod.practice_payload({"account": a.account(), "objects": objs, "mode": ads_mod.MODE, "allowlist": sorted(ads_mod.ALLOWLIST)}, a.name == "mock")   # G26
 @app.post("/api/demo/reset")
 def demo_reset(u=Depends(R("demo"))):
     """Owner-only: reset the fictional DEMO workspace to a clean, believable story (no AI calls; old DEMO drafts archived, history kept)."""
@@ -1378,6 +1383,10 @@ def put_settings(p: dict = Body(...), u=Depends(R("settings"))):
         if k in settings.BOX_ONLY: raise HTTPException(403, f"{k} is a live switch: it is changed only on the box after Junior's direct yes")
         if k not in allowed: raise HTTPException(400, f"unknown setting {k}")
         if k == "brand" and (not isinstance(v, str) or not v.strip() or len(v) > 40 or guardrails.scan(v)): raise HTTPException(400, "Brand must be 1-40 chars and pass guardrails")
+        if k == "followup_cadence":   # G22
+            from . import followup_cadence as _FC
+            if not _FC.clean(v): raise HTTPException(400, "Follow-up days must be 1 to 6 whole days, each 1-90, in increasing order (e.g. [3, 7, 14])")
+            v = list(_FC.clean(v))
         settings.put(k, v, u["username"])
     return settings.all_settings()
 @app.get("/api/evalset")
@@ -1588,6 +1597,7 @@ async def _assist_alias(request: Request, call_next):
 from starlette.middleware.gzip import GZipMiddleware
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 app.add_middleware(_domain_routes.HostRouter)   # registered funnel domain in Host -> that funnel at /
+from . import edge_guard as _edge_guard; app.add_middleware(_edge_guard.EdgeGuard)   # G1: member pages sandboxed / pages domain; G9: HEAD on public pages
 from . import live_ops as _live_ops_guard
 _live_ops_guard.install_production_guard(app)   # section 17: seed/reset/sample/simulate routes answer 403 in production (outermost)
 from . import public_edge as _public_edge; _public_edge.install(app, config.BRAND)   # inside the request log (added before it), so edge refusals are logged too

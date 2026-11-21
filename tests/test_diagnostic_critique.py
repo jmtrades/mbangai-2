@@ -83,7 +83,8 @@ def test_critique_rules_and_needs_human_when_no_budget():
     keys = {f["key"] for f in r["failing"]}
     assert {"not_selfish", "adds_value", "no_link_cta"} <= keys
     assert r["rewrites"] == {**r["rewrites"], "cap": 2, "used": 0, "active": False, "tokens_spent": 0}
-    assert "inactive" in r["rewrites"]["stopped"]
+    assert "rules only" in r["rewrites"]["stopped"]   # G32: no rewriter here, so it says so (not "no AI budget")
+    assert "inactive" in K.run(BAD_FOLLOWUP, "follow_up", rewriter=lambda t, f: (t, 0))["rewrites"]["stopped"]   # a rewriter with budget 0
     g = K.run(GOOD_FOLLOWUP, "follow_up"); assert g["status"] == "pass" and g["score"] == 100
 
 def test_critique_guardrails_block_money_claims_and_names():

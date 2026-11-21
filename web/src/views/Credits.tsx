@@ -1,7 +1,7 @@
 /* Credits (W6): the workspace's prepaid balance. The plan includes a monthly allowance; packs top it up when it runs out. */
 import * as React from "react";
 import { api, when, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, PageLoading, Stat, useAsync } from "@/components/ui";
 import { creditsChanged, day, fmt, money, type Credits as C } from "@/lib/credits";
 import { OutOfCredits } from "@/components/out-of-credits";
 
@@ -46,7 +46,7 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
     return () => { live = false; };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   if (c.error) return <ErrorBox error={c.error} />;
-  if (!c.data) return <Skeleton className="h-64" />;
+  if (!c.data) return <PageLoading eyebrow="Workspace" title="Credits" />;   // G33: the title paints at once
   const d = c.data;
   if (!d.charged) return <div className="grid gap-6"><PageHeader eyebrow="Workspace" title="Credits" /><Empty title="No credits here" hint={d.message} /></div>;
   const buy = async (pack: string) => {

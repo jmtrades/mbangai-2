@@ -29,7 +29,8 @@ INTERNAL_SKILLS = {"report", "kpis", "client_plan", "hiring", "optimise", "fulfi
 def days(text):
     m = LEADFU.search(text or "")
     if not m: return None
-    if not m.group("n"): return 3
+    if not m.group("n"):
+        from . import followup_cadence as _fc; return _fc.days()[0]   # G22: the first step of the shared cadence (default 3)
     n = int(m.group("n")) if m.group("n").isdigit() else WORDS[m.group("n").lower()]
     return max(1, min(60, n * (7 if m.group("u").lower().startswith("week") else 1)))
 
@@ -216,6 +217,9 @@ def draft(lead, n_days=3, now=None, owner=None, kind="follow-up", by="lead_follo
         return {"held": "unknown_prior_send", "queue_ids": unknown}
     if not (lead.get("email") or lead.get("name")): return {"held": "no_contact_detail"}
     if recent_cut is not None and last_contact(lead, rows) > recent_cut: return {"held": "recent_contact"}
+    from . import followup_cadence as _fc   # G22: the shared cadence; the sweep stops after its last step (no endless chasers)
+    cad = _fc.days(); step = sum(1 for r in rows if _is_fu(r) and r["status"] not in ("rejected", "blocked_guardrail"))
+    if kind == "follow-up" and step >= len(cad): return {"held": "cadence_done"}
     st = state(lid) or {}
     used = {_meta(r["meta"]).get("asset_key") for r in rows if _is_fu(r)} | {st.get("last_sent_key")}
     asset = pick(assets(owner if asset_owner is None else (asset_owner or None), lead), used, lead)   # '' = every asset in this workspace
@@ -225,7 +229,7 @@ def draft(lead, n_days=3, now=None, owner=None, kind="follow-up", by="lead_follo
     from .action_safety import once as _once   # agentichard: two overlapping sweeps (restart, 2 workers) draft one follow-up, not two
     if not _once(f"followup:{lid}:{n_days}:{int(now // 86400)}:{kind}", "lead_followups"): return {"held": "followup_waiting"}
     body = body_for(lead, asset)
-    meta = {"lead_id": lid, "day": n_days, "scheduled": True, "prior_contact": "lead application", "asset_key": asset["key"], "asset_title": asset["title"],
+    meta = {"lead_id": lid, "day": cad[min(step, len(cad) - 1)], "cadence_step": step + 1, "no_reply_days": n_days, "scheduled": True, "prior_contact": "lead application", "asset_key": asset["key"], "asset_title": asset["title"],
             "asset_kind": asset["kind"], "owner": owner, "lifecycle": lc, **(extra_meta or {})}
     qid = db.enqueue(None, "sales", f"{kind} (no reply {n_days}d)", "email", lead.get("email") or lead.get("name"), "Following up", body, meta, bool(lead.get("demo")))
     set_state(lid, lc, owner=owner if lc == "cleaner" else None, last_sent_key=asset["key"], note="", by=by)
@@ -237,10 +241,12 @@ def _owner():
         return r["username"] if r else None
     except Exception: return None
 
-def sweep(n_days=3, now=None, owner=None):
+def sweep(n_days=None, now=None, owner=None):
     """Draft one value-led follow-up per stale open lead. Returns {'checked', 'drafted', 'queue_ids', 'skipped', 'held'}; 'held' lists
     every lead not drafted with its reason (so the owner sees what was held and why). Cleaner-owned leads belong to the cleaner's
     reactivation path, not the daily sweep."""
+    if n_days is None:
+        from . import followup_cadence as _fc; n_days = _fc.days()[0]   # G22
     now = now or time.time(); cut = now - n_days * 86400
     if not db.q("SELECT name FROM sqlite_master WHERE name='leads'"): return {"checked": 0, "drafted": 0, "queue_ids": [], "skipped": {}, "held": []}
     _init(); owner = owner or _owner()

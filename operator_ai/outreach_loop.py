@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json, re, time
 from . import db, guardrails, channels
+from . import followup_cadence as _FC   # G22
 from .agents import sales as sales_agent
 from .agents.common import next_slots
 from .guardrails import RANGE_TEXT
@@ -227,7 +228,7 @@ def _member_followup(brand, day, prof, observation=""):
            + "\nReply 'sketch' and I'll send it.",
         14: f"{l1}\nLast note from me on this.\nIf it becomes a priority for {brand}, reply here and I'll pick it up.",
     }
-    body = assets.get(int(day), assets[3])
+    body = _FC.pick(assets, day)   # G22: by step in the shared cadence (an owner cadence like 2/5/10 still gets three different texts)
     return {"body": body, "day": int(day), "brand": brand, "guard": _guard(body), "member": True,
             "rule": "Value only. Same opening line. Never 'just checking in'. No price, no income figure."}
 
@@ -246,7 +247,7 @@ def draft_followup(brand, day=3, channel="webinars", lever=None, profile=None, o
         7: f"{l1}\nI can run the model on your own numbers, kept conservative.\nReply 'model' and I'll send it.",
         14: f"{l1}\nLast note from me on this.\nIf it becomes a priority, reply 'clip' for a two-minute walkthrough on demo data.",
     }
-    body = assets.get(int(day), assets[3])
+    body = _FC.pick(assets, day)
     g = guardrails.check(body, prospect=True)
     return {"body": body, "day": int(day), "brand": brand, "guard": {"blocked": g["blocked"], "flags": [{"rule": f["rule"], "match": f["match"]} for f in g["flags"]]},
             "rule": "Value only. Same opening line. Never 'just checking in'. No price, no income figure."}
@@ -393,10 +394,11 @@ def _tidy(t):
     return re.sub(r"[ \t]{2,}", " ", t).strip()
 
 
-def lead_drafts(lead, profile, observation="", days=(3, 7), label=None):
+def lead_drafts(lead, profile, observation="", days=None, label=None):
     """-> {"opener", "followups", "ai", "template", "label", "reason", "cost_credits", "facts", "brand"} for one lead. AI when the member's
     AI is on (one charge for the lot), else the clean built-in version labelled as a template. Missing offer/audience -> {"missing", "ask"}."""
     from . import llm, fallback as _fb, usage, credits
+    days = tuple(_FC.days()) if days is None else tuple(days)   # G22: the shared cadence (default 3/7/14)
     prof = profile or {}
     v = member_voice(prof)
     facts = lead_facts(lead, observation)
@@ -546,7 +548,7 @@ def start(brief=None, by="owner", queue_followups=True):
     stage = "opener_queued"
 
     if queue_followups:
-        for day in (3, 7):
+        for day in _FC.days():   # G22: the shared cadence (default day 3/7/14)
             fu = draft_followup(brand, day=day, channel=opener["channel"], lever=opener["lever"], observation=observation)
             if fu["guard"]["blocked"]: continue
             fmid = _log_out(pid, fu["body"], "pending_approval", None, lid)

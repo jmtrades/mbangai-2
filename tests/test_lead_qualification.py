@@ -236,5 +236,6 @@ def test_draft_or_request_is_not_booked_only_a_confirmed_record_is():
         # the member path: a 'booking' draft in the approval queue is never reported as booked
         settings.put("business", BIZ, "test")
         out = M.run({"name": "DEMO Cara", "message": "DEMO Cara: 'We moved to Spain and I still freeze in conversations. How much is it?'", "request": "book them a call for Thursday at 3pm", "demo": 1})
-        assert out["booked"] is False and out["booking"]["status"] == "draft" and out["requested_slot"]
-        assert db.q("SELECT status FROM queue WHERE kind='booking' ORDER BY id DESC LIMIT 1", one=True)["status"] == "pending"
+        # G21: no connected calendar here, so the asked-for time is noted, nothing is booked and no booking row is queued
+        assert out["booked"] is False and out["booking"]["status"] == "asked" and out["requested_slot"] and "isn't connected" in out["booking"]["note"]
+        assert not db.q("SELECT id FROM queue WHERE kind='booking'")

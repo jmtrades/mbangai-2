@@ -222,3 +222,63 @@ def test_built_bundles_exist():
 def test_legacy_static_login_labels_are_associated():
     html = (ROOT / "operator_ai" / "static" / "index.html").read_text(encoding="utf-8")
     assert '<label for="lu">Username</label><input id="lu"' in html and '<label for="lp">Password</label><input id="lp"' in html
+
+# ---------------------------------------------------------------- 10. G14: images, link and button names, frames, keyboard focus
+IMG_TAG = re.compile(r"<img\b" + ATTRS + r"/?>", re.S)
+NAMED = re.compile(r"aria-label\b|aria-labelledby|\btitle=")
+
+def _visible(inner: str) -> str:
+    """What a screen reader can read inside an element: text, {expressions}, alt text or a child's aria-label. (A child component's
+    label= prop doesn't count: PageThumb's label titles an aria-hidden frame.)"""
+    named = re.findall(r"\balt=(\"[^\"]+\"|\{[^}]+\})|aria-label=", inner)
+    s = re.sub(r"\{/\*[\s\S]*?\*/\}", " ", inner)
+    s = re.sub(r"<[A-Za-z][^>]*?/>", " ", s)
+    s = re.sub(r"</?[A-Za-z][^>]*>", " ", s)
+    return s.strip() or ("named-child" if named else "")
+
+def test_images_have_alt_text():
+    bad = []
+    for f in _tsx():
+        t = _read(f)
+        for m in IMG_TAG.finditer(t):
+            if "alt=" not in m.group(1): bad.append(f"{f.relative_to(WEB)}:{t[:m.start()].count(chr(10)) + 1}")
+    assert not bad, "<img> without alt (use alt=\"\" for decoration):\n" + "\n".join(bad)
+
+def test_frames_have_titles():
+    bad = []
+    for f in _tsx():
+        t = _read(f)
+        for m in re.finditer(r"<iframe\b" + ATTRS + r"/?>", t, re.S):
+            if "title=" not in m.group(1): bad.append(f"{f.relative_to(WEB)}:{t[:m.start()].count(chr(10)) + 1}")
+    assert not bad, "<iframe> without a title:\n" + "\n".join(bad)
+
+@pytest.mark.parametrize("tag", ["button", "Button", "a"])
+def test_buttons_and_links_have_a_name(tag):
+    """An icon-only button or a link around a thumbnail needs aria-label/title; text, alt text or a labelled child also counts."""
+    rx = re.compile(r"<(" + tag + r")\b" + ATTRS + r">([\s\S]*?)</" + tag + r">", re.S)
+    bad = []
+    for f in _tsx():
+        t = _read(f)
+        for m in rx.finditer(t):
+            if m.start() and (t[m.start() - 1].isalnum() or t[m.start() - 1] == "_"): continue
+            if NAMED.search(m.group(2)) or "{..." in m.group(2): continue
+            if not _visible(m.group(3)): bad.append(f"{f.relative_to(WEB)}:{t[:m.start()].count(chr(10)) + 1} <{tag}>")
+    assert not bad, f"<{tag}> with no accessible name:\n" + "\n".join(bad)
+
+def test_outline_none_keeps_a_visible_focus_style():
+    """`outline-none` switches off the global :focus-visible ring, so the control (or its frame) must show focus another way."""
+    bad = []
+    for f in _tsx():
+        t = _read(f)
+        for m in re.finditer(r"<([A-Za-z]+)\b" + ATTRS + r"/?>", t, re.S):
+            a = m.group(2)
+            if "outline-none" not in a: continue
+            if re.search(r"focus(?:-visible|-within)?:", a) or "ask-input" in a or "tabIndex={-1}" in a: continue
+            if "focus-within:" in t[max(0, m.start() - 900):m.start()]: continue
+            bad.append(f"{f.relative_to(WEB)}:{t[:m.start()].count(chr(10)) + 1} <{m.group(1)}>")
+    assert not bad, "outline-none with no focus replacement (add focus-visible:ring-* or a focus-within frame):\n" + "\n".join(bad)
+
+def test_member_pages_fixed_for_g14():
+    sc = _read(SRC / "components" / "SiteCard.tsx")
+    assert "aria-label={`Open ${page.label} (new tab)`}" in sc
+    assert "focus-within:ring-ring" in _read(SRC / "views" / "Help.tsx")

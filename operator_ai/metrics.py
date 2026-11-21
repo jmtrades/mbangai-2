@@ -185,6 +185,11 @@ def system(sysm):
     if _ub and not _ub.get("ok"): al("amber", "backup", f"Last automatic backup did not complete: {_ub.get('msg', '')[:160]}")
     if age is None: al("amber", "backup", "No backup found yet." + (" The daily automatic backup runs about 10 minutes after a deploy." if _ukon else ""))
     elif age > LIMITS["backup_age_h"]: al("amber", "backup", f"Last backup is {age} hours old.")
+    try:   # G5: the off-site copy (S3/R2/B2), shown on the health card; "not configured" says so in words
+        from . import offsite_backup as _ob
+        tiles["offsite_backup"] = _ob.status(); _oa = _ob.age_alert()
+        if _oa: al("amber", "offsite", _oa)
+    except Exception: pass
     kd = _knowledge()
     if kd is not None:   # build1: the permanent knowledge dataset's daily integrity check
         if not kd.get("ok"): al("red", "knowledge", "Knowledge dataset integrity check FAILED: " + ("; ".join(p for l in kd.get("locations", []) for p in l.get("problems", []))[:200] or "see data/knowledge_dataset/integrity.json"))

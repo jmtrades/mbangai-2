@@ -962,6 +962,7 @@ def _practice_build(d, request):
         crx = ad.upload_creative(scrub(str(cr.get("name") or f"Creative {i + 1}"))[:80], scrub(str(cr.get("primary_text") or ""))[:1200], scrub(str(cr.get("headline") or ""))[:120], None)
         a2 = ad.create_ad(s["id"], crx["name"], crx["id"], creative=crx)
         built["adsets"].append({"id": s["id"], "name": s["name"], "daily_budget": b, "status": s["status"], "ad": {"id": a2["id"], "name": a2["name"], "status": a2["status"]}})
+    built["practice"] = True; built["practice_label"] = "Practice account (no real spend, sample numbers)"   # G26
     built["note"] = "PRACTICE build on a mock account: every object is PAUSED, no real money, no Meta account touched. Going live needs the owner's live-Meta switch and approval."
     return built
 

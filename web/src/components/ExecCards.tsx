@@ -18,7 +18,7 @@ const errText = (e: unknown) => e instanceof ApiError ? e.message : "Something w
 interface Field { id: string; label: string; secret: boolean; required: boolean; set: boolean }
 interface Area { id: string; label: string; mode: string; connected: boolean; live_on: boolean; standing: { on: boolean; daily_cap?: number | null }; spend: boolean;
   login: string; how: string; fields: Field[]; last_test?: { ok: boolean; message: string } | null; live_note?: string; practice_label: string; practice_on?: boolean; mode_label?: string; gated_ops: string[]; conn_label: string;
-  oauth?: { provider: string; label: string; ready: boolean; missing: string[]; redirect_uri: string; docs: string; account?: string | null } | null;
+  oauth?: { provider: string; label: string; ready: boolean; missing: string[]; redirect_uri: string; docs: string; account?: string | null; rolling_out?: boolean; alternative?: string } | null;
   connector?: { status: "connected" | "available" | "coming_soon"; label: string; text: string } }
 interface Action { id: string; area: string; op: string; status: string; mode: string; summary: { text: string; money?: number | null; gate?: string | null; area_label: string; mode_label: string };
   result: Any | null; error: { message?: string; fix?: string } | null; calls: { method: string; url: string }[]; auto?: boolean }
@@ -67,7 +67,12 @@ export function ExConnectCard({ c }: { c: Any }) {
               <span className="font-medium">Coming soon</span>
               <span className="text-muted-foreground">{a.connector?.text || "We're finishing setup with this provider."}</span>
             </div>)}
-          {o && o.provider !== "meta" && !soon && (o.ready ? (
+          {o && o.provider !== "meta" && !soon && (o.rolling_out && !a.connected ? (
+            <div className="grid gap-1 rounded-[12px] border border-border bg-muted/40 px-4 py-3 text-[13px]" data-testid="ex-rolling-out">
+              <span className="font-medium">Connecting with {o.label}: rolling out</span>
+              <span className="text-muted-foreground">{o.alternative || "This one-click connection isn't open yet."}</span>
+            </div>
+          ) : o.ready ? (
             <div className="grid gap-1.5 rounded-[12px] border border-border px-4 py-3 text-[13px]" data-testid="ex-oauth">
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" className={primary} disabled={!!busy} onClick={startOAuth}>{busy === "oauth" ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />} {a.connected ? `Reconnect with ${o.label}` : `Connect with ${o.label}`}</button>

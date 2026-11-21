@@ -952,6 +952,8 @@ def adapters():
             "zoom_webinar": _p(d[WH.ZOOM_CID]), "youtube_live": _p(d[WH.YT_CID])}
 
 # ------------------------------------------------------------------ watch room (public, evergreen)
+def _js(v):   # G1: JSON inside <script>: "</script>" in a slide or a ?r= value can't close the tag (was a reflected/stored XSS)
+    return json.dumps(v).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
 def room_html(ev, token="", replay=False, now=None):
     now = now or time.time(); st = ev["when"]["starts"]; dur = ev["plan"]["total_min"] * 60
     if ev.get("status") in ("superseded", "finished", "cancelled") and not replay:   # old links: a clear status, never a fake running showing
@@ -980,7 +982,7 @@ button,.offer{{background:#4f7cff;color:#fff;border:0;border-radius:8px;padding:
 <div class="chat"><div id="log"></div><form id="cf"><input id="ci" maxlength="300" placeholder="Ask a question…" required><button>Send</button></form></div></div>
 <div class="foot">{e(DISCLOSE)} Automated (evergreen) presentation{'' if vid else ' of the slide deck'}. Chat and attendance are recorded for the host.</div>
 <script>
-const E="{ev['id']}",T={json.dumps(token)},S={st},D={dur},SL={json.dumps(slides)},RP={'true' if replay else 'false'},VID={'true' if vid else 'false'};
+const E="{ev['id']}",T={_js(token)},S={st},D={dur},SL={_js(slides)},RP={'true' if replay else 'false'},VID={'true' if vid else 'false'};
 const post=(p,b)=>fetch('/w/'+E+'/'+p,{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify(Object.assign({{r:T}},b||{{}}))}});
 let idx=-1;function show(i){{if(VID||i===idx||i<0||i>=SL.length)return;idx=i;const s=SL[i];document.getElementById('scr').innerHTML='<h2>'+esc(s.t)+'</h2><ul>'+s.b.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';document.getElementById('nt').textContent='Presenter: '+s.n;}}
 function esc(x){{return String(x).replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}})[c])}}
@@ -1016,7 +1018,12 @@ def _room_gate(ev, request, r=""):
 
 @router.get("/w/{eid}/room", include_in_schema=False)
 def w_room(eid: str, request: Request, r: str = "", replay: int = 0):
-    ev = load(eid); _room_gate(ev, request, r[:40]); return HTMLResponse(room_html(ev, r[:40], bool(replay)), headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+    ev = load(eid); _room_gate(ev, request, r[:40])
+    n = __import__("secrets").token_urlsafe(16)   # G1: only the room's own script runs (nonce); member text is data, never code
+    h = room_html(ev, r[:40], bool(replay)).replace("<script>", f'<script nonce="{n}">', 1)
+    return HTMLResponse(h, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy":
+                                    f"default-src 'none'; script-src 'nonce-{n}'; style-src 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' https:; "
+                                    "connect-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'"})
 @router.get("/w/{eid}/event.ics", include_in_schema=False)
 def w_ics(eid: str, request: Request):
     _room_gate(load(eid), request, request.query_params.get("r", "")[:40])

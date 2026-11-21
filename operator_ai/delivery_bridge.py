@@ -34,7 +34,7 @@ from . import db
 from .action_safety import ActionError
 
 AGENTS = {"webinar_run", "vsl_funnel", "sales", "lead_reply", "onboarding", "accountability", "followup_system", "followup",
-          "fulfilment", "flows", "minis", "webinar_system", "lifecycle", "retention", "referrals", "lead_magnet"}
+          "fulfilment", "flows", "minis", "webinar_system", "lifecycle", "retention", "referrals", "lead_magnet", "weekly_report"}
 EMAIL = re.compile(r"^[^@\s<>]+@[^@\s<>]+\.[a-z]{2,}$", re.I)
 EXAMPLE = re.compile(r"@(?:[\w-]+\.)*(?:example\.(?:com|org|net)|test|invalid|localhost|example)$", re.I)
 CONNECT = "Connect email (Connections > Email) to send approved drafts for real."
@@ -225,7 +225,12 @@ def _send_now(r, to):
             act = hub.decide(act["id"], "approved", user, wait=True)
     except hub.ExError as e:
         raise ActionError("email_refused", str(e), getattr(e, "code", None) or 409, retry=bool(getattr(e, "retry", False))) from None
-    return _settled(act, to, mode, kn)
+    out = _settled(act, to, mode, kn)
+    if kn == "calendar" and out.get("sent"):   # G21: the calendar confirmed the event (live readback): the lead it was for is now booked
+        try:
+            from . import member_booking; member_booking.mark_booked(_meta(r))
+        except Exception: pass
+    return out
 
 
 def cancel_scheduled(qid, by):

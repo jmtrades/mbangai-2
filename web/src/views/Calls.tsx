@@ -63,7 +63,7 @@ function ReviewCall({ onDone }: { onDone: () => void }) {
                   <Select aria-label="Role" value={p.role} onChange={(e) => upd(i, { role: e.target.value })}><option value="rep">Rep</option><option value="prospect">Prospect</option><option value="other">Other</option></Select>
                   <Button size="sm" variant="ghost" aria-label="Remove person" onClick={() => setParties(parties.filter((_, k) => k !== i))} disabled={parties.length <= 2}><Trash2 size={14} /></Button>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Select aria-label="How" value={p.method} onChange={(e) => upd(i, { method: e.target.value })}>{METHODS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
                   <Input aria-label="When" type="datetime-local" value={p.at} onChange={(e) => upd(i, { at: e.target.value })} />
                 </div>

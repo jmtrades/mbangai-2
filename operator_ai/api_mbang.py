@@ -69,8 +69,10 @@ def versions(did: int, u=Depends(R("mbang"))):
     _get(did, u); return {"items": mbang.versions(did, _owner(u)), "modes": mbang.MODES}
 
 @router.get("/api/mbang/deliverables")
-def lib(skill: str = "", u=Depends(R("mbang"))):
-    return {"items": mbang.deliverables(_owner(u), skill or None), "stages": [{"key": s["key"], "stage": s["stage"], "title": s["title"]} for s in mbang.capabilities()]}
+def lib(skill: str = "", show_test: int = 0, u=Depends(R("mbang"))):
+    from . import workers as _wk   # G34: QA/seed/test-marked deliverables are hidden from the list on read (still openable by id)
+    items = [d for d in mbang.deliverables(_owner(u), skill or None) if show_test or not _wk.is_test_row(d.get("title"), d.get("request"))]
+    return {"items": items, "stages": [{"key": s["key"], "stage": s["stage"], "title": s["title"]} for s in mbang.capabilities()]}
 
 @router.get("/api/mbang/deliverables/{did}")
 def one(did: int, u=Depends(R("mbang"))):

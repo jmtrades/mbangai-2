@@ -233,6 +233,17 @@ export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden className={cn("animate-pulse rounded-[8px] bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)]", className)} />;
 }
 
+/** G33: while a page's data loads, its title paints at once with a labelled skeleton under it (never a blank or a bare grey box). */
+export function PageLoading({ title, eyebrow, rows = 2 }: { title: string; eyebrow?: string; rows?: number }) {
+  return (
+    <div className="grid gap-6" aria-busy="true">
+      <PageHeader eyebrow={eyebrow} title={title} />
+      <p role="status" className="sr-only">Loading {title}…</p>
+      {Array.from({ length: rows }, (_, i) => <Skeleton key={i} className={i ? "h-28" : "h-44"} />)}
+    </div>
+  );
+}
+
 export function Stat({ label, value, tone }: { label: string; value: React.ReactNode; tone?: Tone }) {
   return (
     <div className="grid gap-1">

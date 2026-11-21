@@ -33,7 +33,7 @@ const errText = (e: unknown) => e instanceof ApiError ? e.message : "Something w
 function ModeBadge({ mode }: { mode?: string }) {
   return mode === "live"
     ? <span className="rounded-full bg-bad/10 px-2 py-0.5 text-[11px] font-medium text-bad">LIVE · real money</span>
-    : <span className="rounded-full bg-warn/10 px-2 py-0.5 text-[11px] font-medium text-warn">PRACTICE · simulated, no real money</span>;
+    : <span className="rounded-full bg-warn/10 px-2 py-0.5 text-[11px] font-medium text-warn">Practice account · no real spend, sample numbers</span>;
 }
 
 /* ------------------------------------------------------------------ Connect Meta */

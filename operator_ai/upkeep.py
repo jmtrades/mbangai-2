@@ -87,14 +87,43 @@ def ks_drill():
     except Exception: pass
     return _save("ks_drill", ok, msg)
 
-STEPS = {"backup": backup, "drill": drill, "ks_verify": ks_verify, "ks_drill": ks_drill}
+def offsite():
+    """G5: encrypted copy of the newest archive to the S3-compatible bucket (offsite_backup.py). Only when configured."""
+    from . import offsite_backup as _ob
+    prev_ok = (state().get("offsite") or {}).get("ok_at")
+    ok, msg = _ob.upload()
+    r = _save("offsite", ok, msg)
+    ok_at = r["at"] if ok else prev_ok   # a failed try keeps the time of the last good copy (the age alert reads it)
+    if ok_at:
+        s = state(); s["offsite"]["ok_at"] = ok_at; r["ok_at"] = ok_at
+        try: _state_file().write_text(json.dumps(s, indent=1))
+        except OSError: pass
+    return r
+
+def offsite_drill():
+    """G5: weekly restore drill FROM the off-site copy into an isolated temp dir; reports RTO (s) and RPO (h)."""
+    from . import offsite_backup as _ob
+    rep = _ob.drill()
+    msg = ("ok" if rep.get("ok") else "FAILED: " + "; ".join(rep.get("problems") or [])[:200]) + \
+          f" (copy {rep.get('object')}, rto {rep.get('rto_s')} s, rpo {rep.get('rpo_h')} h)"
+    return _save("offsite_drill", rep.get("ok"), msg)
+
+STEPS = {"backup": backup, "drill": drill, "ks_verify": ks_verify, "ks_drill": ks_drill, "offsite": offsite, "offsite_drill": offsite_drill}
+EVERY.update({"offsite": 24 * 3600, "offsite_drill": 7 * 24 * 3600})
+
+def _offsite_on():
+    try:
+        from . import offsite_backup as _ob; return _ob.configured()
+    except Exception: return False
 
 def due(now=None):
     now = now or time.time(); s = state(); out = []
-    for k in ("backup", "drill", "ks_verify", "ks_drill"):
+    for k in ("backup", "drill", "ks_verify", "ks_drill", "offsite", "offsite_drill"):
         st = s.get(k) or {}; last = st.get("at") or 0
         if k == "drill" and not archives(): continue
         if k == "ks_drill" and not _ks_present(): continue
+        if k in ("offsite", "offsite_drill") and (not _offsite_on() or not archives()): continue
+        if k == "offsite" and (s.get("backup") or {}).get("ok") and (s.get("backup") or {}).get("at", 0) > last: out.append(k); continue   # a new archive: copy it now
         if now - last >= EVERY[k] or (st and not st.get("ok") and now - last >= RETRY_S): out.append(k)
     return out
 

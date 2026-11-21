@@ -22,8 +22,8 @@ def hello(u=Depends(R("mbang"))):
             "profile": keep, "owner_tools": u["role"] == "owner" and not agent.client()}
 
 @router.get("/api/mbang/agent/threads")
-def threads_list(q: str = "", project: str = "", u=Depends(R("mbang"))):
-    return {"items": agent.list_threads(u, q=q, project=project or None)}
+def threads_list(q: str = "", project: str = "", show_test: int = 0, u=Depends(R("mbang"))):
+    return {"items": agent.list_threads(u, q=q, project=project or None, show_test=bool(show_test))}   # G34: test chats hidden unless asked
 
 @router.post("/api/mbang/agent/threads")
 def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang"))):

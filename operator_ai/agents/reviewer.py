@@ -37,7 +37,61 @@ def calibrate(crit, h, kind="ad"):
         elif n == 1 and close and c["score"] < 7 and kind in FLOOR_KINDS:
             c["score"] = 7; c["issue"] = (f"Rule check: exactly one call to action, in the close (\"{h['cta_sentences'][0][:80]}\"). "
                                           "Keep it; sharpen the wording if the fix below helps.")
+            c["quote"] = h["cta_sentences"][0]   # G17: the rule check's own evidence
     return crit
+
+# G17: a criterion passes only on evidence quoted from the work itself. No evidence = "not shown": not a pass, not in the score.
+PASS_AT = 7
+ABSENCE_KEYS = {"honesty", "language"}   # "nothing bad in it" rules: the whole text, checked with no flagged line, is the evidence
+NOT_SHOWN = "Not shown: nothing in the work shows this, so it isn't counted as a pass or in the score."
+SHORT_MSG = ("There isn't enough here to review. Paste the full ad, page copy or script (at least 15 words), or a link to the page or "
+             "video. Nothing was scored and no credits were used.")
+NOTHING_MSG = ("I couldn't find anything in this to check against the rules, so there's no score. Paste the full ad, page copy or script. "
+               "No credits were used.")
+
+def quoted(quote, text):
+    """True when the quote really is in the reviewed text (an ellipsis may join two exact pieces)."""
+    from ..review_guard import quote_present
+    q = str(quote or "").strip().strip("\"'“”‘’").strip()
+    parts = [p.strip(" ,.;:") for p in re.split(r"\.\.\.|…", q) if len(p.strip(" ,.;:")) >= 4]
+    return bool(parts) and all(quote_present(p, text) for p in parts)
+
+def assess(crit, text, h):
+    """Each criterion gets status pass / fail / not_assessable (shown as "Not shown"). A quote that isn't in the work is dropped."""
+    for c in crit:
+        has = quoted(c.get("quote"), text)
+        if c.get("quote") and not has: c["quote"] = ""
+        if c.get("status") == "not_assessable": pass   # the rules-only fallback had nothing to check this with
+        elif c["score"] >= PASS_AT:
+            clean = c["key"] in ABSENCE_KEYS and not h.get("guardrail_flags") and not (c["key"] == "language" and h.get("ai_words"))
+            if has: c["status"] = "pass"
+            elif clean:
+                c["status"] = "pass"; c["evidence"] = f"Checked all {h.get('words', 0)} words: nothing of this kind found."
+            else: c["status"] = "not_assessable"
+        else: c["status"] = "fail"
+        if c["status"] == "not_assessable": c["issue"] = NOT_SHOWN
+    return crit
+
+def counts(crit):
+    """One list, every count: "N of M pass", "K to fix" and "J not shown" can never disagree."""
+    n = {"pass": 0, "fail": 0, "not_assessable": 0}
+    for c in crit: n[c.get("status") if c.get("status") in n else "fail"] += 1
+    return {**n, "total": len(crit), "assessed": n["pass"] + n["fail"]}
+
+def weighted(crit):
+    """Score over the assessed criteria only; None (withheld) when fewer than half of them could be assessed."""
+    got = [c for c in crit if c.get("status") in ("pass", "fail")]
+    if not got or 2 * len(got) < len(crit): return None
+    return round(sum(c["score"] * c["weight"] for c in got) / max(1, sum(c["weight"] for c in got)) * 10)
+
+def _not_reviewed(r, msg, why):
+    """Nothing to score: no score, no rewrite, the pending charge voided (G16/G18)."""
+    from .. import fallback as _fb
+    _fb.void_charge(); _fb.void_reason(f"Work review: {why}")
+    return r.finish({"answer": msg, "unfetchable": why == "link not opened", "not_reviewed": True, "score": None, "blocked": None, "type": "none",
+                     "type_label": "Not reviewed", "mode": "not_reviewed", "criteria": [], "summary": msg, "top_fixes": [], "rewrite": "", "deep": None,
+                     "checks": {"words": 0, "guardrail_flags": []}, "evidence": [], "line_fixes": [], "cost_credits": 0, "no_charge": why,
+                     "counts": counts([])})
 
 def heuristics(text, kind):
     t = text.strip(); low = t.lower(); words = t.split()
@@ -68,12 +122,10 @@ def run(text, kind="auto", student=None, _started=None):
     from .. import review_input as _ri
     if _ri.URL.search(text or "") and _ri.words(_ri.URL.sub(" ", text)) < _ri.MIN_WORDS:
         # retest 29b01706 #4 (G16/G17): a link with nothing fetched behind it is never scored, rewritten or charged
-        from .. import fallback as _fb
-        _fb.void_charge()
         msg = _ri.VIDEO_MSG if any(_ri.is_video(x) for x in _ri.URL.findall(text)) else _ri.PAGE_MSG
-        return r.finish({"answer": msg, "unfetchable": True, "not_reviewed": True, "score": None, "blocked": None, "type": "none", "type_label": "Not reviewed",
-                         "mode": "not_reviewed", "criteria": [], "summary": msg, "top_fixes": [], "rewrite": "", "deep": None,
-                         "checks": {"words": 0, "guardrail_flags": []}, "evidence": [], "line_fixes": [], "cost_credits": 0})
+        return _not_reviewed(r, msg, "link not opened")
+    if _ri.words(text) < _ri.MIN_WORDS:   # G16/G18: under 15 real words there is nothing to score: ask for the work, charge nothing
+        return _not_reviewed(r, SHORT_MSG, "too little to review")
     r.plan(["Identify asset type", "Load the course rubric for that type", "Run rule checks (length, hook, CTA, AI words, compliance)",
             "Retrieve the course passage behind each rule", "Score each criterion with exact fixes + citations", "Verify citations and compute the score"])
     if kind == "auto" or kind not in RUBRICS:
@@ -121,16 +173,22 @@ def run(text, kind="auto", student=None, _started=None):
         for c in rub["criteria"]:
             o = by.get(c["key"], {})
             crit_out.append({"key": c["key"], "label": c["label"], "weight": c["w"], "score": max(0, min(10, int(o.get("score", 5) or 0))),
-                             "issue": o.get("issue", ""), "quote": o.get("quote", ""), "fix": o.get("fix", ""), "refs": [x for x in o.get("refs", []) if isinstance(x, str)]})
+                             "issue": o.get("issue", ""), "quote": o.get("quote", ""), "fix": o.get("fix", ""), "refs": [x for x in o.get("refs", []) if isinstance(x, str)],
+                             **({} if o else {"status": "not_assessable"})})   # G17: a criterion the model skipped was never assessed
         summary, top_fixes, rewrite = out.get("summary", ""), out.get("top_fixes", []), out.get("rewrite", "")
         mode = "ai"
     except llm.LLMError:
         mode = "heuristic"
         for c in rub["criteria"]:
             s, why = fallback_score(c, h, kind)
-            crit_out.append({"key": c["key"], "label": c["label"], "weight": c["w"], "score": s, "issue": why, "quote": "", "fix": "See the cited course rule.", "refs": crit_ev[c["key"]][:1]})
+            q = h["first_line"] if c["key"] == "hook" else (h["cta_sentences"] or [""])[0] if c["key"] == "cta" else ""   # G17: the rule check's evidence
+            crit_out.append({"key": c["key"], "label": c["label"], "weight": c["w"], "score": s, "issue": why, "quote": q, "fix": "See the cited course rule.", "refs": crit_ev[c["key"]][:1],
+                             **({"status": "not_assessable"} if why.startswith("Heuristic only") else {})})
         summary = "Heuristic review only (AI unavailable). Scores are rough rule checks; read the cited course passages for each rule."
     crit_out = r.tool("rule_calibration", {"cta_asks": h["cta_asks"]}, lambda: calibrate(crit_out, h, kind), summarize=lambda o: [(c["key"], c["score"]) for c in o if c["key"] == "cta"]) if mode == "ai" else crit_out
+    crit_out = r.tool("evidence_check", {"criteria": len(crit_out)}, lambda: assess(crit_out, text, h), summarize=lambda o: counts(o))
+    if not counts(crit_out)["assessed"]:   # G17/G18: nothing in the work could be checked: no score, nothing delivered, nothing charged
+        return _not_reviewed(r, NOTHING_MSG, "nothing in it could be checked")
     def verify():
         bad = []
         valid = {e["ref"] for e in ev_all}
@@ -141,7 +199,7 @@ def run(text, kind="auto", student=None, _started=None):
         tf = []
         for f in top_fixes:
             ff, _, b = tools.verify_citations(str(f), ev_all); tf.append(ff); bad += b
-        total = round(sum(c["score"] * c["weight"] for c in crit_out) / max(1, sum(c["weight"] for c in crit_out)) * 10)
+        total = weighted(crit_out)   # G17: assessed criteria only; withheld (None) when under half could be assessed
         return total, tf, bad
     total, top_fixes, bad = r.tool("verify_and_score", {}, verify, plan_idx=5, summarize=lambda o: {"score": o[0], "invalid_refs_removed": o[2]})
     used = {x for c in crit_out for x in c["refs"]}
@@ -172,8 +230,9 @@ def run(text, kind="auto", student=None, _started=None):
              [f for f in lf if f.get("blocking")]
     blocked = None
     if blocks:
-        total = min(total, critique.BLOCK_CAP); blocked = "Blocked: " + "; ".join(critique.blocked_reasons(blocks))
-    ans = review_answer(rub["label"], total, summary, top_fixes, deep)
+        total = min(total, critique.BLOCK_CAP) if total is not None else None; blocked = "Blocked: " + "; ".join(critique.blocked_reasons(blocks))
+    cn = counts(crit_out)
+    ans = review_answer(rub["label"], total, summary, top_fixes, deep, cn)
     if blocked and ans: ans = f"**{blocked}**\n\n" + ans
     try:   # FINAL A2: ad-review points carry references too: the programme lessons/SOPs the scored points were checked against
         from .. import attribution
@@ -184,8 +243,9 @@ def run(text, kind="auto", student=None, _started=None):
         if marker and ans: ans = ans.rstrip() + "\n\n" + marker
     except Exception: marker = ""
     return r.finish({"answer": ans, "deep": deep, "type": kind, "type_label": rub["label"], "score": total, "blocked": blocked, "formula":
-                     "score = weighted average of the criterion scores (0-10) x 10; any blocked claim caps it at " + str(critique.BLOCK_CAP),
-                     "mode": mode, "criteria": crit_out, "summary": summary,
+                     "score = weighted average of the scores (0-10) of the criteria the work shows evidence for, x 10; criteria not shown are left "
+                     "out; no score when under half can be checked; any blocked claim caps it at " + str(critique.BLOCK_CAP),
+                     "mode": mode, "criteria": crit_out, "counts": cn, "summary": summary,
                      "top_fixes": top_fixes, "rewrite": rewrite, "checks": h, "evidence": [_safe_ev(e) for e in ([e for e in ev_all if e["ref"] in used] or ev_all[:6])],
                      "line_fixes": lf, "coaching_kind": ck, **({"programme_refs": marker} if marker else {})})
 
@@ -219,11 +279,14 @@ def programme_evidence(q, start, seen, k=2):
         return []
 
 
-def review_answer(label, score, summary, top_fixes, deep=None):
+def review_answer(label, score, summary, top_fixes, deep=None, cn=None):
     """Fix 13 Nov (P2): the member's thread shows output.answer. A review used to leave it empty (everything sat in output.deep),
     so the review looked like nothing came back. This is the same review as plain markdown: score, verdict, the fixes, next moves."""
     deep = deep if isinstance(deep, dict) else {}
-    out = [f"**{label} review: {score}/100**"]
+    if score is None:   # G17: under half the rules could be checked from the work itself
+        n = cn or {}
+        out = [f"**{label} review: no overall score** (only {n.get('assessed', 0)} of {n.get('total', 0)} rules could be checked from what's in the work)"]
+    else: out = [f"**{label} review: {score}/100**"]
     v = str(deep.get("verdict") or summary or "").strip()
     if v: out.append(v)
     fixes = [f for f in (deep.get("fixes") or []) if isinstance(f, dict) and f.get("after")]

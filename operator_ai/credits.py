@@ -441,6 +441,14 @@ def require(kind, inputs=None, path="", username=""):
     e.resume_token = save_resume(kind, path, inputs, username) if inputs is not None else resume_from_request(kind)
     raise e
 
+def no_charge(detail, username=None):
+    """G18: a 0-credit row so the history says an action ran and cost nothing, and why ("Work review: link not opened"). Only in a
+    workspace that pays credits; never raises."""
+    try:
+        if not _charged(): return False
+        _init(); _ledger("no_charge", 0, "none", "no_charge", f"No charge: {detail}", username); return True
+    except Exception: return False
+
 def debit(kind, qty=1, detail=""):
     """Post-paid metering (AI tokens and other usage only known afterwards): the allowance first, then top-ups. The balance never
     goes below zero: the read and the write happen in one SQLite IMMEDIATE transaction (safe across threads AND processes) and the
@@ -575,7 +583,7 @@ ROW_LABEL = {"coach": "Coach answer", "coach_answer": "Coach answer", "chat": "C
              "funnel": "Funnel build", "funnel_build": "Funnel build", "vsl": "VSL build", "image": "Image", "video": "Video",
              "voice_minute": "Voice minutes", "tokens": "AI answer", "llm_call": "AI request", "tool_call": "Agent step",
              "browser_page": "Web research", "media_render": "Video or image render", "send": "Approved send", "api_action": "Connected-app action",
-             "grant": "Monthly allowance", "topup": "Credit top-up", "refund": "Credits given back"}
+             "grant": "Monthly allowance", "topup": "Credit top-up", "refund": "Credits given back", "no_charge": "No charge"}
 
 _METERED = ("tokens", "llm_call", "tool_call")
 _QTY = re.compile(r"^\s*[\d.,]+\s+(?:tokens|llm_call|tool_call)\b\s*", re.I)

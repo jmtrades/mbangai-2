@@ -527,7 +527,7 @@ def tool_prospects(run, step):
     from . import prospect_scan
     icp = board(run["id"], "icp") or {}
     n = icp.get("count") or _j(run["budget"]).get("prospects", 10)
-    rows, gen = [], None
+    rows, gen, demo_rows = [], None, False
     try:
         w = _web("find_prospects", _user(run["username"]), niche=icp.get("who") or run["goal"], limit=int(n), save=False)
         _bump(run["id"], browser_secs=float(w.get("_secs") or 0))
@@ -537,7 +537,17 @@ def tool_prospects(run, step):
         gen = "live public search (headless browser)" if rows else None
     except Exception as e:
         post(run["id"], "prospector", "browser_note", f"Live prospect search unavailable ({str(e)[:80]}); used the verified snapshot.")
-    if not rows: rows, gen = prospect_scan.match(f"{icp.get('who', '')} {run['goal']}", n)
+    if not rows:   # G23: a sanctioned search API when connected; the DEMO snapshot never reaches a member workspace (owner: labelled DEMO rows only)
+        from . import lead_search, tenancy as _tn
+        if lead_search.connected():
+            ls = lead_search.find(f"{icp.get('who', '')} {run['goal']}", n=int(n), user=_user(run["username"]), save=False)
+            rows = [{"name": r.get("name") or r.get("handle"), "handle": r.get("handle"), "platform": r.get("platform"), "url": r.get("url"), "niche": icp.get("who"),
+                     "followers": r.get("followers"), "offer": r.get("offer"), "fit": r.get("reasons") or ""} for r in ls["rows"]]
+            gen = "live search API" if rows else None
+        elif _tn.is_client():
+            post(run["id"], "prospector", "browser_note", lead_search.NOT_CONNECTED)
+            return {"found": 0, "snapshot": "not connected", "note": lead_search.NOT_CONNECTED}
+        else: rows, gen = prospect_scan.match(f"{icp.get('who', '')} {run['goal']}", n); demo_rows = True   # owner only: the snapshot is DEMO, saved as demo rows
     saved = []
     for r in rows:
         name = (r.get("name") or r.get("handle") or "")[:120]
@@ -547,7 +557,7 @@ def tool_prospects(run, step):
         if not ex: effect_guard(run)
         lid = ex["id"] if ex else db.x("INSERT INTO leads(name,email,source,message,answers,score,tier,status,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
                                         (name, "", src, (r.get("fit") or "")[:500], json.dumps({k: r.get(k) for k in ("platform", "url", "niche", "followers", "offer")}),
-                                         None, "prospect", "new", time.time(), int(bool(run.get("test")))))
+                                         None, "prospect", "new", time.time(), int(bool(run.get("test")) or demo_rows)))
         saved.append({"lead_id": lid, "name": name, "platform": r.get("platform"), "url": r.get("url"), "niche": r.get("niche"),
                       "followers": r.get("followers"), "offer": (r.get("offer") or "")[:140], "observation": (r.get("fit") or "")[:160]})
     post(run["id"], "prospector", "prospects", saved)

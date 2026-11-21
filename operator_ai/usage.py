@@ -179,7 +179,12 @@ def _settle_one(box, what):
     with _ONE_LOCK:
         if box.get("closed"): return box.get("credits") or 0
         box["closed"] = True
-        if box.get("void"): return 0   # P9 #3: the answer was a built-in fallback (fallback.void_charge): nothing is debited
+        void = box.get("void")
+    if void:   # P9 #3: the answer was a built-in fallback (fallback.void_charge): nothing is debited
+        if box.get("void_reason"):   # G18: the history says it ran and cost nothing, and why
+            from . import credits
+            credits.no_charge(box["void_reason"])
+        return 0
     tok = int(box.get("tokens") or 0)
     if tok <= 0: return 0
     from . import credits

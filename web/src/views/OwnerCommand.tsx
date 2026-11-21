@@ -165,7 +165,8 @@ export default function OwnerCommand() {
 interface Sys { status: "green" | "amber" | "red"; alerts: { level: string; key: string; text: string }[];
   tiles: { error_rate_pct: number | null; errors_5m: number; requests_5m: number; p95_ms: number | null; queue_depth: number | null; job_workers: number;
     disk_free_mb: number | null; mem_avail_mb: number | null; backup_age_h: number | null; workers_reporting: number;
-    ai_budget?: { used_usd?: number; cap_usd?: number; thresholds?: Record<string, boolean | null> } } }
+    ai_budget?: { used_usd?: number; cap_usd?: number; thresholds?: Record<string, boolean | null> };
+    offsite_backup?: { configured: boolean; age_h?: number | null; fresh?: boolean | null; state: string } } }
 /* ent-v1: system health tiles + in-app owner alerts (GET /api/owner/command/system). Alerts only show here; nothing is sent. */
 function SystemHealth() {
   const { data: s } = usePoll<Sys>("/api/owner/command/system", 15);
@@ -184,6 +185,7 @@ function SystemHealth() {
         <Big label="Disk free" value={gb(t.disk_free_mb)} sub="data volume" />
         <Big label="Memory free" value={gb(t.mem_avail_mb)} sub="server" />
         <Big label="Last backup" value={t.backup_age_h == null ? "none" : `${t.backup_age_h} h ago`} sub="newest backup file" />
+        {t.offsite_backup && <Big label="Off-site copy" value={!t.offsite_backup.configured ? "Not set up" : t.offsite_backup.age_h == null ? "none yet" : `${t.offsite_backup.age_h} h ago`} sub={t.offsite_backup.configured ? "encrypted, in the bucket" : "on the server disk only"} />}
         {typeof t.ai_budget?.used_usd === "number" && typeof t.ai_budget?.cap_usd === "number" && <Big label="AI budget used" value={`US$${t.ai_budget.used_usd.toFixed(2)} of US$${t.ai_budget.cap_usd.toFixed(2)}`} sub={t.ai_budget.thresholds?.["100"] ? "used up: members get built-in versions" : t.ai_budget.thresholds?.["80"] ? "over 80%" : "spent + reserved"} />}
         <Big label="Status" value={s.status === "green" ? "All good" : s.status === "amber" ? "Watch" : "Action needed"} sub={`${s.alerts.length} alerts`} />
       </div>

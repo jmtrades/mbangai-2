@@ -200,8 +200,8 @@ export function SiteCard({ site: site0, label }: { site: Site; label?: string })
         ))}
       </div>
       <div className="grid gap-3 px-5 pt-3 pb-4 sm:grid-cols-[1fr_120px]">
-        <a href={page.url} target="_blank" rel="noreferrer" className="group block"><PageThumb key={`d${ver}`} url={ver ? `${page.url}?v=${ver}` : page.url} label={page.label} className="aspect-[16/10] transition group-hover:border-foreground/40" /></a>
-        <a href={page.url} target="_blank" rel="noreferrer" className="hidden sm:block"><PageThumb key={`m${ver}`} url={ver ? `${page.url}?v=${ver}` : page.url} label={`${page.label} on a phone`} className="aspect-[9/19] w-[120px]" /></a>
+        <a href={page.url} target="_blank" rel="noreferrer" aria-label={`Open ${page.label} (new tab)`} className="group block"><PageThumb key={`d${ver}`} url={ver ? `${page.url}?v=${ver}` : page.url} label={page.label} className="aspect-[16/10] transition group-hover:border-foreground/40" /></a>
+        <a href={page.url} target="_blank" rel="noreferrer" aria-label={`Open ${page.label} on a phone (new tab)`} className="hidden sm:block"><PageThumb key={`m${ver}`} url={ver ? `${page.url}?v=${ver}` : page.url} label={`${page.label} on a phone`} className="aspect-[9/19] w-[120px]" /></a>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/70 px-5 py-3 text-[12.5px]">
         <a href={page.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium underline decoration-rule underline-offset-2 hover:text-signal"><ExternalLink size={12} /> Open {page.label.toLowerCase()}</a>

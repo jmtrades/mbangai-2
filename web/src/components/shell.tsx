@@ -4,7 +4,7 @@ import { MessageSquareText,
   Activity, Building2, CalendarCheck, Clapperboard, Command, Contact, FileCheck2, FlaskConical, Gauge, GraduationCap,
   Handshake, Inbox, LayoutDashboard, ListChecks, LogOut, Megaphone, MessagesSquare, Mic, Monitor, MonitorPlay, Moon, Network,
   PackageCheck, PhoneCall, Presentation, Radio, RadioTower, ScanSearch, ScrollText, Search, Settings, SlidersHorizontal,
-  Sun, Sunrise, House, Sparkles, LayoutGrid, Library, Target, Trophy, UserPlus, Users, Workflow, Zap, Rocket, BookOpen, UsersRound, CreditCard, LifeBuoy, type LucideIcon,
+  Sun, Sunrise, House, Sparkles, LayoutGrid, Library, Target, Trophy, UserPlus, Users, Workflow, Zap, Rocket, BookOpen, UsersRound, CreditCard, LifeBuoy, Menu, X, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDialog } from "@/lib/a11y";
@@ -91,14 +91,23 @@ export function Sidebar({
 }) {
   const [more, setMore] = React.useState(() => localStorage.getItem("nav-more") === "1");
   React.useEffect(() => { localStorage.setItem("nav-more", more ? "1" : "0"); }, [more]);
+  // G35: on a phone the screen list is a Menu that opens as a vertical list (it was a sideways-scrolling strip); it closes on navigation
+  const [menu, setMenu] = React.useState(false);
+  React.useEffect(() => { setMenu(false); }, [cur]);
   return (
     <aside className="dark-surface relative z-10 min-w-0 bg-sidebar text-sidebar-foreground lg:overflow-hidden">
       <div className="lg:sticky lg:top-0 lg:flex lg:h-screen lg:min-w-0 lg:flex-col">
         <div className="flex items-center justify-between gap-3 px-5 pt-6 pb-5">
           <div className="min-w-0">{brand}</div>
-          {mobile && <div className="lg:hidden">{mobile}</div>}
+          <div className="flex shrink-0 items-center gap-2 lg:hidden">
+            {mobile}
+            <button type="button" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-controls="app-screens" data-testid="nav-menu"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 px-3 text-[13px] text-sidebar-foreground hover:bg-[var(--sidebar-hover)] focus-visible:ring-2 focus-visible:ring-ring">
+              {menu ? <X size={15} aria-hidden /> : <Menu size={15} aria-hidden />}{menu ? "Close" : "Menu"}
+            </button>
+          </div>
         </div>
-        <nav aria-label="Screens" className="flex gap-1 overflow-x-auto px-3 pb-3 [scrollbar-color:rgba(255,255,255,0.14)_transparent] lg:grid lg:flex-1 lg:content-start lg:gap-px lg:overflow-y-auto lg:px-3 lg:pb-6">
+        <nav id="app-screens" aria-label="Screens" className={cn("gap-px px-3 pb-3 lg:grid lg:flex-1 lg:content-start lg:overflow-y-auto lg:px-3 lg:pb-6", menu ? "grid max-h-[70vh] overflow-y-auto" : "hidden")}>
           {items.filter((s) => more || PRIMARY.includes(s.group) || s.key === cur).map((s, i, items) => {
             const I = ICONS[s.key] ?? LayoutDashboard;
             const on = s.key === cur;
@@ -292,7 +301,7 @@ export function Finder({
         className="page-enter mx-auto w-full max-w-[560px] overflow-hidden rounded-[14px] bg-popover shadow-[var(--shadow-pop)]"
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2.5 border-b border-border px-4">
+        <div className="flex items-center gap-2.5 border-b border-border px-4 focus-within:border-ring">
           <Search size={16} className="text-muted-foreground" aria-hidden />
           <input
             ref={ref}

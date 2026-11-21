@@ -164,7 +164,7 @@ function NumIn({ v, unit, label, onSave, hit }: { v: number | null; unit: string
   const [s, setS] = React.useState(v == null ? "" : String(v));
   React.useEffect(() => setS(v == null ? "" : String(v)), [v]);
   const commit = () => { const n = s.trim() === "" ? null : Number(s); if ((n ?? null) !== (v ?? null) && (n == null || !Number.isNaN(n))) onSave(n); };
-  return <span className={cn("inline-flex w-[84px] items-center rounded-[8px] border bg-background px-1.5", hit === true ? "border-ok/50" : hit === false ? "border-warn/50" : "border-border")}>
+  return <span className={cn("inline-flex w-[84px] items-center rounded-[8px] border bg-background px-1.5 focus-within:ring-2 focus-within:ring-ring", hit === true ? "border-ok/50" : hit === false ? "border-warn/50" : "border-border")}>
     {unit === "£" && <span className="text-muted-foreground">£</span>}<input aria-label={label} inputMode="decimal" value={s} onChange={(e) => setS(e.target.value.replace(/[^\d.]/g, ""))} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} className="h-7 w-full bg-transparent px-1 text-[12.5px] tabular-nums outline-none" placeholder="–" />{unit === "%" && <span className="text-muted-foreground">%</span>}</span>;
 }
 const sendJson = <T,>(url: string, body: unknown) => send<T>("PUT", url, body);
@@ -356,7 +356,7 @@ export function ChatFilters({ q, setQ, folder, setFolder, folders, reload }: { q
         <button className={chip(folder === "")} onClick={() => setFolder("")}>All chats</button>
         {folders.map((f) => <button key={f.name} className={chip(folder === f.name)} onClick={() => setFolder(f.name)}>{f.name}<span className="ml-1 opacity-60">{f.threads}</span></button>)}
         {adding ? <input autoFocus value={n} onChange={(e) => setN(e.target.value)} onBlur={add} onKeyDown={(e) => { if (e.key === "Enter") add(); if (e.key === "Escape") { setAdding(false); setN(""); } }}
-          placeholder="Folder name" aria-label="New folder name" className="w-[110px] rounded-full border border-white/20 bg-white/[0.06] px-2.5 py-1 text-[11.5px] text-sidebar-foreground outline-none" />
+          placeholder="Folder name" aria-label="New folder name" className="w-[110px] rounded-full border border-white/20 bg-white/[0.06] px-2.5 py-1 text-[11.5px] text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
           : <button className={chip(false)} onClick={() => setAdding(true)} title="New folder">+ Folder</button>}
       </div>
     </div>

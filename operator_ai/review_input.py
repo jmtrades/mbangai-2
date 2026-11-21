@@ -21,6 +21,10 @@ LONG_ASK = 80           # a link plus a request of up to this many words is stil
 
 VIDEO_MSG = "I couldn't open this - paste the transcript and I'll review it. Nothing was scored and no credits were used."
 PAGE_MSG = "I couldn't open this - paste the page copy (or the transcript) and I'll review it. Nothing was scored and no credits were used."
+# G15: until the server can download video links (yt-dlp approved and installed), a video link gets this instead of a failed fetch.
+# The upload path is real: the chat's paperclip takes MP4/MOV (up to 15 minutes are transcribed) and reviews the transcript.
+UPLOAD_MSG = ("Video links can't be opened here yet. Upload the video file instead: attach it in the AI chat with the paperclip (MP4 or MOV, "
+              "the first 15 minutes are transcribed) and ask for a review, or paste the transcript. Nothing was scored and no credits were used.")
 
 
 class Unfetchable(Exception):
@@ -63,7 +67,8 @@ def _video(url):
     try:
         from . import agent_ops
         tr = agent_ops.fetch_transcript(url) or {}
-    except Exception:
+    except Exception as e:
+        if type(e).__name__ == "VideoLinkOff": raise Unfetchable(UPLOAD_MSG, "no_downloader") from None   # G15
         raise Unfetchable(VIDEO_MSG, "video") from None
     text = str(tr.get("text") or "").strip()
     if words(text) < MIN_WORDS: raise Unfetchable(VIDEO_MSG, "no_speech")

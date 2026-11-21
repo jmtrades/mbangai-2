@@ -125,7 +125,9 @@ DEFAULT_BOOK = {
     "notice_days": {"price_change": 30, "action_rate_change": 14},
     "per_run_caps": {"browser_minutes": 60},
     # J1 (A21): metered builds with no fixed action price are quoted from here before they start ("about N credits").
-    "estimates": {"webinar_script": {"credits": 80, "unit": "build", "basis": "measured live builds (70 to 82 credits)"}},
+    "estimates": {"webinar_script": {"credits": 80, "unit": "build", "basis": "measured live builds (70 to 82 credits)"},
+                  # G18: a work review (ad, page, VSL, Loom) is metered by the AI work; live reviews measured 18 to 20 credits
+                  "work_review": {"credits": 20, "unit": "review", "basis": "measured live reviews (18 to 20 credits)"}},
     # J1: what a TYPICAL first week looks like, for the owner's "credits per typical first week" view. An assumption, not member data.
     "first_week": {"coach_answer": 15, "chat_quick": 20, "webinar_script": 1, "ad_review": 2, "funnel_review": 1, "vsl_script": 1,
                    "followup_message": 10, "report_weekly": 1},

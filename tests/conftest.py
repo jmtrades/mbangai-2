@@ -7,6 +7,8 @@ os.environ["OPERATOR_AD_CAPS_DEFAULT"] = '{"max_daily_budget": 1000000, "max_inc
 os.environ["OPERATOR_DISABLE_LLM"] = "1"          # offline + deterministic: exercises the fallback paths
 os.environ.setdefault("OPERATOR_UPKEEP", "0")    # P9 addendum O3: no automatic backup / drill / store verify loop in the suite (tests call operator_ai.upkeep directly)
 os.environ.setdefault("OPERATOR_TEMPLATE_FALLBACK", "1")   # stress test 12 Nov: builds refuse when AI is off; the offline suite keeps template mode (tests/test_copy_gate.py unsets it)
+os.environ.setdefault("OPERATOR_PW_ITERATIONS", "1000")   # G3: fast password hashing offline (auth clamps to 600,000 on a public host)
+os.environ.setdefault("OPERATOR_GOOGLE_SENSITIVE_SCOPES", "1")   # G28: older tests connect Calendar/Gmail/Sheets/Ads; tests/test_addendum_g_data_a11y.py unsets it
 os.environ.setdefault("OPERATOR_DRAFT_PREVIEW_OPEN", "1")   # launch v2 CP-01: older tests preview drafts anonymously; tests/test_lockdown.py unsets it
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 

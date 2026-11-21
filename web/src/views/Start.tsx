@@ -48,7 +48,7 @@ export default function Start({ go }: { me: Me; go: (k: string) => void }) {
         })}
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); run(text); }} className="mt-8 rounded-[18px] bg-card p-2 ring-1 ring-[color-mix(in_oklab,var(--foreground)_10%,transparent)]">
+      <form onSubmit={(e) => { e.preventDefault(); run(text); }} className="mt-8 rounded-[18px] bg-card p-2 ring-1 ring-[color-mix(in_oklab,var(--foreground)_10%,transparent)] focus-within:ring-2 focus-within:ring-ring">
         <label htmlFor="start-q" className="block px-3 pt-2 text-[11.5px] font-medium tracking-[0.12em] text-muted-foreground uppercase">{sel.label}: edit the request if you like</label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input id="start-q" value={text} onChange={(e) => setText(e.target.value)} className="h-12 flex-1 bg-transparent px-3 text-[16px] outline-none" />

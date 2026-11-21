@@ -82,7 +82,14 @@ MAP = {
 
 # Promises behind an owner switch that is OFF by default: while the switch is off the item counts as "Rolling out" (never a 403 failure);
 # with the switch on, its route is called like any live item. J10: voice stays hidden from members until it ships.
-SWITCHED = {"Speak your question": "OPERATOR_VOICE_MEMBERS"}
+SWITCHED = {"Speak your question": "OPERATOR_VOICE_MEMBERS", "Hear every answer read aloud": "OPERATOR_VOICE_MEMBERS"}
+
+
+def switched_shown_live(text=None):
+    """G38: items behind an OFF switch that the landing page still shows without a Rolling out tag (must be empty). The landing page is
+    prerendered, so it can't read the switch: while voice is off the items carry "R"; drop the tag in Landing.tsx only once the speech
+    path passes a live check on the release sha AND OPERATOR_VOICE_MEMBERS=1."""
+    return [item for _g, item, ro in landing_items(text) if item in SWITCHED and not ro and not _switch_on(SWITCHED[item])]
 
 
 def _switch_on(name):

@@ -50,7 +50,8 @@ def test_coach_fallback_is_cited_and_honest():
     assert o2["covered"] == "no" and o2.get("provenance") == "general" and o2.get("general_advice") is True and "doesn't cover" in o2["answer"] and not o2.get("citations")
 
 def test_reviewer_heuristic_scores_and_cites():
-    o = reviewer.run("Unlock growth! Click here, DM me, or book a call. Guaranteed results.", kind="ad")
+    # G16: under 15 real words is not reviewed at all, so the heuristic check gets a short ad that is long enough to score
+    o = reviewer.run("Unlock growth for your coaching business today! Click here, DM me, or book a call this week. Guaranteed results.", kind="ad")
     assert 0 <= o["score"] <= 100 and o["mode"] == "heuristic" and o["evidence"]
     assert any("guarantee" in f for f in o["checks"]["guardrail_flags"])
 
@@ -87,7 +88,8 @@ def test_sales_agent_scores_targets_and_queues():
     assert big["drafts"]["reply"].splitlines()[0] == o["drafts"]["reply"].splitlines()[0]
     assert sales.target({"revenue": 2_000_000}, "warm")["figure"] is None and sales.target({"revenue": 2_000_000}, "cold")["figure"] is None
     items = db.q("SELECT * FROM queue WHERE run_id=(SELECT MAX(id) FROM runs WHERE agent='sales')")
-    assert any(i["kind"] == "booking" for i in items) and all(i["status"] in ("pending", "blocked_guardrail") for i in items)
+    assert items and all(i["status"] in ("pending", "blocked_guardrail") for i in items)
+    assert not any(i["kind"] == "booking" for i in items) and o["booking"]["mode"] in ("none", "link")   # G21: no calendar -> no placeholder booking row
 
 def test_other_agents_run_offline():
     assert accountability.run()["students"]

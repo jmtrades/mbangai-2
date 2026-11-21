@@ -164,7 +164,21 @@ def t_report_now(turn, sid, c, user):
     return {**r, "tool": "report_now", "final": True}
 
 # ---------------- video review (Loom / YouTube / Vimeo / mp4) ----------------
-YTDLP = "/home/box/.local/bin/yt-dlp"
+def ytdlp_path():
+    """G15: the video downloader from OPERATOR_YTDLP or PATH (never a dev-box path). None until it is installed on the server
+    (Junior decision: approve yt-dlp for public Loom/Vimeo links, or uploads only)."""
+    import os, shutil
+    p = (os.environ.get("OPERATOR_YTDLP") or "").strip() or shutil.which("yt-dlp") or ""
+    return p if p and Path(p).is_file() else None
+
+def video_link_ready():
+    """True only when a video link can really be opened here: the downloader and ffmpeg are both on the server."""
+    import shutil
+    return bool(ytdlp_path() and shutil.which("ffmpeg"))
+
+class VideoLinkOff(ValueError):
+    """No video downloader on this server: the honest answer is 'upload the file', never a broken link review."""
+
 def _video_url_ok(url):
     """launch48 security: the link may come from the planner (prompt-injectable), so it must be a plain public http(s) video link:
     never an option for yt-dlp ('--exec=...'), never a file:/internal/loopback/metadata address (SSRF to this box's own app ports)."""
@@ -180,8 +194,12 @@ def _video_url_ok(url):
 def fetch_transcript(url, max_secs=600):
     from . import voice
     url = _video_url_ok(url)
+    exe = ytdlp_path()
+    if not exe or not video_link_ready():
+        from . import review_input as _ri
+        raise VideoLinkOff(_ri.UPLOAD_MSG)
     with tempfile.TemporaryDirectory() as d:
-        r = subprocess.run([YTDLP, "-q", "--no-playlist", "--no-warnings", "--ignore-config", "--no-exec", "-f", "ba/b", "--max-filesize", "200M",
+        r = subprocess.run([exe, "-q", "--no-playlist", "--no-warnings", "--ignore-config", "--no-exec", "-f", "ba/b", "--max-filesize", "200M",
                             "--download-sections", f"*0-{max_secs}", "-o", f"{d}/v.%(ext)s", "--", url], capture_output=True, text=True, timeout=240)
         fs = list(Path(d).glob("v.*"))
         if r.returncode != 0 or not fs:
@@ -204,7 +222,7 @@ def t_video_review(turn, sid, c, user):
         from . import review_input as _ri, fallback as _fb
         _fb.void_charge()   # retest 29b01706 #4: a video that couldn't be opened is never scored or charged
         turn.step(sid, label="Couldn't open the video", status="blocked", detail=str(e)[:160])
-        turn.say(_ri.VIDEO_MSG)
+        turn.say(_ri.UPLOAD_MSG if isinstance(e, VideoLinkOff) else _ri.VIDEO_MSG)   # G15: no downloader here -> upload the file instead
         if re.search(r"\b(?:funnel|page|site|landing|vsl|webinar|ad)\b", re.sub(agent.URL, " ", turn.user_text or ""), re.I):   # fix5: never a dead end
             turn.emit({"t": "suggest", "items": ["Review my funnel", "Here's the script: ", "Build me a VSL funnel"]})
         return {"tool": "video_review", "blocked": "link", "unfetchable": True, "credits": 0, "final": True}
@@ -364,9 +382,17 @@ def t_plan_goal(turn, sid, c, user):
                 return mark(s, "done" if r.get("status") in ("done", "rendering") else "blocked", "ad image made" + (" in-house" if r.get("source") == "inhouse" else ""))
             if s["tool"] == "find_leads":
                 r = agent.TOOLS["find_leads"](turn, sub, {"query": s["query"]}, user); res["leads"] = r
+                if "connected" in r:   # G23: live lead search (saved to Leads) or plainly not connected
+                    return mark(s, "done" if r.get("count") else "blocked", r.get("message") or "lead search")
                 return mark(s, "done" if r.get("count") else "blocked", f"{r.get('count', 0)} verified public prospects (never contacted)")
             if s["tool"] == "crm_load":
                 if user.get("role") not in ("owner", "coach", "setter", "closer"): return mark(s, "skipped", "the pipeline is for the owner and sales team")
+                lr = res.get("leads") or {}
+                if "connected" in lr:   # G23: the live search already saved its finds to Leads; without it there is nothing real to load
+                    return mark(s, "done" if lr.get("saved_lead_ids") else "skipped",
+                                f"{len(lr.get('saved_lead_ids') or [])} saved to your Leads by the search" if lr.get("connected") else "lead search isn't connected, so nothing was loaded")
+                from . import tenancy as _tn
+                if _tn.is_client(): return mark(s, "skipped", "no lead search ran, so nothing was loaded")   # never the DEMO list in a member workspace
                 from . import prospect_scan
                 rows, _ = prospect_scan.match(plan.get("niche_q") or _profile(user).get("niche") or turn.user_text, n=5)
                 done = []

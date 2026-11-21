@@ -21,8 +21,8 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from . import auth, db
 
 router = APIRouter()
-UPDATED = "11 November 2026"
-VERSION = "2026-11-13"   # bump on any wording change; the hash of each page body is recorded in legal_versions
+UPDATED = "20 November 2026"
+VERSION = "2026-11-20"   # bump on any wording change; the hash of each page body is recorded in legal_versions
 SUPPORT_EMAIL_DEFAULT = "hello@mbangai.com"   # fix 13 Nov (Junior): the public contact. The one hard-coded fallback; OPERATOR_SUPPORT_EMAIL wins. A RECEIVING address: never mailed by the app.
 FIELDS = [("OPERATOR_LEGAL_ENTITY", "Legal entity (company or sole-trader name)"), ("OPERATOR_LEGAL_ADDRESS", "Registered or trading address"),
           ("OPERATOR_SUPPORT_EMAIL", "Support / privacy email"), ("OPERATOR_PUBLIC_URL", "Public https address of the app")]
@@ -195,11 +195,11 @@ def privacy():
 <li>We don't use data from Meta, Google or TikTok APIs for anything other than the features you use in your own workspace, and we don't transfer it to data brokers.</li>
 <li>Google user data is handled in line with the Google API Services User Data Policy, including its Limited Use requirements.</li></ul>
 <h2>Who processes data for us</h2>{_processors()}
-<h2>International transfers</h2><p>Some of these providers process data outside the UK and EEA (for example in the United States). Where they do, transfers rely on the UK International Data Transfer Addendum or the EU Standard Contractual Clauses offered by each provider.</p>
+<h2>International transfers</h2><p>Some of these providers process data outside the UK and EEA (for example in the United States). Where they do, transfers rely on the UK International Data Transfer Addendum or the EU Standard Contractual Clauses offered by each provider. {_hosting_sentence()}</p>
 <h2>How long we keep it</h2>
 <p>Workspace data is kept while your account is active. Disconnecting a service deletes its stored token immediately. If a paid plan ends because payment failed, your data is kept for {BS.DATA_KEEP_DAYS} days so that paying restores everything, and then it is reviewed for deletion. When you close your account or ask us to delete your data, we delete it within 30 days, except records we must keep by law (for example invoices and payment records).</p>
 <h2>Your rights</h2>
-<p>You can ask to access, correct, export or delete your data, object to processing, or withdraw consent, by emailing us (above). You can also complain to the Information Commissioner's Office (ico.org.uk). See <a href='/data-deletion'>Data deletion</a> for how to delete, and the <a href='/support'>Support</a> page for help.</p>
+<p>The workspace owner can download everything the workspace holds, or request its deletion, in the app under Settings → Privacy &amp; data. You can also ask to access, correct, export or delete your data, object to processing, or withdraw consent, by emailing us (above). You can also complain to the Information Commissioner's Office (ico.org.uk). See <a href='/data-deletion'>Data deletion</a> for how to delete, and the <a href='/support'>Support</a> page for help.</p>
 <h2>Cookies</h2><p>See the <a href='/cookies'>Cookie Policy</a>.</p>
 <h2>Children</h2><p>MBang AI is for businesses and is not meant for anyone under 18.</p>
 <h2>Security</h2>
@@ -298,16 +298,41 @@ def support():
 <li><b>Nothing is sent or spent without you</b>: messages, posts and ad spend wait for your approval in the app.</li>
 <li><b>Delete your data</b>: see <a href='/data-deletion'>Data deletion</a>.</li></ul>""", "support", "Get help with MBang AI by email at hello@mbangai.com. We reply within two working days.")
 
+HOSTING_ENV = "OPERATOR_HOSTING_REGION"   # G13 (Junior decision): e.g. "the United States (Oregon)". Unset = neutral wording, no place named.
+def _hosting_sentence():
+    v = _env(HOSTING_ENV)
+    if v and not _is_placeholder(v): return f"Workspace data is hosted in {html.escape(v[:120])}."
+    return "Workspace data is stored by our hosting provider (listed above), which may be outside the UK."
+
+def _self_serve_steps():
+    """G13: the public page says exactly what Settings → Privacy & data does (office.export_bytes / request_delete / cancel_delete)."""
+    try:
+        from . import office
+        cancel, erase, phrase, closes = office.CANCEL_DAYS, office.ERASE_DAYS, office.DELETE_PHRASE, office.wipe_enabled()
+    except Exception: cancel, erase, phrase, closes = 7, 30, "DELETE MY ACCOUNT", False
+    after = ("Your workspace closes straight away. To change your mind, contact us within the cancel window." if closes else
+             f"Nothing is erased for {cancel} days: until then you can cancel it on the same card, and the workspace keeps working.")
+    return (f"<h2>Do it yourself in the app (workspace owner)</h2>"
+            f"<p>Open <b>Settings → Privacy &amp; data</b>. Only the owner of a workspace sees this card; team members ask their workspace owner.</p>"
+            f"<ul><li><b>Download my data</b>: a ZIP file straight away, with one file per kind of record (chats, builds, leads, drafts and approvals, memory, credit history), "
+            f"your published pages and the form entries they collected, and a manifest listing what is inside. Passwords, sign-in sessions and connected-app keys are never included.</li>"
+            f"<li><b>Request deletion</b>: type <b>{html.escape(phrase)}</b> and confirm. You get a reference code at once. {after} "
+            f"After that we complete the deletion within {erase} days of your request. You can check the reference below at any time. "
+            f"Records we must keep by law (for example invoices and payment records) are kept.</li></ul>")
+
 @router.get("/data-deletion", include_in_schema=False)
 def data_deletion_page():
     return _page("Data Deletion", f"""
-<p>You can delete the data MBang AI holds about you in any of these ways:</p>
+<p>You can download or delete the data MBang AI holds about you. The quickest way is in the app; you can also email us.</p>
+{_self_serve_steps()}
+<h2>Other ways</h2>
 <ol><li><b>Disconnect a service</b>: in the app open the service's card and choose Disconnect. Its stored token is deleted straight away.</li>
 <li><b>Remove MBang AI from Facebook</b>: Facebook Settings → Apps and Websites → MBang AI → Remove, and tick the option to delete. Meta tells us automatically; we delete your Meta tokens and the Meta data in your workspace and give you a confirmation code you can check below.</li>
 <li><b>Ask us</b>: {_contact()} Tell us the login you use; we'll confirm and delete within 30 days.</li></ol>
-<h2>Download or delete your whole workspace</h2>
+<h2>By email (if you can't sign in, or you're not the workspace owner)</h2>
 <p>Email <a href='mailto:{ON_REQUEST_EMAIL}'>{ON_REQUEST_EMAIL}</a> from the address you sign in with and say "export my data" or "delete my
 workspace". We send the export, or complete the deletion and email you a receipt, within 30 days (UK GDPR Articles 15 and 17).</p>
+<h2>Where your data is kept</h2><p>{_hosting_sentence()}</p>
 <h2>Check a deletion request</h2>
 <form method='get' action='/data-deletion/status'><input name='code' placeholder='Confirmation code' aria-label='Confirmation code' required> <button>Check</button></form>""", "data-deletion", "How to delete your MBang AI data and connected-account tokens, and how to check a deletion request.")
 
@@ -379,7 +404,8 @@ def data_deletion_status(code: str = ""):
     with db.use(db.DB): r = db.q("SELECT * FROM data_deletion_requests WHERE code=?", ((code or "").strip().upper(),), one=True)
     if not r: return _page("Deletion request", f"<p>No request found for <code>{e(code)}</code>. Check the code, or contact us: {_contact()}</p>")
     when = time.strftime("%d %b %Y %H:%M UTC", time.gmtime(r["done"] or r["created"]))
-    st = "Completed: your data has been deleted." if r["status"] == "deleted" else f"Status: {e(r['status'])}"
+    st = {"deleted": "Completed: your data has been deleted.", "pending": "Requested: not erased yet. It is completed within 30 days of the request.",
+          "cancelled": "Cancelled: nothing was erased."}.get(r["status"]) or f"Status: {e(r['status'])}"
     return _page("Deletion request", f"<p>Request <code>{e(r['code'])}</code>. {st} ({when}).</p>")
 
 @router.get("/api/legal/readiness")

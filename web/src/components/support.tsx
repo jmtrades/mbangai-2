@@ -43,7 +43,7 @@ export function SupportDock({ page }: { page?: string }) {
   return (
     <>
       <button type="button" data-stuck-button onClick={() => setOpen((o) => !o)} aria-expanded={open}
-        className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-rule bg-background px-4 py-2 text-[13px] font-medium shadow hover:bg-muted">
+        className="fixed right-3 bottom-3 z-40 flex items-center gap-2 rounded-full border border-rule bg-background px-3 py-1.5 text-[13px] font-medium shadow hover:bg-muted sm:right-4 sm:bottom-4 sm:px-4 sm:py-2">
         <LifeBuoy size={16} aria-hidden /> I'm stuck{mine?.unseen ? <Badge tone="ok">{mine.unseen} new</Badge> : null}
       </button>
       {open && (

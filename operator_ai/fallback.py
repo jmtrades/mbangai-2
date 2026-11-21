@@ -44,6 +44,19 @@ def void_charge():
     return done
 
 
+def void_reason(why):
+    """G18: after void_charge(), say why on the open charge box, so the credits history gets a 0-credit "<what>: no charge (<why>)" row."""
+    try:
+        from . import usage
+        box = usage._ONE.get()
+        if box is not None and why:
+            with usage._ONE_LOCK: box["void_reason"] = str(why)[:120]
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def mark(out, text_key="answer"):
     """Mark a dict result as a built-in fallback: ai False, visible label on the text, cost_credits 0, pending charge voided."""
     if not isinstance(out, dict): return out

@@ -65,7 +65,8 @@ def login(tid: str, request: Request, resp: Response, p: dict = Body(...)):
     username, password = p.get("username", ""), p.get("password", "")
     if not isinstance(username, str) or not isinstance(password, str) or not username or not password or len(username) > 200 or len(password) > 500:
         raise HTTPException(400, "Enter a username and password")
-    ip, key = (request.client.host if request.client else "?"), f"{tid}:{username}"
+    from .buyer import client_ip   # G2: the one trusted-hop helper, never the forgeable leftmost X-Forwarded-For
+    ip, key = client_ip(request), f"{tid}:{username}"
     wait = auth.throttled(ip, key)
     if wait: raise HTTPException(429, auth.LOCKED_MSG.format(m=max(1, wait // 60)), headers={"Retry-After": str(wait)})
     with tenancy.use(_tenant(tid)):
@@ -194,7 +195,7 @@ def ads_insights(tid: str, request: Request, account: str = "", level: str = "ad
         if level not in ("campaign", "adset", "ad"): raise HTTPException(400, "level: campaign | adset | ad")
         try: a = ads_mod.get_adapter(account or None)
         except connectors.NeedsLogin as e: raise HTTPException(409, str(e))
-        return {"adapter": a.name, "account": account, "rows": a.insights(level)}
+        return ads_mod.practice_payload({"adapter": a.name, "account": account, "rows": a.insights(level)}, a.name == "mock")   # G26
 
 def mount(app: FastAPI):
     app.include_router(router, prefix="/t")

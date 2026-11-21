@@ -16,7 +16,8 @@ PROF = {"business_name": "Back Right Physio", "offer": "a 6-week back pain rehab
         "result": "get through the workday without pain", "pain": "another month of painkillers", "price": 450, "currency": "GBP"}
 GOOD = {"opener": "I help desk workers with lower back pain get through the workday without pain, and your reel on pacing long runs is exactly the crowd I work with.",
         "followups": ["Desk workers in Northside Studio's crowd often stretch after the run instead of before it. I can send the short routine I give clients. Reply 'routine' and I'll send it.",
-                      "I've sketched how a 6-week back pain rehab programme could sit alongside your classes. Reply 'sketch' and it's yours."]}
+                      "I've sketched how a 6-week back pain rehab programme could sit alongside your classes. Reply 'sketch' and it's yours.",
+                      "This is my last note for now. If back pain at the desk comes up for your crowd, reply 'desk' and I'll send the setup checklist."]}   # G22: day 3/7/14
 
 
 @pytest.fixture
@@ -92,7 +93,7 @@ def test_ai_draft_uses_only_stored_lead_facts_and_member_context_and_is_charged_
     rows = _debits(member)[: len(_debits(member)) - n0]
     assert len(rows) == 1 and "Outreach draft: Sam Lee" in rows[0]["detail"]   # one ledger row for the whole draft
     q = _queue(member, lead["id"])
-    assert [x["kind"] for x in q] == ["opener", "follow-up day 3", "follow-up day 7"]
+    assert [x["kind"] for x in q] == ["opener", "follow-up day 3", "follow-up day 7", "follow-up day 14"]   # G22 cadence
     assert q[0]["body"] == GOOD["opener"] and all(x["meta"]["ai"] is True and x["meta"]["template"] is False for x in q)
     # the observation is now a fact stored on the lead
     with tenancy.use(member["t"]):
@@ -104,12 +105,12 @@ BAD = {
     "question in opener": {**GOOD, "opener": "Are your runners getting back pain after long runs?"},
     "two statements": {**GOOD, "opener": "I help desk workers get through the workday without pain. Your reel on pacing caught my eye."},
     "pleasantry": {**GOOD, "opener": "Hope you're well, I help desk workers with lower back pain get through the workday without pain."},
-    "price": {**GOOD, "followups": ["It's only £450 for the full programme. Reply 'yes' and I'll send details.", GOOD["followups"][1]]},
-    "income": {**GOOD, "followups": ["Clients usually double your revenue in a month with this. Reply 'notes' and I'll send them.", GOOD["followups"][1]]},
-    "checking in": {**GOOD, "followups": ["Just checking in on my last message. Reply 'notes' and I'll send them.", GOOD["followups"][1]]},
+    "price": {**GOOD, "followups": ["It's only £450 for the full programme. Reply 'yes' and I'll send details.", *GOOD["followups"][1:]]},
+    "income": {**GOOD, "followups": ["Clients usually double your revenue in a month with this. Reply 'notes' and I'll send them.", *GOOD["followups"][1:]]},
+    "checking in": {**GOOD, "followups": ["Just checking in on my last message. Reply 'notes' and I'll send them.", *GOOD["followups"][1:]]},
     "invented fact": {**GOOD, "opener": "I help desk workers with lower back pain get through the workday without pain, and I saw you ran the Brighton Marathon."},
-    "invented number": {**GOOD, "followups": ["Most of my 40 clients stretch before the run. Reply 'routine' and I'll send it.", GOOD["followups"][1]]},
-    "question in follow-up": {**GOOD, "followups": ["Would a short stretching routine help your members? Reply 'routine' and I'll send it.", GOOD["followups"][1]]},
+    "invented number": {**GOOD, "followups": ["Most of my 40 clients stretch before the run. Reply 'routine' and I'll send it.", *GOOD["followups"][1:]]},
+    "question in follow-up": {**GOOD, "followups": ["Would a short stretching routine help your members? Reply 'routine' and I'll send it.", *GOOD["followups"][1:]]},
     "missing follow-up": {"opener": GOOD["opener"], "followups": []},
 }
 
@@ -164,7 +165,7 @@ def test_ai_paused_gives_a_clean_template_that_says_so_and_never_calls_the_model
     assert out["message"].startswith("This is the built-in template, not an AI draft: AI answers are")   # the plain A1 reason (paused / off)
     assert len(_debits(member)) == n0
     q = _queue(member, lead["id"])
-    assert len(q) == 3 and all(x["status"] == "pending" for x in q)
+    assert len(q) == 4 and all(x["status"] == "pending" for x in q)
     assert q[0]["body"] == ("I help desk workers with lower back pain get through the workday without pain, and I noticed your last post.")
     for x in q: _grammatical(x["body"])
 
@@ -259,7 +260,7 @@ def test_drafts_only_land_in_the_approval_queue(member, monkeypatch):
     lead = _lead(member)
     out = member["c"].post(f"/api/leads/{lead['id']}/outreach", json={}).json()
     q = _queue(member, lead["id"])
-    assert {x["status"] for x in q} == {"pending"} and len(out["drafts"]) == 3
+    assert {x["status"] for x in q} == {"pending"} and len(out["drafts"]) == 4
     assert all(x["meta"]["prospect_facing"] and x["meta"]["draft_only"] and x["recipient"] == lead["email"] for x in q)
     assert q[1]["meta"]["prior_contact"] == f"opener queue {q[0]['id']}"
     with tenancy.use(member["t"]):

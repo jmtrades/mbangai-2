@@ -314,11 +314,18 @@ def queries(u=Depends(R("console"))): return console.recent_queries()
 def members(u=Depends(R("console"))): return console.members()
 @router.post("/api/owner/members/invite")
 def invite(p: dict = Body(...), u=Depends(R("console"))): return console.invite(p.get("rows") or [], u["username"])
+def _no_mock_payments():
+    """G12: mock payment routes don't exist on the hosted app. OPERATOR_ENV=production already answers 403 (live_ops guard); on the
+    public host without that flag they are a plain 404. Real Stripe events have one path: /api/billing/stripe/webhook."""
+    from . import public_edge, live_ops
+    if public_edge.public_host() or live_ops.production(): raise HTTPException(404, "Not Found")
 @router.post("/api/owner/members/simulate-payment")
 def sim_pay(p: dict = Body(...), u=Depends(R("console"))):
+    _no_mock_payments()
     return _e(console.simulate_payment, V.s(p, "email", maxlen=200).strip().lower(), V.s(p, "name", maxlen=200) or "New member", V.s(p, "type", "checkout.session.completed", maxlen=80))
 @router.post("/api/payments/mock/webhook")
 async def pay_webhook(request: Request):
+    _no_mock_payments()
     body = await request.body()
     try: return console.payment_webhook(body, request.headers.get("x-mock-signature", ""), request.headers.get("stripe-signature", ""))
     except connectors.NeedsLogin as e: raise HTTPException(409, str(e))

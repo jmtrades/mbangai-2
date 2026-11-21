@@ -13,6 +13,12 @@ from .. import db
 GRAPH_VERSION = os.environ.get("OPERATOR_META_GRAPH_VERSION", "v26.0")
 MODE = os.environ.get("OPERATOR_ADS_MODE", "mock")
 ALLOWLIST = {a.strip() for a in os.environ.get("OPERATOR_META_ALLOWLIST", "").split(",") if a.strip()}   # EMPTY by default
+PRACTICE_LABEL = "Practice account (no real spend, sample numbers)"   # G26: one label on every practice ads payload and screen
+def practice_payload(d, practice=True):
+    """G26: stamp a member-facing ads payload: practice=True + the label until a real account is connected."""
+    d = dict(d or {}); d["practice"] = bool(practice)
+    if practice: d["practice_label"] = PRACTICE_LABEL
+    return d
 WRITE_OPS = {"create_campaign", "create_adset", "create_ad", "upload_creative", "set_targeting", "set_status", "set_budget"}
 
 class AdsAdapter:

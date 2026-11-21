@@ -35,7 +35,7 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
       <Card className="mb-4">
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
           {needs ? <><Badge tone="warn">{needs}</Badge><span className="text-muted-foreground">Add the Meta key under Settings &gt; Connections, then run Diagnose (read-only). The webinar and VSL side already runs on your data.</span></> : <>
-          <Badge tone="warn">Practice account</Badge>
+          <Badge tone="warn">Practice account (no real spend, sample numbers)</Badge>
           <span className="text-muted-foreground">{acct.data?.account ? `${neutral(acct.data.account.name)} · ${acct.data.account.id}` : "…"} · fictional data, no real money. No real ad account is connected.</span></>}
         </div>
       </Card>

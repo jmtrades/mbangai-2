@@ -139,7 +139,8 @@ def _set(resp, request, m, name):
 
 _FAILS = {}
 def _throttle(slug, request):
-    ip = request.headers.get("x-forwarded-for", request.client.host if request.client else "?").split(",")[0].strip()
+    from .buyer import client_ip   # G2: the leftmost X-Forwarded-For entry is the client's own choice; never key a limit on it
+    ip = client_ip(request)
     k = (slug, ip); now = time.time()
     xs = [t for t in _FAILS.get(k, []) if t > now - 900]; _FAILS[k] = xs
     return len(xs) >= 10, k

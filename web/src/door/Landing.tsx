@@ -372,8 +372,8 @@ function DiffRows() {
 type Item = string | [string, "R"];
 const RUNS: { g: string; items: Item[] }[] = [
   { g: "24/7 coaching", items: ["Ask anything, day or night", "Coached in the programme's method", "Remembers your business", "Finds your one bottleneck", "Your next moves, in order", "Objection and script practice", "Feedback on anything you paste", ["Cited lessons on every answer", "R"]] },
-  { g: `Talk to ${PRODUCT_BRAND}`, items: ["Speak your question", "Hear every answer read aloud", ["Talking AI avatar sessions", "R"], ["Live voice and video calls with the AI", "R"]] },
-  { g: "Reviews", items: ["Sales call reviews", "Loom reviews, from the link", "Ad reviews", "Funnel and page reviews", "VSL reviews", "Webinar reviews", ["Watches the recording itself", "R"]] },
+  { g: `Talk to ${PRODUCT_BRAND}`, items: [["Speak your question", "R"], ["Hear every answer read aloud", "R"], ["Talking AI avatar sessions", "R"], ["Live voice and video calls with the AI", "R"]] },
+  { g: "Reviews", items: ["Sales call reviews", ["Loom reviews, from the link", "R"], "Ad reviews", "Funnel and page reviews", "VSL reviews", "Webinar reviews", ["Watches the recording itself", "R"]] },
   { g: "Offer and positioning", items: ["Niche and ideal client", "Offer stack", "Unique mechanism", "Price and value logic", "Messaging in your buyer's words"] },
   { g: "Research", items: ["Market research", "Competitor ad breakdowns", "Reads any web page", "Where your buyers hang out", "Who to contact, and how many a day"] },
   { g: "Getting clients", items: ["Outreach plan", "DM, email and video-pitch scripts", "Follow-up sequences", "Sales call scripts", "Objection handling", "Lead qualifying", ["Books calls into your calendar", "R"]] },
@@ -447,13 +447,13 @@ function TeamStack() {
 
 /* ------------------------------------------------------------------ a day with the assistant (example timeline) */
 const DAY: [string, string, string, "done" | "wait" | "you"][] = [
-  ["06:00", "Reads yesterday's numbers", "Spots that webinar show-ups dropped, and makes that today's bottleneck.", "done"],
+  ["06:00", "Reads yesterday's numbers", "From the numbers you've logged, finds today's bottleneck. Ad figures stay practice sample numbers until you connect a real ad account.", "done"],
   ["07:00", "Writes three show-up reminders", "48 hours, morning of, 10 minutes before. Queued for your yes.", "wait"],
   ["09:30", "Reviews your sales call", "Flags the moment the price objection landed, and the line to use next time.", "done"],
   ["11:00", "Builds Thursday's registration page", "Written for your buyer. Publishes when you approve it.", "wait"],
   ["13:00", "Researches three competitors' ads", "Turns what it found into three new angles for your offer.", "done"],
-  ["14:30", "Coaches you out loud", "You ask how to answer “I need to think about it”. It talks you through it, in the method.", "you"],
-  ["16:00", "Cuts two ads from your own footage", "Campaign set up paused, inside the cap you set.", "wait"],
+  ["14:30", "Coaches you through it", "You ask how to answer “I need to think about it”. It talks you through it in chat, in the method. Voice is rolling out.", "you"],
+  ["16:00", "Cuts two ads from your own footage", "Set up paused in the practice account: no real spend until you connect an account and approve.", "wait"],
   ["18:00", "Drafts follow-ups for today's new leads", "One per lead, from what they told you.", "wait"],
   ["21:00", "Logs the day", "What it did, what it used, and the two things it needs from you tomorrow.", "done"],
 ];
@@ -472,7 +472,7 @@ function Day() {
           </li>
         ))}
       </ol>
-      <p className="mt-8 max-w-[44rem] text-[13px] leading-relaxed text-[#a8a6c4]">Example day with sample content. Anything that sends, publishes or spends waits for your approval. Calendar booking, sending from your inbox, live ad launches and scheduled jobs are rolling out.</p>
+      <p className="mt-8 max-w-[44rem] text-[13px] leading-relaxed text-[#a8a6c4]">Example day with sample content. Anything that sends, publishes or spends waits for your approval. Calendar booking, sending from your inbox, live ad launches, scheduled jobs and voice are rolling out.</p>
     </div>
   );
 }

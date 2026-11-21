@@ -15,10 +15,15 @@ PLAN = {"dayone": ["owner"], "reviewer": ["owner", "student"], "critique": ["set
         "chain": ["owner", "coach", ("owner", "step=5", "-step5")], "coaching": ["student", "coach"], "students": ["coach", "owner"], "leads": ["setter", "owner"],
         "actions": ["owner"], "settings": ["owner"],
         "chat": ["student", "owner"], "profile": ["student"], "workers": ["owner", "student"], "calls": ["closer", "owner"], "deck": ["student", "owner"],
-        "channels": ["owner"], "console": ["owner"]}
+        "channels": ["owner"], "console": ["owner"], "pipeline": ["owner"]}   # G35: pipeline + calls checked at 390px for overflow and overlap
 VIEWPORTS = {"desktop": (1440, 900), "mobile": (390, 844)}
 BANNED_ALL = re.compile(r"haynes|fladlien|\bdevin\b", re.I)                   # never on any MBang-facing screen
 BANNED_STUDENT = re.compile(r"haynes|fladlien|\bdevin\b|m\s?-?bang|megalodon", re.I)   # student views: no source or business names
+
+# G35: scrolled to the bottom, the floating "I'm stuck" button must not cover any control in the page (bounding-box intersection)
+STUCK_OVERLAP = """() => { window.scrollTo(0, document.documentElement.scrollHeight); const s = document.querySelector('[data-stuck-button]'); if (!s) return false;
+  const a = s.getBoundingClientRect(); return [...document.querySelectorAll('main button, main input, main select, main textarea, main a')].some((e) => {
+  const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }); }"""
 
 def shoot(screens):
     OUT.mkdir(parents=True, exist_ok=True); report = []
@@ -44,7 +49,8 @@ def shoot(screens):
                     text = pg.inner_text("body")
                     banned = (BANNED_STUDENT if role == "student" else BANNED_ALL).findall(text)
                     report.append({"screen": scr, "role": role, "viewport": vp, "file": str(f.relative_to(OUT.parent.parent)), "ready_s": ready_s, "errors": errs, "banned_names": banned,
-                                   "demo_label": "DEMO" in text.upper(), "h_overflow": pg.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1")})
+                                   "demo_label": "DEMO" in text.upper(), "h_overflow": pg.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"),
+                                   "stuck_overlap": pg.evaluate(STUCK_OVERLAP)})
                     ctx.close()
         b.close()
     rp = OUT / "report.json"; old = json.loads(rp.read_text()) if rp.exists() else []
@@ -54,5 +60,5 @@ def shoot(screens):
 
 if __name__ == "__main__":
     rep = shoot(sys.argv[1:] or list(PLAN))
-    for r in rep: print(r["file"], r["ready_s"], "OK" if not (r["errors"] or r["banned_names"] or r["h_overflow"]) else f"PROBLEM {r['errors']} {r['banned_names']} overflow={r['h_overflow']}")
+    for r in rep: print(r["file"], r["ready_s"], "OK" if not (r["errors"] or r["banned_names"] or r["h_overflow"] or r["stuck_overlap"]) else f"PROBLEM {r['errors']} {r['banned_names']} overflow={r['h_overflow']} stuck_overlap={r['stuck_overlap']}")
     sys.exit(1 if any(r["errors"] or r["banned_names"] or r["h_overflow"] for r in rep) else 0)

@@ -208,6 +208,14 @@ def _run_locked(user_row, sid, manual=False, now=None):
         tid = agent.new_thread(user_row); s["thread_id"] = tid
     try: db.x("UPDATE threads SET title=?, archived=0 WHERE id=?", (f"Scheduled: {s['title']}"[:80], tid))
     except Exception: pass
+    if s["kind"] == "weekly_report":   # G30: no agent turn, no AI: build from measured numbers -> Deliverable + bell + optional email draft
+        from . import weekly_report
+        res = weekly_report.deliver(user_row, now, manual=manual)
+        s["runs"] = (s.get("runs") or [])[-19:] + [{"at": time.time(), "thread_id": tid, "status": "done" if res.get("deliverable_id") else "skipped", "manual": manual,
+                                                     "deliverable_id": res.get("deliverable_id"), "queue_id": res.get("queue_id")}]
+        if not manual: s["next_run"] = next_run(s, max(now or 0, time.time())) if s["active"] else None
+        _save(user_row["username"], xs)
+        return None
     if s["kind"] == "lead_followups":   # no agent turn: draft follow-ups straight into the approval queue (nothing is sent)
         from . import lead_followups
         res = lead_followups.sweep(int(s.get("days") or 3), now)

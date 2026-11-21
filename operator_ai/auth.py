@@ -24,10 +24,33 @@ def init():
 
 th = db.tok_hash   # stored form of a session token
 
-def hashpw(pw, salt=None):
-    salt = salt or secrets.token_hex(8); return f"{salt}${hashlib.pbkdf2_hmac('sha256', pw.encode(), salt.encode(), 100_000).hex()}"
+# G3: PBKDF2-SHA256 at OWASP 2023's 600,000 iterations with a 16-byte salt, stored as "pbkdf2_sha256$<iterations>$<salt>$<hex>".
+# Old hashes ("<8-byte hex salt>$<hex>", 100,000 iterations) still verify and are rewritten on the next successful sign-in.
+PW_SCHEME, PW_MIN_ITERATIONS, LEGACY_ITERATIONS = "pbkdf2_sha256", 600_000, 100_000
+def pw_iterations():
+    """OPERATOR_PW_ITERATIONS may RAISE the work factor anywhere. A lower value is honoured only off the public host (the offline
+    test suite uses it to stay fast); on the hosted app nothing below 600,000 is ever written."""
+    try: n = int(os.environ.get("OPERATOR_PW_ITERATIONS") or PW_MIN_ITERATIONS)
+    except ValueError: n = PW_MIN_ITERATIONS
+    if n < PW_MIN_ITERATIONS and (_public_host() or os.environ.get("OPERATOR_ENV", "").strip().lower() in ("production", "prod", "live")): n = PW_MIN_ITERATIONS
+    return max(1000, n)
+def _pbkdf2(pw, salt, n): return hashlib.pbkdf2_hmac("sha256", pw.encode(), salt.encode(), n).hex()
+def hashpw(pw, salt=None, iterations=None):
+    n = iterations or pw_iterations(); salt = salt or secrets.token_hex(16)
+    return f"{PW_SCHEME}${n}${salt}${_pbkdf2(pw, salt, n)}"
 def checkpw(pw, h):
-    salt, _ = h.split("$", 1); return hmac.compare_digest(hashpw(pw, salt), h)
+    if not isinstance(h, str) or not isinstance(pw, str): return False
+    parts = h.split("$")
+    if len(parts) == 4 and parts[0] == PW_SCHEME and parts[1].isdigit():
+        return hmac.compare_digest(_pbkdf2(pw, parts[2], int(parts[1])), parts[3])
+    if len(parts) == 2:   # legacy: "<salt>$<hex>" at 100,000 iterations
+        return hmac.compare_digest(_pbkdf2(pw, parts[0], LEGACY_ITERATIONS), parts[1])
+    return False
+def needs_rehash(h):
+    """True when a stored hash is older or weaker than what hashpw() writes now (legacy format, fewer iterations, short salt)."""
+    parts = (h or "").split("$")
+    if len(parts) != 4 or parts[0] != PW_SCHEME or not parts[1].isdigit(): return True
+    return int(parts[1]) < pw_iterations() or len(parts[2]) < 32
 
 def create_user(username, role, display, pw=DEMO_PASSWORD, student_id=None, demo=True):
     assert role in ROLES
@@ -42,6 +65,9 @@ def login(username, pw, prefix=""):
     u = db.q("SELECT * FROM users WHERE username=?", (username,), one=True)
     if u and u["demo"] and _public_host(): return None   # no demo back door on mbangai.com
     if not u or not checkpw(pw, u["pw"]): return None
+    if needs_rehash(u["pw"]):   # G3: upgrade an old hash now that we hold the right password; a failed write never blocks sign-in
+        try: db.x("UPDATE users SET pw=? WHERE id=? AND pw=?", (hashpw(pw), u["id"], u["pw"]))
+        except Exception as e: print("password rehash:", type(e).__name__)
     return _session(u, prefix)
 
 def _session(u, prefix=""):

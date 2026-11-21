@@ -200,7 +200,8 @@ def lead_outreach(lid: int, p: dict = Body(default={}), u=Depends(R("leads"))):
         try:
             from . import member_context as _mc; prof = _mc.profile(u["username"]) or {}
         except Exception: prof = {}
-    days = (3, 7) if p.get("followups", True) else ()
+    from . import followup_cadence as _FC
+    days = _FC.days() if p.get("followups", True) else ()   # G22: the shared cadence (default day 3/7/14)
     name = (row.get("name") or to or "this lead").strip()
     d = OL.lead_drafts(row, prof, days=days, label=f"Outreach draft: {name}")
     if d.get("missing"):

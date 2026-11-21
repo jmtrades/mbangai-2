@@ -92,9 +92,16 @@ def report():
     name, age = _latest_backup()
     items.append(_item("backups", "A backup newer than 26 hours exists", age is not None and age < 26,
                        f"latest {name} ({age:.1f} h old)" if name else "no backup archive found in OPERATOR_BACKUP_DIR", owner="Junior / Render"))
-    dsn = any((os.environ.get(k) or "").strip() for k in ("OPERATOR_SENTRY_DSN", "SENTRY_DSN"))
-    items.append(_item("error_tracker", "Error tracker configured (OPERATOR_SENTRY_DSN)", dsn, "set the DSN name in Render; errors also go to data/logs/errors.jsonl",
+    from . import ops_alerts as _oa   # G4: a set DSN is now actually used (built-in reporter, no SDK); an invalid one says so
+    ts = _oa.tracker_status(); sk = _oa.sink_status()
+    items.append(_item("error_tracker", "Error tracker configured (OPERATOR_SENTRY_DSN)", ts["configured"], ts["state"] + "; errors also go to data/logs/errors.jsonl",
                        blocking=False, owner="Ramsey"))
+    items.append(_item("alert_sink", "Push alerts configured (OPERATOR_ALERT_WEBHOOK / OPERATOR_ALERT_EMAIL)", sk["configured"],
+                       sk["state"] + (": " + ", ".join(sk["channels"]) if sk["channels"] else ""), blocking=False, owner="Junior"))
+    from . import offsite_backup as _ob   # G5
+    oo = _ob.status()
+    items.append(_item("offsite_backup", "Off-site backup copy (S3/R2/B2) configured and fresh", oo["configured"] and oo.get("fresh") is True,
+                       oo["state"], blocking=False, owner="Junior"))
     opened, blocked = _open_errors()
     items.append(_item("open_errors", "OPEN_ERRORS.md has no open item", opened == [], "open: " + ", ".join(opened or []) if opened else
                        (f"blocked on a named person: {', '.join(blocked)}" if blocked else "none"), owner="Claude"))

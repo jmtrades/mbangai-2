@@ -99,6 +99,14 @@ SEED_RX = re.compile(r"\bQA[ _-]?test\b|\((?:fake|FAKE)\b|\bDELETE ME\b|\blivete
 def is_seed(v):
     return isinstance(v, str) and bool(SEED_RX.search(v))
 
+# G34: the member counterpart of D3 (tenancy.is_test): a chat or deliverable whose title/request carries QA seed text or a test mark
+# ("(test 2)", "[test]", "DELETE ME", "QA test ...", "e2e ...") is a leftover test row and is hidden from member lists on read.
+# Plain words like "A/B test plan", "Test my offer", "QA my page" or a smoke-alarm niche are real work and stay.
+TEST_ROW_RX = re.compile(r"\(test|\[test\b|\bdelete[ _-]?me\b|^\s*e2e\b", re.I)
+
+def is_test_row(*texts):
+    return any(isinstance(t, str) and (is_seed(t) or bool(TEST_ROW_RX.search(t))) for t in texts)
+
 def hide_seed(x):
     """B6/C5 (248be6d9 retest): text stored before the seed filter (old builds, ad image prompts, playbooks, memory facts) never shows
     QA seed text. Lines/sentences matching SEED_RX are dropped; dicts and lists are cleaned recursively; other values pass through."""

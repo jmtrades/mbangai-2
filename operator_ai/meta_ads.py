@@ -103,7 +103,7 @@ def status():
             "live_enabled": settings.get("live_meta_enabled", False) is True, "live_blockers": g["reasons"], "auto_cap": cap,
             "currency": settings.get("meta_currency", "GBP"), "target_cpr": target_cpr(),
             "setup_needed": [] if a["ready"] else ["OPERATOR_META_APP_ID", "OPERATOR_META_APP_SECRET"] + ([] if a["config_id"] else ["OPERATOR_META_LOGIN_CONFIG_ID (optional, Facebook Login for Business)"]),
-            "practice_label": "PRACTICE Meta account (simulated, no real money)"}
+            "practice": mode() != "live", "practice_label": "Practice account (no real spend, sample numbers)"}
 
 def target_cpr():
     v = settings.get("meta_target_cpr", None)
@@ -645,7 +645,9 @@ def _num(x):
 def performance(m=None):
     """Insights for every ad set this app launched, with a verdict per ad set from the KB rules."""
     m = m or mode(); cs = campaigns(m)
-    if not cs: return {"mode": m, "rows": [], "campaigns": [], "target": target_cpr()}
+    if not cs:
+        from .adapters.ads import practice_payload
+        return practice_payload({"mode": m, "rows": [], "campaigns": [], "target": target_cpr()}, m != "live")
     g = graph(m); rows, camps = [], []
     for c in cs[:10]:
         pol = strategy_of(c["campaign_id"])
@@ -668,7 +670,8 @@ def performance(m=None):
             rows.append(row)
     tot = {"spend": round(sum(r["spend"] for r in rows), 2), "results": sum(r["results"] for r in rows), "daily": round(sum(r["daily_budget"] or 0 for r in rows if r["status"] == "ACTIVE"), 2)}
     tot["cpr"] = round(tot["spend"] / tot["results"], 2) if tot["results"] else None
-    return {"mode": m, "rows": rows, "campaigns": camps, "totals": tot, "target": target_cpr(), "currency": rows[0]["currency"] if rows else _currency(m)}
+    from .adapters.ads import practice_payload   # G26: practice numbers are labelled sample numbers
+    return practice_payload({"mode": m, "rows": rows, "campaigns": camps, "totals": tot, "target": target_cpr(), "currency": rows[0]["currency"] if rows else _currency(m)}, m != "live")
 
 def strategy_of(campaign_id):
     """Which named strategy (and frequency policy) a launched campaign follows; generic launches have none (generic >3 fatigue rule)."""

@@ -1838,3 +1838,52 @@ NOT done / Junior: D5 real data (set the OPERATOR_LIVE_* paths or leave "Not con
 What's next: CLAUDE_ADDENDUM_GAPS section 6 code items.
 HANDOFF: next rollback tag pre-fix-20261120g.
 ```
+
+
+```
+2026-11-20 | CLAUDE_ADDENDUM_GAPS section 6 code items | rollback tag pre-fix-20261120g (on 2449d1a4)
+Already done before this push: G19, G20, G31 (sweep found no 500s), G36, most of G16.
+Security/ops: G1 edge_guard sandboxes member pages (/s /d /w /p) whose CSP allows inline/third-party script (no allow-same-origin);
+  OPERATOR_PAGES_ORIGIN = option A separate pages domain; webinar room XSS (?r= and slide text in <script>) fixed with nonce CSP +
+  escaped JSON. G2 buyer.client_ip: on Render trusts cf-connecting-ip (Cloudflare edge overwrites it; live answers via Cloudflare,
+  so no hop count is guessed; OPERATOR_CLIENT_IP_HEADER=off falls back to OPERATOR_TRUSTED_PROXY_HOPS). G3 pbkdf2 600k + 16-byte
+  salt, rehash on login. G4 ops_alerts (SDK-free Sentry reporter, scrubbed; webhook/email alert sink, off until set). G5
+  offsite_backup (AES-256-GCM + SigV4, upkeep offsite + weekly offsite_drill, off until set). G6 scripts/load_staging.py (refuses
+  production; not run). G7/G8 docs/DEPLOY_SAFETY.md, CI on staging branch. G9 HEAD / = 200. G10 404 links + brand. G12 mock payment
+  webhook 404 on the public host. G37 /security disclosure page.
+Reviews/credits: G16 under-15-word input refused, no charge. G17 a pass needs a quote found in the work; else "Not shown", left out
+  of the score; score withheld under half assessable. G18 voided charges with a reason write a 0-credit "No charge" row
+  (credits.no_charge); work_review estimate 20. G32 critique counts from one list, honest rules-only reason, free. G33 stale results
+  cleared, skeletons (PageLoading).
+Sales: G21 member_booking (live calendar -> booking draft in approval queue; else member's own booking link; else "not
+  connected"). G22 one cadence 3/7/14 (settings followup_cadence). G23 lead_search (OPERATOR_SEARCH_PROVIDER=brave|serpapi); unset =
+  "Lead search isn't connected", demo rows never reach members. G25 hand-off from the room's own registrations into the member's
+  leads + hot-lead drafts. G30 weekly_report Monday 08:00 UK: deliverable + bell + email draft (never auto-sent).
+Agent: G24 agent_loop bounded re-plan (2 extra rounds, 10 steps, stops at 80% of chat cap). G29 untrusted.py fences page text,
+  strips directives, filters calls after a page read, audit rows. G27 client_build: 6 tracked deliverables per client, update email
+  queued. G26 practice ads label everywhere. G38 landing voice items Rolling out.
+Data/a11y/mobile: G13 data-deletion page describes the in-app export/delete (OPERATOR_HOSTING_REGION, neutral default). G14 static
+  a11y checks (alt, iframe title, accessible names, focus-visible) + fixes. G34 member test rows hidden on read (?show_test=1).
+  G35 Pipeline/Calls/nav (Menu button) at 390px. G28 OPERATOR_GOOGLE_SENSITIVE_SCOPES default off: Calendar/Gmail/Sheets/Ads
+  connect says "rolling out" with alternatives; sign-in unchanged. G15 yt-dlp found via OPERATOR_YTDLP/PATH; else "Upload the video
+  file instead", no charge; Loom item Rolling out.
+Tests (one file per process): new addendum_g_security_ops 37, reviews_credits 38, sales 19, agent 18, data_a11y 26; combined
+  re-run green: goals 19, core 32, agent 24, build1 13, credits 7, web_a11y_static 27, f140_source 9, production_isolation 10,
+  tenant_isolation_matrix 11, brand_surfaces 34, promise_audit 6, master_final b13 30 / b9_b14 13 / owner_b3 11 / platform_b3 26 /
+  c16 10 / c1 11 / d2 7 / batch1 69 / batch2 31, p9_addendum_live 24, fix6 46, ship_fixes 80, acceptance_a 34, oauth_connect 47,
+  legal_pages 15, env_selfcheck 31, public_site 16, robustness 6, retest review 22 / coach 8, a5 20, fix3_setup_a11y 2; helpers ran
+  ~200 more related files green. acceptance_b: 1 intermittent red in the combined run, 72/72 on two reruns (flake, also seen in batch
+  3). Windows-only reds unchanged. tsc, check.mjs (141), billing.test.mjs clean.
+NOT done: G1 __Host- cookie prefix; G8 maintenance page (Junior: Cloudflare/Render); G13 export of uploads + deletion receipt; G14
+  Playwright/axe run (needs install); G24 multi-day goal_engine chat path; G25 live CRM write + qualification scoring; G30 member
+  timezone; G33 1.5 s timing check; 3.3 acceptance tests other than A-INJECT/A-FUL.
+Junior settings: OPERATOR_PAGES_ORIGIN (G1 A); OPERATOR_SENTRY_DSN, OPERATOR_ALERT_WEBHOOK/_EMAIL (G4); OPERATOR_OFFSITE_S3_* +
+  OPERATOR_OFFSITE_BACKUP_KEY (G5, keep the key off Render too); Render "After CI Checks Pass" + staging (G7);
+  OPERATOR_SEARCH_PROVIDER + key (G23); OPERATOR_GOOGLE_SENSITIVE_SCOPES=1 after Google verification (G28); OPERATOR_YTDLP (G15);
+  OPERATOR_HOSTING_REGION (G13); OPERATOR_VOICE_MEMBERS=1 + remove landing "R" tags when voice is live (G38).
+Live checks: published page with pixel/GTM under the sandbox (form + pixel), webinar room under nonce CSP, curl -I / = 200, /security,
+  404 page, rate limits keyed per visitor, Reviewer link/too-short/no-charge rows, booking + lead search "not connected" copy,
+  Monday report, 390px Pipeline/Calls/Menu, Google connect cards "rolling out".
+What's next: Junior's decisions and the live verifier pass.
+HANDOFF: next rollback tag pre-fix-20261120h.
+```

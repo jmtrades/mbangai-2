@@ -5,7 +5,7 @@
 import * as React from "react";
 import { CalendarClock, ExternalLink, Loader2, Monitor, Radio, Rocket, Smartphone, Upload, Users } from "lucide-react";
 import { api } from "@/lib/api";
-import { Button, ErrorBox } from "@/components/ui";
+import { Button, ErrorBox, Skeleton } from "@/components/ui";
 import { ASK_API } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { LiveBar } from "@/components/VslFunnelCard";
@@ -251,7 +251,7 @@ export function WebinarsScreen() {
       <h1 className="text-[20px] font-semibold">Webinars</h1>
       <CostLines items={[{ key: "webinar_build", label: "A hosted webinar", note: "ask in the AI chat" }, { key: "webinar_script", label: "Script and slides only", note: "Webinar ops, Build my webinar" }]} />
       {err !== undefined ? <div className="grid gap-3"><ErrorBox error={err} /><div><Button onClick={load}>Try again</Button></div></div> :
-        list === null ? <Loader2 size={16} className="animate-spin" aria-label="Loading" /> : !list.length ?
+        list === null ? <div className="grid gap-3" aria-busy="true"><p role="status" className="text-[13px] text-muted-foreground">Loading your webinars…</p><Skeleton className="h-24" /><Skeleton className="h-24" /></div> : !list.length ?   /* G33 */
         <p className="text-[13.5px] text-muted-foreground">No webinars yet. In the AI chat, say “run a webinar for me” and I'll set it all up and run it.</p> :
         list.map((w) => <WebinarRunCard key={w.slug} c={{ webinar: w }} />)}
     </div>

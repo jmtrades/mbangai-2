@@ -44,15 +44,38 @@ def client_ip(request):
     """The connecting IP. X-Forwarded-For is only believed from loopback (the public proxy, which strips any client-sent value and adds
     the real one); a direct caller can't pick its own rate-limit bucket by sending the header."""
     ip = request.client.host if request.client else "?"
-    if __import__("os").environ.get("RENDER"):
-        # Render's own edge proxy appends the real visitor as the LAST X-Forwarded-For entry (a client can only forge earlier ones).
-        # Without this every visitor shares Render's proxy address: one bucket for all rate limits.
-        fwd = (request.headers.get("x-forwarded-for") or "").split(",")[-1].strip()
-        if fwd: return fwd[:64]
+    hdr = _ip_header()
+    if hdr:
+        # G2: on Render every request passes Cloudflare's edge, which OVERWRITES CF-Connecting-IP with the visitor's address (also when
+        # the owner's own Cloudflare sits in front), so a client can't pick it and no proxy-hop count has to be guessed.
+        v = (request.headers.get(hdr) or "").strip()
+        if v: return v[:64]
+    hops = _trusted_hops()
+    if hops:
+        # G2: Render's edge proxy (and any proxy in front of it, counted by OPERATOR_TRUSTED_PROXY_HOPS) APPENDS the address it saw.
+        # Only those last N entries were written by proxies we trust; everything to their left is whatever the client sent. uvicorn's
+        # --forwarded-allow-ips * makes request.client.host the LEFTMOST (forgeable) entry, so it is never used for limits here.
+        parts = [p.strip() for p in (request.headers.get("x-forwarded-for") or "").split(",") if p.strip()]
+        if parts: return parts[-min(hops, len(parts))][:64]
     if ip in ("127.0.0.1", "::1", "testclient"):
         fwd = (request.headers.get("x-forwarded-for") or "").split(",")[-1].strip()
         if fwd: return fwd[:64]
     return ip
+def _ip_header():
+    """G2: the edge-set client-IP header to trust. OPERATOR_CLIENT_IP_HEADER wins ("off" disables); on Render it defaults to
+    cf-connecting-ip (Render's edge is Cloudflare); elsewhere none."""
+    import os as _o
+    v = (_o.environ.get("OPERATOR_CLIENT_IP_HEADER") or "").strip().lower()
+    if v in ("off", "none", "0"): return ""
+    if v: return v
+    return "cf-connecting-ip" if _o.environ.get("RENDER") else ""
+def _trusted_hops():
+    """G2: how many proxies in front of the app append to X-Forwarded-For. OPERATOR_TRUSTED_PROXY_HOPS wins (e.g. 2 with Cloudflare
+    proxying in front of Render); on Render it defaults to 1 (Render's edge); elsewhere 0 (only the local public proxy, below)."""
+    import os as _o
+    v = (_o.environ.get("OPERATOR_TRUSTED_PROXY_HOPS") or "").strip()
+    if v.isdigit(): return min(int(v), 5)
+    return 1 if _o.environ.get("RENDER") else 0
 def _limit(request, bucket, n, window=3600):
     key = (bucket, client_ip(request)); now = time.time()
     with _RLL:

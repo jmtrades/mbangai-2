@@ -71,7 +71,13 @@ def oauth_check():
     if flag == "false": notes.append("GOOGLE_OAUTH_READY=false: the button is hidden and the start route shows a friendly page instead of Google.")
     if twin: notes.append("The app only ever sends the first redirect URI; a sign-in started on the other host is moved to it first. "
                           "Registering the second one as well is harmless.")
-    return {"switch": flag, "button_shown": enabled(), "client_id_set": bool(client_id()), "client_secret_set": bool(_secret()),
+    # G28: sign-in always asks for basic scopes only; Calendar/Gmail/Sheets/Ads connections are a separate switch (oauth_connect)
+    try:
+        from . import oauth_connect as _oc; sens = _oc.google_sensitive_on()
+    except Exception: sens = False
+    if not sens: notes.append("OPERATOR_GOOGLE_SENSITIVE_SCOPES is off: Google is used for sign-in only (openid, email, profile). Calendar, Gmail, "
+                              "Sheets and Google Ads connections show 'Rolling out' with an alternative until Google verifies those scopes.")
+    return {"switch": flag, "button_shown": enabled(), "sign_in_scopes": ["openid", "email", "profile"], "sensitive_scopes": "on" if sens else "off", "client_id_set": bool(client_id()), "client_secret_set": bool(_secret()),
             "public_url_set": bool(base), "redirect_uri": sends,
             "register_redirect_uris": ([sends] + ([twin + PATH + "/callback"] if twin else [])) if sends else [],
             "register_js_origins": ([base] + ([twin] if twin else [])) if base else [], "www_served": bool(twin), "notes": notes}

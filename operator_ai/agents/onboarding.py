@@ -1,7 +1,8 @@
 """Onboarding Agent: student intake -> 30/60/90 plan grounded in the course's launch/fulfilment material -> welcome + kickoff drafts queued.
 Package 19: the plan carries the member roadmap (phases, named owners, BLOCKED phases with reasons, no invented dates); the no-AI fallback
 cites the student's own intake and names what is unknown; milestones and the welcome draft are created once per student (stable keys);
-the kickoff calendar item is a REQUEST placeholder, never a confirmed booking (real booking belongs to areas/booking)."""
+G21: the kickoff is a real booking draft (meta.booking, booked through areas/booking on approval) only when times were read from the
+member's connected calendar; otherwise the welcome carries their own booking link, or the plan says booking isn't connected. No placeholder."""
 from .. import mbang_method as _mm
 import json
 from .. import llm, tools, db
@@ -131,7 +132,12 @@ def run(intake, _started=None):
             db.x("INSERT INTO coach_tasks(coach,student_id,title,ts) VALUES(?,?,?,?)", (coach, sid, label, time.time())); n += 1
         return {"coach": coach, "tasks": n, **({} if n else {"note": "milestones already set"})}
     asg = r.tool("assign_coach_and_milestones", {}, assign, plan_idx=4)
-    slots = next_slots(2)
+    from .. import member_booking as _mb   # G21: kickoff times only from the connected calendar; else the member's own link; else say so
+    book = _mb.offer(n=2)
+    plan["kickoff"] = {"mode": book["mode"], "link": book.get("link") or "", "note": book.get("note") or ""}
+    if book.get("link") and book["link"] not in (plan.get("welcome_message") or ""):
+        plan["welcome_message"] = (plan.get("welcome_message") or "").rstrip() + f"\n\nPick a time for your kickoff call here: {book['link']}"
+    if book["mode"] in ("link", "none") and book.get("note"): r.note(book["note"])
     from .. import action_safety as _AS
     import time as _t
     _to = intake.get("email") or intake.get("name")
@@ -142,11 +148,10 @@ def run(intake, _started=None):
            db.q("SELECT 1 FROM queue WHERE agent='onboarding' AND kind='welcome' AND (meta LIKE ? OR meta LIKE ?)", (f'%"student_id": {sid},%', f'%"student_id": {sid}}}%'), one=True):
             db.audit("onboarding", "onboarding_duplicate_skipped", f"student:{sid}", "welcome/kickoff already drafted for this student"); return []
         return _queue_now()
-    _queue_now = lambda: [
+    _queue_now = lambda: [x for x in (
         db.enqueue(r.id, "onboarding", "welcome", "email", intake.get("email") or intake.get("name"), "Welcome aboard", plan.get("welcome_message", ""), {"student_id": sid}, bool(intake.get("demo"))),
-        db.enqueue(r.id, "onboarding", "booking", "calendar (placeholder)", intake.get("email") or intake.get("name"), "Kickoff call (requested, not booked)",
-                   f"Requested slots to offer: {', '.join(slots)}. This is a request placeholder, not a confirmed booking: a person confirms the time in the booking tool.",
-                   {"student_id": sid, "booking_status": "requested"}, bool(intake.get("demo")))]
+        # G21: a real booking draft (meta.booking) only when times were read from the connected calendar; no placeholder row otherwise
+        _mb.queue_draft(r.id, "onboarding", intake.get("email"), "Kickoff call", book, {"student_id": sid}, bool(intake.get("demo")))) if x]
     qids = r.tool("queue_for_approval", {}, _queue, plan_idx=5)
     db.x("UPDATE students SET profile=? WHERE id=?", (json.dumps({**intake, "plan": plan}), sid))
     return r.finish({"student_id": sid, "gaps": gap, "assignment": asg, "plan": plan, "queued": qids, "evidence": ev})

@@ -13,6 +13,7 @@ GET /api/config
 GET /api/corpus
 GET /api/door
 GET /api/health
+GET /api/legal/business
 GET /api/live/diagnostic
 GET /api/live/lead-rescue
 GET /api/live/prospects
@@ -68,6 +69,7 @@ GET /s/{slug}/signup
 GET /s/{slug}/x/room.js
 GET /s/{slug}/x/state
 GET /s/{slug}/{page}
+GET /security
 GET /security.txt
 GET /sitemap.xml
 GET /support

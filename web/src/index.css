@@ -182,4 +182,7 @@ main table tbody tr:hover { background: color-mix(in oklab, var(--foreground) 2.
 @media (max-width: 640px) {
   table:not(.sr-only table) { display: block; max-width: 100%; overflow-x: auto; }
   main, footer, td, th, p, li { overflow-wrap: anywhere; }
+  /* G35: the floating "I'm stuck" button never sits on top of the last form field or button: the page scrolls clear of it */
+  body:has([data-stuck-button]) main { padding-bottom: 4.5rem; }
+  input, select, textarea { min-width: 0; max-width: 100%; }
 }

@@ -30,6 +30,27 @@ class OAuthError(Exception):
 G = "https://www.googleapis.com/auth/"
 GOOGLE_SCOPES = {"google_ads": [G + "adwords"], "booking": [G + "calendar.events", G + "calendar.freebusy"],
                  "sheets": [G + "spreadsheets"], "email_send": [G + "gmail.send", G + "gmail.metadata"]}
+# G28: every scope above is "sensitive" (Calendar, Sheets, Google Ads) or "restricted" (Gmail; needs a CASA assessment) and needs Google's
+# OAuth verification before non-test users can grant it. OPERATOR_GOOGLE_SENSITIVE_SCOPES=1 (Junior, once verified or while the consent
+# screen is in Testing with listed test users) lets these Connect buttons ask for them. Default OFF: Google is used for sign-in only
+# (google_signin.py: openid email profile, still governed by GOOGLE_OAUTH_READY); these areas say "Rolling out" with a working
+# alternative and the app never sends anyone to a Google consent screen that asks for an unverified scope.
+GOOGLE_SENSITIVE_ENV = "OPERATOR_GOOGLE_SENSITIVE_SCOPES"
+GOOGLE_ALTERNATIVE = {
+    "booking": "Add your own booking link to your Business profile (for example your Calendly page); messages offer that link and leads pick a time there.",
+    "email_send": "Connect email sending with your own mail service instead (an API key or SMTP login under Connections > Email sending); approved emails go out from your verified sender.",
+    "sheets": "Download any table as a CSV or Excel file and open it in Google Sheets.",
+    "google_ads": "Ads stay in practice mode for now; plans and reports still work.",
+}
+def google_sensitive_on(): return (env(GOOGLE_SENSITIVE_ENV) or "").strip().lower() in ("1", "true", "yes", "on")
+def google_rolling_out(aid):
+    """True when this Google area would need a sensitive/restricted scope and the switch is off (the Connect button must not start)."""
+    return AREA_PROVIDER.get(aid) == "google" and bool(GOOGLE_SCOPES.get(aid)) and not google_sensitive_on()
+def google_fallback(aid):
+    """The fallback hook member flows use while an area is rolling out: {'rolling_out', 'message', 'alternative'} (plain words)."""
+    on = google_rolling_out(aid)
+    return {"rolling_out": on, "area": aid, "alternative": GOOGLE_ALTERNATIVE.get(aid, "") if on else "",
+            "message": "Connecting this through Google is rolling out." if on else ""}
 
 # Discord bot permission bits (discord.com/developers/docs/topics/permissions): View Channel, Send Messages, Manage Messages,
 # Embed Links, Attach Files, Read Message History, Add Reactions, Use Application Commands. Nothing administrative.
@@ -359,7 +380,7 @@ def info(aid, request=None):
     """What the connect card needs: which provider, whether the app credentials exist, the exact redirect URI to register."""
     p = AREA_PROVIDER.get(aid)
     if not p: return None
-    return {"provider": p, "label": PROV[p]["label"], "ready": not missing(p), "missing": missing(p),
+    return {"provider": p, "label": PROV[p]["label"], "ready": not missing(p), "missing": missing(p), **({"rolling_out": True, "alternative": GOOGLE_ALTERNATIVE.get(aid, "")} if google_rolling_out(aid) else {}),
             "redirect_uri": (public_base(request) + "/api/assistant/meta/oauth/callback") if p == "meta" else redirect_uri(p, request),
             "docs": "docs/CONNECT_SETUP.md#" + p}
 
@@ -373,6 +394,8 @@ def _init():
 def start(p, aid, user, request=None):
     if p not in PROV or p == "meta": raise KeyError(p)
     if AREA_PROVIDER.get(aid) != p: raise ValueError("That area doesn't connect through " + PROV[p]["label"])
+    if google_rolling_out(aid):   # G28: never send anyone to a Google consent screen asking for an unverified sensitive scope
+        raise OAuthError("Connecting this through Google is rolling out.", GOOGLE_ALTERNATIVE.get(aid) or "Try again later.", kind="rolling_out")
     if missing(p): raise SetupNeeded(p, missing(p))
     _init(); cid, _ = creds(p); cfg = PROV[p]; st = secrets.token_urlsafe(32); ru = redirect_uri(p, request)
     if not redirect_allowed(ru, p): raise OAuthError("The redirect URI for this server isn't on the allow-list.", "Set OPERATOR_PUBLIC_URL or OPERATOR_ALLOWED_HOSTS.", kind="redirect")
@@ -397,6 +420,7 @@ def probe_url(p, request=None):
     """The authorize URL start() would send a member to, with a throwaway state and nothing stored (connector_states.probe)."""
     cfg = PROV[p]; cid, _ = creds(p); aid = next((a for a, q in AREA_PROVIDER.items() if q == p), "")
     sc = requested_scopes(aid) if aid else list(cfg.get("scopes") or [])
+    if p == "google" and google_rolling_out(aid): sc = ["openid", "email"]   # G28: the probe checks the client with basic scopes only
     q = {cfg.get("id_param", "client_id"): cid, "redirect_uri": redirect_uri(p, request), "state": "probe-" + secrets.token_urlsafe(8)}
     if not cfg.get("no_response_type"): q["response_type"] = "code"
     if sc: q["scope"] = cfg.get("sep", ",").join(sc) if p != "stripe" else sc[0]

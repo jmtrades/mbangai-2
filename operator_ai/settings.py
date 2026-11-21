@@ -10,7 +10,9 @@ DEFAULTS = {"brand": config.BRAND, "lead_weights": {"revenue": 25, "capital": 25
             "live_phone_enabled": False, "live_sms_enabled": False, "live_telegram_enabled": False, "live_slack_enabled": False,
             "live_whatsapp_enabled": False, "live_ghl_enabled": False, "live_hubspot_enabled": False, "live_voice_enabled": False, "live_voice_clone_enabled": False, "live_web_read_enabled": False,
             # J7/D12: source names (Kajabi, Haynes, Jeremy...) on the OWNER-only pages; false = neutral "Library source A/B". Members: always neutral
-            "show_source_names": True}
+            "show_source_names": True,
+            # G22: the one follow-up cadence (days after first contact) for sales, lead_followups, outreach_loop and lead outreach drafts
+            "followup_cadence": [3, 7, 14]}
 LIVE_SWITCHES = ("live_phone_enabled", "live_sms_enabled", "live_telegram_enabled", "live_slack_enabled", "live_whatsapp_enabled",
                  "live_ghl_enabled", "live_hubspot_enabled", "live_voice_enabled", "live_voice_clone_enabled", "live_web_read_enabled")
 # billing v2 flags (operator_ai/price_book.py): owner database, flipped only on the box (scripts/tenant_admin.py billing-flag)

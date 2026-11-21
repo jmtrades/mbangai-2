@@ -70,7 +70,7 @@ def my_credits(u=Depends(R("usage"))):
 # J1: the figure lives in the price book (estimates.webinar_script), so the owner changes it by publishing a version, no deploy.
 def estimates():
     from . import price_book
-    return {"webinar_script": price_book.estimate("webinar_script")}
+    return {"webinar_script": price_book.estimate("webinar_script"), "work_review": price_book.estimate("work_review")}   # G18
 ESTIMATES = estimates()   # import-time snapshot kept for older imports; the route reads the live book
 
 @router.get("/api/owner/credits/first-week")

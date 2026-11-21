@@ -115,7 +115,7 @@ function ThreadView({ id, onChange, staff = false }: { id: number; onChange: () 
         </label>
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={reading ? "Reading your file…" : "Message the coach"} aria-label="Message"
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(e); } }}
-          className="min-h-9 flex-1 resize-none bg-transparent px-1 py-1.5 text-[13.5px] outline-none" />
+          className="min-h-9 flex-1 resize-none rounded-[8px] bg-transparent px-1 py-1.5 text-[13.5px] outline-none focus-visible:ring-2 focus-visible:ring-ring" />
         <Button type="submit" variant="primary" size="sm" disabled={busy || reading || (!text.trim() && !files.length)}>{busy ? "Sending…" : "Send"}</Button>
       </form>
       <p className="mt-2 text-[11.5px] text-muted-foreground">Files are read on this server (text extraction and local OCR, no AI). Each answer says whether AI wrote it and what it cost.</p>

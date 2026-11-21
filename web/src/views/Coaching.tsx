@@ -126,7 +126,7 @@ function ResultView({ r, demo, busy }: { r: Result; demo: boolean; busy: boolean
   );
 }
 
-export function LineFixes({ fixes }: { fixes: Fix[] }) {
+export function LineFixes({ fixes, unit = "issue" }: { fixes: Fix[]; unit?: string }) {
   return (
         <ol className="grid grid-cols-[minmax(0,1fr)] gap-3">
           {groupByLine(fixes).map((g) => (
@@ -134,7 +134,7 @@ export function LineFixes({ fixes }: { fixes: Fix[] }) {
               <Card className="p-4">
                 <div className="mb-2 flex flex-wrap items-center gap-1.5">
                   <Badge>{g.gap ? "Missing" : `Line ${g.line}`}</Badge>
-                  <span className="text-[12px] text-muted-foreground">{g.items.length} issue{g.items.length === 1 ? "" : "s"}</span>
+                  <span className="text-[12px] text-muted-foreground">{g.items.length} {unit}{g.items.length === 1 ? "" : "s"}</span>
                   {g.items.some((f) => f.blocking) && <Badge tone="bad">Blocked by the copy rules</Badge>}
                 </div>
                 {g.quote && <blockquote className="mb-3 border-l-2 border-border pl-3 text-[13.5px] leading-[1.55]"><Highlight text={g.quote} matches={g.items.map((f) => f.match ?? "")} /></blockquote>}

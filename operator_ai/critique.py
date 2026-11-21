@@ -187,6 +187,13 @@ def score(text, kind="auto", pass_bar=PASS_BAR):
             "rules": results, "failing": [r for r in results if not r["pass"]] + blocks + review, "review": review,
             "line_fixes": coaching.line_fixes(text, ck) if ck else None}
 
+def counts(s):
+    """G32: every count on the page comes from the one rules list: "N of M pass" and "K to fix" can't disagree. Line notes are
+    counted separately and called notes, never issues."""
+    rules = s.get("rules") or []
+    ok = sum(1 for r in rules if r.get("pass"))
+    return {"pass": ok, "fail": len(rules) - ok, "total": len(rules), "line_notes": len(s.get("line_fixes") or [])}
+
 def run(text, kind="auto", rewriter=None, max_rewrites=MAX_REWRITES, token_budget=0, pass_bar=PASS_BAR):
     """Score; while failing and a rewriter + budget exist, rewrite (max 2) and re-score. rewriter(text, failing) -> (new_text, tokens_used).
     With no rewriter or budget 0 the slot is inactive (zero AI). Still failing at the end -> needs_human."""
@@ -196,14 +203,14 @@ def run(text, kind="auto", rewriter=None, max_rewrites=MAX_REWRITES, token_budge
     stop = None
     for i in range(1, cap + 1):
         if s["passed"]: break
-        if not active: stop = "rewrite slot inactive: no AI budget"; break
+        if not active: stop = ("not part of this check: it is rules only" if not rewriter else "rewrite slot inactive: no AI budget"); break   # G32
         if spent >= budget: stop = "token budget used up"; break
         text, used = rewriter(text, s["failing"]); spent += int(used or 0)
         s = score(text, s["kind"], pass_bar); history.append({"attempt": i, "score": s["score"], "passed": s["passed"], "tokens": int(used or 0)})
         if spent > budget and not s["passed"]: stop = "token budget used up"; break
     else:
         if not s["passed"]: stop = f"hit the {cap}-rewrite cap"
-    return {**s, "text": text, "status": "pass" if s["passed"] else "needs_human",
+    return {**s, "text": text, "status": "pass" if s["passed"] else "needs_human", "counts": counts(s), "cost_credits": 0,
             "rewrites": {"cap": cap, "used": len(history) - 1, "active": active, "token_budget": budget, "tokens_spent": spent,
                          "stopped": stop if not s["passed"] else None, "history": history}}
 

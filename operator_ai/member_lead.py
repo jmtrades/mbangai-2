@@ -88,12 +88,13 @@ def offer_short(biz):
     o = o.split(":", 1)[1].strip() if ":" in o[:60] else o
     return re.split(r",?\s+so (?:that )?(?:they|you)\b", o)[0].strip().rstrip(".")
 
-def requested_slot(text):
+def requested_slot(text, iso=False):
     if not BOOK_RX.search(text or ""): return None
     from .sites import parse_when
     t = text or ""; lt = lead_text(t)   # fix6 t214: the lead's own words ("walking her at 5am") must never set the booking time ("Thursday at 3pm")
     if lt and len(lt) < len(t) and lt in t: t = t.replace(lt, " ")
     w = parse_when(t)
+    if iso: return w.get("iso") if w.get("picked") else None   # G21: the member's own time, as the start a calendar booking needs
     return w["label"].replace(" · ", " at ").replace(" UK time", " (UK time)") if w.get("picked") else None
 
 def fallback_reply(lead_name, msg, biz, slot):
@@ -124,9 +125,10 @@ def clean_reply(r, biz):
     if not r or "[" in r or "{" in r or len(r.split()) > 160 or G.check(r, client_asset=True)["blocked"]: return None
     return r
 
-def followups(lead_name, biz, slot):
+def followups(lead_name, biz, slot, link=""):
     b = biz or {}; fn = first_name(lead_name); brand = b.get("name") or "the team"
-    ask = f"{slot} is still free for a short call if you'd like it." if slot else "Reply with a time that suits you and we'll have a short call."
+    ask = (f"{slot} is still free for a short call if you'd like it." if slot else f"You can pick a time for a short call here: {link}" if link
+           else "Reply with a time that suits you and we'll have a short call.")
     return [f"Hi {fn},\n\nJust making sure my reply reached you. {ask}\n\nSpeak soon,\n{brand}",
             f"Hi {fn},\n\nLast note from me on this. If now isn't the right time, no problem at all. Whenever you're ready, reply here and I'll pick it up.\n\nSpeak soon,\n{brand}"]
 
@@ -154,9 +156,22 @@ def run(lead, _started=None):
     sc = r.tool("score_lead", {"message": msg[:200]}, lambda: score(msg, biz), plan_idx=0)
     lid = db.x("INSERT INTO leads(name,email,source,message,answers,score,tier,status,created,demo) VALUES(?,?,?,?,?,?,?,?,strftime('%s','now'),?)",
                (lead.get("name"), lead.get("email"), "chat", msg[:1500], json.dumps({"breakdown": sc["breakdown"]}), sc["score"], sc["tier"], "qualified", int(lead.get("demo", 0))))
+    from . import member_booking as _mb, followup_cadence as _fc
     asked = requested_slot(lead.get("request") or "")
-    slots = [asked] if asked else (next_slots(2) if sc["tier"] != "cold" else [])
-    slot = slots[0] if slots else None
+    # G21: a time is only offered when it is the member's own ('book them Thursday 3pm') or read from their connected calendar; otherwise
+    # their own booking link, otherwise the reply asks the lead for a time and the member is told booking isn't connected. Never invented.
+    if asked:
+        iso = requested_slot(lead.get("request") or "", iso=True)
+        live = bool(iso) and _mb.calendar_live()
+        book = {"mode": "calendar" if live else "asked", "slots": [asked.replace(" (UK time)", "")], "starts": [iso] if live else [], "minutes": 30,
+                "tz": "Europe/London", "zone": "UK", "link": "",
+                "note": "Your time, checked against your calendar again when you approve the booking." if live else
+                        "Booking isn't connected, so this time isn't on a calendar yet: add it to your calendar yourself, or connect your Google Calendar (Connections > Calendar booking)."}
+    elif sc["tier"] == "cold": book = _mb.none("cold lead: no call offered yet")
+    else: book = _mb.offer(n=2)
+    slots = book["slots"]
+    slot = f"{slots[0]} {book['zone']}" if slots else None
+    if book["mode"] in ("link", "none", "asked") and book.get("note"): r.note(book["note"])
     reply = None
     try:
         reply = clean_reply(r.tool("llm.reply", {"tier": sc["tier"]}, lambda: ai_reply(lead.get("name"), msg, biz, slot), plan_idx=1), biz)
@@ -164,22 +179,28 @@ def run(lead, _started=None):
     except Exception as e:
         r.note(f"AI reply unavailable ({type(e).__name__}); used the plain version")
     reply = reply or fallback_reply(lead.get("name"), msg, biz, slot)
-    fus = followups(lead.get("name"), biz, slot)
+    if book.get("link") and book["link"] not in reply:   # G21: their own booking link, never an invented time
+        cut = reply.rfind("\nSpeak soon")
+        line = f"You can pick a time that suits you here: {book['link']}"
+        reply = (reply[:cut].rstrip() + "\n\n" + line + "\n" + reply[cut:]) if cut > 0 else reply.rstrip() + "\n\n" + line
+    fus = followups(lead.get("name"), biz, slot, book.get("link") or "")
     demo = bool(lead.get("demo")); to = lead.get("email") or lead.get("name")
     base = {"lead_id": lid, "prior_contact": "they messaged you", "prospect_facing": False, "opener": False, "client_asset": True, "member_lead": True}
+    held = {}
     def queue():
         ids = [db.enqueue(r.id, "lead_reply", "reply", "email or DM", to, f"Your message to {biz.get('name') or 'us'}", reply, dict(base), demo)]
-        if slot:
-            ids.append(db.enqueue(r.id, "lead_reply", "booking", "calendar (placeholder)", to, f"Call: {lead.get('name')}",
-                                  f"Call with {lead.get('name')}: {slot}" + (f" (other option: {slots[1]})" if len(slots) > 1 else "") +
-                                  "\nCalendar not connected yet: on approval, add it to your calendar yourself.", {**base, "slots": slots}, demo))
-        for i, f in enumerate(fus):
-            ids.append(db.enqueue(r.id, "lead_reply", f"follow-up {i + 1}", "email or DM", to, "Re: your message", f, {**base, "day": [2, 6][i]}, demo))
+        bq = _mb.queue_draft(r.id, "lead_reply", lead.get("email"), f"Call with {lead.get('name') or 'your lead'}", book, {**base, "slots": slots}, demo)
+        if bq: ids.append(bq); held["booking_qid"] = bq
+        for i, (f, day) in enumerate(zip(fus, _fc.days())):   # G22: the shared cadence
+            ids.append(db.enqueue(r.id, "lead_reply", f"follow-up {i + 1}", "email or DM", to, "Re: your message", f, {**base, "day": day}, demo))
         return ids
     qids = r.tool("queue_for_approval", {"items": "reply, booking, follow-ups"}, queue, plan_idx=3)
+    status = "draft" if held.get("booking_qid") else book["mode"]
+    note = ("a booking draft in your approval queue: it is booked only once your calendar confirms it" if held.get("booking_qid") else
+            "no email address for this lead, so no calendar invite can be drafted yet" if book["mode"] == "calendar" else book.get("note") or "no call offered")
     return r.finish({"lead_id": lid, "score": sc, "reply": reply, "slots": slots, "requested_slot": asked, "followups": fus, "queued": qids,
-                     "questions": sc.get("questions") or member_questions(biz), "route": sc.get("route"),
-                     "booked": False, "booking": {"status": "draft" if slot else "none", "note": "a draft in your approval queue is a request, not a booking; it is booked once it is on your calendar"}})
+                     "questions": sc.get("questions") or member_questions(biz), "route": sc.get("route"), "followup_days": list(_fc.days()[:len(fus)]),
+                     "booked": False, "booking": {"status": status, "mode": book["mode"], "link": book.get("link") or "", "note": note}})
 
 def t_member_lead(turn, sid, lead):
     from .agent import _tail, safe
@@ -193,15 +214,21 @@ def t_member_lead(turn, sid, lead):
                "contradictions": sc.get("contradictions") or [], "route": (sc.get("route") or {}).get("route"), "booked": False,
                "label": "Saved to your pipeline. The reply, the call and the follow-ups are drafts in your approval queue; nothing is sent and nothing is booked yet."})
     why = "; ".join(re.sub(r"^\+?-?\d+\s+", "", w) for w in (sc.get("breakdown") or []) if not w.startswith(("+0", "0")))
-    asked = out.get("requested_slot"); slots = out.get("slots") or []
-    if asked: call = f"Call lined up for **{asked}**, as you asked (a draft in your approval queue, not booked yet: add it to your calendar once you approve)."
-    elif slots: call = f"I've proposed **{slots[0]}** for a call (a draft in your approval queue, not booked yet)."
-    else: call = "No call proposed yet: tell me a time and I'll line one up."
+    asked = out.get("requested_slot"); slots = out.get("slots") or []; bk = out.get("booking") or {}
+    if bk.get("status") == "draft":
+        call = (f"Call lined up for **{asked}**, as you asked" if asked else f"I've offered **{slots[0]}** from your calendar") + \
+               " (a booking draft in your approval queue: approving it puts it on your calendar and sends the invite)."
+    elif asked: call = f"Call lined up for **{asked}**, as you asked. {bk.get('note') or ''}".strip()
+    elif bk.get("mode") == "link": call = "The reply includes your booking link so they can pick a time. Your calendar isn't connected, so nothing is booked from here."
+    elif bk.get("mode") == "none": call = "Booking isn't connected, so no call time was offered: the reply asks them for a time. Connect your Google Calendar or add your booking link to your Business profile."
+    else: call = "No call offered yet: tell me a time and I'll line one up."
+    fd = out.get("followup_days") or []
+    fdays = " and ".join(f"day {d}" for d in fd) if fd else "later"
     contra = sc.get("contradictions") or []
     blocked = [x for x in q if x["status"] == "blocked_guardrail"]
     s = (f"**{lead['name']}** is a **{sc.get('tier')}** lead ({sc.get('score')}/100): {why or 'not much to go on yet'}.\n\n"
          f"Here's the reply I've drafted in your voice:\n\n> " + "\n> ".join((out.get("reply") or "").splitlines()) + "\n\n"
-         f"{call} Two short follow-ups (day 2 and day 6) are drafted in case they go quiet.\n\n"
+         f"{call} Two short follow-ups ({fdays}) are drafted in case they go quiet.\n\n"
          "Everything is in your approval queue and nothing has been sent. This app doesn't message leads itself: once you approve, send the reply from your own inbox or DMs."
          + (f"\n\n{len(blocked)} item(s) were held by the safety check; open them in the queue to edit." if blocked else "")
          + (f"\n\nMixed signals to clear up before you treat them as ready: {'; '.join(contra)}." if contra else "")

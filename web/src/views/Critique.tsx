@@ -12,6 +12,7 @@ interface Block { label: string; match: string; group?: string; blocking: boolea
 interface Result {
   kind: string; label: string; score: number; pass_bar: number; passed: boolean; status: string; rules: Rule[]; blocking: Block[]; review?: Block[];
   line_fixes: Fix[] | null; rewrites: { cap: number; used: number; active: boolean; token_budget: number; stopped: string | null };
+  counts?: { pass: number; fail: number; total: number; line_notes: number }; ai?: { on: boolean; used: boolean };
 }
 const KINDS: [string, string][] = [["auto", "Auto-detect"], ["dm_opener", "Outbound DM / first message"], ["follow_up", "Follow-up message"], ["cold_video_pitch", "Cold video pitch script"],
   ["vsl_script", "VSL script"], ["show_up_sequence", "Show-up / reminder sequence"], ["generic", "Other client-facing copy"]];
@@ -26,7 +27,7 @@ export default function Critique(_: { me: Me; go: (k: string) => void }) {
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState<unknown>();
   const check = React.useCallback(async (t: string, k: string) => {
-    setBusy(true); setErr(undefined);
+    setBusy(true); setErr(undefined); setRes(null);   // G33: the old result goes as soon as a new check starts
     try { setRes(await api<Result>("/api/critique", { text: t, kind: k })); } catch (e) { setErr(e); } finally { setBusy(false); }
   }, []);
   React.useEffect(() => {   // rules only: same input, same score, no AI
@@ -37,7 +38,7 @@ export default function Critique(_: { me: Me; go: (k: string) => void }) {
   const isDemo = pitch && text === DEMO_TEXT;
   return (
     <>
-      <PageHeader title="Self-critique" subtitle="Checks a draft against the rules from your signed SOPs plus the copy guardrails. Fails go to a person. AI rewrites stay off until an AI budget is approved." />
+      <PageHeader title="Self-critique" subtitle="Checks a draft against the rules from your signed SOPs plus the copy guardrails. Fails go to a person. Rules only: free, and nothing is rewritten by AI." />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Card className="self-start">
           <form onSubmit={(e) => { e.preventDefault(); check(text, kind); }}>
@@ -54,11 +55,11 @@ export default function Critique(_: { me: Me; go: (k: string) => void }) {
               {!pitch && mine.slice(0, 4).map((e, i) => <button key={i} type="button" className="text-[12px] text-muted-foreground underline underline-offset-2" onClick={() => { setText(e.text); setKind("dm_opener"); check(e.text, "dm_opener"); }}>{e.label.slice(0, 48)}</button>)}
             </div>
           </form>
-          <p className="mt-3 text-[12px] text-muted-foreground">Rules only: the same draft always gets the same score. Nothing is rewritten by AI, sent or posted.</p>
+          <p className="mt-3 text-[12px] text-muted-foreground">Rules only: the same draft always gets the same score. No credits are used. Nothing is rewritten by AI, sent or posted.</p>
         </Card>
         <div className="grid min-w-0 gap-4">
           {err !== undefined && <ErrorBox error={err} />}
-          {!res ? <Card><Skeleton className="mb-3 h-8 w-40" /><Skeleton className="h-28" /></Card> : (
+          {!res ? <Card aria-busy={busy}>{busy && <p role="status" className="mb-3 text-[13px] text-muted-foreground">Checking…</p>}<Skeleton className="mb-3 h-8 w-40" /><Skeleton className="h-28" /></Card> : (
             <div className={cn("grid gap-4 transition-opacity", busy && "opacity-60")}>
               <Card>
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -73,9 +74,9 @@ export default function Critique(_: { me: Me; go: (k: string) => void }) {
                   <ul className="mt-3 grid gap-1">{res.blocking.map((b, i) => <li key={i} className="text-[13px]"><span className="font-medium text-bad">{neutral(b.label)}</span>{b.match ? <span className="text-muted-foreground"> · “{neutral(b.match)}”</span> : null}</li>)}</ul>
                 ) : null}
               </Card>
-              {res.line_fixes?.length ? <LineFixes fixes={res.line_fixes} /> : null}
+              {res.line_fixes?.length ? <Card><CardHeader title="Line notes" subtitle={`${res.line_fixes.length} note${res.line_fixes.length === 1 ? "" : "s"} on specific lines, separate from the rules below`} /><LineFixes fixes={res.line_fixes} unit="note" /></Card> : null}
               <Card>
-                <CardHeader title="Rules" subtitle={`${res.rules.filter((r) => r.pass).length} of ${res.rules.length} pass`} />
+                <CardHeader title="Rules" subtitle={ruleCount(res)} />
                 <ul className="grid gap-3">
                   {res.rules.map((r) => (
                     <li key={r.key} className="grid grid-cols-[18px_minmax(0,1fr)_auto] gap-x-2 border-t border-border pt-3 text-[13px] first:border-0 first:pt-0">
@@ -89,7 +90,7 @@ export default function Critique(_: { me: Me; go: (k: string) => void }) {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-4 text-[12px] text-muted-foreground">AI rewrite slots: {res.rewrites.used} of {res.rewrites.cap} used · {res.rewrites.active ? "active" : "off (rules checks still run)"}</p>
+                <p className="mt-4 text-[12px] text-muted-foreground">{res.rewrites.active ? `AI rewrites: ${res.rewrites.used} of ${res.rewrites.cap} used` : "AI rewrites: not part of this check (rules only, no credits)"}{res.ai ? ` · AI answers elsewhere in your workspace: ${res.ai.on ? "on" : "paused"}` : ""}</p>
               </Card>
             </div>
           )}
@@ -97,4 +98,10 @@ export default function Critique(_: { me: Me; go: (k: string) => void }) {
       </div>
     </>
   );
+}
+
+/** G32: "N of M pass" and "K to fix" come from the one rules list, so they can never disagree. */
+function ruleCount(r: Result): string {
+  const pass = r.counts?.pass ?? r.rules.filter((x) => x.pass).length, total = r.counts?.total ?? r.rules.length;
+  return `${pass} of ${total} pass · ${total - pass} to fix`;
 }

@@ -308,7 +308,7 @@ export function Pipeline(_: P) {
         {s?.status === "ok" && <div className="grid grid-cols-2 gap-8 sm:grid-cols-4"><Stat label="Open deals" value={s.open ?? 0} /><Stat label="Open value" value={money(s.open_value)} /><Stat label="Won, last 30 days" value={money(s.won_value_30d)} tone="ok" /><Stat label="Quiet 7+ days" value={s.stale ?? 0} tone={s.stale ? "warn" : undefined} /></div>}
         <Card>
           <CardHeader title="Add a deal" />
-          <div className="grid gap-2 sm:grid-cols-[1.2fr_1fr_0.7fr_1.4fr_0.9fr_auto]">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_0.7fr_1.4fr_0.9fr_auto]">
             <input className={input} placeholder="Name" aria-label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
             <input className={input} placeholder="Company" aria-label="Company" value={f.company} onChange={(e) => setF({ ...f, company: e.target.value })} />
             <input className={input} placeholder="Value £" aria-label="Value" inputMode="decimal" value={f.value} onChange={(e) => setF({ ...f, value: e.target.value })} />
@@ -319,7 +319,7 @@ export function Pipeline(_: P) {
           {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
         </Card>
         {!d.data.deals.length ? <Empty title="No deals yet" hint="Add your first deal above. Booked calls and proposals you're chasing belong here." /> : (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6" data-testid="pipeline-board">
             {d.data.stages.map((st) => { const ds = d.data!.deals.filter((x) => x.stage === st.id); return (
               <div key={st.id} className="min-w-0"><p className={cn(eyebrow, "mb-2 flex justify-between text-muted-foreground")}><span>{st.label}</span><span>{ds.length}</span></p>
                 <ul className="grid gap-2">{ds.map((x) => (
@@ -328,7 +328,7 @@ export function Pipeline(_: P) {
                     {x.company ? <p className="truncate text-[12px] text-muted-foreground">{x.company}</p> : null}
                     <p className="font-display mt-1 text-[18px] leading-none tabular-nums">{money(x.value, x.currency)}</p>
                     {x.next_step ? <p className="mt-1 text-[12px] text-muted-foreground">Next: {x.next_step}{x.due ? ` · ${x.due}` : ""}</p> : null}
-                    <div className="mt-2 flex items-center gap-2"><select aria-label="Stage" value={x.stage} onChange={(e) => move(x.id, e.target.value)} className="h-7 flex-1 rounded-[8px] bg-background px-1.5 text-[12px] ring-1 ring-border">{d.data!.stages.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
+                    <div className="mt-2 flex flex-wrap items-center gap-2"><select aria-label="Stage" value={x.stage} onChange={(e) => move(x.id, e.target.value)} className="h-7 min-w-0 flex-1 rounded-[8px] bg-background px-1.5 text-[12px] ring-1 ring-border">{d.data!.stages.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
                       {!["won", "lost"].includes(x.stage) && <button className="text-[12px] font-medium text-signal disabled:opacity-60" disabled={drafting === x.id} onClick={() => draft(x.id)}>{drafting === x.id ? "Drafting…" : "Draft follow-up"}</button>}</div>
                     {drafted[x.id] ? <p className={cn("mt-1.5 text-[12px]", drafted[x.id].ok ? "text-muted-foreground" : "text-bad")} role="status">{drafted[x.id].msg}{drafted[x.id].ok ? <> <a href="#/queue" className="font-medium text-signal hover:underline">Open the approval queue</a></> : null}</p> : null}
                   </li>))}</ul></div>); })}

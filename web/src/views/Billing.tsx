@@ -2,7 +2,7 @@
    history with CSV export, the member's own monthly spend cap, and plain pause / cancel. No countdowns, no "only N left". */
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, PageLoading, Stat, useAsync } from "@/components/ui";
 import { day, fmt } from "@/lib/credits";
 import { LOT_LABEL, defaultCurrency, memberPrice, monthlyEquivalent, outcomeSentence, shortfall, type ActionPrice } from "@/lib/billing";
 
@@ -33,7 +33,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
   const [arOn, setArOn] = React.useState(false); const [arPack, setArPack] = React.useState("pack_1k"); const [consent, setConsent] = React.useState("");
   const [confirmCancel, setConfirmCancel] = React.useState(false); const [cap, setCap] = React.useState("");
   if (s.error) return <ErrorBox error={s.error} />;
-  if (!s.data) return <Skeleton className="h-64" />;
+  if (!s.data) return <PageLoading eyebrow="Workspace" title="Plan and billing" />;   // G33: the title paints at once
   const d = s.data;
   // C3/B7 (248be6d9 retest): one currency per workspace (the workspace's billing currency, GBP unless the owner set USD), never the browser locale
   const ccy: "usd" | "gbp" = d.currency === "usd" ? "usd" : d.currency === "gbp" ? "gbp" : defaultCurrency("GB");

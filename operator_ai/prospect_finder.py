@@ -49,7 +49,10 @@ EMAIL_RX = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 # a phone is only taken when the page itself presents it as one (tel:/phone/call/whatsapp label right before it)
 PHONE_RX = re.compile(r"(?:tel:|\b(?:phone|call(?: us)?|whatsapp|text(?: us)?)\s*[:\-]?\s*)(\+?\d[\d\s().-]{7,}\d)", re.I)
 
-def _search(q, n): return bs.search(q, n)
+def _search(q, n):
+    from . import lead_search   # G23: the sanctioned search API when it is connected (OPERATOR_SEARCH_PROVIDER); page scraping otherwise
+    if lead_search.connected(): return lead_search.search(q, n)
+    return bs.search(q, n)
 def _now(): return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 def parse_count(s):

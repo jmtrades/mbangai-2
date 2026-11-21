@@ -63,7 +63,7 @@ def run(client, _started=None):
         from . import reviewer
         rv = reviewer.run("\n".join(pack.get("ad_hooks", [])), kind="ad", student=f"fulfilment:{client.get('name')}")
         out = {"score": rv["score"], "top_fixes": rv["top_fixes"][:3], "regenerated": False}
-        if rv["score"] < 60:
+        if rv["score"] is not None and rv["score"] < 60:   # G17: no score (too little to check) is not a low score
             try:
                 new, _ = llm.chat(tools.persona("copy") + "\nRewrite these ad hooks applying the reviewer's fixes. No proof claims, prices, fees, guarantees or dollar amounts. JSON {\"ad_hooks\":[5 strings]}",
                                   f"HOOKS: {pack.get('ad_hooks')}\nFIXES: {rv['top_fixes']}", json_mode=True, max_tokens=500)

@@ -67,7 +67,8 @@ def test_member_lead_queues_reply_booking_followups_and_shows_reply(monkeypatch)
     assert out["tier"] == "hot" and "> Hi Claire" in txt and "nothing has been sent" in txt and "Thursday" in txt
     rows = db.q("SELECT kind, agent, body, status FROM queue ORDER BY id DESC LIMIT 4")
     kinds = {r["kind"] for r in rows}
-    assert {"reply", "booking"} <= kinds and all(r["agent"] == "lead_reply" for r in rows)
+    assert "reply" in kinds and all(r["agent"] == "lead_reply" for r in rows)
+    assert "booking" not in kinds and "isn't connected" in txt   # G21: no connected calendar -> no booking row, said plainly (never a placeholder)
     assert all(r["status"] != "sent" for r in rows) and not any("Let me help" in r["body"] for r in rows)
 
 
