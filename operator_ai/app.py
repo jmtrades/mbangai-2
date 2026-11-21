@@ -1594,8 +1594,8 @@ async def _threads():
     try:
         from . import env_selfcheck as _es; _es.log_startup()   # P2: names-only self-check in the log
     except Exception: pass
-    try:   # P9 #6: Google sign-in self-check (states only, no values)
-        from . import google_signin as _gs0; __import__("logging").getLogger("operator_ai.google_signin").info("google sign-in: %s", _gs0.self_check())
+    try:   # P9 #6 / C1: Google sign-in self-check: switch, booleans and the redirect URI(s) to register (never the client id or secret)
+        from . import google_signin as _gs0; __import__("logging").getLogger("operator_ai.google_signin").info("google sign-in: %s", _gs0.oauth_check())
     except Exception: pass
     try:   # FINAL A1: the licensed library (ads_library + visual notes) must be in the read view; say so loudly when it is not
         from . import library_licences as _ll; _h = _ll.library_health()

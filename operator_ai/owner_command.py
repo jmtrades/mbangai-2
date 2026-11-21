@@ -144,6 +144,50 @@ def _webinars():
         return webinar_system.by_tenant()
     except Exception: return {}
 
+# D2 (20 Nov): one definition of a member's credits for every owner number (top tile, Credits section, finance tile, CSV).
+# Spending rows in the ledger: v1 'debit'; v2 'debit' / 'hold' (negative) with 'release' / 'settle' giving part or all of a hold back.
+USED_KINDS = ("debit", "hold", "release", "settle", "charge", "commit", "spend")
+TOPUP_KINDS = ("topup", "top_up", "purchase")
+
+def _start_allowance():
+    """(plan, credits) a member's wallet opens with on first use: credits.balance() creates it on the default plan's monthly
+    allowance, which is what Members and Client credits show for a member who hasn't spent anything yet."""
+    try:
+        from . import credits
+        cfg = credits.config(); plan = cfg.get("default_plan") or "free"
+        return plan, float(((cfg.get("plans") or {}).get(plan) or {}).get("monthly_credits") or 0)
+    except Exception:
+        return None, None
+
+def wallet_view(c, kind, now=None):
+    """D2: a member's credits, read-only, the same numbers credits.balance() gives Members / Client credits.
+    Credits left = live lots (billing v2; expired lots count 0, as the wallet read does) or the wallet's cached balance (v1);
+    a client workspace with no wallet yet shows the allowance it opens with. Used = spent since this cycle started
+    (holds net of what was given back). None for workspaces that are never charged (only client workspaces pay)."""
+    if kind != "client": return None
+    now = now or time.time()
+    w = _q(c, "SELECT * FROM credit_wallet WHERE id=1", one=True) if _has(c, "credit_wallet") else None
+    if not w:
+        plan, start = _start_allowance()
+        if start is None: return None
+        return {"opened": False, "plan": plan, "allowance": start, "allowance_left": start, "topup_left": 0.0, "balance": start,
+                "used": 0.0, "used_all_time": 0.0, "topups": 0.0, "cycle_start": None, "cycle_end": None}
+    a, tp = float(w.get("allowance_left") or 0), float(w.get("topup_left") or 0)
+    if _has(c, "credit_lots") and _n(c, "SELECT COUNT(*) FROM credit_lots"):
+        r = _q(c, "SELECT COALESCE(SUM(CASE WHEN source IN ('rollover','allowance') THEN remaining END),0) a, "
+                  "COALESCE(SUM(CASE WHEN source NOT IN ('rollover','allowance') THEN remaining END),0) t FROM credit_lots "
+                  "WHERE remaining<0 OR expires_at IS NULL OR expires_at>?", (now,), one=True) or {}
+        a, tp = float(r.get("a") or 0), float(r.get("t") or 0)
+    used = used_all = topups = 0.0
+    if _has(c, "credit_ledger"):
+        k = ",".join("?" * len(USED_KINDS))
+        used = max(0.0, -float(_n(c, f"SELECT COALESCE(SUM(amount),0) FROM credit_ledger WHERE ts>=? AND kind IN ({k})", (w.get("cycle_start") or 0, *USED_KINDS)) or 0))
+        used_all = max(0.0, -float(_n(c, f"SELECT COALESCE(SUM(amount),0) FROM credit_ledger WHERE kind IN ({k})", USED_KINDS) or 0))
+        topups = float(_n(c, f"SELECT COALESCE(SUM(amount),0) FROM credit_ledger WHERE kind IN ({','.join('?' * len(TOPUP_KINDS))})", TOPUP_KINDS) or 0)
+    return {"opened": True, "plan": w.get("plan"), "allowance": w.get("allowance"), "allowance_left": round(a, 1), "topup_left": round(tp, 1),
+            "balance": round(a + tp, 1), "used": round(used, 1), "used_all_time": round(used_all, 1), "topups": round(topups, 1),
+            "cycle_start": w.get("cycle_start"), "cycle_end": w.get("cycle_end")}
+
 def summarise(t, now=None):
     now = now or time.time(); p = tenancy.db_path(t)
     base = {"id": t["id"], "name": t.get("name") or t["id"], "kind": t.get("kind"), "status": t.get("status"), "created": t.get("created"),
@@ -152,11 +196,9 @@ def summarise(t, now=None):
     with _ro(p) as c:
         users = _q(c, "SELECT username, role FROM users ORDER BY id")
         member = next((u["username"] for u in users if u["role"] == "owner"), users[0]["username"] if users else "")
-        w = _q(c, "SELECT plan, allowance, allowance_left, topup_left, cycle_end FROM credit_wallet LIMIT 1", one=True) or {}
-        led = _q(c, "SELECT kind, SUM(amount) s, COUNT(*) n FROM credit_ledger GROUP BY kind")
-        used = -sum(r["s"] or 0 for r in led if (r["s"] or 0) < 0 and r["kind"] in ("debit", "commit", "charge", "spend"))
-        topups = sum(r["s"] or 0 for r in led if r["kind"] in ("topup", "top_up", "purchase"))
-        daily_credits = _q(c, "SELECT CAST((ts-?)/86400 AS INT) d, -SUM(amount) v FROM credit_ledger WHERE amount<0 AND ts>? GROUP BY d", (now - 14 * DAY, now - 14 * DAY))
+        wv = wallet_view(c, t.get("kind"), now)
+        daily_credits = _q(c, f"SELECT CAST((ts-?)/86400 AS INT) d, -SUM(amount) v FROM credit_ledger WHERE ts>? AND kind IN ({','.join('?' * len(USED_KINDS))}) GROUP BY d",
+                           (now - 14 * DAY, now - 14 * DAY, *USED_KINDS))
         chats = _n(c, "SELECT COUNT(*) FROM messages WHERE role='user'")
         chats_24 = _n(c, "SELECT COUNT(*) FROM messages WHERE role='user' AND created>?", (now - DAY,))
         daily_chats = _q(c, "SELECT CAST((created-?)/86400 AS INT) d, COUNT(*) v FROM messages WHERE role='user' AND created>? GROUP BY d", (now - 14 * DAY, now - 14 * DAY))
@@ -186,8 +228,6 @@ def summarise(t, now=None):
                      "ex_unknown": (ex or {}).get("unknown", 0), "ex_table": ex is not None, "queue_table": _has(c, "queue")}
         approvals["waiting"] = approvals["queue_pending"] + approvals["ex_awaiting"]
         # finance / capacity: say "unknown" when the source is missing rather than showing a 0 that looks like a fact
-        wallet_known = _has(c, "credit_wallet") and bool(w)
-        ledger_known = _has(c, "credit_ledger")
         jobs_q = _n(c, "SELECT COUNT(*) FROM jobs WHERE status IN ('queued','running')") if _has(c, "jobs") else None
         goals_known = _has(c, "goal_runs")
         today = dt.date.today().isoformat()
@@ -201,11 +241,11 @@ def summarise(t, now=None):
     st = _sites_by_tenant().get(t["id"], {})
     steps = [("Account created", True), ("Business profile", bool(prof)), ("First chat", chats > 0),
              ("First build", builds > 0 or bool(st.get("funnels") or st.get("tools"))), ("First win (asset + funnel)", builds > 0 and bool(st.get("funnels") or st.get("tools")))]
-    allowance_left, topup_left = float(w.get("allowance_left") or 0), float(w.get("topup_left") or 0)
-    finance = ({"known": True, "plan": w.get("plan"), "balance": round(allowance_left + topup_left, 1), "used": round(used, 1) if ledger_known else UNKNOWN,
-                "topups": round(topups, 1) if ledger_known else UNKNOWN, "cycle_end": w.get("cycle_end")} if wallet_known
+    # D2: the finance tile and the credits block are the same wallet_view numbers (never two definitions of "credits left")
+    finance = ({"known": True, "opened": wv["opened"], "plan": wv["plan"], "balance": wv["balance"], "used": wv["used"], "topups": wv["topups"],
+                "cycle_end": wv["cycle_end"]} if wv
                else {"known": False, "plan": UNKNOWN, "balance": UNKNOWN, "used": UNKNOWN, "topups": UNKNOWN, "cycle_end": None,
-                     "why": "no credit wallet row in this workspace yet"})
+                     "why": "this workspace isn't charged credits"})
     goals_running = (goals.get("running", 0) + goals.get("queued", 0)) if goals_known else UNKNOWN
     capacity = {"known": goals_known and jobs_q is not None, "users": len(users), "goals_running": goals_running,
                 "jobs_waiting": jobs_q if jobs_q is not None else UNKNOWN, "clients": clients if clients_known else UNKNOWN}
@@ -214,9 +254,7 @@ def summarise(t, now=None):
     blockers["total"] = sum(v for v in blockers.values() if isinstance(v, int))
     return {**base, "member": member, "users": len(users), "last_active": last, "logins": logins,
             "approvals": approvals, "blockers": blockers, "finance": finance, "capacity": capacity,
-            "credits": {"plan": w.get("plan"), "allowance": w.get("allowance"), "allowance_left": round(allowance_left, 1), "topup_left": round(topup_left, 1),
-                        "balance": round(allowance_left + topup_left, 1), "used": round(used, 1), "topups": round(topups, 1), "cycle_end": w.get("cycle_end"),
-                        "daily": {int(r["d"]): round(r["v"] or 0, 2) for r in daily_credits}},
+            "credits": ({**wv, "daily": {int(r["d"]): round(r["v"] or 0, 2) for r in daily_credits}} if wv else None),
             "chats": chats, "chats_24h": chats_24, "replies": replies, "errors": errors, "builds": builds, "funnels": st.get("funnels", 0), "tools": st.get("tools", 0),
             "daily_chats": {int(r["d"]): r["v"] for r in daily_chats},
             "feed": feed, "log": log,
@@ -385,7 +423,11 @@ def _build(now, stale):
               "chats": int(tot(lambda s: s.get("chats"))), "chats_24h": int(tot(lambda s: s.get("chats_24h"))), "replies": int(tot(lambda s: s.get("replies"))),
               "errors": int(tot(lambda s: s.get("errors"))), "builds": int(tot(lambda s: s.get("builds"))), "funnels": int(tot(lambda s: s.get("funnels"))),
               "credits_used": tot(lambda s: (s.get("credits") or {}).get("used")), "credits_balance": tot(lambda s: (s.get("credits") or {}).get("balance")),
-              "credits_topups": tot(lambda s: (s.get("credits") or {}).get("topups")), "signups_14d": len(sig)}
+              "credits_topups": tot(lambda s: (s.get("credits") or {}).get("topups")), "signups_14d": len(sig),
+              # D2: credits_balance = credits left across real members' wallets; credits_used = what they spent this cycle. Same
+              # per-member wallet_view numbers as the Credits section and the finance tile; demo and test workspaces excluded.
+              "credits_wallets": sum(1 for s in live if s.get("credits")),
+              "credits_not_opened": sum(1 for s in live if (s.get("credits") or {}).get("opened") is False)}
     lat = sorted(e["ms"] for e in log if isinstance(e.get("ms"), (int, float)))
     def tile_sum(key, fields):
         """Sum a per-member tile; a field is 'unknown' when no live workspace knows it, and the tile says how many do."""
@@ -400,7 +442,7 @@ def _build(now, stale):
     blockers = tile_sum("blockers", ("held_guardrail", "overdue_approvals", "ex_failed", "ex_unknown", "goals_failed", "errors", "total"))
     finance = tile_sum("finance", ("balance", "used", "topups")); finance["known"] = finance["known_workspaces"] > 0
     capacity = tile_sum("capacity", ("users", "goals_running", "jobs_waiting", "clients")); capacity["known"] = capacity["known_workspaces"] > 0
-    if not finance["known"]: finance["why"] = "no workspace has a credit wallet yet"
+    if not finance["known"]: finance["why"] = "no real member workspace pays credits yet"
     if not capacity["known"]: capacity["why"] = "no workspace reports goal runs and a job queue yet"
     return {"generated": now, "stale": stale, "totals": totals, "feed": feed, "log": log, "members": members[:500], "members_total": len(members),
             "pipeline": pipeline(cache), "followups": fu, "fulfilment": ful, "approvals": approvals, "blockers": blockers, "finance": finance, "capacity": capacity,
@@ -427,7 +469,7 @@ def providers():
         from . import exec_hub as hub, connections
         st = hub.all_status()
     except Exception as e:
-        return {"known": False, "why": f"status unavailable: {type(e).__name__}", "areas": [], "counts": {}, "all_connected": False, "as_of": time.time()}
+        return {"known": False, "why": "connection status could not be read just now", "areas": [], "counts": {}, "all_connected": False, "as_of": time.time()}
     areas = []
     for a in st:
         fields = a.get("fields") or []
@@ -632,7 +674,7 @@ def attribution_tenant(tid: str, limit: int = 50, u=Depends(R("usage_admin"))):
 @router.get("/api/owner/command/export.csv")
 def command_export(u=Depends(R("usage_admin"))):
     _owner_only(); _role_ok(u); d = build(); buf = io.StringIO(); w = csv.writer(buf)
-    w.writerow(["workspace_id", "workspace", "member", "demo", "created_utc", "last_active_utc", "chats", "builds", "funnels", "credits_used", "credits_balance",
+    w.writerow(["workspace_id", "workspace", "member", "demo", "created_utc", "last_active_utc", "chats", "builds", "funnels", "credits_used_this_cycle", "credits_left",
                 "onboarding_done", "onboarding_total", "followups_awaiting", "followups_overdue", "clients"])
     iso = lambda x: dt.datetime.fromtimestamp(x, dt.timezone.utc).strftime("%Y-%m-%d %H:%M") if x else ""
     for m in d["members"]:

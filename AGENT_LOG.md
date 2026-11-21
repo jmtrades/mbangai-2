@@ -1752,3 +1752,35 @@ NOT done: live check (verifier: "build my webinar" at ~230 credits -> script + h
 What's next: rest of batch 2 (C16 outcome counters, D2 command-centre contradictions, C1 Google self-check), batch 3, then addendum.
 HANDOFF: next rollback tag pre-fix-20261120e.
 ```
+
+
+```
+2026-11-20 | MASTER_FINAL batch 2 rest: C16, D2 (+A24 line), C1 code part | rollback tag pre-fix-20261120e (on 4de442ee)
+C16: credits rows name what they bought. usage.relabel() names the open one_charge row; t_build sets BUILD_ROW ("Webinar build:
+  script", "Ad pack", "Funnel build", "VSL build") or "Build: <title>". credits.row_label reads metered details ("AI chat" -> Chat
+  answer, "coach" -> Coach answer, "agent" -> Agent work, build prefixes); history() drops the "4036 tokens" prefix. credits.used_for()
+  counts outcomes from the ledger (released holds excluded); balance() adds used_for (this cycle) + used_for_all_time; v2 "outcomes"
+  now = used_for this cycle, old "what the balance buys" moved to "can_buy". Credits.tsx What column = label + "This cycle: ..." line.
+D2: owner_command.wallet_view() is the one source for member credits (unopened wallet = starting allowance; used = this cycle, holds
+  net of releases; test/demo workspaces excluded). Tiles: "Credits left across members" / "Credits used by members this cycle";
+  members' approval tiles labelled as members' own queues, counts only, link #/members not #/queue. Runs & evals tab is its own view
+  (/api/dashboard agents, /api/runs, /api/evals) with "No agent runs or eval runs recorded yet". A24 candidates reworded (Capacity/
+  Finance unknown, MISMATCH pill, raw exception names, raw ErrorBox text, bare "unknown" tiles).
+C1: GOOGLE_OAUTH_READY already existed (P9 #6). Added google_signin.oauth_check() (switch, button shown, client id/secret/public url
+  set as booleans, the exact redirect URI, URIs + JS origins to register, www only if in OPERATOR_ALLOWED_HOSTS; no secrets),
+  GET /api/owner/google-oauth-check (platform owner only), startup log uses it; start() on the www twin hops to the public URL first
+  (state cookie on the callback host). e2e hidden-check accepts both off states; still says "redirect issued".
+Tests: new master_final_c16 10, master_final_c1 11, master_final_d2 7; owner_command_truth 10 (2 asserts updated to spec); credits 7,
+  coach_single_charge 6, f141_chat_charge 6, master_final_batch2 31, p9_item3_36 18, s0_one_charge_builders 12, auto_refill 7,
+  billing_ui 6, agent 24, build1 13, retest_29b01706_coach 8, a5_hosted_opt_in 20; google: p9_item6 11, f011 9, p0_google_primary 5,
+  signup_mail_provider 19, signup_mail_config_honesty 6, launch_signup 7, oauth_connect 47, signup_nocode 20, f010 4, b525 5,
+  tenant_isolation_matrix 11, p9_item7_10 11; owner: owner_command 6, web_ops_screens 30, p9_addendum_live 24, web_a11y_static 20,
+  production_isolation 10, attribution_v1 12, support_v1 6, env_selfcheck 31, agentichard_liveguard 8, brief 3, e2e_full_system 5,
+  acceptance_b 72; grokparity2 22/1 (known Windows symlink WinError 1314). tsc, check.mjs, billing.test.mjs clean.
+NOT done / Junior: Google console - add redirect URI https://mbangai.com/api/auth/google/callback (+ www twin if served), JS origin
+  https://mbangai.com, rename consent screen from "Potato App"; confirm OPERATOR_PUBLIC_URL=https://mbangai.com; then check
+  /api/owner/google-oauth-check. Or set GOOGLE_OAUTH_READY=false until fixed. Live check of command-centre numbers (the "used 500" may
+  be a real member; Members still lists test workspaces until D3).
+What's next: batch 3, then CLAUDE_ADDENDUM_GAPS section 6 code items.
+HANDOFF: next rollback tag pre-fix-20261120f.
+```

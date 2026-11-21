@@ -126,7 +126,12 @@ def test_finance_and_capacity_unknown_when_inputs_missing(app, boss):
                            CREATE TABLE queue(id INTEGER PRIMARY KEY, run_id INTEGER, status TEXT, created REAL);""")
     s = oc.summarise({"id": tid, "name": "DEMO bare", "kind": "client", "status": "active", "created": time.time()})
     f, cap = s["finance"], s["capacity"]
-    assert f["known"] is False and f["balance"] == "unknown" and f["used"] == "unknown" and f["topups"] == "unknown" and f["plan"] == "unknown" and f["why"]
+    # D2 (20 Nov): a client workspace with no wallet yet shows the allowance its wallet opens with (what Members / Client credits
+    # show via credits.balance()), never 0 and never "unknown"; only workspaces that are never charged say unknown.
+    plan, start = oc._start_allowance()
+    assert f["known"] is True and f["opened"] is False and f["balance"] == start and f["used"] == 0 and f["plan"] == plan
+    nf = oc.summarise({"id": tid, "name": "DEMO bare", "kind": "owner", "status": "active", "created": time.time()})["finance"]
+    assert nf["known"] is False and nf["balance"] == "unknown" and nf["used"] == "unknown" and nf["topups"] == "unknown" and nf["plan"] == "unknown" and nf["why"]
     assert cap["known"] is False and cap["goals_running"] == "unknown" and cap["jobs_waiting"] == "unknown" and cap["clients"] == "unknown" and cap["users"] == 1
     assert s["approvals"]["ex_table"] is False and s["approvals"]["ex_awaiting"] == 0 and s["blockers"]["goals_failed"] == "unknown"
     # a real workspace knows its numbers (numbers, not the string)
@@ -170,7 +175,8 @@ def test_providers_summary_unavailable_is_labelled(monkeypatch):
     import operator_ai.exec_hub as h
     monkeypatch.setattr(h, "all_status", lambda: (_ for _ in ()).throw(RuntimeError("boom")))
     pv = oc.providers()
-    assert pv["known"] is False and pv["all_connected"] is False and "RuntimeError" in pv["why"] and pv["areas"] == []
+    # D2/A24 (20 Nov): the reason is plain words, never the raw exception name
+    assert pv["known"] is False and pv["all_connected"] is False and pv["why"] and "RuntimeError" not in pv["why"] and pv["areas"] == []
 
 # ------------------------------------------------------------------ activity links resolve to real records
 def test_every_activity_href_resolves_to_an_existing_record(app, boss):

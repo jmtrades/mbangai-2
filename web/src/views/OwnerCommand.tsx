@@ -6,11 +6,11 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { api } from "@/lib/api";
-import { ErrorBox, Skeleton } from "@/components/ui";
+import { Skeleton } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { useDialog } from "@/lib/a11y";
 
-type Credits = { plan?: string; allowance?: number; allowance_left: number; topup_left: number; balance: number; used: number; topups: number } | null;
+type Credits = { opened?: boolean; plan?: string; allowance?: number; allowance_left: number; topup_left: number; balance: number; used: number; used_all_time?: number; topups: number } | null;
 type Onb = { steps: { label: string; done: boolean }[]; done: number; total: number } | null;
 type FU = { awaiting_approval: number; held_guardrail: number; done: number; rejected: number; overdue: number; due: number } | null;
 type Ful = { clients: number; deliverables: number; goals_running: number; goals_done: number; goals_failed: number } | null;
@@ -83,6 +83,10 @@ function Big({ label, value, sub, spark }: { label: string; value: React.ReactNo
     </div>
   );
 }
+/** A24: a failed read says so in plain words (never raw error text, "undefined" or a status code). */
+function Unavailable({ what, retry }: { what: string; retry?: () => void }) {
+  return <p className="rounded-2xl bg-[color-mix(in_oklab,var(--foreground)_3%,transparent)] px-5 py-6 text-[13.5px] text-muted-foreground">{what} couldn't load just now.{retry ? <> <button type="button" onClick={retry} className="underline underline-offset-2">Try again</button></> : " Refresh to try again."}</p>;
+}
 function Empty({ children }: { children: React.ReactNode }) { return <p className="rounded-2xl bg-[color-mix(in_oklab,var(--foreground)_3%,transparent)] px-5 py-6 text-[13.5px] text-muted-foreground">{children}</p>; }
 function Bar({ v, max, tone = "signal" }: { v: number; max: number; tone?: string }) {
   return <div className="h-1.5 w-full overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--foreground)_7%,transparent)]"><div className="h-full rounded-full" style={{ width: `${max ? Math.min(100, (v / max) * 100) : 0}%`, background: `var(--${tone})` }} /></div>;
@@ -106,7 +110,7 @@ export default function OwnerCommand() {
   const { data: d, error, at, reload } = usePoll<Cmd>("/api/owner/command", 10);
   const [, tick] = React.useState(0);
   React.useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 5000); return () => clearInterval(t); }, []);
-  if (error && !d) return <ErrorBox error={error} />;
+  if (error && !d) return <Unavailable what="The command centre" retry={reload} />;
   if (!d) return <div className="grid gap-4"><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
   const T = d.totals, R = d.reporting;
   return (
@@ -132,7 +136,7 @@ export default function OwnerCommand() {
         <Big label="Active 24h" value={fmtN(T.active_24h)} sub={`${fmtN(T.active_7d)} this week`} />
         <Big label="Chats 24h" value={fmtN(T.chats_24h)} sub={`${fmtN(T.chats)} all time`} spark={R.chats} />
         <Big label="Builds" value={fmtN(T.builds)} sub={`${fmtN(T.funnels)} funnels live`} />
-        <Big label="Credits used" value={fmtN(T.credits_used)} sub={`${fmtN(T.credits_balance)} left across members`} spark={R.credits} />
+        <Big label="Credits left across members" value={fmtN(T.credits_balance)} sub={`Credits used by members this cycle: ${fmtN(T.credits_used)}`} spark={R.credits} />
         <Big label="Agent speed" value={secs(R.p50_ms)} sub={`p95 ${secs(R.p95_ms)} · ${(R.error_rate * 100).toFixed(1)}% errors`} />
       </div>
       <SystemHealth />
@@ -211,7 +215,7 @@ function EnvCheck() {
   );
 }
 
-const show = (v: unknown, d = 0) => (typeof v === "number" ? fmtN(v, d) : v == null ? "–" : String(v));   // "unknown" stays the word, never 0
+const show = (v: unknown, d = 0) => (typeof v === "number" ? fmtN(v, d) : v == null ? "–" : v === "unknown" ? "not known yet" : String(v));   // never 0 when unknown
 /* pkg37: approvals, blockers, finance, capacity and provider connections as the server reports them, with reconciliation and as_of. */
 function OpsHealth({ d }: { d: Cmd }) {
   const A = d.approvals, B = d.blockers, F = d.finance, C = d.capacity, P = d.providers, R = d.reconciliation;
@@ -219,22 +223,22 @@ function OpsHealth({ d }: { d: Cmd }) {
   const tile = (label: string, v: unknown, tone?: "warn" | "bad") => (
     <div key={label}><p className="text-[11.5px] text-muted-foreground">{label}</p><p className={cn("mt-1 font-display text-[28px] leading-none tabular-nums", typeof v === "number" && v > 0 && tone === "bad" && "text-bad", typeof v === "number" && v > 0 && tone === "warn" && "text-warn", typeof v !== "number" && "text-[18px] text-muted-foreground")}>{show(v)}</p></div>);
   return (
-    <Section id="cc-health" title="Approvals and blockers" hint={`Your own queue first (the same count as the Queue screen), then what is waiting in members' own workspaces. Members approve their own drafts; demo and test workspaces are not counted.${typeof A?.as_of === "number" ? ` Read ${ago(A.as_of)}.` : ""}`}
-      right={<span className="flex flex-wrap gap-1.5">{R && <Pill tone={R.reconciled ? "ok" : "warn"}>{R.label}</Pill>}{A?.stale && <Pill tone="warn">stale</Pill>}</span>}>
+    <Section id="cc-health" title="Approvals and blockers" hint={`Your own queue first (the same count as the Queue screen), then counts from members' own queues. Members approve their own drafts in their own workspaces, so those never appear on your Queue screen, and you see counts only, never their content. Demo and test workspaces are not counted.${typeof A?.as_of === "number" ? ` Read ${ago(A.as_of)}.` : ""}`}
+      right={<span className="flex flex-wrap gap-1.5">{R && <Pill tone={R.reconciled ? "ok" : "warn"}>{R.reconciled ? "Counts checked" : R.mismatches.length ? "Counts catching up" : `Checked ${R.checked} of ${R.of}`}</Pill>}{A?.stale && <Pill tone="warn">catching up</Pill>}</span>}>
       <div data-testid="cc-health" className="grid gap-6">
         {d.own_queue && <div data-testid="cc-own-queue"><p className="mb-2 text-[12px] font-medium">Your queue <a className="ml-1 text-muted-foreground underline" href={d.own_queue.href}>open</a></p><div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">{[tile("Your drafts pending", d.own_queue.pending, "warn"), tile("Your drafts held", d.own_queue.held, "warn"), tile("Your overdue (48h+)", d.own_queue.overdue, "bad")]}</div></div>}
-        {A && <div><p className="mb-2 text-[12px] font-medium">In members' workspaces <span className="font-normal text-muted-foreground">(they approve their own)</span></p><div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">{[tile("Waiting for approval", A.waiting, "warn"), tile("Queue drafts pending", A.queue_pending, "warn"), tile("Held by the guardrail", A.queue_blocked, "warn"), tile("Actions awaiting a tap", A.ex_awaiting, "warn")]}</div></div>}
-        {B && <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">{[tile("Overdue approvals (members)", B.overdue_approvals, "bad"), tile("Actions failed", B.ex_failed, "bad"), tile("Outcome unknown", B.ex_unknown, "warn"), tile("Goals failed", B.goals_failed, "bad")]}</div>}
-        {R && !R.reconciled && R.mismatches.length > 0 && <ul className="grid gap-1 text-[12.5px] text-warn">{R.mismatches.slice(0, 8).map((m, i) => <li key={i}>{m.tid}: {m.field} shows {show(m.tile)}, the table says {show(m.direct)}</li>)}</ul>}
+        {A && <div data-testid="cc-members-queues"><p className="mb-2 text-[12px] font-medium">Members' own queues <span className="font-normal text-muted-foreground">(counts only; each member approves their own)</span> <a className="ml-1 text-muted-foreground underline" href="#/members">see members</a></p><div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">{[tile("Members' drafts and actions waiting for their approval", A.waiting, "warn"), tile("Members' drafts waiting for their approval", A.queue_pending, "warn"), tile("Members' drafts held by the copy rules", A.queue_blocked, "warn"), tile("Members' actions waiting for their tap", A.ex_awaiting, "warn")]}</div></div>}
+        {B && <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">{[tile("Members' drafts overdue (48h+, waiting for their approval)", B.overdue_approvals, "bad"), tile("Members' actions failed", B.ex_failed, "bad"), tile("Members' actions with no result yet", B.ex_unknown, "warn"), tile("Members' goals failed", B.goals_failed, "bad")]}</div>}
+        {R && !R.reconciled && R.mismatches.length > 0 && <p className="text-[12.5px] text-muted-foreground">{R.mismatches.length === 1 ? "One count is" : `${R.mismatches.length} counts are`} catching up with a member's latest changes. They settle on the next refresh.</p>}
         {(F || C) && <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
-          {F && <>{tile("Credit balance", F.balance)}{tile("Credits used", F.used)}</>}
+          {F && <>{tile("Credits left across members", F.balance)}{tile("Credits used by members this cycle", F.used)}</>}
           {C && <>{tile("Goals running", C.goals_running)}{tile("Jobs waiting", C.jobs_waiting)}</>}
         </div>}
-        {F && F.known === false && <p className="text-[12.5px] text-muted-foreground">Finance unknown: {F.why || "no source data yet"}.</p>}
-        {C && C.known === false && <p className="text-[12.5px] text-muted-foreground">Capacity unknown: {C.why || "no source data yet"}.</p>}
+        {F && F.known === false && <p className="text-[12.5px] text-muted-foreground">No member credits to count yet.</p>}
+        {C && C.known === false && <p className="text-[12.5px] text-muted-foreground">No member goals or jobs to count yet.</p>}
         {P && <div>
-          <p className="mb-2 flex flex-wrap items-center gap-2 text-[13px] font-medium">Connections <Pill tone={P.all_connected ? "ok" : "warn"}>{P.known ? (P.label || "") : "unknown"}</Pill></p>
-          {!P.known ? <Empty>Connection state unavailable{P.why ? `: ${P.why}` : ""}.</Empty> : !P.areas.length ? <Empty>No connection areas reported.</Empty> :
+          <p className="mb-2 flex flex-wrap items-center gap-2 text-[13px] font-medium">Connections <Pill tone={P.all_connected ? "ok" : "warn"}>{P.known ? (P.label || "") : "not checked"}</Pill></p>
+          {!P.known ? <Empty>Connections couldn't be checked just now. Refresh to try again.</Empty> : !P.areas.length ? <Empty>No connection areas reported.</Empty> :
             <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-10 sm:grid-cols-2">{P.areas.map((a) => <li key={a.id} className="flex min-w-0 items-center justify-between gap-3 border-b border-rule/60 py-2"><span className="min-w-0 truncate text-[13px]">{a.label}{a.missing.length ? <span className="block truncate text-[11.5px] text-muted-foreground">missing: {a.missing.join(", ")}</span> : null}</span><Pill tone={a.green ? "ok" : a.state === "partial" ? "warn" : a.state === "setup_required" ? "neutral" : "bad"}>{a.state.replace(/_/g, " ")}</Pill></li>)}</ul>}
         </div>}
       </div>
@@ -323,15 +327,15 @@ function CreditsSec({ d }: { d: Cmd }) {
   const ms = d.members.filter((m) => m.credits).sort((a, b) => (b.credits?.used || 0) - (a.credits?.used || 0)).slice(0, 25);
   const max = Math.max(1, ...ms.map((m) => (m.credits?.used || 0) + (m.credits?.balance || 0)));
   return (
-    <Section id="cc-credits" title="Credits" hint="Used and remaining per member, with top-ups. Low balances are flagged."
-      right={<div className="flex gap-2"><Pill>{fmtN(d.totals.credits_used)} used</Pill><Pill tone="ok">{fmtN(d.totals.credits_balance)} left</Pill><Pill tone="signal">{fmtN(d.totals.credits_topups)} topped up</Pill></div>}>
+    <Section id="cc-credits" title="Credits" hint="Each member's own wallet: credits left and credits used this cycle, with top-ups. The totals add up real members only (demo and test workspaces are left out). A member who hasn't spent anything yet shows the allowance their wallet opens with. Low balances are flagged."
+      right={<div className="flex flex-wrap gap-2"><Pill tone="ok">{fmtN(d.totals.credits_balance)} left across members</Pill><Pill>{fmtN(d.totals.credits_used)} used by members this cycle</Pill><Pill tone="signal">{fmtN(d.totals.credits_topups)} topped up</Pill></div>}>
       {!ms.length ? <Empty>No member has used credits yet.</Empty> :
         <div className="grid gap-x-10 gap-y-4 md:grid-cols-2">
           {ms.map((m) => { const c = m.credits!; const low = c.balance <= Math.max(50, (c.allowance || 0) * 0.1);
             return (
               <div key={m.id} className="grid gap-1.5">
                 <div className="flex items-center justify-between gap-3"><Who name={m.member || m.name} sub={`${m.name} · ${c.plan || "plan"}`} demo={m.demo} /><span className="text-right text-[12.5px] whitespace-nowrap tabular-nums"><b className="font-semibold">{fmtN(c.balance)}</b> left{low && <> · <span className="text-warn">low</span></>}</span></div>
-                <Bar v={c.used} max={max} /><p className="text-[11.5px] text-muted-foreground tabular-nums">{fmtN(c.used, 1)} used · {fmtN(c.allowance_left)} allowance + {fmtN(c.topup_left)} top-up{c.topups ? ` · ${fmtN(c.topups)} bought` : ""}</p>
+                <Bar v={c.used} max={max} /><p className="text-[11.5px] text-muted-foreground tabular-nums">{c.opened === false ? "Nothing spent yet: starting allowance" : `${fmtN(c.used, 1)} used this cycle`} · {fmtN(c.allowance_left)} allowance + {fmtN(c.topup_left)} top-up{c.topups ? ` · ${fmtN(c.topups)} bought` : ""}</p>
               </div>); })}
         </div>}
     </Section>
@@ -356,7 +360,7 @@ function AgentLog({ d }: { d: Cmd }) {
         <select aria-label="Area" value={area} onChange={(e) => { setArea(e.target.value); setPage(1); }} className={sel}><option value="">All areas</option>{areas.map((a) => <option key={a}>{a}</option>)}</select>
         <select aria-label="Status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={sel}><option value="">Any status</option>{["done", "error", "busy", "running"].map((s) => <option key={s}>{s}</option>)}</select>
       </div>
-      {err !== undefined && <ErrorBox error={err} />}
+      {err !== undefined && <Unavailable what="The agent log" />}
       {!res ? <Skeleton className="h-40" /> : !res.rows.length ? <Empty>{q || area || status || tid ? "Nothing matches those filters." : "No agent requests yet. They appear here as members chat."}</Empty> :
         <div className="grid">
           {res.rows.map((r) => (
@@ -385,7 +389,7 @@ function Drill({ tid, id, close }: { tid: string; id: number; close: () => void 
       <button type="button" aria-label="Close request detail" className="absolute inset-0 h-full w-full cursor-default" onClick={close} />
       <div ref={box} role="dialog" aria-modal="true" aria-label="Agent request detail" tabIndex={-1} className="relative h-full w-full max-w-[680px] overflow-y-auto bg-background px-6 py-7 shadow-2xl sm:rounded-l-3xl">
         <div className="mb-5 flex items-start justify-between gap-4"><h3 className="font-display text-[26px] leading-tight">Turn detail</h3><button onClick={close} className="h-8 rounded-full border border-rule px-3 text-[12.5px]">Close</button></div>
-        {err !== undefined ? <ErrorBox error={err} /> : !it ? <Skeleton className="h-64" /> : <>
+        {err !== undefined ? <Unavailable what="This turn" /> : !it ? <Skeleton className="h-64" /> : <>
           <div className="mb-5 flex flex-wrap items-center gap-2"><Who name={it.member} sub={`${it.workspace} · ${it.thread || "chat"}`} demo={it.demo} /><Pill tone="signal">{it.area}</Pill><Pill tone={STATUS_TONE[it.status] || "neutral"}>{it.status}</Pill><Pill>{secs(it.ms)} total · first words {secs(it.first_ms)}</Pill><Pill>{it.credits != null ? `${fmtN(it.credits, 2)} credits` : "credits n/a"}</Pill></div>
           <dl className="mb-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
             <dt className="text-muted-foreground">Thread</dt><dd className="min-w-0 [overflow-wrap:anywhere]">{plain(it.thread || "") || "untitled"}</dd>
@@ -471,7 +475,7 @@ function Reporting({ d }: { d: Cmd }) {
   return (
     <Section id="cc-reporting" title="Reporting" hint="Trends across all member workspaces. Export the per-member table as CSV for your own reporting."
       right={<a href="/api/owner/command/export.csv" className="h-8 rounded-full border border-rule px-3 text-[12.5px] leading-8">Download CSV</a>}>
-      <div className="grid gap-8 md:grid-cols-3"><Chart label="Signups" data={R.signups} /><Chart label="Member chats" data={R.chats} /><Chart label="Credits used" data={R.credits} /></div>
+      <div className="grid gap-8 md:grid-cols-3"><Chart label="Signups" data={R.signups} /><Chart label="Member chats" data={R.chats} /><Chart label="Credits used by members per day" data={R.credits} /></div>
     </Section>
   );
 }

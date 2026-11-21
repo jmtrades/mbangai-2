@@ -156,6 +156,16 @@ def answer_cap():
 
 def one_charge_active(): return _ONE.get() is not None
 
+def relabel(what):
+    """C16: name what the open one_charge() row paid for ("Webinar build: script"). The row's detail becomes "<what> (<old detail>)"
+    so the credits history says what the credits bought, not just "AI chat". First call wins; no-op outside a box."""
+    box = _ONE.get()
+    if box is None or not what: return False
+    with _ONE_LOCK:
+        if box.get("closed") or box.get("kind_label"): return False
+        box["kind_label"] = str(what)[:60]
+    return True
+
 CHAT_TURN_MAX_CREDITS = 30.0
 
 def chat_cap():
@@ -180,9 +190,10 @@ def _settle_one(box, what):
         except Exception: pass
     if box.get("cut_short"):   # retest 29b01706 (A15): output cut short -> half price, said on the ledger row
         qty = max(1, qty // 2); over += " (cut short: half price)"
-    if box.get("label"): return credits.debit("tokens", qty, f"{box['label']}{over}")
+    kl = box.get("kind_label")
+    if box.get("label"): return credits.debit("tokens", qty, (f"{kl} ({box['label']})" if kl else box["label"]) + over)
     ref = f" run {box['ref']}" if box.get("ref") else ""
-    return credits.debit("tokens", qty, f"{what}{ref}{over}")
+    return credits.debit("tokens", qty, (f"{kl} ({what}{ref})" if kl else f"{what}{ref}") + over)
 
 def settle_now(box):
     """F-141: write the turn's one ledger row now (before the reply is marked done, so the reply can show 'Used N credits'). Later

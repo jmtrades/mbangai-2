@@ -16,9 +16,9 @@ Every failure lands back on the door with a plain message code (#/signin?google=
 beyond "sign in" vs "create an account". Hidden when the client id is unset (GET /api/signup/mail says google: false).
 """
 import base64, hashlib, hmac, json, os, secrets, time
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 from . import auth, db, tenancy
@@ -48,6 +48,33 @@ def self_check():
             "redirect_uri_set": bool(_base())}
 def _base(): return (os.environ.get("OPERATOR_PUBLIC_URL") or "").strip().rstrip("/")
 def redirect_uri(): return _base() + PATH + "/callback"
+
+
+def _twin(base):
+    """C1: the www / bare-domain twin of the public URL, only when that host is configured as served (OPERATOR_ALLOWED_HOSTS)."""
+    sp = urlsplit(base); h = (sp.hostname or "").lower()
+    if not h or not sp.scheme: return ""
+    twin = h[4:] if h.startswith("www.") else "www." + h
+    hosts = {x.strip().lower().split("://")[-1].split("/")[0].split(":")[0] for x in os.environ.get("OPERATOR_ALLOWED_HOSTS", "").split(",") if x.strip()}
+    return f"{sp.scheme}://{twin}" + (f":{sp.port}" if sp.port else "") if twin in hosts else ""
+
+
+def oauth_check():
+    """C1 / J5: what the owner registers in the Google console. The redirect URI is computed exactly as start() and exchange() send it
+    (OPERATOR_PUBLIC_URL + /api/auth/google/callback). Booleans only for the client id and secret: their values are never returned."""
+    base = _base(); twin = _twin(base) if base else ""
+    sends = redirect_uri() if base else None
+    flag = {None: "unset", True: "true", False: "false"}[ready_flag()]
+    notes = []
+    if not base: notes.append("OPERATOR_PUBLIC_URL is not set, so no redirect URI can be built and the button stays hidden.")
+    if not client_id() or not _secret(): notes.append("The Google client id or secret is not set, so the button stays hidden.")
+    if flag == "false": notes.append("GOOGLE_OAUTH_READY=false: the button is hidden and the start route shows a friendly page instead of Google.")
+    if twin: notes.append("The app only ever sends the first redirect URI; a sign-in started on the other host is moved to it first. "
+                          "Registering the second one as well is harmless.")
+    return {"switch": flag, "button_shown": enabled(), "client_id_set": bool(client_id()), "client_secret_set": bool(_secret()),
+            "public_url_set": bool(base), "redirect_uri": sends,
+            "register_redirect_uris": ([sends] + ([twin + PATH + "/callback"] if twin else [])) if sends else [],
+            "register_js_origins": ([base] + ([twin] if twin else [])) if base else [], "www_served": bool(twin), "notes": notes}
 def _b64(b): return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
 
 
@@ -71,6 +98,10 @@ def start(request: Request, intent: str = "signin"):
                             "<p><a href='/#/signin'>Sign in with email</a> &middot; <a href='/#/signup'>Create an account</a></p></body>", status_code=200)
     if not enabled(): return _door("off")
     intent = "signup" if intent == "signup" else "signin"
+    twin = _twin(_base())
+    if twin and (request.url.hostname or "").lower() == (urlsplit(twin).hostname or ""):
+        # C1: started on the www/bare twin. Hop to the public URL first so the state cookie lives on the host Google sends the callback to.
+        return RedirectResponse(_base() + PATH + "/start?intent=" + intent, status_code=302)
     state, nonce, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(16), secrets.token_urlsafe(48)
     q = {"client_id": client_id(), "redirect_uri": redirect_uri(), "response_type": "code", "scope": "openid email profile",
          "state": state, "nonce": nonce, "code_challenge": _b64(hashlib.sha256(verifier.encode()).digest()), "code_challenge_method": "S256",
@@ -79,6 +110,13 @@ def start(request: Request, intent: str = "signin"):
     r = RedirectResponse(AUTH_URL + "?" + urlencode(q), status_code=302)
     r.set_cookie(COOKIE, val + "." + _sign(val), max_age=TTL, path=PATH, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE)
     return r
+
+
+@router.get("/api/owner/google-oauth-check")
+def owner_check(u=Depends(auth.require("google_oauth_check"))):
+    """C1 / J5: the platform owner's self-check (owner workspace, owner role). Client workspaces get 403, signed-out callers 401."""
+    if tenancy.is_client(): raise HTTPException(403, "Not available in this workspace")
+    return oauth_check()
 
 
 def _read_cookie(request):

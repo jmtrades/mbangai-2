@@ -1,7 +1,7 @@
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { n, ago, agentName, when } from "@/lib/format";
-import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, Empty, Skeleton, useAsync } from "@/components/ui";
 import { BarCompare, ChartCard, DonutBreakdown, KpiCard } from "@/components/ui/revenue-charts-kpi";
 
 interface Dashboard {
@@ -51,7 +51,7 @@ export default function CommandCentre({ me, go }: { me: Me; go: (k: string) => v
         {([["live", "Live owner view"], ["agents", "Agent runs & evals"]] as const).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={"h-8 rounded-full px-4 text-[12.5px] " + (tab === k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground")}>{l}</button>))}
       </div>
-      {tab === "live" ? <React.Suspense fallback={<Skeleton className="h-64" />}><OwnerCommand /></React.Suspense> : <WorkspaceCommand me={me} go={go} />}
+      {tab === "live" ? <><BriefCard go={go} /><React.Suspense fallback={<Skeleton className="h-64" />}><OwnerCommand /></React.Suspense></> : <AgentRunsEvals />}
     </div>
   );
 }
@@ -92,7 +92,7 @@ function WorkspaceCommand({ me, go }: { me: Me; go: (k: string) => void }) {
           <span>Every number on this page comes from a fictional demo cohort{k && d.data?.cohort ? ` of ${n(k.students)} made-up students and their last six weeks of check-ins` : " (made-up students and leads)"}. They show the system working; they are not results.</span>
         </div>
       )}
-      {d.error !== undefined && <ErrorBox error={d.error} />}
+      {d.error !== undefined && <Unavailable what="Today's numbers" />}
 
       <section aria-label="Waiting for you" className="mb-14 grid grid-cols-1 border-y border-rule sm:grid-cols-3">
         {d.loading && !d.data ? <Skeleton className="m-5 h-16 sm:col-span-3" /> : waiting.map((w, i) => (
@@ -121,7 +121,7 @@ function WorkspaceCommand({ me, go }: { me: Me; go: (k: string) => void }) {
             : <Skeleton className="h-[176px]" />}
         </ChartCard>
         <ChartCard title="Leads by tier" subtitle="Scored by the Sales Agent">
-          {d.data ? <BarCompare height={190} xKey="tier" description="Number of leads in each tier"
+          {d.data && !TIER_ORDER.some((t) => d.data!.leads_by_tier[t]) ? <Empty title="No leads scored yet" /> : d.data ? <BarCompare height={190} xKey="tier" description="Number of leads in each tier"
             data={TIER_ORDER.filter((t) => t in d.data!.leads_by_tier).map((t) => ({ tier: t[0].toUpperCase() + t.slice(1), leads: d.data!.leads_by_tier[t] }))}
             series={[{ key: "leads", label: "Leads" }]} /> : <Skeleton className="h-[190px]" />}
         </ChartCard>
@@ -146,8 +146,33 @@ function WorkspaceCommand({ me, go }: { me: Me; go: (k: string) => void }) {
         </Card>
         <Card>
           <CardHeader title="Answer quality" subtitle="Latest fresh test run against the gold question set" />
-          {ws ? <Empty title="No test runs in this workspace" hint="Every coach answer shows the documents it used, on the Coach screen." /> : ev.error !== undefined ? <ErrorBox error={ev.error} /> : ev.data ? (
-            <ul className="grid gap-3">{quality(ev.data).map((q) => {
+          {ws ? <Empty title="No test runs in this workspace" hint="Every coach answer shows the documents it used, on the Coach screen." /> : ev.error !== undefined ? <Unavailable what="Answer quality" /> : ev.data ? <QualityList ev={ev.data} /> : <Skeleton className="h-48" />}
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 gap-x-12 gap-y-10 xl:grid-cols-2">
+        <Card>
+          <CardHeader title="Agents" subtitle="Work runs since the workspace was set up" />
+          {d.error !== undefined ? <Unavailable what="Agent runs" /> : d.data ? <AgentsTable agents={d.data.agents} /> : <Skeleton className="h-56" />}
+        </Card>
+        <Card>
+          <CardHeader title="Recent runs" subtitle="Each run keeps its plan, tool calls and sources" actions={ws ? undefined : <a className="text-[12px] text-muted-foreground underline underline-offset-2" href="/">Open traces in the current interface</a>} />
+          <RecentRuns runs={runs} />
+        </Card>
+      </div>
+      {d.data?.scale_test && <ScaleNote t={d.data.scale_test} />}
+    </>
+  );
+}
+
+/** A24: a failed read is said in plain words, never raw error text. */
+function Unavailable({ what }: { what: string }) {
+  return <p className="py-6 text-[13px] text-muted-foreground">{what} couldn't load just now. Refresh to try again.</p>;
+}
+
+function QualityList({ ev }: { ev: Eval[] }) {
+  return (
+            <ul className="grid gap-3">{quality(ev).map((q) => {
               const pass = q.value !== undefined && q.value >= q.target;
               return (
                 <li key={q.k} className="grid gap-1.5">
@@ -159,36 +184,67 @@ function WorkspaceCommand({ me, go }: { me: Me; go: (k: string) => void }) {
                   </div>
                   <p className="text-[11.5px] text-muted-foreground">Target {Math.round(q.target * 100)}%{q.at ? ` · run ${when(q.at)}` : ""}{q.provisional !== undefined ? ` · re-score of recorded answers: ${Math.round(q.provisional * 100)}% (provisional)` : ""}</p>
                 </li>);
-            })}</ul>) : <Skeleton className="h-48" />}
-        </Card>
-      </div>
+            })}</ul>
+  );
+}
 
-      <div className="grid grid-cols-1 gap-x-12 gap-y-10 xl:grid-cols-2">
-        <Card>
-          <CardHeader title="Agents" subtitle="Work runs since the workspace was set up" />
-          {d.data ? (<>
-            <table className="w-full text-left text-[13px]">
-              <thead><tr className="text-[11.5px] text-muted-foreground"><th className="pb-2 font-medium">Agent</th><th className="pb-2 text-right font-medium">Runs</th><th className="pb-2 text-right font-medium">Errors</th><th className="pb-2 text-right font-medium">Last run</th></tr></thead>
-              <tbody>{[...d.data.agents].filter((a) => a.runs - (a.test_runs ?? 0) > 0).sort((a, b) => b.last - a.last).map((a) => (
-                <tr key={a.agent} className="border-t border-border"><td className="py-1.5">{agentName(a.agent)}</td><td className="py-1.5 text-right tabular-nums">{n(a.runs - (a.test_runs ?? 0))}</td>
-                  <td className={`py-1.5 text-right tabular-nums ${a.errors ? "text-bad" : "text-muted-foreground"}`}>{a.errors || 0}</td><td className="py-1.5 text-right text-muted-foreground">{ago(a.last)}</td></tr>))}</tbody>
-            </table>
-            {d.data.agents.some((a) => a.test_runs) && <p className="mt-3 text-[11.5px] text-muted-foreground">Not counted: {n(d.data.agents.reduce((t, a) => t + (a.test_runs ?? 0), 0))} test runs (load test and answer-quality checks).</p>}
-            </>) : <Skeleton className="h-56" />}
-        </Card>
-        <Card>
-          <CardHeader title="Recent runs" subtitle="Each run keeps its plan, tool calls and sources" actions={ws ? undefined : <a className="text-[12px] text-muted-foreground underline underline-offset-2" href="/">Open traces in the current interface</a>} />
-          {runs.error !== undefined ? <ErrorBox error={runs.error} /> : runs.data ? runs.data.length ? (
-            <ul className="divide-y divide-border">{runs.data.map((r) => (
-              <li key={r.id} className="flex items-center gap-3 py-2 text-[13px]">
-                
-                <span className="min-w-0 flex-1"><span className="block truncate">{r.title}</span><span className="text-[12px] text-muted-foreground">{agentName(r.agent)} · {ago(r.started)}</span></span>
-                <Badge tone={STATUS_TONE[r.status] ?? "neutral"}>{r.status}</Badge>
-              </li>))}</ul>) : <Empty title="No runs yet" /> : <Skeleton className="h-56" />}
-        </Card>
-      </div>
-      {d.data?.scale_test && <ScaleNote t={d.data.scale_test} />}
-    </>
+const realRuns = (a: Dashboard["agents"][number]) => a.runs - (a.test_runs ?? 0);
+/** D2: real agent runs only; with none, a plain empty state instead of bare table headers. */
+function AgentsTable({ agents, empty = "No agent runs recorded yet" }: { agents: Dashboard["agents"]; empty?: string }) {
+  const rows = [...agents].filter((a) => realRuns(a) > 0).sort((a, b) => b.last - a.last);
+  const tests = agents.reduce((t, a) => t + (a.test_runs ?? 0), 0);
+  if (!rows.length) return <Empty title={empty} hint={tests ? `Not counted: ${n(tests)} test runs (load test and answer-quality checks).` : undefined} />;
+  return (<>
+    <table className="w-full text-left text-[13px]">
+      <thead><tr className="text-[11.5px] text-muted-foreground"><th className="pb-2 font-medium">Agent</th><th className="pb-2 text-right font-medium">Runs</th><th className="pb-2 text-right font-medium">Errors</th><th className="pb-2 text-right font-medium">Last run</th></tr></thead>
+      <tbody>{rows.map((a) => (
+        <tr key={a.agent} className="border-t border-border"><td className="py-1.5">{agentName(a.agent)}</td><td className="py-1.5 text-right tabular-nums">{n(realRuns(a))}</td>
+          <td className={`py-1.5 text-right tabular-nums ${a.errors ? "text-bad" : "text-muted-foreground"}`}>{a.errors || 0}</td><td className="py-1.5 text-right text-muted-foreground">{ago(a.last)}</td></tr>))}</tbody>
+    </table>
+    {tests > 0 && <p className="mt-3 text-[11.5px] text-muted-foreground">Not counted: {n(tests)} test runs (load test and answer-quality checks).</p>}
+  </>);
+}
+
+function RecentRuns({ runs }: { runs: { data?: Run[]; error?: unknown } }) {
+  if (runs.error !== undefined) return <Unavailable what="Recent runs" />;
+  if (!runs.data) return <Skeleton className="h-56" />;
+  if (!runs.data.length) return <Empty title="No runs yet" />;
+  return (
+    <ul className="divide-y divide-border">{runs.data.map((r) => (
+      <li key={r.id} className="flex items-center gap-3 py-2 text-[13px]">
+        <span className="min-w-0 flex-1"><span className="block truncate">{r.title || "Untitled run"}</span><span className="text-[12px] text-muted-foreground">{agentName(r.agent)} · {ago(r.started)}</span></span>
+        <Badge tone={STATUS_TONE[r.status] ?? "neutral"}>{r.status}</Badge>
+      </li>))}</ul>
+  );
+}
+
+/** Owner's "Agent runs & evals" tab (D2): the owner's own agent runs (GET /api/dashboard agents, GET /api/runs) and the
+ *  answer-quality eval runs (GET /api/evals). With nothing recorded it says so plainly instead of showing bare headers. */
+function AgentRunsEvals() {
+  const d = useAsync(() => api<Dashboard>("/api/dashboard"));
+  const runs = useAsync(() => api<Run[]>("/api/runs?limit=8"));
+  const ev = useAsync(() => api<Eval[]>("/api/evals"));
+  const loading = (d.loading && !d.data) || (runs.loading && !runs.data) || (ev.loading && !ev.data);
+  const failed = d.error !== undefined && runs.error !== undefined && ev.error !== undefined;
+  const none = !!d.data && !d.data.agents.some((a) => realRuns(a) > 0) && (runs.data?.length ?? 0) === 0 && (ev.data?.length ?? 0) === 0;
+  if (loading) return <Skeleton className="h-64" />;
+  if (failed) return <Unavailable what="Agent runs and eval runs" />;
+  if (none) return <Card data-testid="cc-agents-empty"><Empty title="No agent runs or eval runs recorded yet" hint="Agent runs show here once an agent does work in your workspace; eval runs once an answer-quality check has been run." /></Card>;
+  return (
+    <div className="grid grid-cols-1 gap-x-12 gap-y-10 xl:grid-cols-2" data-testid="cc-agents-tab">
+      <Card>
+        <CardHeader title="Agents" subtitle="Work runs in your own workspace since it was set up" />
+        {d.error !== undefined ? <Unavailable what="Agent runs" /> : d.data ? <AgentsTable agents={d.data.agents} /> : <Skeleton className="h-56" />}
+      </Card>
+      <Card>
+        <CardHeader title="Recent runs" subtitle="Each run keeps its plan, tool calls and sources" />
+        <RecentRuns runs={runs} />
+      </Card>
+      <Card className="xl:col-span-2">
+        <CardHeader title="Answer quality" subtitle="Latest fresh test run against the gold question set" />
+        {ev.error !== undefined ? <Unavailable what="Eval runs" /> : !ev.data ? <Skeleton className="h-48" /> : ev.data.length ? <QualityList ev={ev.data} /> : <Empty title="No eval runs recorded yet" />}
+      </Card>
+    </div>
   );
 }
 

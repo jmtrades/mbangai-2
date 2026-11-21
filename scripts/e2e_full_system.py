@@ -24,7 +24,7 @@ LIVE = "https://mbangai.com"
 HIDDEN_EXPECTED = 3397   # P-1: frames hidden in the app (brand_ok False) in the promoted store
 
 AREAS = {
-    1: ("Door", ["test_p0_google_primary", "test_f011_google_signin", "test_phase4_door_gate", "test_signup_mail_provider",
+    1: ("Door", ["test_p0_google_primary", "test_f011_google_signin", "test_p9_item6_google_ready", "test_master_final_c1", "test_phase4_door_gate", "test_signup_mail_provider",
                  "test_signup_mail_config_honesty", "test_launch_final_f010_signup_honest", "test_signup_nocode", "test_signup_verify_live_b525"]),
     2: ("Onboarding", ["test_phase4_onboarding_memory", "test_fix13_onboarding", "test_ux1_onboard"]),
     3: ("Coaching", ["test_coaching", "test_coach_accuracy", "test_visual_knowledge", "test_voice_audio"]),
@@ -224,9 +224,9 @@ def live_checks(rep, base=LIVE):
     rep.add("1 Door", "live", "GET /api/signup/mail answers honestly", m.status_code == 200 and "ready" in mj, f"{m.status_code} {mj}")
     g = c.get("/api/auth/google/start?intent=signup"); loc = g.headers.get("location", "")
     # P9 #6: this only proves OUR redirect is issued; whether Google accepts it (console redirect URI) is not tested here
-    if mj.get("google") is False:
-        rep.add("1 Door", "live", "Google sign-in hidden (GOOGLE_OAUTH_READY=false): start answers a friendly page, no redirect",
-                g.status_code == 200 and "accounts.google.com" not in loc, f"{g.status_code}")
+    if mj.get("google") is False:   # hidden: GOOGLE_OAUTH_READY=false (friendly page, 200) or not configured (302 back to the door, google=off)
+        rep.add("1 Door", "live", "Google button hidden: start sends nobody to Google (friendly page or back to the door)",
+                "accounts.google.com" not in loc and (g.status_code == 200 or (g.status_code == 302 and "google=off" in loc)), f"{g.status_code}")
     else:
         rep.add("1 Door", "live", "Google start: redirect issued with the documented redirect_uri (not proof Google accepts it)",
                 g.status_code == 302 and "accounts.google.com" in loc and "redirect_uri=https%3A%2F%2Fmbangai.com%2Fapi%2Fauth%2Fgoogle%2Fcallback" in loc,

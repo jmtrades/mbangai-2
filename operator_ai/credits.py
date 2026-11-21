@@ -319,7 +319,13 @@ def balance():
             "subscription": {"linked": bool(w.get("sub_id")), "status": w.get("sub_status") or ("" if w.get("sub_id") else "not linked"),
                              "renews": w["cycle_end"] if w.get("sub_id") else None,
                              "awaiting_renewal": bool(w.get("sub_id")) and time.time() >= w["cycle_end"]},
+            # C16: counted from the ledger (this cycle / all time), so they move with real builds and answers
+            "used_for": _safe_used_for(w["cycle_start"]), "used_for_all_time": _safe_used_for(None),
             **(_v2_balance_extra() if _v2() else {})}
+
+def _safe_used_for(since):
+    try: return used_for(since)
+    except Exception: return {}
 
 _STATE_CACHE, _STATE_TTL = {}, float(os.environ.get("OPERATOR_CREDIT_STATE_TTL", "3"))
 def state():
@@ -571,9 +577,24 @@ ROW_LABEL = {"coach": "Coach answer", "coach_answer": "Coach answer", "chat": "C
              "browser_page": "Web research", "media_render": "Video or image render", "send": "Approved send", "api_action": "Connected-app action",
              "grant": "Monthly allowance", "topup": "Credit top-up", "refund": "Credits given back"}
 
+_METERED = ("tokens", "llm_call", "tool_call")
+_QTY = re.compile(r"^\s*[\d.,]+\s+(?:tokens|llm_call|tool_call)\b\s*", re.I)
+_BUILT = re.compile(r"^((?:Webinar build|Funnel build|VSL build|Sales copy build|Ad pack|Build: [^(]+?)(?:: [a-z]+)?)\s*(?:\(|$)")
+
+def _what(det):
+    """The part of a metered row's detail after the internal "4036 tokens" count."""
+    return _QTY.sub("", str(det or "")).strip()
+
 def row_label(r):
-    """A20: every ledger row says what it was for ("Coach answer", "Ad review"); never a bare "-3 (887 tokens)"."""
+    """A20 / C16: every ledger row says what it was for ("Coach answer", "Webinar build: script"); never "Used 4,036 tokens"."""
     ref = str(r.get("ref") or "").lower(); kind = str(r.get("kind") or "").lower(); det = str(r.get("detail") or "")
+    if ref in _METERED:   # metered AI work: the one_charge() detail says what it was ("AI chat: ...", "coach run 7", "Webinar build: script (...)")
+        w = _what(det); m = _BUILT.match(w)
+        if m: return m.group(1).strip()
+        lw = w.lower()
+        if lw.startswith("ai chat"): return "Chat answer"
+        if lw.startswith("coach"): return "Coach answer"
+        if lw.startswith("agent "): return "Agent work"
     for k in (ref, ref.split(":")[0], kind):
         if k in ROW_LABEL: return ROW_LABEL[k]
     m = re.search(r"\b(coach|review|webinar|funnel|vsl|image|video|research|send)\b", (ref + " " + det).lower())
@@ -584,9 +605,28 @@ def history(limit=100):
     rows = [dict(r) for r in _history_rows(limit)]
     for r in rows:
         r["label"] = row_label(r)
-        if re.match(r"^\s*[\d.,]+\s+\w+\s*$", str(r.get("detail") or "")) or not str(r.get("detail") or "").strip():
+        if str(r.get("ref") or "").lower() in _METERED and _QTY.match(str(r.get("detail") or "")):   # C16: no bare token counts
+            r["detail"] = _what(r["detail"]) or r["label"]
+        elif re.match(r"^\s*[\d.,]+\s+\w+\s*$", str(r.get("detail") or "")) or not str(r.get("detail") or "").strip():
             r["detail"] = (r["label"] + (" · " + str(r["detail"]).strip() if str(r.get("detail") or "").strip() else "")).strip()
     return rows
+
+USED_FOR = (("webinars", ("Webinar build",)), ("coaching_answers", ("Coach answer",)), ("chat_answers", ("Chat answer",)),
+            ("funnels", ("Funnel build",)), ("ad_packs", ("Ad pack",)), ("reviews", ("Ad review", "Work review")),
+            ("images", ("Image",)), ("videos", ("Video",)))
+
+def used_for(since=None, limit=5000):
+    """C16: what the credits were actually spent on, counted from the ledger (each labelled debit row is one outcome). Rows given back
+    (released holds) and refunds don't count. since: a unix time (e.g. the cycle start); None = all time."""
+    out = {k: 0 for k, _ in USED_FOR}
+    for r in _history_rows(limit):
+        r = dict(r)
+        if float(r.get("amount") or 0) >= 0 or str(r.get("kind") or "") not in ("debit", "hold"): continue
+        if "(given back)" in str(r.get("detail") or "") or (since and float(r.get("ts") or 0) < float(since)): continue
+        lab = row_label(r)
+        for k, pre in USED_FOR:
+            if lab.startswith(pre): out[k] += 1; break
+    return out
 
 def _history_rows(limit=100):
     if not _charged(): return []
@@ -1240,7 +1280,8 @@ def _v2_balance_extra():
     from . import price_book
     w = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True) or {}
     tot = (w.get("allowance_left") or 0) + (w.get("topup_left") or 0)
-    return {"lots": L.lots_view(), "outcomes": price_book.outcomes(tot, costs=action_costs()), "price_book_version": price_book.current()["version"],
+    # C16: "outcomes" is what the credits were spent on this cycle (from the ledger); "can_buy" is what the balance left still buys
+    return {"lots": L.lots_view(), "outcomes": _safe_used_for(w.get("cycle_start")), "can_buy": price_book.outcomes(tot, costs=action_costs()), "price_book_version": price_book.current()["version"],
             "interval": w.get("interval") or "m", "term_end": w.get("term_end")}
 
 

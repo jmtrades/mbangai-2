@@ -1038,6 +1038,8 @@ def take_answer(tid, text, user):
     return {"tool": "build", "skill": qa["skill"], "request": qa["request"], "answered": True, **({"client_id": qa["client_id"]} if qa.get("client_id") else {})}
 
 
+BUILD_ROW = {"webinar": "Webinar build: script", "ads": "Ad pack", "funnel": "Funnel build", "vsl": "VSL build", "copy": "Sales copy build"}
+
 def t_build(turn, sid, c, user):
     sk = c["skill"]; title = mbang.BY[sk]["title"]
     req = scrub(str(c.get("request") or "").strip())[:1900] or turn.user_text
@@ -1087,6 +1089,8 @@ def t_build(turn, sid, c, user):
     except Stopped: raise
     except Exception: traceback.print_exc()
     show = build_inline(dls, extra, out.get("ai"), ask=turn.user_text)
+    try: usage.relabel(BUILD_ROW.get(sk) or f"Build: {title}")   # C16: the ledger row names what was built
+    except Exception: pass
     from . import webinarrun as _wr   # A5: a webinar script build offers hosting in one priced line; it never starts it
     _ho = {"host_offer": _wr.HOST_LINE} if sk == "webinar" and not _wr.wants_hosting(turn.user_text or "") else {}
     return {**_ho, "tool": "build", "skill": sk, "title": title, "deliverables": [{"title": d["title"], "preview": d["preview"][:900]} for d in dls], "queued": q, "ai": out.get("ai"),

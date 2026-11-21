@@ -6,6 +6,12 @@ import { creditsChanged, day, fmt, money, type Credits as C } from "@/lib/credit
 import { OutOfCredits } from "@/components/out-of-credits";
 
 const KIND: Record<string, string> = { tokens: "AI replies (per token)", browser_page: "Page read", media_render: "Image / video render", send: "Send (email, post, message)" };
+const USED: [string, string, string][] = [["webinars", "webinar build", "webinar builds"], ["funnels", "funnel build", "funnel builds"], ["ad_packs", "ad pack", "ad packs"],
+  ["coaching_answers", "coach answer", "coach answers"], ["chat_answers", "chat answer", "chat answers"], ["reviews", "review", "reviews"], ["images", "image", "images"], ["videos", "video", "videos"]];
+/* C16: what the credits were spent on this cycle, counted from the ledger */
+function usedLine(u?: Record<string, number>): string {
+  return USED.filter(([k]) => (u?.[k] ?? 0) > 0).map(([k, one, many]) => `${u![k]} ${u![k] === 1 ? one : many}`).join(", ");
+}
 const LEDGER: Record<string, string> = { cycle: "Allowance granted", debit: "Used", topup: "Top-up", expire: "Unused allowance expired", grant: "Adjustment", adjust: "Adjustment", plan: "Plan changed", refund: "Refund (credits removed)" };
 
 export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
@@ -113,11 +119,12 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
       </Card>}
       <Card>
         <CardHeader title="Usage history" subtitle="Most recent first. Times are in your browser's time zone." />
+        {usedLine(d.used_for) && <p className="mb-3 text-[13px] text-muted-foreground">This cycle: {usedLine(d.used_for)}.</p>}
         {!d.history?.length ? <Empty title="Nothing used yet" /> :
           <table className="w-full text-left text-[13px]"><thead className="text-muted-foreground"><tr><th className="py-2 font-medium">When</th><th className="font-medium">What</th><th className="font-medium">Detail</th><th className="text-right font-medium">Credits</th></tr></thead>
             <tbody>{d.history.map((h, i) => (
               <tr key={i} className="border-t border-rule">
-                <td className="py-2.5 whitespace-nowrap">{when(h.ts)}</td><td>{LEDGER[h.kind] ?? h.kind}</td>
+                <td className="py-2.5 whitespace-nowrap">{when(h.ts)}</td><td>{h.label || (LEDGER[h.kind] ?? h.kind)}</td>
                 <td className="max-w-[44ch] truncate text-muted-foreground" title={h.detail}>{h.detail || h.ref}</td>
                 <td className={`text-right tabular-nums ${h.amount < 0 ? "" : "text-ok"}`}>{h.amount > 0 ? "+" : ""}{fmt(h.amount)}</td>
               </tr>))}</tbody></table>}
