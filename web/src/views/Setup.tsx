@@ -4,6 +4,7 @@ import { api, type Me } from "@/lib/api";
 import { Badge, Button, Demo, Card, CardHeader, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
 import { Field, Input, Select, TextArea } from "@/components/form";
 import { InviteForm, KnowledgeAdd } from "@/components/buyer";
+import { canOpenSetupWizard, openSetupWizard } from "@/components/Welcome";
 
 interface CField { id: string; label: string; secret: boolean; required: boolean; set: boolean }
 interface Integ { id: string; label: string; mode: string; ready: boolean; how: string; fields: CField[]; tested: boolean; note: string }
@@ -14,7 +15,7 @@ interface SetupState {
 }
 const LABEL: Record<string, string> = { business: "Your business", voice: "Assistant voice", knowledge: "Your knowledge", integrations: "Integrations", team: "Team and students" };
 
-export default function Setup({ go }: { me: Me; go: (k: string) => void }) {
+export default function Setup({ me, go }: { me: Me; go: (k: string) => void }) {
   const s = useAsync(() => api<SetupState>("/api/tenant/setup"), []);
   const [step, setStep] = React.useState<string | null>(null);
   const [err, setErr] = React.useState<unknown>();
@@ -35,7 +36,7 @@ export default function Setup({ go }: { me: Me; go: (k: string) => void }) {
       <PageHeader eyebrow="Workspace" title="Get started" subtitle={d.finished
         ? (doneN === d.steps.length ? "All steps done. Change anything here any time." : `Setup's finished. ${doneN} of ${d.steps.length} steps filled in; the rest are optional, add them any time.`)
         : `${doneN} of ${d.steps.length} steps done. Each step saves on its own and you can come back any time.`}
-        actions={<><Demo title="Sample workspace: example data" />{d.finished ? <Badge tone="ok">Setup finished</Badge> : <Button variant="primary" onClick={finish} disabled={ro} aria-label={`Finish setup (${doneN} of ${d.steps.length} steps done)`}>Finish setup</Button>}</>} />
+        actions={<><Demo title="Sample workspace: example data" />{canOpenSetupWizard(me) && !ro && <Button data-testid="open-setup-wizard" onClick={openSetupWizard}>Open the setup wizard</Button>}{d.finished ? <Badge tone="ok">Setup finished</Badge> : <Button variant="primary" onClick={finish} disabled={ro} aria-label={`Finish setup (${doneN} of ${d.steps.length} steps done)`}>Finish setup</Button>}</>} />
       {ro && <p role="note" className="text-[13px] text-muted-foreground">This is the shared sample workspace, so setup is read-only. Create your own workspace to edit it.</p>}
       <ol className="grid gap-2 sm:grid-cols-5" aria-label="Setup steps">{d.steps.map((x, i) => (
         <li key={x.key}><button type="button" onClick={() => setStep(x.key)} aria-current={x.key === cur ? "step" : undefined}

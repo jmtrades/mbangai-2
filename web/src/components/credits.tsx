@@ -3,9 +3,9 @@ import * as React from "react";
 import { Coins } from "lucide-react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { fmt, type Credits } from "@/lib/credits";
+import { fmt, useCredits, type Credits } from "@/lib/credits";
 import { costConfirm, type CreditState, type CostQuote } from "@/lib/api";
-import { canConfirm, confirmTier } from "@/lib/billing";
+import { canConfirm, confirmTier, shortfall } from "@/lib/billing";
 import { useDialog } from "@/lib/a11y";
 import { OutOfCredits } from "@/components/out-of-credits";
 
@@ -35,6 +35,26 @@ export function CreditsBanner({ credits, signal, onTopUp }: { credits: Credits |
         <button type="button" className="underline underline-offset-2" onClick={onTopUp}>See credits</button>
       </p>
       <button type="button" aria-label="Hide this notice" onClick={() => setHidden(true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-foreground">×</button>
+    </div>
+  );
+}
+
+/** A21 (retest 29b01706 item 8): what an action costs against the live balance, shown BEFORE it starts. `key` is a price-book action
+ *  (webinar_build) or a measured estimate (webinar_script) from GET /api/credits. When the balance is short it says "You need N more",
+ *  never "Balance after 0". Hidden in a workspace that isn't charged credits. */
+export function CostLines({ items, className }: { items: { key: string; label: string; note?: string }[]; className?: string }) {
+  const { credits: c } = useCredits(true);
+  if (!c?.charged) return null;
+  const bal = c.balance ?? 0;
+  const rows = items.map((i) => ({ ...i, credits: c.actions?.[i.key]?.credits ?? c.estimates?.[i.key]?.credits })).filter((i) => (i.credits ?? 0) > 0);
+  if (!rows.length) return null;
+  return (
+    <div data-testid="cost-lines" className={cn("grid gap-1 text-[13px]", className)}>
+      {rows.map((i) => { const need = shortfall(i.credits!, bal); return (
+        <p key={i.key} data-testid={`cost-${i.key}`}><span className="font-medium">{i.label}</span>: about {fmt(i.credits)} credits{i.note ? ` (${i.note})` : ""}.{" "}
+          {need > 0 ? <span className="text-warn">You need {fmt(need)} more credits. <a href="#/credits" className="font-medium underline underline-offset-2">Top up</a></span>
+            : <span className="text-muted-foreground">Your balance covers it.</span>}</p>); })}
+      <p className="text-muted-foreground">Your balance: {fmt(bal)} credits.</p>
     </div>
   );
 }

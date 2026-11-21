@@ -3,6 +3,7 @@ import { api, send, when, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
 import { Field, Input, TextArea } from "@/components/form";
 import { OnboardingSteps } from "@/components/media";
+import { canOpenSetupWizard, openSetupWizard } from "@/components/Welcome";
 
 interface Section { id: string; title: string; fields: { id: string; label: string }[] }
 interface Profile { subject: string; data: Record<string, string | number>; demo: boolean; updated?: number; filled?: number; total?: number; missing?: string[]; sections: Section[] }
@@ -24,7 +25,7 @@ export default function ProfileView({ me }: { me: Me; go: (k: string) => void })
   return (
     <>
       <PageHeader title="Business profile" subtitle={<>Your business in one place: offer, numbers, audience and goals. Every skill, worker and channel (web, Telegram, voice) reads it. {p.data.demo && <Demo className="ml-1 align-middle" />}</>}
-        actions={<div className="flex items-center gap-2"><Badge tone={filled >= total * 0.7 ? "ok" : "warn"}>{filled} of {total} filled</Badge>{pitch ? <Button size="sm" onClick={async () => { await api("/api/profile/demo", {}); p.reload(); }}>Load DEMO profile</Button> : me.user.role === "owner" && !me.tenant ? <Button size="sm" onClick={fill}>Fill from my files</Button> : null}<Button size="sm" variant="primary" onClick={save}>Save</Button></div>} />
+        actions={<div className="flex items-center gap-2"><Badge tone={filled >= total * 0.7 ? "ok" : "warn"}>{filled} of {total} filled</Badge>{canOpenSetupWizard(me) && <Button size="sm" data-testid="open-setup-wizard" onClick={openSetupWizard}>Open the setup wizard</Button>}{pitch ? <Button size="sm" onClick={async () => { await api("/api/profile/demo", {}); p.reload(); }}>Load DEMO profile</Button> : me.user.role === "owner" && !me.tenant ? <Button size="sm" onClick={fill}>Fill from my files</Button> : null}<Button size="sm" variant="primary" onClick={save}>Save</Button></div>} />
       {me.user.role === "student" && <OnboardingSteps storageKey="onb-steps-student" />}
       {saved && <p className="mb-3 text-[12.5px] text-ok">{saved}</p>}
       {err !== undefined && <div className="mb-3"><ErrorBox error={err} /></div>}

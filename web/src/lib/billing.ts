@@ -30,6 +30,12 @@ export function outcomeSentence(balance: number, actions: Record<string, ActionP
   return "About " + o.map((x) => x.label).join(", or ");
 }
 
+/** A21: how many more credits an action needs than the balance holds (0 when it's covered). Never a "Balance after 0". */
+export function shortfall(cost: number, balance: number): number {
+  const c = Number(cost) || 0, b = Number(balance) || 0;
+  return c > b ? Math.ceil(c - b) : 0;
+}
+
 /** Confirm tiers before an action: none under 100 credits, a cost preview from 100, and an "I understand" step from 1,000. */
 export type ConfirmTier = "none" | "preview" | "understand";
 export function confirmTier(cost: number): ConfirmTier {
@@ -65,6 +71,6 @@ export function defaultCurrency(country: string | null | undefined): "usd" | "gb
 }
 
 export const LOT_LABEL: Record<string, string> = {
-  allowance: "This cycle's allowance", rollover: "Rolled over", topup: "Top-up", welcome: "Welcome credits", promo: "Code",
+  allowance: "Left from this cycle's allowance", rollover: "Rolled over", topup: "Top-up", welcome: "Welcome credits", promo: "Code",
   comp: "Added by support", dispute_won: "Restored", overdraft: "Owed",
 };

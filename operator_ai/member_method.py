@@ -76,6 +76,10 @@ def notes_meta(question, k=5, maxc=520):
         from . import visual_knowledge as _vk
         if _vk.is_visual_question(question) and not any(_vk.wid_of(getattr(h["chunk"], "path", "")) for h in lead):
             vh = _vk.best_visual_hit([h for h in hits if getattr(h["chunk"], "quality", "ok") != "garbled"], top, question=question)
+            if vh is None:   # retest 29b01706 (v12/v19/v21): no visual note in the general top hits -> a visual-notes-only search
+                _okh = lambda h: (_n(getattr(h["chunk"], "path", "")).startswith(roots) and getattr(h["chunk"], "quality", "ok") != "garbled"
+                                  and bool(guardrails.screen_results([h])[0]))
+                vh = _vk.fallback_visual_hit(ix, question, ok=_okh)
             if vh is not None: lead = lead[:1] + [dict(vh, _lead=True)] + lead[1:]
     except Exception:
         pass

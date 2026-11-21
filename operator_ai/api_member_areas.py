@@ -186,6 +186,8 @@ def _blocked(lead, to):
 
 @router.post("/api/inbox/draft")
 def followup_draft(p: dict = Body(...), u=Depends(R("inbox"))):
+    if p.get("deal_id") not in (None, "") and not p.get("lead_id"):   # G19: the Pipeline card's "Draft follow-up"
+        return deal_draft(str(p["deal_id"])[:64], u)
     to, subject, body = _s(p, "to", 200) or _s(p, "recipient", 200) or _s(p, "email", 200), _s(p, "subject", 160), str(p.get("body") or "").strip()[:5000]
     lead = None
     if p.get("lead_id"):
@@ -234,11 +236,18 @@ def _agent_draft(lead, u):
             "message": f"No draft this time: {why}. Nothing was sent."}
 
 
+def _biz_name(settings):
+    """The member's own business name for a sign-off, or "". Never the platform's brand (the copy guardrail holds prospect mail that
+    names the course provider, so a draft signed with it could never be approved)."""
+    biz = str((settings.get("business") or {}).get("name") or settings.get("brand") or "").strip()[:80]
+    return "" if re.search(r"\bm\s*-?\s*bang\b", biz, re.I) else biz
+
+
 def _next_step_draft(lead, u):
     """A plain, true next-step follow-up (no invented offer, figure or testimonial), in the approval queue. Nothing is sent."""
     try:
         from . import settings
-        biz = str((settings.get("business") or {}).get("name") or settings.get("brand") or "").strip()[:80]
+        biz = _biz_name(settings)
     except Exception: biz = ""
     first = (str(lead.get("name") or "").split() or ["there"])[0]
     if "@" in first: first = "there"
@@ -253,6 +262,91 @@ def _next_step_draft(lead, u):
     return {"ok": True, "draft": item, "sent": False, "send": False, "lead_id": lead["id"], "written_by": "follow-up agent",
             "message": "There's no new page or resource to offer them yet, so the follow-up agent drafted a simple next step (a short call). "
                        "It's in your approval queue; nothing is sent until you approve it."}
+
+
+_DEAL_LINE = {
+    "lead": "Thanks for getting in touch. Would a short call this week help? Reply with a day and time that suits you and I'll confirm it.",
+    "contacted": "I wanted to follow up on my last message. Would a short call this week help? Reply with a day and time that suits you and I'll confirm it.",
+    "call_booked": "Just checking our call still works for you. If anything has come up, reply and we'll find another time.",
+    "proposal": "I wanted to check you received the proposal and see if you have any questions. Happy to talk it through on a quick call if that helps.",
+}
+QUEUE_WHERE = "your Approval queue"
+
+
+def deal_draft(deal_id, u):
+    """G19 / retest 29b01706 #7: the Pipeline "Draft follow-up" button. ONE plain follow-up draft for that deal goes to the approval
+    queue (kind follow-up, draft only). It uses only what the member saved on the deal (the name, the stage) or on the matching lead
+    (the email): no invented offer, result or detail. Nothing is sent; a second click returns the draft already waiting."""
+    from . import office
+    office._deals_init()
+    deal = db.q("SELECT * FROM office_deals WHERE id=?", (deal_id,), one=True)
+    if not deal: raise HTTPException(404, "That deal isn't in your pipeline.")
+    stage = deal.get("stage") or "lead"
+    if stage in ("won", "lost"): raise HTTPException(400, "That deal is closed, so there's nothing to follow up.")
+    name = str(deal.get("name") or "").strip()
+    email = str(deal.get("email") or "").strip().lower()
+    lead = None
+    try:
+        if email: lead = db.q("SELECT * FROM leads WHERE lower(email)=? ORDER BY id DESC LIMIT 1", (email,), one=True)
+        elif name: lead = db.q("SELECT * FROM leads WHERE lower(name)=? AND COALESCE(email,'')<>'' ORDER BY id DESC LIMIT 1", (name.lower(),), one=True)
+    except Exception: lead = None
+    email = email or str((lead or {}).get("email") or "").strip().lower()
+    if email and not _EMAIL.match(email): email = ""
+    why = _blocked(lead, email) if (lead or email) else None
+    if why: raise HTTPException(409, f"Not drafted: this person is marked {why}, so nothing may go to them.")
+    waiting = db.q("SELECT id, status, kind, channel, recipient, subject, body, created FROM queue WHERE kind='follow-up' AND status IN ('pending','blocked_guardrail') "
+                   "AND meta LIKE ? ORDER BY id DESC LIMIT 1", (f'%"deal_id": {json.dumps(str(deal["id"]))}%',), one=True)
+    if waiting:
+        return {"ok": True, "draft": waiting, "sent": False, "send": False, "deal_id": deal["id"], "existing": True, "where": "#/queue",
+                "message": f"A follow-up draft for {name or 'this deal'} is already waiting in {QUEUE_WHERE}. Nothing has been sent."}
+    first = (name.split() or ["there"])[0] if name and "@" not in name else "there"
+    try:
+        from . import settings
+        biz = _biz_name(settings)
+    except Exception: biz = ""
+    NL = chr(10)
+    body = (f"Hi {first}," + NL + NL + _DEAL_LINE.get(stage, _DEAL_LINE["lead"]) + NL + NL
+            + "If now isn't the right time, just say so and I won't chase you." + (NL + NL + biz if biz else ""))
+    to = email or name or "No email yet"
+    qid = db.enqueue(None, "followup", "follow-up", "email", to, "Following up", body.strip(),
+                     meta={"prospect_facing": True, "prior_contact": "member's own pipeline deal", "deal_id": str(deal["id"]), "lead_id": (lead or {}).get("id"),
+                           "recipient_name": name, "draft_only": True, "source": "pipeline_draft_followup", **({} if email else {"needs_address": True})})
+    item = db.q("SELECT id, status, kind, channel, recipient, subject, body, created FROM queue WHERE id=?", (qid,), one=True)
+    db.audit(u["username"], "followup_drafted", f"queue:{qid}", f"deal:{deal['id']}; draft only, waiting for approval")
+    if item["status"] == "blocked_guardrail":
+        msg = f"Follow-up draft for {name or 'this deal'} saved in {QUEUE_WHERE}, but the safety check is holding it: edit it there before it can be approved. Nothing has been sent."
+    elif not email:
+        msg = (f"Follow-up draft for {name or 'this deal'} saved in {QUEUE_WHERE}. There's no email address for them yet, so add one (or copy the text) "
+               "before you approve it. Nothing has been sent.")
+    else:
+        msg = f"Follow-up draft for {name or 'this deal'} ({email}) saved in {QUEUE_WHERE}. Nothing is sent until you approve it there."
+    return {"ok": True, "draft": item, "sent": False, "send": False, "deal_id": deal["id"], "where": "#/queue", "message": msg}
+
+
+def chat_followup_draft(turn, text, user):
+    """G19 in chat: "Draft a (short) follow-up (message) for <name>( at <company>)" -> the same queued draft as the button, for a deal
+    or lead with that exact name. True when answered here; False (unknown name) lets the normal path write it. Nothing is sent."""
+    from .agent import DRAFT_FOLLOWUP
+    m = DRAFT_FOLLOWUP.search(text or "")
+    who = re.sub(r"\s+", " ", (m.group("who") if m else "") or "").strip(" '\"").lower()
+    if not who: return False
+    try:
+        from . import office
+        office._deals_init()
+        deal = db.q("SELECT id FROM office_deals WHERE lower(trim(name))=? AND stage NOT IN ('won','lost') ORDER BY updated DESC LIMIT 1", (who,), one=True)
+        lead = None if deal else db.q("SELECT * FROM leads WHERE lower(trim(name))=? OR lower(email)=? ORDER BY id DESC LIMIT 1", (who, who), one=True)
+    except Exception:
+        return False
+    if not deal and not lead: return False
+    turn.step("s1", label="Drafting the follow-up into your approval queue", tool="draft_followup", status="running")
+    try:
+        r = deal_draft(str(deal["id"]), user) if deal else _agent_draft(lead, user)
+    except HTTPException as e:
+        turn.step("s1", label="Not drafted", status="blocked", detail=str(e.detail)[:160]); turn.say(str(e.detail)); return True
+    turn.step("s1", label=("Draft saved in your approval queue" if r.get("draft") else "Not drafted"), status="done" if r.get("draft") else "blocked")
+    turn.say(r.get("message") or "Nothing was sent.")
+    if r.get("draft"): turn.emit({"t": "suggest", "items": ["Open my approval queue"]})
+    return True
 
 
 @router.get("/api/inbox/drafts")

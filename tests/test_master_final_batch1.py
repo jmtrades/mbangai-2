@@ -243,7 +243,9 @@ def test_a13_n01_answer_is_made_honest_without_citations_or_invented_screen():
     assert what == "TikTok Shop"
     out = coach.honest_not_covered(ans, what)
     assert out.startswith("The programme doesn't cover TikTok Shop, and there are no screenshots of it in your library.")
-    assert "one clean view" not in out and "[S1]" not in out and "General best practice, not from your programme:" in out
+    assert "one clean view" not in out and "[S1]" not in out
+    # retest 29b01706: a not-covered platform answer is short; a general line is optional and labelled, the redirect is always there
+    assert coach.NOT_COVERED_REDIRECT in out and "dashboard" not in out.split("\n", 1)[1].lower()
 
 
 @pytest.mark.parametrize("q,expected", [

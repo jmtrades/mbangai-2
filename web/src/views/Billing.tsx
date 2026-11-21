@@ -4,7 +4,7 @@ import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
 import { day, fmt } from "@/lib/credits";
-import { LOT_LABEL, defaultCurrency, memberPrice, monthlyEquivalent, outcomeSentence, type ActionPrice } from "@/lib/billing";
+import { LOT_LABEL, defaultCurrency, memberPrice, monthlyEquivalent, outcomeSentence, shortfall, type ActionPrice } from "@/lib/billing";
 
 interface Plan { id: string; label: string; credits: number; highlight: boolean; prices: Record<string, { m?: number; y?: number; founding_m?: number }> }
 interface PackBook { credits: number; prices: Record<string, number>; free_ok?: boolean }
@@ -22,6 +22,9 @@ interface Summary {
 const STATE: Record<string, string> = { past_due: "Payment didn't go through", grace: "Payment overdue", downgraded: "Moved to Free", paused: "Pages paused",
   canceled_pending: "Ends at the period end", active: "Active", free: "Free" };
 const cur = (c: string, n: number) => n.toLocaleString("en-GB", { style: "currency", currency: c.toUpperCase() });
+/** A21: the price list shown on Billing, in plain words. Anything the balance doesn't cover says how many more credits it needs. */
+const PRICE_ROWS: [string, string][] = [["coach_answer", "Coaching answer"], ["chat_quick", "Quick chat reply"], ["ad_review", "Ad review"], ["funnel_review", "Funnel page review"],
+  ["vsl_script", "VSL script"], ["image", "Image"], ["funnel_build", "Hosted funnel build"], ["webinar_build", "Hosted webinar build (pages, room, slides and reminders)"]];
 
 export default function Billing(_: { me: Me; go: (k: string) => void }) {
   const s = useAsync(() => api<Summary>("/api/credits/billing"), []);
@@ -71,7 +74,8 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
       <Card>
         <CardHeader title="Your balance" />
         <p className="text-[20px] font-medium">{outcomeSentence(d.balance ?? 0, d.actions) || `${fmt(d.balance)} credits`}</p>
-        <p className="mt-1 text-[13.5px] text-muted-foreground">{fmt(d.balance)} credits{d.cycle_end ? ` · allowance refreshes ${day(d.cycle_end)}` : ""}</p>
+        <p className="mt-1 text-[13.5px] text-muted-foreground">{fmt(d.balance)} credits left{d.cycle_end ? ` · allowance refreshes ${day(d.cycle_end)}` : ""}</p>
+        {d.allowance !== undefined && <p data-testid="monthly-allowance" className="mt-1 text-[13.5px] text-muted-foreground">Your {d.plan_label} plan's monthly allowance: {fmt(d.allowance)} credits each cycle.</p>}
         {d.lots.length > 0 && (
           <table className="mt-4 w-full text-[13.5px]"><caption className="sr-only">Where your credits come from</caption>
             <thead><tr className="text-left text-muted-foreground"><th className="py-1 font-normal">From</th><th className="font-normal">Credits</th><th className="font-normal">Use by</th></tr></thead>
@@ -79,10 +83,19 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
           </table>)}
       </Card>
 
+      <Card>
+        <CardHeader title="What things cost" subtitle="About this many credits each, from the current price list." />
+        <ul className="grid gap-1 text-[13.5px]">{PRICE_ROWS.filter(([k]) => (d.actions[k]?.credits ?? 0) > 0).map(([k, label]) => { const c = d.actions[k].credits; const need = shortfall(c, d.balance ?? 0); return (
+          <li key={k} data-testid={`price-${k}`} className="flex flex-wrap items-baseline justify-between gap-x-3"><span>{label}</span>
+            <span className="tabular-nums">{fmt(c)} credits{need > 0 ? <span className="ml-2 text-warn">You need {fmt(need)} more</span> : null}</span></li>); })}</ul>
+      </Card>
+
       {d.paused_jobs.length > 0 && <Card><CardHeader title="Waiting" />
         <ul className="grid gap-2 text-[13.5px]">{d.paused_jobs.map((j) => j.status === "awaiting_confirm"
-          ? <li key={j.id} className="flex flex-wrap items-center justify-between gap-3"><span>Your {j.title || j.kind} uses about {fmt(j.need_credits)} credits. Waiting for your OK; nothing used yet.</span>
-              <span className="flex gap-2"><Button size="sm" variant="primary" onClick={() => run("b" + j.id, async () => { await api(`/api/assistant/builds/${j.id}/confirm`, {}); setMsg(`Building your ${j.kind}.`); s.reload(); })}>Go ahead</Button>
+          ? <li key={j.id} className="flex flex-wrap items-center justify-between gap-3"><span>Your {j.title || j.kind} uses about {fmt(j.need_credits)} credits. {shortfall(j.need_credits ?? 0, d.balance ?? 0) > 0
+                ? <span className="text-warn">You need {fmt(shortfall(j.need_credits ?? 0, d.balance ?? 0))} more credits for this. Top up first{j.kind === "webinar" ? ", or ask in the AI chat for the script and slides only (a much smaller build)" : ""}.</span>
+                : "Waiting for your OK; nothing used yet."}</span>
+              <span className="flex gap-2"><Button size="sm" variant="primary" disabled={shortfall(j.need_credits ?? 0, d.balance ?? 0) > 0} onClick={() => run("b" + j.id, async () => { await api(`/api/assistant/builds/${j.id}/confirm`, {}); setMsg(`Building your ${j.kind}.`); s.reload(); })}>Go ahead</Button>
                 <Button size="sm" variant="ghost" onClick={() => run("b" + j.id, async () => { await api(`/api/assistant/builds/${j.id}/cancel`, {}); setMsg("Cancelled. Nothing was used."); s.reload(); })}>Cancel</Button></span></li>
           : <li key={j.id} className="flex items-center justify-between gap-3"><span>{j.kind}: paused, nothing lost</span><Button size="sm" onClick={() => buy("pack_1k")}>Top up & resume</Button></li>)}</ul></Card>}
 

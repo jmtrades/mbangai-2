@@ -11,6 +11,7 @@ export interface Credits {
   topup?: { packs: Record<string, Pack> }; subscription?: { linked: boolean; status: string; renews: number | null; awaiting_renewal: boolean };
   history?: Ledger[]; orders?: Order[]; payments?: "setup" | "test" | "live" | "blocked"; rates?: Record<string, number>;
   paid_open?: boolean; currency?: string; answer_cost?: number; answers_left?: number; out_message?: string; button?: { label: string; sub?: string; page?: string };   // F-002 / M-1
+  actions?: Record<string, { credits: number; unit?: string }>; estimates?: Record<string, { credits: number; unit?: string; basis?: string }>;   // A21
 }
 export interface Rate { cost_usd?: number; per?: number; credits?: number }
 export interface CreditsConfig {
@@ -34,6 +35,10 @@ export function useCredits(enabled: boolean) {
   const [n, bump] = React.useReducer((x: number) => x + 1, 0);
   React.useEffect(() => creditSignal.sub(setSig), []);
   React.useEffect(() => { addEventListener("credits-changed", bump); return () => removeEventListener("credits-changed", bump); }, []);
+  React.useEffect(() => {   // item 6: back on the tab (a job may have finished meanwhile) also refetches
+    const v = () => { if (document.visibilityState === "visible") bump(); };
+    document.addEventListener("visibilitychange", v); return () => document.removeEventListener("visibilitychange", v);
+  }, []);
   React.useEffect(() => {
     if (!enabled) return;
     let live = true;

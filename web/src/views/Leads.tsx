@@ -27,7 +27,7 @@ const routed = (s: string | null) => {
 const money = (v?: number) => (v === undefined ? "–" : v >= 1000 ? `$${Math.round(v / 1000)}k / month` : `$${v} / month`);
 
 /** A19: add a lead by hand, or paste a CSV (preview + dedupe first). Nothing is sent from here. */
-function AddLead({ onDone }: { onDone: () => void }) {
+function AddLead({ onDone }: { onDone: (id?: number) => void }) {
   const [open, setOpen] = React.useState<"" | "one" | "csv">("");
   const [f, setF] = React.useState({ name: "", email: "", phone: "", source: "", notes: "" });
   const [csv, setCsv] = React.useState("");
@@ -45,8 +45,9 @@ function AddLead({ onDone }: { onDone: () => void }) {
       </div>
       {open === "one" && (
         <form className="mt-3 grid gap-2 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void run(async () => {
-          const r = await api<{ message: string }>("/api/leads", { method: "POST", body: JSON.stringify(f) });
-          setMsg(r.message); setF({ name: "", email: "", phone: "", source: "", notes: "" }); onDone(); }); }}>
+          // retest 29b01706 item 7: api() takes the JSON body itself; wrapping it in {method, body} sent no name or email at all
+          const r = await api<{ message: string; lead?: { id: number } }>("/api/leads", f);
+          setMsg(r.message); setF({ name: "", email: "", phone: "", source: "", notes: "" }); onDone(r.lead?.id); }); }}>
           {(["name", "email", "phone", "source", "notes"] as const).map((k) => (
             <input key={k} aria-label={k} placeholder={{ name: "Name", email: "Email", phone: "Phone (optional)", source: "Where they came from (optional)", notes: "Notes (optional)" }[k]}
               value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={cn(inp, k === "notes" && "sm:col-span-2")} />))}
@@ -58,9 +59,9 @@ function AddLead({ onDone }: { onDone: () => void }) {
           <textarea aria-label="CSV rows" rows={5} value={csv} onChange={(e) => { setCsv(e.target.value); setPrev(null); }}
             placeholder={"name,email,phone,source,notes\nSam Lee,sam@example.com,,Instagram,asked about pricing"} className={cn(inp, "h-auto py-2 font-mono text-[12px]")} />
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" disabled={busy || !csv.trim()} onClick={() => void run(async () => setPrev(await api("/api/leads/import", { method: "POST", body: JSON.stringify({ csv, dry_run: true }) })))}>Preview</Button>
+            <Button size="sm" disabled={busy || !csv.trim()} onClick={() => void run(async () => setPrev(await api("/api/leads/import", { csv, dry_run: true })))}>Preview</Button>
             {prev && <Button size="sm" variant="primary" disabled={busy || !prev.will_add} onClick={() => void run(async () => {
-              const r = await api<{ message: string }>("/api/leads/import", { method: "POST", body: JSON.stringify({ csv, dry_run: false }) });
+              const r = await api<{ message: string }>("/api/leads/import", { csv, dry_run: false });
               setMsg(r.message); setCsv(""); setPrev(null); onDone(); })}>Import {prev.will_add}</Button>}
           </div>
           {prev && <ul className="grid gap-0.5 text-[12.5px]">{prev.preview.slice(0, 20).map((x, i) => (
@@ -90,7 +91,7 @@ export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="Leads" subtitle={ov("Every enquiry, scored on your criteria. Hot goes to a closer, warm to a setter, the rest to nurture. Replies get drafted; you hit send, nothing goes out from here.", "Every enquiry, scored on your criteria and routed: hot to closers, warm to setters, the rest to nurture. Replies are drafted for approval; nothing is sent from here.")} actions={<Demo title="Fictional leads" />} />
-      {me.features.includes("leads") || me.user.role === "owner" ? <AddLead onDone={page.reload} /> : null}
+      {me.features.includes("leads") || me.user.role === "owner" ? <AddLead onDone={(id) => { if (id) { setSel(id); setOffset(0); setQ(""); } page.reload(); }} /> : null}
       {page.error !== undefined ? <ErrorBox error={page.error} /> : page.data && total === 0 && !term ? <LeadsEmpty me={me} go={go} /> : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -199,7 +200,7 @@ function LeadActions({ l, go }: { l: Lead; go: (k: string) => void }) {
       {err !== undefined && <div className="mt-2"><ErrorBox error={err} /></div>}
       {open === "qualify" && (
         <form className="mt-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); void run(async () => {
-          const r = await api<{ label: string; score: number; ask_next: string[] }>(`/api/leads/${l.id}/qualify`, { method: "POST", body: JSON.stringify({ answers: ans }) });
+          const r = await api<{ label: string; score: number; ask_next: string[] }>(`/api/leads/${l.id}/qualify`, { answers: ans });
           setQid(null); setMsg(`${r.label} (score ${r.score}).${r.ask_next.length ? ` Still to ask: ${r.ask_next.join(", ")}.` : ""} Nothing was sent.`); }); }}>
           {qs.map((q) => (<label key={q.key} className="grid gap-1 text-[12.5px]"><span>{q.q}</span>
             {q.options ? <select className={inp} value={ans[q.key] ?? ""} onChange={(e) => setAns({ ...ans, [q.key]: e.target.value })}><option value="">Not asked yet</option>{q.options.map((o) => <option key={o}>{o}</option>)}</select>
@@ -209,7 +210,7 @@ function LeadActions({ l, go }: { l: Lead; go: (k: string) => void }) {
       )}
       {open === "book" && (
         <form className="mt-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); void run(async () => {
-          const r = await api<{ message: string; draft: { id: number } }>(`/api/leads/${l.id}/propose-time`, { method: "POST", body: JSON.stringify({ slots: slots.filter(Boolean).map(iso), minutes: Number(mins), tz: Intl.DateTimeFormat().resolvedOptions().timeZone }) });
+          const r = await api<{ message: string; draft: { id: number } }>(`/api/leads/${l.id}/propose-time`, { slots: slots.filter(Boolean).map(iso), minutes: Number(mins), tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
           setQid(r.draft.id); setMsg(r.message); }); }}>
           <p className="text-[12.5px] text-muted-foreground">Up to three times you're free. A draft goes to your approval queue; nothing is sent or booked until you approve it.</p>
           {slots.map((s, i) => <input key={i} type="datetime-local" aria-label={`Time ${i + 1}`} className={inp} value={s} onChange={(e) => setSlots(slots.map((x, j) => (j === i ? e.target.value : x)))} />)}

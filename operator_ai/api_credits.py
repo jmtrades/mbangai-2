@@ -60,7 +60,14 @@ def my_credits(u=Depends(R("usage"))):
     orders = db.q("SELECT id, pack, credits, price_minor, currency, status, created, paid FROM credit_orders ORDER BY created DESC LIMIT 20")
     # F-004: no payments/TEST mode for members (the owner console shows it); one flag says whether buying is open, one currency
     return {**b, "history": credits.history(50), "orders": orders, "paid_open": _paid_open(), "currency": credits.currency(),
-            "rates": {k: round(v, 4) for k, v in credits.public_config()["rate_credits"].items()}}
+            "rates": {k: round(v, 4) for k, v in credits.public_config()["rate_credits"].items()},
+            # retest 29b01706 item 8 (A21): the live price list and the script-only webinar estimate, so every page that shows a cost
+            # (Webinar ops, Webinars, the chat intake card) can show "You need N more" against this same balance
+            "actions": credits.action_costs(), "estimates": ESTIMATES}
+
+# A21: the "script and slides only" webinar build is metered by the AI work it takes, not a fixed price-book action. Live builds measured
+# 70-82 credits (CLAUDE_MASTER_FINAL A21), so pages quote "about 80" before it starts. The hosted webinar uses the price book (webinar_build).
+ESTIMATES = {"webinar_script": {"credits": 80, "unit": "build", "basis": "measured live builds (70 to 82 credits)"}}
 
 @router.post("/api/credits/paid-plan-list")
 def paid_plan_list(p: dict = Body(default={}), u=Depends(R("usage"))):

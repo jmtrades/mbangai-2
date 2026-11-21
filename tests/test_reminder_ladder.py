@@ -27,7 +27,9 @@ FROZEN = dt.datetime(2026, 11, 1, 12, 0, tzinfo=dt.timezone.utc).timestamp()   #
 @pytest.fixture(autouse=True)
 def _frozen_clock(monkeypatch):
     import types, time as _t
-    monkeypatch.setattr(RL, "time", types.SimpleNamespace(**{**{k: getattr(_t, k) for k in dir(_t) if not k.startswith("_")}, "time": lambda: FROZEN}))
+    fake = types.SimpleNamespace(**{**{k: getattr(_t, k) for k in dir(_t) if not k.startswith("_")}, "time": lambda: FROZEN})
+    for mod in (RL, V, BS):   # vslfunnel / booking_state pass their own time.time() into the ladder (20 Nov evening: past START)
+        if getattr(mod, "time", None) is _t: monkeypatch.setattr(mod, "time", fake)
 
 
 @pytest.fixture(autouse=True)
@@ -226,7 +228,7 @@ def test_opt_out_suppressed_before_each_step(monkeypatch):
         monkeypatch.setattr(V, "_q", q_then_stop)
         res = RL.draft_ladder(m, lead2)
         assert len(res["drafted"]) == 1 and res["stopped"] == "suppressed (opted_out)" and [s["status"] for s in res["skipped"]] == ["stopped", "stopped"]
-        monkeypatch.undo()
+        monkeypatch.setattr(V, "_q", real_q)   # not undo(): that also unfroze the clock (time bomb after 20 Nov 2026 20:00 UTC)
         # an opt-out after drafting withdraws what is pending
         lead3 = _lead(m, "demo.after@example.com"); rec3 = _confirmed("demo.after@example.com")
         V.set_lead(slug, lead3["token"], OWNER, {"booking_id": rec3["id"]}); assert len([r for r in _queue(tok=lead3["token"]) if r["status"] == "pending"]) >= 3

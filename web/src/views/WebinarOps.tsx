@@ -5,6 +5,7 @@ import { n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
 import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useIsDemo, WorkspaceContext } from "@/components/ui";
 import { BuildPanel } from "@/components/BuildPanel";
+import { CostLines } from "@/components/credits";
 import { AiOffNote, EvidenceList, ExternalList, Inline, Md, RunButton, RunLabel, plain, useLatestRun, useStart, type Evidence, type External } from "@/components/agent";
 
 type Scen = { registrants: number; show_rate: number; attendees: number; at_offer: number; applications: number };
@@ -37,6 +38,9 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
   return (
     <>
       <PageHeader title="Webinar ops" subtitle={ov("Tells you who'll actually show, plans the run of show, writes the reminders, replay and close emails, and hands the hot ones to sales. Every message waits for you.", "Forecasts show-up, plans the run of show, drafts reminders, replay and close sequences, and hands hot attendees to sales. Every message waits for approval.")} />
+      {/* A21: the cost of each webinar path, against the live balance, before anything starts */}
+      <CostLines className="mb-3" items={[{ key: "webinar_script", label: "Build my webinar (script and slides)", note: "charged by the AI work it takes" },
+        { key: "webinar_build", label: "Hosted webinar (pages, room and reminders, run for you)", note: "ask for it in the AI chat" }]} />
       <div className="mb-6"><BuildPanel skill="webinar" title="Build my webinar" button="Build my webinar"
         hint="Writes the whole thing: word-for-word presenter script, a slide deck (.pptx + browser), registration page, confirmation and reminder emails, replay and follow-up. About a minute."
         defaultText="Build my webinar: a 60-minute webinar (recorded or live, I'll choose) that sells my main offer to cold traffic" /></div>

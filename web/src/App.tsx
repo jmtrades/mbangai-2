@@ -358,7 +358,8 @@ const ALIASES: Record<string, string[]> = {
   console: ["settings"], evals: ["settings"], migration: ["settings"],
   memory: ["settings"], plan: ["billing", "credits"], pricing: ["billing", "credits"], kb: ["knowledge"], kbimport: ["knowledge"], students: ["students", "accountability"],
   // fix prompt v2 / launch I-12: the hashes the audit found dead, and every nav_intent TARGET, land on a real screen for every role
-  followups: ["queue"], "follow-ups": ["queue"], "get-started": ["setup", "start"], setup: ["setup", "start"], fulfillment: ["fulfilment", "client-ops"], fulfilment: ["fulfilment", "client-ops"],
+  followups: ["queue"], "follow-ups": ["queue"], "get-started": ["setup", "start"], setup: ["setup", "start"],
+  "setup-wizard": ["setup", "profile", "start"], wizard: ["setup", "profile", "start"],   // item 9: OnboardGate opens the 7-step wizard over it fulfillment: ["fulfilment", "client-ops"], fulfilment: ["fulfilment", "client-ops"],
   reports: ["client-ops", "deliverables"], report: ["client-ops", "deliverables"], booking: ["calls", "sales", "crm", "leads"], bookings: ["calls", "sales", "crm", "leads"],
   notifications: ["inbox", "queue"], "watch-it-work": ["watch", "start"], more: ["start", "today"], beyond: ["start", "today"], autonomy: ["settings", "rules"],
   usage: ["usage", "credits"], credits: ["credits", "billing"], goals: ["goals", "goal-engine"], reviewer: ["reviewer", "critique"], review: ["reviewer", "critique", "agent"], reviews: ["reviewer", "critique", "agent"], coach: ["coach", "agent"],

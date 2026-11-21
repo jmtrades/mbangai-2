@@ -291,6 +291,15 @@ export function Pipeline(_: P) {
   const add = async () => { setErr(""); try { await api(`${O}/deals`, { ...f, value: Number(f.value || 0) }); setF({ name: "", company: "", value: "", next_step: "", due: "" }); d.reload(); } catch (e) { setErr(errText(e)); } };
   const move = async (id: string, stage: string) => { await send("PATCH", `${O}/deals/${id}`, { stage }); d.reload(); };
   const del = async (id: string) => { await send("DELETE", `${O}/deals/${id}`); d.reload(); };
+  // G19: "Draft follow-up" writes ONE draft into the approval queue (nothing is sent) and says where it is
+  const [drafted, setDrafted] = React.useState<Record<string, { ok: boolean; msg: string }>>({});
+  const [drafting, setDrafting] = React.useState("");
+  const draft = async (id: string) => {
+    setDrafting(id);
+    try { const r = await api<{ ok: boolean; message: string }>("/api/inbox/draft", { deal_id: id }); setDrafted((m) => ({ ...m, [id]: { ok: r.ok !== false, msg: r.message } })); }
+    catch (e) { setDrafted((m) => ({ ...m, [id]: { ok: false, msg: errText(e) } })); }
+    finally { setDrafting(""); }
+  };
   const s = d.data?.summary;
   return (
     <>
@@ -320,7 +329,8 @@ export function Pipeline(_: P) {
                     <p className="font-display mt-1 text-[18px] leading-none tabular-nums">{money(x.value, x.currency)}</p>
                     {x.next_step ? <p className="mt-1 text-[12px] text-muted-foreground">Next: {x.next_step}{x.due ? ` · ${x.due}` : ""}</p> : null}
                     <div className="mt-2 flex items-center gap-2"><select aria-label="Stage" value={x.stage} onChange={(e) => move(x.id, e.target.value)} className="h-7 flex-1 rounded-[8px] bg-background px-1.5 text-[12px] ring-1 ring-border">{d.data!.stages.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
-                      {!["won", "lost"].includes(x.stage) && <button className="text-[12px] font-medium text-signal" onClick={() => ask(`Draft a short follow-up message for ${x.name}${x.company ? ` at ${x.company}` : ""}. They're at the ${x.stage.replace("_", " ")} stage. Don't send it.`)}>Draft follow-up</button>}</div>
+                      {!["won", "lost"].includes(x.stage) && <button className="text-[12px] font-medium text-signal disabled:opacity-60" disabled={drafting === x.id} onClick={() => draft(x.id)}>{drafting === x.id ? "Drafting…" : "Draft follow-up"}</button>}</div>
+                    {drafted[x.id] ? <p className={cn("mt-1.5 text-[12px]", drafted[x.id].ok ? "text-muted-foreground" : "text-bad")} role="status">{drafted[x.id].msg}{drafted[x.id].ok ? <> <a href="#/queue" className="font-medium text-signal hover:underline">Open the approval queue</a></> : null}</p> : null}
                   </li>))}</ul></div>); })}
           </div>)}
       </div>}

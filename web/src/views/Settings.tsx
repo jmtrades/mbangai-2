@@ -1,6 +1,7 @@
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo } from "@/components/ui";
+import { canOpenSetupWizard, openSetupWizard } from "@/components/Welcome";
 import { PendingDelete, type Pending } from "@/components/DeletionRequests";
 import { Connections } from "@/components/connections";
 import { PersonaliseCard } from "@/components/Personalise";
@@ -48,7 +49,8 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
 
   return (
     <>
-      <PageHeader title="Settings" subtitle="The thresholds and weights the agents use. Changes apply from the next run and are recorded in the audit log." />
+      <PageHeader title="Settings" subtitle="The thresholds and weights the agents use. Changes apply from the next run and are recorded in the audit log."
+        actions={canOpenSetupWizard(_.me) ? <Button data-testid="open-setup-wizard" onClick={openSetupWizard}>Open the setup wizard</Button> : undefined} />
       <div className="grid max-w-[880px] grid-cols-[minmax(0,1fr)] gap-4">
         {limits}
         <PersonaliseCard />

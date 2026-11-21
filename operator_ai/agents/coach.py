@@ -514,9 +514,10 @@ _SCREEN_DESC = re.compile(r"\b(?:shows?|displays?|lists?|gives you)\b[^.!?\n]{0,
                           r"|\breal-time (?:metrics|data|stats)\b", re.I)
 
 
-def not_covered_platform(question, cites):
+def not_covered_platform(question, cites, min_hits=1):
     """A13: the platform/product the question names (Reddit Ads, TikTok Shop, Pinterest...) when NONE of the cited passages covers it,
-    else None. Meta is the library's home platform and never counts here."""
+    else None. Meta is the library's home platform and never counts here. min_hits=2 (retest 29b01706): a passage that names the
+    platform only once, in passing (a list of help-centre topics), does not count as covering it."""
     try:
         from .. import visual_knowledge as vk
     except Exception:
@@ -525,28 +526,56 @@ def not_covered_platform(question, cites):
         if k == "meta": continue
         ms = [m.group(0) for m in re.finditer(p, question or "", re.I)]
         if not ms: continue
-        txt = " ".join(str(c.get("quote") or "") + " " + str(c.get("title") or c.get("doc") or "") for c in (cites or []))
-        if not cites or all(vk.platform_mismatch(x, txt) for x in ms):   # covered when the passages name ANY of the platform's phrases asked about
+        texts = [str(c.get("quote") or "") + " " + str(c.get("title") or c.get("doc") or "") for c in (cites or [])]
+        def _covers(x):
+            ph = r"\b" + r"\s*".join(re.escape(w) for w in x.split()) + r"\b"
+            return any(len(re.findall(ph, t, re.I)) >= min_hits for t in texts)
+        if not cites or not any(_covers(x) for x in ms):   # covered when a passage names ANY of the platform's phrases asked about
             m0 = max(ms, key=len)
             return re.sub(r"\s+", " ", m0).strip().title().replace("Tiktok", "TikTok").replace("Youtube", "YouTube").replace("Linkedin", "LinkedIn").replace("Pmax", "PMax")
     return None
 
 
+# Retest 29b01706 (n01, member chat TikTok Shop): a not-covered PLATFORM answer keeps no sentence about that platform, its screens,
+# menus or numbers. Whatever general line is left (at most 3 short sentences) is labelled; otherwise the honest line stands alone.
+_UI_WORDS = re.compile(r"\b(?:dashboard|seller\s+cent(?:er|re)|cent(?:er|re)|tab|menu|button|click|navigate|section|screen|page|panel|sidebar|"
+                       r"toggle|dropdown|settings?|report(?:s|ing)?|metrics?|analytics|column|view|interface|app|portal|console|manager|"
+                       r"roas|cpm|cpc|ctr|impressions?|gmv|affiliates?|storefront|listing|catalog(?:ue)?)\b", re.I)
+NOT_COVERED_REDIRECT = ("If you tell me what you want it to do for your offer, I can work through that with what your programme does teach "
+                        "(offers, ads, funnels, sales calls and follow-up).")
+
+
 def honest_not_covered(answer, what=None):
     """A13: honesty line first, invented UI / screen / metric descriptions removed, anything left labelled general best practice.
-    Idempotent."""
+    For a named platform (what set) the answer is short: no sentence that names the platform or describes any screen, menu or metric,
+    at most 3 general sentences, else just the honesty line and a redirect. Idempotent."""
     head = NOT_COVERED_LINE.format(what=what or "this")
     a = answer or ""
     if a.lstrip().startswith(head): return a
     a = re.sub(r"\[S\d+\]", "", a)
-    keep = []
+    a = re.sub(r"(?im)^\s*_?(?:from your (?:programme|playbook)):.*$", "", a)
+    plat = None
+    if what:
+        try:
+            from .. import visual_knowledge as vk
+            plat = re.compile("|".join(p for k, p in vk._PLATFORMS.items() if k != "meta") + "|" + re.escape(what), re.I)
+        except Exception:
+            plat = re.compile(re.escape(what), re.I)
+    keep, n = [], 0
     for line in a.split("\n"):
         m = re.match(r"^(\s*(?:[-*]|\d+\.)\s+|\s*#{1,4}\s+)?(.*)$", line)
         lead, body = m.group(1) or "", m.group(2)
+        if plat is not None and lead.strip().startswith("#"): continue   # no headings in the short honest answer
         sents = [s for s in re.split(r"(?<=[.!?])\s+", body) if s.strip() and not _SCREEN_DESC.search(s)]
-        if sents or not body.strip(): keep.append(lead + " ".join(sents) if sents else "")
+        if plat is not None:
+            sents = [s for s in sents if not plat.search(s) and not _UI_WORDS.search(s) and not re.search(r"\d", s) and len(s.split()) <= 30]
+            sents = sents[:max(0, 3 - n)]; n += len(sents)
+        if sents or (not body.strip() and plat is None): keep.append(lead + " ".join(sents) if sents else "")
     a = re.sub(r"\n{3,}", "\n\n", "\n".join(keep)).strip()
-    a = re.sub(r"(?im)^\s*_?from your programme:.*$", "", a).strip()
+    a = re.sub(r"(?im)^\s*(?:your move today:.*)$", "", a).strip() if plat is not None else a
+    if plat is not None and len(re.findall(r"\w+", a)) < 8: a = ""
+    if plat is not None:
+        return head + ("\n\n" + NOT_COVERED_BP + "\n\n" + a if a else "") + "\n\n" + NOT_COVERED_REDIRECT
     return head + ("\n\n" + NOT_COVERED_BP + "\n\n" + a if a else "")
 
 
@@ -1163,7 +1192,14 @@ def _best_practice(question, r=None, history=None):
     elif cite:
         ans = tools.REF.sub("", ans)
     if r is not None and vstate["used"]: r.member_stills = member_stills(r)   # P9 #1: stills reach every member, not only via a citation
-    _unc = not_covered_platform(question, [{"quote": t} for t in (getattr(r, "method_texts", None) or [])] + list(getattr(r, "method_cites", None) or [])) if r is not None else None
+    # Retest 29b01706: the notes the answer really rests on (verified refs) decide coverage; a note that only lists the platform once in
+    # passing (a help-centre topic list) does not cover it.
+    _ev_all = member_method.evidence(nm) if ns else []
+    try: _used_refs = set(tools.verify_citations(tools.attach_note_refs(tools.REF.sub("", ans), _ev_all), _ev_all)[1]) if _ev_all else set()
+    except Exception: _used_refs = set()
+    _used_notes = [n for i, n in enumerate(nm, 1) if f"S{i}" in _used_refs or any(c.get("ref") == f"S{i}" for c in (getattr(r, "method_cites", None) or []))]
+    _unc = not_covered_platform(question, [{"quote": n["text"], "title": n.get("title")} for n in nm], min_hits=2) if r is not None else None
+    if _unc is None and r is not None and _used_notes: _unc = not_covered_platform(question, [{"quote": n["text"]} for n in _used_notes])
     if _unc and not vstate["used"]:   # A13 (eval n01, E2E Reddit Ads): a platform the notes don't cover -> honest line, 0 citations, 0 stills
         ans = honest_not_covered(ans, _unc)
         if r is not None:
@@ -1172,8 +1208,8 @@ def _best_practice(question, r=None, history=None):
         return ans
     if r and not (cite and getattr(r, "method_cites", None)): r.note("Not covered by the lessons: answered from general best practice, labelled, no citations, nothing attributed to the course owner.")
     if client: ans = claim_verdict(question, ans)
-    if client and ns:   # live fix A5: a member answer built on the playbook says which lessons, by neutral title only
-        pl = member_method.playbook_line(nm)
+    if client and _used_notes:   # live fix A5: a member answer built on the playbook says which lessons, by neutral title only
+        pl = member_method.playbook_line(_used_notes)   # retest 29b01706: only notes the answer really rests on, never every retrieved note
         if pl and pl not in ans: ans = ans.rstrip() + "\n\n" + pl
         if r is not None and pl: r.playbook = pl
     return ans if client else f"{BP_LABEL}\n\n{ans}"   # fix3: no banner on every member answer (it read as one canned reply); provenance is metadata

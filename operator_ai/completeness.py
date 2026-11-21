@@ -12,8 +12,17 @@ _EMPTY_LABEL = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?[A-Z][^:\n]{1,60}?(?:\*\*)?
 _KINDS = r"story|stories|step|steps|email|emails|day|days|slide|slides|post|posts|hook|hooks|part|parts|video|videos|message|messages|week|weeks|ad|ads"
 _NUM_ITEM = re.compile(r"^\s*(?:#{1,6}\s+|[-*]\s+)?(?:\*\*)?(story|step|email|day|slide|post|hook|part|video|message|week|ad)\s+(\d{1,2})\b", re.I)
 _PROMISE = re.compile(r"\b(\d{1,2})[- ](" + _KINDS + r")\b(?![- ]\d)", re.I)
-_SAVED = re.compile(r"_?That's the start; the full [^\n]*? is saved\._?|[^.\n]*\b[Tt]he full [^.\n]{0,80} is saved\.?")
-CUT_NOTE = "_This was cut short: {what} {verb} missing. Ask me to \"continue it\" and I'll finish it._"
+_SAVED = re.compile(r"_?That's the start; the full [^\n]*? is saved\._?|[^.\n]*\b[Tt]he full [^.\n]{0,80} is saved\.?"
+                    r"|[^.\n]*\b(?:[Ii]t'?s|[Ii]t is|[Tt]his is|[Ii]'ve|I have|[Aa]ll)\s+(?:been\s+)?saved\b[^.\n]*\.?"   # retest 29b01706: "It's saved in your deliverables"
+                    r"|[^.\n]*\bsaved (?:in|to) your deliverables\b[^.\n]*\.?")
+CUT_MARK = "This was cut short:"
+CUT_NOTE = "_" + CUT_MARK + " {what} {verb} missing. Ask me to \"continue it\" and I'll finish it._"
+INCOMPLETE_CLOSE = "This isn't complete yet. Ask me to \"continue it\" and I'll finish the missing part; you were charged half for this one."
+
+
+def is_cut(text):
+    """True when the text carries the cut-short note or a numbered sequence with gaps (A15)."""
+    return bool(text) and (CUT_MARK in text or bool(missing(text)))
 
 
 def _level(line):

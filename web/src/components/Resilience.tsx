@@ -2,6 +2,16 @@
    lost connection shows a banner until it's back. Nothing is sent anywhere from here. */
 import * as React from "react";
 import { Button } from "@/components/ui";
+import { probeUpdating, updatingSignal } from "@/lib/api";
+
+/** While the "updating" banner shows, api.ts checks the app's health every 5 s so it clears on an idle page too. */
+function useUpdateProbe(on: boolean) {
+  React.useEffect(() => {
+    if (!on) return;
+    const t = window.setInterval(probeUpdating, 5000);
+    return () => window.clearInterval(t);
+  }, [on]);
+}
 
 type BState = { err: Error | null; ref: string };
 export class ScreenBoundary extends React.Component<{ children: React.ReactNode; name?: string; full?: boolean }, BState> {
@@ -38,6 +48,14 @@ export function useOnline() {
 
 export function OfflineBanner() {
   const on = useOnline();
+  const [upd, setUpd] = React.useState(updatingSignal.get());
+  React.useEffect(() => updatingSignal.sub(setUpd), []);
+  useUpdateProbe(upd);
+  if (on && upd) return (   // retest 29b01706: a deploy/restart is in progress (docs/DEPLOY_DOWNTIME.md)
+    <div role="status" aria-live="polite" className="fixed inset-x-0 top-0 z-[60] border-b border-warn/40 bg-[color-mix(in_oklab,var(--warn)_16%,var(--background))] px-4 py-2 text-center text-[13px] text-foreground">
+      The app is updating. This usually takes about a minute; we'll carry on automatically.
+    </div>
+  );
   if (on) return null;
   return (
     <div role="status" aria-live="polite" className="fixed inset-x-0 top-0 z-[60] border-b border-warn/40 bg-[color-mix(in_oklab,var(--warn)_16%,var(--background))] px-4 py-2 text-center text-[13px] text-foreground">

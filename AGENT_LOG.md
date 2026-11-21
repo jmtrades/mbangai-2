@@ -1678,3 +1678,51 @@ ADDENDUM non-code items for Junior (not attempted): separate pages domain or san
   wording + US hosting (G13).
 HANDOFF: next session continues from "NOT done in batch 2" above. Same rules; next rollback tag pre-fix-20261120c.
 ```
+
+```text
+Date/time: 2026-11-20 (Europe/London), evening
+Author: Claude Code (+2 helper agents in this session, same tree, disjoint files)
+What done: RETEST_29b01706.md (Junior's live retest 17:30-17:41 UK) failures, before continuing the batch list. Base 9b9de1dd (= live).
+  Item in progress at start: none (tree clean at 9b9de1dd; next unstarted was A5 hosted opt-in, still next).
+  Rollback tag: pre-fix-20261120c = 9b9de1dd (pushed first).
+Already fixed in 9b9de1dd (retest ran on 29b01706): chat cost card / cost preview "You need N more" (A21 part); Qualify + Propose a time
+  (A19 part); wizard step-by-id + prefill refetch (A22 part). Everything else below is new.
+n01 / A13 / A10 not_covered_honest + member chat TikTok Shop: a not-covered PLATFORM answer is now short: honesty line, at most 3 general
+  sentences with no platform name, UI word, metric or number (else none), labelled, then a redirect line; 0 citations, 0 stills.
+  Coverage in member chat (_best_practice) needs a retrieved note naming the platform twice (a help-centre topic list naming "TikTok
+  Shop" once no longer counts), or the notes the answer really rests on. "From your playbook: ..." now lists ONLY notes the answer's
+  verified refs rest on (was: every retrieved note -> "closing call; train your team" on a TikTok answer).
+v12/v19/v21 + A11 offer deck: no visual note in the general top-40 hits -> visual_knowledge.fallback_visual_hit: a visual-notes-only search
+  on the content words; a note qualifies only with >=60% of the words or a 2-word phrase, no platform mismatch, a showable still.
+  Shared by member chat and the eval (member_method.notes_meta). visual_doctor locally: READY 25/24 (v12 -> "Mini Webinar Training"
+  first-slide note, v19 -> Ads Manager metrics breakdown note, v21 -> Instant Form questions note). Paid eval NOT re-run (Junior).
+A15 story "saved" while cut: the build path's fixed "It's saved in your deliverables" closing line is replaced when the shown text is cut
+  (completeness.is_cut) by an honest "This isn't complete yet... charged half"; completeness strips every "it's saved" claim when cut;
+  a turn whose reply went out cut short is charged half (usage._settle_one cut_short, ledger row says "cut short: half price").
+A16 VSL invented details / placeholders: review_guard drops invented life details (job, kids, partner, money, health) not in the draft or
+  profile, drops invented scenario lines without leaving a slot, deslots [First Name] / _(add ...)_ / [Insert ...]; prompt no longer asks
+  for placeholders.
+A16 Loom / unfetchable links: new operator_ai/review_input.py: a link review is reviewed from what is AT the link (video -> transcript,
+  page -> SSRF-safe browser_service.fetch). Can't open -> "I couldn't open this - paste the transcript ..." 422, no run, no score, 0
+  credits; chat path voids the turn charge. Loom still can't be transcribed in production (yt-dlp not in the image, G15/J10).
+Funnel URL (G3): Review enabled for any valid http(s) link, server fetches the page; disabled button says why.
+Credits pill: api.ts refetches the pill after every successful /api write, after a polled run finishes, and on 402; also on tab focus.
+A19 add-lead: Leads.tsx sent {method, body} as the payload (api() takes the payload) -> "Give the lead a name or an email." Same bug fixed
+  in CSV preview/import, Qualify, Propose a time. New lead opens its detail. Draft follow-up (G19): POST /api/inbox/draft {deal_id} -> one
+  queue draft (nothing sent), Pipeline button + chat "Draft a follow-up for X" use it; draft asks no longer hit the "I don't send" line;
+  drafts no longer signed "MBang AI" (the name filter held them forever).
+A21: shortfall lines on Webinar ops, Webinars, chat intake card, Billing Waiting row and a new "What things cost" list; Billing shows the
+  plan's monthly allowance separately from credits left. Script-only estimate is a fixed 80 credits (measured 70-82, A21) in
+  /api/credits estimates.webinar_script: Junior may set the real price.
+A22: "Open the setup wizard" on Get started, Profile, Settings + #/setup-wizard: 7 steps prefilled; Close doesn't record a skip.
+Infra 502: docs/DEPLOY_DOWNTIME.md (single instance + disk = no zero-downtime on Render; options A/B/C for Junior). api.ts: during a
+  platform 502/503/504 (non-JSON) or dropped connection, reads retry ~2 min, writes never auto-repeat, one "The app is updating" banner
+  that a /api/health probe clears.
+Tests: new tests/test_retest_29b01706_{coach,web,review}.py; test_master_final_batch1 A13 assertion updated to the retest's short-answer
+  spec; batch2 A16 booking-link assertion updated ("your booking link"). Affected files re-run one per process (results in the commit
+  message). tsc + check.mjs + billing.test.mjs clean. LF kept.
+NOT done / for the verifier: paid visual eval re-run (Junior approves); live checks of each item; Loom needs yt-dlp; chat "build my
+  webinar" still routes to the hosted 1,650 flow (A5, next); chat _open_page per-page browser charge isn't refunded on a failed page.
+What's next: A5 hosted opt-in routing, then the rest of batch 2 (C16, D2, C1), batch 3, then CLAUDE_ADDENDUM_GAPS.md section 6.
+HANDOFF: next rollback tag pre-fix-20261120d.
+```

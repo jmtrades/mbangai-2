@@ -16,6 +16,54 @@ function noteCredits(r: Response, body?: Record<string, unknown>) {
   else if (h === "low" || h === "out") creditSignal.set(h);
   else if (r.ok && new URL(r.url, location.href).pathname.startsWith("/api/")) creditSignal.set("");
 }
+/** Retest 29b01706 item 6: the header credits pill refetches after EVERY action that can charge credits, from this one place instead
+ *  of per-page calls. Two triggers: (1) any successful write (POST/PUT/PATCH/DELETE) to /api/, and (2) a polled job or run (GET) whose
+ *  `status` moves from working to finished, because a background run (a review, a build) is charged when it ends, after its POST
+ *  answered. Calls are coalesced, and a GET only triggers on a status change (GET /api/credits has no top-level status), so the refetch
+ *  can't loop. A top-up or plan change (a write to /api/credits/...) refetches too. lib/credits.ts listens. */
+const QUIET = /^\/api\/(me$|auth\/|session|login|logout|telemetry|events|client-errors?|browser\/sessions\/[^/]+\/(input|heartbeat))/;
+const WORKING = new Set(["running", "queued", "pending", "working", "in_progress", "generating", "checking", "resuming", "starting", "building"]);
+const lastStatus = new Map<string, string>();
+let creditTimer: ReturnType<typeof setTimeout> | undefined;
+export function pokeCredits(delay = 400) {
+  if (typeof window === "undefined") return;
+  if (creditTimer) clearTimeout(creditTimer);
+  creditTimer = setTimeout(() => { creditTimer = undefined; window.dispatchEvent(new Event("credits-changed")); }, delay);
+}
+function pathOf(url: string): string { try { return new URL(url, location.href).pathname; } catch { return url.split("?")[0]; } }
+/** Does this finished response mean the balance may have changed? */
+export function chargesCredits(method: string, url: string, body?: unknown): boolean {
+  const p = pathOf(url);
+  if (!p.startsWith("/api/") || QUIET.test(p)) return false;
+  if (method !== "GET") return true;
+  const st = body && typeof body === "object" ? (body as { status?: unknown }).status : undefined;
+  if (typeof st !== "string") return false;
+  const prev = lastStatus.get(p); lastStatus.set(p, st);
+  if (lastStatus.size > 500) lastStatus.clear();
+  return !!prev && WORKING.has(prev) && !WORKING.has(st);
+}
+
+/** Retest 29b01706 infra (docs/DEPLOY_DOWNTIME.md): a Render deploy (push or settings change) stops the one instance before the new
+ *  one boots, so for about a minute the API answers 502/503/504 or the connection drops. Reads retry quietly for up to ~2 minutes;
+ *  writes never auto-repeat (nothing can be charged or sent twice). Either way one "updating" banner shows until a request succeeds. */
+let updating = false;
+const updSubs = new Set<(on: boolean) => void>();
+export const updatingSignal = {
+  get: () => updating,
+  set(on: boolean) { if (on !== updating) { updating = on; updSubs.forEach((f) => f(on)); } },
+  sub(f: (on: boolean) => void) { updSubs.add(f); return () => { updSubs.delete(f); }; },
+};
+export const isRestartStatus = (s: number) => s === 502 || s === 503 || s === 504;
+/** One health check: clears the "updating" banner once the app answers again (called every 5 s while it shows). */
+export function probeUpdating() {
+  fetch("/api/health", { credentials: "same-origin", cache: "no-store" }).then((r) => { if (r.ok) updatingSignal.set(false); }, () => undefined);
+}
+/** Backoff for a read during a restart: 2, 4, 8, 15, 15, ... seconds; gives up after ~2 minutes (attempt index from 0). */
+export function restartDelay(attempt: number): number | null {
+  const steps = [2000, 4000, 8000, 15000, 15000, 15000, 15000, 15000, 15000, 15000];
+  return attempt < steps.length ? steps[attempt] : null;
+}
+
 /** Session ended mid-use (audit fix): any /api call answering 401 (other than sign-in itself and the initial /api/me probe)
  *  tells the app to drop back to the sign-in screen instead of leaving a dead UI that errors on every click. */
 const sessionSubs = new Set<() => void>();
@@ -67,13 +115,22 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
   const payload = body === undefined ? "" : JSON.stringify(body);
   const key = body === undefined ? "" : (idemKey || idemKeyFor(url, payload));
   let confirmed = "";
+  let restarts = 0;
   for (let i = 0; ; i++) {
     try {
       r = await fetch(url, body === undefined ? { credentials: "same-origin" } :
         { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "Idempotency-Key": key, ...(confirmed ? { "X-Confirm-Credits": confirmed } : {}) }, body: payload });
     } catch {
-      throw new ApiError(0, "Can't reach the server. It may be restarting; try again in a few seconds.");
+      const wait = body === undefined && typeof navigator !== "undefined" && navigator.onLine !== false ? restartDelay(restarts) : null;
+      if (wait !== null) { updatingSignal.set(true); restarts++; i--; await new Promise((z) => setTimeout(z, wait)); continue; }
+      if (typeof navigator === "undefined" || navigator.onLine !== false) updatingSignal.set(true);
+      throw new ApiError(0, "The app is updating. This usually takes about a minute; press the button again once this message clears.");
     }
+    if (isRestartStatus(r.status) && pathOf(url).startsWith("/api/") && !(r.headers.get("Content-Type") || "").includes("json")) {   // the platform proxy's page, not an app answer
+      updatingSignal.set(true);
+      const wait = body === undefined ? restartDelay(restarts) : null;
+      if (wait !== null) { restarts++; i--; await new Promise((z) => setTimeout(z, wait)); continue; }
+    } else updatingSignal.set(false);
     if (r.status === 409 && body !== undefined && !confirmed) {   // the cost dialog: nothing ran yet, so asking and resending is safe
       let q: unknown; try { q = await r.clone().json(); } catch { q = undefined; }
       if (isCostQuote(q)) {
@@ -87,9 +144,14 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
     if (r.status !== 429 || body !== undefined || i >= (quick ? 1 : 3)) break;
     await new Promise((z) => setTimeout(z, quick ? 500 : 1500 * 2 ** i));
   }
-  if (!r.ok) return fail(r);
+  if (!r.ok) { if (r.status === 402) pokeCredits(); return fail(r); }
   noteCredits(r);
-  return r.json() as Promise<T>;
+  const out = await (r.json() as Promise<T>);
+  if (chargesCredits(body === undefined ? "GET" : "POST", url, out)) {
+    pokeCredits();
+    if (body !== undefined) setTimeout(() => pokeCredits(0), 5000);   // a short run can finish (and be charged) before its first poll
+  }
+  return out;
 }
 
 /** hardening3: a fresh id for one chat send (the server dedupes on it). */
@@ -144,7 +206,9 @@ export async function send<T = unknown>(method: "PUT" | "PATCH" | "DELETE", url:
   const r = await fetch(url, { method, credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
   if (!r.ok) return fail(r);
   noteCredits(r);
-  return r.json() as Promise<T>;
+  const out = await (r.json() as Promise<T>);
+  if (chargesCredits(method, url, out)) pokeCredits();
+  return out;
 }
 /** File -> base64 (no data: prefix) for the JSON upload routes. */
 export const fileToB64 = (f: File) => new Promise<string>((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] ?? ""); r.onerror = () => bad(r.error); r.readAsDataURL(f); });

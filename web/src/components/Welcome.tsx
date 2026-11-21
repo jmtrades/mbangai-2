@@ -12,14 +12,28 @@ export interface OnboardState { steps: OStep[]; answers: Record<string, string |
 
 /* master I-5: the wizard covers the screen only until the business name and offer are saved. After that, "Finish Get started" is a small
    banner bottom-left, clear of the help button (launch L-D5); "Later" holds for the browser session; it opens the same steps on request and can be dismissed for this visit. */
+/** Retest 29b01706 item 9 (A22): an existing member reopens the same 7-step wizard, prefilled with what they saved, from Get started,
+ *  Profile or Settings ("Open the setup wizard"), or by going to #/setup-wizard. Reopening changes nothing on the server until they save. */
+export const WIZARD_HASH = /^#\/(setup-wizard|wizard)(?:[/?]|$)/;
+export const openSetupWizard = () => window.dispatchEvent(new Event("open-setup-wizard"));
+export const canOpenSetupWizard = (me: Me) => !!me.tenant && !me.tenant.sample && !me.user.demo && me.features.includes("profile");
+
 export function OnboardGate({ me, children }: { me: Me; children: React.ReactNode }) {
   const [s, setS] = React.useState<OnboardState | null>(null);
   const [open, setOpen] = React.useState(false);
+  const [reopen, setReopen] = React.useState(() => WIZARD_HASH.test(location.hash));   // read at first render: the router then forwards the hash to #/setup
   /* launch L-D5: "Later" holds for this browser session, not just until the next navigation */
   const [hide, setHideState] = React.useState(() => { try { return sessionStorage.getItem("onboard_later") === "1"; } catch { return false; } });
   const setHide = (v: boolean) => { try { sessionStorage.setItem("onboard_later", v ? "1" : "0"); } catch { /* private mode */ } setHideState(v); };
-  const eligible = !!me.tenant && !me.tenant.sample && !me.user.demo && me.features.includes("profile");
-  React.useEffect(() => { if (eligible) api<OnboardState>("/api/tenant/onboard").then(setS, () => setS(null)); }, [eligible]);
+  const eligible = canOpenSetupWizard(me);
+  React.useEffect(() => { if (eligible) api<OnboardState>("/api/tenant/onboard").then((r) => { setS(r); if (reopen) setOpen(true); }, () => setS(null)); }, [eligible]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    if (!eligible) return;
+    const show = () => { api<OnboardState>("/api/tenant/onboard").then((r) => { setS(r); setReopen(true); setOpen(true); }, () => undefined); };
+    const onHash = () => { if (WIZARD_HASH.test(location.hash)) show(); };
+    window.addEventListener("open-setup-wizard", show); window.addEventListener("hashchange", onHash);
+    return () => { window.removeEventListener("open-setup-wizard", show); window.removeEventListener("hashchange", onHash); };
+  }, [eligible]);
   const left = s ? s.steps.filter((x) => !x.done).length : 0;
   return <>{s?.banner && !s.needed && !open && !hide && left > 0 && (
       <div role="status" className="fixed bottom-4 left-4 z-30 flex w-[min(440px,calc(100%-170px))] items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-[13px] shadow-lg lg:left-[272px]" data-testid="onboard-banner">
@@ -27,12 +41,13 @@ export function OnboardGate({ me, children }: { me: Me; children: React.ReactNod
         <Button size="sm" onClick={() => setOpen(true)}>Continue</Button>
         <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => setHide(true)} aria-label="Hide for now">Later</button>
       </div>)}
-    {children}{(s?.needed || (open && s)) && <Welcome initial={s!} onClose={() => { setOpen(false); setS({ ...s!, needed: false, banner: false }); }} />}</>;
+    {children}{(s?.needed || (open && s)) && <Welcome key={reopen ? "reopen" : "first"} initial={s!} reopen={reopen && open} onClose={() => { setOpen(false); setReopen(false); setS({ ...s!, needed: false, banner: false }); }} />}</>;
 }
 
-export default function Welcome({ initial, onClose }: { initial: OnboardState; onClose: () => void }) {
+export default function Welcome({ initial, onClose, reopen = false }: { initial: OnboardState; onClose: () => void; reopen?: boolean }) {
   const [st, setSt] = React.useState(initial);
-  const [i, setI] = React.useState(Math.max(0, initial.steps.findIndex((x) => x.id === (initial.next ?? initial.steps[0].id))));
+  // reopened by an existing member: start at step 1 so every step can be checked; saved answers are already filled in
+  const [i, setI] = React.useState(reopen ? 0 : Math.max(0, initial.steps.findIndex((x) => x.id === (initial.next ?? initial.steps[0].id))));
   const [f, setF] = React.useState<Record<string, string>>(() => Object.fromEntries(Object.entries(initial.answers).map(([k, v]) => [k, v == null ? "" : String(v)])));
   const [err, setErr] = React.useState<unknown>();
   const [busy, setBusy] = React.useState(false);
@@ -51,7 +66,8 @@ export default function Welcome({ initial, onClose }: { initial: OnboardState; o
       if (last || j < 0) { await post({ step: "done" }); window.dispatchEvent(new Event("profile-saved")); onClose(); } else setI(j);
     } catch (e) { setErr(e); } finally { setBusy(false); }
   };
-  const skip = async () => { setBusy(true); try { await post({ step: "skip" }); } catch { /* closing anyway */ } setBusy(false); onClose(); };
+  // reopened: closing keeps everything as it was (no "skip" is recorded over a finished setup); each saved step is already kept
+  const skip = async () => { if (reopen) { onClose(); return; } setBusy(true); try { await post({ step: "skip" }); } catch { /* closing anyway */ } setBusy(false); onClose(); };
   const box = React.useRef<HTMLDivElement>(null);
   // Escape = "skip for now" (answers so far are already saved); Tab stays inside the dialog. The step's first field takes focus itself.
   useDialog(box, () => { if (!busy) skip(); }, true, { autoFocus: false });
@@ -94,7 +110,7 @@ export default function Welcome({ initial, onClose }: { initial: OnboardState; o
         {err ? <div className="mt-4"><ErrorBox error={err} /></div> : null}
         <p className="mt-4 text-[12px] text-muted-foreground">{st.note}</p>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={skip} disabled={busy}>Finish later on Profile</Button>
+          <Button type="button" variant="ghost" size="sm" onClick={skip} disabled={busy}>{reopen ? "Close" : "Finish later on Profile"}</Button>
           <div className="flex gap-2">
             {i > 0 && <Button type="button" onClick={() => setI(i - 1)} disabled={busy}>Back</Button>}
             <Button type="submit" variant="primary" disabled={busy}>{busy ? "Saving…" : last ? "Finish" : "Save and continue"}</Button>

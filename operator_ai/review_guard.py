@@ -51,7 +51,7 @@ def placeholders(text, profile=None):
         head, rest = m.group(1).lower(), (m.group(2) or "").strip(" :-")
         whole = (head + " " + rest).lower()
         if re.search(r"book|calendar|link|url|cta", whole):
-            return link or "_(add your booking link)_"
+            return link or "your booking link"   # retest 29b01706 #4: plain words, never a visible slot
         what = re.sub(r"^(?:insert|add)\s+", "", (head + " " + rest).strip(), flags=re.I)
         what = re.sub(r"\s+here$", "", what, flags=re.I).strip() or "the real detail"
         return f"_(add {what[0].lower() + what[1:]})_"
@@ -70,19 +70,84 @@ def _words(s):   # crude stems (first 5 letters) so "training" matches "train", 
 
 def scenarios(text, asset):
     """A15/A16: a rewrite may not invent the reader's backstory ("You've tried quick apps and weekend bursts", "you grind through
-    meetings, come home wrecked"). A second-person experience sentence stays only when its specifics come from the member's draft."""
+    meetings, come home wrecked"). A second-person experience sentence stays only when its specifics come from the member's draft;
+    otherwise it is dropped (retest 29b01706 #4: no visible "_(add your client's real situation)_" slot in its place)."""
     if not text: return text
-    have = _words(asset); out, slotted = [], False
+    have = _words(asset); out = []
     for line in text.split("\n"):
         new = []
         for s in _SENT.split(line):
             w = _words(s) - {"tried", "spent", "felt", "come", "home", "came"}
             if _SCENE.match(s) and w and len(w & have) < 0.6 * len(w):
-                if not slotted: new.append(SCENE_SLOT); slotted = True
                 continue
             new.append(s)
         out.append(" ".join(x for x in new if x.strip()) if new or not line.strip() else "")
     return "\n".join(out)
+
+
+# retest 29b01706 #4: a reviewer may not give the member's client a life they never described ("between a full-time job and the kids'
+# activities"). Each pattern is a kind of personal situation; it may appear only when the member's draft or saved profile has it.
+_SITUATIONS = (
+    (re.compile(r"\bfull[- ]time (?:jobs?|work|roles?)\b|\bday jobs?\b|\b9[- ]?(?:to|-)[- ]?5s?\b|\bnine[- ]to[- ]five\b|\boffice jobs?\b|\bnight shifts?\b|"
+                r"\bshift work\b|\blong hours\b|\bcommut\w*|\byour boss\b|\b(?:back-to-back|endless) meetings\b|\bdemanding (?:job|career)\b", re.I),
+     re.compile(r"\bjobs?\b|full[- ]time|day job|9[- ]?(?:to|-)[- ]?5|nine[- ]to[- ]five|\bshifts?\b|commut|\boffice\b|\bcareer|\bemploy|corporate|"
+                r"\bmeetings?\b|\bboss\b|long hours", re.I)),
+    (re.compile(r"\bkids?\b|\bkids['’]|\bchildren(?:['’]s)?\b|\bschool[- ]runs?\b|\btoddlers?\b|\bteenagers?\b|\bnewborns?\b|\bbab(?:y|ies)\b|\bbedtimes?\b|"
+                r"\bnapp(?:y|ies)\b|\bfootball practice\b|\bswimming lessons\b", re.I),
+     re.compile(r"\bkids?\b|\bchild|\bschool|\bsons?\b|\bdaughters?\b|\bbab(?:y|ies)\b|\btoddler|\bteen", re.I)),
+    (re.compile(r"\b(?:wife|husband|spouse|girlfriend|boyfriend|fianc[ée]e?)s?\b", re.I),
+     re.compile(r"\b(?:wife|husband|spouse|girlfriend|boyfriend|fianc|married|partner|couple)", re.I)),
+    (re.compile(r"\bmortgages?\b|\bdebts?\b|\boverdraft\b|\bredundan\w*|\blaid off\b|\bdivorc\w*|\bpaycheck\b|\bpay ?day\b", re.I),
+     re.compile(r"\bmortgage|\bdebt|\boverdraft|\bredundan|\blaid off\b|\bdivorc|\bpaycheck|\bpay ?day", re.I)),
+    (re.compile(r"\bback pain\b|\binjur(?:y|ies|ed)\b|\bbad knees?\b|\bdiabet\w*|\bmenopaus\w*|\bpregnan\w*|\bsurgery\b|\bburn(?:ed|t)? ?out\b", re.I),
+     re.compile(r"\bback pain\b|\binjur|\bknees?\b|\bdiabet|\bmenopaus|\bpregnan|\bsurgery\b|\bburn(?:ed|t)? ?out\b", re.I)),
+)
+
+
+def _flat(v):
+    if isinstance(v, dict): return " ".join(_flat(x) for x in v.values())
+    if isinstance(v, (list, tuple, set)): return " ".join(_flat(x) for x in v)
+    return str(v) if isinstance(v, (str, int, float)) else ""
+
+
+def known_text(asset, profile=None):
+    """Everything the member actually told us: their draft plus every saved profile value."""
+    return f"{asset or ''}\n{_flat(profile or {})}"
+
+
+def invented_situations(sentence, known):
+    return [i for i, (rx, have) in enumerate(_SITUATIONS) if rx.search(sentence or "") and not have.search(known or "")]
+
+
+def drop_invented(text, known):
+    """Drop each sentence that gives the client a situation (job, children, partner, money trouble, health) the member never gave."""
+    if not text or not isinstance(text, str): return text
+    out = []
+    for line in text.split("\n"):
+        keep = [s for s in _SENT.split(line) if not invented_situations(s, known)]
+        if line.strip() and not any(s.strip() for s in keep): continue
+        out.append(" ".join(keep))
+    return "\n".join(out)
+
+
+_NAME_PH = re.compile(r"(\b(?:hi|hey|hello|dear|morning|evening)\b[ \t]*)?(?:\[\s*(?:first[ _-]?name|name|prospect(?:'s)?[ _-]?name|client(?:'s)?[ _-]?name|lead(?:'s)?[ _-]?name|their name)\s*\]|"
+                      r"\{\{?\s*(?:first_?name|name)\s*\}?\})", re.I)
+_ANY_PH = re.compile(r"\[(?!\s*E\d+(?:\s*,\s*E\d+)*\s*\])(?![^\]\n]*\]\()\s*[A-Za-z][^\]\n]{0,100}\]|_\(add [^)]*\)_")
+
+
+def deslot(text):
+    """No visible placeholder in member output: a [First Name] greeting reads 'there' (else the token goes), and a sentence still
+    carrying a slot ('_(add ...)_', '[Insert ...]', '[your story here ...]') is dropped rather than shown."""
+    if not text or not isinstance(text, str): return text
+    t = _NAME_PH.sub(lambda m: (m.group(1) + "there") if m.group(1) else "", text)
+    t = re.sub(r"[ \t]+([,.!?])", r"\1", t)
+    out = []
+    for line in t.split("\n"):
+        if not _ANY_PH.search(line): out.append(line); continue
+        keep = [s for s in _SENT.split(line) if not _ANY_PH.search(s)]
+        if not any(re.search(r"[A-Za-z]{2}", s) for s in keep): continue
+        out.append(re.sub(r"[ \t]{2,}", " ", " ".join(keep)).rstrip())
+    return "\n".join(out).strip()
 
 
 _NW = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11,
@@ -129,33 +194,40 @@ def clean_rewrite(text, asset, profile=None):
         t = output_guard.guard(t, profile, member_text=asset or "")[0]
     except Exception:
         pass
+    t = deslot(drop_invented(t, known_text(asset, profile)))   # retest 29b01706 #4: no invented client life, no visible slot
     return re.sub(r"[ \t]{2,}", " ", t).strip()
+
+
+def _finding(text, asset, profile=None):
+    """A finding (issue, summary, verdict, next move): only what is in the draft, no invented client situation, no visible slot."""
+    return deslot(drop_invented(clean_finding(text, asset), known_text(asset, profile)))
 
 
 def clean_review(out, asset, profile=None):
     """In place over a reviewer result: criteria issues/quotes/fixes, summary, top fixes, rewrite and the deep review."""
     for c in out.get("criteria") or []:
         if c.get("quote") and not quote_present(c["quote"], asset):
-            c["quote"] = ""; c["issue"] = clean_finding(c.get("issue"), asset)   # the quoted span isn't in the draft: the finding goes
+            c["quote"] = ""; c["issue"] = _finding(c.get("issue"), asset, profile)   # the quoted span isn't in the draft: the finding goes
             c["issue"] = c["issue"] or "No specific line in your draft was found for this point."
         else:
-            c["issue"] = clean_finding(c.get("issue"), asset)
+            c["issue"] = _finding(c.get("issue"), asset, profile)
         c["fix"] = clean_rewrite(c.get("fix"), asset, profile)
-    out["summary"] = clean_finding(out.get("summary"), asset)
+    out["summary"] = _finding(out.get("summary"), asset, profile)
     out["top_fixes"] = [x for x in (clean_rewrite(clean_finding(str(f), asset), asset, profile) for f in out.get("top_fixes") or []) if x]
     if out.get("rewrite"): out["rewrite"] = clean_rewrite(out["rewrite"], asset, profile)
     d = out.get("deep")
     if isinstance(d, dict):
-        if d.get("verdict"): d["verdict"] = clean_finding(str(d["verdict"]), asset)
+        if d.get("verdict"): d["verdict"] = _finding(str(d["verdict"]), asset, profile)
         if d.get("rewrite"): d["rewrite"] = clean_rewrite(str(d["rewrite"]), asset, profile)
         fx = []
         for f in d.get("fixes") or []:
             if not isinstance(f, dict): continue
             if f.get("before") and not quote_present(f["before"], asset): continue   # a fix for a line that isn't in the draft
-            if f.get("why"): f["why"] = clean_finding(str(f["why"]), asset)
+            if f.get("why"): f["why"] = _finding(str(f["why"]), asset, profile)
             if f.get("title") and absent_tactics(str(f["title"]), asset): continue
             if f.get("after"): f["after"] = clean_rewrite(str(f["after"]), asset, profile)
+            if "after" in f and not str(f.get("after") or "").strip(): continue   # nothing true left to suggest
             fx.append(f)
         if "fixes" in d: d["fixes"] = fx
-        if d.get("next_moves"): d["next_moves"] = [clean_finding(str(x), asset) for x in d["next_moves"] if clean_finding(str(x), asset)]
+        if d.get("next_moves"): d["next_moves"] = [x for x in (_finding(str(x), asset, profile) for x in d["next_moves"]) if x]
     return out

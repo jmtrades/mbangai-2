@@ -66,6 +66,10 @@ TESTI = re.compile(r"^\s*[\"\u201c][^\"\u201d]{3,240}[\"\u201d]\s*(?:[-\u2013\u2
 COACH_Q = re.compile(r"^\s*(?:how|why|what|when|should|is|do|does|which|where)\b", re.I)
 # fix4: "what do I send them?" asks for advice/a draft, not for the bot to send something
 SEND_ADVICE = re.compile(r"\bwhat (?:do|should|can|could|would) (?:i|we) (?:send|say|text|email|message|dm|post|write)\b|\bwhat to (?:send|say|text|email|post|write)\b|\bwhat (?:should|do) (?:i|we) (?:reply|respond)\b|\bhow (?:do|should|can) (?:i|we) (?:reply|respond|follow (?:them )?up)\b", re.I)
+# G19: writing a draft is not sending it ("Draft a short follow-up message for X. Don't send it." used to get the 'I don't send' refusal)
+DRAFT_ASK = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+)?(?:draft|write|prepare)\b(?![^.?!\n]*\band (?:then )?(?:send|post|publish|email|text|dm)\b)", re.I)
+DRAFT_FOLLOWUP = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+)?(?:draft|write|prepare)\b[^.?!\n]{0,40}?\bfollow[- ]?up\b[^.?!\n]{0,30}?\bfor\s+(?P<who>[^.?!\n]{2,120}?)"
+                            r"(?:\s+at\s+[^.?!\n]{1,120})?\s*(?=[.?!\n]|$)", re.I)
 SEND_INTENT = re.compile(r"\b(?:send|email|dm|message|text|post|publish|launch|go live|push live)\b[^.?!\n]{0,40}\b(?:it|this|them|that|to|out|now|the (?:email|dms?|messages?|ads?|campaign))\b", re.I)
 
 _NET = [(re.compile(r"\bM[\s-]?Bang(?:'s)?\b(?!\s+AI\b)", re.I), "the programme"), (re.compile(r"\b(?:Haynes|Fladlien|Devin)\b", re.I), "the author"),
@@ -435,6 +439,10 @@ class Turn:
         if box is not None:
             if status == "error": box["closed"] = True   # a turn that failed charges nothing
             else:
+                try:   # retest 29b01706 (A15): an answer that went out cut short is charged half
+                    from . import completeness as _cmp2
+                    if _cmp2.is_cut(self.text): box["cut_short"] = True
+                except Exception: pass
                 try: self.cost_credits = round(float(usage.settle_now(box) or 0), 2)
                 except Exception: pass
         self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "status": status,
@@ -1537,6 +1545,16 @@ def stills_card(out, cites=None):
     urls = [u for u in ((out or {}).get("stills") or []) if _at._still_ok(u) and u not in on_cites][:2]
     return {"t": "card", "kind": "stills", "urls": urls, "label": "Illustrative example"} if urls else None
 
+def _review_unfetchable(turn, sid, msg, reason=""):
+    """Retest 29b01706 #4/#5: a link that couldn't be opened is never scored, rewritten or charged: one honest line, 0 credits."""
+    try:
+        from . import fallback as _fb
+        _fb.void_charge()
+    except Exception: pass
+    turn.step(sid, label="Couldn't open the link", status="blocked", detail=str(reason or "")[:160])
+    turn.say(msg)
+    return {"tool": "review_work", "blocked": "link_error", "unfetchable": True, "credits": 0, "final": True}
+
 def t_review_work(turn, sid, c, user):
     from .agents import reviewer
     from . import workspace
@@ -1545,16 +1563,24 @@ def t_review_work(turn, sid, c, user):
         and not re.search(r"\b(?:this|below|above|pasted|here'?s)\b", turn.user_text, re.I)
     text = turn.user_text if len(turn.user_text.split()) >= 25 else ("" if own_page else _pasted(turn.tid, 25))
     m = URL.search(turn.user_text)
-    if m and len(re.sub(URL, "", turn.user_text).split()) < 25:
-        turn.step(sid, label="Opening the page in a sandboxed browser", status="running", detail=m.group(0)[:120])
+    from . import review_input as _ri
+    link = _ri.link_of(turn.user_text)   # retest 29b01706 #4: a link (plus a short ask) is reviewed from what's AT the link, never the ask's words
+    if link and _ri.is_video(link):
+        turn.step(sid, label="Pulling the words from the video", status="running", detail=link[:120])
+        try: got = _ri.resolve(link)
+        except _ri.Unfetchable as e: return _review_unfetchable(turn, sid, e.msg, e.reason)
+        text = got["text"]
+        if c.get("kind") in (None, "", "auto"): c = {**c, "kind": "vsl"}
+        turn.step(sid, label=f"Transcribed the video ({got['words']} words)", status="done")
+    elif link:
+        turn.step(sid, label="Opening the page in a sandboxed browser", status="running", detail=link[:120])
         try:
-            pg = _open_page(turn, m.group(0))
+            pg = _open_page(turn, link)
             text = f"{pg.get('title', '')}\n\n{pg.get('text', '')}"[:12000]
+            if _ri.words(pg.get("text")) < _ri.MIN_WORDS: return _review_unfetchable(turn, sid, _ri.PAGE_MSG, "no_text")
             if pg.get("design"): text += f"\n\n[What the page looks like above the fold, from the screenshot]\n{pg['design']}"[:3000]
         except browse.BrowseError as e:
-            turn.step(sid, label="Couldn't open the page", status="blocked", detail=safe(str(e))[:160])
-            turn.say(f"{safe(str(e))} Paste the copy here and I'll review it straight away.")
-            return {"tool": "review_work", "blocked": "link_error", "final": True}
+            return _review_unfetchable(turn, sid, _ri.PAGE_MSG, safe(str(e)))
     if len((text or "").split()) < 15 and not m:   # details given in the message itself ("headline 'Get fit fast', a 12-field form, button 'Submit'")
         det = given_details(turn.user_text)
         if det:
@@ -2224,7 +2250,10 @@ def run_turn(tid, mid, user, text):
                 text = nv; turn.user_text = nv; do_here = True
                 turn.say(f"There's no {nav_intent.thing_of(nv) or 'such'} screen in the app, so I'll build it for you here instead.")   # fix5: say so, don't pretend the screen exists
         do_here = do_here or nav_intent.is_do_instead(text)   # also the pre-filled ask from an unknown #/hash
-        if not do_here and not SEND_ADVICE.search(text) and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0] and not _capmap_route(text))) and not _self_schedule(text) and not _executor_routed(text, tid, user):
+        if not do_here and DRAFT_FOLLOWUP.search(text):   # G19 / retest 29b01706 #7: "Draft a follow-up for <deal or lead>" -> one queued draft
+            from . import api_member_areas as _ama
+            if _ama.chat_followup_draft(turn, text, user): return turn.finish()
+        if not do_here and not DRAFT_ASK.match(text) and not SEND_ADVICE.search(text) and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0] and not _capmap_route(text))) and not _self_schedule(text) and not _executor_routed(text, tid, user):
             turn.say("I don't send or post anything. Everything outward sits in your approval queue as a draft until you approve it there yourself. "
                      "Want me to tighten the draft first?"); return turn.finish()
         if not do_here and not named_play and not getattr(turn, "att_kinds", None):   # t215u: systems that must be BUILT, not described (follow-up + CRM, referral, portal, calendar, survey, links)
@@ -2621,6 +2650,11 @@ def _wrap(turn, results, locked=None):
     if not built and len(results) == 1 and results[0].get("tool") == "edit" and results[0].get("inline"): shown = [results[0]["inline"]]   # fix5: the edited copy, not a re-summary
     if shown:   # fix4 hunt: a member's single text build is shown in the chat with one fixed closing line (an AI wrap-up only re-summarised it)
         sh = _abs_paths(shown[0])
+        from . import completeness as _cmp
+        if _cmp.is_cut(sh):   # retest 29b01706 (A15): a cut-short build never says it's saved/complete; it says so and costs half
+            sh, _ = _cmp.honest(sh)
+            turn.say(sh + "\n\n" + _cmp.INCOMPLETE_CLOSE)
+            return
         turn.say(sh + "\n\n" + ("Fill in anything in [brackets] before you use it. " if "[" in re.sub(r"\[[^\]]*\]\([^)]*\)", "", sh) else "") + "It's saved in your deliverables if you want to edit it later.")
         return
     from . import tools as T

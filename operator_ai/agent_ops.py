@@ -201,21 +201,26 @@ def t_video_review(turn, sid, c, user):
     turn.step(sid, label="Pulling the audio from the video", status="running", detail=url[:120])
     try: tr = fetch_transcript(url)
     except (ValueError, subprocess.SubprocessError, OSError) as e:
+        from . import review_input as _ri, fallback as _fb
+        _fb.void_charge()   # retest 29b01706 #4: a video that couldn't be opened is never scored or charged
         turn.step(sid, label="Couldn't open the video", status="blocked", detail=str(e)[:160])
-        turn.say(str(e) if isinstance(e, ValueError) else "I couldn't pull that video. Upload the file here and I'll transcribe and review it.")
+        turn.say(_ri.VIDEO_MSG)
         if re.search(r"\b(?:funnel|page|site|landing|vsl|webinar|ad)\b", re.sub(agent.URL, " ", turn.user_text or ""), re.I):   # fix5: never a dead end
-            turn.say("Meanwhile, paste the script or the page copy (or say 'review my funnel' if I built it here) and I'll review that straight away.")
             turn.emit({"t": "suggest", "items": ["Review my funnel", "Here's the script: ", "Build me a VSL funnel"]})
-        return {"tool": "video_review", "blocked": "link", "final": True}
+        return {"tool": "video_review", "blocked": "link", "unfetchable": True, "credits": 0, "final": True}
     except voice.VoiceError as e:
+        from . import review_input as _ri, fallback as _fb
+        _fb.void_charge()
         turn.step(sid, label="Transcription is off", status="blocked", detail=str(e)[:160])
-        turn.say(f"I got the video but couldn't transcribe it: {e} Paste the script and I'll review it straight away.")
-        return {"tool": "video_review", "blocked": "stt", "final": True}
+        turn.say(_ri.VIDEO_MSG)
+        return {"tool": "video_review", "blocked": "stt", "unfetchable": True, "credits": 0, "final": True}
     words = len((tr.get("text") or "").split())
     turn.step(sid, label=f"Transcribed {round(float(tr.get('duration') or 0))} s of video ({words} words)", status="done")
     if words < 15:
-        turn.say("The video has almost no speech in it, so there's no script to review. Tell me what it's for and I'll review the page or write the script.")
-        return {"tool": "video_review", "final": True}
+        from . import fallback as _fb
+        _fb.void_charge()
+        turn.say("The video has almost no speech in it, so there's no script to review. Nothing was scored and no credits were used. Paste the script and I'll review it.")
+        return {"tool": "video_review", "credits": 0, "final": True}
     turn.emit({"t": "card", "kind": "transcript", "title": "Video transcript", "url": url, "text": tr["text"][:6000], "duration": tr.get("duration")})
     ask = re.sub(agent.URL, "", turn.user_text).strip()
     kind = "vsl" if re.search(r"\bvsl|sales video|sales letter\b", ask, re.I) else "webinar" if re.search(r"webinar", ask, re.I) else "ad" if re.search(r"\bad\b", ask, re.I) else "vsl"

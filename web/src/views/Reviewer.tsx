@@ -10,8 +10,20 @@ import { AiOffNote, EvidenceList, Inline, Md, RunButton, RunLabel, Section, useL
 
 interface Criterion { key: string; label: string; weight: number; score: number; issue: string; quote?: string; fix: string; refs?: string[] }
 interface Review {
-  type: string; type_label: string; score: number; blocked?: string | null; mode: string; criteria: Criterion[]; summary: string; top_fixes: string[]; rewrite?: string;
+  type: string; type_label: string; score: number | null; unfetchable?: boolean; blocked?: string | null; mode: string; criteria: Criterion[]; summary: string; top_fixes: string[]; rewrite?: string;
   checks: { words: number; guardrail_flags: string[] }; evidence: Evidence[]; deep?: WorkDeepT | null;
+}
+// retest 29b01706 #5 (G3/G16): a link is reviewed from what is AT the link (the server opens it); a valid http(s) link enables Review
+const LINK = /https?:\/\/[^\s<>"')\]]+/i;
+function reviewLink(t: string): string {
+  const m = (t || "").match(LINK); if (!m) return "";
+  try { const u = new URL(m[0].replace(/[.,;:!?]+$/, "")); return (u.protocol === "http:" || u.protocol === "https:") && /\.[a-z]{2,}$/i.test(u.hostname) ? u.href : ""; } catch { return ""; }
+}
+function reviewBlocker(t: string): string {
+  if (reviewLink(t) || (t || "").trim().length >= 20) return "";
+  if (!(t || "").trim()) return "Paste the work, or a link to the page or video, to review it.";
+  if (/https?:|www\./i.test(t)) return "That link isn't complete. Paste the full address, starting with https://";
+  return "Add a bit more: at least 20 characters of copy, or a full link starting with https://";
 }
 const SAMPLE = "(DEMO sample) Are you a business owner who wants to unlock more growth? Our agency helps businesses elevate their marketing with cutting-edge strategies. We run Facebook ads, Google ads and email. Click the link to learn more, or DM me, or book a call today!";
 
@@ -24,6 +36,8 @@ export default function Reviewer({ me }: { me: Me; go: (k: string) => void }) {
   const { start, busy, error } = useStart<Review>("/api/review", (r) => latest.setRun(r));
   const run = latest.run;
   const o = run?.output;
+  const link = reviewLink(text);
+  const why = reviewBlocker(text);
   return (
     <>
       <PageHeader title="Work reviewer" subtitle={ov("Drop in a student's ad, VSL, funnel page, DM script or call. It scores it against the rules and tells them the fixes that actually move the needle, line by line.", "Scores a student's ad, VSL, funnel page, DM script or call transcript against the course's own rules, with the fixes that matter most and the lines they come from.")} />
@@ -35,13 +49,15 @@ export default function Reviewer({ me }: { me: Me; go: (k: string) => void }) {
             {Object.entries(cfg.data?.rubrics ?? {}).map(([k, v]) => <option key={k} value={k}>{neutral(v)}</option>)}
           </select>
           <label className="text-[12px] font-medium text-muted-foreground" htmlFor="rt">The work</label>
-          <textarea id="rt" value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste ad copy, a VSL script, a funnel page, a DM script or a call transcript"
+          <textarea id="rt" value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste ad copy, a VSL script, a funnel page, a DM script or a call transcript, or a link to the page or video"
             className="mt-1 min-h-[180px] w-full rounded-[12px] bg-card p-3 text-[13.5px] leading-[1.55] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <RunButton label="Review" busyLabel="Reviewing… (about 30 seconds)" busy={busy} disabled={text.trim().length < 20} onClick={() => start({ text, kind })} />
+            <RunButton label="Review" busyLabel={link ? "Opening the link and reviewing…" : "Reviewing… (about 30 seconds)"} busy={busy} disabled={!!why} onClick={() => start({ text, kind })} />
             {<button type="button" className="text-[12.5px] text-muted-foreground underline underline-offset-2" onClick={() => { setText(SAMPLE); setKind("ad"); }}>{pitch ? "Use the sample ad" : "Practice example (not your data)"}</button>}
             <Demo />
           </div>
+          {why ? <p className="mt-2 text-[12.5px] text-muted-foreground" role="status" data-testid="review-why-disabled">{why}</p>
+            : link ? <p className="mt-2 text-[12.5px] text-muted-foreground" data-testid="review-link-note">I'll open this link and review what's on it. If it can't be opened, nothing is scored and no credits are used.</p> : null}
           <AiOffNote className="mt-3" what="Reviewing" />
           {error !== undefined && <div className="mt-3"><ErrorBox error={error} /></div>}
         </Card>
@@ -58,6 +74,7 @@ export default function Reviewer({ me }: { me: Me; go: (k: string) => void }) {
 }
 
 function ReviewView({ run, o }: { run: RunDetail<Review>; o: Review }) {
+  if (o.unfetchable || o.score === null || o.score === undefined) return <Card><p className="text-[13.5px]">{neutral(o.summary || "I couldn't open this - paste the transcript and I'll review it. Nothing was scored and no credits were used.")}</p></Card>;
   return (
     <>
       <Card>

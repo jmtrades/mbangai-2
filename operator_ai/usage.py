@@ -178,6 +178,8 @@ def _settle_one(box, what):
         qty = max(1, int(tok * cap / full)); over = f" (over_cap: {tok:,} tokens in {box.get('calls')} calls, {round(full - cap, 2):g} absorbed)"
         try: db.audit("system", "answer_over_cap", str(box.get("ref") or ""), f"{what} tokens={tok} full={round(full, 2)} cap={cap}")
         except Exception: pass
+    if box.get("cut_short"):   # retest 29b01706 (A15): output cut short -> half price, said on the ledger row
+        qty = max(1, qty // 2); over += " (cut short: half price)"
     if box.get("label"): return credits.debit("tokens", qty, f"{box['label']}{over}")
     ref = f" run {box['ref']}" if box.get("ref") else ""
     return credits.debit("tokens", qty, f"{what}{ref}{over}")

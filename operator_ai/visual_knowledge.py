@@ -79,6 +79,45 @@ def best_visual_hit(hits, top, floor=0.3, tries=8, root=None, question=""):
         if len(seen) >= tries: break
     return None
 
+_VIS_DOCS = {}
+_FB_STOP = frozenset("a an the of on in for to and or is are be it my i me you your what how does do should look looks like laid out layout show "
+                     "describe when one that this with by at as so if want".split())
+def _fb_stem(w): return re.sub(r"(?:ing|es|s)$", "", w)
+def _fb_terms(text): return [_fb_stem(w) for w in re.findall(r"[a-z][a-z0-9-]+", (text or "").lower()) if w not in _FB_STOP and len(w) > 2]
+
+def fallback_visual_hit(ix, question, ok=lambda h: True, root=None):
+    """Retest 29b01706 (v12/v19/v21, A9/A11): a visual question whose general top hits hold no library visual note gets a second,
+    visual-notes-only search on its content words. A note qualifies only when it is about the question (>= 60% of the content words
+    in the note, or a two-word phrase of the question in it), names no platform the question doesn't ask about the other way round
+    (platform_mismatch), and has a showable still. Returns the best hit (score-tagged) or None. No model call."""
+    key = id(ix)
+    if key not in _VIS_DOCS:
+        _VIS_DOCS.clear()
+        by = {}
+        for c in getattr(ix, "chunks", None) or []:
+            if wid_of(getattr(c, "path", "")): by.setdefault(c.doc_id, []).append(c)
+        _VIS_DOCS[key] = by
+    by = _VIS_DOCS[key]
+    if not by: return None
+    st = _fb_terms(question); ust = set(st)
+    if len(ust) < 2: return None
+    bis = [f"{a} {b}" for a, b in zip(st, st[1:])]
+    best, seen = None, set()
+    for h in ix.search(" ".join(st), k=40, doc_ids=set(by)):
+        c = h["chunk"]; d = c.doc_id
+        if d in seen or not ok(h): continue
+        seen.add(d)
+        full = " ".join(_fb_terms(" ".join(x.text for x in by.get(d, [c]))))
+        if platform_mismatch(question, full): continue
+        cov = sum(1 for w in ust if re.search(r"\b" + re.escape(w), full)) / len(ust)
+        bi = sum(1 for b in bis if b in full)
+        if cov < 0.6 and not bi: continue
+        w = wid_of(c.path)
+        if not w or not showable(w, root): continue
+        s = bi * 2 + cov * 3
+        if best is None or s > best[0]: best = (s, h)
+    return best[1] if best else None
+
 def wid_of(path):
     """wistia id for a visual note's view path (…/ads_library/<slug>/visual_<wid>.txt), else None."""
     p = str(path or "")

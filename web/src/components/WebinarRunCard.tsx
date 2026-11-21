@@ -10,6 +10,7 @@ import { ASK_API } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { LiveBar } from "@/components/VslFunnelCard";
 import { Inline, NeedsInput } from "@/components/agent";
+import { CostLines } from "@/components/credits";
 
 type Any = Record<string, unknown>;
 const card = "rounded-[16px] border border-border bg-card shadow-[0_1px_0_rgba(0,0,0,0.02),0_8px_24px_-18px_rgba(0,0,0,0.25)]";
@@ -42,6 +43,8 @@ export function WebinarIntakeCard({ c, onReply }: { c: Any; onReply?: (t: string
         <summary className="cursor-pointer text-muted-foreground">Optional: date, offer, price, how you present (defaults are fine)</summary>
         <div className="mt-2 grid gap-3 sm:grid-cols-2">{rest.map(one)}</div>
       </details>
+      {/* A21: the hosted build's cost and any shortfall, before the member presses Build */}
+      <CostLines className="mt-3" items={[{ key: "webinar_build", label: "Hosted webinar" }, { key: "webinar_script", label: "Script and slides only", note: "Webinar ops, Build my webinar" }]} />
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button data-testid="webinar-intake-submit" type="submit" disabled={!ok || !onReply || sent} className="rounded-full bg-foreground px-4 py-1.5 text-[13px] font-medium text-background disabled:opacity-40">Build my webinar</button>
         <span className="text-[11.5px] text-muted-foreground">I build it, host it on your link and run it on the day. Nothing goes live or gets sent until you approve.</span>
@@ -246,6 +249,7 @@ export function WebinarsScreen() {
   return (
     <div className="mx-auto grid max-w-[1000px] gap-4 px-4 py-6">
       <h1 className="text-[20px] font-semibold">Webinars</h1>
+      <CostLines items={[{ key: "webinar_build", label: "A hosted webinar", note: "ask in the AI chat" }, { key: "webinar_script", label: "Script and slides only", note: "Webinar ops, Build my webinar" }]} />
       {err !== undefined ? <div className="grid gap-3"><ErrorBox error={err} /><div><Button onClick={load}>Try again</Button></div></div> :
         list === null ? <Loader2 size={16} className="animate-spin" aria-label="Loading" /> : !list.length ?
         <p className="text-[13.5px] text-muted-foreground">No webinars yet. In the AI chat, say “run a webinar for me” and I'll set it all up and run it.</p> :

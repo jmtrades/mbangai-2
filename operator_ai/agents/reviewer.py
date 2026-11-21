@@ -65,6 +65,15 @@ COACH_KIND = {"dm_script": "dm", "loom_transcript": "cold_video_pitch"}
 def run(text, kind="auto", student=None, _started=None):
     r = Run("reviewer", f"Review ({kind}): {text[:60]}", {"kind": kind, "chars": len(text), "student": student}, subject=student or "")
     if _started: _started(r.id)
+    from .. import review_input as _ri
+    if _ri.URL.search(text or "") and _ri.words(_ri.URL.sub(" ", text)) < _ri.MIN_WORDS:
+        # retest 29b01706 #4 (G16/G17): a link with nothing fetched behind it is never scored, rewritten or charged
+        from .. import fallback as _fb
+        _fb.void_charge()
+        msg = _ri.VIDEO_MSG if any(_ri.is_video(x) for x in _ri.URL.findall(text)) else _ri.PAGE_MSG
+        return r.finish({"answer": msg, "unfetchable": True, "not_reviewed": True, "score": None, "blocked": None, "type": "none", "type_label": "Not reviewed",
+                         "mode": "not_reviewed", "criteria": [], "summary": msg, "top_fixes": [], "rewrite": "", "deep": None,
+                         "checks": {"words": 0, "guardrail_flags": []}, "evidence": [], "line_fixes": [], "cost_credits": 0})
     r.plan(["Identify asset type", "Load the course rubric for that type", "Run rule checks (length, hook, CTA, AI words, compliance)",
             "Retrieve the course passage behind each rule", "Score each criterion with exact fixes + citations", "Verify citations and compute the score"])
     if kind == "auto" or kind not in RUBRICS:
@@ -99,7 +108,8 @@ def run(text, kind="auto", student=None, _started=None):
         sysmsg = tools.persona() + (
             "\nYou are the Work Reviewer. Audit the student's asset ONLY against the rubric criteria, using the course EVIDENCE passages as the rules. "
             "For each criterion: score 0-10, quote the weak part of the asset, give an EXACT fix (rewritten line(s) the student can paste), and cite evidence refs like [E3]. "
-            "If the evidence doesn't actually support a criterion, say 'course material thin here' and score conservatively. Never invent results, testimonials or prices; a fix must never imply proof the student didn't supply: use a placeholder like [insert a real, verifiable result] instead. Be strict: generic hooks ('business owner who wants growth') score 4 or below. "
+            "If the evidence doesn't actually support a criterion, say 'course material thin here' and score conservatively. Never invent results, testimonials or prices; a fix must never imply proof the student didn't supply: leave that claim out (no [placeholders], no [First Name]). "
+            "Never give the reader or the student's client a situation the asset doesn't state (a job, children, a partner, money trouble, health, a backstory): use only the asset's own words. Be strict: generic hooks ('business owner who wants growth') score 4 or below. "
             "no pricing or fee wording in fixes. Return JSON: {\"criteria\":[{\"key\":..,\"score\":0-10,\"issue\":..,\"quote\":..,\"fix\":..,\"refs\":[\"E1\"]}],"
             "\"summary\":\"2-3 sentences\",\"top_fixes\":[\"3 most important fixes, each with [E#]\"],\"rewrite\":\"improved version of the first 1-3 lines/hook\"}")
         rubtxt = "\n".join(f"- {c['key']}: {c['label']} (evidence: {', '.join(crit_ev[c['key']])})" for c in rub["criteria"])

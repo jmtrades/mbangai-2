@@ -37,3 +37,11 @@ test("pack member price, annual monthly equivalent, currency default", () => {
   assert.equal(B.defaultCurrency("US"), "usd");
   assert.equal(B.defaultCurrency(null), "usd");
 });
+
+test("A21: shortfall is what's missing, never a 'balance after 0'", () => {
+  assert.equal(B.shortfall(1650, 230), 1420);
+  assert.equal(B.shortfall(1650, 381), 1269);
+  assert.equal(B.shortfall(80, 230), 0);
+  assert.equal(B.shortfall(230, 230), 0);
+  assert.equal(B.shortfall(100, -10), 110);
+});

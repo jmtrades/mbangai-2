@@ -905,9 +905,21 @@ def api_coach_status(u=Depends(R("coach"))):
 @app.post("/api/review")
 def api_review(p: dict = Body(...), u=Depends(R("review"))):
     text = V.s(p, "text", maxlen=60000)
-    if len(text.strip()) < 20: raise HTTPException(400, "Paste the asset text (20+ characters)")
+    kind = V.s(p, "kind", "auto", maxlen=40) or "auto"
+    from . import review_input as _ri
+    link, fetched = _ri.link_of(text), None
+    if link:   # retest 29b01706 #4/#5 (G15/G16): review what is AT the link; a link that can't be opened is never scored or charged
+        try: fetched = _ri.resolve(link)
+        except _ri.Unfetchable as e:
+            db.audit(u["username"], "review_unfetchable", (link or "")[:120], e.reason or "unfetchable")
+            raise HTTPException(422, e.msg)   # no run, nothing scored, 0 credits; the page shows this line as it is
+        text = fetched["text"]
+        if kind == "auto" and fetched["kind"] == "video": kind = "vsl"
+    if len(text.strip()) < 20: raise HTTPException(400, "Paste the asset text (20+ characters), or a link to the page or video")
     from . import credits as _crq; _crq.require("ad_review")   # F-002
-    return {"run_id": launch(reviewer.run, text, V.s(p, "kind", "auto", maxlen=40) or "auto", u["username"])}
+    out = {"run_id": launch(reviewer.run, text, kind, u["username"])}
+    if fetched: out["fetched"] = {"url": fetched["url"], "kind": fetched["kind"], "title": fetched.get("title") or "", "words": fetched["words"]}
+    return out
 @app.post("/api/sales/qualify")
 def api_sales(p: dict = Body(...), u=Depends(R("sales"))):
     if p.get("lead_id"):

@@ -101,7 +101,7 @@ def test_a16_rewrites_have_no_placeholders_or_invented_scenarios():
     fix = ("[Insert a real, verifiable result or mechanism here]. You've tried quick apps and weekend bursts. "
            "You grind through meetings, come home wrecked. Book here: [Booking Link]")
     out = RG.clean_rewrite(fix, AD, {})
-    assert "[" not in out.replace("[your", "") and "_(add your booking link)_" in out
+    assert "[" not in out and "_(add" not in out and "your booking link" in out   # retest 29b01706 #4: plain words, no visible slot
     assert "quick apps and weekend bursts" not in out and "come home wrecked" not in out
     assert "https://cal.example/dad" in RG.clean_rewrite("Book: [Booking Link]", AD, {"booking_link": "https://cal.example/dad"})
 
