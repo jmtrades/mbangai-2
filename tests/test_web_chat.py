@@ -55,14 +55,20 @@ def test_registered():
     assert agent.TOOLS["research"] is agent_web.t_research and agent.TOOLS["prospect_find"] is agent_web.t_prospect_find
 
 def test_chat_prospects_labelled_and_drafts(monkeypatch):
-    monkeypatch.setattr(pf, "find", lambda icp, plats, n, *a, **k: [dict(ROW)])
+    # fix-all P0-5: the chat intent runs the ONE lead-search path (lead_search.find over the configured search API)
+    import time
+    from operator_ai import lead_search as LS, member_context as MC
+    monkeypatch.setenv("OPERATOR_SEARCH_PROVIDER", "brave"); monkeypatch.setenv("BRAVE_SEARCH_API_KEY", "test-not-real")
+    url = f"https://www.instagram.com/dadfit{time.time_ns()}/"
+    monkeypatch.setattr(pf, "find", lambda icp, plats, limit=10, *a, **k: [dict(ROW, url=url, niche_match=True)])
+    monkeypatch.setattr(MC, "profile", lambda *a, **k: {"offer": "a 12-week strength plan", "avatar": "busy dads"})
     t = FakeTurn("find 5 fitness coaches for busy dads on instagram")
     out = agent_web.t_prospect_find(t, "s1", {}, OWNER)
-    assert out["final"] and out["count"] == 1 and out["queued"]
-    card = t.cards("leads")[0]; assert "not contacted" in card["label"] and card["items"][0]["fit"] == 82
+    assert out["final"] and out["count"] == 1 and out["queued"], out
+    card = t.cards("leads")[0]; assert card["label"] == LS.LABEL and "not contacted" in card["label"] and card["items"][0]["fit"] == 82
     q = db.q("SELECT * FROM queue WHERE id=?", (out["queued"][0],))[0]
-    assert q["status"] == "pending" and "not sent" in q["channel"]
-    assert "Nothing was sent" in t.text and "$" not in t.text
+    assert q["status"] in ("pending", "blocked_guardrail") and "approval needed" in q["channel"] and "?" not in q["body"] and "[your name]" not in q["body"]
+    assert "Nobody has been contacted" in t.text and "$" not in t.text
 
 def test_chat_research_cited(monkeypatch):
     fake = {"goal": "g", "queries": ["g"], "results": [], "skipped": [], "blocked": [], "mode": "extractive", "secs": 0.1, "summary": "Coaches charge monthly retainers [1].",

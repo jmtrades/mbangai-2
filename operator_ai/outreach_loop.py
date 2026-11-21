@@ -80,7 +80,8 @@ def practice_prospects():
 # ---------- draft helpers (shared with Studio + Lead Rescue) ----------
 # P9 #8: in a member workspace the drafts come from THAT member's own profile (offer, who they help, result, pain, tone),
 # never the owner's agency pitch ("grow through webinars"). The owner workspace keeps its agency line as its own profile.
-_MONEY = re.compile(r"[$£€]\s?\d[\d,.]*\s?[kKmM]?|\b\d[\d,.]*\s?(?:k|K)\b(?:\s*(?:a|per)\s*month)?|\b\d[\d,.]*\s*(?:dollars|pounds|euros)\b")
+_PER = r"(?:\s*/\s*(?:mo|mth|month|yr|year|wk|week)\b|\s*(?:a|an|per)\s+(?:month|year|week)\b)?"
+_MONEY = re.compile(r"[$£€]\s?\d[\d,.]*\s?[kKmM]?" + _PER + r"|\b\d[\d,.]*\s?(?:k|K)\b" + _PER + r"|\b\d[\d,.]*\s*(?:dollars|pounds|euros)\b")
 
 def member_profile(user=None):
     """The member's saved profile in a member workspace; None in the owner workspace (agency default applies there)."""
@@ -95,16 +96,22 @@ def member_profile(user=None):
     except Exception:
         return {}
 
-_DANGLING = re.compile(r"\s+(?:from|for|at|of|only|just|starting|around|about|over|under|up to|to|in|by|with|and|or)$", re.I)
+# P0-2 (fix-all 81b79317): after a money removal "fitness coaches doing $20k/mo" left "fitness coaches doing /mo". The period words
+# ("/mo", "/month", "per month", "a month", "a year", "monthly") and the verb that carried the figure ("doing", "making") go too.
+_DANGLING = re.compile(r"(?:\s+|^)(?:from|for|at|of|only|just|starting|around|about|over|under|up to|to|in|by|with|and|or|doing|making|earning|generating|"
+                       r"turning over|bringing in|clearing|hitting|on)$|\s*/\s*(?:mo|mth|month|yr|year|wk|week)$|\s+(?:per|a|an|each)\s+(?:month|year|week)$"
+                       r"|\s+(?:monthly|yearly|annually|a month|per month)$", re.I)
+_UNIT_LEFT = re.compile(r"(?<![\w/])/\s*(?:mo|mth|month|yr|year|wk|week)\b\.?", re.I)
 
 def _clean(v, n=120):
     t = scrub(str(v or "")).strip()
     had_money = bool(_MONEY.search(t))
     t = _MONEY.sub("", t).replace("?", "").strip(" ,.;:-")
+    if had_money: t = _UNIT_LEFT.sub("", t)   # a "/mo" left in the middle ("doing /mo who want…")
     t = re.sub(r"\s{2,}", " ", t)
     t = t[:n].rstrip(" ,.;:-")
     if had_money:   # B13: "webinar funnels from £2,000" -> "webinar funnels", never "... from"
-        for _ in range(3): t = _DANGLING.sub("", t).rstrip(" ,.;:-")
+        for _ in range(4): t = _DANGLING.sub("", t).rstrip(" ,.;:-")
     return t
 
 def member_voice(prof):
@@ -341,6 +348,31 @@ def _known(facts, profile):
 _PRICE_KEYS = ("price", "prices", "price_point", "fee", "fees", "revenue", "income", "monthly_revenue", "goal_income")
 
 
+def member_words(profile=None, facts=None, text=""):
+    """P0-2 (fix-all 81b79317): what the MEMBER told us (their message, chat, memory, profile, the lead's notes), passed to the claim
+    check as member_text so a figure the member typed themselves ("$20k/mo") is never treated as invented."""
+    from . import review_guard
+    parts = [text or ""]
+    try:
+        from . import story_guard as _sg
+        parts.append(_sg.MEMBER_TEXT.get() or "")
+    except Exception:
+        pass
+    parts += [review_guard._flat(profile or {}), review_guard._flat(facts or {})]
+    return "\n".join(p for p in parts if p).strip()
+
+
+def prospect_text(body, profile=None, member_text=""):
+    """P0-2: the last pass on any prospect-facing draft (opener, follow-up, booking, outreach, client update). No slot, no 'Add:' text,
+    no merge field ever reaches a prospect: the sentence is rewritten without the claim or dropped. -> (body, gaps); body '' = don't queue."""
+    from . import claim_check as _cc
+    t, gaps = _cc.for_prospect(body or "", profile or {}, member_text or member_words(profile))
+    t = re.sub(r"\[(?:first name|name|your name|booking link|link)\]", "", t, flags=re.I)
+    t = re.sub(r"[ \t]{2,}", " ", t)
+    t = "\n".join(l.strip() for l in t.split("\n")).strip()
+    return t, gaps
+
+
 def house_rule_breaks(text, opener=False, known=""):
     """The P9 #8 house rules, checked on the text itself. Returns the broken rules ([] = clean)."""
     t = (text or "").strip(); out = []
@@ -424,11 +456,12 @@ def lead_drafts(lead, profile, observation="", days=None, label=None):
             op = op[:1].upper() + op[1:] if op else op
             fus = [_tidy(x) for x in (out.get("followups") or []) if isinstance(x, str)][:len(days)]
             if len(fus) != len(days): broke.append("missing follow-ups")
-            from . import output_guard as _og
+            from . import output_guard as _og, claim_check as _cc
+            mt = member_words(prof, facts)   # P0-2: the member's own words + profile: their own "$20k/mo" is not an invented claim
             for i, t in enumerate([op] + fus):
                 broke += house_rule_breaks(t, opener=(i == 0), known=known)
                 if guardrails.check(t, prospect=True, opener=(i == 0))["blocked"]: broke.append("a safety rule")
-                g, slots, _removed = _og.guard(t, prof)
+                with _cc.mode("prospect"): g, slots, _removed = _og.guard(t, prof, mt)
                 if g != t or slots: broke.append("an invented claim")
             if not broke: res = {"opener": op, "followups": fus}
         except Exception as e:   # the model failed: nothing is charged, the built-in version is used

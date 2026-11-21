@@ -205,14 +205,32 @@ def enqueue(run_id, agent, kind, channel, recipient, subject, body, meta=None, d
     from .runtime import scrub
     subject, body = scrub(subject or ""), scrub(body or "")
     meta = dict(meta or {}); meta.setdefault("prospect_facing", is_prospect_facing(agent, kind)); meta.setdefault("opener", is_opener(agent, kind))
+    if meta.get("prospect_facing") or meta.get("opener"):   # P0-2 (fix-all 81b79317): a slot / "Add:" text never reaches a prospect
+        from .claim_check import place_slots
+        nb, gaps = place_slots(body, "prospect")
+        if nb != body:
+            if not nb.strip():   # nothing left to send: not queued; the caller tells the member why (gaps are in the audit row)
+                audit(agent, "not_queued_empty_after_claim_check", f"{kind} -> {recipient}", "; ".join(gaps)[:300])
+                return None
+            body = nb; meta["claims_removed"] = gaps
     meta.setdefault("report", (kind or "").lower() == "client report")
+    if demo: meta.setdefault("demo_data", True)   # P0-7: the report "$ labelled DEMO" rule is for demo data only (guardrails._report_demo_rule)
+    try:   # P0-7: no merge field ([First Name], {{first_name}}) reaches a queued draft (review_guard's placeholder pass)
+        from .review_guard import no_merge_fields
+        subject, body = no_merge_fields(subject), no_merge_fields(body)
+    except Exception: pass
     if "reply" in (kind or "").lower(): meta.setdefault("prior_contact", "reply to an inbound message")   # a reply has a real thread
     g = check_item(meta, subject, body); meta["guardrail"] = g
     status = "blocked_guardrail" if g["blocked"] else "pending"
     qid = x("INSERT INTO queue(run_id,agent,kind,channel,recipient,subject,body,meta,status,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
             (run_id, agent, kind, channel, recipient, subject, body, json.dumps(meta), status, time.time(), int(demo)))
-    audit(agent, "guardrail_blocked" if g["blocked"] else "queued_for_approval", f"queue:{qid}",
-          f"{kind} -> {recipient} ({channel})" + (f" flags={[f['rule'] for f in g['flags']]}" if g["blocked"] else f" needs a person to check: {[f['match'] for f in g.get('review', [])]}" if g.get("review") else ""))
+    item = f"{kind} -> {recipient} ({channel})"
+    if g["blocked"]:   # P0-7: structured JSON (rules + plain words), never a Python list repr; the Support queue shows the plain line
+        from .guardrails import plain_flags
+        rules = list(dict.fromkeys(f["rule"] for f in g["flags"]))
+        audit(agent, "guardrail_blocked", f"queue:{qid}", json.dumps({"item": item, "flags": rules, "plain": plain_flags(rules)}))
+    else:
+        audit(agent, "queued_for_approval", f"queue:{qid}", item + (" needs a person to check: " + "; ".join(str(f["match"]) for f in g.get("review", [])) if g.get("review") else ""))
     return qid
 
 OPEN = ("pending", "blocked_guardrail")   # agentichard-v1: the only states a person can still decide; every decision is final

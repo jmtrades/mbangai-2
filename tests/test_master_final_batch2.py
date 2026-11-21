@@ -44,7 +44,7 @@ def test_a15_inline_never_claims_full_saved_for_a_cut_short_deliverable():
     out = RC.inline(IG + "\n" + ("More text here. " * 200), 7, "Instagram story sequence", limit=300)
     assert "the full Instagram story sequence is saved" not in out.lower() and "cut short" in out and "deliverables?id=7" in out
     ok = RC.inline("Story 1: a\nStory 2: b\n" + ("Line of copy.\n" * 300), 8, "sequence", limit=300)
-    assert "the full sequence is saved" in ok          # complete + longer than shown: the saved claim is true
+    assert "Preview: open the full deliverable for all 2 parts" in ok and "cut short" not in ok   # fix-all P0-4: a preview is not a cut
 
 
 def test_a15_guard_drops_empty_sections_on_every_client_path():

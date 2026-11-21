@@ -66,6 +66,23 @@ def _fallback_plan(intake, gap):
                + ("; ".join(f"{b['phase']} ({b['reason']})" for b in rm["blocked"]) if rm["blocked"] else "none") + f". Constraints: {'; '.join(rm['constraints'])}.")
     return {"summary": summary, "days_30": d30, "days_60": d60, "days_90": d90, "weekly_kpis": kpis, "welcome_message": welcome, "unknown": unknown, "blocked": rm["blocked"]}
 
+def member_self(intake):
+    """P0-7: the username when this intake is the workspace member themself (their own platform account in a member workspace), else None.
+    A member finishing their own setup is not a student of theirs: the student-intake welcome/kickoff email is never drafted to them."""
+    try:
+        from .. import tenancy
+        if not tenancy.is_client(): return None
+    except Exception:
+        return None
+    if intake.get("self") or intake.get("member_self"): return str(intake.get("username") or intake.get("email") or intake.get("name") or "") or None
+    to = str(intake.get("email") or "").strip().lower()
+    if not to: return None
+    try:
+        row = db.q("SELECT username FROM users WHERE lower(username)=? LIMIT 1", (to,), one=True)
+        return row["username"] if row else None
+    except Exception:
+        return None
+
 @_mm.applies(kind='onboarding', text=0)
 def run(intake, _started=None):
     r = Run("onboarding", f"Onboard: {intake.get('name','?')}", intake, subject=intake.get("name", ""))
@@ -144,6 +161,14 @@ def run(intake, _started=None):
     def _queue():
         # agentichard: drafts only, one welcome + kickoff per student per day (double submits / races / restarts), never to a never-contact address
         if _AS.never_contact(_to): db.audit("onboarding", "onboarding_draft_skipped", f"student:{sid}", "never-contact address: no welcome/kickoff drafted"); return []
+        me = member_self(intake)
+        if me:   # P0-7 (fix-all 81b79317): the member's own intake: no "Welcome aboard" email to themself, an in-app message instead
+            try:
+                from .. import notifications
+                notifications.add(me, "Welcome aboard: your plan is ready", "#/", kind="info", body=plan.get("welcome_message", ""))
+            except Exception: pass
+            db.audit("onboarding", "onboarding_self_in_app", f"student:{sid}", "member's own intake: welcome shown in the app, no email drafted")
+            return []
         if not _AS.once(f"onboard-q:{_AS._canon(intake.get('email') or '') or 'sid'}:{sid}", "onboarding") or \
            db.q("SELECT 1 FROM queue WHERE agent='onboarding' AND kind='welcome' AND (meta LIKE ? OR meta LIKE ?)", (f'%"student_id": {sid},%', f'%"student_id": {sid}}}%'), one=True):
             db.audit("onboarding", "onboarding_duplicate_skipped", f"student:{sid}", "welcome/kickoff already drafted for this student"); return []

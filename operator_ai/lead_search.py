@@ -63,15 +63,110 @@ def search(q, n=10):
             for r in (j.get("organic_results") or []) if str(r.get("link") or "").startswith("http")][:n]
 
 
+# ---------------------------------------------------------------- P0-5 (fix-all 81b79317): one parser for every lead-search ask
+# "find 10 fitness coaches doing $20k/mo on Instagram" sent "fitness coaches doing $20k/mo" to search as a literal and labelled every row
+# with it. The qualifiers are parsed OUT of the niche: revenue ("$20k/mo", "20k a month", "6-figure"), followers ("10k+ followers",
+# "5k-50k followers"), platform; the niche is the bare noun phrase ("fitness coaches", "fitness coaches for busy dads").
+_PERIOD = r"(?P<per>\s*/\s*(?:mo|mth|month|yr|year)\b|\s+(?:a|an|per|each)\s+(?:month|year)\b|\s*(?:monthly|yearly|annually)\b|\s+(?:months?|years?)\b)"
+_REV_VERB = r"(?:\b(?:doing|making|earning|generating|turning over|bringing in|clearing|hitting|at|on|with|over|above)\s+)?(?:(?:over|above|at least|more than)\s+)?"
+_REV_CUR = re.compile(_REV_VERB + r"(?P<amt>[$£€]\s?\d[\d,.]*\s*[kKmM]?)\+?" + _PERIOD + r"?(?:\s+(?:in\s+)?(?:revenue|sales|turnover|income))?"
+                      r"(?!\s*(?:followers|subs|subscribers|fans))", re.I)
+_REV_BARE = re.compile(_REV_VERB + r"(?P<amt>\b\d[\d,.]*\s*[kKmM])\+?(?:" + _PERIOD + r"|(?P<rev>\s+(?:in\s+)?(?:revenue|sales|turnover|income)\b))"
+                       r"(?:\s+(?:in\s+)?(?:revenue|sales|turnover|income)\b)?", re.I)
+_REV_FIG = re.compile(r"(?:\b(?:doing|making|earning|at|with|running|over)\s+)?(?:a\s+)?\b(?P<n>5|five|6|six|7|seven|8|eight)[- ]figures?\b"
+                      r"(?:\s+(?:in\s+)?(?:revenue|a year|per year|businesses|business))?", re.I)
+_FIG_N = {"5": 10_000, "five": 10_000, "6": 100_000, "six": 100_000, "7": 1_000_000, "seven": 1_000_000, "8": 10_000_000, "eight": 10_000_000}
+_FOL_RANGE = re.compile(r"(?:with\s+)?(\d[\d,.]*[km]?)\s*(?:-|to|–)\s*(\d[\d,.]*[km]?)\s*(?:followers|subs|subscribers)", re.I)
+_FOL_MIN = re.compile(r"(?:with\s+)?(?:over|more than|at least|min(?:imum)?|>)\s*(\d[\d,.]*[km]?)\s*(?:followers|subs|subscribers)|(?:with\s+)?(\d[\d,.]*[km]?)\s*\+\s*(?:followers|subs|subscribers)", re.I)
+_FOL_MAX = re.compile(r"(?:with\s+)?(?:under|less than|below|max(?:imum)?|<)\s*(\d[\d,.]*[km]?)\s*(?:followers|subs|subscribers)", re.I)
+
+
+def _num(s):
+    s = str(s).lower().replace(",", "").strip(); m = 1000 if s.endswith("k") else 1_000_000 if s.endswith("m") else 1
+    try: return int(float(s.rstrip("km").strip()) * m)
+    except ValueError: return None
+
+
+def revenue_of(text):
+    """-> {'revenue_min', 'revenue_period', 'revenue_text', 'span'} for the revenue qualifier in an ask, or {} when there is none."""
+    t = str(text or "")
+    m = _REV_CUR.search(t) or _REV_BARE.search(t)
+    if m:
+        amt = re.sub(r"[^\d.,kKmM]", "", m.group("amt")); v = _num(amt)
+        per = (m.group("per") or "").lower()
+        period = "year" if re.search(r"yr|year|annual", per) else "month" if per else ("month" if re.search(r"\bmonth|/mo", t[m.end():m.end() + 12], re.I) else None)
+        shown = (m.group("amt").strip() + (m.group("per") or "")).strip()
+        return {"revenue_min": v, "revenue_period": period, "revenue_text": re.sub(r"\s+", " ", shown), "span": m.span()}
+    m = _REV_FIG.search(t)
+    if m:
+        return {"revenue_min": _FIG_N[m.group("n").lower()], "revenue_period": "year", "revenue_text": f"{m.group('n')}-figure", "span": m.span()}
+    return {}
+
+
+def parse_icp(text, default_n=10):
+    """-> (icp, platforms, n). icp = {niche, keywords, min_followers, max_followers, revenue_min, revenue_period, revenue_text}."""
+    raw = re.sub(r"\s+", " ", str(text or "")).strip()
+    t = raw
+    rev = revenue_of(t)
+    if rev: t = (t[:rev["span"][0]] + " " + t[rev["span"][1]:]).strip()
+    lo = hi = None
+    m = _FOL_RANGE.search(t)
+    if m: lo, hi = _num(m.group(1)), _num(m.group(2)); t = t[:m.start()] + " " + t[m.end():]
+    else:
+        m = _FOL_MIN.search(t)
+        if m: lo = _num(m.group(1) or m.group(2)); t = t[:m.start()] + " " + t[m.end():]
+        m = _FOL_MAX.search(t)
+        if m: hi = _num(m.group(1)); t = t[:m.start()] + " " + t[m.end():]
+    nm = re.search(r"\b(\d{1,2})\s+(?:prospects|leads|coaches|creators|people|profiles|accounts|brands|businesses)", t, re.I) \
+        or re.search(r"\b(?:find|get|pull|source|search(?:\s+for)?|list)\s+(?:me\s+|us\s+)?(\d{1,2})\b", t, re.I)
+    n = max(1, min(20, int(nm.group(1)))) if nm else default_n
+    lo_t = " " + raw.lower() + " "
+    plats = [p for p, ws in PLAT_WORDS.items() if any(w in lo_t for w in ws)] or ["instagram", "website"]
+    niche = re.sub(r"^\s*(?:please\s+|can you\s+|could you\s+)?(?:find|get|search(?:\s+for)?|look\s+for|pull|source|scrape|list|prospect(?:\s+for)?)\s+"
+                   r"(?:me\s+|us\s+)?(?:some\s+|a\s+few\s+)?(?:\d{1,2}\s+)?", "", t, flags=re.I)
+    niche = re.sub(r"\b(?:prospects?|leads?)\b\s*(?:who are|that are|like)?", "", niche, flags=re.I)
+    niche = re.split(r"\s+(?:on|from|across|via|using|with|that|who|whose|matching|and score|in the)\s+|\s*,\s*|[.?!\n]", " " + niche + " ", maxsplit=1, flags=re.I)[0]
+    niche = re.sub(r"\b(?:instagram|insta|ig|tiktok|tik tok|youtube|twitter|facebook|fb|websites?)\b", " ", niche, flags=re.I)
+    niche = re.sub(r"[^\w\s'&-]", " ", niche); niche = re.sub(r"\s+", " ", niche).strip(" -'")[:80]
+    aud = re.search(r"\b(?:who\s+(?:coach(?:es)?|help(?:s)?|work\s+with|serve(?:s)?|train(?:s)?)|for|helping|serving)\s+((?:[a-z][\w'-]*\s?){1,4}?)(?=\s+(?:on|from|with|who|and|in|at)\b|[.?!,\n]|$)", raw, re.I)
+    kw = [aud.group(1).strip()] if aud and not re.search(r"\b(?:instagram|tiktok|youtube|facebook|twitter|me|my|us|our)\b", aud.group(1), re.I) else []
+    icp = {"niche": niche or "online coaches", "keywords": kw, "min_followers": lo, "max_followers": hi}
+    if rev: icp.update({k: rev[k] for k in ("revenue_min", "revenue_period", "revenue_text")})
+    return icp, plats, n
+
+
 def parse_request(text, default_n=10):
-    """'find 10 fitness coaches on Instagram' -> ({'niche': 'fitness coaches'}, ['instagram'], 10)."""
-    t = " " + re.sub(r"\s+", " ", str(text or "")).lower() + " "
-    m = re.search(r"\b(\d{1,2})\b", t); n = max(1, min(20, int(m.group(1)))) if m else default_n
-    plats = [p for p, ws in PLAT_WORDS.items() if any(w in t for w in ws)] or ["instagram", "website"]
-    niche = re.sub(r"\b(?:find|get|pull|search|look|for|me|some|a|an|the|list|of|leads?|prospects?|on|in|from|who|that|and|or|please|"
-                   r"instagram|insta|ig|tiktok|tik tok|youtube|twitter|x|facebook|fb|websites?|site|google|\d+)\b", " ", t)
-    niche = re.sub(r"[^\w\s'-]", " ", niche); niche = re.sub(r"\s+", " ", niche).strip()[:80]
-    return {"niche": niche or "online coaches"}, plats, n
+    """'find 10 fitness coaches on Instagram' -> ({'niche': 'fitness coaches', ...}, ['instagram'], 10). See parse_icp."""
+    return parse_icp(text, default_n)
+
+
+MIN_FIT = 40
+REVENUE_LINE = ("Revenue can't be verified from public profiles, so I didn't filter on {rev}; I kept profiles that show signs of an established offer "
+                "(booking link, programme page).")
+REVENUE_NONE = ("Revenue can't be verified from public profiles, so I didn't filter on {rev}. None of these show a booking link or programme page "
+                "in public, so check each one before you reach out.")
+
+
+def qualify(rows, icp, n):
+    """P0-5: keep only rows whose niche was found in the public text and whose fit is at least MIN_FIT. When the ask had a revenue
+    qualifier, prefer rows with a public offer (booking link / programme page). -> (kept, notes[])."""
+    off = [r for r in rows if r.get("niche_match") is False]
+    ok = [r for r in rows if r.get("niche_match") is not False]
+    low = [r for r in ok if (r.get("fit") or 0) < MIN_FIT]
+    ok = [r for r in ok if (r.get("fit") or 0) >= MIN_FIT]
+    notes = []
+    if off: notes.append(f"I left out {len(off)} that didn't clearly match \"{icp.get('niche')}\" in their public profile.")
+    if low: notes.append(f"I left out {len(low)} weak match{'es' if len(low) != 1 else ''} (fit under {MIN_FIT}).")
+    if icp.get("revenue_text"):
+        offer = [r for r in ok if r.get("offer")]
+        if offer:
+            if len(offer) < len(ok): notes.append(f"I left out {len(ok) - len(offer)} with no public sign of an established offer.")
+            ok = offer
+            notes.insert(0, REVENUE_LINE.format(rev=icp["revenue_text"]))
+        else:
+            notes.insert(0, REVENUE_NONE.format(rev=icp["revenue_text"]))
+    for r in ok: r["niche"] = icp.get("niche", "")   # matched rows only carry the requested niche
+    return ok[:n], notes
 
 
 def _member_owner():
@@ -98,17 +193,33 @@ def _save_lead(r):
     return lid, True
 
 
-def _opener(lid, r, prof):
-    """One opener draft (built-in template from the member's profile, no AI, no credits) into the approval queue. None when the profile
-    doesn't say what they sell / who for yet."""
+def brand_of(r):
+    """'Jane Doe | Online Fitness Coach' -> 'Jane Doe' (the name the prospect goes by, never the requested niche)."""
+    b = re.split(r"\s+[-|•·:–]\s+|\s*\|\s*|\s*\(@", str(r.get("name") or "").strip())[0].strip()[:60]
+    return b or (r.get("handle") and f"@{r['handle']}") or "your business"
+
+
+def opener_text(r, prof, member_text=""):
+    """P0-5: the house opener (outreach_loop._member_opener) for one found prospect, through the P0-2 prospect guard. '' when the profile
+    doesn't say what they sell / who for yet, or nothing is left after the guard."""
     from . import outreach_loop as OL
-    if not prof: return None
+    if not prof: return ""
     v = OL.member_voice(prof)
-    if v["missing"]: return None
-    brand = str(r.get("name") or "").split("|")[0].strip()[:60] or (r.get("handle") and f"@{r['handle']}") or "your business"
-    op = OL._member_opener(brand, "", prof)
+    if v["missing"]: return ""
+    op = OL._member_opener(brand_of(r), "", prof)
+    body, _gaps = OL.prospect_text(op["body"], prof, member_text)
+    return body
+
+
+def _opener(lid, r, prof, member_text=""):
+    """One opener draft (built-in template from the member's profile, no AI, no credits) into the approval queue. None when the profile
+    doesn't say what they sell / who for yet, or the guard left nothing to send."""
+    from . import outreach_loop as OL
+    body = opener_text(r, prof, member_text)
+    if not body: return None
+    brand = brand_of(r)
     to = (r.get("handle") and f"@{r['handle']}") or r.get("url") or brand
-    return db.enqueue(None, "outreach", "opener", "dm (approval needed)", to, f"First message to {brand}"[:160], op["body"],
+    return db.enqueue(None, "outreach", "opener", "dm (approval needed)", to, f"First message to {brand}"[:160], body,
                       meta={"prospect_facing": True, "lead_id": lid, "draft_only": True, "transport": "none until approved", "outreach": True, "opener": True,
                             "ai": False, "template": True, "label": OL.TEMPLATE_LABEL, "source_url": r.get("url"), "lead_search": True})
 
@@ -121,25 +232,30 @@ def find(text, n=None, user=None, save=True, search_fn=None, platforms=None):
     from . import prospect_finder as pf
     icp, plats, n0 = parse_request(text)
     n = int(n or n0); plats = platforms or plats
-    try:
-        rows = pf.find(icp, plats, limit=n, enrich_pages=False, search=search_fn or search)
+    try:   # P0-5: ask for more than n so the off-niche / weak rows can be filtered out and still leave n
+        rows = pf.find(icp, plats, limit=min(20, max(n * 2, n + 4)), enrich_pages=False, search=search_fn or search)
     except Exception as e:
         return {"connected": True, "rows": [], "saved": [], "openers": [], "message": f"Lead search didn't answer just now ({type(e).__name__}). Nothing was added.",
-                "label": LABEL, "provider": p}
+                "label": LABEL, "provider": p, "icp": icp}
+    rows, notes = qualify(rows, icp, n)
     for r in rows: r["label"] = LABEL
-    saved, openers = [], []
+    saved, openers, held = [], [], 0
     if save and rows:
         prof = None
         try:
             from . import member_context as _mc; prof = _mc.profile((user or {}).get("username") if isinstance(user, dict) else (user or _member_owner() or "-"))
         except Exception: prof = None
+        try:
+            from . import outreach_loop as _OL; mt = _OL.member_words(prof, None, text)   # P0-2: the member's own words, e.g. their "$20k/mo"
+        except Exception: mt = text or ""
         for r in rows:
             lid, new = _save_lead(r)
             saved.append({"lead_id": lid, "name": r.get("name"), "url": r.get("url"), "new": new})
             if new:
                 try:
-                    q = _opener(lid, r, prof)
+                    q = _opener(lid, r, prof, mt)
                     if q: openers.append(q)
+                    elif _profile_ready(prof): held += 1   # the guard left nothing to send: not queued (said below)
                 except Exception: pass
         try: db.audit((user or {}).get("username", "lead_search") if isinstance(user, dict) else "lead_search", "lead_search",
                       "leads", f"{len(rows)} found, {sum(1 for s in saved if s['new'])} new, {len(openers)} opener drafts; nothing sent")
@@ -148,6 +264,18 @@ def find(text, n=None, user=None, save=True, search_fn=None, platforms=None):
     msg = (f"Found {len(rows)} public profile{'s' if len(rows) != 1 else ''}" + (f"; {new} new saved to your Leads" if save else "") +
            (f", with {len(openers)} opener draft{'s' if len(openers) != 1 else ''} in your approval queue" if openers else "") +
            ". Nobody has been contacted." if rows else "The search found no public profiles that fit. Nothing was added.")
-    if save and rows and not openers and new:
+    if save and rows and not openers and new and not held:
         msg += " Add what you sell and who it's for to your Business profile and I'll draft openers for them."
-    return {"connected": True, "rows": rows, "saved": saved, "openers": openers, "message": msg, "label": LABEL, "provider": p}
+    if held:
+        msg += (f" I didn't queue {held} opener{'s' if held != 1 else ''}: once I took out what I can't back up from your profile, nothing was "
+                "left worth sending. Add what you sell and who it's for in your own words and I'll draft them.")
+    if notes: msg += " " + " ".join(notes)
+    return {"connected": True, "rows": rows, "saved": saved, "openers": openers, "message": msg, "label": LABEL, "provider": p, "icp": icp, "notes": notes}
+
+
+def _profile_ready(prof):
+    try:
+        from . import outreach_loop as OL
+        return bool(prof) and not OL.member_voice(prof)["missing"]
+    except Exception:
+        return False

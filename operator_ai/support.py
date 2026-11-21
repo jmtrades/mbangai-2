@@ -272,7 +272,8 @@ def _scan_tenant(t, now, issues):
             if meta.get("status") == "error":
                 out.append({**base, "key": f"{tid}:e:{r['id']}", "kind": "error", "summary": _clip(meta.get("error") or r["text"] or "The agent stopped with an error", 160)})
         for r in OC._q(c, "SELECT id, ts, actor, target, detail FROM audit WHERE action='guardrail_blocked' AND ts>? ORDER BY id DESC LIMIT 50", (since,)):
-            out.append({"key": f"{tid}:g:{r['id']}", "kind": "flag", "at": r["ts"], "member": r["actor"] or "", "summary": _clip(r["detail"], 160),
+            from . import guardrails as _gr   # P0-7: plain words ("Held: mentions the course creator's name"), never a list repr
+            out.append({"key": f"{tid}:g:{r['id']}", "kind": "flag", "at": r["ts"], "member": r["actor"] or "", "summary": _clip(_gr.audit_text(r["detail"]), 160),
                         "context": {"target": r["target"]}})
         if t.get("kind") != "owner":
             last = OC._q(c, "SELECT MAX(created) AS m FROM messages WHERE role='user'", one=True) or {}

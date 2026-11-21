@@ -10,7 +10,7 @@ produced; the model just rephrased. This checks the SHAPE of a claim instead, on
 
 Each flagged span becomes a marked slot in the `_(add …)_` form that fallback.needs_input lists under "Needs your input", e.g.
 _(add your real origin story)_. Nothing here calls a model. check() returns (text, slots) where slots are the distinct slot texts."""
-import re
+import contextlib, contextvars, re
 
 ORIGIN = "your real origin story"
 RESULT = "a real, permissioned client result, or leave this part out"
@@ -175,9 +175,11 @@ def _sentence(s, ctx, found):
     return s
 
 
-def check(text, profile=None, member_text="", money=True):
+def check(text, profile=None, member_text="", money=True, mode=None):
     """-> (text, slots). Headings keep their '#'; a heading that is a backstory ("My own low point as a busy dad") becomes
-    'Your story'. Table rows are checked cell by cell. Lines inside ``` fences are left alone."""
+    'Your story'. Table rows are checked cell by cell. Lines inside ``` fences are left alone.
+    P0-2 (fix-all 81b79317): a slot never sits inside a sentence. See place_slots(): chat/advice drops the sentence, a build puts one
+    slot on its own line, prospect-facing text never carries a slot."""
     if not text: return text, []
     p = profile or {}
     told = " ".join(str(p.get(k) or "") for k in ("proof", "testimonials", "case_studies", "story", "origin_story", "about")) + " " + (member_text or "")
@@ -201,7 +203,8 @@ def check(text, profile=None, member_text="", money=True):
         if line.lstrip().startswith("|"):
             out.append("|".join(_line(c, ctx, found) if c.strip() and not re.fullmatch(r"\s*:?-{2,}:?\s*", c) else c for c in line.split("|"))); continue
         out.append(_line(line, ctx, found))
-    return "\n".join(out), list(dict.fromkeys(found))
+    res, gaps = place_slots("\n".join(out), mode)
+    return res, list(dict.fromkeys(found + gaps))
 
 
 def _line(line, ctx, found):
@@ -211,7 +214,7 @@ def _line(line, ctx, found):
     mark = re.match(r"^\s*(?:[-*>]\s+|\d+[.)]\s+)?", lead).group(0); label = lead[len(mark):]
     parts, last, follow = [], None, None
     for i, s in enumerate(_SENT.split(body)):
-        if i == 0 and label and not _has_slot(s):   # "Total value: over £3,000." -> the label is part of the claim
+        if i == 0 and label and not _has_slot(s) and not _STRUCT.match(label):   # "Total value: over £3,000." -> the label is part of the claim
             r = _sentence(label + s, ctx, found)
             if r != label + s:
                 parts.append(r); last = r; lead = mark; follow = _FOLLOW_OF.get(r); continue
@@ -226,3 +229,188 @@ def _line(line, ctx, found):
 
 
 _FOLLOW_OF = {slot(ORIGIN): _FOLLOW["origin"], slot(RESULT): _FOLLOW["story"], slot(GUARANTEE): _FOLLOW["guarantee"], slot(DEADLINE): _FOLLOW["deadline"]}
+
+
+
+# ---------------------------------------------------------------- P0-2 (CLAUDE_FIX_ALL_81b79317): sentence level, never inline
+# Live 81b79317 showed "the math works for Add: a real, permissioned result here…", "fitness coaches doing Add: the real figure/mo",
+# "Add: name", "Add: one true moment" mid-sentence. A gap is now handled per SENTENCE:
+#   chat    (advice, chat, coach answers, reviews; the default): the sentence that holds an unbacked claim is dropped;
+#   build   (scripts, decks, story sequences, pages): the sentence is replaced by ONE slot on its own line (the slot is the whole line);
+#   prospect(openers, booking, outreach, follow-ups, client updates): no slot ever; the sentence is dropped. Empty -> not queued.
+# The gaps (slot texts) are returned so the caller lists them once in "Needs your input".
+MODE = contextvars.ContextVar("claim_check_mode", default=None)
+MODES = ("chat", "build", "prospect")
+
+
+@contextlib.contextmanager
+def mode(m):
+    """with claim_check.mode("build"): ... -> every check()/place_slots() in this context uses that mode."""
+    tok = MODE.set(m if m in MODES else None)
+    try: yield
+    finally: MODE.reset(tok)
+
+
+def current_mode(m=None):
+    m = m or MODE.get()
+    return m if m in MODES else "chat"
+
+
+ANY_SLOT = re.compile(r"_\(add [^)\n]{1,160}\)_|\[your story here[^\]\n]{0,160}\]|\[your client's real story[^\]\n]{0,160}\]")
+# the old chip text, if it ever reached plain text ("Add: name", "Add: one true moment", "Add: the real figure", "Add: a real, …")
+_ADD_CHIP = re.compile(r"\bAdd:\s+(?:a real\b|an? (?:real|true)\b|your\b|the real\b|one true\b|name\b|real\b|their\b|the date\b|the link\b)", re.I)
+_TOKRX = re.compile(r"\x00(\d+)\x01")
+_SPLIT = re.compile(r"(?<=[.!?])[\"'”’)]*\s+|(?<=\x01)[ \t]+(?=[\"'“(\[A-Z0-9£$€*_\x00])")
+_MARK = re.compile(r"^(\s*(?:[-*>]\s+|\d+[.)]\s+)?)")
+
+
+def slot_text(sl):
+    """'_(add X)_' / '[your story here: X]' -> 'X' (what the member should add)."""
+    if sl.startswith("_(add "): return sl[6:-2].strip()
+    return re.sub(r"^\[|\]$", "", sl).strip()
+
+
+def _gap_of(sl):
+    return re.sub(r"\s*;.*$", "", slot_text(sl)).strip()
+
+
+def is_slot_line(line):
+    """True when the stripped line (list/quote marker aside) is exactly one slot."""
+    b = _MARK.sub("", line or "", count=1).strip()
+    return bool(b) and bool(ANY_SLOT.fullmatch(b))
+
+
+def _label_only(t):
+    """'**Proof:**' / 'Result:' left after a slot is removed: a label with nothing after it. A structural label ('Story 3:', 'Slide 2:',
+    'Day 5:') is not dropped: it says which part the slot belongs to."""
+    return bool(re.fullmatch(r"\s*(?:\*\*[^*]{1,60}\*\*:?|[A-Z][\w /&'-]{0,40}:)\s*", t or "")) and not _STRUCT.match(t or "")
+
+
+_STRUCT = re.compile(r"^\s*(?:\*\*)?(?:story|part|slide|day|email|step|post|week|section|video|reel|message|module|lesson|hook|scene)\s*#?\d+\b[^:]{0,40}:(?:\*\*)?\s*$", re.I)
+_LABEL_HEAD = re.compile(r"^\s*(?:\*\*[^*]{1,60}\*\*:?\s+|[A-Z][\w /&'#-]{0,40}:\s+)")
+
+
+def place_slots(text, mode=None):
+    """-> (text, gaps). Moves every slot out of running prose. A sentence that carries a slot (or the old 'Add:' chip text) is dropped
+    (chat / prospect) or replaced by the slot on its own line (build). Headings: 'Your story _(add …)_' -> heading + slot line (build) or
+    the slot dropped. Table cells lose the claim sentence; in a build the slot goes on its own line after the table."""
+    if not text or not isinstance(text, str): return text, []
+    m = current_mode(mode)
+    if "_(add " not in text and "[your story here" not in text and "[your client's real story" not in text and not _ADD_CHIP.search(text):
+        return text, []
+    gaps, out, fence, pending = [], [], False, []
+
+    def flush():
+        if pending:
+            for x in pending: _emit(out, x)
+            pending.clear()
+
+    for line in text.split("\n"):
+        st = line.strip()
+        if st.startswith("```"): flush(); fence = not fence; out.append(line); continue
+        if fence or not st: flush(); out.append(line); continue
+        if st.startswith("|"):
+            cells = line.split("|")
+            for i, c in enumerate(cells):
+                if ANY_SLOT.search(c) or _ADD_CHIP.search(c):
+                    kept, sl = _sentences(c, gaps)
+                    if m == "build": pending.extend(sl)
+                    cells[i] = (" " + kept + " ") if kept else " – "
+            out.append("|".join(cells)); continue
+        flush()
+        if st.startswith("#"):
+            h = re.match(r"^(\s*#+\s*)(.*)$", line)
+            sls = ANY_SLOT.findall(h.group(2))
+            if not sls: out.append(line); continue
+            gaps.extend(_gap_of(x) for x in sls)
+            head = ANY_SLOT.sub("", h.group(2)).strip(" :-–")
+            if head and (m == "build" or head.lower() != "your story"): out.append(h.group(1) + head)
+            if m == "build":
+                for x in sls: _emit(out, x)
+            continue
+        if is_slot_line(line):
+            gaps.append(_gap_of(ANY_SLOT.search(line).group(0)))
+            if m == "build": _emit(out, line.rstrip())
+            continue
+        if not (ANY_SLOT.search(line) or _ADD_CHIP.search(line)): out.append(line); continue
+        lead = _MARK.match(line).group(1); body = line[len(lead):]
+        segs = _ordered(body, gaps)   # [("p", prose) | ("s", slot)]
+        if m != "build":   # nothing goes on a line of its own: the prose around a dropped sentence stays one paragraph
+            prose = " ".join(v for k, v in segs if k == "p" and not _label_only(v)).strip()
+            if prose: out.append(lead + prose)
+            continue
+        first = True
+        for kind, val in segs:
+            if kind == "s":
+                if m == "build":
+                    _emit(out, val)
+                continue
+            if _label_only(val) and any(k == "s" for k, _ in segs): continue
+            out.append((lead if first else "") + val); first = False
+    flush()
+    res = "\n".join(out)
+    res = re.sub(r"\n{3,}", "\n\n", res).strip("\n") if res.strip() else ""
+    return res, list(dict.fromkeys(g for g in gaps if g))
+
+
+_KEY_STOP = re.compile(r"\b(?:your|the|a|an|real|actual|own|one|true|or|remove|it|leave|this|part|out|here|add|permissioned|in|words|their)\b")
+
+
+def _slot_key(line):
+    m = ANY_SLOT.search(line or "")
+    return set(re.findall(r"[a-z]{3,}", _KEY_STOP.sub(" ", slot_text(m.group(0)).lower()))) if m else set()
+
+
+def _emit(out, line):
+    """Append a slot line; the same gap twice in a row ('real deadline' then 'your real deadline, or remove it') stays once (fuller wording)."""
+    if out and is_slot_line(out[-1]) and is_slot_line(line):
+        a, b = _slot_key(out[-1]), _slot_key(line)
+        if a and b and (a <= b or b <= a):
+            if len(line.strip()) > len(out[-1].strip()): out[-1] = line
+            return
+    out.append(line)
+
+
+def _protect(s):
+    found = []
+    def rep(mm): found.append(mm.group(0)); return f"\x00{len(found) - 1}\x01"
+    return ANY_SLOT.sub(rep, s), found
+
+
+def _ordered(body, gaps):
+    """Split one line's prose into sentences; each sentence holding a slot (or 'Add:' text) becomes ('s', slot), the rest are joined."""
+    t, found = _protect(body)
+    segs, buf = [], []
+    for sent in _SPLIT.split(t):
+        if not sent.strip(): continue
+        lab = _LABEL_HEAD.match(sent) if _TOKRX.search(sent) else None
+        if lab and not _TOKRX.search(lab.group(0)):   # "Story 1: _(add …)_" -> the label stays prose, the slot goes on its own
+            buf.append(lab.group(0).strip()); sent = sent[lab.end():]
+            if not sent.strip(): continue
+        ids = [int(x) for x in _TOKRX.findall(sent)]
+        if ids or _ADD_CHIP.search(sent):
+            if buf: segs.append(("p", " ".join(buf))); buf = []
+            if not ids: gaps.append(re.sub(r"[.…\s]+$", "", re.split(r"\bAdd:\s+", sent, maxsplit=1, flags=re.I)[-1]).strip()[:80]); continue
+            for i in dict.fromkeys(ids):
+                gaps.append(_gap_of(found[i]))
+                if not segs or segs[-1] != ("s", found[i]): segs.append(("s", found[i]))
+            continue
+        buf.append(sent.strip())
+    if buf: segs.append(("p", " ".join(buf)))
+    return [(k, _TOKRX.sub(lambda mm: found[int(mm.group(1))], v) if k == "p" else v) for k, v in segs]
+
+
+def _sentences(cell, gaps):
+    """A table cell: (prose without the slot sentences, [slots])."""
+    segs = _ordered(cell.strip(), gaps)
+    return " ".join(v for k, v in segs if k == "p").strip(), [v for k, v in segs if k == "s"]
+
+
+def for_prospect(text, profile=None, member_text=""):
+    """Prospect-facing text (openers, booking, outreach, follow-ups, client updates): the claim check in prospect mode, then any slot or
+    'Add:' text that is still there is removed with its sentence. -> (text, gaps). text is '' when nothing is left to send."""
+    if not text: return "", []
+    t, gaps = check(text, profile or {}, member_text or "", money=True, mode="prospect")
+    t, g2 = place_slots(t, "prospect")
+    t = re.sub(r"[ \t]{2,}", " ", t).strip()
+    return t, list(dict.fromkeys(gaps + g2))

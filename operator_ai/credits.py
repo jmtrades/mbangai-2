@@ -583,7 +583,19 @@ ROW_LABEL = {"coach": "Coach answer", "coach_answer": "Coach answer", "chat": "C
              "funnel": "Funnel build", "funnel_build": "Funnel build", "vsl": "VSL build", "image": "Image", "video": "Video",
              "voice_minute": "Voice minutes", "tokens": "AI answer", "llm_call": "AI request", "tool_call": "Agent step",
              "browser_page": "Web research", "media_render": "Video or image render", "send": "Approved send", "api_action": "Connected-app action",
-             "grant": "Monthly allowance", "topup": "Credit top-up", "refund": "Credits given back", "no_charge": "No charge"}
+             "grant": "Monthly allowance", "topup": "Credit top-up", "refund": "Credits given back", "no_charge": "No charge",
+             # fix-all P0-9: a plain name for every priced action and ledger kind
+             "ad_review": "Ad review", "funnel_review": "Funnel page review", "vsl_script": "VSL script", "video_review": "Video review",
+             "footage_ad": "Ad from your footage", "video_1080p": "Video", "video_4k": "Video (4K)", "voice_realtime_minute": "Live voice minutes",
+             "browser_minute": "Web browsing minutes", "followup_message": "Follow-up message", "report_weekly": "Weekly report",
+             "human_call_participant_minute": "Call minutes", "hold": "Credits set aside", "settle": "Credits given back", "release": "Credits given back",
+             "expire": "Unused allowance expired", "rollover": "Credits rolled over", "cycle": "Monthly allowance", "adjust": "Adjustment",
+             "plan": "Plan changed", "welcome": "Welcome credits", "pack": "Credit top-up"}
+# fix-all P0-9: one_charge() details written as these plain names are labelled by them (usage.plain_what)
+_PLAIN_LEADS = ("Chat answer", "Coach answer", "Quick reply", "Work review", "Draft check", "Client fulfilment", "Lead qualifying", "Onboarding",
+                "Check-in review", "Ads check", "Webinar follow-up", "Outreach draft")
+# Internal diagnostics that must never reach a member's ledger row (older rows written before fix-all P0-9 are cleaned on read)
+_INTERNAL = re.compile(r"\s*\((?:over_cap|uncollected)[^)]*\)|\s+run\s+\d+\b|\b\d[\d,]*\s+tokens\b(?:\s+in\s+\d+\s+calls)?", re.I)
 
 _METERED = ("tokens", "llm_call", "tool_call")
 _QTY = re.compile(r"^\s*[\d.,]+\s+(?:tokens|llm_call|tool_call)\b\s*", re.I)
@@ -602,12 +614,23 @@ def row_label(r):
         lw = w.lower()
         if lw.startswith("ai chat"): return "Chat answer"
         if lw.startswith("coach"): return "Coach answer"
+        if lw.startswith("agent reviewer"): return "Work review"
         if lw.startswith("agent "): return "Agent work"
+        for lead in _PLAIN_LEADS:
+            if w.startswith(lead): return lead
     for k in (ref, ref.split(":")[0], kind):
         if k in ROW_LABEL: return ROW_LABEL[k]
     m = re.search(r"\b(coach|review|webinar|funnel|vsl|image|video|research|send)\b", (ref + " " + det).lower())
     if m: return ROW_LABEL.get(m.group(1), m.group(1).title())
     return "Credits added" if float(r.get("amount") or 0) > 0 else "AI work"
+
+def member_detail(det):
+    """A ledger detail as a member may read it: no over-cap diagnostics, token counts or internal run numbers (fix-all P0-9)."""
+    d = _INTERNAL.sub("", str(det or ""))
+    d = re.sub(r"^\s*agent reviewer\b", "Work review", d, flags=re.I)
+    d = re.sub(r"^\s*agent [a-z_]+\b", "Agent work", d, flags=re.I)
+    d = re.sub(r"^\s*coach\b", "Coach answer", d)
+    return re.sub(r"\s{2,}", " ", d).strip()
 
 def history(limit=100):
     rows = [dict(r) for r in _history_rows(limit)]
@@ -617,9 +640,10 @@ def history(limit=100):
             r["detail"] = _what(r["detail"]) or r["label"]
         elif re.match(r"^\s*[\d.,]+\s+\w+\s*$", str(r.get("detail") or "")) or not str(r.get("detail") or "").strip():
             r["detail"] = (r["label"] + (" · " + str(r["detail"]).strip() if str(r.get("detail") or "").strip() else "")).strip()
+        r["detail"] = member_detail(r["detail"]) or r["label"]
     return rows
 
-USED_FOR = (("webinars", ("Webinar build",)), ("coaching_answers", ("Coach answer",)), ("chat_answers", ("Chat answer",)),
+USED_FOR = (("webinars", ("Webinar build",)), ("coaching_answers", ("Coach answer",)), ("chat_answers", ("Chat answer", "Quick reply", "AI answer")),
             ("funnels", ("Funnel build",)), ("ad_packs", ("Ad pack",)), ("reviews", ("Ad review", "Work review")),
             ("images", ("Image",)), ("videos", ("Video",)))
 

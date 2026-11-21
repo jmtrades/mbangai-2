@@ -784,7 +784,7 @@ def engine_build(slug, d, prof, c, when, user):
             "todos": r["todos"], "why": r["why"], "sources": r["sources"], "publishable": r["publishable"], "demo": r["demo"], "flagged": r["flagged"],
             "fingerprint": r["fingerprint"]}
 
-ENGINE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; script-src 'unsafe-inline' https://connect.facebook.net "
+ENGINE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https:; script-src 'unsafe-inline' https://connect.facebook.net "
               "https://www.googletagmanager.com; connect-src 'self' https://www.facebook.com https://www.google-analytics.com; form-action 'self'; frame-ancestors 'self'; base-uri 'none'")
 
 def public(m):
@@ -909,7 +909,7 @@ def zip_bytes(m):
 
 # ---------------- routes ----------------
 _HDR = {"X-Robots-Tag": "noindex", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
-        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'self'; base-uri 'none'"}
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; form-action 'self'; frame-ancestors 'self'; base-uri 'none'"}
 # funnelpro: self-hosted OFL fonts for the design engine (no third-party requests on member pages)
 @router.get("/fx/fonts/{name}.woff2", include_in_schema=False)
 def fx_font(name: str):

@@ -7,11 +7,15 @@ import { ASK_API } from "@/lib/brand";
 import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
 import { Field, Input, TextArea } from "@/components/form";
 
-interface Sec { user?: string; web?: string }
-interface Client { id: string; name: string; website?: string; status: string; research_status?: string; profile: { offer?: Sec | string; audience?: Sec | string; notes?: { text: string }[] } }
+interface Sec { user?: string; web?: string | { summary?: string } }
+interface Client { id: string; name: string; website?: string; status: string; research_status?: string; profile?: { offer?: Sec | string; audience?: Sec | string; notes?: { text: string }[] } }
+interface BoardTask { id: string; key: string; title: string; state: string; blocked_reason?: string | null; deliverable?: string | null }
 
-const val = (s?: Sec | string) => (typeof s === "string" ? s : s?.user || s?.web || "");
-const fromWeb = (s?: Sec | string) => typeof s === "object" && !!s?.web && !s?.user;
+const webText = (w?: Sec["web"]) => (typeof w === "string" ? w : w?.summary || "");
+const val = (s?: Sec | string) => (typeof s === "string" ? s : s?.user || webText(s?.web) || "");
+const fromWeb = (s?: Sec | string) => typeof s === "object" && !!webText(s?.web) && !s?.user;
+const plainReason = (r: string) => r.replace(/\s*\([A-Za-z]*(?:Error|Exception)\)/g, "");
+const STATE: Record<string, string> = { planned: "Not started", in_progress: "In progress", blocked: "Blocked", done: "Done" };
 
 export default function MyClients(_: { me: Me; go: (k: string) => void }) {
   const list = useAsync(() => api<{ clients: Client[] }>(`${ASK_API}/clients`), []);
@@ -44,31 +48,45 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
 }
 
 function ClientCard({ c, onChange }: { c: Client; onChange: () => void }) {
-  const [offer, setOffer] = React.useState(val(c.profile.offer)); const [aud, setAud] = React.useState(val(c.profile.audience));
+  const [offer, setOffer] = React.useState(val(c.profile?.offer)); const [aud, setAud] = React.useState(val(c.profile?.audience));
   const [err, setErr] = React.useState<unknown>(); const [msg, setMsg] = React.useState("");
   const save = async () => {
     setErr(undefined);
     try {
-      if (offer !== val(c.profile.offer)) await api(`${ASK_API}/clients/${c.id}/note`, { field: "offer", text: offer });
-      if (aud !== val(c.profile.audience)) await api(`${ASK_API}/clients/${c.id}/note`, { field: "audience", text: aud });
+      if (offer !== val(c.profile?.offer)) await api(`${ASK_API}/clients/${c.id}/note`, { field: "offer", text: offer });
+      if (aud !== val(c.profile?.audience)) await api(`${ASK_API}/clients/${c.id}/note`, { field: "audience", text: aud });
       setMsg("Saved."); onChange();
     } catch (e) { setErr(e); }
   };
   const remove = async () => { setErr(undefined); try { await send("DELETE", `${ASK_API}/clients/${c.id}`); onChange(); } catch (e) { setErr(e); } };
+  const [board, setBoard] = React.useState<BoardTask[] | null>(null);
+  const toggleBoard = async () => {
+    if (board) { setBoard(null); return; }
+    setErr(undefined);
+    try { const r = await api<{ tasks?: BoardTask[] }>(`/api/ops/fulfilment/clients/${encodeURIComponent(c.name)}`); setBoard(r.tasks ?? []); }
+    catch (e) { setErr(e); }
+  };
   return (
     <Card>
       <CardHeader title={c.name} actions={<>{c.website && <Badge tone="neutral">{c.website.replace(/^https?:\/\//, "").slice(0, 32)}</Badge>}</>} />
       {err !== undefined && <div className="mb-2"><ErrorBox error={err} /></div>}
       <div className="grid gap-3">
-        <Field label="What they sell" hint={fromWeb(c.profile.offer) ? "From their public pages: unverified until you confirm it" : undefined}>
+        <Field label="What they sell" hint={fromWeb(c.profile?.offer) ? "From their public pages: unverified until you confirm it" : undefined}>
           <TextArea rows={2} value={offer} onChange={(e) => setOffer(e.target.value)} /></Field>
-        <Field label="Who their customers are" hint={fromWeb(c.profile.audience) ? "From their public pages: unverified until you confirm it" : undefined}>
+        <Field label="Who their customers are" hint={fromWeb(c.profile?.audience) ? "From their public pages: unverified until you confirm it" : undefined}>
           <TextArea rows={2} value={aud} onChange={(e) => setAud(e.target.value)} /></Field>
         <div className="flex items-center gap-2">
           <Button size="sm" onClick={save}>Save</Button>
+          <Button size="sm" variant="ghost" onClick={toggleBoard}>{board ? "Hide build board" : "Build board"}</Button>
           <Button size="sm" variant="ghost" onClick={remove}>Remove client</Button>
           {msg && <span className="text-[12px] text-ok">{msg}</span>}
         </div>
+        {board && (board.length === 0 ? <p className="text-[12.5px] text-muted-foreground">No build yet. In chat, say “Build everything for my client {c.name}” to draft their offer, funnel pages, ads, VSL, onboarding plan and first report.</p> :
+          <ul className="grid gap-1.5 text-[13px]">{board.map((t) => (
+            <li key={t.id} className="flex flex-wrap items-center gap-2"><span className="min-w-0 flex-1">{t.title}</span>
+              <Badge tone={t.state === "done" ? "ok" : t.state === "blocked" ? "warn" : "neutral"}>{STATE[t.state] ?? "Not started"}</Badge>
+              {t.deliverable && <a className="text-[12.5px] underline underline-offset-2" href={`#/deliverables?id=${t.deliverable}`}>Open</a>}
+              {t.state === "blocked" && t.blocked_reason && <span className="w-full text-[12px] text-muted-foreground">{plainReason(t.blocked_reason)}</span>}</li>))}</ul>)}
       </div>
     </Card>
   );

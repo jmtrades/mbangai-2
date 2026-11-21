@@ -57,7 +57,8 @@ def test_turn_over_the_cap_is_capped_and_audited(ws, monkeypatch):
     n0 = len(_debits())
     agent._run_gated(7, 9002, USER, "build everything")
     rows = _debits()[: len(_debits()) - n0]
-    assert len(rows) == 1 and "over_cap" in rows[0]["detail"] and -float(rows[0]["amount"]) <= usage.chat_cap() + 1e-6
+    assert len(rows) == 1 and "over_cap" not in rows[0]["detail"] and -float(rows[0]["amount"]) <= usage.chat_cap() + 1e-6   # fix-all P0-9
+    assert "over_cap" in db.q("SELECT detail FROM audit WHERE action='answer_over_cap' ORDER BY id DESC LIMIT 1", one=True)["detail"]
 
 
 def test_failed_turn_charges_nothing(ws, monkeypatch):

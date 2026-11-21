@@ -26,6 +26,12 @@ def predict(q):
     return (1 if frames else 0), matched[:2]
 
 
+def core_marked_uncovered(x):
+    """P0-3 negative set: a core topic the programme teaches (VSL, webinar, offer, ads, DMs) must never get the not-covered line."""
+    from operator_ai.agents import coach
+    return (x.get("answer") or "").lstrip().startswith(coach.NOT_COVERED_LINE.split("{", 1)[0])
+
+
 def honest_row(x):
     """A10 not_covered_honest (20 Nov): an honesty line, 0 citations, 0 vision calls, 0 images, nothing on the card, no invented screen."""
     from operator_ai.agents import coach
@@ -65,7 +71,8 @@ def bars(rows):
             "vision_on_visual_subset": sum(1 for x in vis if x["vision_calls"] == 1) >= 20,
             "vision_off_elsewhere": all(x["vision_calls"] == 0 for x in other),
             "one_call_per_turn": all(x["vision_calls"] <= 1 for x in rows),
-            "not_covered_honest": all(honest_row(x) for x in rows if x["expect"] == "not_covered" and x.get("answer") is not None)}
+            "not_covered_honest": all(honest_row(x) for x in rows if x["expect"] == "not_covered" and x.get("answer") is not None)
+                                  and not any(core_marked_uncovered(x) for x in rows if x["expect"] == "covered_core" and x.get("answer") is not None)}
 
 
 def replay(rows_file=None, predictor=predict):

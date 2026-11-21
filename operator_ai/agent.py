@@ -441,7 +441,8 @@ class Turn:
             else:
                 try:   # retest 29b01706 (A15): an answer that went out cut short is charged half
                     from . import completeness as _cmp2
-                    if _cmp2.is_cut(self.text): box["cut_short"] = True
+                    if _cmp2.has_notice(self.text):   # fix-all P0-4: half only when the saved piece's meta.missing put a notice in the reply
+                        box["cut_short"] = True; box["missing"] = _cmp2.notice_parts(self.text)
                 except Exception: pass
                 try: self.cost_credits = round(float(usage.settle_now(box) or 0), 2)
                 except Exception: pass
@@ -2103,7 +2104,8 @@ def t_find_leads(turn, sid, c, user):
         if res["connected"]: turn.emit({"t": "card", "kind": "leads", "items": items, "label": res["label"], "generated": "live search"})
         turn.step(sid, label=(f"{len(items)} public profiles found" if res["connected"] else "Lead search isn't connected"), status="done", detail=res["message"][:200])
         return {"tool": "find_leads", "count": len(items), "label": res["label"] or "not connected", "connected": res["connected"], "message": res["message"],
-                "saved_lead_ids": [s["lead_id"] for s in res["saved"]], "openers": len(res["openers"])}
+                "saved_lead_ids": [s["lead_id"] for s in res["saved"]], "openers": len(res["openers"]), "opener_ids": list(res["openers"]),
+                "items": items}   # P0-5: agent_web.t_prospect_find runs this same path (one lead search)
     turn.step(sid, label="Ranking verified public prospects", status="running")
     rows, gen = prospect_scan.match(str(c.get("query") or turn.user_text), n=20)
     keep = ("name", "handle", "platform", "niche", "offer", "url", "followers", "fit", "verified_status")
@@ -2687,9 +2689,8 @@ def _wrap(turn, results, locked=None):
     if shown:   # fix4 hunt: a member's single text build is shown in the chat with one fixed closing line (an AI wrap-up only re-summarised it)
         sh = _abs_paths(shown[0])
         from . import completeness as _cmp
-        if _cmp.is_cut(sh):   # retest 29b01706 (A15): a cut-short build never says it's saved/complete; it says so and costs half
-            sh, _ = _cmp.honest(sh)
-            turn.say(sh + "\n\n" + _cmp.INCOMPLETE_CLOSE)
+        if _cmp.has_notice(sh):   # retest 29b01706 (A15): a cut-short build never says it's saved/complete; it says so and costs half
+            turn.say(_cmp.close(sh))   # fix-all P0-4: the one notice comes from the saved deliverable's meta.missing; never recomputed from the preview
             return
         turn.say(sh + "\n\n" + ("Fill in anything in [brackets] before you use it. " if "[" in re.sub(r"\[[^\]]*\]\([^)]*\)", "", sh) else "") + "It's saved in your deliverables if you want to edit it later." + ((chr(10) * 2 + _host) if _host else ""))
         return

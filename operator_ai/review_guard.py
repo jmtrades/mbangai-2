@@ -135,6 +135,21 @@ _NAME_PH = re.compile(r"(\b(?:hi|hey|hello|dear|morning|evening)\b[ \t]*)?(?:\[\
 _ANY_PH = re.compile(r"\[(?!\s*E\d+(?:\s*,\s*E\d+)*\s*\])(?![^\]\n]*\]\()\s*[A-Za-z][^\]\n]{0,100}\]|_\(add [^)]*\)_")
 
 
+# Square-bracket name merge fields only: '{first_name}' / '{{first_name}}' are real send-time templates (goal_engine, growth_systems
+# sequences, CRM merge tags) that the sender fills per recipient, so they are left alone here.
+_NAME_BRACKET = re.compile(r"(\b(?:hi|hey|hello|dear|morning|evening)\b[ \t]*)?\[\s*(?:first[ _-]?name|name|prospect(?:'s)?[ _-]?name|client(?:'s)?[ _-]?name|lead(?:'s)?[ _-]?name|their name)\s*\]", re.I)
+
+
+def no_merge_fields(text):
+    """P0-7 (fix-all 81b79317): the merge-field part of deslot for queued drafts: a '[First Name]' greeting reads 'Hi there', any
+    other bracketed name merge field is removed. Other fill-ins the member completes on purpose ([Booking Link], [PROOF: ...]) stay."""
+    if not text or not isinstance(text, str): return text
+    if not _NAME_BRACKET.search(text): return text
+    t = _NAME_BRACKET.sub(lambda m: (m.group(1) + "there") if m.group(1) else "", text)
+    t = re.sub(r"(?<=\S)[ \t]{2,}(?=\S)", " ", t)
+    return re.sub(r"[ \t]+([,.!?])", r"\1", t)
+
+
 def deslot(text):
     """No visible placeholder in member output: a [First Name] greeting reads 'there' (else the token goes), and a sentence still
     carrying a slot ('_(add ...)_', '[Insert ...]', '[your story here ...]') is dropped rather than shown."""

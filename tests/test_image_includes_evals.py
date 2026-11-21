@@ -98,7 +98,7 @@ def test_everything_the_eval_imports_is_in_the_image():
 def test_questions_file_is_the_31_question_set():
     # CLAUDE_N02_DECISION (20 Nov): n02 became the Reddit Ads not-covered row; the old PMAX question stays as vision row v25 -> 31
     q = json.loads((ROOT / "evals" / "visual" / "questions.json").read_text(encoding="utf-8"))["questions"]
-    assert len(q) == 31 and all("q" in x and "expect" in x and "id" in x for x in q)
+    assert len(q) == 36 and all("q" in x and "expect" in x and "id" in x for x in q)
 
 
 def test_dockerfile_build_checks_the_eval_is_present():

@@ -614,7 +614,7 @@ def browse_summary(ctx):
     if ai:
         ctx.run("write_file", {"path": r["file"], "content": f"# Summary: {r.get('title')}\nSource: {url}\n\n{ai}\n"}, label="Saving the summary")
         return f"Read **{r.get('title')}** ({r.get('words')} words).\n\n{ai}\n\nSaved to {r['file']}, with the screenshot under browser/."
-    pts = chr(10).join(f"- {s[:240]}" for s in (_scrub_inject(x) for x in (r.get("points") or [])) if str(_scrub_inject(x) or "").strip())
+    pts = chr(10).join(f"- {s[:240]}" for s in (_scrub_inject(x) for x in (r.get("points") or [])) if str(s or "").strip())   # P0-6: x was undefined here
     if (not pts.strip()) and page.strip():
         lines = [ln.strip() for ln in page.splitlines() if ln.strip()][:5]
         pts = chr(10).join(f"- {ln[:240]}" for ln in lines)

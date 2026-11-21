@@ -804,7 +804,9 @@ def write(skill, request, ev, ctx_line, r=None, pbx=""):
             if skill.get("key") in ("webinar", "vsl", "funnel", "ads", "outreach", "offer", "landing", "email"):   # A3.1: say what is NOT on file
                 from . import output_guard as _og
                 _facts = _og.proof_facts(_og.PROFILE.get() or {})
-            out, secs = llm.chat(_prompt(skill, _extra(skill, request) + (pbx or "") + _facts), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}",
+            from . import completeness as _cm   # fix-all P0-4: an explicit count fixes the number and the kind of parts (Story 1..7, not Day 1..7)
+            _lock = _cm.lock_line(_cm.requested(clean_request(request)))
+            out, secs = llm.chat(_prompt(skill, _extra(skill, request) + (pbx or "") + _facts + _lock), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}",
                                  json_mode=True, max_tokens=2600, temperature=0.4)
             if r is not None: r.llm_used.append(f"mbang:{skill['key']}")
             return out, True
@@ -815,6 +817,42 @@ def write(skill, request, ev, ctx_line, r=None, pbx=""):
     from . import copy_gate
     copy_gate.require_ai(skill.get("title") or "this")   # launch v2 CP-02: returns False -> labelled programme draft (no refusal)
     return fallback(skill, request, ev), False
+
+PARTS_SYS = ("You are continuing a deliverable that is missing some of its numbered parts. Write ONLY the parts listed under WRITE, in the same "
+             "voice, format and depth as the parts already written, for the same business and request. Each part is its own section whose heading "
+             "starts with the exact label given (e.g. 'Story 5: ...'). Never invent results, testimonials, income claims or statistics. British spelling. "
+             "Return JSON: {\"sections\": [{\"heading\": .., \"body\": \"markdown\"}]}")
+PART_CHUNK, PART_CALLS = 4, 2
+
+def fill_parts(skill, md, request, ev, ctx_line, r=None):
+    """fix-all P0-4: an ask with an explicit count ('7-part story sequence', '5 emails') ends with exactly N parts of that kind. The model's
+    label drift is fixed first; then up to PART_CALLS continuation calls write the missing parts, PART_CHUNK at a time. -> md."""
+    from . import completeness as _cm
+    want = _cm.requested(clean_request(request))
+    if not want or not md: return md
+    md = _cm.lock_kind(md, want)
+    if not (llm.available() or llm._proxied()): return md
+    n, kind = want
+    for _ in range(PART_CALLS):
+        miss = _cm.missing(md, want)
+        if not miss: break
+        chunk = miss[:PART_CHUNK]
+        try:
+            out, _c = llm.chat(PARTS_SYS, f"REQUEST: {clean_request(request)[:800]}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n"
+                                          f"WRITE: {', '.join(chunk)} (of {n} {kind}s in total)\n\nALREADY WRITTEN:\n{md[:6000]}",
+                               json_mode=True, max_tokens=2600, temperature=0.4)
+            if r is not None: r.llm_used.append(f"mbang:{skill['key']}:continue")
+        except llm.LLMError:
+            break
+        if isinstance(out, str):
+            try: out = json.loads(out)
+            except Exception: out = {}
+        secs = [s for s in ((out or {}).get("sections") or []) if isinstance(s, dict) and str(s.get("body") or "").strip()]
+        add = "\n\n".join(f"## {scrub(str(s.get('heading') or '').strip())}\n\n{_clean(str(s.get('body') or ''), ev, ads=skill['key'] in ADS_KEYS)}" for s in secs)
+        add = _cm.lock_kind(add, want) if add else ""
+        if not add or not _cm._seen(add).get(kind): break   # nothing usable came back: the notice says what is missing
+        md = _cm.insert_parts(md, add, kind)
+    return md
 
 JUNK = re.compile(r"_{3,}|\bpart \d|coming up next|stay tuned|end of part|this sop|your sop so far|\?\s*$|\b(\w+) \1\b|\b(?:you know|like,|um|uh|right\?|gonna|kinda)\b|^(?:and|but|so|because|or)\b|\b(?:I|my|me|we|our)\b|\$\d|£\d|€\d", re.I)
 def fallback(skill, request, ev):
@@ -973,9 +1011,18 @@ def _fb_prof(user):
 def save(owner, skill, title, request, md, used, meta, run_id, demo):
     init()
     title, md = voice_style.tone_down(title or ""), voice_style.tone_down(md or "")   # the assistant never swears, even in a hook it borrowed from a lesson
+    try:   # fix-all P0-4: completeness is computed ONCE, here, on the canonical markdown (old notices stripped, at most one added); later
+        from . import completeness as _cm   # layers (chat preview, wrap-up, charge) read meta.missing and never recompute from a preview
+        md, _miss = _cm.finalize(md, clean_request(request or ""))
+        if isinstance(meta, dict): meta["missing"] = _miss
+        else: meta = {**(meta or {}), "missing": _miss}
+    except Exception: pass
     if tenancy.is_client():   # P9 addendum L1/L3: a member's saved deliverable never carries a bracketed placeholder (AI or template)
         from . import fallback as _fb
-        _p = _fb.member_profile(owner); title, md = _fb.fill_placeholders(title, _p), _fb.fill_placeholders(md, _p)
+        from . import claim_check as _ccs   # P0-2: a saved deliverable is a build (slot lines); a title never carries a slot
+        _p = _fb.member_profile(owner)
+        title = re.sub(r"\s{2,}", " ", _ccs.ANY_SLOT.sub("", _fb.fill_placeholders(title, _p, place=False))).strip()
+        with _ccs.mode("build"): md = _fb.fill_placeholders(md, _p)
         try:   # P9 #13: every member asset says, in plain words, which of their facts it was built from (names, never values)
             from . import member_context as _mc
             _cx = _mc.get(owner, _mc.purpose_for(skill), client_id=(meta or {}).get("client_id"))
@@ -993,6 +1040,23 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
 @_mm.applies(kind='coaching', text=0, kind_arg='skills')
 @_member_rules
 def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, build_real=True):
+    """P0-2 (fix-all 81b79317): everything built here is a BUILD for the claim check: a gap becomes one slot on its own line, never
+    words inside a sentence (claim_check.mode)."""
+    from . import claim_check as _ccm
+    with _ccm.mode("build"):
+        return _ask(text, user, skills, _started, playbook, pb_score, build_real)
+
+
+def _member_words(text):
+    """P0-2: the member's own words for the claim check: this request plus what they told us in the chat / memory."""
+    try:
+        from . import story_guard as _sg
+        return ((text or "") + "\n" + (_sg.MEMBER_TEXT.get() or "")).strip()
+    except Exception:
+        return text or ""
+
+
+def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, build_real=True):
     text = scrub((text or "").strip())[:2000]
     if not text: raise ValueError(f"Type what you want {_brand()} to do")
     init()
@@ -1061,6 +1125,9 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, bu
         if k == "client_plan": d = _fix_plan(d, text)
         if k in ADS_KEYS and d.get("title"): d["title"] = _ad_title(str(d["title"]), sk["title"])
         md, used = render(sk, d, ev, ai, allow_guarantee=_profile_guarantee(user.get("username", "")))
+        if ai:   # fix-all P0-4: exactly N parts for an explicit count (continuation calls fill the gaps)
+            md = r.tool("complete_parts", {"skill": k}, lambda: fill_parts(sk, md, text, ev, wctx.strip(), r), plan_idx=None,
+                        summarize=lambda o: {"chars": len(o or "")}) or md
         if k in ("onboarding", "fulfilment", "client_plan", "sales_call"): md = _uninvent(md, f"{text} {ctx_line or ''} {user.get('name') or ''}")
         if k in ("retention", "offer", "client_plan", "onboarding", "fulfilment"): md = _unset_prices(md)
         if k in ("icp", "offer"):   # Packages 04/05: structured CPO / offer check with provenance; hypothetical figures and the retention leap never read as facts
@@ -1110,7 +1177,7 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, bu
             md = honour(md); meta["memory"] = {"rules": [x["id"] for x in _RULES.get()]}
         if k in ("webinar", "vsl"):   # B3 (c0c8e26a): structural claim check on the finished script (paraphrases too), slots listed as inputs
             from . import claim_check as _cc
-            md, _slots = _cc.check(md, _fb_prof(user), text)
+            md, _slots = _cc.check(md, _fb_prof(user), _member_words(text), mode="build")
             if _slots:
                 meta["claims_flagged"] = _slots
                 r.note(f"Claim check: {len(_slots)} kind(s) of claim I can't stand behind became marked slots for you to fill.")
@@ -1119,7 +1186,9 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, bu
             from . import fallback as _fb   # Outbound queue drafts are NOT filled: CONTENT_HOLE must still hold a draft with a hole back.
             md = _fb.fill_placeholders(md, _fb_prof(user))
             from . import output_guard as _og   # A2/A3: every build kind, AFTER the placeholders are filled (doubled slots, dangling "[")
-            md, _s2, _rm = _og.guard(md, _fb_prof(user), text)
+            md, _s2, _rm = _og.guard(md, _fb_prof(user), _member_words(text))
+            from . import claim_check as _cc2
+            md = _cc2.place_slots(md, "build")[0]   # P0-2: a slot the hygiene pass left inside a sentence goes on its own line
             if _rm:
                 meta["claims_flagged"] = list(dict.fromkeys(list(meta.get("claims_flagged") or []) + _s2))
                 meta["claims_removed"] = int(meta.get("claims_removed") or 0) + _rm
@@ -1143,7 +1212,7 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, bu
     except Exception:
         import traceback; traceback.print_exc(); built = []
     out = {"request": text, "skills": ks, "route": how, "sites": built, "deliverables": [{"id": x, "skill": sk["key"], "stage": sk["stage"], "title": scrub(str(d.get("title") or sk["title"]))[:160], "flags": m.get("flags", []),
-                            "practice_build": bool(m.get("practice_build")), "queued": len(m.get("queued") or []),
+                            "practice_build": bool(m.get("practice_build")), "queued": len(m.get("queued") or []), "missing": list(m.get("missing") or []),
                             **({"needs_input": m["needs_input"]} if m.get("needs_input") else {}),
                             **({"claims_flagged": m["claims_flagged"]} if m.get("claims_flagged") else {})} for x, (sk, d, _md, _u, m) in zip(ids, results)], "queued": sum(len(m.get("queued") or []) for *_, m in results),
            "ai": any(m["ai"] for *_, m in results)}

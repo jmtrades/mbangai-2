@@ -39,7 +39,9 @@ def test_transactional_mail_skips_the_prospect_name_rule_only():
     from operator_ai import guardrails as G
     meta = {"transactional": True, "category": "low_balance", "prospect_facing": False, "opener": False}
     assert not G.check_item(meta, "MBang AI: your credits are running low", "You have 40 credits left. Top up any time in Billing.")["blocked"]
-    assert G.check_item({"prospect_facing": False}, "MBang AI: your credits are running low", "You have 40 credits left.")["blocked"]   # non-transactional unchanged
+    # P0-7 (fix-all 81b79317): the exact product name is allowed in any platform-originated item; bare "MBang" is still held
+    assert not G.check_item({"prospect_facing": False}, "MBang AI: your credits are running low", "You have 40 credits left.")["blocked"]
+    assert G.check_item({"prospect_facing": False}, "MBang: your credits are running low", "You have 40 credits left.")["blocked"]
     assert G.check_item(meta, "MBang AI: receipt", "Guaranteed results or your money back.")["blocked"]
     assert G.check_item({**meta, "prospect_facing": True}, "MBang AI: hi", "hello")["blocked"]
 

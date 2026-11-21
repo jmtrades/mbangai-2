@@ -13,6 +13,12 @@ import os, re
 
 def on(): return os.environ.get("OPERATOR_MEMBER_METHOD", "1") != "0"
 
+def programme_retrieval_on():
+    """P0-3 override (Junior, 14 Nov 2026, master section 0.4.2): programme members' answers are grounded in the course library
+    (index.course_index() via notes_meta) and cited by NEUTRAL lesson title only ("From your playbook: <lesson>"). Default ON;
+    OPERATOR_PROGRAMME_RETRIEVAL=0 puts programme members back on the private, uncited method layer."""
+    return os.environ.get("OPERATOR_PROGRAMME_RETRIEVAL", "1") != "0"
+
 def _roots():
     """F-020: only sources with a switched-on licence row (library_licences.py): MBang's course transcripts, SOPs and Kajabi modules,
     and the high-ticket ads library (transcripts and Kajabi modules). A source switched Off by the owner is never read here."""
@@ -118,6 +124,7 @@ def cites_on():
     point to the lesson by name ([S#] + a sources card: title and kind only, never the passage, a path or a timestamp). Buyer /
     white-label workspaces stay on the private, uncited method layer. Switch off with OPERATOR_MEMBER_CITES=0."""
     if os.environ.get("OPERATOR_MEMBER_CITES", "1") == "0": return False
+    if not programme_retrieval_on(): return False   # P0-3: OPERATOR_PROGRAMME_RETRIEVAL (default 1)
     try:
         from . import tenancy
         return tenancy.is_client() and tenancy.is_programme()
@@ -136,7 +143,7 @@ def evidence(ns):
     """Internal ev rows for tools.prune_citations / verify_citations (quote = the note text; never shown to the member)."""
     return [{"ref": f"S{i}", "quote": n["text"], "title": n["title"], "kind": n["kind"]} for i, n in enumerate(ns, 1)]
 
-_NAMES = re.compile(r"\b(?:jeremy|haynes|mbang(?:\s*ai)?|megalodon|kie(?:\.ai)?|xai|grok)\b['’]?s?", re.I)
+_NAMES = re.compile(r"\b(?:jeremy|haynes|mbang(?:\s*ai)?|megalodon|kie(?:\.ai)?|xai|grok|kajabi|wistia|skool|loom|openai|anthropic|elevenlabs|higgsfield|deepgram|livekit|sendgrid)\b['’]?s?", re.I)   # P0-3: + platform/provider names
 
 
 def neutral_title(t):
@@ -145,6 +152,7 @@ def neutral_title(t):
     t = _NAMES.sub("", re.sub(r"[_]+", " ", t))
     t = re.sub(r"\s*,\s*\d{1,2}:\d{2}(?::\d{2})?\s*$", "", t)                  # no timestamps
     t = re.sub(r"\((?:library|signed)\)", "", t, flags=re.I)
+    t = re.sub(r"\(\s*(?:module|lesson|video|part)?\s*\d*\s*\)", "", t, flags=re.I)   # P0-3: "(Kajabi module 4)" leaves no "( module 4)"
     t = re.sub(r"\s{2,}", " ", t).strip(" -:,·")
     return t[:80]
 
@@ -168,7 +176,8 @@ def public_cites(ns, used, answer=""):
         n = by[r]
         src = {"ref": r, "title": n["title"], "kind": n["kind"], "_origin": n.get("_origin"), "_path": n.get("_path"), "at": n.get("at")}
         mc = attribution.member_cite(src, answer, source_text=n.get("text") or "")
-        if neutral_title(n["title"]): mc = {**mc, "label": "From your playbook: " + neutral_title(n["title"])}   # A5: no programme/brand name
+        _nt = neutral_title(n["title"]) or "Programme lesson"   # P0-3 / master 0.4.1: members see a neutral lesson title only, never a person/brand/provider
+        mc = {**mc, "label": "From your playbook: " + _nt, "title": _nt}   # A5: no programme/brand name
         out.append({**mc, "_origin": n.get("_origin"), "_path": n.get("_path"), "_lines": n.get("_lines")})
     try:
         from . import tenancy

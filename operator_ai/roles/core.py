@@ -206,9 +206,31 @@ def save(user, skill, title, request, md, ev=None, meta=None, demo=False):
     return did
 
 INLINE_MAX = 1800
-def inline(md, did, label, limit=INLINE_MAX):
+def _saved_missing(did, body=""):
+    """fix-all P0-4: the deliverable's own completeness (meta.missing, computed once when it was saved); None when it was never computed
+    (or the saved copy isn't this text)."""
+    try:
+        from .. import mbang
+        d = mbang.deliverable(did) or {}
+        first = next((l.strip() for l in str(body or "").split("\n") if l.strip()), "")[:80]
+        if first and first not in str(d.get("markdown") or ""): return None
+        m = d.get("meta") or {}
+        if isinstance(m, str): m = json.loads(m)
+        return list(m["missing"] or []) if isinstance(m, dict) and "missing" in m else None
+    except Exception: return None
+
+def _trim(body, limit):
+    cut, n = [], 0
+    for line in body.split("\n"):
+        if n + len(line) > limit * 0.7 and cut: break
+        cut.append(line); n += len(line) + 1
+    return "\n".join(cut).rstrip()
+
+def inline(md, did, label, limit=INLINE_MAX, miss=None):
     """fix4: short deliverables are SHOWN in the chat (hooks, a few lines of copy), with the saved link; long ones show the opening part.
-    The saved title line, the provenance footer and the AI disclosure stay on the saved copy only."""
+    The saved title line, the provenance footer and the AI disclosure stay on the saved copy only.
+    fix-all P0-4: completeness comes from the saved deliverable (meta.missing), never from this preview; a trimmed preview is not a cut
+    ("Preview: open the full deliverable for all N parts"), and at most one cut-short notice is shown, naming exactly what is missing."""
     body = str(md or "")
     body = re.sub(r"\A\s*#\s[^\n]*\n+", "", body)                                   # the '# Hook bank: ...' title line
     body = re.sub(r"\n+\*\*(?:Built on|Sources)[^\n]*(?:\n- [^\n]*)*", "", body)      # provenance block
@@ -218,22 +240,21 @@ def inline(md, did, label, limit=INLINE_MAX):
     body = re.sub(r"\A>\s*\*\*Template fallback[^\n]*(?:\n>[^\n]*)*\n*", "", body).strip()
     link = f"[Open the saved {label}](#/deliverables?id={did})"
     from .. import completeness as _cm   # A15: no empty sections; a cut-short deliverable says so instead of "the full ... is saved"
-    body, miss = _cm.honest(body)
-    if not body: return link
-    if miss:
-        if len(body) > limit:
-            cut, n = [], 0
-            for line in body.split("\n"):
-                if n + len(line) > limit * 0.7 and cut: break
-                cut.append(line); n += len(line) + 1
-            body = "\n".join(cut).rstrip() + "\n\n" + _cm.note(miss)
-        return body + "\n\n" + link
-    if len(body) <= limit: return body + "\n\n" + link
-    cut, n = [], 0
-    for line in body.split("\n"):
-        if n + len(line) > limit * 0.7 and cut: break
-        cut.append(line); n += len(line) + 1
-    return "\n".join(cut).rstrip() + f"\n\n_That's the start; the full {label} is saved._ " + link
+    if miss is None: miss = _saved_missing(did, body)
+    if miss is None:   # never computed (an older deliverable): computed once here, on the full text, before any trim
+        body, miss = _cm.honest(_cm.strip_marks(body))
+    else:
+        body, _ = _cm.tidy(_cm.hygiene(body))
+        if miss: body, _ = _cm.tidy(_cm._SAVED.sub("", body).rstrip())
+    body = _cm.strip_marks(body).strip()
+    notice = _cm.note(miss) if miss else ""
+    if not body: return (notice + "\n\n" + link) if notice else link
+    if len(body) <= limit: return body + ("\n\n" + notice if notice else "") + "\n\n" + link
+    parts = _cm.part_count(body)
+    body = _trim(body, limit)
+    if notice: return body + "\n\n" + notice + "\n\n" + link
+    if parts >= 2: return body + f"\n\n_Preview: open the full deliverable for all {parts} parts._ " + link
+    return body + f"\n\n_That's the start; the full {label} is saved._ " + link
 
 def emit_deliverable(turn, did, user):
     from .. import agent

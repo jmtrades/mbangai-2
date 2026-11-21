@@ -7,7 +7,7 @@ import html, json, re, secrets, time
 from . import sites
 
 # No form-action: inside the sandbox the page has an opaque origin, so 'self' would block its own submit. The only form target is our fixed /s/<slug>/submit.
-TOOL_CSP = ("sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; "
+TOOL_CSP = ("sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self' data:; img-src data:; "
             "frame-ancestors 'self'; base-uri 'none'; connect-src 'none'")
 KINDS = {"calories": "Calorie and macro calculator", "calc": "Calculator", "roi": "ROI calculator", "ads": "Ad budget planner", "quiz": "Lead quiz", "checklist": "Checklist", "intake": "Client intake form", "kpi": "KPI tracker", "custom": "Custom tracker", "form": "Form"}
 ASK = re.compile(r"\b(?:build|make|create|give)\b(?:\s+me)?\s+(?:an?\s+|my\s+|the\s+)?(?:[\w£$%-]+\s+){0,4}?(calculator|quiz|checklist|check-list|tracker|intake form|"

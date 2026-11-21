@@ -17,7 +17,7 @@ _SAVED = re.compile(r"_?That's the start; the full [^\n]*? is saved\._?|[^.\n]*\
                     r"|[^.\n]*\bsaved (?:in|to) your deliverables\b[^.\n]*\.?")
 CUT_MARK = "This was cut short:"
 CUT_NOTE = "_" + CUT_MARK + " {what} {verb} missing. Ask me to \"continue it\" and I'll finish it._"
-INCOMPLETE_CLOSE = "This isn't complete yet. Ask me to \"continue it\" and I'll finish the missing part; you were charged half for this one."
+INCOMPLETE_CLOSE = "Because it isn't complete, you were charged half for this one."
 
 
 def is_cut(text):
@@ -65,12 +65,27 @@ def _singular(w):
     return w[:-3] + "y" if w.endswith("ies") else (w[:-1] if w.endswith("s") else w)
 
 
-def missing(md):
-    if not md or not isinstance(md, str): return []
+def _seen(md):
     seen = {}
-    for line in md.split("\n"):
+    for line in (md or "").split("\n"):
         m = _NUM_ITEM.match(line)
         if m: seen.setdefault(m.group(1).lower(), set()).add(int(m.group(2)))
+    return seen
+
+
+def missing(md, want=None):
+    """Numbered items with gaps. want=(n, kind) (from requested()) checks exactly that kind against exactly n; without it, only the kinds
+    the text itself promises ("7-story") count, else the one kind with the most numbered items (fix-all P0-4: a 'Day 2' inside a story
+    sequence never yields a second, contradictory list)."""
+    if not md or not isinstance(md, str): return []
+    seen = _seen(md)
+    if want:
+        n, kind = want; have = seen.get(kind, set())
+        return [f"{kind.title()} {k}" for k in range(1, n + 1) if k not in have]
+    if len(seen) > 1:
+        promised = {_singular(p.group(2)) for p in _PROMISE.finditer(md)} & set(seen)
+        keep = promised or {max(seen, key=lambda k: (len(seen[k]), -min(seen[k])))}
+        seen = {k: v for k, v in seen.items() if k in keep}
     out = []
     for kind, nums in seen.items():
         if not nums: continue
@@ -81,20 +96,145 @@ def missing(md):
     return out
 
 
+_ITEM_KINDS = ("story", "step", "email", "day", "slide", "post", "hook", "part", "video", "message", "week", "ad")
+_REQ = re.compile(r"\b(\d{1,2})[- ](" + _KINDS + r")\b(?:\s+(?:instagram\s+|ig\s+|email\s+|nurture\s+|follow[- ]up\s+)?(" + _KINDS + r")\b)?", re.I)
+
+
+def requested(text):
+    """'a 7-part story sequence' -> (7, 'story'); '10 hooks' -> (10, 'hook'); '5 emails' -> (5, 'email'); no explicit count -> None."""
+    for m in _REQ.finditer(text or ""):
+        n = int(m.group(1)); kind = _singular(m.group(2))
+        if kind == "part" and m.group(3) and _singular(m.group(3)) in _ITEM_KINDS: kind = _singular(m.group(3))
+        if kind in ("day", "week") and not re.match(r"\s*(?:\w+\s+)?(?:plan|challenge|sequence|series|calendar|schedule|content)\b", text[m.end():], re.I): continue   # 'my 12-week programme' is not an ask for 12 parts
+        if kind in ("day", "week") and re.search(r"\b(?:my|our|your|their|his|her)\s+$", text[max(0, m.start() - 8):m.start()], re.I): continue
+        if kind in _ITEM_KINDS and 2 <= n <= 30: return n, kind
+    return None
+
+
+def lock_line(want):
+    """The prompt line that fixes the part kind to the request (Story 1..7, never Day 1..7)."""
+    if not want: return ""
+    n, kind = want; k = kind.title()
+    return (f"The request asks for exactly {n} {kind}{'s' if n != 1 else ''}: write all {n}, each as its own section headed '{k} 1: ...' to "
+            f"'{k} {n}: ...', in order, with no other numbering (never Day/Week/Part labels instead). ")
+
+
+def lock_kind(md, want):
+    """The model drifted to another label ('Day 1'..'Day 7' for a 7-story ask): relabel that numbering as the requested kind."""
+    if not md or not want: return md
+    n, kind = want; seen = _seen(md)
+    if seen.get(kind) or not seen: return md
+    other = max(seen, key=lambda k: len(seen[k]))
+    if len(seen[other]) < 2 or max(seen[other]) > n: return md
+    def fix(line):
+        m = _NUM_ITEM.match(line)
+        if not m or m.group(1).lower() != other: return line
+        w = m.group(1); k = kind.title() if w[:1].isupper() else kind
+        return line[:m.start(1)] + (k.upper() if w.isupper() else k) + line[m.end(1):]
+    return "\n".join(fix(l) for l in md.split("\n"))
+
+
+_PART_HEAD = re.compile(r"^\s{0,3}(#{1,6})\s")
+
+
+def insert_parts(md, add, kind):
+    """Put continuation parts right after the last part of that kind (before the next section of the same or a higher level)."""
+    if not add or not add.strip(): return md
+    lines = md.split("\n"); last = None; lvl = 2
+    for i, l in enumerate(lines):
+        m = _NUM_ITEM.match(l)
+        if m and m.group(1).lower() == kind:
+            last = i; h = _PART_HEAD.match(l); lvl = len(h.group(1)) if h else 7
+    if last is None: return md.rstrip() + "\n\n" + add.strip() + "\n"
+    j = len(lines)
+    for i in range(last + 1, len(lines)):
+        h = _PART_HEAD.match(lines[i])
+        if (h and len(h.group(1)) <= lvl and not _NUM_ITEM.match(lines[i])) or re.match(r"^\s*-{3,}\s*$", lines[i]): j = i; break
+    return "\n".join(lines[:j]).rstrip() + "\n\n" + add.strip() + "\n\n" + "\n".join(lines[j:]).lstrip("\n")
+
+
+def part_count(md):
+    """How many numbered parts the piece has (the dominant kind), for the preview line."""
+    seen = _seen(md)
+    return len(max(seen.values(), key=len)) if seen else 0
+
+
+_DANGLING = re.compile(r"^\s*(?:[-*]\s+)?[^()\n]{0,60}\):\s*$")
+
+
+def hygiene(md):
+    """Drop dangling fragments: a line that is only the tail of a broken clause ('soft belly):'), never a heading or a full label."""
+    if not md or not isinstance(md, str): return md
+    out = [l for l in md.split("\n") if not (_DANGLING.match(l) and not _HEADING.match(l))]
+    return "\n".join(out) if len(out) != md.count("\n") + 1 else md
+
+
+_MARK_LINE = re.compile(r"(?m)^[^\n]*(?:" + re.escape(CUT_MARK) + r"|This isn't complete yet\. Ask me to|you were charged half for this one)[^\n]*\n?")
+
+
+def strip_marks(md):
+    """Remove any cut-short notice (and the half-charge close) already in the text, so the notice is computed once and never stacks."""
+    if not md or not isinstance(md, str): return md
+    t = _MARK_LINE.sub("", md)
+    return re.sub(r"\n{3,}", "\n\n", t).rstrip() + ("\n" if md.endswith("\n") and t.strip() else "")
+
+
+def has_notice(text):
+    return bool(text) and CUT_MARK in text
+
+
+def close(text):
+    """The chat reply for a shown build whose saved deliverable is incomplete: exactly one notice (the first is kept) + the half-charge line."""
+    seen = [False]
+    def keep(line):
+        if CUT_MARK not in line: return True
+        if seen[0]: return False
+        seen[0] = True; return True
+    t = "\n".join(l for l in (text or "").split("\n") if keep(l))
+    t = _MARK_LINE.sub(lambda m: m.group(0) if CUT_MARK in m.group(0) else "", t)
+    return re.sub(r"\n{3,}", "\n\n", t).rstrip() + "\n\n" + INCOMPLETE_CLOSE
+
+
+def notice_parts(text):
+    """The parts the (single) notice in the text names: '... Story 5, Story 6 and Story 7 are missing ...' -> ['Story 5', 'Story 6', 'Story 7']."""
+    m = re.search(re.escape(CUT_MARK) + r"\s+(.+?)\s+(?:is|are) missing", text or "")
+    return re.findall(r"[A-Z][a-z]+ \d{1,2}", m.group(1)) if m else []
+
+
+def _put_note(md, n):
+    """The notice goes above the AI footer (so the footer still closes the piece)."""
+    m = re.search(r"\n+(?:-{3,}\s*\n+)?_(?:AI-generated|Drafted by AI)[^\n]*_?\s*$", md)
+    if m: return md[:m.start()].rstrip() + "\n\n" + n + "\n" + md[m.start():]
+    return md.rstrip() + "\n\n" + n
+
+
+def finalize(md, request=""):
+    """fix-all P0-4: the ONE completeness pass, on the canonical deliverable markdown before it is saved. -> (md, missing). Old notices are
+    stripped first; at most one notice is added, naming exactly what is missing; the result is stored as deliverables.meta.missing."""
+    if not md or not isinstance(md, str): return md, []
+    want = requested(request)
+    t = hygiene(strip_marks(md))
+    if want: t = lock_kind(t, want)
+    t2, _ = tidy(t)
+    miss = missing(t2, want) if want and _seen(t2).get(want[1]) else missing(t2)
+    if not miss: return t, []
+    t, _ = tidy(_SAVED.sub("", t).rstrip())
+    return _put_note(t, note(miss)), miss
+
+
 def note(miss):
     what = miss[0] if len(miss) == 1 else ", ".join(miss[:-1]) + " and " + miss[-1]
     return CUT_NOTE.format(what=what, verb="is" if len(miss) == 1 else "are")
 
 
 def honest(md):
-    """-> (md, miss). Empty sections dropped; when items are missing, any 'the full ... is saved' line goes and the cut-short note is added."""
+    """-> (md, miss). Empty sections dropped; when items are missing, any 'the full ... is saved' line goes and ONE cut-short note is added
+    (an existing notice is replaced, never stacked)."""
     if not md or not isinstance(md, str): return md, []
+    md = hygiene(strip_marks(md))
     t, _ = tidy(_SAVED.sub("", md).rstrip())
     miss = missing(t)
     if not miss:
         t2, n = tidy(md)          # complete: keep the original wording (incl. a true "saved" line), only empty sections go
         return t2, []
-    if miss:
-        n = note(miss)
-        if n not in t: t = t + "\n\n" + n
-    return t, miss
+    return t + "\n\n" + note(miss), miss

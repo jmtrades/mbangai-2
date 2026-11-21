@@ -106,7 +106,7 @@ _CSS = sites_css = ("*{box-sizing:border-box;margin:0}body{font:16px/1.55 -apple
                     "label{display:block;font-size:13px;color:#a8a59c;margin:12px 0 6px}input{width:100%;background:#0e0f13;border:1px solid #2c2e37;border-radius:12px;color:#f2f0ea;padding:12px 14px;font:inherit}"
                     ".btn{display:block;width:100%;margin-top:18px;background:#cfa14a;color:#14120d;border:0;border-radius:999px;padding:13px 22px;font-weight:700;font-size:15px;cursor:pointer}"
                     ".err{background:#3a1d1d;color:#ffb4b4;border-radius:12px;padding:10px 14px;margin-top:14px;font-size:14px}.muted{color:#a8a59c;font-size:13px;margin-top:14px}a{color:#cfa14a}")
-_HDR = {**sites._HDR, "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'"}
+_HDR = {**sites._HDR, "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; font-src 'self' data:; form-action 'self'; frame-ancestors 'self'; base-uri 'none'"}
 
 def _page(m, body):
     return HTMLResponse(f"<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex'>"

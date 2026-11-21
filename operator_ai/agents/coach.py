@@ -63,6 +63,15 @@ def _run_student(question, history=None, student=None, _started=None, no_budget=
                 _fb.mark(out)
                 try: db.x("UPDATE runs SET output=json_set(output,'$.cost_credits',0,'$.ai',json('false'),'$.answer',?) WHERE id=? AND json_valid(output)", (out.get("answer"), out.get("_run_id")))
                 except Exception: pass
+            elif isinstance(out, dict) and out.get("not_covered_honest"):   # P0-3: a genuine "the programme doesn't cover this" answer costs 0
+                if box is not None:   # our own charge box: one labelled 0-credit ledger row (credits.no_charge), never coach_answer
+                    _fb.void_charge(); _fb.void_reason(NOT_COVERED_CHARGE_NOTE)
+                else:   # inside a chat turn's charge (agent chat): the turn's one row is labelled a short answer, not a coach answer
+                    try: usage.relabel("Short answer")
+                    except Exception: pass
+                out["cost_credits"] = 0; out["charge"] = "no_charge"
+                try: db.x("UPDATE runs SET output=json_set(output,'$.cost_credits',0,'$.charge','no_charge') WHERE id=? AND json_valid(output)", (out.get("_run_id"),))
+                except Exception: pass
         if box is not None and isinstance(out, dict) and box.get("credits"):
             out["cost_credits"] = int(round(box["credits"]))
             try: db.x("UPDATE runs SET output=json_set(output,'$.cost_credits',?) WHERE id=? AND json_valid(output)", (out["cost_credits"], out.get("_run_id")))
@@ -386,14 +395,23 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     if general and not tenancy_client() and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL)) and GENERAL_NOTE not in answer:   # F-021: members never see the stamped label; provenance stays in the record
         answer = answer.rstrip() + "\n\n" + GENERAL_NOTE
     if general: prov = "general"
+    honest = False
     if real:   # A13 (20 Nov eval n01 + E2E Reddit Ads): not covered -> honest line first, 0 citations, 0 stills, no invented screen
-        _unc = not_covered_platform(question, cites)
-        if _unc or (covered == "no" and not getattr(r, "method_cites", None) and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL))):
+        # P0-3 (fix-all 81b79317): an answer that rests on the programme's method notes (r.method_used / r.method_n, set in _best_practice)
+        # IS covered by the programme; only a named platform the notes don't cover (_unc) or a truly unsupported answer gets the honest line.
+        _m_used, _m_n = bool(getattr(r, "method_used", False)), int(getattr(r, "method_n", 0) or 0)
+        _unc_src = cites or ([{"quote": t} for t in (getattr(r, "method_texts", None) or [])] if _m_used else [])
+        _unc = getattr(r, "not_covered", None) or not_covered_platform(question, _unc_src)
+        if _unc or (covered == "no" and not getattr(r, "method_cites", None) and not _m_used and not _m_n and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL))):
             answer = honest_not_covered(answer, _unc)
             if cites: r.note(f"Not covered ({_unc or 'covered: no'}): {len(cites)} citation(s) removed; the passages don't cover it.")
-            cites = []; covered = "no"; general = True; prov = "general"
+            cites = []; covered = "no"; general = True; prov = "general"; honest = True
             try: r.member_stills = []
             except Exception: pass
+        elif covered == "no" and (_m_used or _m_n or getattr(r, "method_cites", None)):
+            covered = "partial"; prov = "method"   # P0-3: built on the programme's method notes -> not "not covered"
+            if _m_used or getattr(r, "method_cites", None): general = False
+            r.note(f"Programme method: the answer rests on {_m_n} method note(s); marked partial coverage (provenance: method), charged as a coach answer.")
     if cites and coverage in (None, "", "none", "off_topic"): coverage = "method_cited" if getattr(r, "method_cites", None) else "cited"
     if general: r.note("No citation survived verification: labelled general advice." + (f" Unsourced figures labelled: {', '.join(figs[:4])}." if figs else ""))
     stills = still_urls(cites) or still_urls([{"still": u} for u in (getattr(r, "member_stills", None) or [])])   # P9 #1
@@ -405,6 +423,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
                      **({"memory": {"ids": mem["ids"][:40], "rules": len(mem["rules"]), "honoured": len(honoured)}} if (mem["ids"] or mem["rules"]) else {}),
                      "provenance": prov, **bp_flags, "general_advice": bool(general), **({"label": GENERAL_LABEL} if general else {}),
+                     "charge": "no_charge" if honest else "coach_answer", **({"not_covered_honest": True} if honest else {}),
                      **({"unsourced_figures": figs} if figs else {}), **({"stills": stills} if stills else {}),
                      "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded, **({"budget_note": note} if note else {})})
 
@@ -507,6 +526,7 @@ def no_still_claims(text):
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
 
 NOT_COVERED_LINE = "The programme doesn't cover {what}, and there are no screenshots of it in your library."
+NOT_COVERED_CHARGE_NOTE = "Short answer (coach): the programme doesn't cover this"   # P0-3: ledger row "No charge: Short answer (coach): ..."
 NOT_COVERED_BP = "General best practice, not from your programme:"
 _SCREEN_DESC = re.compile(r"\b(?:shows?|displays?|lists?|gives you)\b[^.!?\n]{0,60}\b(?:in one (?:clean )?view|at a glance|on (?:one|a single) (?:screen|page))\b"
                           r"|\b(?:you'll|you will|you'd|you should) see\b|\bon the (?:left|right)(?:-hand side)?\b|\bat the (?:top|bottom) of the (?:screen|page|dashboard)\b"
@@ -1106,7 +1126,7 @@ def _best_practice(question, r=None, history=None):
             if pq: nq = f"{pq} {question}"
         nm = member_method.notes_meta(nq) if client else []   # same rows notes() returns; non-programme members still get text only (uncited)
         ns = [n["text"] for n in nm]
-        if r is not None: r.method_n = len(ns); r.method_cites = []; r.method_texts = list(ns)
+        if r is not None: r.method_n = len(ns); r.method_cites = []; r.method_texts = list(ns); r.method_used = False; r.not_covered = None
         if ns and r: r.note(f"Member method layer: {len(ns)} programme method note(s) used" + (" and cited by lesson name (no passages shown)." if cite else " as private guidance (names scrubbed, never quoted or cited)."))
         mtxt = ((member_method.CITE_PROMPT + member_method.fmt_cite(nm)) if cite else (member_method.PROMPT + member_method.fmt(ns))) if ns else ""
         sysp = CLIENT_BP_PROMPT if client else BP_PROMPT
@@ -1174,9 +1194,11 @@ def _best_practice(question, r=None, history=None):
                     a = b2 if (b2 and not bad(b2)) else hedged
                 ans = _dehedge(a) if _HEDGE.search(a) else a; break
     except Exception:
+        if r is not None: r.method_n = 0; r.method_used = False   # P0-3: no answer was built on the notes
         return None
     if not ans:
         if r: r.note("Best-practice answer failed the attribution/guardrail checks twice; showing the not-covered answer instead.")
+        if r is not None: r.method_n = 0; r.method_used = False   # P0-3: the not-covered answer does not rest on the notes
         return None
     if cite and ns:   # keep only refs a note really supports; unknown refs are stripped; the member sees lesson names only
         ev = member_method.evidence(nm)
@@ -1204,8 +1226,9 @@ def _best_practice(question, r=None, history=None):
         ans = honest_not_covered(ans, _unc)
         if r is not None:
             r.note(f"Not covered: the notes don't cover {_unc}; {len(getattr(r, 'method_cites', None) or [])} citation(s) removed, honesty line first.")
-            r.method_cites = []; r.member_stills = []
+            r.method_cites = []; r.member_stills = []; r.method_used = False; r.method_n = 0; r.not_covered = _unc   # P0-3: a real not-covered case
         return ans
+    if r is not None: r.method_used = bool(_used_notes)   # P0-3: the answer really rests on these method notes (coach._run decides coverage + charge on it)
     if r and not (cite and getattr(r, "method_cites", None)): r.note("Not covered by the lessons: answered from general best practice, labelled, no citations, nothing attributed to the course owner.")
     if client: ans = claim_verdict(question, ans)
     if client and _used_notes:   # live fix A5: a member answer built on the playbook says which lessons, by neutral title only

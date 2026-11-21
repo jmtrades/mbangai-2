@@ -30,14 +30,19 @@ def member():
 # ------------------------------------------------------------------ L1 / L3: no bracketed placeholders for members
 def test_fill_placeholders_uses_profile_then_plain_notes():
     t = "For [your client]: [pain 1], [pain 2]. Offer: [your offer]. [your story here: a real moment]. [Book](#/queue) [ ] [x] [S1] [E14] [2] [DEMO]"
-    out = fallback.fill_placeholders(t, PROF)
+    from operator_ai import claim_check as CC
+    with CC.mode("build"):   # fix-all P0-2: in a build each gap is one slot on its own line, never inside a sentence
+        out = fallback.fill_placeholders(t, PROF)
     assert "professionals moving to Spain" in out and "freezing up when someone replies" in out and "sounding rude" in out
     assert "1:1 conversational Spanish lessons" in out
     assert "nothing is invented" in out                      # story: a plain note, never an invented story
     for keep in ("[Book](#/queue)", "[ ]", "[x]", "[S1]", "[E14]", "[2]", "[DEMO]"): assert keep in out, keep
     assert not fallback.has_placeholder(out), out
-    bare = fallback.fill_placeholders("Hi [first name], about [pain 3] and [your client]", {})
-    assert "[" not in bare and "_(add first name)_" in bare and "add" in bare
+    with CC.mode("build"):
+        bare = fallback.fill_placeholders("Hi [first name], about [pain 3] and [your client]", {})
+    assert "[" not in bare and "Add:" not in bare and "pain 3" in bare and "first name" not in bare
+    assert all(l.startswith("_(add ") and l.endswith(")_") for l in bare.splitlines() if "_(add" in l), bare
+    assert fallback.fill_placeholders("Hi [first name], about [pain 3] and [your client]", {}) == ""   # chat: the sentence is dropped
 
 
 def test_showwork_fallback_is_filled_from_the_profile_not_brackets():
@@ -65,7 +70,7 @@ def test_member_ads_builder_offline_has_no_placeholders_and_is_labelled(member):
 def test_chat_lines_in_member_workspace_lose_brackets(member):
     from operator_ai import agent
     s = agent.safe("Open with [your story here: a real moment], then name [your client].")
-    assert "[" not in s and "add" in s
+    assert "[" not in s and "_(add" not in s and "Add:" not in s   # fix-all P0-2: chat drops the sentence that needed a fill-in
 
 
 def test_persona_no_longer_asks_for_story_placeholder():

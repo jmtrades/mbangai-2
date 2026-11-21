@@ -10,6 +10,13 @@ from operator_ai import ai_ledger as L, claim_check as CC, output_guard as OG, f
 from operator_ai.agents import coach
 from tests import _spend_fixture as F
 
+
+@pytest.fixture(autouse=True)
+def _claim_build_mode():
+    """fix-all P0-2: these are script / build checks, so a gap is ONE slot on its own line (chat answers drop the sentence instead)."""
+    with CC.mode("build"):
+        yield
+
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("ai_standing_b1", ROOT / "scripts" / "ai_standing.py")
 S = importlib.util.module_from_spec(spec); spec.loader.exec_module(S)
@@ -168,9 +175,9 @@ def test_a3_whole_claim_and_follow_ons_go_one_slot_stays():
     para = ("To make this decision as easy as possible we also remove the risk. No questions, no hassle. "
             "That means you only pay if it works for your life. Here's how to join.")
     t, slots, _ = OG.guard(para, PROF)
-    assert t == "_(add your actual guarantee terms, or remove it)_ Here's how to join.", t
+    assert t == "_(add your actual guarantee terms, or remove it)_\nHere's how to join.", t   # fix-all P0-2: the slot is its own line
     story = "A dad from Manchester joined us convinced he had zero time. He now trains three times a week. So here is step one."
-    assert OG.guard(story, PROF)[0] == "_(add a real, permissioned client result, or leave this part out)_ So here is step one."
+    assert OG.guard(story, PROF)[0] == "_(add a real, permissioned client result, or leave this part out)_\nSo here is step one."
 
 
 def test_a3_hygiene_dangling_brackets_doubled_slots_profile_line_rewrite_leftovers():

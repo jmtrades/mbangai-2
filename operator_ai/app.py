@@ -1540,7 +1540,24 @@ def leads(limit: int = 25, offset: int = 0, q: str = "", u=Depends(R("leads"))):
     return {"total": db.q("SELECT COUNT(*) n FROM leads" + w, args, one=True)["n"], "offset": offset, "limit": limit,
             "rows": db.q("SELECT * FROM leads" + w + " ORDER BY id DESC LIMIT ? OFFSET ?", args + [limit, offset])}
 @app.get("/api/clients")
-def clients(u=Depends(R("fulfilment"))): return db.q("SELECT c.*, s.name student FROM clients c JOIN students s ON s.id=c.student_id LIMIT 50")
+def clients(u=Depends(R("fulfilment"))):
+    """Client fulfilment data (fix-all P0-1). The signed-in member's own clients (client_profiles, the My clients page) each with their
+    build board (fulfilment_state: tasks, state, deliverable links). The legacy academy `clients` table is shown only outside member
+    workspaces, so a member never sees another business's records or "No client records" while My clients lists theirs."""
+    from . import client_memory as CM, client_build as CB, tenancy
+    t = tenancy.current(); member = bool(t) and t.get("kind") == "client"
+    out = []
+    try: mine = CM.list_clients(u)
+    except Exception: mine = []
+    for c in mine:
+        try: b = CB.board(c["name"], u)
+        except Exception: b = {"client": c["name"], "tasks": [], "summary": {}}
+        out.append({"id": c["id"], "name": c["name"], "niche": "", "offer": c.get("offer") or "", "student": "", "source": "my_clients",
+                    "website": c.get("website"), "board": {"tasks": b.get("tasks") or [], "summary": b.get("summary") or {}}})
+    if not member:
+        try: out += [{**r, "source": "academy"} for r in db.q("SELECT c.*, s.name student FROM clients c JOIN students s ON s.id=c.student_id LIMIT 50")]
+        except Exception: pass
+    return out
 @app.get("/api/audit")
 def audit(limit: int = 200, u=Depends(R("audit"))): return db.q("SELECT * FROM audit ORDER BY id DESC LIMIT ?", (limit,))
 @app.get("/api/search")

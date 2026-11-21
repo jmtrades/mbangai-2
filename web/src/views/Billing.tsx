@@ -17,12 +17,15 @@ interface Summary {
   spend_cap_minor: number | null; spent_this_month_minor: number; upgrade_hint: { plan: string; label: string; saved_usd: number } | null;
   paused_jobs: { id: string; kind: string; title?: string; status?: string; need_credits?: number; message?: string | null }[]; roi: Record<string, number>; payments?: string;
   subscription?: { linked: boolean; status: string; renews: number | null };
-  paid_open?: boolean; currency?: string;
+  paid_open?: boolean; currency?: string; charges?: Record<string, Charge>;
 }
 const STATE: Record<string, string> = { past_due: "Payment didn't go through", grace: "Payment overdue", downgraded: "Moved to Free", paused: "Pages paused",
   canceled_pending: "Ends at the period end", active: "Active", free: "Free" };
 const cur = (c: string, n: number) => n.toLocaleString("en-GB", { style: "currency", currency: c.toUpperCase() });
 /** A21: the price list shown on Billing, in plain words. Anything the balance doesn't cover says how many more credits it needs. */
+/** fix-all P0-9: each row shows the rule the action is really charged by (usage.charge_rule): a fixed price, or "up to N" for metered work. */
+interface Charge { mode: "fixed" | "up_to" | "free"; credits: number; unit?: string }
+const chargeOf = (d: Summary, k: string): Charge => d.charges?.[k] ?? { mode: "fixed", credits: d.actions[k]?.credits ?? 0 };
 const PRICE_ROWS: [string, string][] = [["coach_answer", "Coaching answer"], ["chat_quick", "Quick chat reply"], ["ad_review", "Ad review"], ["funnel_review", "Funnel page review"],
   ["vsl_script", "VSL script"], ["image", "Image"], ["funnel_build", "Hosted funnel build"], ["webinar_build", "Hosted webinar build (pages, room, slides and reminders)"]];
 
@@ -84,10 +87,10 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
       </Card>
 
       <Card>
-        <CardHeader title="What things cost" subtitle="About this many credits each, from the current price list." />
-        <ul className="grid gap-1 text-[13.5px]">{PRICE_ROWS.filter(([k]) => (d.actions[k]?.credits ?? 0) > 0).map(([k, label]) => { const c = d.actions[k].credits; const need = shortfall(c, d.balance ?? 0); return (
+        <CardHeader title="What things cost" subtitle="What each one is charged. “Up to” means it's charged for the AI work it uses, never more than that." />
+        <ul className="grid gap-1 text-[13.5px]">{PRICE_ROWS.map(([k, label]) => [k, label, chargeOf(d, k)] as const).filter(([, , r]) => r.mode === "free" || r.credits > 0).map(([k, label, r]) => { const need = r.mode === "fixed" ? shortfall(r.credits, d.balance ?? 0) : 0; return (
           <li key={k} data-testid={`price-${k}`} className="flex flex-wrap items-baseline justify-between gap-x-3"><span>{label}</span>
-            <span className="tabular-nums">{fmt(c)} credits{need > 0 ? <span className="ml-2 text-warn">You need {fmt(need)} more</span> : null}</span></li>); })}</ul>
+            <span className="tabular-nums">{r.mode === "free" ? "Free" : `${r.mode === "up_to" ? "up to " : ""}${fmt(r.credits)} credits`}{need > 0 ? <span className="ml-2 text-warn">You need {fmt(need)} more</span> : null}</span></li>); })}</ul>
       </Card>
 
       {d.paused_jobs.length > 0 && <Card><CardHeader title="Waiting" />

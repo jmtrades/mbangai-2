@@ -38,7 +38,10 @@ def test_regeneration_is_one_debit_under_the_cap(ws, monkeypatch):
     assert len(rows) == 1, rows
     took = before - _bal()
     assert 0 < took <= usage.answer_cap() + 1e-6 and abs(took + float(rows[0]["amount"])) < 1e-6
-    assert "coach run 123" in rows[0]["detail"] and "over_cap" in rows[0]["detail"]
+    # fix-all P0-9: the member's row is plain ("Coach answer"); the over-cap diagnostics and run number are in the owner's audit only
+    assert rows[0]["detail"] == "Coach answer" and rows[0]["label"] == "Coach answer" and "over_cap" not in rows[0]["detail"]
+    au = db.q("SELECT detail FROM audit WHERE action='answer_over_cap' ORDER BY id DESC LIMIT 1", one=True)
+    assert au and "over_cap" in au["detail"] and "run=123" in au["detail"] and "absorbed=" in au["detail"]
     assert out["cost_credits"] == int(round(took)) and out["answer"] == "Do this."
 
 
@@ -48,7 +51,7 @@ def test_normal_answer_is_one_row_at_its_true_cost(ws, monkeypatch):
     before, n0 = _bal(), len(_debits())
     coach.run("q", [], "boss")
     rows = _debits()[: len(_debits()) - n0]
-    assert len(rows) == 1 and "over_cap" not in rows[0]["detail"] and "coach run 124" in rows[0]["detail"]
+    assert len(rows) == 1 and "over_cap" not in rows[0]["detail"] and rows[0]["detail"] == "Coach answer" and "run" not in rows[0]["detail"]
     assert before - _bal() <= separate + 1e-6            # never more than the two old debits added together
 
 

@@ -59,6 +59,13 @@ def test_persona_told_by_the_member_is_kept():
 from operator_ai import claim_check as CC, fallback as FB
 PROF = {"price": 2000, "currency": "GBP", "offer": "12-week strength coaching for busy dads"}
 
+
+@pytest.fixture(autouse=True)
+def _claim_build_mode():
+    """fix-all P0-2: these are script / build checks, so a gap is ONE slot on its own line (chat answers drop the sentence instead)."""
+    with CC.mode("build"):
+        yield
+
 FLAGGED = [  # (line, slot) from the live webinar on c0c8e26a, then paraphrases the model could write next time
     ("Let me tell you how I got here.", CC.ORIGIN),
     ("It left me burnt out, frustrated, and still soft around the middle.", CC.ORIGIN),

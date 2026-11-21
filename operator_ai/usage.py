@@ -188,17 +188,60 @@ def _settle_one(box, what):
     tok = int(box.get("tokens") or 0)
     if tok <= 0: return 0
     from . import credits
-    full = credits.cost("tokens", tok); cap = box.get("cap") or answer_cap(); qty = tok; over = ""
+    cap = box.get("cap") or answer_cap()
+    rule = _BOX_CAP.get(box.get("what") or what)
+    if rule: cap = min(cap, globals()[rule]())   # fix-all P0-9: the cap Billing publishes ("up to N") is the cap enforced here
+    full = credits.cost("tokens", tok); qty = tok; note = ""
     if full > cap > 0:
-        qty = max(1, int(tok * cap / full)); over = f" (over_cap: {tok:,} tokens in {box.get('calls')} calls, {round(full - cap, 2):g} absorbed)"
-        try: db.audit("system", "answer_over_cap", str(box.get("ref") or ""), f"{what} tokens={tok} full={round(full, 2)} cap={cap}")
+        qty = max(1, int(tok * cap / full))
+        # fix-all P0-9: the over-cap diagnostics go to the owner's audit record only, never into the member's ledger row
+        try: db.audit("system", "answer_over_cap", str(box.get("ref") or ""),
+                      f"over_cap: {what} run={box.get('ref') or '-'} tokens={tok} calls={box.get('calls')} full={round(full, 2)} cap={cap} absorbed={round(full - cap, 2):g}")
         except Exception: pass
     if box.get("cut_short"):   # retest 29b01706 (A15): output cut short -> half price, said on the ledger row
-        qty = max(1, qty // 2); over += " (cut short: half price)"
+        qty = max(1, qty // 2); miss = [str(m) for m in (box.get("missing") or [])][:8]   # fix-all P0-4: name the same parts as the notice
+        note = f" (cut short: {', '.join(miss)} missing, half price)" if miss else " (cut short: half price)"
     kl = box.get("kind_label")
-    if box.get("label"): return credits.debit("tokens", qty, (f"{kl} ({box['label']})" if kl else box["label"]) + over)
-    ref = f" run {box['ref']}" if box.get("ref") else ""
-    return credits.debit("tokens", qty, (f"{kl} ({what}{ref})" if kl else f"{what}{ref}") + over)
+    if box.get("label"): return credits.debit("tokens", qty, (f"{kl} ({box['label']})" if kl else box["label"]) + note)
+    plain = plain_what(what)   # fix-all P0-9: "Work review", never "agent reviewer run 5"
+    return credits.debit("tokens", qty, (f"{kl} ({plain})" if kl else plain) + note)
+
+def review_cap():
+    """The most one work review (ad, funnel page, VSL, Loom) can cost: the price book's published work_review figure."""
+    try:
+        from . import price_book
+        return float(price_book.estimate("work_review")["credits"])
+    except Exception: return 20.0
+
+# fix-all P0-9: ONE table for how each metered action is really charged. _settle_one caps a box by its "what" from here and Billing
+# shows the same cap as "up to N", so the published price can never be lower than a charge.
+_BOX_CAP = {"AI chat": "chat_cap", "coach": "answer_cap", "agent reviewer": "review_cap"}   # names, so a patched/updated cap is read live
+METERED = {"chat_quick": "AI chat", "vsl_script": "AI chat", "coach_answer": "coach", "ad_review": "agent reviewer", "funnel_review": "agent reviewer"}
+_PLAIN = {"AI chat": "Chat answer", "coach": "Coach answer", "agent reviewer": "Work review", "agent fulfilment": "Client fulfilment",
+          "agent sales": "Lead qualifying", "agent onboarding": "Onboarding", "agent accountability": "Check-in review",
+          "agent ads_ops": "Ads check", "agent webinar_ops": "Webinar follow-up", "agent critique": "Draft check"}
+
+def plain_what(what):
+    """A member-readable name for a one_charge() box ("agent reviewer" -> "Work review"); unknown agents read "Agent work"."""
+    w = str(what or "").strip()
+    if w in _PLAIN: return _PLAIN[w]
+    if w.lower().startswith("agent "): return "Agent work"
+    return w or "AI work"
+
+def charge_rule(action, book=None):
+    """How one priced action is charged, in the form Billing shows: {"action", "mode": fixed|up_to|free, "credits", "unit"}.
+    Fixed actions take their price-book price (record_action / billed); metered ones are settled by _settle_one under the cap above."""
+    import math
+    from . import price_book
+    b = book or price_book.current()
+    a = (b.get("actions") or {}).get(action) or {}
+    unit = a.get("unit") or ""
+    if action in (b.get("free_actions") or []): return {"action": action, "mode": "free", "credits": 0, "unit": unit}
+    if action in METERED: return {"action": action, "mode": "up_to", "credits": int(math.ceil(globals()[_BOX_CAP[METERED[action]]]() - 1e-9)), "unit": unit}
+    return {"action": action, "mode": "fixed", "credits": a.get("credits"), "unit": unit}
+
+def charge_rules(book=None):
+    return {k: charge_rule(k, book) for k in ACTIONS}
 
 def settle_now(box):
     """F-141: write the turn's one ledger row now (before the reply is marked done, so the reply can show 'Used N credits'). Later

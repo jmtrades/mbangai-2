@@ -1887,3 +1887,52 @@ Live checks: published page with pixel/GTM under the sandbox (form + pixel), web
 What's next: Junior's decisions and the live verifier pass.
 HANDOFF: next rollback tag pre-fix-20261120h.
 ```
+
+```
+2026-11-21 | COMPLETE_MASTER Batch 0a (FIX_ALL P0-1..P0-9, RETEST 1-5, 11-13) | rollback tag pre-fix-20261121a (on 81b79317)
+P0-1 done: client_memory.list_clients rows carry profile {offer, audience, notes} (same form as get()); MyClients optional chaining +
+  per-client "Build board" (/api/ops/fulfilment/clients/{name}); GET /api/clients in a member workspace = the member's client_profiles
+  with fulfilment_state boards (legacy academy table only outside member workspaces); member empty-state copy.
+P0-2 done: claim_check works per sentence (chat/advice: drop; builds: one standalone slot line; prospect-facing: never a slot, empty
+  draft not queued and the member is told why); fill_placeholders same rule ("Hi [name]," -> "Hi,"); builds/outreach pass member_text;
+  outreach_loop._clean strips dangling "/mo", "per month", "a month"; agent.tsx: no inline "Add:" chip, gaps listed once in the banner.
+P0-3 done: coach records method_used/method_n; method-grounded answers are covered "partial", prov "method", coach price; only _unc or a
+  truly unsupported answer gets the honest line and its charge is voided (credits.no_charge "No charge: Short answer"). Programme
+  retrieval from the course index with neutral lesson titles: OPERATOR_PROGRAMME_RETRIEVAL default "1" (Junior 14 Nov). Eval
+  not_covered_honest gains 5 covered_core rows (VSL, webinar, offer, ads, DMs).
+P0-4 done/partial: mbang.write locks "Story 1..N" labels (renames drift), fill_parts makes up to 2 continuation calls; completeness
+  .finalize runs once on the saved markdown (old notices stripped, meta.missing stored); roles/core preview says "Preview: open the full
+  deliverable for all N parts"; output_guard no longer adds notices; one notice per reply; ledger row names the missing parts + half
+  price; dangling "):" fragments removed. Partial: the first call asks for all N (no 3-4 part chunking of call 1).
+P0-5 done: one path (agent_web chat tool -> agent.t_find_leads -> lead_search.find); qualifiers parsed (revenue_min, followers,
+  platform; niche is a noun phrase); off-niche and fit<40 rows dropped, never labelled with the requested niche; the honest revenue
+  line; openers from the house template through the P0-2 guard (no "[your name]", no question, no niche echo).
+P0-6 done: agent_plus t_quick_answer ans->got; agentpc/recipes x->s. Static F821 test skips (ruff/pyflakes not installed here; add to CI).
+P0-7 done/partial: report "$ must say DEMO" only for demo data/DB; exact "MBang AI" allowed in non-prospect items; member's own intake
+  gets an in-app welcome, not an email; [First Name]-style merge fields removed at enqueue; held-item audit rows are JSON, Support shows
+  plain words (old rows too). Unconfirmed: which producer made the live "first weekly report" draft (weekly_report.deliver is pending and
+  clean) and whether Priya's 3 held items leaked (verifier: read those queue rows' agent/kind).
+P0-8 done: font-src 'self' data: on every member-page CSP (webinarrun, vslfunnel, sites x2, app_logins, webinar_system, tools_builder);
+  /fx/fonts already sends Access-Control-Allow-Origin: *.
+P0-9 done: usage._BOX_CAP/METERED is the one table for caps; Billing reads charge_rules ("N credits", "up to N", "Free"); settle enforces
+  the same caps (work reviews now capped at the published 20); over_cap diagnostics -> owner audit "answer_over_cap" only; plain ledger
+  names; history cleans old rows on read; USED_FOR counts Chat answer, Quick reply, AI answer (Coach answer stays "coaching answers").
+New tests: fixall_clients 5 (incl. headless #/my-clients + #/fulfilment), fixall_billing_prices 40, fixall_no_add_leak 13,
+  fixall_lead_search 9, fixall_core_topics_cited 14, fixall_member_drafts 7, fixall_quick_answer_names 3+1 skip, fixall_n_parts 7,
+  fixall_csp_fonts 4. Stale assertions updated to spec: coach_single_charge, f141_chat_charge, b9_b14, master_final_batch1/batch2,
+  c0c8e26a, 1809ff3e, p9_addendum_live, prospect_evidence, prospect_finder, web_chat, image_includes_evals (31->36 questions),
+  launch_final_a9_a10_a13.
+Full suite (Windows, per file, no keys, proxy-blocked network, 522 files): 7,225 passed, 29 failed, 1 error, 23 skipped. Every red
+  also fails on unchanged 81b79317 here: goals_durability 10 + task_events 1 (P1-12), ui_headless 2 (P2-8), final_b3_b4 1 and
+  platform_b3 1 (P2-13), reliability (pip offline), and Windows-only audit_fixes2 2, backup_restore 1, db_conn_cache 2, grokparity2 1,
+  live_proof 1, uploads_scan 1, v1 1, watchdog_policy 2, acceptance_b 1 (known flake; fails at HEAD too). tsc, vite build + SSR
+  prerender, check.mjs (141), billing.test.mjs, secret_scan 0.
+Setting added: OPERATOR_PROGRAMME_RETRIEVAL (default 1). No knowledge store or deploy image change.
+Live checks (verifier, after ai_activate + ai_standing): My clients with Test Client (no E2FC) + Fulfilment 6-task board; the four
+  retest asks show no "Add:" mid-sentence; VSL $3k question = structured answer at coach price, TikTok Shop = honest + No charge row;
+  7-part story = Story 1-7 no notice; "10 fitness coaches doing $20k/mo on Instagram" = no off-niche rows, revenue line, clean openers;
+  new E2E member has 0 held drafts after the wizard, Support flags in plain words; /s/<slug>/watch + VSL page no CSP console errors;
+  Billing prices match the next review/quick-reply charge; Credits "This cycle" count = chat rows; no over_cap text.
+What's next: Batch 0b (d1 platform send OFF by default, d2 legal gate, MF-B10 build buttons), then Batch 1.
+HANDOFF: next rollback tag pre-fix-20261121b.
+```

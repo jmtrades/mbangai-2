@@ -47,20 +47,11 @@ def _num(s):
     return int(float(s.rstrip("km")) * m)
 
 def icp_from(t):
-    lo = hi = None
-    m = re.search(r"(\d[\d,.]*[km]?)\s*(?:-|to|–)\s*(\d[\d,.]*[km]?)\s*(?:followers|subs|subscribers)", t, re.I)
-    if m: lo, hi = _num(m.group(1)), _num(m.group(2))
-    else:
-        m = re.search(r"(?:over|more than|at least|min(?:imum)?|>)\s*(\d[\d,.]*[km]?)\s*(?:followers|subs)", t, re.I); lo = _num(m.group(1)) if m else None
-        m = re.search(r"(?:under|less than|below|max(?:imum)?|<)\s*(\d[\d,.]*[km]?)\s*(?:followers|subs)", t, re.I); hi = _num(m.group(1)) if m else None
-    n = re.search(r"\b(\d{1,2})\s+(?:prospects|leads|coaches|creators|people)", t, re.I) or re.search(r"\b(?:find|get|pull|source)\s+(?:me\s+)?(\d{1,2})\b", t, re.I)
-    niche = re.sub(r"^\s*(?:please\s+|can you\s+)?(?:find|get|search(?:\s+for)?|look\s+for|pull|source|scrape|prospect(?:\s+for)?)\s+(?:me\s+)?(?:some\s+|a\s+few\s+)?(?:\d{1,2}\s+)?", "", t, flags=re.I)
-    niche = re.sub(r"\b(?:prospects?|leads?)\b\s*(?:who are|that are|like)?", "", niche, flags=re.I)
-    niche = re.split(r"\s+(?:on|from|across|via|using|with|that|who have|matching|and score|,)\s+|[.?!\n]", niche, maxsplit=1, flags=re.I)[0]
-    niche = re.sub(r"\s+", " ", niche).strip(" ,") or "online coaches"
-    aud = re.search(r"\b(?:who\s+(?:coach(?:es)?|help(?:s)?|work\s+with|serve(?:s)?|train(?:s)?)|for|helping|serving)\s+((?:[a-z][\w'-]*\s?){1,4}?)(?=\s+(?:on|from|with|who|and|in|at)\b|[.?!,\n]|$)", t, re.I)   # "...who coach busy dads"
-    kw = [aud.group(1).strip()] if aud and not re.search(r"\b(?:instagram|tiktok|youtube|facebook|twitter|me|my|us|our)\b", aud.group(1), re.I) else []
-    return {"niche": niche[:80], "keywords": kw, "min_followers": lo, "max_followers": hi}, min(int(n.group(1)), 15) if n else 8
+    """P0-5 (fix-all 81b79317): ONE parser for every lead-search ask (lead_search.parse_icp): niche as a bare noun phrase, followers,
+    platform and the revenue qualifier ("$20k/mo") parsed out of it. -> (icp, n)."""
+    from . import lead_search
+    icp, _plats, n = lead_search.parse_icp(t, default_n=8)
+    return icp, min(n, 15)
 
 # ------------------------------------------------------------------ tools
 def t_browse(turn, sid, c, user):
@@ -117,30 +108,27 @@ def t_research(turn, sid, c, user):
     return {"tool": "research", "query": q, "sources": [{"n": s["n"], "title": s["title"], "url": s["url"]} for s in src], "summary": r["summary"], "final": True}
 
 def t_prospect_find(turn, sid, c, user):
-    from . import prospect_finder as pf
+    """P0-5 (fix-all 81b79317): ONE lead-search path. This chat intent runs exactly what agent.t_find_leads runs (lead_search.find:
+    prospect_finder.find over the configured search API, qualifiers parsed, off-niche and weak rows filtered, the house opener through the
+    claim guard), so both entry points give the same rows, the same honest revenue line and the same openers. Nothing is sent."""
     A = _agent()
     if not can_prospect(user):
         turn.step(sid, label="Prospecting is for the team", status="blocked"); turn.say("Prospect finding is open to the owner and the sales team."); return {"tool": "prospect_find", "final": True}
-    icp, n = icp_from(turn.user_text)
-    if c.get("niche"): icp["niche"] = str(c["niche"])[:80]
-    plats = c.get("platforms") or platforms_in(turn.user_text)
-    rng = f", {icp['min_followers'] or 0:,}-{icp['max_followers']:,} followers" if icp.get("max_followers") else (f", {icp['min_followers']:,}+ followers" if icp.get("min_followers") else "")
-    turn.step(sid, label=f"Finding '{icp['niche']}' on {', '.join(plats)}{rng}", status="running", detail="Public pages only; login walls and bot checks are not bypassed")
-    step = lambda kind, d: turn.step(sid, label="Searching public profiles" if kind == "search" else "Checking public pages", status="running", detail=A.safe(d)[:140])
-    rows = bs.run_in_thread(pf.find, icp, plats, n, True, None, step)
-    if not rows:
-        turn.step(sid, label="No matching public profiles found", status="done"); turn.say("I didn't find public profiles matching that. Try a broader niche or another platform."); return {"tool": "prospect_find", "count": 0, "final": True}
-    turn.step(sid, label=f"Saving {len(rows)} to the CRM and drafting openers", status="running")
-    saved = pf.save(rows, user, pitch=str(c.get("pitch") or ""))
-    turn.emit({"t": "card", "kind": "leads", "label": pf.LABEL, "generated": "live public search",
-               "items": [{"name": A.safe(r["name"]), "handle": r.get("handle"), "url": r["url"], "niche": A.safe(_pub_line(r))[:140], "platform": r["platform"], "fit": r["fit"]} for r in saved]})
-    q = [r["queue_id"] for r in saved if r.get("queue_id")]
-    turn.step(sid, label=f"{len(saved)} prospects scored and saved; {len(q)} opener drafts waiting in Approvals", status="done", detail=pf.LABEL)
-    top = saved[0]
-    turn.say(f"Found {len(saved)} public prospects for '{icp['niche']}' and ranked them by fit. Each one is a real public profile, now in the CRM, and each has a personalised opener "
-             f"draft in Approvals. Nothing was sent, and nobody was contacted.\n\nTop match: {A.safe(top['name'])} ({top['platform']}, fit {top['fit']}): {A.safe(top['reasons'])[:220]}.\n\n"
-             f"Draft for them:\n\n{A.safe(pf.draft_opener(top, str(c.get('pitch') or '')))}")
-    return {"tool": "prospect_find", "count": len(saved), "queued": q, "label": pf.LABEL, "final": True}
+    q = str(c.get("query") or turn.user_text or "")
+    res = A.t_find_leads(turn, sid, {"query": q}, user)
+    msg = res.get("message") or ""
+    if res.get("connected") is not False and not msg:   # the owner's labelled verified list (search not connected)
+        msg = f"Lead search isn't connected, so these are the saved verified examples ({res.get('label') or 'labelled'}). Nobody was contacted."
+    draft = ""
+    ids = res.get("opener_ids") or []
+    if ids:
+        try:
+            from . import db
+            row = db.q("SELECT body, subject FROM queue WHERE id=?", (ids[0],), one=True)
+            if row and row.get("body"): draft = f"\n\n{A.safe(row['subject'] or 'First draft')}:\n\n{A.safe(row['body'])}"
+        except Exception: draft = ""
+    turn.say(A.safe(msg) + draft)
+    return {**res, "tool": "prospect_find", "queued": ids, "final": True}
 
 def _role_from(t):
     end = r"(?=\s+(?:for|to|who|in|at|on|from|and)\b|\s*[,.!?;:]|\s*$)"   # punctuation straight after the role ends it too ("an appointment setter.")

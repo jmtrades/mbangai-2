@@ -134,9 +134,9 @@ def guard(text, profile=None, member_text=""):
     except Exception:
         story_slots = []
     removed = max(0, removed) + len(story_slots)
-    try:   # A15: never show empty headings / "Label:" items; a cut-short answer says so instead of "the full ... is saved"
-        from . import completeness as _cm
-        t, _miss = _cm.honest(t)
+    try:   # A15: never show empty headings / "Label:" items or dangling fragments. fix-all P0-4: no cut-short notice here: this pass also
+        from . import completeness as _cm   # runs on streamed segments and previews, so completeness is decided once on the saved deliverable
+        t, _ = _cm.tidy(_cm.hygiene(t))
     except Exception:
         pass
     return t, list(dict.fromkeys(slots + [s.strip("[]") for s in story_slots])), removed

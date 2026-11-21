@@ -187,7 +187,9 @@ def test_two_members_different_icps_get_different_shortlists_from_one_pool():
     assert ka[0] in ("instagram:dadcoach_sam", "website:joindadscamp.example") and kb[0] in ("instagram:agencyscale_jo", "website:agencyops.example")
     assert "agency" in b[0]["reasons"] or "business" in b[0]["reasons"]
     assert "fitness" in a[0]["reasons"] or "dads" in a[0]["reasons"]
-    assert all(r["niche"] == ICP_A["niche"] for r in a) and all(r["niche"] == ICP_B["niche"] for r in b)
+    # fix-all P0-5: a row carries the requested niche only when the niche was found in its public text
+    assert all(r["niche"] == (ICP_A["niche"] if r.get("niche_match") else "") for r in a) and all(r["niche"] == (ICP_B["niche"] if r.get("niche_match") else "") for r in b)
+    assert any(r["niche"] == ICP_A["niche"] for r in a) and any(r["niche"] == ICP_B["niche"] for r in b)
 
 # ------------------------------------------------------------------ research mode writes nothing; save is separate + tenant-isolated
 def _counts():

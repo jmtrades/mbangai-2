@@ -133,6 +133,18 @@ def _terms(icp):
     niche = [t for t in re.findall(r"[a-z]{3,}", (icp.get("niche") or "").lower()) if t not in stop]
     return niche, [k.lower() for k in icp.get("keywords") or [] if k]
 
+_ROLES = ((r"\bcoach", "coach", r"\b(?:coach|coaches|coaching|mentor|trainer|trainers|pt|programme|program)\b"),
+          (r"\btrainer", "trainer", r"\b(?:trainer|trainers|coach|coaching|pt)\b"),
+          (r"\bcreator", "creator", r"\b(?:creator|creators|influencer|youtuber|content)\b"),
+          (r"\bconsultant", "consultant", r"\b(?:consultant|consultants|consulting|advisor|adviser)\b"))
+
+def _role(icp):
+    """(regex, word) for the kind of business the niche names ('fitness coaches' -> a coach), or None."""
+    n = (icp.get("niche") or "").lower()
+    for rx, word, need in _ROLES:
+        if re.search(rx, n): return need, word
+    return None
+
 def _quote(blob, term, width=70):
     i = blob.find(term)
     if i < 0: return term
@@ -147,7 +159,16 @@ def assess(icp, c):
     pts, why, evidence, missing = 0, [], [], []
     niche_terms, kw = _terms(icp)
     hit = sorted({t for t in niche_terms if t in blob})
-    if hit: pts += min(40, 15 * len(hit)); why.append(f"matches niche: {', '.join(hit[:4])}"); evidence.append(ev("niche", "supported", f"public text says: \"{_quote(blob, hit[0])}\" (terms: {', '.join(hit[:4])})"))
+    role = _role(icp)   # P0-5: "fitness coaches" needs a COACH in the public text, not just the word "fitness" (a fitness brand isn't one)
+    c["niche_match"] = None if not niche_terms else False
+    if hit and role and not re.search(role[0], blob):
+        why.append(f"niche words found, but the public text doesn't describe a {role[1]}")
+        evidence.append(ev("niche", "unknown", f"the words {', '.join(hit[:4])} appear, but the public text doesn't describe a {role[1]}"))
+        missing.append({"field": "niche", "note": "niche not confirmed from public text"})
+    elif hit:
+        c["niche_match"] = True
+        full = 15 if set(hit) == set(niche_terms) else 0   # every niche word found: a full match counts for more than one stray word
+        pts += min(40, 15 * len(hit) + full); why.append(f"matches niche: {', '.join(hit[:4])}"); evidence.append(ev("niche", "supported", f"public text says: \"{_quote(blob, hit[0])}\" (terms: {', '.join(hit[:4])})"))
     else:
         why.append("niche match not confirmed from public text"); evidence.append(ev("niche", "unknown", f"none of {', '.join(niche_terms[:5]) or 'the niche terms'} appear in the public text read"))
         missing.append({"field": "niche", "note": "niche not confirmed from public text"})
@@ -350,27 +371,41 @@ def find(icp, platforms=None, limit=8, enrich_pages=True, search=None, on_step=N
             step("read", f"Checking public page {r['url'][:80]}"); enrich(r, fetch=fetch)
     for r in rows:
         r["fit"], r["reasons"] = score(icp, r)
+        if r.get("niche_match") is False: r["niche"] = ""   # P0-5: never labelled with the requested niche unless it matched
     rows.sort(key=lambda r: -r["fit"])
     if isinstance(report, dict): report["refused"] = refused; report["candidates"] = len(rows); report["mode"] = "research"; report["writes"] = 0
     return [clean({**r, "reasons": "; ".join(r["reasons"])}) for r in rows[:limit]]
 
-def draft_opener(r, pitch="", sender="[your name]"):
-    """House-style no-figure opener (guardrail: 'Let me help [Brand] grow through ..., starting with ....'), personalised from public
-    facts only. No figures, results claims or testimonials, no pretending to know them, no claiming to be anyone; owner signs it."""
-    lead = re.split(r"\s+[-|•·:]\s+|\s*\|\s*", (r.get("name") or "").strip())[0].strip()
-    brand = (lead if lead and len(lead) <= 40 else "") or (r.get("handle") and f"@{r['handle']}") or "your brand"
-    brand = re.sub(r"[$?\n]", "", brand)
-    where = {"website": "site", "x": "X profile", "youtube": "YouTube channel"}.get(r.get("platform"), f"{(r.get('platform') or '').title()} profile".strip())
-    aud = ""
-    for src in (r.get("bio"), r.get("title"), r.get("snippet"), r.get("niche")):
-        m = re.search(r"\b(?:help(?:s|ing)?|for)\s+((?:busy\s+)?[a-z][^.!|•()@,\n$?]{3,50})", src or "", re.I)
-        if m and not re.search(r"instagram|tiktok|photos|videos|everyone", m.group(1), re.I): aud = m.group(1).strip().lower(); break
-    through = re.sub(r"[$?\n.]", "", (pitch or "").strip()) or f"the {where.split()[0] if where != 'site' else 'content'} content you already post"
-    start = f"a simple path from your posts for {aud} to booked calls" if aud else "a simple path from your posts to booked calls"
-    line2 = f"I came across your {where} and like that you're focused on {aud}." if aud else f"I came across your {where} while looking at coaches in {r.get('niche') or 'your space'}."
-    body = (f"Let me help {brand} grow through {through}, starting with {start}.\n\n{line2}\n\n"
-            f"Open to a quick chat to see if it's a fit? If not, no worries at all.\n\n{sender}")
-    return re.sub(r"\$\s?\d[\d,.]*\s*[kKmM]?|\b\d+\s?%|\d[\d,]*\s*(?:clients|leads|sales)\b", "", body)
+def draft_opener(r, pitch="", sender=""):
+    """P0-5 (fix-all 81b79317): the house opener, one statement. In a member workspace whose profile says what they sell and who for, it is
+    outreach_loop._member_opener (the same template the lead search queues); otherwise the no-figure line 'Let me help <Brand> grow
+    through …, starting with ….' from public facts only. Never a question, never a merge field such as '[your name]', never the
+    requested niche echoed back ('coaches in fitness coaches doing /mo'), no figures. The P0-2 prospect guard runs last."""
+    from . import outreach_loop as OL, lead_search as LS
+    brand = re.sub(r"[$?\n\[\]]", "", LS.brand_of(r))
+    brand = brand if len(brand) <= 40 else ((r.get("handle") and f"@{r['handle']}") or "your brand")
+    prof = None
+    try: prof = OL.member_profile()
+    except Exception: prof = None
+    if prof and not OL.member_voice(prof)["missing"]:
+        body = OL._member_opener(brand, "", prof)["body"]
+    else:
+        where = {"website": "site", "x": "X profile", "youtube": "YouTube channel"}.get(r.get("platform"), f"{(r.get('platform') or '').title()} profile".strip())
+        aud = ""
+        for src in (r.get("bio"), r.get("title"), r.get("snippet")):   # their OWN public wording, never the niche we searched for
+            m = re.search(r"\b(?:help(?:s|ing)?|for)\s+((?:busy\s+)?[a-z][^.!|•()@,\n$?/]{3,50})", src or "", re.I)
+            if m and not re.search(r"instagram|tiktok|photos|videos|everyone|\d", m.group(1), re.I): aud = m.group(1).strip().lower(); break
+        through = re.sub(r"\b\d+\s?%(?:\s+more)?|(?:[$£€]\s?)?\d[\d,.]*(?:\s?[kKmM])?\b(?:\s*/\s*mo(?:nth)?)?(?:\s+(?:months?|clients|leads|sales))?", "", (pitch or "").strip())
+        through = re.sub(r"\s*,\s*(?=,|$)|\s+(?:and|or|,)\s*$", "", re.sub(r"\s{2,}", " ", re.sub(r"[$£€?\n.]", "", through))).strip(" ,") or f"the {where.split()[0] if where != 'site' else 'content'} content you already post"
+        start = f"a simple path from your posts for {aud} to booked calls" if aud else "a simple path from your posts to booked calls"
+        body = f"Let me help {brand} grow through {through}, starting with {start}."
+    body = re.sub(r"\$\s?\d[\d,.]*\s*[kKmM]?|\b\d+\s?%|\d[\d,]*\s*(?:clients|leads|sales)\b", "", body).replace("?", ".")
+    if sender and not re.search(r"\[[^\]]*\]", sender): body += f"\n\n{sender}"
+    try:
+        body, _gaps = OL.prospect_text(body, prof or {}, OL.member_words(prof))
+    except Exception:
+        pass
+    return re.sub(r"[ \t]{2,}", " ", body).strip()
 
 def save(rows, user, run=None, pitch="", channel=None, crm=True, queue=True):
     """The SEPARATE explicit step after research: CRM write (mock in practice workspaces; live CRM is proposed to approvals by crm_write)

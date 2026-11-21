@@ -49,7 +49,7 @@ def test_opener_public_facts_no_figures():
     from operator_ai.guardrails import check_item
     assert not check_item({"prospect_facing": True, "opener": True}, "[DRAFT] Opener", body)["blocked"]
     body = pf.draft_opener(r, pitch="I help coaches get $50k months and 300% more leads, 40 clients")
-    assert "Sam" in body and "busy dads" in body and "[your name]" in body
+    assert "Sam" in body and "busy dads" in body and "[your name]" not in body and "?" not in body   # fix-all P0-5: no merge field, no question
     assert not re.search(r"\$|\d+\s?%|\b40 clients", body)
     assert not re.search(r"m-?bang|haynes|fladlien|devin", body, re.I)
 

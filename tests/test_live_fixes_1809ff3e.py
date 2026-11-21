@@ -110,7 +110,9 @@ def test_qa_seed_text_is_never_stored_or_read(ws):
 # ---------------------------------------------------------------- A7
 def test_builds_with_gaps_list_what_they_need():
     from operator_ai import fallback as F
-    md = F.fill_placeholders("Intro [your story here]. Book here: [booking link]. Add the date and time below.", {})
+    from operator_ai import claim_check as CC
+    with CC.mode("build"):   # fix-all P0-2: a build keeps each gap as one slot on its own line
+        md = F.fill_placeholders("Intro [your story here]. Book here: [booking link]. Add the date and time below.", {})
     need = F.needs_input(md)
     assert need[:1] == ["one true moment from your own experience here"] and "booking link" in need and "date and time" in need
     assert F.needs_input("A finished page with nothing missing.") == []

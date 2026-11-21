@@ -70,11 +70,21 @@ def list_clients(user, include_removed=False):
     rows = db.q("SELECT * FROM client_profiles WHERE owner=?" + ("" if include_removed else " AND status='active'") + " ORDER BY status='active' DESC, updated DESC", (o,))
     return [_summary(_row(r)) for r in rows]
 
+def _pub_sec(s):
+    """A profile section in the same {user, web} form get() returns, without provenance or superseded versions."""
+    if not isinstance(s, dict): return {"user": s} if isinstance(s, str) and s else {}
+    return {k: s[k] for k in ("user", "web") if s.get(k)}
+
 def _summary(c):
-    p = c["profile"]
+    """List row. Carries profile {offer, audience, notes} in the form the My clients page reads (fix-all P0-1: it read c.profile.offer
+    from a row that had no profile key and crashed)."""
+    p = c["profile"] if isinstance(c.get("profile"), dict) else {}
+    notes = p.get("notes") if isinstance(p.get("notes"), list) else []
     return {"id": c["id"], "name": c["name"], "website": c.get("website"), "status": c["status"], "research_status": c.get("research_status"),
-            "updated": c.get("updated"), "offer": (p.get("offer") or {}).get("summary") if isinstance(p.get("offer"), dict) else p.get("offer"),
-            "notes": len(p.get("notes") or []) if isinstance(p.get("notes"), list) else 0}
+            "updated": c.get("updated"), "offer": _sec(p, "offer") or (p.get("offer") if isinstance(p.get("offer"), str) else ""),
+            "notes": len(notes),
+            "profile": {"offer": _pub_sec(p.get("offer")), "audience": _pub_sec(p.get("audience")),
+                        "notes": [{"text": n.get("text", "")} for n in notes if isinstance(n, dict) and n.get("text")]}}
 
 def history(user, cid, limit=30):
     _init()

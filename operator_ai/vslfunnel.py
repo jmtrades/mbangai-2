@@ -1362,7 +1362,7 @@ def _csp(m, c):
         u = urlparse(c["booking_url"]); fr.append(f"https://{u.netloc}")
     img = "'self' data:" + (" https://www.facebook.com" if c.get("pixel") else "")
     anc = "*" if m.get("published") and c.get("allow_iframe") else "'self'"
-    return (f"default-src 'none'; style-src 'unsafe-inline'; img-src {img}; media-src 'self'; form-action 'self'; frame-ancestors {anc}; base-uri 'none'"
+    return (f"default-src 'none'; style-src 'unsafe-inline'; font-src 'self' data:; img-src {img}; media-src 'self'; form-action 'self'; frame-ancestors {anc}; base-uri 'none'"
             + (f"; frame-src {' '.join(fr)}" if fr else ""))
 
 def ics(m, lead):

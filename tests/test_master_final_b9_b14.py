@@ -238,7 +238,7 @@ def test_ai_reply_goes_through_the_coach_route_and_is_charged_once(ws, monkeypat
     n0 = len([r for r in credits.history(500) if float(r["amount"]) < 0])
     r = MA.checkin_reply(u=a)
     debits = [x for x in credits.history(500) if float(x["amount"]) < 0]
-    assert r["run_id"] == 4242 and len(debits) - n0 == 1 and "coach" in debits[0]["detail"]
+    assert r["run_id"] == 4242 and len(debits) - n0 == 1 and "coach" in debits[0]["detail"].lower()   # fix-all P0-9: the plain "Coach answer"
     assert "20 calls made" in seen["q"] and "evenings are busy" in seen["q"] and "targets" in seen["q"] and "don't invent" in seen["q"]
     assert "£10,000" not in res["out"]["answer"]                                  # the coach's output guard ran on the reply
     assert res["out"].get("cost_credits", 0) >= 1

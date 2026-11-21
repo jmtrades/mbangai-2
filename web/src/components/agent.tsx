@@ -73,7 +73,7 @@ export function RunButton({ label, busyLabel = "Working…", busy, onClick, disa
 }
 
 /** Very small markdown: paragraphs, "- " bullets, **bold**; [E1]/[X2] refs become quiet superscripts. */
-type MdBlock = { kind: "p" | "list" | "h" | "hr" | "table" | "em"; lines: string[]; level?: number };
+type MdBlock = { kind: "p" | "list" | "h" | "hr" | "table" | "em" | "slot"; lines: string[]; level?: number };
 export function Md({ text, className }: { text: string; className?: string }) {
   const blocks: MdBlock[] = [];
   const owner = !React.useContext(NeutralContext);   // owner instance keeps its own byline; buyer tenants scrub every name
@@ -87,7 +87,9 @@ export function Md({ text, className }: { text: string; className?: string }) {
       if (/^\s*\|[\s:|-]+\|\s*$/.test(line)) continue;   // the |---|---| separator row
       if (last && last.kind === "table") last.lines.push(line); else blocks.push({ kind: "table", lines: [line] }); continue;
     }
-    const em = /^_\(add /.test(line.trim()) ? null : /^_([^_].*)_$/.exec(line.trim());   // B5: a lone gap stays a chip
+    const sl = isSlotLine(line);   // fix-all P0-2: a gap renders only when the slot is the WHOLE line (never inside a sentence)
+    if (sl) { blocks.push({ kind: "slot", lines: [sl] }); continue; }
+    const em = /^_\(add /.test(line.trim()) ? null : /^_([^_].*)_$/.exec(line.trim());
     if (em) { blocks.push({ kind: "em", lines: [em[1]] }); continue; }
     const li = /^\s*(?:[-*]|\d+\.)\s+/.test(line);
     const body = li ? line.replace(/^\s*(?:[-*]|\d+\.)\s+/, "") : line;
@@ -102,6 +104,7 @@ export function Md({ text, className }: { text: string; className?: string }) {
           ? <h3 key={i} className="mt-1 text-[17px] font-semibold tracking-tight"><Inline text={b.lines[0]} /></h3>
           : <h4 key={i} className={cn("mt-3 font-semibold", b.level === 2 ? "text-[15px]" : "text-[14px]")}><Inline text={b.lines[0]} /></h4>;
         if (b.kind === "hr") return <hr key={i} className="my-1 border-border" />;
+        if (b.kind === "slot") return <SlotLine key={i} text={b.lines[0]} />;
         if (b.kind === "em") return <p key={i} className="text-[12.5px] text-muted-foreground italic"><Inline text={b.lines[0]} /></p>;
         if (b.kind === "table") { const [head, ...rows] = b.lines.map(cells); return (
           <div key={i} className="overflow-x-auto"><table className="w-full text-[12.5px]">
@@ -115,11 +118,21 @@ export function Md({ text, className }: { text: string; className?: string }) {
     </div>
   );
 }
-/** B5: a gap the member must fill ("_(add date)_", "[your story: …]") shows as a highlighted chip, never as raw markup. */
+/** B5 / fix-all P0-2: a gap the member must fill ("_(add date)_", "[your story: …]"). It is never shown inside a sentence: a slot that is
+ *  the whole line renders as one quiet "goes here" line, a slot inside running text renders as nothing, and every gap is listed once in
+ *  the "Needs your input" banner. No "Add:" text reaches the member. */
 export const GAP_RX = /_\(add ([^)\n]{1,120})\)_|\[your story[^\]\n]{0,120}\]/g;
-export function GapChip({ text }: { text: string }) {
-  return <mark className="mx-0.5 inline-flex items-center rounded-[6px] border border-dashed border-[var(--warn,#c98a1b)] bg-[color-mix(in_srgb,var(--warn,#c98a1b)_12%,transparent)] px-1.5 py-0 text-[12.5px] font-medium text-foreground" title="Fill this in before you use it">
-    Add: {text}</mark>;
+const SLOT_LINE_RX = /^\s*(?:[-*>]\s+|\d+[.)]\s+)?(_\(add [^)\n]{1,120}\)_|\[your story[^\]\n]{0,120}\]|\[your client's real story[^\]\n]{0,160}\])\s*$/;
+export function slotText(raw: string): string {
+  return (raw.startsWith("_(add ") ? raw.slice(6, -2) : raw.replace(/^\[|\]$/g, "")).replace(/;.*$/, "").trim();
+}
+export function isSlotLine(line: string): string | null {
+  const m = SLOT_LINE_RX.exec(line || ""); return m ? slotText(m[1]) : null;
+}
+export function SlotLine({ text }: { text: string }) {
+  const t = text.replace(/^(?:a |an |the )/i, "");
+  return <p className="rounded-[8px] border border-dashed border-[var(--warn,#c98a1b)] bg-[color-mix(in_srgb,var(--warn,#c98a1b)_8%,transparent)] px-2.5 py-1.5 text-[12.5px] text-muted-foreground" title="Listed under Needs your input">
+    {t.charAt(0).toUpperCase() + t.slice(1)} goes here.</p>;
 }
 export function gapItems(text: string): string[] {
   const out: string[] = [];
@@ -137,8 +150,7 @@ export function NeedsInput({ text, items, flagged }: { text?: string; items?: st
 }
 export function Inline({ text }: { text: string }) {
   const parts = text.split(/(_\(add [^)\n]{1,120}\)_|\[your story[^\]\n]{0,120}\]|\*\*[^*]+\*\*|\[[^\]\n]{1,80}\]\((?:#\/|\/|https:\/\/)[^\s)]*\)|\[(?:[ESX]\d+(?:\]\[|,\s*)?)+\])/g);
-  return <>{parts.map((p, i) => /^_\(add /.test(p) ? <GapChip key={i} text={p.slice(6, -2).replace(/;.*$/, "")} />
-    : /^\[your story/.test(p) ? <GapChip key={i} text={p.slice(1, -1).replace(/^your story:?\s*/, "your story: ")} />
+  return <>{parts.map((p, i) => /^_\(add /.test(p) || /^\[your story/.test(p) ? null   // fix-all P0-2: never a chip mid-sentence; the banner lists it
     : /^\*\*/.test(p) ? <strong key={i} className="font-semibold">{p.slice(2, -2)}</strong>
     : /^\[[^\]]+\]\(/.test(p) ? (() => { const m = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(p)!; const ext = m[2].startsWith("https://");
         return <a key={i} href={m[2]} {...(ext ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="font-medium underline decoration-rule underline-offset-2 hover:text-signal">{m[1].replace(/\*\*/g, "")}</a>; })()

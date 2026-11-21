@@ -73,7 +73,14 @@ def summary():
             "lots": lots, "plans": plans, "actions": credits.action_costs(book),
             "packs_book": book.get("packs") or {}, "member_discount_pct": (book.get("pack_member_discount") or {}).get("pct"),
             "auto_refill": dict(ar) if ar else None, "spend_cap_minor": spend_cap(), "spent_this_month_minor": spent_this_month(),
-            "upgrade_hint": hint, "paused_jobs": _paused_jobs(), "roi": _roi()}
+            "upgrade_hint": hint, "paused_jobs": _paused_jobs(), "roi": _roi(), "charges": _charges(book)}
+
+
+def _charges(book):
+    """fix-all P0-9: the price list Billing shows is the rule each action is really charged by (usage.charge_rule), not a list price."""
+    from . import usage
+    try: return usage.charge_rules(book)
+    except Exception: return {}
 
 
 def _paused_jobs():
@@ -109,7 +116,9 @@ def history_csv(limit=5000, action=""):
     rows = db.q("SELECT ts, kind, amount, action, detail, reason FROM credit_ledger " + ("WHERE action=? " if action else "") +
                 "ORDER BY id DESC LIMIT ?", ((action, int(limit)) if action else (int(limit),)))
     f = io.StringIO(); wr = csv.writer(f); wr.writerow(["date_utc", "what", "credits", "action", "detail"])
-    for r in rows:
-        wr.writerow([time.strftime("%Y-%m-%d %H:%M", time.gmtime(r["ts"])), r["kind"], r["amount"], r["action"] or "",
-                     (r["detail"] or r["reason"] or "").replace("\n", " ")])
+    from . import credits
+    for r in rows:   # fix-all P0-9: the export carries the member-readable detail, never over-cap or token diagnostics
+        det = (r["detail"] or r["reason"] or "").replace("\n", " ")
+        lab = credits.row_label({"ref": r["action"] or "", "kind": r["kind"], "amount": r["amount"], "detail": det}) if r["action"] else ""
+        wr.writerow([time.strftime("%Y-%m-%d %H:%M", time.gmtime(r["ts"])), r["kind"], r["amount"], lab, credits.member_detail(det) or lab])
     return f.getvalue()

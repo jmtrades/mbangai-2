@@ -328,14 +328,89 @@ def _check_item(meta, subject, body):
     if meta.get("opener"):
         g = check(body, prospect=True, opener=True); g2 = check(subject, prospect=True)
         return {**g, "flags": g["flags"] + g2["flags"], "review": g["review"] + g2["review"], "blocked": g["blocked"] or g2["blocked"]}
-    g = check(f"{subject}\n{body}", prospect=bool(meta.get("prospect_facing")), report=bool(meta.get("report")), client_asset=bool(meta.get("client_asset")),
+    text = f"{subject}\n{body}"
+    g = check(text, prospect=bool(meta.get("prospect_facing")), report=bool(meta.get("report")) and _report_demo_rule(meta), client_asset=bool(meta.get("client_asset")),
               coaching=bool(meta.get("coaching")) and not meta.get("prospect_facing"))
+    if not meta.get("prospect_facing") and not meta.get("opener"):
+        # P0-7 (fix-all 81b79317): the product name "MBang AI" (exact phrase) in a platform-originated item (welcome, weekly report, plan,
+        # notification copy) is the product, not the course creator. Bare "MBang" / "Haynes" still hold it; prospect copy is unchanged.
+        f = [x for x in g["flags"] if not (x.get("rule") == "course provider personal name" and _is_product_name(text, x))]
+        if len(f) != len(g["flags"]):
+            g = {**g, "flags": f, "review": [x for x in f if x["group"] == "review"], "blocked": any(x["group"] != "review" for x in f)}
     if meta.get("transactional") and not meta.get("prospect_facing") and not meta.get("opener"):
         # Launch FINAL A-12 (NR-51): platform mail (low balance, receipts, sign-up, reset) carries the product name "MBang AI"; the prospect
         # rule "course provider personal name" doesn't apply to it. Claims, deception, pricing and impersonation rules still do.
         f = [x for x in g["flags"] if x.get("rule") != "course provider personal name"]
         g = {**g, "flags": f, "review": [x for x in f if x["group"] == "review"], "blocked": any(x["group"] != "review" for x in f)}
     return g
+
+PRODUCT_NAME = "MBang AI"
+
+def _is_product_name(text, flag):
+    """True when the flagged name is the start of the exact product name "MBang AI" (not bare "MBang", not "M Bang")."""
+    try:
+        at = int(flag.get("at") or 0)
+    except (TypeError, ValueError):
+        return False
+    n = len(PRODUCT_NAME)
+    for i in range(max(0, at - 2), min(len(text), at + 3)):   # the flag position is the regex match start (allow a leading space/quote)
+        if text[i:i + n] == PRODUCT_NAME and not re.match(r"[A-Za-z0-9]", text[i + n:i + n + 1] or " "):
+            return True
+    return False
+
+def _report_demo_rule(meta):
+    """P0-7: "every $ in a report is labelled DEMO data" (Junior, 14:16) was for the pitch demo. It applies only to demo data
+    (queue demo=1 / meta demo_data) or the DEMO (pitch) database; a real member's report needs provenance per number instead."""
+    if meta.get("demo_data") or meta.get("demo"): return True
+    try:
+        from . import db
+        return bool(db.is_demo_db())
+    except Exception:
+        return False
+
+# P0-7: what a held item's flags mean, in plain words (owner Support queue / audit). Never a Python list repr, brackets or quotes.
+PLAIN_RULE = {
+    "course provider personal name": "mentions the course creator's name",
+    "named third party": "names a third party (a real person or brand)",
+    "impersonation": "speaks as a real person",
+    "report: $ figure not labelled DEMO data": "a money figure in a demo report is not labelled as demo data",
+    "unfilled placeholder": "has a blank to fill in",
+    "invented past result": "claims a result that is not on record",
+    "result promised by a deadline": "promises a result by a deadline",
+}
+
+def plain_flag(rule):
+    r = str(rule or "").strip()
+    t = PLAIN_RULE.get(r) or PLAIN_RULE.get(r.lower())
+    if not t:
+        t = re.sub(r"^(?:opener|report):\s*", "", r)
+        t = re.sub(r"[\[\]'\"{}()]", "", t).replace("_", " ")
+        t = re.sub(r"\s{2,}", " ", t).strip(" .:;") or "needs a check"
+    return t
+
+def plain_flags(rules):
+    """['course provider personal name', ...] -> "Held: mentions the course creator's name; ..." (plain words, never a list repr)."""
+    out = list(dict.fromkeys(plain_flag(x.get("rule") if isinstance(x, dict) else x) for x in (rules or [])))
+    return ("Held: " + "; ".join(out)) if out else "Held for a check"
+
+def audit_text(detail):
+    """An audit 'guardrail_blocked' detail (structured JSON, or the old "... flags=['rule']" text) -> one plain-words line."""
+    import json as _json, ast as _ast
+    d = str(detail or "")
+    try:
+        o = _json.loads(d)
+        if isinstance(o, dict):
+            head = o.get("plain") or plain_flags(o.get("flags") or [])
+            return f"{head} ({o['item']})" if o.get("item") else head
+    except (ValueError, TypeError):
+        pass
+    m = re.search(r"\s*flags=(\[.*\])\s*$", d, re.S)
+    if m:
+        try: rules = _ast.literal_eval(m.group(1))
+        except (ValueError, SyntaxError): rules = re.findall(r"'([^']+)'", m.group(1))
+        item = d[:m.start()].strip()
+        return plain_flags(rules) + (f" ({item})" if item else "")
+    return d
 
 def _member_tenant():
     try:

@@ -122,9 +122,15 @@ STAGE = re.compile(r"^\s*(?:(?:start|open|end|close|finish)\s+(?:with|on)\b|paus
 _NOISE = re.compile(r"^\s*(?:placeholders?|tbd|tbc|todo|to do|xxx+|insert here|fill(?: me)? in|fill this in|blank|\.\.\.|…)\s*$", re.I)
 
 
-def fill_placeholders(text, prof=None):
-    """Replace every bracketed placeholder: the member's own value when the profile has it, else a plain 'add …' note."""
-    if not text or "[" not in text: return text
+def fill_placeholders(text, prof=None, place=True):
+    """Replace every bracketed placeholder: the member's own value when the profile has it, else a plain 'add …' note.
+    P0-2 (fix-all 81b79317): the note never stays inside a sentence. place=True hands the result to claim_check.place_slots, which
+    drops the sentence (chat / prospect) or puts the slot on its own line (build, see claim_check.mode). place=False for one-line
+    fields such as a title, where the caller decides."""
+    if not text or "[" not in text: return _place(text) if place and text and "_(add " in text else text
+    # P0-2: a greeting merge field is not a gap to fill ("Hi [name]," shipped as "Hi Add: name,"): the greeting just loses the name
+    text = re.sub(r"\b(Hi|Hey|Hello|Dear|Thanks|Thank you)\s+\[(?:first[ _]?name|name|their name|client name|lead name|prospect name)\]", r"\1", text, flags=re.I)
+    if "[" not in text: return _place(text) if place and "_(add " in text else text
     def rep(m):
         inner = m.group(1)
         if _REF.match(inner.strip()): return m.group(0)
@@ -133,7 +139,16 @@ def fill_placeholders(text, prof=None):
         if STAGE.match(inner): return f"_{inner.strip()}_"
         v = placeholder_value(inner, prof or {})
         return v if v else _note_for(inner)
-    return _PH.sub(rep, text)
+    out = _PH.sub(rep, text)
+    return _place(out) if place and "_(add " in out else out
+
+
+def _place(text):
+    try:
+        from . import claim_check as _cc
+        return _cc.place_slots(text)[0]
+    except Exception:
+        return text
 
 _ADD_NOTE = re.compile(r"_\(add ([^)]{2,120})\)_")
 _ADD_PLAIN = re.compile(r"\b(?:Add|add) (?:the|your) (date and time|date|time|booking link|link|price)\b")

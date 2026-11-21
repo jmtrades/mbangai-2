@@ -1022,7 +1022,7 @@ def w_room(eid: str, request: Request, r: str = "", replay: int = 0):
     n = __import__("secrets").token_urlsafe(16)   # G1: only the room's own script runs (nonce); member text is data, never code
     h = room_html(ev, r[:40], bool(replay)).replace("<script>", f'<script nonce="{n}">', 1)
     return HTMLResponse(h, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy":
-                                    f"default-src 'none'; script-src 'nonce-{n}'; style-src 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' https:; "
+                                    f"default-src 'none'; script-src 'nonce-{n}'; style-src 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https:; media-src 'self' https:; "
                                     "connect-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'"})
 @router.get("/w/{eid}/event.ics", include_in_schema=False)
 def w_ics(eid: str, request: Request):

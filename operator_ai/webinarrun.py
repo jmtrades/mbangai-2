@@ -1236,7 +1236,7 @@ def _csp(m, room=False):
     if ev.get("why_video") or ev.get("show_video") or ev.get("replay_url") or (ev["mode"] == "youtube" and ev.get("stream_url")): fr.append(sites.FRAME_SRC)
     if c.get("booking_url"): fr.append(f"https://{urlparse(c['booking_url']).netloc}")
     img = "'self' data:" + (" https://www.facebook.com" if c.get("pixel") else "")
-    return (f"default-src 'none'; style-src 'unsafe-inline'; img-src {img}; media-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'"
+    return (f"default-src 'none'; style-src 'unsafe-inline'; font-src 'self' data:; img-src {img}; media-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'"
             + ("; script-src 'self'; connect-src 'self'" if room else "") + (f"; frame-src {' '.join(fr)}" if fr else ""))
 
 def _hdr(m, room=False):
