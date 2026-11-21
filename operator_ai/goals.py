@@ -673,7 +673,12 @@ def tool_build_funnel(run, step):
         post(run["id"], "builder", "funnel", out); return out
 
 def _build_funnel_billed(run, u, p, topic, md, vslfunnel, webinarrun, sites):
-    if re.search(r"\bwebinars?\b", run["goal"] or "", re.I):   # webrun: a goal that asks for a webinar gets the done-for-you webinar
+    if re.search(r"\bwebinars?\b", run["goal"] or "", re.I) and not webinarrun.wants_hosting(run["goal"] or ""):   # A5: webinar pages as a private draft, no hosted hold
+        s_ = sites.build("webinar", u, md, f"Webinar · {topic}"[:120], thread_id=run.get("thread_id"), ask=run["goal"])
+        out = {"slug": s_["slug"], "title": s_["title"], "url": s_.get("url") or f"/s/{s_['slug']}/", "published": False, "kit": s_.get("kit"),
+               "note": "Your webinar pages are ready as a private draft. " + webinarrun.HOST_LINE}
+        post(run["id"], "builder", "funnel", out); return out
+    if re.search(r"\bwebinars?\b", run["goal"] or "", re.I):   # webrun: a goal that asks for a hosted webinar gets the done-for-you webinar
         m = webinarrun.build_for(u, run["goal"], thread_id=run.get("thread_id")); st = webinarrun.state(m, u)
         out = {"slug": m["slug"], "title": st["title"], "url": st["preview"], "published": False, "kind": "webr", "qa": st["qa"]["score"],
                "note": f"Your webinar is built as a private preview for {st['event']['starts_label']}. Tap Approve & go live on its card; I run it from there."}

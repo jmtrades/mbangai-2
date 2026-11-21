@@ -1087,7 +1087,9 @@ def t_build(turn, sid, c, user):
     except Stopped: raise
     except Exception: traceback.print_exc()
     show = build_inline(dls, extra, out.get("ai"), ask=turn.user_text)
-    return {"tool": "build", "skill": sk, "title": title, "deliverables": [{"title": d["title"], "preview": d["preview"][:900]} for d in dls], "queued": q, "ai": out.get("ai"),
+    from . import webinarrun as _wr   # A5: a webinar script build offers hosting in one priced line; it never starts it
+    _ho = {"host_offer": _wr.HOST_LINE} if sk == "webinar" and not _wr.wants_hosting(turn.user_text or "") else {}
+    return {**_ho, "tool": "build", "skill": sk, "title": title, "deliverables": [{"title": d["title"], "preview": d["preview"][:900]} for d in dls], "queued": q, "ai": out.get("ai"),
             **({"needs_input": need} if need else {}),
             "ids": [d["id"] for d in dls], **({"inline": show} if show else {}), **extra}
 
@@ -2643,6 +2645,8 @@ def _wrap(turn, results, locked=None):
     if locked and locked.get("mechanism") and len(built) <= 1:
         fb.append(f"Every piece runs on {_names_said(locked)}.")
     if fails: fb.append("One step didn't finish. Nothing was sent; ask again and I'll rerun just that part.")
+    _host = next((r["host_offer"] for r in results if r.get("host_offer")), "")   # A5: script built, hosting only offered
+    if _host: fb.append(_host)
     fallback = " ".join(fb) or "Done."
     if fails and len(fails) == len(results): turn.say(fallback); return
     if not (llm.available() or llm._proxied()): turn.say(fallback); return
@@ -2655,7 +2659,7 @@ def _wrap(turn, results, locked=None):
             sh, _ = _cmp.honest(sh)
             turn.say(sh + "\n\n" + _cmp.INCOMPLETE_CLOSE)
             return
-        turn.say(sh + "\n\n" + ("Fill in anything in [brackets] before you use it. " if "[" in re.sub(r"\[[^\]]*\]\([^)]*\)", "", sh) else "") + "It's saved in your deliverables if you want to edit it later.")
+        turn.say(sh + "\n\n" + ("Fill in anything in [brackets] before you use it. " if "[" in re.sub(r"\[[^\]]*\]\([^)]*\)", "", sh) else "") + "It's saved in your deliverables if you want to edit it later." + ((chr(10) * 2 + _host) if _host else ""))
         return
     from . import tools as T
     sysmsg = (T.persona() + "\nYou just ran tools for the user inside the chat. Write the wrap-up: 2-4 short lines, plain text (no headings, no bullet list unless 3+ items), "
@@ -2719,6 +2723,7 @@ def _wrap(turn, results, locked=None):
         turn.say(f"{_why(_vcap)}, so this is the free in-house motion ad instead.")
     if locked and locked.get("mechanism") and got and locked["mechanism"].lower() not in got.lower():   # the model dropped the mechanism: said after its wrap-up, not rewritten into it
         turn.say(f"Every piece runs on {_names_said(locked)}.")
+    if _host: turn.say(_host)
 
 _FOOTAGE = re.compile(r"\b(?:the|your|some|a|an)\s+(?:(?!(?:with|and|or|of|over|on|in|from|plus|to|for|as|is|are|was)\b)[\w'-]+\s+){0,3}?(?:footage|b-?roll|stock clips?|filmed shots?)\b", re.I)
 _FOOTAGE2 = re.compile(r"\b(?:(?!(?:with|and|or|of|over|under|behind|on|onto|in|into|from|plus|to|for|as|is|are|was|were|it|its|this|that|their|my|our|uses?|used|using|adds?|added|has|have|had|includes?|included|including|shows?|showing|features?|featuring)\b)[a-z][\w'-]*\s+){0,2}(?:footage|b-?roll|stock clips?)\b", re.I)

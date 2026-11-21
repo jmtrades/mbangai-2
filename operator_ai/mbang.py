@@ -1193,7 +1193,7 @@ def _build_real(text, user, results, ids, r):
                 st = vslfunnel.state(m, user); qa = st.get("qa") or {}
                 r.note(f"Your VSL funnel is built and hosted as a private preview (quality check {qa.get('score', 0)}/100). Open it from Funnels and tap Approve & go live."); r.mark(idx, "done")
                 return [sites.public(m)]
-            if kind == "webinar":   # webrun: Start/Ask -> the done-for-you webinar that MBang AI hosts and runs
+            if kind == "webinar" and webinarrun.wants_hosting(text):   # webrun: Start/Ask -> the done-for-you webinar, only when hosting was asked for (A5)
                 m = webinarrun.build_for(user, text); m["deliverable_id"] = did; webinarrun._save(m)
                 if did: _attach(did, sites.public(m))
                 st = webinarrun.state(m, user)

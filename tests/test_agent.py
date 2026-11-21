@@ -39,7 +39,9 @@ def test_rules_routing_picks_the_right_tool():
 
 def test_build_turn_streams_steps_and_returns_a_deliverable(monkeypatch):
     calls = _no_ai(monkeypatch); o = client("owner")
-    tid, m = turn(o, "Build my webinar")   # webrun: a webinar ask opens the done-for-you webinar intake, not a document
+    tid, m = turn(o, "Build my webinar")   # A5: a build ask gets the script + slides and a priced hosting offer, never the hosted intake
+    assert "deliverable" in kinds(m) and "card:webinar_intake" not in kinds(m) and "host it for me" in m["text"], kinds(m)
+    tid, m = turn(o, "Run a webinar for me")   # an explicit hosting ask opens the done-for-you webinar intake
     assert "card:webinar_intake" in kinds(m), kinds(m)
     tid, m = turn(o, "Make me ads for my offer")
     k = kinds(m)

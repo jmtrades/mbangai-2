@@ -1726,3 +1726,29 @@ NOT done / for the verifier: paid visual eval re-run (Junior approves); live che
 What's next: A5 hosted opt-in routing, then the rest of batch 2 (C16, D2, C1), batch 3, then CLAUDE_ADDENDUM_GAPS.md section 6.
 HANDOFF: next rollback tag pre-fix-20261120d.
 ```
+
+```text
+Date/time: 2026-11-20 (Europe/London), late evening
+Author: Claude Code
+What done: CLAUDE_MASTER_FINAL A5 "no hold without an explicit Host it for me" (Ramsey: "Yes, do A5"). Base 7337bbe3. Rollback tag
+  pre-fix-20261120d = 7337bbe3 (pushed first).
+Root cause of the unrequested 1,650 Waiting row: every webinar ask went to the hosted build: chat (webinarrun.chat_turn intake), the
+  Start/Ask builder (mbang.py kind=="webinar" -> webinarrun.build_for -> paused_builds.request_confirm("webinar_build")) and goals.
+Fix: webinarrun.wants_hosting (host / run it / run my webinar / done-for-you / go live / registration page / replay page / on the day).
+  - chat: a build ask without hosting words passes to the script builder (about 80 credits); the reply ends with one priced line
+    (HOST_LINE: "about 1,650 credits: say 'host it for me'"); the reply "host it for me" (HOST_IT) opens the hosted intake card.
+  - Start/Ask builder and goals: the hosted build only on a hosting ask; otherwise the script / draft webinar pages, no hold.
+  wants_webinar is unchanged (tests rely on it).
+Tests: new tests/test_a5_hosted_opt_in.py (20); test_agent + test_build1 updated to the A5 spec (build ask -> script/draft pages,
+  hosting ask -> hosted). Re-run one per process, all pass: webinarrun 8, webinarrun_personal 4, webinar_lifecycle 4, webinar_states 14,
+  demo_chat_ai 8, f142 4, goals 18, capmap 21, customise_ai 13, entry_points_wiring 11, f027 44, fix3_answers 7, fix3_funnel 17,
+  lead_followups 3, parity_pack 36, s0_one_charge_builders 12, speed 3, acceptance_a 34, agent 24, fix6 46, brand_surfaces 34, build1 13,
+  diagnostic_fidelity 7, final_a6 6, funnelpro_crm 3, growth_systems_t215 25, journey_states 6, lead_magnet 9, live_fixes_1809ff3e 44,
+  live_fixes_c0c8e26a 52, master_webinar 6, mbang_ai 18, p9_item13 8, p9_item17 3, p9_item3_36 18, p9_item8 5, parity_v4 6, parity_v5 21,
+  personalisation_everywhere 19 (+16 xfail), phase2_pause_resume 22, phase4 1, s0_publish_gate 9, ship_fixes_20261115 80,
+  webinar_hosting 19, webinar_registration_tracking 2, webinar_system 11, webinar_task_unique 7.
+NOT done: live check (verifier: "build my webinar" at ~230 credits -> script + host line, no Waiting row; "host it for me" -> intake
+  card + cost card). A5's other bullets (estimates everywhere, topic field, one copy function) were done in earlier batches/A20/A21.
+What's next: rest of batch 2 (C16 outcome counters, D2 command-centre contradictions, C1 Google self-check), batch 3, then addendum.
+HANDOFF: next rollback tag pre-fix-20261120e.
+```

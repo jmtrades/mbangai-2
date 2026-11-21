@@ -302,6 +302,20 @@ def coaching_question(text):
     if ASKED_TO_DO.search(t): return False
     return not (BUILD_PHRASE.search(t) and not HOW_TO.search(t))
 
+# A5 (MASTER_FINAL, 20 Nov): the hosted, done-for-you webinar (pages, room, reminders, run on the day: about 1,650 credits) starts only
+# when the member asks for hosting/running in plain words. "Build / make / write / plan my webinar" gets the script and slides (about
+# 80 credits) with one line offering hosting. Card answers and an explicit "Host it for me" button always count as asking.
+HOST_ASK = re.compile(r"\bhost(?:ed|ing)?\b|\bhost it\b|\brun (?:it|this|that)\b|\brun (?:a |an |my |the |our )?(?:\w+\s+){0,2}?(?:webinars?|masterclass|workshop|live (?:training|class))\b"
+                      r"|\b(?:webinars?|masterclass|workshop)\b[^.?!\n]{0,40}\brun(?:s|ning)? (?:it|for me|on the day)\b|\bfor me to run\b"
+                      r"|\bdone[- ]for[- ]you\b|\bgo live\b|\bput (?:it )?live\b|\bregistration (?:page|form)\b|\breplay page\b|\bthe room\b|\bon the day\b", re.I)
+HOST_IT = re.compile(r"^\s*(?:yes[,.! ]*|ok(?:ay)?[,.! ]*|go on[,.! ]*)?(?:please\s+)?(?:host|run) (?:it|my webinar|the webinar)(?: for me)?(?: (?:please|too|as well))?\s*[.!]*\s*$", re.I)
+HOST_LINE = ("Want me to host and run it as well (registration page, room, reminders and replay, run on the day)? That's about 1,650 credits: "
+             "say \"host it for me\".")
+
+def wants_hosting(text):
+    """A5: True only when the member asks for the webinar to be hosted or run for them (not just built or written)."""
+    return bool(HOST_ASK.search(text or ""))
+
 def wants_webinar(text):
     t = text or ""
     if len(t) > 1500 or not INTENT.search(t) or NOT_RUN.search(t) or coaching_question(t): return False
@@ -1978,7 +1992,10 @@ def chat_turn(turn, tid, user, text):
             turn.say(f"Your webinar is live:\n{st['live_url']}\n\nShare that link. I'll open the room {OPEN_MIN} minutes before {st['event']['starts_label']}, run it, switch to the replay "
                      f"afterwards and draft every follow-up for you to approve.")
             return True
-        if not pend and not (wants_webinar(t) or ANSWERS_HDR.match(t)): return False
+        host_it = bool(HOST_IT.match(t))   # A5: the answer to HOST_LINE ("host it for me") opens the hosted intake card
+        if not pend and not (wants_webinar(t) or ANSWERS_HDR.match(t) or host_it): return False
+        if not pend and not ANSWERS_HDR.match(t) and not host_it and not wants_hosting(t):   # A5: "build my webinar" -> script + slides (the builder), no hosted hold
+            return False
         if re.match(r"^\s*(?:cancel|stop|never ?mind|forget it)\b", t, re.I) and pend is not None: _clear_pending(tid); turn.say("No problem, I've stopped the webinar setup."); return True
         if pend is not None and not (ANSWERS_HDR.match(t) or wants_webinar(t) or re.match(r"(?i)^\s*(?:use )?defaults?\b", t)):
             if re.search(r"\?\s*$", t): return False

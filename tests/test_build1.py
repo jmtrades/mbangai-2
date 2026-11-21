@@ -51,8 +51,11 @@ def test_funnel_ask_builds_pages_preview_and_pack():
 def test_webinar_and_tools():
     c = client("owner")
     rid = c.post("/api/mbang/ask", json={"text": "Build me a full webinar funnel for my business"}).json()["run_id"]
+    run = wait(c, rid, 120); s0 = run["output"]["sites"][0]
+    assert s0["kind"] == "webinar" and not s0.get("published")   # A5: a build ask gets the webinar pages as a draft, never the hosted run
+    rid = c.post("/api/mbang/ask", json={"text": "Build me a full webinar funnel for my business and host it for me"}).json()["run_id"]
     run = wait(c, rid, 120); s = run["output"]["sites"][0]
-    # webrun: a webinar ask builds the done-for-you webinar MBang AI hosts and runs; private preview until the member approves it
+    # webrun: a HOSTING ask builds the done-for-you webinar MBang AI hosts and runs; private preview until the member approves it
     assert s["kind"] == "webr" and {"register", "registered", "room", "replay", "apply"} <= {p["key"] for p in s["pages"]}
     assert not s.get("published") and "Approve & go live" in " ".join(n for n in run["trace"].get("notes", []) if isinstance(n, str))
     assert c.get(f"/api/mbang/webinarrun/{s['slug']}").json()["qa"]["score"] > 0
