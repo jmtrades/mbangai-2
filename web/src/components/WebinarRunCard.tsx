@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { LiveBar } from "@/components/VslFunnelCard";
 import { Inline, NeedsInput } from "@/components/agent";
 import { CostLines } from "@/components/credits";
+import { creditsChanged } from "@/lib/credits";
 
 type Any = Record<string, unknown>;
 const card = "rounded-[16px] border border-border bg-card shadow-[0_1px_0_rgba(0,0,0,0.02),0_8px_24px_-18px_rgba(0,0,0,0.25)]";
@@ -241,19 +242,96 @@ function Slides({ w }: { w: Webinar }) {
   );
 }
 
+/* MF-B10: the Build card on the Webinars page (A5 intake, A21 estimate and shortfall). "Script and slides only" is the default and runs the
+   same metered build as Webinar ops; the hosted build (about 1,650 credits) runs only when the member picks it, through the normal cost
+   confirmation. Either way nothing is published or sent: a hosted build is a private preview until "Approve & go live". */
+interface RunState { status: string; output?: { deliverables?: { id: number; title?: string }[] } }
+export function WebinarBuildCard({ onBuilt }: { onBuilt?: () => void }) {
+  const [v, setV] = React.useState({ topic: "", who: "", offer: "" });
+  const [choice, setChoice] = React.useState<"script" | "hosted">("script");
+  const [busy, setBusy] = React.useState(false); const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState("");
+  const ok = !!v.topic.trim() && !!v.who.trim();
+  const go = async () => {
+    if (!ok || busy) return;
+    setBusy(true); setMsg(""); setErr("");
+    try {
+      const r = await api<{ build?: string; run_id?: number; paused?: boolean; message?: string; slug?: string }>(`${API}/build`, { topic: v.topic.trim(), who: v.who.trim(), offer: v.offer.trim(), build: choice });
+      if (r.paused) setMsg(r.message ?? "Paused, nothing lost. Top up and it builds by itself.");
+      else if (r.run_id) {
+        setMsg("Writing your script and slides…");
+        for (let i = 0; i < 400; i++) {
+          await new Promise((z) => setTimeout(z, 1200));
+          let run: RunState; try { run = await api<RunState>(`/api/runs/${r.run_id}`); } catch { continue; }
+          if (run.status === "running") continue;
+          setMsg(run.output?.deliverables?.length ? "Your script and slides are ready in Webinar ops. Want it hosted and run for you too? Pick Hosted and build again." : "The build didn't finish this time. Nothing was lost; press Build again.");
+          break;
+        }
+      } else { setMsg("Built as a private preview below. Nothing is public until you tap Approve & go live."); onBuilt?.(); }
+    } catch (e) { setErr((e as Error).message); }
+    finally { setBusy(false); creditsChanged(); }
+  };
+  const opt = (k: "script" | "hosted", title: string, sub: string) => (
+    <label className={cn("flex cursor-pointer items-start gap-2 rounded-[10px] border px-3 py-2", choice === k ? "border-foreground/50 bg-muted/50" : "border-border")}>
+      <input type="radio" name="webinar-build-choice" className="mt-1" checked={choice === k} onChange={() => setChoice(k)} data-testid={`webinar-build-${k}`} />
+      <span><span className="block font-medium">{title}</span><span className="block text-[11.5px] text-muted-foreground">{sub}</span></span></label>);
+  return (
+    <form data-testid="webinar-build" className={cn(card, "px-5 py-4")} onSubmit={(e) => { e.preventDefault(); go(); }}>
+      <p className={eyebrow}>Build a webinar</p>
+      <div className="mt-2 grid gap-3 sm:grid-cols-2">
+        <label className="grid gap-1 text-[12.5px]"><span className="text-muted-foreground">What will people learn?</span>
+          <input className={input} aria-label="What will people learn?" value={v.topic} placeholder="e.g. how busy dads lose 10 kg without living in the gym" onChange={(e) => setV({ ...v, topic: e.target.value })} /></label>
+        <label className="grid gap-1 text-[12.5px]"><span className="text-muted-foreground">Who is it for?</span>
+          <input className={input} aria-label="Who is it for?" value={v.who} placeholder="e.g. busy dads over 35" onChange={(e) => setV({ ...v, who: e.target.value })} /></label>
+        <label className="grid gap-1 text-[12.5px] sm:col-span-2"><span className="text-muted-foreground">What do you sell at the end? (optional)</span>
+          <input className={input} aria-label="What do you sell at the end?" value={v.offer} placeholder="e.g. 12-week 1:1 coaching" onChange={(e) => setV({ ...v, offer: e.target.value })} /></label>
+      </div>
+      <div className="mt-3 grid gap-2 text-[12.5px] sm:grid-cols-2">
+        {opt("script", "Script and slides only", "The slide-by-slide script, the pitch and the close, ready in Webinar ops.")}
+        {opt("hosted", "Hosted and run for you", "Registration page, room, slides, reminders and replay on your link, run on the day.")}
+      </div>
+      <CostLines className="mt-3" items={choice === "hosted" ? [{ key: "webinar_build", label: "Hosted webinar" }] : [{ key: "webinar_script", label: "Script and slides only", note: "charged by the AI work it takes" }]} />
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button data-testid="webinar-build-submit" type="submit" disabled={!ok || busy} className="inline-flex items-center gap-2 rounded-full bg-foreground px-4 py-1.5 text-[13px] font-medium text-background disabled:opacity-40">
+          {busy && <Loader2 size={14} className="animate-spin" />} Build</button>
+        <span className="text-[11.5px] text-muted-foreground">{choice === "hosted" ? "You confirm the credits first. It's built as a private preview: nothing goes live or gets sent until you approve." : "Nothing is published or sent."}</span>
+      </div>
+      {msg && <p role="status" className="mt-2 text-[12.5px]">{msg}</p>}
+      {err && <p className="mt-2 text-[12.5px] text-red-700">{err}</p>}
+    </form>
+  );
+}
+
+/* FIX_ALL P1-9 O2: a quick (light) webinar lives in the webinar system, not in the hosted builder, so its card reads /api/webinar/{id}
+   (the entry's own `api`), never the hosted builder's route by the site slug (that answered 404). */
+interface LightWebinar { depth: "light"; id: string; title: string; build_label?: string; when?: { label?: string; picked?: boolean }; status?: string; variant_label?: string;
+  room?: string; next_step?: string | null; api?: string }
+export function LightWebinarCard({ w }: { w: LightWebinar }) {
+  const [d, setD] = React.useState<LightWebinar>(w);
+  React.useEffect(() => { api<LightWebinar>(w.api ?? `/api/webinar/${w.id}`).then((r) => r && setD((o) => ({ ...o, ...r, depth: "light" }))).catch(() => null); }, [w.id, w.api]);
+  return (
+    <div data-testid="webinar-light" className={cn(card, "px-5 py-4 text-[13px]")}>
+      <p className={eyebrow}>Webinar · {d.build_label ?? "quick setup"}</p>
+      <p className="mt-1 text-[15px] font-semibold">{d.title}</p>
+      <p className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-muted-foreground"><CalendarClock size={13} /> {d.when?.label ?? "Not scheduled yet"}{d.variant_label ? ` · ${d.variant_label}` : ""}</p>
+      {d.next_step && <p className="mt-1 text-[12.5px]">{d.next_step} <a className="underline underline-offset-2" href="#/webinar">Open Webinar ops</a></p>}
+      {d.room && <a className={cn(pill, "mt-2 w-fit")} href={d.room} target="_blank" rel="noreferrer"><ExternalLink size={13} /> Open the room</a>}
+    </div>
+  );
+}
+
 export function WebinarsScreen() {
-  const [list, setList] = React.useState<Webinar[] | null>(null);
+  const [list, setList] = React.useState<(Webinar | LightWebinar)[] | null>(null);
   const [err, setErr] = React.useState<unknown>();   // F-099: a failed load says so (it used to read as "No webinars yet")
-  const load = React.useCallback(() => { setErr(undefined); setList(null); api<{ webinars: Webinar[] }>(API).then((r) => setList(r.webinars)).catch((e) => setErr(e)); }, []);
+  const load = React.useCallback(() => { setErr(undefined); setList(null); api<{ webinars: (Webinar | LightWebinar)[] }>(API).then((r) => setList(r.webinars)).catch((e) => setErr(e)); }, []);
   React.useEffect(load, [load]);
   return (
     <div className="mx-auto grid max-w-[1000px] gap-4 px-4 py-6">
       <h1 className="text-[20px] font-semibold">Webinars</h1>
-      <CostLines items={[{ key: "webinar_build", label: "A hosted webinar", note: "ask in the AI chat" }, { key: "webinar_script", label: "Script and slides only", note: "Webinar ops, Build my webinar" }]} />
+      <WebinarBuildCard onBuilt={load} />
       {err !== undefined ? <div className="grid gap-3"><ErrorBox error={err} /><div><Button onClick={load}>Try again</Button></div></div> :
         list === null ? <div className="grid gap-3" aria-busy="true"><p role="status" className="text-[13px] text-muted-foreground">Loading your webinars…</p><Skeleton className="h-24" /><Skeleton className="h-24" /></div> : !list.length ?   /* G33 */
-        <p className="text-[13.5px] text-muted-foreground">No webinars yet. In the AI chat, say “run a webinar for me” and I'll set it all up and run it.</p> :
-        list.map((w) => <WebinarRunCard key={w.slug} c={{ webinar: w }} />)}
+        <p className="text-[13.5px] text-muted-foreground">No webinars yet. Build one above, or in the AI chat say “run a webinar for me”.</p> :
+        list.map((w) => (w as LightWebinar).depth === "light" ? <LightWebinarCard key={`light-${(w as LightWebinar).id}`} w={w as LightWebinar} /> : <WebinarRunCard key={(w as Webinar).slug} c={{ webinar: w }} />)}
     </div>
   );
 }

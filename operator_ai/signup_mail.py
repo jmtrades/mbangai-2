@@ -163,6 +163,15 @@ def compose(kind, link):
                  "If this wasn't you, ignore this email: your password stays the same.", "", f"{b}"]
     return {"subject": subject, "text": chr(10).join(lines), "from_name": b, "html": _html(kind, link, b)}
 
+def _operator_footer():
+    """CM d2: the trader identity in the platform email footer, only once it is really set (never a placeholder)."""
+    try:
+        from . import legal
+        d = legal.details(); ent = d.get("OPERATOR_LEGAL_ENTITY") or ""; addr = d.get("OPERATOR_LEGAL_ADDRESS") or ""
+        if legal._is_placeholder(ent): return ""
+        return f", operated by {ent}" + ("" if legal._is_placeholder(addr) else f", {addr}")
+    except Exception: return ""
+
 def _html(kind, link, b):
     """Master I-1: one clear button ("Finish creating your account" / "Choose a new password"); the plain link stays underneath for mail
     apps that block buttons. No images, no tracking pixels."""
@@ -186,7 +195,7 @@ def _html(kind, link, b):
             f'<p style="margin:0 0 24px"><a href="{l}" style="display:inline-block;background:#1a1a1a;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;font-size:15px">{H.escape(btn)}</a></p>'
             f'<p style="font-size:13px;line-height:1.5;color:#555;margin:0 0 8px">Button not working? Paste this into your browser:<br><span style="word-break:break-all">{l}</span></p>'
             f'<p style="font-size:13px;line-height:1.5;color:#555;margin:16px 0 0">{H.escape(foot)}</p>'
-            f'<p style="font-size:12px;color:#888;margin:20px 0 0">{H.escape(b)}</p>'
+            f'<p style="font-size:12px;color:#888;margin:20px 0 0">{H.escape(b + _operator_footer())}</p>'
             '</td></tr></table></td></tr></table></body></html>')
 
 def _suppress_db():

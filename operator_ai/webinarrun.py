@@ -2067,12 +2067,30 @@ def api_list(u=Depends(R("mbang"))):
         for ev in _W.mine(u):
             out.append({"depth": "light", "build_label": _W.LIGHT["label"], "id": ev["id"], "title": ev["title"], "when": ev["when"], "status": ev["status"],
                         "variant": ev["variant"], "variant_label": ev["variant_label"], "slug": (ev.get("site") or {}).get("slug"), "site": ev.get("site"),
-                        "room": ev["room"], "next_step": ev.get("next_step"), "schedule": f"/api/webinar/{ev['id']}/schedule"})
+                        "room": ev["room"], "next_step": ev.get("next_step"), "schedule": f"/api/webinar/{ev['id']}/schedule",
+                        # FIX_ALL P1-9 O2: a light entry's slug is its site's, not a webinarrun slug; the card reads it from here (never P/{slug})
+                        "api": f"/api/webinar/{ev['id']}"})
     except Exception: pass
     return {"webinars": out}
+def _script_build(p, u):
+    """MF-B10: the Webinars page's "Script and slides only" choice. The same path and metering as the chat / Webinar ops "Build my
+    webinar" (a webinar skill run, charged by the AI work it takes), so it never takes the hosted build's fixed-price hold."""
+    from . import credits, mbang, runtime
+    credits.require("chat_quick")   # F-002: 0 credits -> 402 before anything runs
+    topic, who, offer = (V._plain(str(p.get(k) or ""), n) for k, n in (("topic", 160), ("who", 80), ("offer", 160)))
+    if not topic: raise HTTPException(400, "Tell me what people will learn first.")
+    text = f"Build my webinar: {topic}" + (f" for {who}" if who else "") + (f". At the end it sells {offer}" if offer else "") + "."
+    rid = runtime.launch(mbang.run, text[:2000], {"username": u["username"], "role": u["role"]}, ["webinar"])
+    return {"build": "script", "run_id": rid}
+
+BUILD_CHOICES = ("script", "hosted")
 @router.post(P + "/build")
 def api_build(p: dict = Body(...), u=Depends(R("mbang"))):
-    a = merge("Webinar answers\n" + "\n".join(f"{k}: {v}" for k, v in (p or {}).items() if isinstance(v, str)), prefill(u))
+    p = p or {}
+    choice = str(p.get("build") or "script").strip().lower()   # MF-B10 / A5: the hosted build runs only on an explicit "hosted" choice
+    if choice not in BUILD_CHOICES: raise HTTPException(400, "Choose script and slides only, or hosted.")
+    if choice == "script": return _script_build(p, u)
+    a = merge("Webinar answers\n" + "\n".join(f"{k}: {v}" for k, v in p.items() if isinstance(v, str) and k != "build"), prefill(u))
     if missing(a): raise HTTPException(400, "Tell me what people will learn and who it's for first.")
     from . import paused_builds, cost_confirm, copy_gate
     copy_gate.require_ai("webinar")

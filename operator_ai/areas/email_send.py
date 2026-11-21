@@ -330,6 +330,74 @@ hub.area("email_send", "Email", "email_send", {
 for _f in (tick, replies_tick):
     if _f not in hub.TICKS: hub.TICKS.append(_f)
 
+# ------------------------------------------------------------------ d1 / GA-01: transport "platform" (member_sender.py decides when)
+# Mail on the member's behalf through the platform's own mail account: From "<Member> via MBang AI" <OPERATOR_PLATFORM_SENDER>, Reply-To
+# the member's verified address (or From their own verified domain). OFF unless member_sender.platform_on() (box-only master switch +
+# owner console switch + the server key). The hidden exec_hub area "platform_send" keeps every send behind the owner's tap.
+PLATFORM_TRANSPORT = None   # tests: fn(msg dict) -> message id. Never a real network send in tests.
+
+def platform_footer(env, transactional=False):
+    """AI disclosure, the member's postal address and the unsubscribe link, on every platform mail (account mail: disclosure only)."""
+    from .. import member_sender as MS
+    if transactional or not env:
+        return f"\n\n--\nSent by {MS.BRAND}, an AI assistant platform. This is an account email about your own workspace, not marketing."
+    return (f"\n\n--\nWritten with an AI assistant and sent on behalf of {env['name']} by {MS.BRAND}.\n{env['postal']}\n"
+            f"Don't want these emails? Unsubscribe: {env['unsub']}")
+
+def platform_deliver(h, to, subject, text, env):
+    """One message through the platform transport. Returns the provider's own message id or None (never an invented one)."""
+    import os
+    from .. import member_sender as MS
+    hdrs = {} if env.get("transactional") else {"List-Unsubscribe": f"<{env['unsub']}>", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}
+    msg = {"to": to, "from": {"email": env["from_email"], "name": env["from_name"]}, "reply_to": env.get("reply_to"), "subject": subject,
+           "text": text, "headers": hdrs, "route": env.get("route") or "platform"}
+    if PLATFORM_TRANSPORT is not None:
+        h.calls.append({"method": "POST", "url": "platform-transport"})
+        mid = PLATFORM_TRANSPORT(msg)
+        return str(mid) if mid else None
+    if h.mode != "live": raise hub.ExError("Platform sending has no practice mode, so nothing was sent.", "Switch it on to send for real.", "gate")
+    key = (os.environ.get(MS.KEY_ENV) or "").strip()
+    if not key: raise hub.ExError(MS.NOT_SET_UP_MSG, "It's being set up; nothing was sent.", "setup")
+    body = {"personalizations": [{"to": [{"email": to}]}], "from": msg["from"], "subject": subject, "content": [{"type": "text/plain", "value": text}],
+            "tracking_settings": {"click_tracking": {"enable": False, "enable_text": False}, "open_tracking": {"enable": False}}}
+    if hdrs: body["headers"] = hdrs
+    if env.get("reply_to"): body["reply_to"] = {"email": env["reply_to"]}
+    h.req("POST", SG, headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, json_body=body)
+    mid = h.header("X-Message-Id")
+    return (str(mid).strip() or None) if mid else None
+
+def _sentence(t): t = str(t or "").strip(); return (t[:1].upper() + t[1:]).rstrip(".") + "."
+
+def run_platform_send(h, p, ctx):
+    """The approved platform send. Every guard is checked again here, at the moment it would go out."""
+    from .. import member_sender as MS
+    to = str((p.get("to") or [""])[0]).strip().lower()
+    errs = validate({"to": [to], "subject": p.get("subject"), "body": p.get("body")})
+    if errs: raise hub.ExError(" ".join(errs), "Fix it and ask again.", "invalid")
+    c = MS.choose()
+    if c["route"] == "inbox":
+        raise hub.ExError("Your own email is connected now, so this wasn't sent from MBang AI.", "Approve it again to send it from your own email.", "gate")
+    if c["route"] not in ("domain", "platform"): raise hub.ExError(_sentence(c["message"]), "Nothing was sent.", "gate")
+    if MS.suppressed(to): return {"sent": 0, "skipped_unsubscribed": 1, "ids": [], "receipt": "none", "receipts": [], "route": c["route"]}
+    if p.get("marketing") and not MS.has_consent_record(to):
+        raise hub.ExError(f"There's no recorded consent from {to} to get marketing email, so nothing was sent.", "Record their opt-in first.", "consent")
+    cb = MS.cap_block(to)
+    if cb: raise hub.ExError(_sentence(cb), "Nothing was sent.", "cap", 429)
+    env = {**MS.envelope(c["route"]), "unsub": MS.unsub_url(to)}
+    mid = platform_deliver(h, to, str(p["subject"]), str(p["body"]) + platform_footer(env), env)
+    MS.log_send(to, c["route"], mid, ctx.get("action"))
+    return {"sent": 1, "skipped_unsubscribed": 0, "ids": [mid], "receipt": _receipt(mid), "receipts": [{"to": to, "id": mid, "receipt": _receipt(mid)}],
+            "route": c["route"]}
+
+def _platform_mode():
+    from .. import member_sender as MS
+    return MS.area_mode()
+
+hub.area("platform_send", "Email sent for you", "email_send", {
+    "send": {"gate": "send", "run": run_platform_send, "describe": lambda p: f"Send '{p.get('subject')}' to {', '.join((p.get('to') or [])[:1])} on your behalf"},
+}, lambda method, url, body: {}, live_note="Sent from the platform on your behalf; replies go to your verified address. Every send waits for your tap.",
+    mode_fn=_platform_mode, hidden=True)
+
 # ------------------------------------------------------------------ chat
 def chat(X):
     R_SEND = re.compile(r"\b(?:send|email)\b[^.?!\n]{0,60}\b[^@\s]+@[^@\s]+\.[a-z]{2,}", re.I)

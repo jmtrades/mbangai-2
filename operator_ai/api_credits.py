@@ -16,7 +16,7 @@ PAID_SOON = "Paid plans open soon. Your free credits keep working in the meantim
 def _paid_open():
     """Launch FINAL A-3: member top-ups and subscriptions stay closed for the closed beta until the owner opens them
     (OPERATOR_PAID_PLANS_OPEN=1, after the Stripe TEST bootstrap and the paid-credit webhook are proven)."""
-    return (__import__("os").environ.get("OPERATOR_PAID_PLANS_OPEN") or "").strip() == "1"
+    return credits.paid_open()   # CM d2: same rule as credits.paid_open (switch on AND trader details + legal review complete)
 
 @router.post("/api/credits/orders/{oid}/reconcile")
 def order_reconcile(oid: str, u=Depends(R("usage"))):

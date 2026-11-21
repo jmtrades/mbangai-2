@@ -1936,3 +1936,44 @@ Live checks (verifier, after ai_activate + ai_standing): My clients with Test Cl
 What's next: Batch 0b (d1 platform send OFF by default, d2 legal gate, MF-B10 build buttons), then Batch 1.
 HANDOFF: next rollback tag pre-fix-20261121b.
 ```
+
+```
+2026-11-21 | COMPLETE_MASTER Batch 0b (d1, d2, MF-B10) + P1-9 O2 + P2-13 key_source | rollback tag pre-fix-20261121b (on c87a9f85)
+Batch 0a (c87a9f85) confirmed live: /health sha c87a9f85, /readyz ready.
+d1 done (OFF): new member_sender.py (one-time code for the member's Reply-To, optional own domain with DNS records + Verify, route
+  choice, daily/recipient caps, consent + suppression checks, one-click unsubscribe with no address in the URL; routes /api/sending*,
+  /api/owner/platform-send, /api/public/unsubscribe). areas/email_send.py transport "platform" (From "<Member> via MBang AI"
+  <OPERATOR_PLATFORM_SENDER>, Reply-To verified, AI disclosure, member postal address, unsubscribe + List-Unsubscribe). delivery_bridge
+  order: connected inbox -> verified domain -> platform on behalf. Settings -> Sending card, owner console "Sending" tab, Setup link (not a
+  wizard step: the wizard's field steps can't hold a code flow). Caveats: a suppressed contact is stopped first by the existing
+  never-contact guard (its wording); a workspace that never started sender setup still sees "Connect email"; DNS record values may show
+  the mail host's hostname (unavoidable for the member to copy).
+d2 done: legal.py owner-saved trader details (settings legal_details) win over env for entity, trading name, address, company/VAT/ICO
+  numbers; GET/POST /api/owner/legal (owner workspace only) + owner "Legal details" card on Client credits; checkout_ready() = every
+  detail set (value or "none") + ICO number + legal review recorded; credits.paid_open() and api_credits use it (OPERATOR_PAID_PLANS_OPEN
+  still required); platform email footer adds "operated by <entity>, <address>" once set; legal pages keep the draft banner + missing
+  list until details are set (unchanged). /pricing already says "opening soon" with no Buy.
+MF-B10 done: Build cards on Webinars and VSL funnels (topic/offer fields, estimate + shortfall, script-only default vs explicit hosted);
+  POST /api/mbang/webinarrun/build takes build "script"|"hosted" (missing = script, never the 1,650 hold; anything else 400); VSL reuses
+  /vslfunnel/build (private preview until approved). P1-9 O2: light webinar rows carry api /api/webinar/{id}; no more 404 fetches.
+P2-13 key_source: config.secrets_file_allowed() needs the file to exist on the public host (a set-but-missing path isn't "in use").
+New tests: build_d1_platform_send 20, cm_d2_legal_gate 6, cm_b10_build_buttons 11 (incl. headless with a charged member). Changed:
+  brand_surfaces (webinar build passes build "hosted"), conftest (stubs legal.checkout_ready for billing suites; d2 test restores it).
+Settings/env names: platform_send_enabled (owner switch, default off), live_platform_send_enabled (box-only kill switch),
+  platform_send_daily_cap (200), platform_send_recipient_cap (3/24h), OPERATOR_PLATFORM_SENDER, OPERATOR_PLATFORM_SENDGRID_KEY;
+  settings legal_details; scripts/tenant_admin.py platform-send on|off.
+Full suite (Windows, per file, no keys, proxy-blocked network, 525 files): 7,259 passed, 32 failed, 1 error, 23 skipped. platform_b3 now
+  green. Reds: all the Batch 0a pre-existing ones, plus f140_source (fixed after the run: /api/public/unsubscribe added to
+  tests/public_routes_reviewed.txt, 9/9), video_ads_chat (random tamper-signature flake, 11/11 rerun), ui_headless demo_run_path (passes
+  rerun) and acceptance_b Scenario11 (race: the app's 30 s exec-hub-tick thread runs email replies_tick for an earlier test's SG.DEMO
+  workspace; predates d1; full file 72/72 twice on rerun; fix would be OPERATOR_AGENT_SCHEDULES=0 in single-file runs, not done).
+  tsc, vite build + SSR prerender, check.mjs (143), billing.test.mjs, secret_scan 0.
+Needs Junior: NJ-2 (approve "<Member> via MBang AI" from mail.mbangai.com, 200/day cap, sender reputation; set the platform key + event
+  webhook) then switch platform_send_enabled on; NJ-1 (fill Legal details in the owner console, record the legal review with
+  scripts/tenant_admin.py signoff legal_reviewed_at) before OPERATOR_PAID_PLANS_OPEN can take effect.
+Live checks: Webinars + VSL funnels pages show a Build card with estimate; a script-only webinar build costs the script price with no
+  hosted hold; owner console Sending tab says off; Settings -> Sending shows "Sending isn't switched on yet"; owner Client credits ->
+  Legal details lists what's missing; /terms still shows the draft list; no webinarrun 404s in the owner console.
+What's next: Batch 1.
+HANDOFF: next rollback tag pre-fix-20261121c.
+```

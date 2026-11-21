@@ -7,6 +7,8 @@ import { api } from "@/lib/api";
 import { Button, ErrorBox } from "@/components/ui";
 import { ASK_API } from "@/lib/brand";
 import { cn } from "@/lib/utils";
+import { CostLines } from "@/components/credits";
+import { creditsChanged } from "@/lib/credits";
 
 type Any = Record<string, unknown>;
 const card = "rounded-[16px] border border-border bg-card shadow-[0_1px_0_rgba(0,0,0,0.02),0_8px_24px_-18px_rgba(0,0,0,0.25)]";
@@ -227,6 +229,44 @@ function ShareTab({ f }: { f: Funnel }) {
   );
 }
 
+/* MF-B10: the Build card on the VSL funnels page (A21 estimate and shortfall before the tap). It runs the same funnel build as the chat
+   intake, through the normal cost confirmation, and builds a private preview: nothing is public until "Approve & go live" on its card. */
+export function VslBuildCard({ onBuilt }: { onBuilt?: () => void }) {
+  const [v, setV] = React.useState({ offer: "", price: "", who: "", result: "" });
+  const [busy, setBusy] = React.useState(false); const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState("");
+  const ok = (["offer", "price", "who", "result"] as const).every((k) => v[k].trim());
+  const go = async () => {
+    if (!ok || busy) return;
+    setBusy(true); setMsg(""); setErr("");
+    try {
+      const r = await api<{ paused?: boolean; message?: string; slug?: string }>(`${API}/build`, Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x.trim()])));
+      if (r.paused) setMsg(r.message ?? "Paused, nothing lost. Top up and it builds by itself.");
+      else { setMsg("Built as a private preview below. Nothing is public until you tap Approve & go live."); onBuilt?.(); }
+    } catch (e) { setErr((e as Error).message); }
+    finally { setBusy(false); creditsChanged(); }
+  };
+  const f = (k: keyof typeof v, label: string, ph: string) => (
+    <label key={k} className="grid gap-1 text-[12.5px]"><span className="text-muted-foreground">{label}</span>
+      <input className={input} aria-label={label} value={v[k]} placeholder={ph} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></label>);
+  return (
+    <form data-testid="vsl-build" className={cn(card, "px-5 py-4")} onSubmit={(e) => { e.preventDefault(); go(); }}>
+      <p className={eyebrow}>Build a VSL funnel</p>
+      <div className="mt-2 grid gap-3 sm:grid-cols-2">
+        {f("offer", "What do you sell?", "e.g. a 12-week 1:1 fat-loss coaching programme")}{f("price", "What does it cost?", "e.g. £3,000")}
+        {f("who", "Who is it for?", "e.g. busy dads over 35")}{f("result", "What result do they get?", "e.g. lose 10 kg in 12 weeks")}
+      </div>
+      <CostLines className="mt-3" items={[{ key: "funnel_build", label: "VSL funnel", note: "script, every page, the emails and follow-ups" }]} />
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button data-testid="vsl-build-submit" type="submit" disabled={!ok || busy} className="inline-flex items-center gap-2 rounded-full bg-foreground px-4 py-1.5 text-[13px] font-medium text-background disabled:opacity-40">
+          {busy && <Loader2 size={14} className="animate-spin" />} Build</button>
+        <span className="text-[11.5px] text-muted-foreground">You confirm the credits first. It's built as a private preview: nothing goes live or gets sent until you approve.</span>
+      </div>
+      {msg && <p role="status" className="mt-2 text-[12.5px]">{msg}</p>}
+      {err && <p className="mt-2 text-[12.5px] text-red-700">{err}</p>}
+    </form>
+  );
+}
+
 export function VslFunnelsScreen() {
   const [list, setList] = React.useState<Funnel[] | null>(null);
   const [err, setErr] = React.useState<unknown>();   // F-099: a failed load says so (it used to read as "No funnels yet")
@@ -235,9 +275,10 @@ export function VslFunnelsScreen() {
   return (
     <div className="mx-auto grid max-w-[1000px] gap-4 px-4 py-6">
       <h1 className="text-[20px] font-semibold">VSL funnels</h1>
+      <VslBuildCard onBuilt={load} />
       {err !== undefined ? <div className="grid gap-3"><ErrorBox error={err} /><div><Button onClick={load}>Try again</Button></div></div> :
         list === null ? <Loader2 size={16} className="animate-spin" aria-label="Loading" /> : !list.length ?
-        <p className="text-[13.5px] text-muted-foreground">No funnels yet. In the AI chat, say “build me a VSL funnel” and I'll set it all up for you.</p> :
+        <p className="text-[13.5px] text-muted-foreground">No funnels yet. Build one above, or in the AI chat say “build me a VSL funnel”.</p> :
         list.map((f) => <VslFunnelCard key={f.slug} c={{ funnel: f }} />)}
     </div>
   );

@@ -153,7 +153,7 @@ def test_member_white_label_pages_keep_the_members_brand(workspaces, monkeypatch
     v = mem.post("/api/mbang/vslfunnel/build", json={"offer": "12-week strength coaching", "price": "900", "who": "busy parents over 40",
                                                      "result": "get strong without a gym", "brand": "Northside Fitness Coaching"})
     assert v.status_code == 200, v.text[:300]
-    w = mem.post("/api/mbang/webinarrun/build", json={"topic": "strength training", "who": "busy parents over 40", "brand": "Northside Fitness Coaching"})
+    w = mem.post("/api/mbang/webinarrun/build", json={"topic": "strength training", "who": "busy parents over 40", "brand": "Northside Fitness Coaching", "build": "hosted"})
     assert w.status_code == 200, w.text[:300]
     anon = TestClient(workspaces["app"])
     for path in (f"/s/{v.json()['slug']}/", f"/s/{w.json()['slug']}/register"):

@@ -16,7 +16,7 @@ Until they're set every page shows the visible placeholder ({COMPANY_LEGAL_NAME}
 and a DRAFT banner, and readiness() fails while any placeholder remains."""
 from __future__ import annotations
 import base64, hashlib, hmac, html, json, os, re, secrets, time, urllib.parse
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Body, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from . import auth, db
 
@@ -45,7 +45,23 @@ def _show_draft(): return _env("OPERATOR_LEGAL_SHOW_DRAFT") in ("1", "true", "ye
 # away by itself once readiness() is green; OPERATOR_LEGAL_SHOW_DRAFT=0 hides it early (only if Junior says so in writing).
 def _show_banner(): return _env("OPERATOR_LEGAL_SHOW_DRAFT") not in ("0", "false", "no")
 
+# CM d2 (GA-02): the owner can enter the trader details in the owner console (POST /api/owner/legal). A saved value wins over the server
+# environment for these keys only; nothing else here reads the settings table, and nothing is ever invented.
+OWNER_KEYS = {"OPERATOR_LEGAL_ENTITY": "legal_entity", "OPERATOR_LEGAL_TRADING_NAME": "trading_name", "OPERATOR_LEGAL_ADDRESS": "address",
+              "OPERATOR_LEGAL_COMPANY_NO": "company_number", "OPERATOR_LEGAL_VAT_NO": "vat_number", ICO_ENV: "ico_number"}
+SETTING = "legal_details"
+
+def _saved():
+    try:
+        from . import settings
+        with db.use(db.DB): v = settings.get(SETTING, None)
+        return v if isinstance(v, dict) else {}
+    except Exception: return {}
+
 def _env(k, d=""):
+    if k in OWNER_KEYS:
+        v = str(_saved().get(OWNER_KEYS[k]) or "").strip()
+        if v: return v
     from .oauth_connect import env
     try: return (env(k) or d).strip()
     except Exception: return (os.environ.get(k) or d).strip()
@@ -66,6 +82,15 @@ def _reviewed():
     return {"solicitor_reviewed": bool(at), "reviewed_at": at, "reviewer_note": note}
 
 def _is_placeholder(v): return (not v) or bool(PLACEHOLDER_RX.search(v))
+
+def checkout_ready():
+    """CM d2: paid checkout opens only when every trader detail is set (entity, trading name, address, company, VAT and ICO numbers, each a
+    value or "none" where allowed) AND a human recorded the legal review. Returns (ok, missing labels)."""
+    r = readiness(); miss = list(r["missing"])
+    if _is_placeholder(_env(ICO_ENV)): miss.append("ICO registration number")
+    if not r["solicitor_reviewed"]: miss.append("Legal review recorded")
+    return (not miss, miss)
+_checkout_ready = checkout_ready   # the real check (tests/conftest.py stubs checkout_ready for the billing suites)
 def _na(v): return (v or "").strip().lower() in NOT_APPLICABLE
 
 def readiness():
@@ -410,6 +435,34 @@ def data_deletion_status(code: str = ""):
 
 @router.get("/api/legal/readiness")
 def legal_readiness(u=Depends(auth.require("settings"))): return readiness()
+
+def _owner_gate():
+    from fastapi import HTTPException
+    from . import tenancy
+    if tenancy.is_client(): raise HTTPException(403, "Not available in this workspace")
+
+LABELS = {"legal_entity": "Legal entity", "trading_name": "Trading name", "address": "Registered or trading address",
+          "company_number": "Company number (or none)", "vat_number": "VAT number (or none)", "ico_number": "ICO registration number"}
+
+@router.get("/api/owner/legal")
+def owner_legal(u=Depends(auth.require("settings"))):
+    """CM d2: the owner's Legal details form: saved values, what is still missing, and whether paid checkout can open."""
+    _owner_gate(); sv = _saved(); ok, miss = checkout_ready()
+    vals = {f: (sv.get(f) or _env(k) or "") for k, f in OWNER_KEYS.items()}
+    vals = {f: ("" if _is_placeholder(v) else v) for f, v in vals.items()}
+    return {"fields": [{"key": f, "label": LABELS[f], "value": vals[f]} for f in LABELS], "missing": miss, "checkout_ready": ok,
+            "reviewed": _reviewed()["solicitor_reviewed"],
+            "review_note": "The legal review is recorded on the server by a person (scripts/tenant_admin.py signoff legal_reviewed_at)."}
+
+@router.post("/api/owner/legal")
+def owner_legal_save(p: dict = Body(default={}), u=Depends(auth.require("settings"))):
+    _owner_gate()
+    from . import settings
+    p = p or {}; sv = dict(_saved())
+    for f in LABELS:
+        if f in p: sv[f] = str(p.get(f) or "").strip()[:300]
+    with db.use(db.DB): settings.put(SETTING, sv, by=(u or {}).get("username") or "owner")
+    return owner_legal(u)
 
 @router.get("/api/legal/business")
 def legal_business():

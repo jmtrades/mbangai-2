@@ -34,7 +34,8 @@ def secrets_file_allowed():
     if os.environ.get("RENDER") or os.environ.get("OPERATOR_PUBLIC_EDGE") == "1":
         # Safe rollout: a file someone set on purpose (e.g. a Render Secret File) keeps working so a deploy can't switch AI off;
         # env_selfcheck flags it ("move these keys to env vars"). The default path is never read on the public host.
-        return bool((os.environ.get("OPERATOR_SECRETS_FILE") or "").strip())
+        f = (os.environ.get("OPERATOR_SECRETS_FILE") or "").strip()
+        return bool(f) and os.path.isfile(f)   # P2-13: a set path that doesn't exist is not "in use"
     return True
 
 def secrets_file_in_use_on_public_host():

@@ -5,7 +5,7 @@ import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Ske
 import { Field, GoLive, Input, Select, TextArea, Tabs } from "@/components/form";
 import { cn } from "@/lib/utils";
 
-type Tab = "kb" | "personality" | "members" | "queries" | "alerts" | "connectors" | "minis" | "integrations";
+type Tab = "kb" | "personality" | "members" | "queries" | "alerts" | "connectors" | "minis" | "integrations" | "sending";
 interface Corpus { id: string; label: string; licence_status: string; third_party: boolean; enabled: boolean; source: string; ingested: number | null; live: number | null; words?: number; weight: number; priority: number }
 interface Doc { id: string; title: string; doc_type: string; status: string; words: number; ingested: string }
 interface Personality { owner_display_name: string; assistant_name: string; instructions: string; speaking_style: string; rules: string[]; examples: string[]; no_answer_message: string; limits: { rules: number; examples: number }; style_note: string }
@@ -17,8 +17,8 @@ export default function Console(_: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="Owner console" subtitle={<>Run the AI coach: what it knows, how it sounds, who can use it, what people ask and who is slipping. <Demo className="ml-1 align-middle" /></>} />
-      <Tabs className="mb-4" value={tab} onChange={setTab} items={[["kb", "Knowledge base"], ["personality", "Personality"], ["members", "Members"], ["queries", "Recent queries"], ["alerts", "Engagement alerts"], ["connectors", "Connectors and MCP"], ["minis", "Lead magnets"], ["integrations", "Integrations"]]} />
-      {tab === "kb" && <KB />}{tab === "personality" && <PersonalityTab />}{tab === "members" && <Members />}{tab === "queries" && <Queries />}{tab === "alerts" && <Alerts />}{tab === "connectors" && <Connectors />}{tab === "minis" && <Minis />}{tab === "integrations" && <Integrations />}
+      <Tabs className="mb-4" value={tab} onChange={setTab} items={[["kb", "Knowledge base"], ["personality", "Personality"], ["members", "Members"], ["queries", "Recent queries"], ["alerts", "Engagement alerts"], ["connectors", "Connectors and MCP"], ["minis", "Lead magnets"], ["integrations", "Integrations"], ["sending", "Sending"]]} />
+      {tab === "kb" && <KB />}{tab === "personality" && <PersonalityTab />}{tab === "members" && <Members />}{tab === "queries" && <Queries />}{tab === "alerts" && <Alerts />}{tab === "connectors" && <Connectors />}{tab === "minis" && <Minis />}{tab === "integrations" && <Integrations />}{tab === "sending" && <PlatformSend />}
     </>
   );
 }
@@ -248,6 +248,37 @@ function Integrations() {
             <tr key={i.id} className="border-t border-border"><td className="py-2 pr-3">{i.name}</td><td className="py-2 pr-3 text-muted-foreground">{i.group}</td>
               <td className="py-2 pr-3"><Badge tone={tone(i.status)}>{i.status}</Badge></td><td className="py-2 text-muted-foreground">{i.go_live}</td></tr>))}</tbody>
         </table>
+      </div>
+    </Card>
+  );
+}
+/* d1 (GA-01): the owner switch for members' platform sending. The box-only master switch must be on too; both default OFF. */
+interface PSend { box_on: boolean; owner_on: boolean; configured: boolean; missing: string[]; sender: string; sender_env: string; daily_cap: number; recipient_cap: number; live: boolean; note: string }
+function PlatformSend() {
+  const r = useAsync(() => api<PSend>("/api/owner/platform-send"), []);
+  const [cap, setCap] = React.useState<{ daily_cap: number; recipient_cap: number } | null>(null);
+  const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState(false);
+  React.useEffect(() => { if (r.data) setCap({ daily_cap: r.data.daily_cap, recipient_cap: r.data.recipient_cap }); }, [r.data]);
+  if (r.error) return <ErrorBox error={r.error} />;
+  if (!r.data || !cap) return <Skeleton className="h-40" />;
+  const d = r.data;
+  const save = async (body: Record<string, unknown>) => { setBusy(true); setErr(undefined); try { await api("/api/owner/platform-send", body); r.reload(); } catch (e) { setErr(e); } finally { setBusy(false); } };
+  return (
+    <Card>
+      <CardHeader title="Members' email sending" subtitle={d.note} actions={<Badge tone={d.live ? "ok" : "neutral"}>{d.live ? "Live" : "Off"}</Badge>} />
+      <div className="grid gap-3 text-[13px]">
+        <label className="flex items-center gap-2"><input type="checkbox" checked={d.owner_on} disabled={busy} onChange={(e) => save({ on: e.target.checked })} />Let members' approved emails go out from the platform (owner switch)</label>
+        <ul className="grid gap-1 text-[12.5px] text-muted-foreground">
+          <li>Box-only master switch: <Badge tone={d.box_on ? "ok" : "neutral"}>{d.box_on ? "On" : "Off"}</Badge></li>
+          <li>Server mail key: <Badge tone={d.configured ? "ok" : "warn"}>{d.configured ? "Present" : `Missing: ${d.missing.join(", ")}`}</Badge></li>
+          <li>Sender address: {d.sender} (env {d.sender_env})</li>
+        </ul>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="Daily cap per workspace"><Input type="number" min={1} max={5000} value={cap.daily_cap} onChange={(e) => setCap({ ...cap, daily_cap: Number(e.target.value) })} /></Field>
+          <Field label="Per recipient, any 24 hours"><Input type="number" min={1} max={20} value={cap.recipient_cap} onChange={(e) => setCap({ ...cap, recipient_cap: Number(e.target.value) })} /></Field>
+        </div>
+        <div><Button size="sm" disabled={busy} onClick={() => save(cap)}>Save caps</Button></div>
+        {err !== undefined && <ErrorBox error={err} />}
       </div>
     </Card>
   );

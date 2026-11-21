@@ -41,6 +41,12 @@ def _paid_plans_open_in_tests(monkeypatch):
     # Launch FINAL A-3 closes member top-ups/subscriptions unless OPERATOR_PAID_PLANS_OPEN=1. The billing suites test the open path;
     # tests/test_launch_final_section_a.py removes this to prove the closed one.
     monkeypatch.setenv("OPERATOR_PAID_PLANS_OPEN", "1")
+    # CM d2: paid checkout also needs the trader details + recorded legal review; billing suites assume those are done.
+    # tests/test_cm_d2_legal_gate.py restores the real check (legal._checkout_ready).
+    try:
+        from operator_ai import legal as _legal
+        monkeypatch.setattr(_legal, "checkout_ready", lambda: (True, []))
+    except Exception: pass
     yield
 
 @_pytest.fixture(autouse=True)

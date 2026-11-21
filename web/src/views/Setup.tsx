@@ -46,6 +46,7 @@ export default function Setup({ me, go }: { me: Me; go: (k: string) => void }) {
           <span className="flex items-center justify-between gap-2 text-[13px] font-medium">{LABEL[x.key]}{x.done ? <Badge tone="ok">Done</Badge> : d.finished ? <Badge>Optional</Badge> : null}</span>
         </button></li>))}</ol>
       <p className="text-[13px] text-muted-foreground">Spending limits (ad cap, credits cap, standing approval) live in <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => go("settings/autonomy")}>Settings → Autonomy</button>. Until you set them, every action waits for your approval.</p>
+      <p className="text-[13px] text-muted-foreground">No mailbox to connect? Approved emails can go out on your behalf once you verify your reply-to address in <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => go("settings/sending")}>Settings → Sending</button>. Optional.</p>
       {err !== undefined && <ErrorBox error={err} />}
       {cur === "business" && <Business d={d} ro={ro} onSave={(b) => save("business", b)} />}
       {cur === "voice" && <Voice d={d} ro={ro} onSave={(v) => save("voice", v)} reload={s.reload} />}

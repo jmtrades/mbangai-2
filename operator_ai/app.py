@@ -577,6 +577,7 @@ app.include_router(_calls_api.router)   # member-to-agent voice and video calls 
 app.include_router(_ops_api.router)   # routes for previously unrouted build modules (api_ops.py)
 from . import api_flows as _flows_api
 from . import autonomy as _autonomy; app.include_router(_autonomy.router)   # launch v2 CP-03: autonomy setup, standing approval, kill switch
+from . import member_sender as _member_sender; app.include_router(_member_sender.router)   # d1 GA-01: Settings > Sending, owner switch, unsubscribe
 app.include_router(_flows_api.router)   # automation flows: triggers, nodes, enrolment, history (api_flows.py)
 R = auth.require
 

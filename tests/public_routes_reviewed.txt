@@ -157,3 +157,5 @@ PUT /p/{tok}/
 PUT /p/{tok}/{rel:path}
 GET /api/auth/google/callback
 GET /api/auth/google/start
+GET /api/public/unsubscribe
+POST /api/public/unsubscribe

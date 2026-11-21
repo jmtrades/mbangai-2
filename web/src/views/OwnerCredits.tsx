@@ -6,6 +6,7 @@ import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Ske
 import { Field, Input, Select } from "@/components/form";
 import { TestTag, TestToggle, useShowTest, withoutTests } from "@/components/TestFilter";
 import { FirstWeek } from "@/components/FirstWeek";
+import { LegalDetails } from "@/components/LegalDetails";
 import { day, fmt, money, type CreditsConfig, type OwnerCredits as O } from "@/lib/credits";
 
 const th = "py-2 font-medium";
@@ -22,6 +23,7 @@ export default function OwnerCredits(_: { me: Me; go: (k: string) => void }) {
       <Metrics />
       <RevShare />
       <FirstWeek />
+      <LegalDetails />
       <Config cfg={o.data.config} reload={o.reload} />
     </div>
   );

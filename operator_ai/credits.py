@@ -364,7 +364,12 @@ OUT_MSG = "You've used your free credits. Top up or upgrade to keep getting full
 ANSWER_COST_DEFAULT = 13   # a coach answer measured live at 12-16 credits (F-001); used until this workspace has its own history
 
 def paid_open():
-    return (os.environ.get("OPERATOR_PAID_PLANS_OPEN") or "").strip() == "1"
+    """J3 switch AND CM d2: never open paid checkout while a trader detail is missing or the legal review isn't recorded."""
+    if (os.environ.get("OPERATOR_PAID_PLANS_OPEN") or "").strip() != "1": return False
+    try:
+        from . import legal
+        return legal.checkout_ready()[0]
+    except Exception: return False
 
 def out_button():
     """The one button under every out-of-credits message: Top up once paid plans open, the paid-plan list until then."""

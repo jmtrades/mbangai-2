@@ -15,6 +15,9 @@ Modes (exec_hub.mode('email_send')):
   live      -> the member's own connected provider sends it; the receipt is the provider's answer (accepted, not proof of inbox).
   practice  -> the simulator records it, labelled PRACTICE; nothing leaves the server.
   setup     -> email isn't connected: nothing is sent and no simulator runs; the card says "Connect email to send for real".
+               d1 (GA-01): unless platform sending is on (member_sender.py): then an EMAIL goes through the gated exec_hub area
+               platform_send (the member's verified domain, else "<Member> via MBang AI" with their verified Reply-To), after the
+               suppression, marketing-consent and cap checks. Switch OFF -> "Sending isn't switched on yet", nothing sent.
 Demo items and example/test addresses (example.com, .test, .invalid, localhost) are never emailed in any mode.
 Safety (Junior, 15 Nov): only an OWNER's approval sends; a coach/setter/closer approval becomes an awaiting item in the owner's Actions
 (exec_hub), never a send under the owner's identity. A draft with a future meta.send_at (24 h / 1 h reminders) is held in
@@ -155,7 +158,10 @@ def deliver_email(r, now=None):
         return _out("PRACTICE: example recipient, so nothing was sent (demo and example addresses are never contacted).", "practice")
     from . import exec_hub as hub
     hub.load_areas()
-    if hub.mode(k["area"]) == "setup":
+    if _platform(r, hub):   # d1: no connected mailbox -> the platform path (member's verified domain, else MBang AI on their behalf)
+        held = _platform_hold(r)
+        if held is not None: return held
+    elif hub.mode(k["area"]) == "setup":
         return _out(f"PRACTICE: nothing was sent. {k['connect']}", "practice")
     at = _send_at(m); now = now or time.time()
     if at and at < now - OVERDUE:
@@ -204,20 +210,57 @@ def _payload(r, to, kn):
     return {"to": [to], "subject": str(r.get("subject") or "")[:200], "body": body}
 
 
+def _platform(r, hub):
+    """d1: an email whose member has no connected mailbox (email_send is 'setup') goes by the platform path. Practice and live inboxes
+    keep their own path (order of choice: connected inbox -> verified member domain -> platform on the member's behalf)."""
+    return kind(r) == "email" and hub.mode("email_send") == "setup"
+
+
+def _platform_hold(r):
+    """None when the platform path can take this email now; else the honest outcome (or a plain ActionError the member can fix)."""
+    from . import member_sender as MS
+    c = MS.choose()
+    if c["route"] in ("domain", "platform"): return None
+    if c["code"] in ("off", "not_set_up"):
+        if not MS.started(): return _out(f"PRACTICE: nothing was sent. {CONNECT}", "practice")
+        return _out(f"{c['message']} Your approved draft is saved: it can go once sending is switched on, or connect your own email "
+                    "(Connections > Email).", "not_switched_on")
+    raise ActionError(f"sender_{c['code']}", c["message"], 409, retry=True)
+
+
+def _send_platform(r, to, hub):
+    """d1: guards first (suppression, marketing consent, caps), then the gated platform_send action (the owner's tap, read back)."""
+    from . import member_sender as MS
+    held = _platform_hold(r)
+    if held is not None: return held
+    stop = MS.precheck(r, to)
+    if stop:
+        state, text, retry = stop
+        if state == "skipped": return _out(text, "skipped")
+        raise ActionError("platform_cap", text, 429, retry=retry)
+    p = {"to": [to], "subject": str(r.get("subject") or "")[:200], "body": str(r.get("body") or ""), "marketing": MS.is_marketing(r)}
+    return _propose(r, to, "email", "platform_send", "send", p, hub, "platform")
+
+
 def _send_now(r, to):
     from . import exec_hub as hub
     hub.load_areas()
     kn = kind(r); k = KINDS[kn]
     if kn == "sms": to = re.sub(r"[\s()-]", "", to or "")
+    if _platform(r, hub): return _send_platform(r, to, hub)
     mode = hub.mode(k["area"])
     if mode == "setup":
         return _out(f"PRACTICE: nothing was sent. {k['connect']}", "practice")
+    return _propose(r, to, kn, k["area"], k["op"], _payload(r, to, kn), hub, mode)
+
+
+def _propose(r, to, kn, area, op, payload, hub, mode):
+    k = KINDS[kn]
     by = str(r.get("decided_by") or "")
     owner = _role(by) == "owner"
-    payload = _payload(r, to, kn)
     user = {"role": "owner" if owner else (_role(by) or "member"), "username": by or "member"}
     try:
-        act = hub.propose(k["area"], k["op"], payload, user)
+        act = hub.propose(area, op, payload, user)
         if act.get("status") == "awaiting":
             if not owner:   # never under the owner's identity: the owner approves it in Actions
                 return _out(f"Waiting for the workspace owner: this {k['noun']} to {to} is in their Actions to approve. Nothing was sent yet "

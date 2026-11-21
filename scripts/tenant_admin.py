@@ -11,6 +11,7 @@ Turning a switch ON needs --juniors-yes "<when/where Junior said yes, verbatim>"
   suspend  <tenant>
   list
   billing-flag <flag> on|off [--juniors-yes "..."]     owner-database billing flag (settings.BILLING_FLAGS)
+  platform-send on|off [--juniors-yes "..."]           d1 platform sending MASTER switch (owner database, settings.SEND_FLAGS)
   signoff  <name> "<note>" --juniors-yes "..."          record a launch sign-off (settings.SIGNOFF_FLAGS): legal review,
                                                        accountant VAT, Stripe Tax, Stripe account. A human records these; never an agent."""
 import argparse, json, sys
@@ -31,7 +32,7 @@ def status(tid):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Box-only tenant admin (live switches, allowlist)")
-    ap.add_argument("cmd", choices=("status", "switch", "allow", "disallow", "scope", "suspend", "list", "billing-flag", "signoff"))
+    ap.add_argument("cmd", choices=("status", "switch", "allow", "disallow", "scope", "suspend", "list", "billing-flag", "signoff", "platform-send"))
     ap.add_argument("args", nargs="*"); ap.add_argument("--juniors-yes", default="")
     a = ap.parse_args(argv)
     from operator_ai import tenancy, settings, db
@@ -39,6 +40,14 @@ def main(argv=None):
         for t in tenancy.all_tenants(): print(f"{t['id']:<20} {t['kind']:<7} kb={t['kb_scope']:<6} {t['status']}")
         return 0
     yes = a.juniors_yes.strip()
+    if a.cmd == "platform-send":   # d1: box-only master kill switch for platform sending (owner database)
+        if len(a.args) != 1 or a.args[0] not in ("on", "off"): print("usage: platform-send on|off"); return 2
+        on = a.args[0] == "on"
+        if on and len(yes) < 8: print("refused: turning platform sending on needs --juniors-yes \"<when/where Junior said yes>\""); return 2
+        with db.use(db.DB):
+            settings.put(settings.SEND_FLAGS[0], on, by="cli:tenant_admin")
+            db.audit("cli:tenant_admin", f"platform_send_master_{a.args[0]}", f"setting:{settings.SEND_FLAGS[0]}", json.dumps({"juniors_yes": yes} if on else {}))
+        print(f"owner: {settings.SEND_FLAGS[0]} = {on}"); return 0
     if a.cmd in ("billing-flag", "signoff"):   # owner database, no tenant
         import time
         if a.cmd == "billing-flag":

@@ -6,6 +6,7 @@ import { PendingDelete, type Pending } from "@/components/DeletionRequests";
 import { Connections } from "@/components/connections";
 import { PersonaliseCard } from "@/components/Personalise";
 import { AutonomySection } from "@/views/Office";
+import { SendingSection } from "@/components/SendingCard";
 import { n } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -54,6 +55,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
       <div className="grid max-w-[880px] grid-cols-[minmax(0,1fr)] gap-4">
         {limits}
         <PersonaliseCard />
+        {!pitch && _.me.user.role === "owner" && <SendingSection />}
         <Card>
           <CardHeader title="Brand" subtitle="Shown on every page and in drafts" />
           <input value={form.brand} maxLength={40} onChange={(e) => set("brand", e.target.value)} aria-label="Brand name"
