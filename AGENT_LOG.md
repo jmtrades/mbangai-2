@@ -2162,3 +2162,17 @@ Live checks after deploy: curl robots.txt allows /preview/assets/; an unpublishe
 Sends, publishing and spend: unchanged, still approval-gated; no live path switched on.
 Findings (not fixed, reported): member sweep shows "Settings: Not available in your workspace", coaching/critique screens still loading after 20 s with AI off, 403 on /api/sending and /api/voice/agent for a member owner.
 ```
+
+```
+2026-11-22 Europe/London (UTC+0) | Claude Code | ADDENDUM_c87a9f85 HANDOFF (stopped at ~80% context, per the standing rule) | no code in this entry
+State: push 1 77392616, push 2 b33724aa, push 3 522e23fd on master + windows-local-setup. Rollback tags pre-cm-add-c87-20261122, -b, -c.
+Next, in addendum order:
+  1. U-09 + U-13: d1 member_sender exists (138075d0) and ships off; write sandbox-only tests (fake provider, one send attempt, Sent + message id,
+     List-Unsubscribe, second approve no-op, declined not sent). Do not switch platform sending on (NJ-2).
+  2. AJ-7 gap: hosted-form submit doesn't enqueue qualify_lead (autofunnel.capture_lead); check it won't double-draft with growth_systems.on_new_lead.
+  3. g21 / U-07 gap: office.request_delete is never completed (no erase, receipt or salted suppression hash).
+  4. Member sweep findings: Settings "Not available in your workspace", coaching/critique still loading after 20 s with AI off,
+     403 /api/sending and /api/voice/agent for a member owner (tests/test_cm_add_c87_ub.py prints them as U01_OTHER).
+  5. Master batches 2-10 (CLAUDE_COMPLETE_MASTER_81b79317.md), incl. CC-MATRIX 52 jobs and per-job autonomy tests.
+Junior only: NJ-25 display name, NJ-26 pricing wording, NJ-2 platform sending, d4 standing spend, and the rest of master section 3.
+```
