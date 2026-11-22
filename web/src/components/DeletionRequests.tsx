@@ -1,5 +1,6 @@
 /* F-100: the 7-day cancel window for an account deletion request (member side) and the platform owner's deletion queue.
-   Nothing is erased from either card: cancelling reopens the request's workspace; erasing stays a deliberate step. */
+   Cancelling reopens the request's workspace. After the cancel window the platform owner erases it here (typed reference to confirm);
+   that returns an erase receipt (g21 / U-07). */
 import * as React from "react";
 import { api } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, ErrorBox, Skeleton, useAsync } from "@/components/ui";
@@ -34,6 +35,13 @@ export function DeletionQueue() {
     try { const r = await api<{ message: string }>("/api/office/deletion-requests/cancel", { code }); setMsg(r.message); q.reload(); }
     catch (e) { setErr(e); } finally { setBusy(undefined); }
   };
+  const erase = async (code: string) => {
+    const typed = window.prompt(`This permanently erases the workspace and can't be undone. Type ${code} to confirm.`);
+    if (typed === null) return;
+    setBusy(code); setErr(undefined);
+    try { const r = await api<{ message: string }>("/api/office/deletion-requests/complete", { code, confirm: typed }); setMsg(r.message); q.reload(); }
+    catch (e) { setErr(e); } finally { setBusy(undefined); }
+  };
   const d = q.data;
   return (
     <Card>
@@ -50,6 +58,8 @@ export function DeletionQueue() {
                 <Badge tone={r.overdue ? "bad" : r.status === "pending" ? "warn" : "neutral"}>{r.overdue ? "Overdue" : r.status}</Badge>
                 {r.status === "pending" && r.in_cancel_window && r.source === "workspace_owner" &&
                   <Button onClick={() => cancel(r.code)} disabled={busy === r.code} aria-label={`Cancel deletion ${r.code}`}>Cancel</Button>}
+                {r.status === "pending" && !r.in_cancel_window && r.source === "workspace_owner" &&
+                  <Button onClick={() => erase(r.code)} disabled={busy === r.code} aria-label={`Erase workspace for ${r.code}`}>Erase now</Button>}
               </div>
             </li>))}
         </ul>)}

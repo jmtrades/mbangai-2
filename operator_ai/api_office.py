@@ -149,6 +149,20 @@ def _platform_owner(u):
 @router.get("/deletion-requests")
 def deletion_requests(u=Depends(R("office_admin"))):
     _platform_owner(u); return office.deletion_queue()
+@router.post("/deletion-requests/complete")
+def deletion_requests_complete(body: dict = Body(...), u=Depends(R("office_admin"))):   # U-07: erase a member workspace after its cancel window
+    _platform_owner(u); from . import erasure
+    b = body or {}; return _err(erasure.complete_delete, u, str(b.get("code") or ""), b.get("confirm"))
+
+# g21: erase one contact everywhere in this workspace (owner/admin; typed confirmation; receipt + salted suppression hash)
+@router.post("/contacts/erase")
+def contact_erase(body: dict = Body(...), u=Depends(R("office_admin"))):
+    from . import erasure
+    b = body or {}; return _err(erasure.erase_contact, u, b.get("email"), b.get("phone"), b.get("confirm"))
+@router.get("/erase-receipts")
+def erase_receipts(u=Depends(R("office_admin"))):
+    from . import erasure
+    return {"receipts": erasure.receipts()}
 @router.post("/deletion-requests/cancel")
 def deletion_requests_cancel(body: dict = Body(...), u=Depends(R("office_admin"))):
     _platform_owner(u); return _err(office.cancel_delete, u, str((body or {}).get("code") or ""), True)

@@ -64,7 +64,11 @@ def never_contact(addr):
         from . import settings
         bad |= {_canon(a) for a in [*(settings.get("calendar_blocked_attendees", []) or []), *(settings.get("ex_email_suppress", []) or [])] if "@" in str(a)}
     except Exception: pass
-    return bool(found & bad)
+    if found & bad: return True
+    try:   # g21: a contact erased from this workspace (or a deleted member) stays suppressed by its salted hash
+        from .erasure import is_erased
+        return any(is_erased(a) for a in found)
+    except Exception: return False
 
 def safe_deliver(row, fn, label, by="owner"):
     """Run an approved item's delivery once. Success -> delivery text; failure -> saved state + owner alert + plain message."""

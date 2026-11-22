@@ -429,7 +429,13 @@ def data_deletion_status(code: str = ""):
     with db.use(db.DB): r = db.q("SELECT * FROM data_deletion_requests WHERE code=?", ((code or "").strip().upper(),), one=True)
     if not r: return _page("Deletion request", f"<p>No request found for <code>{e(code)}</code>. Check the code, or contact us: {_contact()}</p>")
     when = time.strftime("%d %b %Y %H:%M UTC", time.gmtime(r["done"] or r["created"]))
-    st = {"deleted": "Completed: your data has been deleted.", "pending": "Requested: not erased yet. It is completed within 30 days of the request.",
+    rc = None
+    if r["status"] == "deleted" and r["source"] == "workspace_owner":
+        try:
+            from .erasure import receipt_for_request
+            rc = receipt_for_request(r["code"])
+        except Exception: rc = None
+    st = {"deleted": "Completed: your data has been deleted." + (f" Erase receipt {e(rc)}." if rc else ""), "pending": "Requested: not erased yet. It is completed within 30 days of the request.",
           "cancelled": "Cancelled: nothing was erased."}.get(r["status"]) or f"Status: {e(r['status'])}"
     return _page("Deletion request", f"<p>Request <code>{e(r['code'])}</code>. {st} ({when}).</p>")
 

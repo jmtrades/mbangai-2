@@ -171,8 +171,9 @@ def test_u07_export_includes_uploads_and_deletion_request_gives_a_receipt_code()
     again = m["c"].post("/api/office/workspace-data/delete-account", json={"confirm": "DELETE MY ACCOUNT"}).json()
     assert again["code"] == code                                                # asking twice files one request
     assert "Requested: not erased yet" in TestClient(_app()).get(f"/data-deletion/status?code={code}").text
-    # GAP (see docstring): there is no completion step to call, so the request stays 'pending' and the data stays
-    assert not any(hasattr(office, n) for n in ("erase", "complete_delete", "erase_contact", "deletion_receipt"))
+    # g21 closed the gap: erasure.complete_delete / erase_contact (tests/test_g21_erasure.py); this request stays pending until then
+    from operator_ai import erasure
+    assert all(hasattr(erasure, n) for n in ("complete_delete", "erase_contact", "receipts"))
     with db.use(db.DB):
         assert db.q("SELECT status FROM data_deletion_requests WHERE code=?", (code,), one=True)["status"] == "pending"
     m["c"].post("/api/office/workspace-data/delete-account/cancel", json={"code": code})

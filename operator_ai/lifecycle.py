@@ -100,6 +100,11 @@ def consent(recipient, channel="email"):
             from .areas import email_send as EM
             if r in EM.suppressed() and "opted_out" not in reasons: reasons.append("suppressed")
         except Exception: pass
+    if not reasons:   # g21: erased contacts (email or phone) are suppressed on every channel by their salted hash
+        try:
+            from .erasure import is_erased
+            if is_erased(r): reasons.append("erased")
+        except Exception: pass
     if not reasons:   # the box-wide never-contact list (owner's own addresses, never-invite); the suppression list is already covered above
         try:
             from . import action_safety as _AS

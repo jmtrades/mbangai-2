@@ -665,7 +665,8 @@ XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 # ======================================================================== clean workspace + account delete (client workspaces only, flag OFF by default)
 import os, shutil, sqlite3
-KEEP_TABLES = {"users", "sessions", "settings", "connections", "audit", "usage_events", "ex_actions", "sqlite_sequence", "join_codes", "invites"}
+KEEP_TABLES = {"users", "sessions", "settings", "connections", "audit", "usage_events", "ex_actions", "sqlite_sequence", "join_codes", "invites",
+               "erased_contacts", "erase_receipts"}   # g21: a wipe never drops the suppression hashes or the erase receipts
 KEEP_PREFIX = ("credit_", "oauth", "tenant", "billing")
 WIPE_PHRASE = "WIPE MY WORKSPACE"
 DELETE_PHRASE = "DELETE MY ACCOUNT"
