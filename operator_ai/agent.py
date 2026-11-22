@@ -242,6 +242,19 @@ _RUN_WS, _RUN_WSL = {}, threading.Condition()
 SAVE_GAP_S = float(os.environ.get("OPERATOR_AGENT_SAVE_GAP_S", "0.5"))
 _SAVE_NOW = {"done", "error", "approval", "final_text", "stopped", "ask"}   # never delayed
 
+# addendum c87a9f85 E-03: performance / result language a suggest chip may not use unless the member's own message says it
+_CHIP_CLAIM = re.compile(r"\b(?:stays?\s+strong|(?:are|is|stay|stays|keep|keeps|remain|remains)\s+(?:strong|high|up|great|growing|solid)|always|guarantee\w*|"
+                         r"proven|never\s+fails?|doubled|tripled|doubles|triples|skyrocket\w*|explod\w*|crush\w*|best[- ]performing|top[- ]performing|"
+                         r"converts?\s+(?:well|great)|sells?\s+out|more\s+(?:sales|clients|leads|calls)\s+(?:guaranteed|every))\b|\d+(?:\.\d+)?\s?%|[£$€]\s?\d|\b\d+x\b", re.I)
+
+def chip_ok(item, member_text=""):
+    """A suggest chip is a next step, not a claim: drop one that states a result (rates, money, 'replies stay strong') the member never wrote."""
+    t = str(item or "").strip()
+    if not t: return False
+    for m in _CHIP_CLAIM.finditer(t):
+        if m.group(0).lower() not in (member_text or "").lower(): return False
+    return True
+
 class Turn:
     def __init__(self, tid, mid, user):
         self.tid, self.mid, self.user, self.t0 = tid, mid, user, time.time()
@@ -256,6 +269,9 @@ class Turn:
 
     def emit(self, ev, save=True):
         self.last_ev = time.time()   # hardening3: the stall monitor frees the slot of a turn that has gone silent
+        if ev.get("t") == "suggest":   # addendum c87a9f85 E-03: a quick chip never claims a result the member didn't state
+            ev = {**ev, "items": [x for x in (ev.get("items") or []) if chip_ok(x, getattr(self, "user_text", "") or "")]}
+            if not ev["items"]: return {"at": time.time()}
         with self._lock: out = self._emit(ev, save)
         if ev.get("t") != "delta": self.wake()
         else:   # word-by-word deltas: wake streams at most every 40ms (the stream also re-checks every 0.3s while a turn runs)
@@ -1016,20 +1032,38 @@ _FOR = {}
 CLIENT_FIELD = {"offer": "offer", "avatar": "audience"}
 
 
+# addendum c87a9f85 E-06: the "Build for" choice is stored with the workspace (settings, per thread), not only in this process's _FOR:
+# on Render the POST that sets it and the worker that runs the turn can be different processes.
+def _for_key(tid): return f"agent_for_client:{tid}"
+
+def _for_store(tid, cid):
+    try:
+        from . import settings
+        settings.put(_for_key(tid), cid or "", by="agent")
+    except Exception as e:
+        from . import ops_alerts; ops_alerts.report("agent.for_client_store", e)
+
+def _for_read(tid):
+    try:
+        from . import settings
+        return settings.get(_for_key(tid)) or None
+    except Exception: return None
+
 def set_for(tid, user, cid):
-    if not cid: _FOR.pop(tid, None); return None
+    if not cid: _FOR.pop(tid, None); _for_store(tid, None); return None
     from . import client_memory as CM
     c = CM.get(user, str(cid))
     if not c: raise ValueError("That client isn't in your list (or was removed).")
-    _FOR[tid] = c["id"]; return {"id": c["id"], "name": c["name"]}
+    _FOR[tid] = c["id"]; _for_store(tid, c["id"]); return {"id": c["id"], "name": c["name"]}
 
 
 def for_client(tid, user):
-    """The active client this thread builds for, re-checked every turn (removed since = back to 'me')."""
-    cid = _FOR.get(tid)
+    """The active client this thread builds for, re-read every turn from the shared store (removed since = back to 'me')."""
+    cid = _for_read(tid) or _FOR.get(tid)
     if not cid: return None
     from . import client_memory as CM
-    if not CM.get(user, cid): _FOR.pop(tid, None); return None
+    if not CM.get(user, cid): _FOR.pop(tid, None); _for_store(tid, None); return None
+    _FOR[tid] = cid
     return cid
 
 
@@ -2955,6 +2989,11 @@ def thread_messages(tid):
         out.append({"id": r["id"], "role": r["role"], "text": r["text"], "created": r["created"], "meta": m})
     return out
 
+def _is_stop(text):
+    try:
+        from . import optout; return bool(optout.is_optout_message(text))
+    except Exception: return False
+
 def post(tid, user, text, attachments=None, regen=False):
     from . import uploads
     text = scrub((text or "").strip())[:20000]
@@ -2971,6 +3010,8 @@ def post(tid, user, text, attachments=None, regen=False):
     busy = [m for m in db.q("SELECT id FROM messages WHERE thread_id=? AND role='assistant' ORDER BY id DESC LIMIT 1", (tid,)) if (live(m["id"]) and not live(m["id"]).done)]
     if busy and time.time() - live(busy[0]["id"]).t0 > TURN_MAX_S:   # hardening2: a turn hung past any real step never locks the chat
         _unstick(busy[0]["id"]); busy = []
+    if busy and not atts and _is_stop(text):   # addendum c87a9f85 E-04: STOP is never swallowed by a running build
+        stop(busy[0]["id"]); busy = []              # the build halts at its next step; this STOP turn replies "Stopped." at 0 credits (A18)
     if busy: raise ValueError("Still working on the last one. Give it a moment.")
     if _WAIT["n"] >= QUEUE_MAX: raise ValueError(BUSY_MSG)   # A-14: global queue limit (checked before anything is saved)
     if not regen: threads.add_message(tid, "user", text, meta={"attachments": atts} if atts else None)

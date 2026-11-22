@@ -364,8 +364,11 @@ def sk_setter_audit(inp, prof, corpora=None):
 def sk_offer_check(inp, prof, corpora=None):
     text = (inp.get("offer_text") or "").strip()
     if not text and prof.get("offer"):
-        text = (f"We help {prof.get('avatar')} {prof.get('result')} without {prof.get('pain')} using the {prof.get('mechanism')} in {prof.get('timeframe_days')} days. "
-                f"Offer: {prof.get('offer')}, ${prof.get('price')}. Not for people who won't do the work. Next step: book a call.")
+        from .voice_style import fix_holes   # E-01: an empty slot never leaves "None" or a hole in the sentence
+        text = fix_holes(" ".join(x for x in (
+            f"We help {prof.get('avatar') or 'our clients'} {prof.get('result') or 'get the result they want'}" + (f" without {prof['pain']}" if prof.get("pain") else "") +
+            (f" using the {prof['mechanism']}" if prof.get("mechanism") else "") + (f" in {prof['timeframe_days']} days" if prof.get("timeframe_days") else "") + ".",
+            f"Offer: {prof.get('offer')}" + (f", ${prof['price']}" if prof.get("price") else "") + ".", "Not for people who won't do the work. Next step: book a call.") if x))
     if len(text) < 20: raise ValueError("Paste the offer, or fill in the Offer section of the business profile")
     s = critique.score(text, "offer_hook")
     fixes = [f"{r['label']}: {r['fix']}" for r in s["rules"] if not r["pass"]]

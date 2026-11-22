@@ -166,6 +166,24 @@ def relabel(what):
         box["kind_label"] = str(what)[:60]
     return True
 
+def cap_open(credits_max):
+    """addendum c87a9f85 E-11: lower the open one_charge() box's cap (never raise it). A not-covered coach answer inside an agent-chat
+    turn is charged at most the chat_quick price, not the metered chat-turn cap. No-op outside a box."""
+    box = _ONE.get()
+    try: n = float(credits_max)
+    except (TypeError, ValueError): return False
+    if box is None or n <= 0: return False
+    with _ONE_LOCK:
+        if box.get("closed"): return False
+        box["cap"] = min(float(box.get("cap") or n), n)
+    return True
+
+def chat_quick_price():
+    try:
+        from . import price_book
+        return float(price_book.estimate("chat_quick")["credits"])
+    except Exception: return 12.0
+
 CHAT_TURN_MAX_CREDITS = 30.0
 
 def chat_cap():

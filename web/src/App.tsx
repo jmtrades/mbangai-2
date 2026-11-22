@@ -28,6 +28,8 @@ const Students = lazyR(() => import("@/views/Students"));
 const Leads = lazyR(() => import("@/views/Leads"));
 const Actions = lazyR(() => import("@/views/Actions"));
 const Settings = lazyR(() => import("@/views/Settings"));
+const MyChannels = lazyR(() => import("@/views/MyChannels"));
+const SecurityView = lazyR(() => import("@/views/Security"));
 const DayOne = lazyR(() => import("@/views/DayOne"));
 const Reviewer = lazyR(() => import("@/views/Reviewer"));
 const Critique = lazyR(() => import("@/views/Critique"));
@@ -109,6 +111,7 @@ import { CostConfirmHost, CreditsBanner, CreditsChip } from "@/components/credit
 import { setCreditsAllowed, useCredits } from "@/lib/credits";
 import { VslFunnelsScreen } from "@/components/VslFunnelCard";
 import { WebinarsScreen } from "@/components/WebinarRunCard";
+import { setCurrency } from "@/lib/currency";
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
@@ -169,7 +172,8 @@ export const SCREENS: Screen[] = [
   { key: "money-ops", label: "Revenue and refunds", feature: "ops_lead", group: "Control", el: OpsMoney },
   { key: "migration", label: "Migration and community", feature: "ops_owner", group: "Control", el: OpsMigration },
   { key: "inbox", label: "Inbox", feature: "inbox", group: "Control", el: Inbox },
-  { key: "channels", label: "Channels (simulator)", feature: "channels", group: "Control", el: Channels },
+  { key: "channels", label: "Channels", feature: "channels", group: "Control", el: Channels },
+  { key: "my-channels", label: "Channels", feature: "chat", group: "Workspace", el: MyChannels },   // master d3: a member's own channel links
   { key: "actions", label: "Actions", feature: "actions", group: "Control", el: Actions },
   { key: "scorecard", label: "Go-live scorecard", feature: "scorecard", group: "Control", el: Scorecard },
   { key: "console", label: "Owner console", feature: "console", group: "Control", el: Console },
@@ -177,6 +181,7 @@ export const SCREENS: Screen[] = [
   { key: "evals", label: "Quality checks", feature: "evals", group: "Control", el: Evals },
   { key: "audit", label: "Audit log", feature: "audit", group: "Control", el: Audit },
   { key: "settings", label: "Settings", feature: "settings", group: "Control", el: Settings },
+  { key: "security", label: "Security", feature: "security", group: "Workspace", el: SecurityView },   // master e3: two-factor sign-in
   { key: "setup", label: "Get started", feature: "setup", group: "Workspace", el: Setup },
   { key: "knowledge", label: "Your knowledge", feature: "knowledge", group: "Workspace", el: Knowledge },
   { key: "team", label: "Team", feature: "team", group: "Workspace", el: Team },
@@ -284,11 +289,14 @@ function DoorPanel({ owner }: { owner: boolean }) {
 
 function OwnerSignIn({ onDone }: { onDone: () => void }) {
   const [u, setU] = React.useState(""); const [p, setP] = React.useState(""); const [err, setErr] = React.useState<unknown>();
-  const go = async (e: React.FormEvent) => { e.preventDefault(); try { await api("/api/auth/login", { username: u, password: p }); onDone(); } catch (x) { setErr(x); } };
+  const [code, setCode] = React.useState(""); const [ask, setAsk] = React.useState(false);   // master e3: the second factor
+  const go = async (e: React.FormEvent) => { e.preventDefault(); try { await api("/api/auth/login", { username: u, password: p, ...(ask ? { code } : {}) }); onDone(); }
+    catch (x) { if (String((x as Error)?.message ?? x).includes("6-digit code")) setAsk(true); setErr(x); } };
   return (
     <form onSubmit={go} className="mt-6 grid gap-2.5">
       <input aria-label="Username" autoComplete="username" className="h-12 rounded-[10px] bg-card px-4 text-[15px] ring-1 ring-[color-mix(in_oklab,var(--foreground)_14%,transparent)] outline-none transition-shadow focus:ring-2 focus:ring-ring" value={u} onChange={(e) => setU(e.target.value)} placeholder="Username" />
       <input aria-label="Password" type="password" autoComplete="current-password" className="h-12 rounded-[10px] bg-card px-4 text-[15px] ring-1 ring-[color-mix(in_oklab,var(--foreground)_14%,transparent)] outline-none transition-shadow focus:ring-2 focus:ring-ring" value={p} onChange={(e) => setP(e.target.value)} placeholder="Password" />
+      {ask && <input aria-label="Authenticator code" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code or recovery code" className="h-12 rounded-[10px] bg-card px-4 text-[15px] ring-1 ring-[color-mix(in_oklab,var(--foreground)_14%,transparent)] outline-none focus:ring-2 focus:ring-ring" value={code} onChange={(e) => setCode(e.target.value)} />}
       <Button type="submit" variant="primary" className="mt-1 h-12 text-[15px]">Sign in</Button>
       {err !== undefined && <ErrorBox error={err} />}
     </form>
@@ -298,7 +306,7 @@ function OwnerSignIn({ onDone }: { onDone: () => void }) {
 export default function App() {
   const [me, setMe] = React.useState<Me | null | undefined>(undefined);
   const [err, setErr] = React.useState<unknown>();
-  const load = React.useCallback(() => api<Me>("/api/me").then((m) => setMe(m && m.user ? { ...m, features: (m.features || []).map((f) => (f === "assistant" ? ASK_FEATURE : f)) } : null), (e) => (e instanceof ApiError && e.status === 401 ? setMe(null) : setErr(e))), []);
+  const load = React.useCallback(() => api<Me>("/api/me").then((m) => (setCurrency(m?.currency), m)).then((m) => setMe(m && m.user ? { ...m, features: (m.features || []).map((f) => (f === "assistant" ? ASK_FEATURE : f)) } : null), (e) => (e instanceof ApiError && e.status === 401 ? setMe(null) : setErr(e))), []);
   React.useEffect(() => { load(); }, [load]);
   React.useEffect(() => sessionSignal.sub(() => setMe((m) => (m ? null : m))), []);   // audit fix: session died mid-use -> sign-in screen
   React.useEffect(() => { setCreditsAllowed(!!me?.features?.includes("usage")); }, [me]);   // P2-8: no GET /api/credits for a role without "usage" (no 403)
@@ -309,7 +317,7 @@ export default function App() {
   if (err) return <main className="p-8"><ErrorBox error={err} /></main>;
   if (me === undefined) return <main className="p-8 text-[13px] text-muted-foreground">Loading…</main>;
   if (me === null) return <SignedOut onDone={load} />;
-  const base = SCREENS.filter((s) => me.features.includes(s.feature) && (s.key !== "credits" || !!me.tenant) && !(me.tenant && MEMBER_HIDDEN.includes(s.key)));
+  const base = SCREENS.filter((s) => me.features.includes(s.feature) && (s.key !== "credits" || !!me.tenant) && !(me.tenant && MEMBER_HIDDEN.includes(s.key)) && !(s.key === "my-channels" && !me.tenant && me.features.includes("channels")));   // d3: the owner keeps the simulator screen
   // Members reads every real member workspace (/api/buyers/overview is the real owner account only), so a practice/demo owner never gets a menu item that can only show "Owner account only"
   const allowed = me.tenant ? base : [...base, ...OWNER_WS.filter((o) => me.features.includes(o.feature) && !base.some((b) => b.key === o.key) && !(o.key === "members" && me.user.demo))];
   const first = me.tenant && me.features.includes("setup") ? allowed.find((s) => s.key === "setup") : me.tenant && me.user.role === "student" ? allowed.find((s) => s.key === "home") : undefined;
@@ -356,6 +364,7 @@ const ALIASES: Record<string, string[]> = {
   approvals: ["queue"], approval: ["queue"], "practice-plan": ["my-practice"], roleplay: ["practice-calls"], "role-play": ["practice-calls"], drills: ["practice-calls"], "thinking-time": ["my-practice"], refunds: ["money-ops", "my-practice"],
   "rev-share": ["money-ops"], experiments: ["money-ops"], ecommerce: ["money-ops"], hiring: ["team-ops"], "lead-magnets": ["growth-kit"], referrals: ["growth-kit"],
   "content-calendar": ["growth-kit"], retention: ["client-ops"], lifecycle: ["client-ops"], reporting: ["client-ops"], dashboard: ["start"], tools: ["tools", "start"], home: ["today", "start"], scorecard: ["setup", "settings"],
+  "2fa": ["security"], mfa: ["security"], "two-factor": ["security"], password: ["security"],
   domains: ["settings"], domain: ["settings"], integrations: ["settings"], connections: ["settings"], account: ["settings"],
   terms: ["help"], privacy: ["help"], signup: ["start"], login: ["start"], chats: ["agent"], new: ["agent"], ads_ops: ["ads"], webinars: ["webinar"],
   console: ["settings"], evals: ["settings"], migration: ["settings"],
@@ -371,7 +380,7 @@ const ALIASES: Record<string, string[]> = {
   usage: ["usage", "credits"], credits: ["credits", "billing"], goals: ["goals", "goal-engine"], reviewer: ["reviewer", "critique"], review: ["reviewer", "critique", "agent"], reviews: ["reviewer", "critique", "agent"], coach: ["coach", "agent"],
   pipeline: ["pipeline", "crm", "leads"], crm: ["crm", "leads"], calls: ["calls", "sales"], sales: ["sales", "calls"], checkin: ["checkin", "accountability"],
   coaching: ["coaching", "coach"], onboarding: ["onboarding", "setup"], diagnostic: ["diagnostic", "agent"], profile: ["profile", "settings"],
-  team: ["team", "team-ops", "settings"], inbox: ["inbox", "queue"], channels: ["channels", "settings"], audit: ["audit", "settings"], today: ["today", "start"],
+  team: ["team", "team-ops", "settings"], inbox: ["inbox", "queue"], channels: ["channels", "my-channels", "settings"], audit: ["audit", "settings"], today: ["today", "start"],
   help: ["help", "support"], leads: ["leads", "crm"], ads: ["ads", "studio"], webinar: ["webinar", "webinars"], studio: ["studio", "ads"], accountability: ["accountability", "students"],
   queue: ["queue"], deliverables: ["deliverables", "agent?lib"], knowledge: ["knowledge", "kbimport"], settings: ["settings"], start: ["start", "today", "agent"], agent: ["agent"],
 };
@@ -413,6 +422,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
         <TopBar group={cur?.group} label={cur?.label} onFind={() => setFind(true)} ask={me.features.includes(ASK_FEATURE) && cur?.key !== "ask"}
           extra={metered ? <CreditsChip credits={cr.credits} onOpen={() => go("credits")} /> : undefined} />
         <main className="mx-auto w-full max-w-[1200px] px-6 pt-8 pb-16 lg:px-14 lg:pt-14 lg:pb-24">
+          {me.view_as && <div role="note" data-testid="view-as-banner" className="mb-6 flex flex-wrap items-center gap-3 border-l-2 border-warn py-1 pl-4 text-[13px]"><span className="font-medium text-warn">Viewing as {me.view_as.name} (read-only).</span><span className="text-muted-foreground">Nothing can be changed from here.</span><button type="button" className="underline" onClick={async () => { await fetch("/api/owner/view-as/end", { method: "POST", credentials: "same-origin" }); location.hash = "#/members"; location.reload(); }}>End view</button></div>}
           {me.tenant?.sample && <div role="note" className="mb-8 border-l-2 border-warn py-1 pl-4 text-[13px]"><span className="font-medium text-warn">EXAMPLE DATA.</span> <span className="text-muted-foreground">This is a shared sample workspace for a made-up business. Every person, lead and number here is fictional; other visitors can see what you type. Settings, knowledge and team are read-only.</span></div>}
           {showsSupport(me) && <StatusBanner />}
           {metered && cur?.key !== "credits" && <CreditsBanner credits={cr.credits} signal={cr.signal} onTopUp={() => go("credits")} />}

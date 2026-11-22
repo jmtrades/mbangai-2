@@ -62,7 +62,7 @@ def pricing():
 <a href='/#/signup'>Create your account</a>.</p>
 <h2>Plans</h2>
 <div class='tw'><table><thead><tr><th>Plan</th><th>Price</th><th>Credits</th><th>Includes</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
-<p class='muted'>Prices are in pounds sterling and exclude VAT where it applies. Annual billing is ten times the monthly price. Unused plan credits roll over once, up to half.</p>
+<p class='muted'>Prices are in pounds sterling and exclude VAT where it applies. Annual billing is ten times the monthly price. On paid plans, up to half of an unused allowance rolls over once; the Free plan has no rollover.</p>
 <h2>Credit packs</h2>
 <ul>{''.join(packs)}</ul>
 <p>Questions about pricing: <a href='mailto:{_email()}'>{_email()}</a>. Refund terms: <a href='/refunds'>Refunds and Credits</a>.</p>"""

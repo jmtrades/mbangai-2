@@ -67,7 +67,7 @@ def _run_student(question, history=None, student=None, _started=None, no_budget=
                 if box is not None:   # our own charge box: one labelled 0-credit ledger row (credits.no_charge), never coach_answer
                     _fb.void_charge(); _fb.void_reason(NOT_COVERED_CHARGE_NOTE)
                 else:   # inside a chat turn's charge (agent chat): the turn's one row is labelled a short answer, not a coach answer
-                    try: usage.relabel("Short answer")
+                    try: usage.relabel("Short answer"); usage.cap_open(usage.chat_quick_price())   # E-11: at most the chat_quick price
                     except Exception: pass
                 out["cost_credits"] = 0; out["charge"] = "no_charge"
                 try: db.x("UPDATE runs SET output=json_set(output,'$.cost_credits',0,'$.charge','no_charge') WHERE id=? AND json_valid(output)", (out.get("_run_id"),))
@@ -420,6 +420,9 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         if _a3 != answer: r.note("Still guard: the text referred to stills/screenshots but none is attached; those words were removed."); answer = _a3
     if cites and real and tenancy_client() and GROUNDED_MARK not in answer:   # FINAL A2: a neutral marker on grounded member answers
         answer = answer.rstrip() + "\n\n" + grounded_marker(cites)
+    elif tenancy_client() and answer and covered in ("yes", "partial") and not general and not _has_lesson_line(answer):
+        rel = related_lessons_line(locals().get("ev") or [])   # addendum c87a9f85 P0-3: a core-topic answer always names a lesson (neutral title)
+        if rel: answer = answer.rstrip() + "\n\n" + rel; r.note("No citation survived verification: the nearest lessons are named by neutral title.")
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
                      **({"memory": {"ids": mem["ids"][:40], "rules": len(mem["rules"]), "honoured": len(honoured)}} if (mem["ids"] or mem["rules"]) else {}),
                      "provenance": prov, **bp_flags, "general_advice": bool(general), **({"label": GENERAL_LABEL} if general else {}),
@@ -632,6 +635,15 @@ def honest_not_covered(answer, what=None, question=None):
 
 GROUNDED_MARK = "From your programme"
 _NO_NAMES = re.compile(r"\b(?:jeremy\s+)?haynes\b|\bm[\s-]?bang\b(?!\s+ai)|\b(?:kajabi|youtube|vimeo|wistia|loom|xai|grok|openai|kie(?:\.ai)?)\b", re.I)   # P9 addendum L8: + kie (image/video provider)
+def _has_lesson_line(answer):
+    return bool(re.search(r"_(?:From your playbook|From your programme|Related lessons)\b", answer or "")) or GROUNDED_MARK in (answer or "")
+
+def related_lessons_line(ev, n=2):
+    """'_Related lessons: <title>; <title>_' from the passages an answer was retrieved against (neutral titles only), or ''."""
+    from .. import member_method
+    ts = list(dict.fromkeys(t for t in (member_method.neutral_title((e or {}).get("title")) for e in (ev or [])) if len(t) >= 4))[:n]
+    return ("_Related lessons: " + "; ".join(ts) + "_") if ts else ""
+
 def grounded_marker(cites):
     """FINAL A2: '_From your programme: Programme, <lesson>, <time>; ..._' (member-safe labels only: no teacher, brand or provider
     names; the label is attribution.member_cite's 'Programme, <lesson>, <time>' or the programme library's topic label)."""

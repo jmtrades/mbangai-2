@@ -163,6 +163,6 @@ def test_chat_double_send_while_running_runs_and_charges_once(ws, monkeypatch):
     gate.set()
     for th in threading.enumerate():
         if th.name == f"agent-{mid}": th.join(30)
-    rows = [r for r in credits.history(500) if float(r["amount"]) < 0 and f"message {mid})" in (r["detail"] or "")]
+    rows = [r for r in credits.history(500, member=False) if float(r["amount"]) < 0 and f"message {mid})" in (r["detail"] or "")]
     assert ran == [mid] and len(rows) == 1, (ran, rows)
 

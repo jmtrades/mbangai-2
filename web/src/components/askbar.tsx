@@ -9,8 +9,9 @@ import { cn } from "@/lib/utils";
 import { Badge, Button, useBrand, NeutralContext } from "@/components/ui";
 import { METHOD_LABEL } from "@/lib/brand";
 import { SiteCard } from "@/components/SiteCard";
+import { example } from "@/lib/currency";
 
-const PROMPTS = ["Make me 3 ads for my offer", "Write my VSL script", "Build my funnel", "Plan my webinar", "Do the media buying, £50/day", "Find me clients"];
+const PROMPTS = ["Make me 3 ads for my offer", "Write my VSL script", "Build my funnel", "Plan my webinar", `Do the media buying, ${example("50")}/day`, "Find me clients"];
 
 /** Compact command bar for the top bar. Opens the Ask screen; ⌘/ or "/" focuses it. */
 export function AskBarTop() {
@@ -56,7 +57,7 @@ export function AskHero({ title, subtitle, autoFocus, initial = "" }: { title?: 
       <div className={cn("mt-7 rounded-[18px] bg-card p-2 shadow-[0_1px_0_rgba(0,0,0,0.03),0_12px_40px_-18px_rgba(30,20,10,0.25)] ring-1 ring-[color-mix(in_oklab,var(--foreground)_10%,transparent)] transition-shadow focus-within:ring-[color-mix(in_oklab,var(--signal)_60%,transparent)]")}>
         <textarea ref={ta} value={v} onChange={(e) => setV(e.target.value)} rows={2} aria-label={`Tell ${brand} what to do`}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); go(); } }}
-          placeholder="Tell it what you want done. “Make me 3 ads for my £2k fitness offer”, “do the media buying on £50 a day”, “build the funnel”…"
+          placeholder={`Tell it what you want done. “Make me 3 ads for my ${example("2k")} fitness offer”, “do the media buying on ${example("50")} a day”, “build the funnel”…`}
           className="ask-input block w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-[16px] leading-[1.5] outline-none placeholder:text-muted-foreground" />
         <div className="flex items-center justify-between gap-3 px-2 pb-1">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground" role="radiogroup" aria-label="How the AI should build it">

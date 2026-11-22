@@ -33,6 +33,7 @@ import { creditsChanged, noteCreditEvent, useCredits } from "@/lib/credits";
 import { CreditsChip } from "@/components/credits";
 import { SiteCard, DomainCard, PageThumb, type Site, type DomainRow } from "@/components/SiteCard";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
+import { amount, example, hasSymbol } from "@/lib/currency";
 
 const A = `${ASK_API}/agent`;
 type Ev = { t: string; ts?: number; at?: number; i?: number; [k: string]: unknown };
@@ -193,7 +194,8 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   };
   const submit = async (text: string) => {
     const t = text.trim(); const files = att.ready;
-    if ((!t && !files.length) || sending || th.running || att.busy) return;
+    if (th.running && !files.length && isStop(t)) { stopRun(); }   // E-04: a typed STOP always goes through, even mid-build
+    else if ((!t && !files.length) || sending || th.running || att.busy) return;
     setSending(true); setNote(null); pinned.current = true; stopSpeaking(); setShowLib(false);
     const now = Date.now() / 1000;
     const shown = t || (files.some((f) => f.kind === "recording" || f.kind === "transcript") ? "Review this call." : "Review this.");
@@ -265,7 +267,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
     </>
   );
   const composerFor = (big?: boolean) => (
-    <Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={big ? sending : busyAll} onStop={!big && th.running ? stopRun : undefined} autoFocus={big && typeof matchMedia !== "undefined" && matchMedia("(min-width: 768px)").matches} big={big} tools={tools} top={<AttachChips att={att} />}
+    <Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={big ? sending : busyAll} onStop={th.running ? stopRun : undefined} autoFocus={big && typeof matchMedia !== "undefined" && matchMedia("(min-width: 768px)").matches} big={big} tools={tools} top={<AttachChips att={att} />}
       canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => att.add(f)} status={mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : mic.msg} />
   );
   const empty = !cur || (th.msgs !== null && th.msgs.length === 0 && !th.err);
@@ -355,7 +357,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
 
 function Welcome({ hello, brand, onPick, composer, note, outCr }: { hello: Hello | null; brand: string; onPick: (t: string) => void; composer: React.ReactNode; note: string | null; outCr: { message?: string; button?: OutButton } | null }) {
   const p = hello?.profile ?? {};
-  const bits = [p.business_name && String(p.business_name).replace(/\s*\(DEMO\)$/, ""), p.niche, p.offer, p.price && `£${Number(p.price).toLocaleString("en-GB")}`, p.tone && `${p.tone} tone`].filter(Boolean) as string[];
+  const bits = [p.business_name && String(p.business_name).replace(/\s*\(DEMO\)$/, ""), p.niche, p.offer, p.price && amount(Number(p.price)), p.tone && `${p.tone} tone`].filter(Boolean) as string[];
   const hour = new Date().getHours();
   const hi = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   return (
@@ -396,7 +398,7 @@ function Welcome({ hello, brand, onPick, composer, note, outCr }: { hello: Hello
 function QuickWin({ onPick }: { onPick: (t: string) => void }) {
   const [f, setF] = React.useState({ offer: "", who: "", price: "", name: "" });
   const ok = f.offer.trim().length > 3 && f.who.trim().length > 2;
-  const go = () => { if (!ok) return; const pr = f.price.trim(); onPick(`My business: ${f.name.trim() ? `${f.name.trim()}. ` : ""}I sell ${f.offer.trim()} to ${f.who.trim()}${pr ? ` at ${/^[£$€]/.test(pr) ? pr : `£${pr}`}` : ""}. Save that as my business profile and give me my first win.`); };
+  const go = () => { if (!ok) return; const pr = f.price.trim(); onPick(`My business: ${f.name.trim() ? `${f.name.trim()}. ` : ""}I sell ${f.offer.trim()} to ${f.who.trim()}${pr ? ` at ${hasSymbol(pr) ? pr : example(pr)}` : ""}. Save that as my business profile and give me my first win.`); };
   const inp = "h-10 w-full rounded-[10px] border border-border bg-background px-3 text-[13.5px] outline-none focus:border-foreground/40";
   return (
     <form onSubmit={(e) => { e.preventDefault(); go(); }} className="mt-6 rounded-[18px] border border-signal/30 bg-card p-4 sm:p-5" aria-label="Get your first win">
@@ -405,7 +407,7 @@ function QuickWin({ onPick }: { onPick: (t: string) => void }) {
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         <label className="text-[12px] text-muted-foreground">What you sell<input className={inp} value={f.offer} onChange={(e) => setF({ ...f, offer: e.target.value })} placeholder="6-week fat loss coaching" /></label>
         <label className="text-[12px] text-muted-foreground">Who it's for<input className={inp} value={f.who} onChange={(e) => setF({ ...f, who: e.target.value })} placeholder="busy dads 35-50" /></label>
-        <label className="text-[12px] text-muted-foreground">Price (optional)<input className={inp} inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} placeholder="£497" /></label>
+        <label className="text-[12px] text-muted-foreground">Price (optional)<input className={inp} inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} placeholder={example("497")} /></label>
         <label className="text-[12px] text-muted-foreground">Business name (optional)<input className={inp} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Dad Fit" /></label>
       </div>
       <button type="submit" disabled={!ok} className="mt-3 h-10 w-full rounded-full bg-foreground px-5 text-[13.5px] font-medium text-background transition disabled:opacity-40 sm:w-auto">Save it and give me my first win →</button>
@@ -413,11 +415,15 @@ function QuickWin({ onPick }: { onPick: (t: string) => void }) {
   );
 }
 
+/* E-04: the opt-out words the server honours with "Stopped." at 0 credits (operator_ai/optout.py) */
+const STOP_RX = /^\s*(?:stop(?: all| it| now)?|unsubscribe|unsub|opt[ -]?out|end|quit|cancel)\s*[.!]*\s*$/i;
+const isStop = (t: string) => STOP_RX.test(t || "");
+
 function Composer({ value, set, onSend, onStop, busy, autoFocus, big, tools, top, canEmpty, onFiles, status }: { value: string; set: (s: string) => void; onSend: () => void; onStop?: () => void; busy: boolean; autoFocus?: boolean; big?: boolean; tools?: React.ReactNode; top?: React.ReactNode; canEmpty?: boolean; onFiles?: (f: File[]) => void; status?: string | null }) {
   const ref = React.useRef<HTMLTextAreaElement>(null);
   const [drag, setDrag] = React.useState(false);
   React.useLayoutEffect(() => { const el = ref.current; if (!el) return; el.style.height = "0px"; el.style.height = `${Math.min(el.scrollHeight, 260)}px`; }, [value]);
-  const can = (!!value.trim() || !!canEmpty) && !busy;
+  const can = (!!value.trim() || !!canEmpty) && (!busy || isStop(value));   // E-04: STOP can be sent while a build runs
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (can) onSend(); }}
       onDragOver={(e) => { if (onFiles && e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDrag(true); } }} onDragLeave={() => setDrag(false)}

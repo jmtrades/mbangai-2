@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
 import { DeletionQueue, PendingDelete, type Pending } from "@/components/DeletionRequests";
 import { FileButtons, PlanList, Tiles, eyebrow, type PlanItem, type Tile } from "@/components/OfficeCards";
+import { example, sym } from "@/lib/currency";
 
 type P = { me: Me; go: (k: string) => void };
 const O = "/api/office";
@@ -222,7 +223,7 @@ function AutonomyCard({ tools }: { tools: RuleRow[] }) {
       {err && <ErrorBox error={err} />}
       {f.paused && <p className="mb-3 rounded-md border border-border p-3 text-[13px]"><Badge tone="warn">Paused</Badge> Everything automatic is stopped. Resume when you're ready.</p>}
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-[13px]">Monthly ad-spend cap (£{f.limits ? `, up to ${f.limits.ad_cap_month.toLocaleString("en-GB")}` : ""})<input type="number" min={0} max={f.limits?.ad_cap_month} value={f.ad_cap_month} onChange={(e) => setF({ ...f, ad_cap_month: Number(e.target.value) })} className={cn(input, "mt-1 w-full")} /></label>
+        <label className="text-[13px]">Monthly ad-spend cap ({sym() || "your currency"}{f.limits ? `, up to ${f.limits.ad_cap_month.toLocaleString("en-GB")}` : ""})<input type="number" min={0} max={f.limits?.ad_cap_month} value={f.ad_cap_month} onChange={(e) => setF({ ...f, ad_cap_month: Number(e.target.value) })} className={cn(input, "mt-1 w-full")} /></label>
         <label className="text-[13px]">Credits cap{f.limits ? ` (up to ${f.limits.credits_cap.toLocaleString("en-GB")}${f.limits.credits_cap_why ? `: ${f.limits.credits_cap_why}` : ""})` : ""}<input type="number" min={0} max={f.limits?.credits_cap} value={f.credits_cap} onChange={(e) => setF({ ...f, credits_cap: Number(e.target.value) })} className={cn(input, "mt-1 w-full")} /></label>
       </div>
       <p className="mt-4 text-[12.5px] font-medium text-muted-foreground">Where I may act on my own</p>
@@ -312,7 +313,7 @@ export function Pipeline(_: P) {
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_0.7fr_1.4fr_0.9fr_auto]">
             <input className={input} placeholder="Name" aria-label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
             <input className={input} placeholder="Company" aria-label="Company" value={f.company} onChange={(e) => setF({ ...f, company: e.target.value })} />
-            <input className={input} placeholder="Value £" aria-label="Value" inputMode="decimal" value={f.value} onChange={(e) => setF({ ...f, value: e.target.value })} />
+            <input className={input} placeholder={`Value ${sym()}`.trim()} aria-label="Value" inputMode="decimal" value={f.value} onChange={(e) => setF({ ...f, value: e.target.value })} />
             <input className={input} placeholder="Next step" aria-label="Next step" value={f.next_step} onChange={(e) => setF({ ...f, next_step: e.target.value })} />
             <input className={input} type="date" aria-label="Follow-up date" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} />
             <Button onClick={add} disabled={!f.name.trim()}><Plus size={14} /> Add</Button>
@@ -385,7 +386,7 @@ export function WorkspaceData({ me }: P) {
         {!s.client && me?.user.role === "owner" && !me?.user.demo && <DeletionQueue />}
         {s.client && <>
           <Card>
-            <CardHeader title="Clean workspace" subtitle={`Clears your chats, builds, pages, leads, deals, memory and playbooks (${s.rows.toLocaleString()} items now). ${s.keeps}`} />
+            <CardHeader title="Clean workspace" subtitle={`Clears your chats, builds, pages, leads, deals, memory and playbooks (${s.rows ? `${s.rows.toLocaleString()} item${s.rows === 1 ? "" : "s"} now` : "no items to clear yet"}). ${s.keeps}`} />
             <div className="flex flex-wrap items-center gap-2"><input className={cn(input, "max-w-xs")} placeholder={`Type ${s.wipe_phrase}`} aria-label="Confirm wipe" value={w} onChange={(e) => setW(e.target.value)} disabled={!s.enabled} /><Button variant="danger" onClick={wipe} disabled={!s.enabled || busy || w.trim().toUpperCase() !== s.wipe_phrase}>Wipe workspace</Button></div>
           </Card>
           <Card>
@@ -434,7 +435,7 @@ function ToolAccess({ slug, initial }: { slug: string; initial?: Login }) {
     </div>
   );
 }
-const IDEAS = ["Build me an ROI calculator for my coaching offer at £3000", "Make me a lead quiz for my audience", "Build an ad budget planner", "Make a client intake form", "Build a weekly KPI tracker", "Make a launch checklist: offer, page, ads, emails, follow-up"];
+const IDEAS = [`Build me an ROI calculator for my coaching offer at ${example("3000")}`, "Make me a lead quiz for my audience", "Build an ad budget planner", "Make a client intake form", "Build a weekly KPI tracker", "Make a launch checklist: offer, page, ads, emails, follow-up"];
 export function Tools(_: P) {
   const d = useAsync(() => api<{ sites: SiteRow[] }>(`${ASK_API}/sites`));
   if (d.error !== undefined) return <ErrorBox error={d.error} />;

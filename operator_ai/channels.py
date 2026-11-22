@@ -97,8 +97,20 @@ def _reply(chat, frm, user, text, run_id=None, kind="reply", coaching=False):
     coaching = bool(coaching and user)
     g = guardrails.check(text, coaching=coaching)
     if g.get("blocked"): text = "I can't send that answer as written. A coach will follow up."
-    mid = _log("out", chat, frm, user and user["username"], text, "pending_approval", run_id=run_id)
     ch = CH.get()
+    # master d3: a reply to the linked member themself, in a private chat, goes straight to them when the channel is live (no approval:
+    # it is their own question). Groups, unlinked people and anything the guard blocked stay drafts; a closed gate falls back to a draft.
+    if user and not g.get("blocked") and chat.get("type", "private") == "private" and not SIMULATED.get():
+        try:
+            from . import channels_ext
+            if channels_ext.live_state(ch)["live"]:
+                mid = _log("out", chat, frm, user["username"], text, "sending", run_id=run_id)
+                channels_ext.deliver_self(ch, mid, chat.get("id"), text, user["username"])
+                return {"message_id": mid, "queue_id": None, "text": text, "status": "delivered_live"}
+        except Exception as e:
+            try: db.audit(user["username"], f"{ch}_self_reply_held", "channel", f"kept as a draft: {type(e).__name__}")
+            except Exception: pass
+    mid = _log("out", chat, frm, user and user["username"], text, "pending_approval", run_id=run_id)
     qid = db.enqueue(run_id, ch, f"{ch} {kind}", f"{ch} (MOCK transport)", (user or {}).get("display") or f"{ch}:{frm.get('id')}",
                      f"{LABEL[ch]} reply to {(user or {}).get('display') or 'unlinked user'}", text,
                      {"channel_message": mid, "chat_id": chat.get("id"), "transport": "mock", "go_live": GO_LIVE[ch], "prospect_facing": False, "coaching": coaching,

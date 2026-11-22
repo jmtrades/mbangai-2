@@ -326,7 +326,24 @@ def balance():
                              "awaiting_renewal": bool(w.get("sub_id")) and time.time() >= w["cycle_end"]},
             # C16: counted from the ledger (this cycle / all time), so they move with real builds and answers
             "used_for": _safe_used_for(w["cycle_start"]), "used_for_all_time": _safe_used_for(None),
+            **_rules(w["plan"]),
             **(_v2_balance_extra() if _v2() else {})}
+
+def _rules(plan):
+    """Addendum c87a9f85 P0-9: the coach-answer cap and the rollover rule, from the same sources /pricing and the legal page use."""
+    out = {}
+    try:
+        from . import usage; out["answer_max"] = usage.answer_cap()
+    except Exception: pass
+    try:
+        if _v2(): pct = 0 if plan == "free" else int(_rollover_pct(plan) or 0)
+        else: pct = 100 if int(config().get("rollover_months") or 0) >= 1 else 0
+        out["rollover_pct"] = pct
+        out["rollover_text"] = (f"Up to {'all' if pct >= 100 else ('half' if pct == 50 else f'{pct}%')} of an unused allowance rolls over once, "
+                                "then expires at the end of the next cycle." if pct > 0 else
+                                ("The Free plan's unused allowance doesn't carry over." if plan == "free" else "Unused allowance doesn't carry over."))
+    except Exception: pass
+    return out
 
 def _safe_used_for(since):
     try: return used_for(since)
@@ -635,15 +652,30 @@ def row_label(r):
     if m: return ROW_LABEL.get(m.group(1), m.group(1).title())
     return "Credits added" if float(r.get("amount") or 0) > 0 else "AI work"
 
+# addendum c87a9f85 P0-9: hold/settle diagnostics, raw action codes and chat pointers never reach a member either
+_ACTION_CODE = re.compile(r"^\s*[\d.,]+\s+[a-z]+_[a-z0-9_]+\b\s*", re.I)            # "6 browser_minute browser session"
+_SETTLE = re.compile(r"\bsettled at\s+[\d.,]+\s+of\s+[\d.,]+\s+held\b.*$", re.I)   # "settled at 70 of 420 held 1 min, closed"
+_POINTER = re.compile(r"\s*\(\s*thread\s+\d+(?:\s*,\s*message\s+\d+)?\s*\)|\b(?:thread|message)\s+\d+\b", re.I)
+_CODE_WORD = re.compile(r"\b[a-z]+_[a-z0-9_]+\b")
+
 def member_detail(det):
-    """A ledger detail as a member may read it: no over-cap diagnostics, token counts or internal run numbers (fix-all P0-9)."""
+    """A ledger detail as a member may read it: no over-cap diagnostics, token counts or internal run numbers (fix-all P0-9),
+    no hold/settle arithmetic, action codes (browser_minute) or thread/message pointers (addendum c87a9f85 P0-9)."""
     d = _INTERNAL.sub("", str(det or ""))
+    if _SETTLE.search(d): d = _SETTLE.sub("Unused credits from this action given back", d)
+    d = re.sub(r"^\s*released:\s*", "Not used: ", d, flags=re.I)
+    d = _ACTION_CODE.sub("", d)
+    d = _POINTER.sub("", d)
+    d = _CODE_WORD.sub(lambda m: ROW_LABEL.get(m.group(0), "").lower() or m.group(0).replace("_", " "), d)
+    d = re.sub(r"\s*\|\s*released:.*$", "", d, flags=re.I)
+    d = re.sub(r"[\s,]*\b(?:held|closed)\s*$", "", d, flags=re.I)
     d = re.sub(r"^\s*agent reviewer\b", "Work review", d, flags=re.I)
     d = re.sub(r"^\s*agent [a-z_]+\b", "Agent work", d, flags=re.I)
     d = re.sub(r"^\s*coach\b", "Coach answer", d)
     return re.sub(r"\s{2,}", " ", d).strip()
 
-def history(limit=100):
+def history(limit=100, member=True):
+    """The ledger as the member sees it. member=False keeps the stored detail (owner diagnostics / tests: thread and message pointers)."""
     rows = [dict(r) for r in _history_rows(limit)]
     for r in rows:
         r["label"] = row_label(r)
@@ -651,7 +683,7 @@ def history(limit=100):
             r["detail"] = _what(r["detail"]) or r["label"]
         elif re.match(r"^\s*[\d.,]+\s+\w+\s*$", str(r.get("detail") or "")) or not str(r.get("detail") or "").strip():
             r["detail"] = (r["label"] + (" · " + str(r["detail"]).strip() if str(r.get("detail") or "").strip() else "")).strip()
-        r["detail"] = member_detail(r["detail"]) or r["label"]
+        if member: r["detail"] = member_detail(r["detail"]) or r["label"]
     return rows
 
 USED_FOR = (("webinars", ("Webinar build",)), ("coaching_answers", ("Coach answer",)), ("chat_answers", ("Chat answer", "Quick reply", "AI answer")),

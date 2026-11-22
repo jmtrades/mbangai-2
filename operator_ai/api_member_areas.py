@@ -27,6 +27,20 @@ def _cols():
     except Exception: return set()
 
 
+@router.post("/api/leads/search")
+def lead_search_run(p: dict = Body(...), u=Depends(R("leads"))):
+    """addendum c87a9f85 E-13: the Leads page's "Find leads": the same lead_search.find path the chat uses (one lead search, P0-5).
+    No AI and no credits; rows are saved to Leads and openers wait in the approval queue. Not connected -> an honest note, no DEMO rows."""
+    q = _s(p, "query", 300).strip()
+    if len(q) < 3: raise HTTPException(400, "Say who you're looking for, e.g. \"fitness coaches in Manchester on Instagram\".")
+    from . import lead_search
+    res = lead_search.find(q, user=u)
+    keep = ("name", "handle", "platform", "niche", "offer", "url", "followers", "fit")
+    return {"query": q, "connected": bool(res.get("connected")), "message": res.get("message") or "", "credits": 0,
+            "rows": [{k: r.get(k) for k in keep if r.get(k) is not None} for r in res.get("rows") or []],
+            "saved": len(res.get("saved") or []), "openers": len(res.get("openers") or [])}
+
+
 @router.post("/api/leads")
 def lead_create(p: dict = Body(...), u=Depends(R("leads"))):
     name, email = _s(p, "name", 120), _s(p, "email", 200).lower()
@@ -157,7 +171,8 @@ def _slot(v):
 def lead_propose_time(lid: int, p: dict = Body(...), u=Depends(R("leads"))):
     """A19: "Propose a time". The member gives 1-3 slots (ISO time with an offset) from their own availability; one booking DRAFT goes to
     the approval queue carrying meta.booking (start, minutes, tz) so approving it books through the connected calendar (delivery_bridge,
-    which says PRACTICE when none is connected). Reminders are only drafted after a booking is confirmed. Nothing is sent or booked here."""
+    which says PRACTICE when none is connected). Addendum c87a9f85 E-05: the G22 follow-ups (day 3/7/14, the shared cadence) are drafted
+    with it, held, unless they already exist; calendar reminders still wait for a confirmed booking. Nothing is sent or booked here."""
     import datetime as dt
     row = db.q("SELECT * FROM leads WHERE id=?", (lid,), one=True)
     if not row: raise HTTPException(404, "That lead isn't in your workspace.")
@@ -183,9 +198,36 @@ def lead_propose_time(lid: int, p: dict = Body(...), u=Depends(R("leads"))):
                      meta={"prospect_facing": True, "transactional": True, "lead_id": lid, "draft_only": True, "source": "propose_time",
                            "booking": {"start": slots[0].isoformat(), "minutes": minutes, "tz": tz, "title": "Call", "options": [d.isoformat() for d in slots]}})
     item = db.q("SELECT id, status, kind, channel, recipient, subject, body, created FROM queue WHERE id=?", (qid,), one=True)
-    db.audit(u["username"], "booking_proposed", f"queue:{qid}", f"lead:{lid}; draft only, waiting for approval")
-    return {"ok": True, "draft": item, "sent": False, "booked": False,
-            "message": "Booking draft saved in your approval queue. Nothing is sent or booked until you approve it there."}
+    fus = _propose_followups(lid, row, to, first, slots[0], fmt)
+    db.audit(u["username"], "booking_proposed", f"queue:{qid}", f"lead:{lid}; draft only, waiting for approval; {len(fus)} follow-up drafts")
+    return {"ok": True, "draft": item, "sent": False, "booked": False, "followups": fus,
+            "message": "Booking draft saved in your approval queue" + (f", with {len(fus)} follow-ups (day {', '.join(str(f['day']) for f in fus)})" if fus else "") +
+                       ". Nothing is sent or booked until you approve it there."}
+
+
+def _propose_followups(lid, row, to, first, slot, fmt):
+    """E-05: day 3/7/14 follow-up drafts after a proposed time (the G22 cadence), held in the queue with meta.lead_id. Deduplicated: none
+    are added while this lead already has follow-up drafts waiting."""
+    import time as _t
+    from . import followup_cadence as _fc, settings
+    waiting = db.q("SELECT meta FROM queue WHERE status IN ('pending','blocked_guardrail') AND kind LIKE 'follow-up%'") or []
+    for w in waiting:
+        try:
+            if str(json.loads(w["meta"] or "{}").get("lead_id")) == str(lid): return []
+        except Exception: pass
+    brand = ((settings.get("business", {}) or {}).get("name") or "the team")
+    ask = f"{fmt(slot)} is still free for a short call if you'd like it."
+    cad = list(_fc.days()); out = []
+    for i, day in enumerate(cad):
+        if i == 0: body = f"Hi {first},\n\nJust making sure my note about a call reached you. {ask}\n\nSpeak soon,\n{brand}"
+        elif i == len(cad) - 1: body = (f"Hi {first},\n\nLast note from me on this. If now isn't the right time, no problem at all. Whenever you're ready, "
+                                       f"reply here and I'll pick it up.\n\nSpeak soon,\n{brand}")
+        else: body = f"Hi {first},\n\nA quick nudge in case the times got buried. Reply with a time that suits you and I'll send the invite.\n\nSpeak soon,\n{brand}"
+        q = db.enqueue(None, "sales", f"follow-up {i + 1}", "email", to, "Re: a time for our call", body,
+                       meta={"prospect_facing": True, "lead_id": lid, "draft_only": True, "source": "propose_time", "day": day, "followup": True,
+                             "send_at": _t.time() + day * 86400})
+        if q: out.append({"queue_id": q, "day": day})
+    return out
 
 
 @router.post("/api/leads/{lid}/outreach")

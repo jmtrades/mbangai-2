@@ -40,6 +40,25 @@ NOT_PROFILES = {"p", "reel", "reels", "explore", "accounts", "stories", "watch",
                 "signin", "signup", "checkpoint", "authwall", "settings", "messages", "direct", "inbox"}
 SKIP_SITES = re.compile(r"(?:^|\.)(?:wikipedia\.org|reddit\.com|quora\.com|amazon\.|linkedin\.com|pinterest\.|medium\.com|forbes\.com|indeed\.|glassdoor\.|"
                         r"influencers\.club|feedspot\.com|duckduckgo\.com|google\.|bing\.com|yelp\.)", re.I)
+# addendum c87a9f85 P0-5: reference pages, institutions and chains are never a prospect ("Boulder university gym", "Crunch Fitness",
+# a dictionary entry, "No relevant data found"). Hosts first, then the words an organisation or reference page uses about itself.
+NOT_A_PERSON_HOST = re.compile(r"(?:\.edu|\.gov|\.ac\.[a-z]{2}|\.edu\.[a-z]{2}|\.gov\.[a-z]{2})$|(?:^|\.)(?:dictionary\.|merriam-webster\.|"
+                               r"cambridge\.org|collinsdictionary\.|wiktionary\.|britannica\.|thefreedictionary\.|vocabulary\.com|crunch\.com|"
+                               r"planetfitness\.|24hourfitness\.|lafitness\.|anytimefitness\.|puregym\.|thegymgroup\.|equinox\.com|goldsgym\.|"
+                               r"orangetheory\.|f45training\.|ymca|bark\.com|thumbtack\.com|trustpilot\.|tripadvisor\.|groupon\.|eventbrite\.)", re.I)
+NOT_A_PERSON_TEXT = re.compile(r"\b(?:no relevant data|no results found|page not found|dictionary|definition of|meaning of|thesaurus|"
+                               r"university|college|campus|recreation cent(?:er|re)|student (?:rec|life)|athletics department|"
+                               r"gym (?:near you|locations?)|find a (?:gym|club|location)|club locations?|membership (?:plans?|options?|fees?)|"
+                               r"join (?:the|our) gym|franchise|locations near|jobs at|careers at|best \d+ |top \d+ |\d+ best )", re.I)
+
+
+def not_a_person(c):
+    """True when a search hit is a reference page, institution, chain or listicle, not one coach or creator's own profile."""
+    host = urllib.parse.urlsplit(str(c.get("url") or "")).hostname or ""
+    if NOT_A_PERSON_HOST.search(host): return True
+    blob = " ".join(str(c.get(k) or "") for k in ("name", "title", "snippet"))
+    return bool(NOT_A_PERSON_TEXT.search(blob))
+
 OFFER = re.compile(r"stan\.store|linktr\.ee|beacons\.ai|calendly\.com|kajabi|skool\.com|teachable|thinkific|podia|systeme\.io|clickfunnels|"
                    r"\bapply\b|book a call|free (?:call|guide|training)|coaching program|1:1|join (?:my|the) (?:program|community)", re.I)
 FOLLOW = re.compile(r"([\d.,]+)\s*([KkMm])?\+?\s*(?:Followers|followers|subscribers|Subscribers|likes)")
@@ -356,6 +375,8 @@ def find(icp, platforms=None, limit=8, enrich_pages=True, search=None, on_step=N
                 dup = seen[ident["key"]]; dup.setdefault("also_found_via", []).append(q)
                 if h["url"] not in dup.setdefault("also_seen_as", []) and h["url"].split("?")[0] != dup["url"]: dup["also_seen_as"].append(h["url"][:200])
                 continue
+            if not_a_person({"url": pr[2], "title": h.get("title"), "snippet": h.get("snippet")}):   # addendum c87a9f85 P0-5
+                refused.append({"url": pr[2], "source_limitation": "not_a_person", "note": "reference page, institution or chain: not a prospect"}); continue
             title = re.sub(r"\s*[•|·-]\s*(Instagram|TikTok|YouTube|Facebook|X)\b.*$", "", h.get("title") or "").strip()
             name = re.sub(r"\(@?[\w.]+\)", "", title).strip(" |-•") or pr[1]
             followers = parse_count(h.get("snippet", "") + " " + h.get("title", ""))

@@ -76,6 +76,8 @@ def init():
     with _lock, conn() as c:
         c.execute("PRAGMA journal_mode=WAL"); c.executescript(SCHEMA)
         if "coach" not in [r[1] for r in c.execute("PRAGMA table_info(students)")]: c.execute("ALTER TABLE students ADD COLUMN coach TEXT")
+        _uc = [r[1] for r in c.execute("PRAGMA table_info(users)")]   # master P1-10 (auth.init creates users; add the column once it exists)
+        if _uc and "last_login" not in _uc: c.execute("ALTER TABLE users ADD COLUMN last_login REAL")
         c.execute("CREATE INDEX IF NOT EXISTS checkins_sid ON checkins(student_id, week)"); c.execute("CREATE INDEX IF NOT EXISTS leads_email ON leads(email)")
 
 def _exec(c, sql, args):

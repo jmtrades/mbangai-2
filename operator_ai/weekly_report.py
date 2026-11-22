@@ -122,7 +122,7 @@ def deliver(user_row, now=None, manual=False):
                 "\n".join(f"- {x['name']}: {x['value']} ({x['source']})" for x in rep["numbers"]) +
                 "\n\n\"No record\" means nothing was recorded, not zero.")
         qid = db.enqueue(None, KIND, "weekly report", "email", to, f"{TITLE}: {label}"[:160], body,
-                         {"prospect_facing": False, "opener": False, "to_self": True, "deliverable_id": did, "transactional": True,
+                         {"prospect_facing": False, "opener": False, "to_self": True, "deliverable_id": did, "transactional": True, "report": True, "provenance": rep["numbers"],
                           "note": "A copy for you. Approve it only if you want it emailed; it's already in the app."})
     try: notifications.add(username, "Your weekly report is ready", "#/deliverables", kind="schedule",
                            body="Built from your own numbers; anything not recorded says 'no record'." + (" An email copy is waiting in your approval queue." if qid else ""))

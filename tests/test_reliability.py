@@ -6,6 +6,8 @@ from pathlib import Path
 import httpx, pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+# master P2-13: every test here runs the bash watchdog scripts (kill / pkill / crontab); on Windows they are skipped with the reason.
+pytestmark = pytest.mark.skipif(os.name == "nt" or not shutil.which("bash"), reason="needs a POSIX box with bash (ensure_running.sh); runs on the Linux deploy host")
 
 def _port():
     s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
@@ -37,7 +39,14 @@ def test_cron_reinstalled_without_touching_other_entries(tmp_path, clone):
     store.write_text(""); run()                                                       # cron wiped
     assert store.read_text().count("# operator-ai watchdog") == 1
 
+def _pypi_reachable():
+    try: return httpx.head("https://pypi.org/simple/pip/", timeout=5).status_code < 500
+    except Exception: return False
+
+# master P2-13: the venv rebuild needs the package index; offline it is skipped with the reason instead of hanging (ensure_venv.sh also
+# gives pip a timeout now). The whole module needs a POSIX box (see pytestmark above).
 def test_deleted_venv_is_rebuilt_and_app_comes_up(tmp_path, clone):
+    if not _pypi_reachable(): pytest.skip("offline: pypi.org is not reachable, so the venv rebuild can't be exercised here")
     port = _port(); os.environ["_OPAI_CLONE_PORT"] = str(port)
     assert not (clone / ".venv").exists()            # a fresh clone has no venv: same as after a box reset
     sh, _ = _fake_crontab(tmp_path)

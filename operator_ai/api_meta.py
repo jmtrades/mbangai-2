@@ -23,9 +23,6 @@ def _base(request: Request):
     """Public base of this workspace (respects /t/<tenant> mounts and the proxy's scheme/host)."""
     from . import oauth_connect   # one registered redirect URI on the public URL (env OPERATOR_PUBLIC_URL)
     return oauth_connect.public_base(request)
-    proto = request.headers.get("x-forwarded-proto") or request.url.scheme
-    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
-    return f"{proto}://{host}{root}"
 
 def _user(u): return u.get("username") or "owner"
 

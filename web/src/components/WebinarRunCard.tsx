@@ -12,6 +12,7 @@ import { LiveBar } from "@/components/VslFunnelCard";
 import { Inline, NeedsInput } from "@/components/agent";
 import { CostLines } from "@/components/credits";
 import { creditsChanged } from "@/lib/credits";
+import { example } from "@/lib/currency";
 
 type Any = Record<string, unknown>;
 const card = "rounded-[16px] border border-border bg-card shadow-[0_1px_0_rgba(0,0,0,0.02),0_8px_24px_-18px_rgba(0,0,0,0.25)]";
@@ -91,7 +92,7 @@ export function WebinarRunCard({ c }: { c: Any }) {
       <div className="px-5 pt-4">
         <p className={eyebrow}>Webinar{w.demo ? " · demo" : ""} · run for you · {PHASE[w.phase] ?? w.phase}</p>
         <p className="mt-1 text-[15px] font-semibold">{w.title}</p>
-        <p className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-muted-foreground"><CalendarClock size={13} /> {w.event.starts_label} · {w.event.duration_min} min · {w.event.mode_label}</p>
+        <p className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-muted-foreground"><CalendarClock size={13} /> {[w.event.starts_label === "Not scheduled yet" ? "No date set yet" : w.event.starts_label, w.event.duration_min ? `${w.event.duration_min} min` : "", w.event.mode_label].filter(Boolean).join(" · ")}</p>
         {live && <div className="mt-3"><LiveBar url={w.live_url} /></div>}
       </div>
       <div className="grid gap-4 px-5 py-4 md:grid-cols-[minmax(0,300px)_1fr]">
@@ -110,9 +111,10 @@ export function WebinarRunCard({ c }: { c: Any }) {
         </div>
         <div className="min-w-0 text-[13px]">
           <div className="flex items-center gap-3">
-            <div data-testid="webinar-qa" className={cn("grid h-14 w-14 place-items-center rounded-full text-[18px] font-semibold", qa.grade === "ready" ? "bg-ok/10 text-ok" : qa.grade === "fix" ? "bg-amber-100 text-amber-900" : "bg-red-100 text-red-800")}>{qa.score}</div>
-            <div><p className="font-semibold">Quality check: {qa.score}/100</p>
-              <p className="text-[12px] text-muted-foreground">{qa.can_publish ? (qa.grade === "ready" ? "Ready to go live." : "Good to go live; a few things would make it better.") : "Not ready yet: fix the items below."}</p></div>
+            <div data-testid="webinar-qa" className={cn("grid h-14 w-14 place-items-center rounded-full text-[18px] font-semibold", qa.grade === "pending" ? "bg-muted text-muted-foreground" : qa.grade === "ready" ? "bg-ok/10 text-ok" : qa.grade === "fix" ? "bg-amber-100 text-amber-900" : "bg-red-100 text-red-800")}>{qa.grade === "pending" ? "–" : qa.score}</div>
+            {/* addendum c87a9f85 E-10: a record that has not been through the quality check yet never shows a made-up 0/100 */}
+            <div><p className="font-semibold">{qa.grade === "pending" ? "Quality check: not run yet" : `Quality check: ${qa.score}/100`}</p>
+              <p className="text-[12px] text-muted-foreground">{qa.grade === "pending" ? "It runs when the full webinar is built. Going live waits for it." : qa.can_publish ? (qa.grade === "ready" ? "Ready to go live." : "Good to go live; a few things would make it better.") : "Not ready yet: fix the items below."}</p></div>
           </div>
           {!!qa.hard_fails.length && <ul className="mt-2 grid gap-1 text-red-800">{qa.hard_fails.map((h, i) => <li key={i}>Fix: {h.label}{h.match ? `: “${h.match}”` : ""}</li>)}</ul>}
           {!!qa.fixes.length && <details className="mt-2"><summary className="cursor-pointer text-muted-foreground">{qa.fixes.length} way{qa.fixes.length === 1 ? "" : "s"} to score higher</summary>
@@ -221,7 +223,7 @@ function Setup({ w, busy, run }: { w: Webinar; busy: string; run: (k: string, p:
       <div className="grid gap-1"><span className="font-medium">Why attend video (registration page)</span>{up("why", "Upload")}{row("why_video_url", "", "or a YouTube, Vimeo or Loom link", "")}</div>
       <div className="grid gap-1"><span className="font-medium">Show-up video (confirmation page)</span>{up("show", "Upload")}{row("show_video_url", "", "or a link", "")}</div>
       {row("offer", "What you sell at the end", "e.g. 12-week 1:1 coaching", "Shown at the offer segment, with an apply button.")}
-      {row("price", "Price", "e.g. £3,000", "")}
+      {row("price", "Price", `e.g. ${example("3,000")}`, "")}
       {row("booking_url", "Booking link", "https://calendly.com/you/call", "Blank: applicants pick 3 times and you confirm.")}
       {row("group_url", "Community link (optional)", "WhatsApp, Telegram, Discord, Skool...", "Shown on the confirmation page.")}
       {!w.sms && <p className="text-[11.5px] text-muted-foreground sm:col-span-2">Text reminders are off until an SMS sender is connected. Email reminders are drafted for your approval.</p>}

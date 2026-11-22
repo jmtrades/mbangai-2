@@ -31,6 +31,9 @@ ACCESS = {"dashboard": {"owner"}, "handover": {"owner"}, "queue": {"owner", "clo
 def init():
     db.x("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE, role TEXT, display TEXT, pw TEXT, student_id INTEGER, demo INTEGER DEFAULT 1)")
     db.x("CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER, created REAL)")
+    try:   # master P1-10: last sign-in on the user row (every database: owner and each workspace)
+        if "last_login" not in [r["name"] for r in db.q("PRAGMA table_info(users)")]: db.x("ALTER TABLE users ADD COLUMN last_login REAL")
+    except Exception as e: print("last_login column:", type(e).__name__)
     db.hash_stored_sessions()   # F-013: no raw session token at rest
 
 th = db.tok_hash   # stored form of a session token
@@ -72,17 +75,32 @@ def _public_host():
         from .public_edge import public_host; return public_host()
     except Exception: return True   # fail closed
 
-def login(username, pw, prefix=""):
+def check(username, pw):
+    """The user row when the password is right (no session yet), else None. e3: the second factor is checked between this and _session."""
     u = db.q("SELECT * FROM users WHERE username=?", (username,), one=True)
     if u and u["demo"] and _public_host(): return None   # no demo back door on mbangai.com
     if not u or not checkpw(pw, u["pw"]): return None
     if needs_rehash(u["pw"]):   # G3: upgrade an old hash now that we hold the right password; a failed write never blocks sign-in
         try: db.x("UPDATE users SET pw=? WHERE id=? AND pw=?", (hashpw(pw), u["id"], u["pw"]))
         except Exception as e: print("password rehash:", type(e).__name__)
-    return _session(u, prefix)
+    return u
+
+def login(username, pw, prefix="", code=None):
+    """A session token, or None. Master e3: an account with two-factor on needs a current code too; without one this returns None
+    (mfa.gate_login tells the caller which of the two was missing)."""
+    from . import mfa
+    u, _need = mfa.gate_login(username, pw, code)
+    return _session(u, prefix) if u else None
 
 def _session(u, prefix=""):
-    t = prefix + secrets.token_urlsafe(24); db.x("INSERT INTO sessions VALUES(?,?,?)", (th(t), u["id"], time.time())); db.audit(u["username"], "login", f"user:{u['id']}", u["role"]); return t
+    t = prefix + secrets.token_urlsafe(24); now = time.time()
+    db.x("INSERT INTO sessions VALUES(?,?,?)", (th(t), u["id"], now)); db.audit(u["username"], "login", f"user:{u['id']}", u["role"])
+    try: db.x("UPDATE users SET last_login=? WHERE id=?", (now, u["id"]))   # master P1-10: the owner's Members list reads this, not sessions
+    except Exception:
+        try:   # an older database without the column: add it once, then record the sign-in
+            db.x("ALTER TABLE users ADD COLUMN last_login REAL"); db.x("UPDATE users SET last_login=? WHERE id=?", (now, u["id"]))
+        except Exception as e: print("last_login:", type(e).__name__)
+    return t
 
 
 # ---- sign-in throttling: 8 failed attempts per username, or OPERATOR_LOGIN_FAILS_PER_IP (default 20) per IP, in 15 minutes -> wait.

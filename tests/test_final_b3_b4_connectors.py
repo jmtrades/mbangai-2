@@ -28,7 +28,8 @@ def test_google_stays_coming_soon_until_o2(monkeypatch):
 
 def test_member_card_shows_no_button_when_coming_soon():
     src = (ROOT / "web" / "src" / "components" / "ExecCards.tsx").read_text(encoding="utf-8")
-    assert "!soon && (o.ready" in src and 'data-testid="ex-coming-soon"' in src
+    # master P2-13: the connect block (rolling-out note, then the OAuth button) is still wholly behind !soon; only its first branch moved
+    assert "!soon && (o.rolling_out" in src and ") : o.ready ? (" in src and 'data-testid="ex-coming-soon"' in src
 
 def test_member_text_never_names_env_or_redirects():
     for t in cs.MEMBER_TEXT.values():

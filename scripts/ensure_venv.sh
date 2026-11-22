@@ -13,6 +13,7 @@ echo "$(date -Is) rebuilding .venv from $LOCK" | tee -a "$LOG/watchdog.log"
 PY=$(command -v python3.13 || command -v python3)
 # build in place (venv scripts hard-code their path); keep the old one to roll back to if the install fails
 rm -rf .venv.old; [ -d .venv ] && mv .venv .venv.old
+export PIP_DEFAULT_TIMEOUT="${PIP_DEFAULT_TIMEOUT:-30}" PIP_RETRIES="${PIP_RETRIES:-2}"   # master P2-13: no network = fail in minutes, not hang
 if "$PY" -m venv .venv && .venv/bin/pip install -q --upgrade pip >> "$LOG/venv_build.log" 2>&1 \
    && .venv/bin/pip install -q -r "$LOCK" >> "$LOG/venv_build.log" 2>&1 && .venv/bin/python -c "import fastapi, uvicorn, httpx, fastembed, numpy"; then
   echo "$want" > "$STAMP"; rm -rf .venv.old; echo "$(date -Is) .venv rebuilt OK" | tee -a "$LOG/watchdog.log"; exit 0

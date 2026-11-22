@@ -121,7 +121,7 @@ function ReviewView({ run, o }: { run: RunDetail<Review>; o: Review }) {
               {!c.quote && c.evidence ? <p className="text-[12.5px] text-muted-foreground">{neutral(c.evidence)}</p> : null}
               {c.quote ? <blockquote className="border-l-2 border-border pl-2.5 text-[12.5px] text-muted-foreground">“{neutral(c.quote)}”</blockquote> : null}
               <p className="text-[13px]"><Inline text={neutral(c.issue)} /></p>
-              <p className="text-[13px]"><span className="text-[12px] font-medium text-muted-foreground">Fix: </span><Inline text={neutral(c.fix)} /></p>
+              {(c.fix || "").trim() ? <p className="text-[13px]"><span className="text-[12px] font-medium text-muted-foreground">Fix: </span><Inline text={neutral(c.fix)} /></p> : null /* P1-1: no blank "Fix:" row */}
             </li>
           ))}
         </ul>

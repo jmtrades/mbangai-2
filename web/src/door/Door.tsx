@@ -313,15 +313,18 @@ function GoogleButton({ intent }: { intent: "signin" | "signup" }) {
 
 function SignIn() {
   const [u, setU] = React.useState(""); const [pw, setPw] = React.useState(""); const [remember, setRemember] = React.useState(true);
+  const [code, setCode] = React.useState(""); const [ask, setAsk] = React.useState(false);   // master e3: two-factor sign-in
   const s = useSubmit();
+  React.useEffect(() => { if (s.err.includes("6-digit code")) setAsk(true); }, [s.err]);
   return (
     <form className="grid gap-4" aria-label="Sign in" onSubmit={(e) => { e.preventDefault();
       if (!u.trim() || !pw) return s.setErr("Enter your email or username and your password.");
-      s.run(async () => { await post("/api/auth/login", { username: u.trim(), password: pw, remember }); enter(); }); }}>
+      s.run(async () => { await post("/api/auth/login", { username: u.trim(), password: pw, remember, ...(ask ? { code: code.trim() } : {}) }); enter(); }); }}>
       <GoogleButton intent="signin" />
       {s.err && <Alert>{s.err === "Wrong username or password" ? "That email or username and password don't match. Check for typos, or reset your password." : s.err}</Alert>}
       <Field id="si-user" label="Email or username"><TextInput id="si-user" value={u} onChange={(e) => setU(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} inputMode="email" required autoFocus /></Field>
       <Field id="si-pw" label="Password"><Password id="si-pw" value={pw} onChange={setPw} autoComplete="current-password" /></Field>
+      {ask && <Field id="si-code" label="Authenticator code"><TextInput id="si-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" inputMode="numeric" placeholder="6-digit code or a recovery code" autoFocus /></Field>}
       <div className="flex items-center justify-between">
         <label className="inline-flex items-center gap-2 text-[14px]"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-4 accent-[var(--ink)]" />Keep me signed in</label>
         <Btn type="button" kind="link" onClick={() => go("reset")}>Forgot password?</Btn>

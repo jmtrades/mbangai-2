@@ -252,6 +252,8 @@ R_ANALYSE = re.compile(
     r"\b(?:analy[sz]e|audit|diagnose|review|break ?down|look (?:at|over)|check)\b[^.?!\n]{0,30}\b(?:my |our |the |client'?s? )?(?:\w+ )?(?:ads?|campaigns?|ad accounts?|ad spend|facebook ads|meta ads|google ads|tik ?tok ads)\b"
     r"|\b(?:bottlenecks?|what'?s (?:wrong|broken|not working) with (?:my|our|the) (?:\w+ )?(?:ads?|campaigns?)|why (?:are|aren'?t|is|isn'?t) (?:my|our|the) (?:\w+ )?(?:ads?|campaigns?) (?:not )?(?:working|converting|performing|getting))\b"
     r"|\bads? (?:analysis|audit|diagnosis|health check)\b", re.I)
+R_BARE_BN = re.compile(r"\bbottlenecks?\b", re.I)
+R_ADS_WORD = re.compile(r"\b(?:ads?|campaigns?|ad accounts?|ad spend|ad sets?|adsets?|meta|facebook|google ads|tik ?tok|cpm|ctr|cpa|roas)\b", re.I)
 R_HOWTO = re.compile(r"\b(?:how (?:do|should|can|would) (?:i|you|we|one)|how to|teach|explain|what is|what are|what does|tips? (?:on|for))\b", re.I)   # learning questions go to the coach
 R_NOT = re.compile(r"\b(?:write|make|create|generate|draft|launch|run (?:an?|some|new)|script)\b", re.I)
 
@@ -259,6 +261,7 @@ def route(t, tid, user):
     t = (t or "").strip()
     if not t or len(t) > 400 or user.get("role") not in ("owner", "coach"): return None
     if not R_ANALYSE.search(t) or R_HOWTO.search(t) or (R_NOT.search(t) and not re.search(r"\b(?:analy[sz]e|audit|diagnose|bottleneck)", t, re.I)): return None
+    if R_BARE_BN.search(t) and not R_ADS_WORD.search(t): return None   # addendum c87a9f85 e1: "What's my bottleneck?" is the member's funnel, not an ad-account pull
     return {"action": "tools", "say": "", "calls": [{"tool": "ads_analyse"}]}, "fast"
 
 def chat(X):
@@ -293,7 +296,7 @@ def chat(X):
         turn.emit({"t": "suggest", "items": ["Analyse last 30 days", "Only Meta, last 7 days", "What should I fix first?"]})
         return {"tool": "ads_analyse", "run": res["id"], "findings": len(res["findings"]), "final": True}
     X.add_area_chat({"ads_analyse": t_analyse}, "Ads analysis", route,
-                    "- ads_analyse: pull the connected ad accounts (Meta/Google/TikTok) over a date range and find bottlenecks with fixes. Never ask the user for numbers. args: none")
+                    "- ads_analyse: ONLY when the member asks about their ads or campaigns: pull the connected ad accounts (Meta/Google/TikTok) over a date range and find ad bottlenecks with fixes. A general what-is-my-bottleneck ask is the optimise build from their funnel numbers, not this. args: none")
 
 def _card(res):
     """The run as the chat card shows it: trimmed rows, but every finding and action."""

@@ -480,7 +480,11 @@ def weekly_digest(by="owner", queue=True):
     body = "\n".join(lines); g = _guard(body)
     out = {"body": body, "guard": g}
     if queue:
-        out["queue_id"] = db.enqueue(None, "weekly_digest", "owner digest", "internal (not sent)", "owner", "[DRAFT] Weekly digest", body, {"report": True, "prospect_facing": False}, False)
+        out["queue_id"] = db.enqueue(None, "weekly_digest", "owner digest", "internal (not sent)", "owner", "[DRAFT] Weekly digest", body,
+                                     {"report": True, "prospect_facing": False,   # c87a9f85 P0-7: every figure here is computed from logged data
+                                      "provenance": [{"value": v, "source": "computed from your logged outreach"} for v in
+                                                     (cur.get("sends_logged", 0), cur.get("first_dms", 0), cur.get("replied", 0), cur.get("booked", 0),
+                                                      (ol.get("best") or {}).get("reply_rate"), star.get("stars")) if v is not None]}, False)
         db.audit(by, "weekly_digest_drafted", f"queue:{out['queue_id']}")
     return out
 

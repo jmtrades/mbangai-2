@@ -215,7 +215,12 @@ def _run_locked(user_row, sid, manual=False, now=None):
                                                      "deliverable_id": res.get("deliverable_id"), "queue_id": res.get("queue_id")}]
         if not manual: s["next_run"] = next_run(s, max(now or 0, time.time())) if s["active"] else None
         _save(user_row["username"], xs)
-        return None
+        if not res.get("deliverable_id"):   # addendum c87a9f85 E-08: a skipped run says why on the bell (a built one is announced by deliver)
+            try: notifications.add(user_row["username"], f"Weekly report skipped: {res.get('skipped') or 'nothing new to report'}", "#/deliverables", kind="schedule")
+            except Exception: pass
+        # E-08: a non-chat run is finished when it returns: a result, never None (None means "a chat turn is still running" -> 409)
+        return {"kind": "weekly_report", "status": "done" if res.get("deliverable_id") else "skipped", "deliverable_id": res.get("deliverable_id"),
+                "queue_id": res.get("queue_id"), "skipped": res.get("skipped")}
     if s["kind"] == "lead_followups":   # no agent turn: draft follow-ups straight into the approval queue (nothing is sent)
         from . import lead_followups
         res = lead_followups.sweep(int(s.get("days") or 3), now)
@@ -223,7 +228,10 @@ def _run_locked(user_row, sid, manual=False, now=None):
         if not manual: s["next_run"] = next_run(s, max(now or 0, time.time())) if s["active"] else None
         _save(user_row["username"], xs)
         if res["drafted"]: notifications.add(user_row["username"], f"{res['drafted']} lead follow-up{'s' if res['drafted'] != 1 else ''} drafted for your approval", "#/queue", kind="schedule")
-        return None
+        else:
+            try: notifications.add(user_row["username"], "Lead follow-ups checked: none due", "#/leads", kind="schedule")
+            except Exception: pass
+        return {"kind": "lead_followups", "status": "done", "drafted": res["drafted"], "checked": res["checked"]}
     text = f"Reminder: {s['prompt']}" if s["kind"] == "reminder" else s["prompt"]
     try: mid = agent.post(tid, user_row, text)
     except ValueError: mid = None   # the thread is still busy with the last run: skip, try next time

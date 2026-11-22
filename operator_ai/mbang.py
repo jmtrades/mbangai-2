@@ -807,7 +807,7 @@ def write(skill, request, ev, ctx_line, r=None, pbx=""):
                 from . import output_guard as _og
                 _facts = _og.proof_facts(_og.PROFILE.get() or {})
             from . import completeness as _cm   # fix-all P0-4: an explicit count fixes the number and the kind of parts (Story 1..7, not Day 1..7)
-            _lock = _cm.lock_line(_cm.requested(clean_request(request)))
+            _lock = _cm.lock_line(_cm.requested(clean_request(request)), first=PART_CHUNK)   # P0-4: the first call writes parts 1..4 only
             out, secs = llm.chat(_prompt(skill, _extra(skill, request) + (pbx or "") + _facts + _lock), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}",
                                  json_mode=True, max_tokens=2600, temperature=0.4)
             if r is not None: r.llm_used.append(f"mbang:{skill['key']}")
@@ -824,7 +824,7 @@ PARTS_SYS = ("You are continuing a deliverable that is missing some of its numbe
              "voice, format and depth as the parts already written, for the same business and request. Each part is its own section whose heading "
              "starts with the exact label given (e.g. 'Story 5: ...'). Never invent results, testimonials, income claims or statistics. British spelling. "
              "Return JSON: {\"sections\": [{\"heading\": .., \"body\": \"markdown\"}]}")
-PART_CHUNK, PART_CALLS = 4, 2
+PART_CHUNK, PART_CALLS = 4, 2   # addendum c87a9f85 P0-4: the first call writes 1..PART_CHUNK; enough continuation calls follow for N
 
 def fill_parts(skill, md, request, ev, ctx_line, r=None):
     """fix-all P0-4: an ask with an explicit count ('7-part story sequence', '5 emails') ends with exactly N parts of that kind. The model's
@@ -835,7 +835,7 @@ def fill_parts(skill, md, request, ev, ctx_line, r=None):
     md = _cm.lock_kind(md, want)
     if not (llm.available() or llm._proxied()): return md
     n, kind = want
-    for _ in range(PART_CALLS):
+    for _ in range(max(PART_CALLS, -(-max(0, n - PART_CHUNK) // PART_CHUNK) + 1)):
         miss = _cm.missing(md, want)
         if not miss: break
         chunk = miss[:PART_CHUNK]

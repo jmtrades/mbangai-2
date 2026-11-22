@@ -6,6 +6,10 @@ import { creditsChanged, day, fmt, money, useCredits, type Credits as C } from "
 import { OutOfCredits } from "@/components/out-of-credits";
 
 const KIND: Record<string, string> = { tokens: "AI replies (per token)", browser_page: "Page read", media_render: "Image / video render", send: "Send (email, post, message)" };
+const ACTION: Record<string, string> = { chat_quick: "Quick reply", coach_answer: "Coach answer", vsl_script: "VSL script", ad_review: "Ad review",
+  funnel_review: "Funnel page review", video_review: "Video review", footage_ad: "Ad from your footage", funnel_build: "Funnel build",
+  webinar_build: "Hosted webinar build", image: "Image", video_1080p: "Video", voice_minute: "Voice", browser_minute: "Web browsing",
+  followup_message: "Follow-up message", report_weekly: "Weekly report" };
 const USED: [string, string, string][] = [["webinars", "webinar build", "webinar builds"], ["funnels", "funnel build", "funnel builds"], ["ad_packs", "ad pack", "ad packs"],
   ["coaching_answers", "coach answer", "coach answers"], ["chat_answers", "chat answer", "chat answers"], ["reviews", "review", "reviews"], ["images", "image", "images"], ["videos", "video", "videos"]];
 /* C16: what the credits were spent on this cycle, counted from the ledger */
@@ -77,7 +81,7 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
       {d.out ? <OutOfCredits message={d.out_message} button={d.button} />
         : d.low ? <p role="status" className="border-l-2 border-warn py-1 pl-4 text-[13.5px]">{d.message}</p> : null}
       {d.answer_cost !== undefined && <p className="text-[13.5px] text-muted-foreground">
-        A coach answer uses about {fmt(d.answer_cost)} credits. You have about {fmt(d.answers_left ?? 0)} answer{d.answers_left === 1 ? "" : "s"} left.</p>}
+        A coach answer uses up to {fmt(d.answer_max ?? d.answer_cost)} credits{d.answer_max && d.answer_max !== d.answer_cost ? ` (yours average ${fmt(d.answer_cost)})` : ""}. You have about {fmt(d.answers_left ?? 0)} answer{d.answers_left === 1 ? "" : "s"} left.</p>}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <Card><Stat label="Credits available" value={fmt(d.balance)} tone={d.out ? "bad" : d.low ? "warn" : undefined} /></Card>
         <Card><Stat label={`Allowance left of ${fmt(d.allowance)}`} value={fmt(d.allowance_left)} /></Card>
@@ -86,8 +90,8 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
       </div>
       <Card>
         <CardHeader title="Billing cycle" subtitle={sub?.linked
-          ? (sub.awaiting_renewal ? `Your subscription period ended on ${day(sub.renews)}. The new allowance arrives when the renewal payment goes through. Top-ups still work.` : `Follows your subscription. The allowance refreshes when it renews on ${day(sub.renews)}; unused allowance doesn't carry over.`)
-          : `This cycle: ${day(d.cycle_start)} to ${day(d.cycle_end)}. Unused allowance doesn't carry over.`}
+          ? (sub.awaiting_renewal ? `Your subscription period ended on ${day(sub.renews)}. The new allowance arrives when the renewal payment goes through. Top-ups still work.` : `Follows your subscription. The allowance refreshes when it renews on ${day(sub.renews)}. ${d.rollover_text ?? ""}`.trim())
+          : `This cycle: ${day(d.cycle_start)} to ${day(d.cycle_end)}. ${d.rollover_text ?? ""}`.trim()}
           actions={sub?.linked ? <Badge tone={sub.status === "active" || sub.status === "trialing" ? "ok" : "warn"}>Subscription {sub.status}</Badge> : <Badge>No subscription linked</Badge>} />
       </Card>
       <Card>
@@ -106,7 +110,9 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
             </div>
           ))}
         </div>
-        {d.rates && <p className="mt-5 text-[12.5px] leading-[1.6] text-muted-foreground">What things cost: {Object.entries(d.rates).filter(([, v]) => v > 0).map(([k, v]) => `${KIND[k] ?? k} ${k === "tokens" ? `${fmt(v * 1000)} per 1,000` : fmt(v)}`).join(" · ")}. Chat messages, tool calls and settings are free.</p>}
+        {/* addendum c87a9f85 P0-9: the same price book as /pricing (Image 140, not the old per-render rate) */}
+        {d.actions && Object.keys(d.actions).length ? <p className="mt-5 text-[12.5px] leading-[1.6] text-muted-foreground">What things cost: {Object.entries(d.actions).filter(([k, v]) => (v.credits ?? 0) > 0 && ACTION[k]).map(([k, v]) => `${ACTION[k]} ${k === "coach_answer" ? `up to ${fmt(d.answer_max ?? v.credits ?? 0)}` : k === "work_review" ? `up to ${fmt(v.credits ?? 0)}` : fmt(v.credits ?? 0)}${v.unit && !["build", "answer", "reply", "image", "review", "script", "report"].includes(v.unit) ? ` per ${v.unit}` : ""}`).join(" · ")}. Settings are free.</p>
+          : d.rates && <p className="mt-5 text-[12.5px] leading-[1.6] text-muted-foreground">What things cost: {Object.entries(d.rates).filter(([, v]) => v > 0).map(([k, v]) => `${KIND[k] ?? k} ${k === "tokens" ? `${fmt(v * 1000)} per 1,000` : fmt(v)}`).join(" · ")}. Chat messages, tool calls and settings are free.</p>}
       </Card>
       {(d.orders?.length ?? 0) > 0 && <Card>
         <CardHeader title="Orders" />

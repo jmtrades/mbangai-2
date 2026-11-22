@@ -337,12 +337,41 @@ def _check_item(meta, subject, body):
         f = [x for x in g["flags"] if not (x.get("rule") == "course provider personal name" and _is_product_name(text, x))]
         if len(f) != len(g["flags"]):
             g = {**g, "flags": f, "review": [x for x in f if x["group"] == "review"], "blocked": any(x["group"] != "review" for x in f)}
+    if meta.get("report") and not _report_demo_rule(meta):   # addendum c87a9f85 P0-7 (N3): a real report's money/% figures need a source
+        un = unsourced_figures(text, meta)
+        if un:
+            f = g["flags"] + [{"group": "review", "rule": UNSOURCED_FIGURE, "match": x, "at": text.find(x)} for x in un[:5]]
+            g = {**g, "flags": f, "review": [x for x in f if x["group"] == "review"], "blocked": True}
     if meta.get("transactional") and not meta.get("prospect_facing") and not meta.get("opener"):
         # Launch FINAL A-12 (NR-51): platform mail (low balance, receipts, sign-up, reset) carries the product name "MBang AI"; the prospect
         # rule "course provider personal name" doesn't apply to it. Claims, deception, pricing and impersonation rules still do.
         f = [x for x in g["flags"] if x.get("rule") != "course provider personal name"]
         g = {**g, "flags": f, "review": [x for x in f if x["group"] == "review"], "blocked": any(x["group"] != "review" for x in f)}
     return g
+
+UNSOURCED_FIGURE = "unsourced report figure"
+_FIG = re.compile(r"[$£€]\s?\d[\d,]*(?:\.\d+)?\s?[kKmM]?\b|\b\d[\d,]*(?:\.\d+)?\s?%")
+
+def _fig_key(s):
+    s = str(s).lower().replace(",", "").replace(" ", "")
+    m = re.match(r"^([$£€]?)(\d+(?:\.\d+)?)([km%]?)$", s)
+    if not m: return s
+    v = float(m.group(2)) * (1000 if m.group(3) == "k" else 1_000_000 if m.group(3) == "m" else 1)
+    return ("%" if m.group(3) == "%" else "money") + f":{v:g}"
+
+def unsourced_figures(text, meta):
+    """Money and percentage figures in a real report that no provenance entry (meta provenance / numbers) backs. [] when all are sourced."""
+    src = " ".join(str(x) for x in (meta.get("provenance") or [], meta.get("numbers") or [], meta.get("sources") or []))
+    known = {_fig_key(m.group(0)) for m in _FIG.finditer(src)}
+    for v in re.findall(r"\d[\d,]*(?:\.\d+)?", src):   # a provenance value stored without its symbol still backs "$12,400"
+        try: known.add("money:" + f"{float(v.replace(',', '')):g}"); known.add("%:" + f"{float(v.replace(',', '')):g}")
+        except ValueError: pass
+    t = text or ""
+    return list(dict.fromkeys(m.group(0).strip() for m in _FIG.finditer(t)
+                              if _fig_key(m.group(0)) not in known and not _INLINE_SRC.match(t[m.end():m.end() + 80])))
+
+# "$1,200 (from your ad account, 14 Nov)": the figure names its source right after it
+_INLINE_SRC = re.compile(r"\s*(?:\(|,|—|-)\s*(?:from|source[sd]?:?|per|via|according to|as of|measured|reported by)\b", re.I)
 
 PRODUCT_NAME = "MBang AI"
 
@@ -370,6 +399,7 @@ def _report_demo_rule(meta):
 
 # P0-7: what a held item's flags mean, in plain words (owner Support queue / audit). Never a Python list repr, brackets or quotes.
 PLAIN_RULE = {
+    "unsourced report figure": "a figure in this report has no source",
     "course provider personal name": "mentions the course creator's name",
     "named third party": "names a third party (a real person or brand)",
     "impersonation": "speaks as a real person",

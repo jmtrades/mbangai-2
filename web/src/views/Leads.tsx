@@ -86,6 +86,27 @@ export function AddLead({ onDone }: { onDone: (id?: number) => void }) {
   );
 }
 
+/** addendum c87a9f85 E-13: start a lead search from the Leads page (same path as chat). States the credit rule before it runs. */
+type Found = { query: string; connected: boolean; message: string; credits: number; rows: { name?: string; handle?: string; platform?: string; url?: string; fit?: string }[]; saved: number; openers: number };
+function FindLeads({ onDone }: { onDone: () => void }) {
+  const [q, setQ] = React.useState(""); const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState<unknown>(); const [r, setR] = React.useState<Found | null>(null);
+  const run = async () => { setBusy(true); setErr(undefined); try { const x = await api<Found>("/api/leads/search", { query: q }); setR(x); onDone(); } catch (e) { setErr(e); } finally { setBusy(false); } };
+  return (
+    <Card className="mb-4" data-testid="find-leads">
+      <CardHeader title="Find leads" subtitle="Searches public profiles for people who fit. No credits: it doesn't use AI. Found people are added to Leads; opening messages wait for your approval." />
+      <div className="flex flex-wrap gap-2">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. fitness coaches in Manchester on Instagram" aria-label="Who to look for" className="h-10 min-w-[16rem] flex-1 rounded-[10px] border border-border bg-background px-3 text-[13.5px] outline-none focus:border-foreground/40" />
+        <Button variant="primary" disabled={busy || q.trim().length < 3} onClick={run}>{busy ? "Searching…" : "Find leads"}</Button>
+      </div>
+      {err !== undefined && <div className="mt-3"><ErrorBox error={err} /></div>}
+      {r && <div className="mt-3 text-[13px]">
+        <p className="text-muted-foreground">{r.connected ? `"${r.query}": ${r.rows.length} found, ${r.saved} added to Leads, ${r.openers} opening message${r.openers === 1 ? "" : "s"} waiting for approval. 0 credits.` : r.message}</p>
+        {!!r.rows.length && <ul className="mt-2 grid gap-1">{r.rows.slice(0, 20).map((x, i) => <li key={i}><span className="font-medium">{x.name || x.handle}</span>{x.platform ? ` · ${x.platform}` : ""}{x.fit ? <span className="text-muted-foreground"> · {x.fit}</span> : null}</li>)}</ul>}
+      </div>}
+    </Card>
+  );
+}
+
 export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
   const [q, setQ] = React.useState(""); const [term, setTerm] = React.useState("");
   const [offset, setOffset] = React.useState(0);
@@ -103,6 +124,7 @@ export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="Leads" subtitle={ov("Every enquiry, scored on your criteria. Hot goes to a closer, warm to a setter, the rest to nurture. Replies get drafted; you hit send, nothing goes out from here.", "Every enquiry, scored on your criteria and routed: hot to closers, warm to setters, the rest to nurture. Replies are drafted for approval; nothing is sent from here.")} actions={<Demo title="Fictional leads" />} />
+      {me.features.includes("leads") || me.user.role === "owner" ? <FindLeads onDone={() => page.reload()} /> : null}
       {me.features.includes("leads") || me.user.role === "owner" ? <AddLead onDone={(id) => { if (id) { setSel(id); setOffset(0); setQ(""); } page.reload(); }} /> : null}
       {page.error !== undefined ? <ErrorBox error={page.error} /> : page.data && total === 0 && !term ? <LeadsEmpty me={me} go={go} /> : (
         <>

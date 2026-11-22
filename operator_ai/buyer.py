@@ -612,10 +612,11 @@ def reset_verify(request: Request, resp: Response, p: dict = Body(...)):
         if not u: raise HTTPException(403, "That account isn't available. Ask the programme owner.")
         db.x("UPDATE users SET pw=? WHERE id=?", (auth.hashpw(password), u["id"])); db.x("DELETE FROM sessions WHERE user_id=?", (u["id"],))
         db.audit(email, "password_reset", f"user:{email}", "email_link")
-        tok = auth._session(u, prefix=f"T.{t['id']}.")
+        from . import mfa as _mfa   # master e3: a password reset never skips the second factor; sign in again with the code
+        tok = None if _mfa.enabled(u) else auth._session(u, prefix=f"T.{t['id']}.")
     auth.clear_failures(client_ip(request), email)
-    _set_cookie(resp, tok)
-    return {"ok": True, "recovery_code": _new_recovery(email),
+    if tok: _set_cookie(resp, tok)
+    return {"ok": True, "signed_in": bool(tok), "recovery_code": _new_recovery(email),
             "recovery_note": "Your password is changed and other devices are signed out. Here's a NEW recovery code (the old one no longer works). Save it; it's shown only now."}
 
 @router.post("/api/join")
@@ -673,11 +674,12 @@ def reset_password(request: Request, resp: Response, p: dict = Body(...)):
         if not u: raise HTTPException(403, "That username and recovery code don't match.")
         db.x("UPDATE users SET pw=? WHERE id=?", (auth.hashpw(password), u["id"])); db.x("DELETE FROM sessions WHERE user_id=?", (u["id"],))
         db.audit(username, "password_reset", f"user:{username}", row["kind"])
-        tok = auth._session(u, prefix=f"T.{t['id']}.")
+        from . import mfa as _mfa   # master e3: a password reset never skips the second factor; sign in again with the code
+        tok = None if _mfa.enabled(u) else auth._session(u, prefix=f"T.{t['id']}.")
     if row["kind"] == "owner": tenancy.reg_exec("DELETE FROM recovery WHERE username=? AND kind='owner'", (username,), write=True)
     auth.clear_failures(client_ip(request), username)
-    _set_cookie(resp, tok)
-    return {"ok": True, "recovery_code": _new_recovery(username),
+    if tok: _set_cookie(resp, tok)
+    return {"ok": True, "signed_in": bool(tok), "recovery_code": _new_recovery(username),
             "recovery_note": "Your password is changed and other devices are signed out. Here's a NEW recovery code (the old one no longer works). Save it; it's shown only now."}
 
 @router.get("/api/auth/sample")
@@ -1077,7 +1079,9 @@ def buyers_overview(u=Depends(OWNER)):
             with tenancy.use(t) if t["status"] == "active" else _null():
                 if t["status"] == "active":
                     r["users"] = db.q("SELECT COUNT(*) n FROM users WHERE demo=0", one=True)["n"]
-                    r["last_login"] = (db.q("SELECT MAX(created) t FROM sessions", one=True) or {}).get("t")
+                    try: _ll = (db.q("SELECT MAX(last_login) t FROM users WHERE demo=0", one=True) or {}).get("t")   # master P1-10
+                    except Exception: _ll = None
+                    r["last_login"] = max([x for x in (_ll, (db.q("SELECT MAX(created) t FROM sessions", one=True) or {}).get("t")) if x], default=None)
                     try: r["tokens_24h"] = int((db.q("SELECT SUM(qty) n FROM usage_events WHERE kind='tokens' AND ts>?", (day,), one=True) or {}).get("n") or 0)
                     except Exception: r["tokens_24h"] = None
                     try:

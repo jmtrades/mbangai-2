@@ -174,7 +174,7 @@ export async function sendOnce<T = unknown>(url: string, body: { client_id: stri
   }
 }
 
-export interface Me { user: { username: string; role: string; display: string; demo: number }; features: string[]; tenant?: { id: string; name: string; sample: boolean; programme?: boolean } }
+export interface Me { user: { username: string; role: string; display: string; demo: number }; features: string[]; currency?: string; tenant?: { id: string; name: string; sample: boolean; programme?: boolean }; view_as?: { tenant: string; name: string; expires: number; read_only: boolean } }
 /** Launch v2 CP-05: greet with the person's first name, or the business name when the display name is a role word or a QA label ("TEST"). */
 export function greetName(me: Me): string {
   const w = (me.user.display || "").replace(/\s*\(DEMO\)/, "").trim().split(/\s+/)[0] || "";

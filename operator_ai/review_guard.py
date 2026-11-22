@@ -213,9 +213,28 @@ def clean_rewrite(text, asset, profile=None):
     return re.sub(r"[ \t]{2,}", " ", t).strip()
 
 
+# addendum c87a9f85 E-09: a review quoted "I'm the workspace owner from E2E Test Coaching Co", a line that was in neither the Loom nor the
+# chat. A finding may quote only the asset itself (the fetched transcript / the pasted or uploaded text); workspace identity is never content.
+_QUOTED = re.compile(r"[\"“”‘’']([^\"“”‘’\n]{12,240})[\"“”‘’']")
+_IDENTITY = re.compile(r"\bworkspace owner\b|\bI'?m the (?:workspace|account) (?:owner|admin)\b|\byour (?:workspace|account) (?:name|profile)\b", re.I)
+
+def invented_quotes(sentence, asset):
+    """Quoted spans (3+ words) in a sentence that are not in the asset."""
+    return [q for q in _QUOTED.findall(sentence or "") if len(q.split()) >= 3 and not quote_present(q, asset)]
+
+def drop_invented_quotes(text, asset):
+    if not text or not isinstance(text, str): return text
+    out = []
+    for line in text.split("\n"):
+        keep = [s for s in _SENT.split(line) if not invented_quotes(s, asset) and not (_IDENTITY.search(s) and not _IDENTITY.search(asset or ""))]
+        if line.strip() and not any(s.strip() for s in keep): continue
+        out.append(" ".join(keep))
+    return "\n".join(out)
+
 def _finding(text, asset, profile=None):
-    """A finding (issue, summary, verdict, next move): only what is in the draft, no invented client situation, no visible slot."""
-    return deslot(drop_invented(clean_finding(text, asset), known_text(asset, profile)))
+    """A finding (issue, summary, verdict, next move): only what is in the draft, no invented client situation, no visible slot,
+    no quote the draft doesn't contain (E-09)."""
+    return deslot(drop_invented(drop_invented_quotes(clean_finding(text, asset), asset), known_text(asset, profile)))
 
 
 def clean_review(out, asset, profile=None):
@@ -228,7 +247,8 @@ def clean_review(out, asset, profile=None):
             c["issue"] = _finding(c.get("issue"), asset, profile)
         c["fix"] = clean_rewrite(c.get("fix"), asset, profile)
     out["summary"] = _finding(out.get("summary"), asset, profile)
-    out["top_fixes"] = [x for x in (clean_rewrite(clean_finding(str(f), asset), asset, profile) for f in out.get("top_fixes") or []) if x]
+    out["top_fixes"] = [x for x in (clean_rewrite(drop_invented_quotes(clean_finding(str(f), asset), asset) if not re.search(r"\b(?:replace|change|swap|instead|rewrite|try|say)\b", str(f), re.I) else clean_finding(str(f), asset), asset, profile)
+                                    for f in out.get("top_fixes") or []) if x]
     if out.get("rewrite"): out["rewrite"] = clean_rewrite(out["rewrite"], asset, profile)
     d = out.get("deep")
     if isinstance(d, dict):

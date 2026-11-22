@@ -280,9 +280,46 @@ def depersonal(text):
     t = text or ""
     for rx, rep in _PERSONAL: t = rx.sub(rep, t)
     return t
+# addendum c87a9f85 E-01: an empty or overlapping slot ("{result}") left holes in member copy: "want to and build strength",
+# "the exact outcome of and build strength in 12 weeks and building strength in 12 weeks". fix_holes closes the hole and drops the
+# repeated outcome phrase; it never adds words of its own.
+_HOLE = re.compile(r"\b(to|of|for|get|want|about|into|with|help you|helps you)\s+(?:and|or|,)\s+(?=\w)", re.I)
+_EMPTY_SLOT = re.compile(r"\{\s*\w*\s*\}|\bNone\b(?=\s+(?:without|in|using|and)\b)")
+_SENT_SPLIT = re.compile(r"(?<=[.!?])\s+")
+
+def _stem(w):
+    w = w.lower()
+    for suf in ("ing", "ed", "s"):
+        if len(w) > len(suf) + 2 and w.endswith(suf): return w[:-len(suf)]
+    return w
+
+def _drop_repeat(sent):
+    """'X and X' / 'X and X-ing' (3+ words, same stems) inside one sentence -> 'X'."""
+    words = sent.split(" ")
+    for n in range(min(8, len(words) // 2), 2, -1):
+        for i in range(0, len(words) - 2 * n):
+            a = words[i:i + n]
+            if words[i + n].lower().strip(",") not in ("and", "or", "&"): continue
+            b = words[i + n + 1:i + 2 * n + 1]
+            if len(b) == n and [_stem(x.strip(".,;:!?")) for x in a] == [_stem(x.strip(".,;:!?")) for x in b]:
+                tail = b[-1][len(b[-1].rstrip(".,;:!?")):]
+                keep = a[:-1] + [a[-1].rstrip(".,;:!?") + tail]
+                return _drop_repeat(" ".join(words[:i] + keep + words[i + 2 * n + 1:]))
+    return sent
+
+def fix_holes(text):
+    """Close the holes an empty slot leaves ('to and build' -> 'to build'), drop a repeated outcome phrase, tidy spacing."""
+    if not text or not isinstance(text, str): return text
+    t = _EMPTY_SLOT.sub("", text)
+    t = _HOLE.sub(lambda m: m.group(1) + " ", t)
+    t = re.sub(r"[ \t]{2,}", " ", t)
+    t = re.sub(r"\s+([,.;:!?])", r"\1", t)
+    t = re.sub(r",\s*,", ",", t)
+    return "\n".join(" ".join(_drop_repeat(s) for s in _SENT_SPLIT.split(line)) if line.strip() else line for line in t.split("\n"))
+
 def human(text):
     """Both passes, for anything the system writes to a person."""
-    return humanise(depersonal(no_refusal(text)))
+    return fix_holes(humanise(depersonal(no_refusal(text))))
 
 # ---- Opener / sign-off variety (29 Oct, 04:31 order) ----
 # The prompt's SHAPE made almost every answer open "Listen." and close "Let's go.", which reads robotic. Weights follow how often each

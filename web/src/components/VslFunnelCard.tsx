@@ -9,6 +9,7 @@ import { ASK_API } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { CostLines } from "@/components/credits";
 import { creditsChanged } from "@/lib/credits";
+import { example } from "@/lib/currency";
 
 type Any = Record<string, unknown>;
 const card = "rounded-[16px] border border-border bg-card shadow-[0_1px_0_rgba(0,0,0,0.02),0_8px_24px_-18px_rgba(0,0,0,0.25)]";
@@ -252,7 +253,7 @@ export function VslBuildCard({ onBuilt }: { onBuilt?: () => void }) {
     <form data-testid="vsl-build" className={cn(card, "px-5 py-4")} onSubmit={(e) => { e.preventDefault(); go(); }}>
       <p className={eyebrow}>Build a VSL funnel</p>
       <div className="mt-2 grid gap-3 sm:grid-cols-2">
-        {f("offer", "What do you sell?", "e.g. a 12-week 1:1 fat-loss coaching programme")}{f("price", "What does it cost?", "e.g. £3,000")}
+        {f("offer", "What do you sell?", "e.g. a 12-week 1:1 fat-loss coaching programme")}{f("price", "What does it cost?", `e.g. ${example("3,000")}`)}
         {f("who", "Who is it for?", "e.g. busy dads over 35")}{f("result", "What result do they get?", "e.g. lose 10 kg in 12 weeks")}
       </div>
       <CostLines className="mt-3" items={[{ key: "funnel_build", label: "VSL funnel", note: "script, every page, the emails and follow-ups" }]} />

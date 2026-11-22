@@ -23,6 +23,19 @@ ADVICE_Q = re.compile(r"^\s*(?:so\s+|ok(?:ay)?\s+|hey\s+)?(?:how|what|why|which|
 DO_IT = re.compile(r"\b(?:find|pull|source|scrape|get|search\s+for|look\s+for)\s+(?:me|us)\b|^\s*(?:please\s+)?(?:can|could|would)\s+you\s+(?:please\s+)?(?:find|pull|source|scrape|get|search|look|write|draft|make|create|screen|rank|score)\b", re.I)
 def advice_q(t): return bool(ADVICE_Q.search(t or "")) and not DO_IT.search(t or "")
 
+LEAD_WORD = re.compile(r"\b(?:leads?|prospects?)\b", re.I)
+
+def _prospect_ctx(t):
+    """A platform word, the word leads/prospects, or a revenue qualifier ("doing $20k/mo") makes a find-ask a lead search (addendum c87a9f85
+    P0-5: "Find me fitness coaches doing $20k/mo" went to web research and a metered browser session instead)."""
+    if PROSPECT_CTX.search(t): return True
+    if LEAD_WORD.search(t):
+        try: return bool(_agent().client())
+        except Exception: return False
+    try:
+        from . import lead_search; return bool(lead_search.revenue_of(t))
+    except Exception: return False
+
 def can_prospect(user): return (user or {}).get("role") in ("owner", "coach", "setter", "closer")
 
 def fast(text, tid, user):
@@ -33,7 +46,7 @@ def fast(text, tid, user):
         return {"action": "tools", "say": "", "calls": [{"tool": "screen_applicants"}]}, "fast"
     if HIRE.search(t) and len(t) < 400 and (user or {}).get("role") in ("owner", "coach"):
         return {"action": "tools", "say": "", "calls": [{"tool": "hire"}]}, "fast"
-    if PROSPECT.search(t) and PROSPECT_CTX.search(t) and len(t) < 500 and can_prospect(user):
+    if PROSPECT.search(t) and _prospect_ctx(t) and len(t) < 500 and can_prospect(user):
         return {"action": "tools", "say": "", "calls": [{"tool": "prospect_find"}]}, "fast"
     return None
 

@@ -12,6 +12,8 @@ const when = (t?: number | null) => (t ? new Date(t * 1000).toLocaleString("en-G
 const th = "py-2 pr-3 font-medium";
 
 export default function Members(_: { me: Me; go: (k: string) => void }) {
+  // master P1-11: a read-only, audited, 30-minute look at a member workspace as its member sees it
+  const viewAs = async (tid: string) => { try { await api(`/api/owner/view-as/${tid}`, {}); location.hash = "#/agent"; location.reload(); } catch (e) { alert((e as Error).message); } };
   const o = useAsync(() => api<O>("/api/buyers/overview"), []);
   const [err, setErr] = React.useState<unknown>(); const [shown, setShown] = React.useState<{ code: string; link: string } | null>(null);
   const [reset, setReset] = React.useState(""); const [resetOut, setResetOut] = React.useState("");
@@ -54,7 +56,7 @@ export default function Members(_: { me: Me; go: (k: string) => void }) {
           <div className="overflow-x-auto"><table className="w-full text-left text-[13px]"><thead><tr className="text-muted-foreground"><th className={th}>Workspace</th><th className={th}>Signed up</th><th className={th}>Via</th><th className={th}>Users</th><th className={th}>Last sign-in</th><th className={th}>AI tokens 24 h</th><th className={th}>Credits left</th><th className={th}>Status</th></tr></thead>
             <tbody>{rows.map((r) => <tr key={r.id} className="border-t border-rule"><td className="py-2 pr-3"><span className="font-medium">{r.name}</span>{r.test && <> <TestTag /></>}<br /><span className="text-muted-foreground">{r.owner || r.id}</span></td>
               <td className="pr-3">{when(r.created)}</td><td className="pr-3">{r.via}</td><td className="pr-3">{r.users ?? "-"}</td><td className="pr-3">{when(r.last_login)}</td><td className="pr-3">{r.tokens_24h ?? "-"}</td><td className="pr-3">{r.credits_left ?? "-"}</td>
-              <td>{r.status === "active" ? <Button size="sm" onClick={() => suspend(r.id, false)}>Suspend</Button> : <Button size="sm" onClick={() => suspend(r.id, true)}>Resume</Button>}</td></tr>)}</tbody></table></div>}
+              <td className="whitespace-nowrap">{r.status === "active" && <Button size="sm" className="mr-1.5" data-testid={`view-as-${r.id}`} onClick={() => viewAs(r.id)}>View as</Button>}{r.status === "active" ? <Button size="sm" onClick={() => suspend(r.id, false)}>Suspend</Button> : <Button size="sm" onClick={() => suspend(r.id, true)}>Resume</Button>}</td></tr>)}</tbody></table></div>}
       </Card>
       {d.requests.length > 0 && <Card><CardHeader title="Access requests" subtitle="People who asked for access without a code. Reply to them yourself." />
         <ul className="grid gap-1 text-[13px]">{d.requests.map((q) => <li key={q.id}>{when(q.created)} · {q.name} · {q.business} · {q.status}</li>)}</ul></Card>}

@@ -220,6 +220,33 @@ def deliver(queue_row):
     from . import exec_hub   # the approved reply may only go out through the same connection/account it was queued against
     why = exec_hub.conn_block(channels.CONN_ID.get(ch, ch), meta.get("conn_stamp"), "live")
     if why: raise ValueError(f"not sent: {why}")
+    native = _send(ch, to, body, tenant)
+    if meta.get("channel_message"):
+        channels.init()
+        db.x("UPDATE channel_messages SET status='delivered_live', text=?, provider_message_id=?, delivery_status='accepted' WHERE id=?", (body, native, meta["channel_message"]))
+    db.audit(queue_row.get("decided_by") or "owner", f"{ch}_live_delivered", f"queue:{queue_row['id']}", f"LIVE {channels.LABEL[ch]} send after approval; provider message id {native or 'not returned'}")
+    # accepted by the provider, which is not the same as delivered: delivery is only what record_delivery hears back
+    return f"Sent LIVE on {channels.LABEL[ch]} after approval (provider message id {native or 'not returned'}; accepted, delivery not yet confirmed)."
+
+def deliver_self(ch, mid, chat_id, text, username):
+    """Master d3: the coach's answer to the LINKED MEMBER'S OWN question in a private chat is not an outgoing send to a third party, so
+    when the channel is live it is delivered straight away (logged and audited, no queue row). Groups, prospects and unlinked people
+    never reach this. Raises when a gate is closed; the caller then keeps the reply as a draft."""
+    if ch not in SWITCH or not live_state(ch)["live"]: raise ValueError("channel not live")
+    from . import tenancy
+    body = scrub(text or "")[:4000]
+    if guardrails.check(body, coaching=True).get("blocked"): raise ValueError("guardrails blocked the reply")
+    tenant = (tenancy.current() or {"id": "owner"})["id"]
+    native = _send(ch, str(chat_id), body, tenant)
+    native = str(native) if native not in (None, "") else None
+    db.x("UPDATE channel_messages SET status='delivered_live', text=?, provider_message_id=?, delivery_status='accepted' WHERE id=?", (body, native, mid))
+    db.audit(username or ch, f"{ch}_self_reply_delivered", f"channel_message:{mid}", f"coach reply to the member's own question; provider message id {native or 'not returned'}")
+    return native
+
+def _send(ch, to, body, tenant):
+    """One provider call per channel (no retries here); returns the provider's message id when it gives one."""
+    from .live import net
+    from . import connections
     native = None
     if ch == "telegram":
         r = net.request("POST", f"https://api.telegram.org/bot{connections.get('telegram', 'bot_token')}/sendMessage", tenant=tenant, json={"chat_id": to, "text": body})
@@ -235,13 +262,7 @@ def deliver(queue_row):
         r = net.request("POST", f"https://graph.facebook.com/{connections.GRAPH_VERSION}/{c['phone_number_id']}/messages", tenant=tenant, headers={"Authorization": f"Bearer {c['access_token']}"},
                         json={"messaging_product": "whatsapp", "to": re.sub(r"\D", "", to), "type": "text", "text": {"body": body}})
         native = ((_reply_json(r).get("messages") or [{}])[0]).get("id")
-    native = str(native) if native not in (None, "") else None
-    if meta.get("channel_message"):
-        channels.init()
-        db.x("UPDATE channel_messages SET status='delivered_live', text=?, provider_message_id=?, delivery_status='accepted' WHERE id=?", (body, native, meta["channel_message"]))
-    db.audit(queue_row.get("decided_by") or "owner", f"{ch}_live_delivered", f"queue:{queue_row['id']}", f"LIVE {channels.LABEL[ch]} send after approval; provider message id {native or 'not returned'}")
-    # accepted by the provider, which is not the same as delivered: delivery is only what record_delivery hears back
-    return f"Sent LIVE on {channels.LABEL[ch]} after approval (provider message id {native or 'not returned'}; accepted, delivery not yet confirmed)."
+    return str(native) if native not in (None, "") else None
 
 def _reply_json(r):
     try: return r.json() or {}

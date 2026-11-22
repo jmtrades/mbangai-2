@@ -70,7 +70,13 @@ def login(tid: str, request: Request, resp: Response, p: dict = Body(...)):
     wait = auth.throttled(ip, key)
     if wait: raise HTTPException(429, auth.LOCKED_MSG.format(m=max(1, wait // 60)), headers={"Retry-After": str(wait)})
     with tenancy.use(_tenant(tid)):
-        tok = auth.login(username, password)
+        from . import mfa
+        code = p.get("code") if isinstance(p.get("code"), str) and len(p.get("code") or "") <= 40 else None
+        u, need = mfa.gate_login(username, password, code)   # master e3
+        tok = auth._session(u) if u else None
+        if not tok and need:
+            if code: auth.note_failure(ip, key)
+            raise HTTPException(401, mfa.NEED_CODE, headers={"X-MFA-Required": "1"})
         if not tok: auth.note_failure(ip, key); raise HTTPException(401, "Wrong username or password")
         auth.clear_failures(ip, key)
         resp.set_cookie(f"opai_t_{tid}", tok, httponly=True, samesite="lax", path=f"/t/{tid}", secure=auth.COOKIE_SECURE, max_age=int(auth.SESSION_TTL))

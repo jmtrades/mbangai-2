@@ -574,11 +574,24 @@ def is_tone_rule(text):
     """A15: 'Your tone: Direct, friendly, no hype' shapes HOW a step is written; it can never block a structural step."""
     return bool(_TONE_RULE.match(text or ""))
 
+# addendum c87a9f85 E-02: a profile field about the AUDIENCE ("What they want to avoid: another failed diet", "Their pain: ...") is buyer
+# language for copy, never the member's own opt-out. Only first-person / business rules ("I don't do cold calls", "never text leads",
+# "max £50/day") are constraints.
+_AUDIENCE_FIELD = re.compile(r"^\s*(?:what\s+(?:they|your\s+(?:clients?|customers?|buyers?|audience))\s+(?:want\s+to\s+avoid|fear|hate|struggle\s+with|are\s+(?:tired|sick)\s+of)|"
+                             r"(?:their|the\s+(?:buyer|client|customer|audience)'?s?|audience|buyer|ideal\s+client|avatar)\s+(?:pain(?:\s+points?)?|problems?|fears?|objections?|frustrations?)|"
+                             r"pain(?:\s+points?)?|main\s+(?:pain|problem|objection)|problem\s+(?:they|you)\s+solve|who\s+(?:it'?s|they\s+are)\s+for)\s*[:\-–]", re.I)
+_SOFT_NEG = re.compile(r"\b(?:avoid|hate|dislike|without)\b", re.I)
+_FIRST_PERSON = re.compile(r"\b(?:i|i'?m|i'?ve|we|we'?re|my|our|me|us)\b|^\s*(?:never|don'?t|do\s+not|stop|no|avoid|without)\b", re.I)
+
+def is_audience_line(text):
+    return bool(_AUDIENCE_FIELD.match(text or ""))
+
 def is_constraint(text):
     """A saved memory line that limits what may be suggested: an opt-out / negation ('never text leads', 'I don't do cold calls') or a
-    money cap ('max ad budget £50/day'). Tone/style rules are not constraints (A15)."""
+    money cap ('max ad budget £50/day'). Tone/style rules are not constraints (A15); audience/pain profile lines are not either (E-02)."""
     t = (text or "").strip()
-    if not t or t.endswith("?") or is_tone_rule(t): return False
+    if not t or t.endswith("?") or is_tone_rule(t) or is_audience_line(t): return False
+    if _CNEG.search(t) and not _FIRST_PERSON.search(t) and not _CNEG.search(_SOFT_NEG.sub("", t)): return bool(_CAP.search(t) and _MONEY_PER.search(t))
     if _CNEG.search(t) and _cwords(t): return True
     return bool(_CAP.search(t) and _MONEY_PER.search(t))
 

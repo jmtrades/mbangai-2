@@ -677,6 +677,11 @@ def _guard_client():
     if t.get("kind") != "client" or t.get("legacy") or not t.get("id"): raise PermissionError("The owner workspace can't be wiped or deleted from the app.")
     return t
 
+# addendum c87a9f85 E-14: the number a member sees is what THEY made, never schema, system defaults or seed rows ("146 items now" on a
+# brand-new workspace). The wipe itself still clears every non-kept table; this only decides what is counted and shown.
+MEMBER_CONTENT = {"threads": "chats", "deliverables": "builds", "biz_builds": "builds", "leads": "leads", "vsl_leads": "leads", "chain_leads": "leads",
+                  "office_deals": "deals", "memories": "memory", "member_memory": "memory", "uploads": "uploads", "clients": "clients"}
+
 def workspace_data_state():
     from . import tenancy
     t = tenancy.current() or {}; client = t.get("kind") == "client" and not t.get("legacy")
@@ -691,8 +696,11 @@ def workspace_data_state():
     if client:
         try: pend = pending_delete(t["id"])
         except Exception: pend = None
+    items = {}
+    for n, label in MEMBER_CONTENT.items():
+        if counts.get(n): items[label] = items.get(label, 0) + counts[n]
     return {"enabled": wipe_enabled() and client, "client": client, "pending_delete": pend, "flag": "OPERATOR_VIKTOR_WIPE", "wipe_phrase": WIPE_PHRASE, "delete_phrase": DELETE_PHRASE,
-            "rows": sum(counts.values()), "tables": counts, "keeps": "Your login, team, connected apps, credits, plan and the audit log are kept.",
+            "rows": sum(items.values()), "items": items, "tables": counts, "keeps": "Your login, team, connected apps, credits, plan and the audit log are kept.",
             "note": ("" if client else "This is the owner workspace. It can't be wiped or deleted from here.") or
                     ("" if wipe_enabled() else "Self-serve wipe isn't switched on yet. Ask for a wipe or deletion and it's handled for you within 30 days.")}
 

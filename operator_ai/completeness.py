@@ -111,10 +111,15 @@ def requested(text):
     return None
 
 
-def lock_line(want):
-    """The prompt line that fixes the part kind to the request (Story 1..7, never Day 1..7)."""
+def lock_line(want, first=None):
+    """The prompt line that fixes the part kind to the request (Story 1..7, never Day 1..7). addendum c87a9f85 P0-4: first=4 on a
+    7-part ask -> the first call writes Story 1..4 only (complete, never cut short); continuation calls write the rest."""
     if not want: return ""
     n, kind = want; k = kind.title()
+    if first and n > first:
+        return (f"The request asks for exactly {n} {kind}s. In THIS reply write only {kind}s 1 to {first}, complete, each as its own section headed "
+                f"'{k} 1: ...' to '{k} {first}: ...', in order, with no other numbering (never Day/Week/Part labels instead). {k}s {first + 1} to {n} "
+                f"are written next, so don't summarise or squeeze them in. ")
     return (f"The request asks for exactly {n} {kind}{'s' if n != 1 else ''}: write all {n}, each as its own section headed '{k} 1: ...' to "
             f"'{k} {n}: ...', in order, with no other numbering (never Day/Week/Part labels instead). ")
 

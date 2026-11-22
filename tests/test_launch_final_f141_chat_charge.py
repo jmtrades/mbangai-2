@@ -19,7 +19,7 @@ def ws(monkeypatch):
         yield t
 
 
-def _debits(): return [r for r in credits.history(500) if float(r["amount"]) < 0]
+def _debits(): return [r for r in credits.history(500, member=False) if float(r["amount"]) < 0]   # stored detail (pointers kept)
 USER = {"username": "boss", "role": "owner"}
 
 

@@ -70,6 +70,7 @@ def _rules_copy(kind, md, prof, lock, title):
     para = next((l for l in lines if l and not l.startswith("#") and not re.match(r"^(?:[-*]|\d+[.)])\s", l) and 10 <= len(l) <= 140), "")
     para = re.sub(r"^(?:promise|hook|result)\s*:\s*", "", para, flags=re.I).rstrip(".")
     result = prof.get("result") or (para[:1].lower() + para[1:] if para and not _INTERNAL_LINE.search(para) else "") or "the result they're after"
+    result = re.sub(r"^(?:to|and|or)\s+", "", str(result).strip(), flags=re.I).rstrip(".") or "the result they're after"   # E-01: "want to and build"
     head = h1 if len(h1) > 20 and not re.search(r"webinar|funnel|vsl|script|deck|package", h1, re.I) else f"How {niche} get {result} without guessing"
     learn = bullets[:3] or [f"The one shift that makes {niche} stop guessing", f"The {mech or 'step-by-step'} plan, start to finish", "The first move to make this week"]
     return {"brand": offer, "eyebrow": ("Free live training" if kind == "webinar" else "Watch the short video") + f" for {niche}",
@@ -136,7 +137,7 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
     if not out.get("brand") or _generic(out["brand"]) or len(out["brand"]) > 48:
         t0 = re.split(r"[:|–—]| (?:That|Which|Who|To|For|So) ", title or "")[0].strip()
         out["brand"] = ("" if _generic(t0) or len(t0) > 48 else _clean(t0, 60)) or _clean(str(prof.get("business_name") or prof.get("brand") or ""), 60) \
-        or next((_clean(str(prof.get(k)), 48) for k in ("offer", "mechanism") if prof.get(k) and len(str(prof.get(k))) <= 48), "") or _ask_brand(ask) or _signup_name() or "Your programme"
+        or next((_clean(str(prof.get(k)), 48) for k in ("offer", "mechanism") if prof.get(k) and len(str(prof.get(k))) <= 48), "") or _ask_brand(ask) or _signup_name() or _tenant_name() or "Your programme"
     try:   # fix3 #3: a member's own pages carry their business name, not an offer phrase the AI picked ("Free Whitening Consult")
         from . import tenancy
         bn = _clean(str(prof.get("business_name") or ""), 60)
@@ -158,6 +159,10 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
         if not (out.get(k) or "").strip() or "[" in (out.get(k) or ""):   # fix5: a scrubbed headline left the published page with an empty <h1>
             out[k] = fb or out.get(k) or ""
     _apply_money(out, rb, member)   # every fallback above went through the same policy; this is the belt to those braces
+    from .voice_style import fix_holes   # addendum c87a9f85 E-01: no "to and" / repeated outcome phrase on a hosted page
+    for k, v in list(out.items()):
+        if isinstance(v, str): out[k] = fix_holes(v)
+        elif isinstance(v, list): out[k] = [fix_holes(x) if isinstance(x, str) else ({kk: fix_holes(vv) for kk, vv in x.items()} if isinstance(x, dict) else x) for x in v]
     return out, used_ai
 
 # ---------------- money on a page (Package 27/55) ----------------
@@ -695,6 +700,27 @@ def when_label(w):
     return f"{w.strftime('%A')} {w.day} {w.strftime('%B')} · {tm} UK time"
 
 # ---------------- build / store ----------------
+def _tenant_name():
+    """addendum c87a9f85 E-07: the workspace's own name before the generic "Your programme" on a register page."""
+    try:
+        from . import tenancy
+        t = tenancy.current() or {}
+        n = _clean(str(t.get("name") or ""), 48)
+        return "" if not n or n.lower() in ("default", "owner", "main") else n
+    except Exception: return ""
+
+# E-07: a date agreed in the build ("Date: Wed 26 Nov, 7pm" in the plan, or the build's title) goes on the page, not "to be announced"
+_WHEN_LINE = re.compile(r"^\s*[-*#>]*\s*\**\s*(?:date|when|date and time|date & time|scheduled(?: for)?|live on|goes live|starts?)\b\s*\**\s*[:\-–]\s*(.{4,80})$", re.I | re.M)
+
+def _agreed_when(ask, title, md):
+    w = parse_when(ask or "")
+    if w.get("picked"): return w
+    for src in [title or ""] + [m.group(1) for m in _WHEN_LINE.finditer(md or "")][:3]:
+        if not re.search(r"\d", src): continue
+        w2 = parse_when(src)
+        if w2.get("picked"): return w2
+    return w
+
 def _signup_name():
     """The business name the workspace owner typed at sign-up (settings 'business'), read in the CURRENT tenant only. Never invented."""
     try:
@@ -728,7 +754,7 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
         c["accent"] = c.get("accent") or design["accent"]
     except Exception:
         design = None
-    when = parse_when(ask) if kind == "webinar" else None
+    when = _agreed_when(ask, title, md) if kind == "webinar" else None
     if when and when.get("picked"): c["when_label"] = when["label"]   # master I-3: a date the member never chose is never printed on the page
     if kind == "vsl" and BOOK_ASK.search(ask or ""): c["booking"] = True   # t214: "a landing page and a booking page": the call step is a booking request page
     if kind == "vsl" and not _wants_video(ask, title, md): c["landing"] = True   # fix3 #3: "a landing page / funnel for my offer" isn't a VSL; no empty "Your VSL plays here" box

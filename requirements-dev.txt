@@ -1,0 +1,2 @@
+# Test-only tools (addendum c87a9f85 E-12): the static F821/F823 check runs instead of skipping.
+ruff==0.8.4

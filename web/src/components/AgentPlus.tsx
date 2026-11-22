@@ -4,6 +4,7 @@ import * as React from "react";
 import { Bot, CalendarClock, Check, Circle, X, Clapperboard, Copy, Loader2, Mic, Pause, Play, Sparkles, Trash2, Zap } from "lucide-react";
 import { api, ApiError, send } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { amount, sym } from "@/lib/currency";
 
 type Any = Record<string, unknown>;
 const eyebrow = "text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase";
@@ -84,7 +85,7 @@ export function ScalingForm({ c, onReply }: { c: Any; onReply?: (t: string) => v
   const ok = fields.filter((f) => f.required).every((f) => Number(v[f.key]) > 0);
   const submit = () => {
     if (!ok || !onReply) return;
-    const say: Record<string, string> = { revenue: "revenue £", price: "price £", goal: "goal £", calls: "", show: "", close: "close rate ", hours: "" };
+    const say: Record<string, string> = { revenue: `revenue ${sym()}`, price: `price ${sym()}`, goal: `goal ${sym()}`, calls: "", show: "", close: "close rate ", hours: "" };
     const parts = fields.filter((f) => v[f.key]).map((f) => f.key === "calls" ? `${v.calls} calls a month` : f.key === "show" ? `${v.show}% show up` : f.key === "close" ? `close rate ${v.close}%` : f.key === "hours" ? `${v.hours} hours a week` : `${say[f.key]}${v[f.key]}`);
     onReply(`My scaling numbers: ${parts.join(", ")}. Build my 90-day scaling plan.`);
   };
@@ -95,7 +96,7 @@ export function ScalingForm({ c, onReply }: { c: Any; onReply?: (t: string) => v
         {fields.map((f) => (
           <label key={f.key} className="grid gap-1 text-[12.5px]"><span className="text-muted-foreground">{f.label}{f.required ? "" : " (optional)"}</span>
             <span className="flex items-center rounded-[10px] border border-border bg-background px-3 focus-within:border-foreground/40">
-              {f.unit === "£" && <span className="text-muted-foreground">£</span>}
+              {f.unit === "£" && sym() && <span className="text-muted-foreground">{sym()}</span>}
               <input inputMode="decimal" value={v[f.key]} onChange={(e) => setV({ ...v, [f.key]: e.target.value.replace(/[^\d.]/g, "") })} className="h-9 w-full bg-transparent px-1.5 text-[14px] outline-none" aria-label={f.label} />
               {f.unit === "%" && <span className="text-muted-foreground">%</span>}
             </span></label>))}
@@ -109,7 +110,7 @@ export function ScalingForm({ c, onReply }: { c: Any; onReply?: (t: string) => v
 interface Lever { key: string; label: string; from: number; to: number; unit: string; uplift: number }
 interface Week { week: number; focus: string; kpi: string; unit: string; target: number; actual: number | null; note: string }
 interface Plan { sales_now: number; sales_needed: number; gap: number; calls_needed: number; funnel: Record<string, number>; levers: Lever[]; constraint: Lever; weeks: Week[]; mistake: string; assumed: string[] }
-const money = (n: number) => `£${Math.round(n).toLocaleString("en-GB")}`;
+const money = (n: number) => amount(n);   // P1-3: the member's currency
 const fmt = (n: number, u: string) => (u === "£" ? money(n) : `${n}${u}`);
 
 export function ScalingPlanCard({ c }: { c: Any }) {
@@ -165,7 +166,7 @@ function NumIn({ v, unit, label, onSave, hit }: { v: number | null; unit: string
   React.useEffect(() => setS(v == null ? "" : String(v)), [v]);
   const commit = () => { const n = s.trim() === "" ? null : Number(s); if ((n ?? null) !== (v ?? null) && (n == null || !Number.isNaN(n))) onSave(n); };
   return <span className={cn("inline-flex w-[84px] items-center rounded-[8px] border bg-background px-1.5 focus-within:ring-2 focus-within:ring-ring", hit === true ? "border-ok/50" : hit === false ? "border-warn/50" : "border-border")}>
-    {unit === "£" && <span className="text-muted-foreground">£</span>}<input aria-label={label} inputMode="decimal" value={s} onChange={(e) => setS(e.target.value.replace(/[^\d.]/g, ""))} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} className="h-7 w-full bg-transparent px-1 text-[12.5px] tabular-nums outline-none" placeholder="–" />{unit === "%" && <span className="text-muted-foreground">%</span>}</span>;
+    {unit === "£" && sym() && <span className="text-muted-foreground">{sym()}</span>}<input aria-label={label} inputMode="decimal" value={s} onChange={(e) => setS(e.target.value.replace(/[^\d.]/g, ""))} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} className="h-7 w-full bg-transparent px-1 text-[12.5px] tabular-nums outline-none" placeholder="–" />{unit === "%" && <span className="text-muted-foreground">%</span>}</span>;
 }
 const sendJson = <T,>(url: string, body: unknown) => send<T>("PUT", url, body);
 

@@ -2051,3 +2051,48 @@ Junior only (not attempted): NJ-1 legal details + legal review (paid checkout st
   NJ-18 Google verification; NJ-19/20 Sentry/alerts + offsite backup bucket; NJ-21/22 deploy window + staging; NJ-24 test-data cleanup;
   NJ-26 pricing wording; NJ-29 key rotation; NJ-30 pages domain; the rest of master section 3.
 ```
+
+```
+2026-11-22 17:15 Europe/London (UTC+0) | Claude Code | ADDENDUM_c87a9f85 push 1 (sections 1-7 in part) | rollback tag pre-cm-add-c87-20261122
+Base aa8f6a7d. Order followed: addendum sections 1 -> 7; items already live were checked in code/tests and skipped (not redone).
+| Item | Status | Note |
+| Batch 0b | SKIPPED (live) | 138075d0 already on master |
+| P0-4 | DONE | first-call chunking: first call writes only the first chunk |
+| P0-7 | DONE | unsourced report figures held; weekly report + weekly digest items carry provenance |
+| P0-5 | DONE | junk domains dropped before scoring; lead asks go to lead search, not browser research (no browser charge) |
+| P0-9 | DONE | member ledger detail has no internal text; rules payload, pricing page and Credits page state the same rule |
+| P0-3 | DONE | "Related lessons" line uses neutral lesson titles (no provider/creator names) |
+| P1-3 | DONE | every hardcoded £ in member views -> workspace currency (/api/me currency, web/src/lib/currency.ts) |
+| P1-5 | SKIPPED (live) | LeadActions onChange reload + routed() wording already in aa615d3d |
+| P1-1 | DONE | "Not shown" was live; blank "Fix:" row now hidden |
+| P1-2 | SKIPPED (live) | "doesn't look like your funnel" opener already live |
+| e1 | DONE | bare "bottleneck" no longer triggers an ad-account pull |
+| E-01..E-08 | DONE | holes/repeats closed (fix_holes), pain != rule, chip honesty, STOP, day 3/7/14 follow-ups, build-for across processes, register page date/name, schedule run result |
+| E-09 | PARTIAL | invented quotes dropped, unfetchable Loom free, price shown "up to N"; "this one X" label not done |
+| E-10 | PARTIAL | webinar card shows "not run yet"/"No date set yet" instead of made-up 0s; one-object chat/page + 1,650 confirm not done |
+| e3 | DONE | TOTP two-factor + 10 recovery codes (Settings > Security), sign-in gate on owner/door/tenant logins, no session after password reset when 2FA on; mfa.required() ready for d4/write-scope gates |
+| d3 | PARTIAL | live linked channel replies go straight to the member's own private chat; My Channels page. Platform bot / per-workspace switch need NJ-4 |
+| CC-MATRIX / AJ-7 | NOT DONE | next push |
+| P1-9 | PARTIAL | O2 SKIPPED (live 138075d0); O3 needs Junior (NJ-24) |
+| P1-10 | DONE | users.last_login written on sign-in, shown in members overview |
+| P1-11 | DONE | owner "View as" member: read-only (403 on writes), 30 min, audited in both DBs, banner, member last_login untouched |
+| OB-1..OB-10 | NOT DONE | next push |
+| P1-12 | SKIPPED (live) | already green |
+| P2-8 | SKIPPED (green) | already green |
+| P2-13 | DONE | final_b3_b4 assertion follows the moved block |
+| test_reliability timeout | DONE | pip timeout/retries in ensure_venv.sh; module skips on non-POSIX, venv test skips offline |
+| E-11 | DONE | not-covered chat answer capped at the chat_quick price |
+| E-12 | DONE | api_meta dead code removed; ruff in requirements-dev + CI (not installed locally: needs approval) |
+| E-13 | DONE | Find leads on the Leads page (POST /api/leads/search, same lead_search.find, 0 credits, honest not-connected text) |
+| E-14 | DONE | workspace data counts member items, "no items to clear yet" at 0 |
+| P2-1..P2-7, E-15..E-19, U-01..U-15, master batches 2-10 | NOT DONE | next pushes, in addendum order |
+New route reviewed without a sign-in dependency: POST /api/owner/view-as/end (acts only on a view-as token; tests/public_routes_reviewed.txt).
+Tests: full suite (scripts/pytest_per_file.py, 532 files): 7266 passed; the failures were a ~1 min db.py init window (fixed) + known env reds.
+  Rerun of all 30 failing files + every test_cm_add_c87*: all green except known Windows/env reds (audit_fixes2 x2, backup_restore,
+  db_conn_cache x2, grokparity2 publish_validation, live_proof, uploads_scan, v1 backup, watchdog_policy x2). c87 tests: push_a 11,
+  push_b 18, e3_mfa 7, d3_channels 5, p111_view_as 4, e11_e13_e14 7. Web: tsc, check.mjs, billing, credits-store, build clean. secret_scan 0.
+Live checks to run after deploy: Settings > Security turns 2FA on and sign-in then asks for the code; owner Members > View as shows the
+  read-only banner and a save is refused; Leads > Find leads says "No credits" and adds rows; a not-covered chat answer costs <= chat_quick;
+  Credits/pricing pages show the same rule; no £ in a USD workspace; ad review hides empty "Fix:" rows.
+Sends, publishing and spend: unchanged, still approval-gated; nothing switched to a live path.
+```

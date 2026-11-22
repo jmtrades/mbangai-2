@@ -108,7 +108,8 @@ CLIENT_ALLOW = ("/api/me", "/api/support", "/api/ad-safety", "/api/agentpc", "/a
                 "/api/owner/alerts", "/api/owner/connections", "/api/v3/status", "/api/builder", "/api/workspace", "/api/tenant", "/api/channels/status", "/api/help", "/api/mbang", "/api/usage", "/api/credits", "/api/office")
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/ops", "/api/browser", "/api/flows")   # member workspaces: their own ops data and their own embedded browser
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/auth/sessions/revoke-others", "/api/progress")   # fix 13 Nov: the sidebar's "Sign out other devices" and task progress
-CLIENT_ALLOW = CLIENT_ALLOW + ("/api/journey", "/api/practice")   # P9 #10/#12: the member's own journey + check-in targets, and objection/script practice
+CLIENT_ALLOW = CLIENT_ALLOW + ("/api/journey", "/api/practice")
+CLIENT_ALLOW = CLIENT_ALLOW + ("/api/security",)   # master e3: a member's own two-factor sign-in   # P9 #10/#12: the member's own journey + check-in targets, and objection/script practice
 CLIENT_DENY = ("/api/ops/errors", "/api/ops/grok-parity", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
 SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
 import re as _re0
@@ -400,7 +401,7 @@ _PROTECTED = ("/api/", "/mcp", "/t/", "/docs", "/redoc", "/openapi.json", "/clas
 async def _bind_db(request: Request, call_next):
     t = request.cookies.get("opai_session") or request.headers.get("x-session") or ""
     path = request.url.path
-    if isinstance(t, str) and t.startswith("T.") and path not in ("/api/auth/login",) and not path.startswith(("/api/signup", "/api/join", "/api/auth/sample", "/api/auth/reset", "/api/auth/google")):   # a stale T. cookie must not block a password reset link
+    if isinstance(t, str) and t.startswith("T.") and path not in ("/api/auth/login", "/api/owner/view-as/end") and not path.startswith(("/api/signup", "/api/join", "/api/auth/sample", "/api/auth/reset", "/api/auth/google")):   # a stale T. cookie must not block a password reset link
         def _lookup():
             ten = client_tenant_for(t)
             if not ten: return None, None
@@ -408,6 +409,11 @@ async def _bind_db(request: Request, call_next):
             with _tn.use(ten):
                 return ten, db.session_live(t)   # 5s cache, cleared on any sign-out (db.sessions_changed)
         ten, live = await asyncio.to_thread(_lookup)   # sync SQLite off the event loop
+        from . import view_as as _va   # master P1-11: the owner's "view as member" session reads, never writes, and ends on time
+        if ten and live and _va.is_view(t):
+            if _va.expired(t): return JSONResponse({"detail": "The read-only view has ended. Start it again from Members."}, status_code=401)
+            if _va.blocked(t, request.method, path):
+                return JSONResponse({"detail": _va.READ_ONLY.format(name=ten.get("name") or ten["id"])}, status_code=403)
         if ten:
             if not live:
                 ten = None
@@ -506,6 +512,10 @@ from . import api_agent as _agent
 app.include_router(_agent.router)   # chat-first agent: threads, messages, SSE stream (agent.py)
 from . import member_practice as _practice
 app.include_router(_practice.router)   # P9 #12: member objection/script practice (drills, roast, rehearsal, openers), member-scoped
+from . import mfa as _mfa
+app.include_router(_mfa.router)
+from . import view_as as _view_as
+app.include_router(_view_as.router)   # master P1-11: owner "view as member" (read-only, audited)   # master e3: Settings -> Security, two-factor sign-in (TOTP + recovery codes)
 from . import member_accountability as _macc
 app.include_router(_macc.router)   # B14: AI accountability reply to the member's own check-in, through the coach route (one charge, guards)
 from . import api_video as _video
@@ -759,12 +769,17 @@ def login(request: Request, resp: Response, p: dict = Body(...)):
     ip = client_ip(request)   # the real visitor behind the public proxy, so one member's typos can't lock everyone out
     wait = auth.throttled(ip, username)
     if wait: raise HTTPException(429, auth.LOCKED_MSG.format(m=max(1, wait // 60)), headers={"Retry-After": str(wait)})
-    from . import tenancy
+    from . import tenancy, mfa
+    code = p.get("code") if isinstance(p.get("code"), str) and len(p.get("code") or "") <= 40 else None
     ten = tenancy.login_tenant(username)   # a buyer (client workspace) account: sign in inside that workspace only
-    if ten and ten.get("kind") == "client" and ten.get("status") == "active":
-        with tenancy.use(ten): t = auth.login(username, password, prefix=f"T.{ten['id']}.")
-    else:
-        t = auth.login(username, password)
+    import contextlib
+    client = bool(ten and ten.get("kind") == "client" and ten.get("status") == "active")
+    with (tenancy.use(ten) if client else contextlib.nullcontext()):
+        u, need = mfa.gate_login(username, password, code)   # master e3: a right password on a two-factor account still needs the code
+        t = auth._session(u, f"T.{ten['id']}." if client else "") if u else None
+    if not t and need:
+        if code: auth.note_failure(ip, username)   # a wrong code counts toward the same lockout as a wrong password
+        raise HTTPException(401, mfa.NEED_CODE, headers={"X-MFA-Required": "1"})
     if not t:
         auth.note_failure(ip, username); raise HTTPException(401, "Wrong username or password")
     auth.clear_failures(ip, username); _set_session_cookie(resp, t, remember); return {"ok": True}
@@ -785,10 +800,18 @@ def me(request: Request):
     feats = sorted(f for f in auth.ACCESS if auth.allowed(u, f))   # Live: real owner only; pitch-demo features: demo accounts only
     pub = {k: v for k, v in u.items() if k not in ("session", "token", "sid", "csrf")}   # launch FINAL A-5: the session token never goes into JSON
     out = {"user": pub, "features": feats, "roles": auth.ROLES, "demo_mode": False}   # launch v2 CP-01: no demo sign-in exists
+    from . import view_as as _va
+    _vi = _va.info((request.cookies.get("opai_session") or request.headers.get("x-session")) if request is not None else None)
+    if _vi: out["view_as"] = _vi   # master P1-11: the app shows "Viewing as <workspace> (read-only)"
     from . import tenancy
     if tenancy.is_client():
         ten = tenancy.current()
         out["tenant"] = {"id": ten["id"], "name": ten["name"], "sample": bool(settings.get("sample_workspace", False)), "programme": tenancy.is_programme()}
+    try:   # addendum c87a9f85 P1-3: the member app shows money in the member's own currency (ISO code; "" when not set, never guessed)
+        from . import member_context, workers
+        cur = str((member_context.profile(u.get("username")) or {}).get("currency") or "").upper()
+        out["currency"] = cur if cur in workers.SYMBOL else ""
+    except Exception: out["currency"] = ""
     return out
 
 @app.get("/api/config")

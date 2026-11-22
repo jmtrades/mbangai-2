@@ -337,6 +337,8 @@ def schedules_run(sid: str, u=Depends(R("mbang"))):
     from . import agent_schedules as AS
     if not AS.get(u["username"], sid): raise HTTPException(404, "not found")
     mid = AS.run(dict(u), sid, manual=True)
+    if isinstance(mid, dict):   # addendum c87a9f85 E-08: weekly report / follow-ups finish in the request: a result, not a 409
+        return {**mid, "message_id": None, "schedule": AS.public(AS.get(u["username"], sid))}
     if not mid: raise HTTPException(409, "The last run is still working. Give it a moment.")
     return {"message_id": mid, "schedule": AS.public(AS.get(u["username"], sid))}
 
