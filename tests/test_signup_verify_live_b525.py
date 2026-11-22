@@ -17,6 +17,7 @@ def env():
     from operator_ai import db
     db.DEMO_DB = Path(db.DB).with_name("demo_b525.db")
     from operator_ai.app import app
+    from operator_ai import auth; auth.COOKIE_SECURE = False   # P1-SEC-1: production makes cookies Secure; TestClient talks plain http
     boot = TestClient(app, raise_server_exceptions=True); boot.__enter__()
     yield {"app": app}
     os.environ.pop("OPERATOR_SIGNUP_MAIL", None); os.environ.pop("OPERATOR_ENV", None)

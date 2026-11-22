@@ -202,6 +202,8 @@ def _fake_web(calls):
 
 def test_goal_runner_uses_web_tools_when_available(monkeypatch):
     calls = []; monkeypatch.setattr(goals, "_web", _fake_web(calls))
+    from operator_ai import lead_search
+    monkeypatch.setattr(lead_search, "connected", lambda: False)   # P1-12: with the search API connected nothing is scraped; here it isn't
     t = tenant()
     with tenancy.use(t):
         r = goals.drive(goals.start(OWNER, "Get me 3 booked calls from fitness coaches")["id"])

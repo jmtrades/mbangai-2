@@ -13,7 +13,7 @@ export function CreditsChip({ credits, onOpen }: { credits: Credits | null; onOp
   if (!credits?.charged) return null;
   const tone = credits.out ? "text-bad ring-[color-mix(in_oklab,var(--bad)_35%,transparent)]" : credits.low ? "text-warn ring-[color-mix(in_oklab,var(--warn)_40%,transparent)]" : "text-muted-foreground ring-[color-mix(in_oklab,var(--foreground)_12%,transparent)]";
   return (
-    <button type="button" onClick={onOpen} title="Credits: open balance, usage and top-ups"
+    <button type="button" onClick={onOpen} title="Credits: open balance, usage and top-ups" data-testid="credits-pill"
       className={cn("inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] tabular-nums ring-1 transition-colors hover:text-foreground", tone)}>
       <Coins size={13} aria-hidden /><span>{fmt(credits.balance)}</span><span className="hidden sm:inline">credits</span>
     </button>
@@ -54,7 +54,7 @@ export function CostLines({ items, className }: { items: { key: string; label: s
         <p key={i.key} data-testid={`cost-${i.key}`}><span className="font-medium">{i.label}</span>: about {fmt(i.credits)} credits{i.note ? ` (${i.note})` : ""}.{" "}
           {need > 0 ? <span className="text-warn">You need {fmt(need)} more credits. <a href="#/credits" className="font-medium underline underline-offset-2">Top up</a></span>
             : <span className="text-muted-foreground">Your balance covers it.</span>}</p>); })}
-      <p className="text-muted-foreground">Your balance: {fmt(bal)} credits.</p>
+      <p className="text-muted-foreground" data-testid="cost-balance">Your balance: {fmt(bal)} credits.</p>{/* P1-7: the header pill's store */}
     </div>
   );
 }

@@ -175,7 +175,7 @@ def _new_recovery(username, kind="personal", days=None):
 @router.post("/api/signup")
 def signup(request: Request, resp: Response, p: dict = Body(...)):
     if not SIGNUP_ENABLED(): raise HTTPException(403, "Sign-up is closed right now. Request access instead.")
-    _limit(request, "signup", int(__import__("os").environ.get("OPERATOR_SIGNUP_PER_IP_HOUR", "150")))   # a live workshop on one wifi can still all sign up
+    _limit(request, "signup", SIGNUP_PER_IP_HOUR())   # P1-SEC-3: 10/h per IP by default (each sign-up grants free AI credits)
     code, business = _s(p, "invite", 80), _s(p, "business", 80)
     if not code: raise HTTPException(400, "Enter your invite code")
     if not p.get("accept_terms"): raise HTTPException(400, "Please confirm you've read the terms and privacy notice")
@@ -189,6 +189,7 @@ def signup(request: Request, resp: Response, p: dict = Body(...)):
         if not c or c["revoked"] or (c["expires"] and c["expires"] < time.time()) or c["uses"] >= c["max_uses"]:
             raise HTTPException(403, "That code isn't valid (or it's used up or expired). Check it with whoever shared it, or request access.")
     username, password, display = _check_new_account(p)
+    _check_signup_email(username)
     hint = None
     if not inv:
         hint = _use_community(code)
@@ -216,9 +217,66 @@ def _abuse_note(request, tid, username, p, email="", verified=False):
     except Exception:
         pass
 
+# ---------------------------------------------------------------- P1-SEC-3: sign-up abuse limits (every sign-up grants free AI credits)
+def _env_int(name, default):
+    try: return max(1, int((__import__("os").environ.get(name) or "").strip() or default))
+    except ValueError: return default
+SIGNUP_PER_IP_HOUR = lambda: _env_int("OPERATOR_SIGNUP_PER_IP_HOUR", 10)   # was 150; tests and a big live workshop can raise it
+SIGNUP_DAILY_CAP = lambda: _env_int("OPERATOR_SIGNUP_DAILY_CAP", 200)
+DISPOSABLE_MSG = "Please sign up with a permanent email address (temporary inbox services can't be used)."
+CAP_DAY_MSG = "New sign-ups are paused for today. Please try again tomorrow, or request access instead."
+_CAP_NOTICE = {"day": None}
+
+def _signup_blocked_domains():
+    v = __import__("os").environ.get("OPERATOR_SIGNUP_BLOCKED_DOMAINS") or ""
+    return {d.strip().lower().lstrip("@") for d in v.split(",") if d.strip()}
+
+def disposable_email(email):
+    """A throwaway-inbox domain (abuse.disposable_domains.txt) or one the owner listed in OPERATOR_SIGNUP_BLOCKED_DOMAINS."""
+    e = str(email or "").strip().lower()
+    if "@" not in e: return False
+    d = e.rsplit("@", 1)[-1]
+    extra = _signup_blocked_domains()
+    if d in extra or any(d.endswith("." + x) for x in extra): return True
+    try:
+        from . import abuse; return abuse.disposable(e)
+    except Exception: return False
+
+def _check_signup_email(email):
+    if disposable_email(email): raise HTTPException(400, DISPOSABLE_MSG)
+
+def signups_last_day(now=None):
+    now = now or time.time()
+    r = tenancy.reg_exec("SELECT COUNT(*) n FROM tenants WHERE kind='client' AND created>?", (now - 86400,), one=True)
+    return int((r or {}).get("n") or 0)
+
+def _check_daily_cap(now=None):
+    """Global cap on new member workspaces in any 24 hours (OPERATOR_SIGNUP_DAILY_CAP, default 200). At the cap the visitor gets a
+    plain 503 and the owner is told once per day: an in-app notice plus an ops alert (nothing is sent when no alert sink is set)."""
+    n, cap = signups_last_day(now), SIGNUP_DAILY_CAP()
+    if n < cap: return
+    day = time.strftime("%Y-%m-%d", time.gmtime(now or time.time()))
+    if _CAP_NOTICE["day"] != day:
+        _CAP_NOTICE["day"] = day
+        title = f"Sign-ups paused: {n} new workspaces in 24 hours reached the daily cap of {cap}"
+        try:
+            from . import notifications
+            with db.use(db.DB):
+                for o in db.q("SELECT username FROM users WHERE role='owner' AND demo=0"):
+                    notifications.add(o["username"], title, href="#/buyers", kind="warn",
+                                      body="New sign-ups are refused until the count drops under the cap. Raise OPERATOR_SIGNUP_DAILY_CAP if this is real demand.")
+                db.audit("signup", "signup_daily_cap", "signup", title)
+        except Exception as e:
+            from . import ops_alerts; ops_alerts.report("signup.cap_notice", e)
+        try:
+            from . import ops_alerts; ops_alerts.alert("signup_cap", title)
+        except Exception: pass
+    raise HTTPException(503, CAP_DAY_MSG)
+
 def _provision_member(username, password, display, business, via, hint="", after=None):
     """Create one isolated client workspace owned by `username` (shared by the invite, community and verified-email paths).
     Returns (tenant row, user row, tid). `after(tid)` runs once the workspace exists (e.g. marking an invite used)."""
+    _check_daily_cap()   # P1-SEC-3: every path (invite, community, email, Google) counts against the global daily cap
     tid = _slug(business)
     t = tenancy.provision(tid, business, kind="client", kb_scope="own", owner_username=username, owner_password=password, brand=business, by="signup")
     with tenancy.use(t):
@@ -435,6 +493,7 @@ def signup_start(request: Request, p: dict = Body(...)):
     if not display: raise HTTPException(400, "Enter your name")
     if not EMAIL_RX.match(email): raise HTTPException(400, "Enter a valid email address, like you@yourbusiness.com")
     if not p.get("accept_terms"): raise HTTPException(400, "Please confirm you've read the terms and privacy notice")
+    _check_signup_email(email); _check_daily_cap()   # P1-SEC-3: no throwaway inboxes; no link mailed once today's cap is reached
     from . import signup_mail
     _check_mail("sign-up")   # honest: never "we've sent a link" when nothing can be sent (or the provider refused our settings)
     if not business: business = (display.split(" ")[0] or "My") + "'s business"

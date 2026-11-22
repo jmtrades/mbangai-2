@@ -245,6 +245,11 @@ def build(skill, request, ev, ctx_line, r=None):
                 failed.append(label); note(f"{label} didn't come back ({llm.friendly(e) if isinstance(e, llm.LLMError) else type(e).__name__}); the rest still ships.")
     if r is not None: r.llm_used += [f"full_build:{k}"] * (1 + len(results))
     meta = {"full_build": True, "seconds": round(time.time() - t0, 1), "failed_parts": failed, "key": _key(r, t0)}
+    try:   # P1-3: the offer currency named in the context line (mbang._context: this message's symbol, else the profile's)
+        from . import member_context as _mc
+        _cm = re.search(r"money amount in \S+ \(([A-Z]{3})\)", ctx_line or "")
+        meta["currency"] = _mc.offer_currency({"currency": _cm.group(1) if _cm else ""}, request)
+    except Exception: pass
     if k == "webinar": d = _w_assemble(spine, results, skill, meta)
     else:
         d = _a_assemble(spine, results, meta)
@@ -253,6 +258,10 @@ def build(skill, request, ev, ctx_line, r=None):
             meta["ad_qa"] = qa[:12]
             d.setdefault("sections", []).append({"heading": "Copy check: tighten before you run these",
                                                  "body": "\n".join(f"- {p}" for p in qa[:12])})
+    if meta.get("currency"):   # P1-3: one currency per offer in every section too (a relabel, never a conversion)
+        from . import member_context as _mc
+        d["sections"] = [{**s, "body": _mc.one_currency(s["body"], meta["currency"])} if isinstance(s, dict) and isinstance(s.get("body"), str) else s
+                         for s in (d.get("sections") or [])]
     return d, meta
 
 def _w_assemble(spine, res, skill, meta):
@@ -265,6 +274,10 @@ def _w_assemble(spine, res, skill, meta):
     for key in ("script_open", "script_teach", "script_close"):
         for s in _secs(res.get(key) or {}): secs.append({"heading": "Script · " + str(s.get("heading")), "body": s["body"]})
     slides = [s for s in ((res.get("deck") or {}).get("slides") or []) if isinstance(s, dict) and s.get("headline")]
+    if slides and meta.get("currency"):   # P1-3: one currency per offer on every slide (symbol relabel only, amounts never converted)
+        from . import member_context as _mc
+        cv = lambda v: _mc.one_currency(v, meta["currency"]) if isinstance(v, str) else [cv(x) for x in v] if isinstance(v, list) else v
+        slides = [{k: cv(v) for k, v in s.items()} for s in slides]
     if slides:
         secs.append({"heading": f"Slide deck ({len(slides)} slides)", "body": "\n".join(
             f"{i}. **{s.get('headline')}** ({s.get('beat') or ''}): " + "; ".join(map(str, s.get("body") or [])) + (f"  \n   _Notes: {s.get('notes')}_" if s.get("notes") else "")

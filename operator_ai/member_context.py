@@ -26,6 +26,74 @@ import contextvars, re
 # saved asset's provenance) then uses the CLIENT's facts. None = the member's own business.
 FOR_CLIENT = contextvars.ContextVar("member_context_for_client", default=None)
 
+# P1-3 (fix-all 81b79317, R7/A17): ONE currency per offer. The member's explicit symbol/code in THIS message wins for this message,
+# otherwise the profile's currency. MESSAGE is the current member message (builders set it; else the turn's topic text from
+# mbang_method.applies, which run_turn sets from the member's own message). A typed amount is never converted: only its symbol is used.
+MESSAGE = contextvars.ContextVar("member_context_message", default=None)
+
+
+def current_message():
+    m = MESSAGE.get()
+    if m is not None: return m
+    try:
+        from . import mbang_method as _mm
+        return str((_mm._TOPIC.get() or {}).get("text") or "")
+    except Exception:
+        return ""
+
+
+def offer_currency(profile, member_text=None):
+    """-> ISO code ('USD', 'GBP', ...) for this message, or '' when neither the message nor the profile says. Never guessed."""
+    from . import workers
+    typed = workers.currency_typed(current_message() if member_text is None else member_text)
+    if typed: return typed
+    cur = str((profile or {}).get("currency") or "").strip().upper()
+    if cur in workers.SYMBOL: return cur
+    return workers.currency_typed((profile or {}).get("price")) or ""
+
+
+def symbol(code):
+    from . import workers
+    return workers.SYMBOL.get(str(code or "").upper(), "")
+
+
+def with_currency(prof, member_text=None):
+    """The profile with this message's offer currency (a copy; nothing is saved)."""
+    prof = dict(prof or {})
+    cur = offer_currency(prof, member_text)
+    if cur and cur != str(prof.get("currency") or "").upper(): prof["currency"] = cur
+    return prof
+
+
+def price_text(prof, member_text=None):
+    """The profile price written in the offer currency ('3000' + GBP -> '£3,000'; message '$3k' -> '$3,000'). Amount never converted."""
+    p = with_currency(prof, member_text); raw = str(p.get("price") or "").strip()
+    if not raw: return ""
+    from . import workers
+    num = re.sub(r"(?i)[,\s£€$]|\b(?:GBP|USD|EUR|AUD|CAD|NZD|A|C|NZ|US|AU|CA)\b", "", raw)
+    try: return workers.money(p, float(num))
+    except ValueError: return one_currency(raw, p.get("currency"))
+
+
+_SYM_AMT = re.compile(r"(?<![A-Za-z])(?:US\$|A\$|AU\$|C\$|CA\$|NZ\$|[$£€])(?=\s?\d)|\b(?:GBP|USD|EUR|AUD|CAD|NZD)\s?(?=\d)")
+
+
+def one_currency(text, code):
+    """Every money symbol in text becomes the offer currency's symbol (amounts untouched: a relabel, never a conversion), and a bare
+    4+ digit amount after it gets thousands separators ('$3000' -> '$3,000'). No code -> text unchanged."""
+    sym = symbol(code)
+    if not text or not sym: return text
+    out = _SYM_AMT.sub(sym, text)
+    esc = re.escape(sym)
+    return re.sub(esc + r"(\s?)(\d{4,})(?![\d,]|\.\d)", lambda m: f"{sym}{m.group(1)}{int(m.group(2)):,}", out)
+
+
+def currency_rule(code):
+    sym = symbol(code)
+    if not sym: return ""
+    return (f"CURRENCY: write every money amount in {sym} ({code.upper()}); never use any other currency symbol and never convert an amount "
+            "the member typed (their '3k' stays 3,000).")
+
 # ---- what each purpose cannot be built without (item 14: ask for the one missing fact, never write a generic asset)
 REQUIRED = {
     "ad": ("offer", "avatar"), "hooks": ("offer", "avatar"), "creative_brief": ("offer", "avatar"), "ad_design": ("offer",),
@@ -74,7 +142,7 @@ def profile(user, settings_fallback=True):
     settings_fallback=False: the profile alone (mbang._context labels the Get started answers itself).
     P9 #15: while the chat builds for one of the member's clients (FOR_CLIENT), the builders get the CLIENT's facts here, with the
     member's own only where it is about them as the provider (currency, stage, offer type, capacity, team)."""
-    own = _own_profile(user, settings_fallback)
+    own = with_currency(_own_profile(user, settings_fallback))   # P1-3: this message's offer currency
     cid = FOR_CLIENT.get()
     if not cid or not settings_fallback: return own
     try: return _client_profile(own, _client(_who(user), cid))
@@ -161,7 +229,7 @@ def get(user, purpose="chat", client_id=None, text=""):
     u = _who(user)
     purpose = purpose if purpose in PURPOSES else "chat"
     client_id = client_id or FOR_CLIENT.get()
-    prof = _own_profile(u) if u else {}
+    prof = with_currency(_own_profile(u) if u else {}, text or None)   # P1-3: the member's symbol in this message wins
     ctx = {"purpose": purpose, "user": u, "profile": {}, "stage": None, "goals": {}, "voice": {"tone": "", "samples": []}, "proof": [],
            "past_outputs": [], "feedback": [], "results": [], "limits": [], "client": None, "used": [], "missing": [], "question": None}
     client = _client(u, client_id) if client_id else None
@@ -242,10 +310,11 @@ def block(ctx):
     """Prompt text. Private fields are labelled private (prompts only). Client parts from public pages are marked unverified."""
     p = ctx.get("profile") or {}
     who = f"this member's client {ctx['client']['name']}" if ctx.get("client") else "this member's business"
-    pub = [f"{PLAIN.get(k, k.replace('_', ' '))}: {_money(p, p[k]) if k == 'price' else _t(p[k], 400)}" for k in p if k not in PRIVATE]
+    pub = [f"{PLAIN.get(k, k.replace('_', ' '))}: {(price_text(p, '') or _money(p, p[k])) if k == 'price' else _t(p[k], 400)}" for k in p if k not in PRIVATE]
     priv = [f"{PLAIN.get(k, k.replace('_', ' '))}: {_t(p[k], 200)}" for k in p if k in PRIVATE]
     parts = []
     if pub: parts.append(f"FACTS ({who}; use them exactly, never invent others): " + "; ".join(pub))
+    if currency_rule(p.get("currency")): parts.append(currency_rule(p.get("currency")))   # P1-3: one currency per offer
     if ctx.get("client") and ctx["client"].get("unverified"):
         parts.append("From the client's public pages (unverified: say 'to confirm' when you use them): " + ", ".join(ctx["client"]["unverified"]))
     if priv: parts.append("PRIVATE (for your reasoning only; never put these on a public page, ad or email): " + "; ".join(priv))

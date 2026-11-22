@@ -8,7 +8,18 @@ from . import db
 ROLES = ["owner", "coach", "setter", "closer", "student"]
 from .config import _env
 SESSION_TTL = float(_env("OPERATOR_SESSION_DAYS", "30")) * 86400   # a session older than this signs out
-COOKIE_SECURE = _env("OPERATOR_COOKIE_SECURE", "0") == "1"           # set to 1 when served over HTTPS (hosted deploy)
+def cookie_secure_default():
+    """P1-SEC-1: the session cookie carries Secure whenever the app is served over HTTPS: OPERATOR_PUBLIC_URL starts with https:// or
+    OPERATOR_ENV is production (also prod/live), or OPERATOR_COOKIE_SECURE=1. OPERATOR_COOKIE_SECURE=0 is an explicit override for a
+    local plain-http run only; it never switches Secure off on a production or https box.
+    The __Host- name prefix is deferred: the opai_session name is read in six modules (app, public_edge, request_log, tenant_app,
+    agentpc viewer_auth, logout) and a __Host- cookie needs Secure, so plain-http local runs could not use it. A safe rollout needs
+    one shared reader that accepts both names, a dual write and a later cut-over; until then Secure + HttpOnly + SameSite=Lax with
+    no Domain attribute (host-only) is the protection."""
+    if _env("OPERATOR_ENV", "").lower() in ("production", "prod", "live"): return True
+    if _env("OPERATOR_PUBLIC_URL", "").lower().startswith("https://"): return True
+    return _env("OPERATOR_COOKIE_SECURE", "0") == "1"
+COOKIE_SECURE = cookie_secure_default()   # decided once at start-up from the environment above
 DEMO_PASSWORD = "demo-only"   # fictional demo accounts only
 # which roles may use which feature
 ACCESS = {"dashboard": {"owner"}, "handover": {"owner"}, "queue": {"owner", "closer", "setter", "coach"}, "audit": {"owner"}, "settings": {"owner"}, "evals": {"owner"},

@@ -4,6 +4,7 @@ import * as React from "react";
 import { ArrowRight, BookMarked, Check, ExternalLink, Lock, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { api, send, type Me } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
+import { DRAFT_FOLLOWUP } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
 import { DeletionQueue, PendingDelete, type Pending } from "@/components/DeletionRequests";
@@ -329,7 +330,7 @@ export function Pipeline(_: P) {
                     <p className="font-display mt-1 text-[18px] leading-none tabular-nums">{money(x.value, x.currency)}</p>
                     {x.next_step ? <p className="mt-1 text-[12px] text-muted-foreground">Next: {x.next_step}{x.due ? ` · ${x.due}` : ""}</p> : null}
                     <div className="mt-2 flex flex-wrap items-center gap-2"><select aria-label="Stage" value={x.stage} onChange={(e) => move(x.id, e.target.value)} className="h-7 min-w-0 flex-1 rounded-[8px] bg-background px-1.5 text-[12px] ring-1 ring-border">{d.data!.stages.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
-                      {!["won", "lost"].includes(x.stage) && <button className="text-[12px] font-medium text-signal disabled:opacity-60" disabled={drafting === x.id} onClick={() => draft(x.id)}>{drafting === x.id ? "Drafting…" : "Draft follow-up"}</button>}</div>
+                      {!["won", "lost"].includes(x.stage) && <button className="text-[12px] font-medium text-signal disabled:opacity-60" disabled={drafting === x.id} onClick={() => draft(x.id)}>{drafting === x.id ? "Drafting…" : DRAFT_FOLLOWUP}</button>}</div>
                     {drafted[x.id] ? <p className={cn("mt-1.5 text-[12px]", drafted[x.id].ok ? "text-muted-foreground" : "text-bad")} role="status">{drafted[x.id].msg}{drafted[x.id].ok ? <> <a href="#/queue" className="font-medium text-signal hover:underline">Open the approval queue</a></> : null}</p> : null}
                   </li>))}</ul></div>); })}
           </div>)}

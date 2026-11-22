@@ -370,7 +370,7 @@ def test_capability_flags_distinguish_fixture_local_engine_and_real_device(fx, m
     assert c["audio_controlled_test"] == V.CAP_CONTROLLED and c["audio_real_device"] == V.CAP_NOT_VERIFIED
     assert c["grok_voice_embedding"] == V.CAP_UNSUPPORTED and c["realtime_call"] == V.CAP_UNSUPPORTED
     assert c["typed_turn"] == V.CAP_AVAILABLE and c["audio_in"] == V.CAP_UNSUPPORTED          # the provider audio path is unchanged
-    assert "Grok" in c["text"]["grok_voice_embedding"] and "no voice-embedding rights are claimed" in c["text"]["grok_voice_embedding"]
+    assert "Grok" not in c["text"]["grok_voice_embedding"] and "third-party voice product" in c["text"]["grok_voice_embedding"] and "no voice-embedding rights are claimed" in c["text"]["grok_voice_embedding"]
     assert "real microphone" in c["text"]["audio_real_device"]
     for txt in c["text"].values(): assert not V._FORBIDDEN_CAP_TEXT.search(txt)
     a = VA.capabilities()

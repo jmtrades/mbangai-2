@@ -79,9 +79,21 @@ def score(msg, biz):
     return {"score": pts, "tier": tier, "breakdown": why, "missing": missing, "timeline": tl, "contradictions": contradictions,
             "questions": member_questions(b), "route": {"route": route, "reasons": [f"{tier} tier -> {route}"] + [f"clear up: {c}" for c in contradictions] + ([f"ask: {', '.join(missing)}"] if missing else [])}}
 
+LEAD_NOT_NAMES = {"lead", "leads", "test", "prospect", "client", "customer", "contact", "unknown", "new", "enquiry", "inquiry", "person", "someone"}
+
+
 def first_name(name):
-    n = re.sub(r"^\s*DEMO\s+", "", name or "").strip()
-    return (n.split() or ["there"])[0]
+    """P1-5 (fix-all 81b79317, R9): the lead's real first name for a greeting, else "there". Never a placeholder word ("Lead 2",
+    "Test", "Prospect", "Client"), an email address or anything with digits ("Hi Lead," / "Hi sam@x.com,")."""
+    try:
+        from .office import _NOT_NAMES
+    except Exception:
+        _NOT_NAMES = set()
+    n = re.sub(r"^\s*DEMO\s+", "", str(name or "")).strip()
+    w = (n.split() or [""])[0].strip(".,:;!()'\"")
+    if not w or "@" in w or not re.fullmatch(r"[^\W\d_][\w'’-]*", w) or any(c.isdigit() for c in w): return "there"
+    if w.lower() in LEAD_NOT_NAMES or w.lower() in _NOT_NAMES: return "there"
+    return w
 
 def offer_short(biz):
     o = str((biz or {}).get("offer") or "").strip()
@@ -155,7 +167,10 @@ def run(lead, _started=None):
         return r.finish({"opted_out": True, "reply": "", "followups": [], "queued": [], "note": _oo.PLAN_NOTE})
     sc = r.tool("score_lead", {"message": msg[:200]}, lambda: score(msg, biz), plan_idx=0)
     lid = db.x("INSERT INTO leads(name,email,source,message,answers,score,tier,status,created,demo) VALUES(?,?,?,?,?,?,?,?,strftime('%s','now'),?)",
-               (lead.get("name"), lead.get("email"), "chat", msg[:1500], json.dumps({"breakdown": sc["breakdown"]}), sc["score"], sc["tier"], "qualified", int(lead.get("demo", 0))))
+               (lead.get("name"), lead.get("email"), "chat", msg[:1500], json.dumps({"breakdown": sc["breakdown"], "qualification": {   # P1-5: what the Leads panel shows
+                   "score": sc["score"], "tier": sc["tier"], "breakdown": sc["breakdown"], "unknown": sc["missing"], "status": "qualified",
+                   "next_step": {"closer": "Propose a time for a call.", "setter": "Send the drafted reply and offer a call."}.get(sc["route"]["route"], "Keep them on your nurture list for now.")}}),
+                sc["score"], sc["tier"], "qualified", int(lead.get("demo", 0))))
     from . import member_booking as _mb, followup_cadence as _fc
     asked = requested_slot(lead.get("request") or "")
     # G21: a time is only offered when it is the member's own ('book them Thursday 3pm') or read from their connected calendar; otherwise

@@ -19,6 +19,7 @@ def env():
                        "OPERATOR_PUBLIC_URL": "https://mbangai.test", "OPERATOR_SIGNUP_MAIL": "dev"})
     os.environ.pop("OPERATOR_COOKIE_SECURE", None)
     from operator_ai import db, auth
+    auth.COOKIE_SECURE = False   # P1-SEC-1: an https public URL now makes cookies Secure; TestClient talks plain http to testserver
     db.DEMO_DB = Path(db.DB).with_name("demo_gsi.db")
     from operator_ai.app import app
     boot = TestClient(app); boot.__enter__()

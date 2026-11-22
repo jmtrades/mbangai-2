@@ -528,23 +528,26 @@ def tool_prospects(run, step):
     icp = board(run["id"], "icp") or {}
     n = icp.get("count") or _j(run["budget"]).get("prospects", 10)
     rows, gen, demo_rows = [], None, False
-    try:
-        w = _web("find_prospects", _user(run["username"]), niche=icp.get("who") or run["goal"], limit=int(n), save=False)
-        _bump(run["id"], browser_secs=float(w.get("_secs") or 0))
-        rows = [{"name": r.get("name") or r.get("handle"), "handle": r.get("handle"), "platform": r.get("platform"), "url": r.get("url"),
-                 "niche": icp.get("who"), "followers": r.get("followers"), "offer": r.get("offer"),
-                 "fit": "; ".join(r.get("reasons") or []) if isinstance(r.get("reasons"), list) else (r.get("reasons") or "")} for r in w.get("rows") or []]
-        gen = "live public search (headless browser)" if rows else None
-    except Exception as e:
-        post(run["id"], "prospector", "browser_note", f"Live prospect search unavailable ({str(e)[:80]}); used the verified snapshot.")
-    if not rows:   # G23: a sanctioned search API when connected; the DEMO snapshot never reaches a member workspace (owner: labelled DEMO rows only)
-        from . import lead_search, tenancy as _tn
-        if lead_search.connected():
-            ls = lead_search.find(f"{icp.get('who', '')} {run['goal']}", n=int(n), user=_user(run["username"]), save=False)
-            rows = [{"name": r.get("name") or r.get("handle"), "handle": r.get("handle"), "platform": r.get("platform"), "url": r.get("url"), "niche": icp.get("who"),
-                     "followers": r.get("followers"), "offer": r.get("offer"), "fit": r.get("reasons") or ""} for r in ls["rows"]]
-            gen = "live search API" if rows else None
-        elif _tn.is_client():
+    from . import lead_search, tenancy as _tn
+    api_on = lead_search.connected()
+    if api_on:   # P1-12: the sanctioned search API comes first when it's connected, and then nothing is scraped (no headless Instagram)
+        ls = lead_search.find(f"{icp.get('who', '')} {run['goal']}", n=int(n), user=_user(run["username"]), save=False)
+        rows = [{"name": r.get("name") or r.get("handle"), "handle": r.get("handle"), "platform": r.get("platform"), "url": r.get("url"), "niche": icp.get("who"),
+                 "followers": r.get("followers"), "offer": r.get("offer"),
+                 "fit": "; ".join(r.get("reasons") or []) if isinstance(r.get("reasons"), list) else (r.get("reasons") or "")} for r in ls.get("rows") or []]
+        gen = "live search API" if rows else None
+    else:
+        try:
+            w = _web("find_prospects", _user(run["username"]), niche=icp.get("who") or run["goal"], limit=int(n), save=False)
+            _bump(run["id"], browser_secs=float(w.get("_secs") or 0))
+            rows = [{"name": r.get("name") or r.get("handle"), "handle": r.get("handle"), "platform": r.get("platform"), "url": r.get("url"),
+                     "niche": icp.get("who"), "followers": r.get("followers"), "offer": r.get("offer"),
+                     "fit": "; ".join(r.get("reasons") or []) if isinstance(r.get("reasons"), list) else (r.get("reasons") or "")} for r in w.get("rows") or []]
+            gen = "live public search (headless browser)" if rows else None
+        except Exception as e:
+            post(run["id"], "prospector", "browser_note", f"Live prospect search unavailable ({str(e)[:80]}); used the verified snapshot.")
+    if not rows and not api_on:   # G23: the DEMO snapshot never reaches a member workspace (owner: labelled DEMO rows only)
+        if _tn.is_client():
             post(run["id"], "prospector", "browser_note", lead_search.NOT_CONNECTED)
             return {"found": 0, "snapshot": "not connected", "note": lead_search.NOT_CONNECTED}
         else: rows, gen = prospect_scan.match(f"{icp.get('who', '')} {run['goal']}", n); demo_rows = True   # owner only: the snapshot is DEMO, saved as demo rows

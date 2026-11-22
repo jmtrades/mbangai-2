@@ -6,8 +6,12 @@ import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Ske
 import { ago, n, when } from "@/lib/format";
 import { scrub } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
+import { contacted, DRAFT_FOLLOWUP, DRAFT_OUTREACH } from "@/lib/labels";
 
-interface Answers { business?: string; brand?: string; revenue?: number; capital?: string; timeline?: string; decision?: string; bottleneck?: string }
+/** P1-5: what qualifying recorded on the lead (POST /api/leads/{id}/qualify, or a lead qualified in chat). */
+interface Qualification { score?: number; tier?: string; breakdown?: string[]; unknown?: string[]; status?: string; next_step?: string; at?: number }
+interface Answers { business?: string; brand?: string; company?: string; revenue?: number; capital?: string; timeline?: string; decision?: string; bottleneck?: string;
+  notes?: string; phone?: string; observation?: string; breakdown?: string[]; qualification?: Qualification }
 interface Lead { id: number; name: string; email: string; source: string; message: string; answers: string | Answers; score: number | null; tier: string | null; status: string | null; created: number; demo: number }
 interface Page { total: number; offset: number; limit: number; rows: Lead[] }
 interface QItem { id: number; kind: string; status: string; subject: string | null; meta: { lead_id?: number } }
@@ -16,14 +20,21 @@ const TIER: Record<string, [string, "ok" | "warn" | "neutral"]> = { hot: ["Hot",
 const PAGE = 25;
 const parse = (a: Lead["answers"]): Answers => { if (typeof a !== "string") return a ?? {}; try { return JSON.parse(a); } catch { return {}; } };
 const plain = (s: string) => s.replace(/\s*\(DEMO\)$/, "");
-/** "routed:closer_demo_1" -> "Closer 1"; "routed:nurture-list" -> "Nurture list" */
-const routed = (s: string | null) => {
-  const QS: Record<string, string> = { qualified: "Qualified", not_yet: "Not yet qualified", not_a_fit: "Not a fit", do_not_contact: "Do not contact" };
-  if (s && QS[s]) return QS[s];
-  if (!s || !s.startsWith("routed:")) return s === "new" || !s ? "Not routed yet" : s;
-  const w = s.slice(7).replace(/_demo_?/, " ").replace(/-/g, " ");
-  return w.charAt(0).toUpperCase() + w.slice(1);
+/** P1-5: the lead's status in plain words. "routed:closer_demo_1" -> "With Closer 1"; "routed:nurture-list" -> "With Nurture list". */
+const STATUS: Record<string, string> = {
+  new: "New: not qualified yet", qualified: "Qualified", not_yet: "Not yet qualified: answers missing", not_a_fit: "Not a fit right now",
+  do_not_contact: "Do not contact", contacted: "Contacted", replied: "They replied", booking_offered: "Call offered", booked: "Call booked",
+  opted_out: "Opted out", unsubscribed: "Unsubscribed", won: "Won", lost: "Lost",
 };
+const routed = (s: string | null) => {
+  if (!s) return STATUS.new;
+  if (STATUS[s]) return STATUS[s];
+  if (!s.startsWith("routed:")) { const w = s.replace(/[_-]+/g, " ").trim(); return w.charAt(0).toUpperCase() + w.slice(1); }
+  const w = s.slice(7).replace(/_demo_?/, " ").replace(/[_-]+/g, " ").trim();
+  return "With " + w.charAt(0).toUpperCase() + w.slice(1);
+};
+/** "+30 matches who you serve (desk, pain)" -> "Matches who you serve (desk, pain)" */
+const reason = (b: string) => { const t = b.replace(/^[+-]?\d+\s+/, ""); return t.charAt(0).toUpperCase() + t.slice(1); };
 const money = (v?: number) => (v === undefined ? "–" : v >= 1000 ? `$${Math.round(v / 1000)}k / month` : `$${v} / month`);
 
 /** A19: add a lead by hand, or paste a CSV (preview + dedupe first). Nothing is sent from here. */
@@ -112,13 +123,13 @@ export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
                   <table className="w-full min-w-[620px] text-left text-[13px]">
                     <thead><tr className="bg-[var(--color-bg-secondary)] text-[11.5px] text-muted-foreground">
                       <th className="px-4 py-2 font-medium">Lead</th><th className="px-2 py-2 font-medium">Source</th><th className="px-2 py-2 text-right font-medium">Score</th>
-                      <th className="px-2 py-2 font-medium">Routed to</th><th className="px-4 py-2 text-right font-medium">Arrived</th></tr></thead>
+                      <th className="px-2 py-2 font-medium">Status</th><th className="px-4 py-2 text-right font-medium">Arrived</th></tr></thead>
                     <tbody>{rows.map((l) => {
                       const a = parse(l.answers); const t = TIER[l.tier ?? ""];
                       return (
                         <tr key={l.id} aria-selected={current?.id === l.id} className={cn("border-t border-border align-top hover:bg-muted/60", current?.id === l.id && "bg-muted")}>
                           <td className="px-4 py-2.5"><button className="text-left font-medium outline-none focus-visible:underline" onClick={() => pick(l.id)}>{plain(l.name)}</button>
-                            <span className="block text-[12px] text-muted-foreground">{a.brand || a.business || "–"}</span></td>
+                            <span className="block text-[12px] text-muted-foreground">{a.brand || a.business || a.company || "–"}</span></td>
                           <td className="px-2 py-2.5 text-muted-foreground">{l.source}</td>
                           <td className="px-2 py-2.5 text-right">{l.score === null ? <span className="text-muted-foreground">–</span> : <span className="inline-flex items-center gap-1.5"><span className="tabular-nums">{l.score}</span>{t && <Badge tone={t[1]}>{t[0]}</Badge>}</span>}</td>
                           <td className="px-2 py-2.5 text-muted-foreground">{routed(l.status)}</td>
@@ -136,7 +147,8 @@ export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
               )}
             </Card>
             <div ref={ref} className="scroll-mt-4 xl:sticky xl:top-6">
-              {current ? <Detail l={current} drafts={(queue.data ?? []).filter((x) => x.meta?.lead_id === current.id)} canQueue={me.features.includes("queue")} go={go} /> : null}
+              {current ? <Detail l={current} drafts={(queue.data ?? []).filter((x) => x.meta?.lead_id === current.id)} canQueue={me.features.includes("queue")} go={go}
+                onChange={() => { page.reload(); queue.reload(); }} /> : null}
             </div>
           </div>
         </>
@@ -145,24 +157,36 @@ export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
   );
 }
 
-function Detail({ l, drafts, canQueue, go }: { l: Lead; drafts: QItem[]; canQueue: boolean; go: (k: string) => void }) {
+function Detail({ l, drafts, canQueue, go, onChange }: { l: Lead; drafts: QItem[]; canQueue: boolean; go: (k: string) => void; onChange: () => void }) {
   const a = parse(l.answers); const t = TIER[l.tier ?? ""];
+  const qa = a.qualification;
+  const reasons = (qa?.breakdown ?? a.breakdown ?? []).filter((b) => !/^[+]?0\s/.test(b)).map(reason);
   const row = (k: string, v?: string) => <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-2"><dt className="text-muted-foreground">{k}</dt><dd className="min-w-0 break-words">{v || "–"}</dd></div>;
+  // P1-5: only the fields this lead actually has (a lead added by hand never has the VSL application's revenue / capital / timeline)
+  const opt = (k: string, v?: string | number | null) => (v === undefined || v === null || v === "" ? null : row(k, String(v)));
   return (
     <Card>
-      <CardHeader title={plain(l.name)} subtitle={a.brand ? `${a.brand} · ${a.business ?? ""}` : a.business} actions={<div className="flex items-center gap-1.5">{l.demo ? <Demo /> : null}{t && <Badge tone={t[1]}>{t[0]} · {l.score}</Badge>}</div>} />
+      <CardHeader title={plain(l.name)} subtitle={a.brand ? `${a.brand} · ${a.business ?? ""}` : a.business || a.company} actions={<div className="flex items-center gap-1.5">{l.demo ? <Demo /> : null}{t && <Badge tone={t[1]}>{t[0]} · {l.score}</Badge>}</div>} />
       <dl className="grid gap-1.5 text-[13px]">
-        {row("Stated revenue", money(a.revenue))}
-        {row("Biggest problem", a.bottleneck ? scrub(a.bottleneck) : "Not given")}
-        {row("Can invest", a.capital)}
-        {row("Timeline", a.timeline)}
-        {row("Decision maker", a.decision)}
+        {row("Status", routed(l.status))}
+        {row("Score", l.score === null ? "Not qualified yet" : `${l.score}/100${t ? ` · ${t[0]}` : ""}`)}
+        {reasons.length > 0 && <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-2"><dt className="text-muted-foreground">Why</dt>
+          <dd className="min-w-0"><ul className="grid gap-0.5">{reasons.slice(0, 6).map((r, i) => <li key={i} className="break-words">{scrub(r)}</li>)}</ul></dd></div>}
+        {qa?.next_step ? row("Next step", qa.next_step) : null}
+        {qa?.unknown?.length ? row("Still to ask", qa.unknown.map((u) => u.replace(/_/g, " ")).join(", ")) : null}
+        {a.revenue !== undefined ? row("Stated revenue", money(a.revenue)) : null}
+        {a.bottleneck ? row("Biggest problem", scrub(a.bottleneck)) : null}
+        {opt("Can invest", a.capital)}
+        {opt("Timeline", a.timeline)}
+        {opt("Decision maker", a.decision)}
+        {a.notes ? row("Notes", scrub(a.notes)) : null}
+        {a.observation ? row("You noticed", scrub(a.observation)) : null}
         {row("Source", l.source)}
         {row("Arrived", when(l.created))}
-        {row("Routed to", routed(l.status))}
         {row("Email", l.email)}
+        {opt("Phone", a.phone)}
       </dl>
-      {!l.demo && <LeadActions key={l.id} l={l} go={go} />}
+      {!l.demo && <LeadActions key={l.id} l={l} go={go} onChange={onChange} followUp={contacted(l.status, drafts)} />}
       {canQueue && (
         <div className="mt-4 border-t border-border pt-4">
           <p className="mb-2 text-[12px] font-medium">Drafts for this lead</p>
@@ -180,28 +204,42 @@ function Detail({ l, drafts, canQueue, go }: { l: Lead; drafts: QItem[]; canQueu
 
 interface QQ { key: string; q: string; options?: string[] }
 /** A19: Qualify (record the answers, scored by the same rules as every inbound lead) and Propose a time (a booking draft for approval). */
-function LeadActions({ l, go }: { l: Lead; go: (k: string) => void }) {
-  const [open, setOpen] = React.useState<"" | "qualify" | "book" | "outreach">("");
+/** P1-5: onChange reloads the list and the drafts after every action. P1-8: a lead you haven't contacted gets "Draft outreach"; one you have gets "Draft follow-up". */
+function LeadActions({ l, go, onChange, followUp }: { l: Lead; go: (k: string) => void; onChange: () => void; followUp: boolean }) {
+  const [open, setOpen] = React.useState<"" | "qualify" | "book" | "outreach" | "followup">("");
   const [obs, setObs] = React.useState(""); const [tpl, setTpl] = React.useState("");
   const dnc = (l.status ?? "") === "do_not_contact";
   const [qs, setQs] = React.useState<QQ[]>([]); const [ans, setAns] = React.useState<Record<string, string>>({});
   const [slots, setSlots] = React.useState(["", "", ""]); const [mins, setMins] = React.useState("30");
   const [msg, setMsg] = React.useState(""); const [qid, setQid] = React.useState<number | null>(null);
   const [err, setErr] = React.useState<unknown>(undefined); const [busy, setBusy] = React.useState(false);
-  const run = async (fn: () => Promise<void>) => { setBusy(true); setErr(undefined); try { await fn(); } catch (e) { setErr(e); } finally { setBusy(false); } };
+  const run = async (fn: () => Promise<void>, changed = true) => { setBusy(true); setErr(undefined); try { await fn(); if (changed) onChange(); } catch (e) { setErr(e); } finally { setBusy(false); } };
   const inp = "h-8 w-full rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]";
-  const openQ = () => { setOpen(open === "qualify" ? "" : "qualify"); setMsg(""); if (!qs.length) void run(async () => setQs((await api<{ questions: QQ[] }>("/api/leads/qualify/questions")).questions)); };
+  const openQ = () => { setOpen(open === "qualify" ? "" : "qualify"); setMsg(""); if (!qs.length) void run(async () => setQs((await api<{ questions: QQ[] }>("/api/leads/qualify/questions")).questions), false); };
   const iso = (v: string) => { const d = new Date(v); return isNaN(d.getTime()) ? "" : (() => { const o = -d.getTimezoneOffset(), s = o >= 0 ? "+" : "-", a = Math.abs(o);
     return `${v.length === 16 ? v + ":00" : v}${s}${String(Math.floor(a / 60)).padStart(2, "0")}:${String(a % 60).padStart(2, "0")}`; })(); };
   return (
     <div className="mt-4 border-t border-border pt-4">
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant={open === "qualify" ? "primary" : undefined} onClick={openQ}>Qualify</Button>
-        <Button size="sm" variant={open === "outreach" ? "primary" : undefined} disabled={dnc} title={dnc ? "Marked do not contact: nothing is drafted for them" : undefined} onClick={() => { setOpen(open === "outreach" ? "" : "outreach"); setMsg(""); setTpl(""); }}>Draft outreach</Button>
+        {followUp ? (
+          <Button size="sm" variant={open === "followup" ? "primary" : undefined} disabled={dnc || !l.email} title={dnc ? "Marked do not contact: nothing is drafted for them" : l.email ? undefined : "Add an email first"} onClick={() => { setOpen(open === "followup" ? "" : "followup"); setMsg(""); setTpl(""); }}>{DRAFT_FOLLOWUP}</Button>
+        ) : (
+          <Button size="sm" variant={open === "outreach" ? "primary" : undefined} disabled={dnc} title={dnc ? "Marked do not contact: nothing is drafted for them" : undefined} onClick={() => { setOpen(open === "outreach" ? "" : "outreach"); setMsg(""); setTpl(""); }}>{DRAFT_OUTREACH}</Button>
+        )}
         <Button size="sm" variant={open === "book" ? "primary" : undefined} disabled={!l.email} title={l.email ? undefined : "Add an email first"} onClick={() => { setOpen(open === "book" ? "" : "book"); setMsg(""); }}>Propose a time</Button>
       </div>
       {msg && <p role="status" className={cn("mt-2 text-[12.5px]", tpl ? "text-muted-foreground" : "text-ok")}>{msg}{qid !== null && <> <button className="underline" onClick={() => go(`queue?item=${qid}`)}>Open it</button></>}</p>}
       {err !== undefined && <div className="mt-2"><ErrorBox error={err} /></div>}
+      {open === "followup" && (
+        <form className="mt-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); void run(async () => {
+          // P1-8: you've already been in touch, so ONE follow-up draft (the G19 follow-up path), never a second cold first message
+          const r = await api<{ message: string; draft: { id: number } | null }>(`/api/leads/${l.id}/follow-up`, {});
+          setQid(r.draft?.id ?? null); setMsg(r.message); setTpl(""); }); }}>
+          <p className="text-[12.5px] text-muted-foreground">You've been in touch with them, so this drafts one follow-up from what's on file. It waits in your approval queue; nothing is sent.</p>
+          <div><Button size="sm" variant="primary" type="submit" disabled={busy}>{busy ? "Drafting…" : DRAFT_FOLLOWUP}</Button></div>
+        </form>
+      )}
       {open === "outreach" && (
         <form className="mt-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); void run(async () => {
           // B13: a first message + two value-only follow-ups for this lead, written from your profile and what's on file for them
@@ -215,7 +253,7 @@ function LeadActions({ l, go }: { l: Lead; go: (k: string) => void }) {
       {open === "qualify" && (
         <form className="mt-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); void run(async () => {
           const r = await api<{ label: string; score: number; ask_next: string[] }>(`/api/leads/${l.id}/qualify`, { answers: ans });
-          setQid(null); setMsg(`${r.label} (score ${r.score}).${r.ask_next.length ? ` Still to ask: ${r.ask_next.join(", ")}.` : ""} Nothing was sent.`); }); }}>
+          setQid(null); setMsg(`${r.label} (score ${r.score}).${r.ask_next.length ? ` Still to ask: ${r.ask_next.join(", ")}.` : ""} Nothing was sent.`); setOpen(""); }); }}>
           {qs.map((q) => (<label key={q.key} className="grid gap-1 text-[12.5px]"><span>{q.q}</span>
             {q.options ? <select className={inp} value={ans[q.key] ?? ""} onChange={(e) => setAns({ ...ans, [q.key]: e.target.value })}><option value="">Not asked yet</option>{q.options.map((o) => <option key={o}>{o}</option>)}</select>
               : <input className={inp} value={ans[q.key] ?? ""} onChange={(e) => setAns({ ...ans, [q.key]: e.target.value })} />}</label>))}
@@ -250,6 +288,6 @@ export function LeadsEmpty({ me, go, sales }: { me: Me; go: (k: string) => void;
         { title: sales ? "Reply, script and brief drafted" : "Reply drafted for approval", body: sales ? "A short reply, a setter script and a pre-call brief, all waiting in the approval queue." : "A short reply in your voice waits in the approval queue. You send it, or it never goes." },
       ]}
       prompts={has(ASK_FEATURE) ? ["Write the 5 questions I should ask every new lead", "Draft a DM reply for a warm lead", "What makes a lead hot vs warm?"] : []}
-      preview={<GhostRows cols={["Lead", "Source", "Score", "Routed to"]} rows={[["Sam R.", "Form", "86 · hot", "Closer"], ["Priya K.", "Instagram DM", "64 · warm", "Setter"], ["Tom B.", "CRM", "31 · cold", "Nurture"], ["Ana L.", "Form", "New", "Not routed yet"]]} />} />
+      preview={<GhostRows cols={["Lead", "Source", "Score", "Status"]} rows={[["Sam R.", "Form", "86 · hot", "With Closer"], ["Priya K.", "Instagram DM", "64 · warm", "With Setter"], ["Tom B.", "CRM", "31 · cold", "With Nurture"], ["Ana L.", "Form", "New", "New: not qualified yet"]]} />} />
   );
 }

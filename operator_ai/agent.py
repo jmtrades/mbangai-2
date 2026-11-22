@@ -1631,7 +1631,8 @@ def t_review_work(turn, sid, c, user):
     deep = out.get("deep") or {}
     card = {"t": "card", "kind": "review", "score": out.get("score"), "type_label": out.get("type_label"), "summary": safe(out.get("summary", "")),
             "top_fixes": [safe(str(f)) for f in (out.get("top_fixes") or [])][:4], "rewrite": safe(out.get("rewrite") or ""),
-            "criteria": [{"label": x["label"], "score": x["score"], "fix": safe(x.get("fix", ""))[:400]} for x in out.get("criteria") or [] if x.get("status") != "not_assessable"][:8],   # G17: "not shown" rows aren't scores
+            "criteria": ([{"label": x["label"], "score": x["score"], "fix": safe(x.get("fix", ""))[:400]} for x in out.get("criteria") or [] if x.get("status") != "not_assessable"] +
+                         [{"label": x["label"], "score": None, "status": x.get("shown_as") or "Not shown", "fix": ""} for x in out.get("criteria") or [] if x.get("status") == "not_assessable"])[:8],   # G17/P1-1: "Not shown" rows are listed, never scored
             "verdict": safe(str(deep.get("verdict") or ""))[:600], "deep_rewrite": safe(str(deep.get("rewrite") or ""))[:6000],
             "evidence": [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote")} for e in (out.get("evidence") or [])][:6]}
     if client():   # fix4 hunt 7: the card's suggested lines carry no invented track record either
@@ -1666,9 +1667,33 @@ def _say_name(title):
     t = (title or "").strip().lower(); t = _SAY.get(t, t.replace(" & ", " and "))
     return re.sub(r"\b(vsl|icp|dm|dms|kpi|kpis|crm)\b", lambda m: m.group(1).upper().replace("DMS", "DMs"), t)
 
+_WALL_SAY = {"login_wall": "That page is behind a login, so I can't read it.", "bot_check": "That page showed a bot check, which I never bypass."}
+
 def _open_page(turn, url, look=True):
-    """Open a page with the sandboxed browser, show the screenshots in chat (a 'page' card), and (if AI is on) read the desktop screenshot."""
-    pg = browse.read(url)
+    """Open a page with the sandboxed browser, show the screenshots in chat (a 'page' card), and (if AI is on) read the desktop screenshot.
+    AJ-10: the page's browser credits are held while it opens and given back when it can't be opened (a BrowseError, a blocked page, a
+    login wall or bot check), with a 0-credit "No charge" row in the credits history, as G18 does for reviews. An opened page is charged once."""
+    from . import usage as _um, credits as _cr
+    if browse.enabled():   # a link that isn't a public page is refused before anything is held (same message browse.read gives)
+        try: browse.check(url)
+        except Exception as e: raise browse.BrowseError(f"I can only open public web pages ({e}).")
+    held = False
+    try:
+        try:
+            with _um.hold("browser_page", 1, url[:120]):
+                held = True
+                pg = browse.read(url, charge=False)
+                wall = None
+                if int(pg.get("words") or 0) < 150:   # a short page that is only a login form or a bot check: nothing to read
+                    try:
+                        from . import browser_service as _bs
+                        wall = _bs.wall_kind(pg.get("title"), pg.get("text"), pg.get("final_url") or url)
+                    except Exception: wall = None
+                if wall: raise browse.BrowseError(_WALL_SAY.get(wall, _WALL_SAY["login_wall"]))
+        except _um.UsageLimit as e: held = False; raise browse.BrowseError(str(e)) from None   # refused up front: nothing was held
+    except browse.BrowseError as e:
+        if held: _cr.no_charge(f"Web page not opened ({safe(str(e))[:80]})")
+        raise
     design = ""
     if look and pg.get("shots") and llm.real_available():
         try:
@@ -1690,7 +1715,8 @@ def t_browse(turn, sid, c, user):
     try: pg = _open_page(turn, url)
     except browse.BrowseError as e:
         turn.step(sid, label="Couldn't open the page", status="blocked", detail=safe(str(e))[:160])
-        turn.say(f"{safe(str(e))} If it's behind a login, paste the copy or drop a screenshot here instead."); return {"tool": "browse", "blocked": True, "final": True}
+        turn.say(f"{safe(str(e))} If it's behind a login, paste the copy or drop a screenshot here instead. Nothing was charged for it.")   # AJ-10
+        return {"tool": "browse", "blocked": True, "credits": 0, "final": True}
     turn.step(sid, label=f"Read {pg.get('words', 0)} words and took desktop + phone screenshots", status="done", detail=(pg.get("title") or "")[:120])
     return {"tool": "browse", "url": pg.get("final_url"), "title": pg.get("title"), "words": pg.get("words"), "design": pg.get("design"),
             "page_text": (pg.get("text") or "")[:3500], "videos": pg.get("videos"), "forms": pg.get("forms")}

@@ -2,7 +2,7 @@
 import * as React from "react";
 import { api, when, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, PageLoading, Stat, useAsync } from "@/components/ui";
-import { creditsChanged, day, fmt, money, type Credits as C } from "@/lib/credits";
+import { creditsChanged, day, fmt, money, useCredits, type Credits as C } from "@/lib/credits";
 import { OutOfCredits } from "@/components/out-of-credits";
 
 const KIND: Record<string, string> = { tokens: "AI replies (per token)", browser_page: "Page read", media_render: "Image / video render", send: "Send (email, post, message)" };
@@ -16,6 +16,7 @@ const LEDGER: Record<string, string> = { cycle: "Allowance granted", debit: "Use
 
 export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
   const c = useAsync(() => api<C>("/api/credits"), []);
+  const live = useCredits(true);   // P1-7: once loaded, the page shows the same shared balance as the header pill
   const [msg, setMsg] = React.useState<{ text: string; url?: string | null; order?: string; tone: "ok" | "warn" }>();
   const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState("");
   const params = new URLSearchParams(location.hash.split("?")[1] ?? "");
@@ -47,7 +48,7 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   if (c.error) return <ErrorBox error={c.error} />;
   if (!c.data) return <PageLoading eyebrow="Workspace" title="Credits" />;   // G33: the title paints at once
-  const d = c.data;
+  const d = live.credits ?? c.data;
   if (!d.charged) return <div className="grid gap-6"><PageHeader eyebrow="Workspace" title="Credits" /><Empty title="No credits here" hint={d.message} /></div>;
   const buy = async (pack: string) => {
     setErr(undefined); setBusy(pack);

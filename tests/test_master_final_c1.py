@@ -28,6 +28,7 @@ def app():
                        "OPERATOR_SIGNUP_MAIL": "dev"})
     os.environ.pop("GOOGLE_OAUTH_READY", None); os.environ.pop("OPERATOR_ALLOWED_HOSTS", None); os.environ.pop("OPERATOR_COOKIE_SECURE", None)
     from operator_ai import db, auth
+    auth.COOKIE_SECURE = False   # P1-SEC-1: an https public URL now makes cookies Secure; TestClient talks plain http to testserver
     db.DEMO_DB = Path(db.DB).with_name("demo_c1.db")
     from operator_ai.app import app as a
     boot = TestClient(a); boot.__enter__()

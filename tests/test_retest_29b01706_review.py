@@ -214,7 +214,8 @@ def test_pipeline_draft_followup_creates_one_queued_draft_and_sends_nothing():
     row = db.q("SELECT * FROM queue WHERE id=?", (j["draft"]["id"],), one=True)
     meta = json.loads(row["meta"])
     assert row["kind"] == "follow-up" and row["recipient"] == name and meta["deal_id"] == deal["id"] and meta["draft_only"]
-    assert row["body"].startswith(f"Hi {name.split()[0]},") and "Acme" not in row["body"] and "[" not in row["body"]
+    # fix-all 81b79317 P1-5: "Test Lead …" is not a person's name, so the greeting is "Hi there," (never "Hi Test," / "Hi Lead,")
+    assert row["body"].startswith("Hi there,") and "Acme" not in row["body"] and "[" not in row["body"]
     again = c.post("/api/inbox/draft", json={"deal_id": deal["id"]}).json()
     assert again["existing"] and again["draft"]["id"] == j["draft"]["id"]
     assert db.q("SELECT COUNT(*) n FROM queue WHERE status='sent'", one=True)["n"] == sent

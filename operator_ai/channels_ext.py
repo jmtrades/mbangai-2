@@ -88,6 +88,34 @@ def widget_key():
 def widget_snippet(base=""):
     return f'<script src="{base}/api/widget/{widget_key()}/embed.js" async></script>'
 
+def _int_env(name, default):
+    import os
+    try: return max(1, int((os.environ.get(name) or "").strip() or default))
+    except ValueError: return default
+
+def widget_session_cap(): return _int_env("OPERATOR_WIDGET_SESSIONS_PER_DAY", 500)     # new visitor rows per workspace key per 24 h
+def widget_session_ttl_days(): return _int_env("OPERATOR_WIDGET_SESSION_TTL_DAYS", 30)  # an idle visitor row is purged after this
+
+_PURGED = {"at": 0.0}
+def purge_widget_sessions(now=None):
+    """Delete visitor rows idle longer than the TTL (their chat lines stay in channel_messages for the inbox). Returns rows removed."""
+    now = now or time.time()
+    return db.xn("DELETE FROM widget_sessions WHERE COALESCE(updated, created, 0) < ?", (now - widget_session_ttl_days() * 86400,))
+
+def _widget_room(now=None):
+    """Before a NEW visitor row: purge idle rows (at most every 10 minutes per process), then refuse once this workspace's key has
+    started its daily cap of new conversations. Existing visitors carry on."""
+    now = now or time.time()
+    if now - _PURGED["at"] > 600:
+        _PURGED["at"] = now
+        try: purge_widget_sessions(now)
+        except Exception as e:
+            from . import ops_alerts; ops_alerts.report("widget.purge", e)
+    n = (db.q("SELECT COUNT(*) n FROM widget_sessions WHERE created > ?", (now - 86400,), one=True) or {}).get("n") or 0
+    if n >= widget_session_cap():
+        from fastapi import HTTPException
+        raise HTTPException(429, "The chat is busy right now. Please try again tomorrow, or use the contact details on this page.")
+
 def widget_message(key, vid, text):
     from . import voice_agent
     init()
@@ -97,6 +125,7 @@ def widget_message(key, vid, text):
     if not text: raise ValueError("empty message")
     row = db.q("SELECT * FROM widget_sessions WHERE vid=?", (vid,), one=True)
     st = json.loads(row["state"]) if row else {"stage": 0, "fields": {}, "slots": [], "booked": None, "done": False}
+    if not row: _widget_room()   # P1-SEC-2: TTL purge + daily cap on new visitor rows (a public key can't grow the table without bound)
     if not row: db.x("INSERT INTO widget_sessions VALUES(?,?,?,?,?)", (vid, json.dumps(st), "en", time.time(), time.time()))
     lang = translate.detect(text)
     chat, frm = {"id": vid, "type": "widget"}, {"id": vid}

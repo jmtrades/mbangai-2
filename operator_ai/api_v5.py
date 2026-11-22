@@ -185,7 +185,8 @@ def widget_embed(key: str, request: Request):
     try: return Response(CX.widget_js(key, str(request.base_url).rstrip("/")), media_type="application/javascript")
     except PermissionError: raise HTTPException(404)
 @router.post("/api/widget/{key}/message")
-def widget_msg(key: str, p: dict = Body(default={})):
+def widget_msg(key: str, request: Request, p: dict = Body(default={})):
+    from . import public_limits; public_limits.check(request, "widget", key)   # P1-SEC-2: per-IP and per-key limits before any work
     return _e(CX.widget_message, key, V.s(p, "vid", "", maxlen=40), V.s(p, "text", "", maxlen=1500))
 @router.get("/api/widget/{key}/messages")
 def widget_msgs(key: str, vid: str = ""): return _e(CX.widget_poll, key, vid)

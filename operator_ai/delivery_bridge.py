@@ -272,7 +272,7 @@ def _propose(r, to, kn, area, op, payload, hub, mode):
     if kn == "calendar" and out.get("sent"):   # G21: the calendar confirmed the event (live readback): the lead it was for is now booked
         try:
             from . import member_booking; member_booking.mark_booked(_meta(r))
-        except Exception: pass
+        except Exception as e: _report("delivery.mark_booked", e)   # P2-14: the event is booked; the lead flag failing is alerted, not fatal
     return out
 
 
@@ -295,12 +295,27 @@ def scheduled(qid):
 
 
 def _mark(qid, out):
+    """Copy a send outcome onto the queue card. P2-9: a failed write is retried once, then logged and alerted (never swallowed), so
+    a real send can't silently show as "not sent"; it still never breaks the send itself."""
+    last = None
+    for attempt in (1, 2):
+        try:
+            row = db.q("SELECT meta FROM queue WHERE id=?", (qid,), one=True)
+            if not row: return False
+            m = _meta(row); record(m, out)
+            db.x("UPDATE queue SET meta=? WHERE id=?", (json.dumps(m), qid))
+            return True
+        except Exception as e:
+            last = e
+            if attempt == 1: time.sleep(0.05)
+    _report("delivery.mark_outcome", last, f"queue {qid} state {str((out or {}).get('state') or '')[:20]}")
+    return False
+
+
+def _report(where, exc, note=""):
     try:
-        row = db.q("SELECT meta FROM queue WHERE id=?", (qid,), one=True)
-        if not row: return
-        m = _meta(row); record(m, out)
-        db.x("UPDATE queue SET meta=? WHERE id=?", (json.dumps(m), qid))
-    except Exception: pass
+        from . import ops_alerts; ops_alerts.report(where, exc, note)
+    except Exception: print("ops report:", where, type(exc).__name__)
 
 
 def _owners():
@@ -324,7 +339,7 @@ def _stuck(now):
             for o in _owners():
                 notifications.add(o, "An email may not have been sent", href="/queue", kind="alert",
                                   body=f"A scheduled email (due {_when(s['send_at'])}) was interrupted mid-send. It won't be resent: check your Sent folder.")
-        except Exception: pass
+        except Exception as e: _report("delivery.stuck_notice", e)
     return n
 
 
@@ -369,5 +384,5 @@ def send_due(now=None):
         _mark(s["qid"], out)
         db.audit("system", "email_scheduled_" + (out.get("state") if st == "done" else st), f"queue:{s['qid']}", out["text"][:160])
     try: _sync_waiting()
-    except Exception: pass
+    except Exception as e: _report("delivery.sync_waiting", e)
     return sent

@@ -49,14 +49,16 @@ def _host_ok(url):
     if len(_HOST_OK) > 2000: _HOST_OK.clear()
     _HOST_OK[h] = ok; return ok
 
-def read(url, shots=True, timeout_s=25):
-    """-> {url, final_url, title, text, words, shots: {desk, phone}, links, ms}"""
+def read(url, shots=True, timeout_s=25, charge=True):
+    """-> {url, final_url, title, text, words, shots: {desk, phone}, links, ms}. charge=False: the caller holds the page's credits
+    itself (AJ-10: the chat's _open_page gives them back when the page can't be opened)."""
     if not enabled(): raise BrowseError("Page reading is switched off in this workspace.")
     try: check(url)
     except Exception as e: raise BrowseError(f"I can only open public web pages ({e}).")
     from . import usage as _um
-    try: _um.record("browser_page", 1, url[:120], enforce=True)
-    except _um.UsageLimit as e: raise BrowseError(str(e)) from None
+    if charge:
+        try: _um.record("browser_page", 1, url[:120], enforce=True)
+        except _um.UsageLimit as e: raise BrowseError(str(e)) from None
     if not _SEM.acquire(timeout=90): raise BrowseError("The browser is busy with another page. Try again in a minute.")
     t0 = time.time(); tag = "opai-read=" + hashlib.sha1(f"{url}{t0}{threading.get_ident()}".encode()).hexdigest()[:12]
     import subprocess

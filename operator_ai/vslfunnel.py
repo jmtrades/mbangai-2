@@ -161,7 +161,11 @@ def _profile(user):
 def prefill(user, text=""):
     p = _profile(user); out = {}
     if p.get("offer"): out["offer"] = _plain(p["offer"], 160)
-    if p.get("price"): out["price"] = _norm_price(str(p["price"]))
+    if p.get("price"):   # P1-3: the offer currency (this message's symbol, else the profile's), never an assumed £
+        try:
+            from . import member_context as _mc; _pt = _mc.price_text(p, text or None)
+        except Exception: _pt = ""
+        out["price"] = _norm_price(_pt or str(p["price"]))
     if p.get("avatar"): out["who"] = _plain(p["avatar"], 120)
     if p.get("result"): out["result"] = _plain(p["result"], 160)
     if p.get("mechanism"): out["mechanism"] = _plain(p["mechanism"], 80)

@@ -182,7 +182,8 @@ def body_for(lead, asset, owner_first=""):
     """Line 1 (house target line, fixed range only for qualified leads), ONE real asset offered as a statement, one small ask. Nothing
     claimed as attached; the member sends the asset after approval."""
     from .agents import sales
-    first = (lead.get("name") or "").split(" ")[0] or "there"
+    from .member_lead import first_name as _first
+    first = _first(lead.get("name"))   # P1-5: never "Hi Lead," / "Hi Test,"
     a = _meta(lead.get("answers"))
     try: l1 = sales.target_line(sales.target(a, lead.get("tier") or "warm"))
     except Exception: l1 = f"Hi {first}, picking this back up."

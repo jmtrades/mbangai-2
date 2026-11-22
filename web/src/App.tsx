@@ -106,7 +106,7 @@ import { BuyerDoor, PublicDoc, type DoorTab } from "@/components/buyer";
 import { AI_DISCLOSURE } from "@/lib/docs";
 import { OAuthReturn } from "@/components/OAuthReturn";
 import { CostConfirmHost, CreditsBanner, CreditsChip } from "@/components/credits";
-import { useCredits } from "@/lib/credits";
+import { setCreditsAllowed, useCredits } from "@/lib/credits";
 import { VslFunnelsScreen } from "@/components/VslFunnelCard";
 import { WebinarsScreen } from "@/components/WebinarRunCard";
 
@@ -301,6 +301,7 @@ export default function App() {
   const load = React.useCallback(() => api<Me>("/api/me").then((m) => setMe(m && m.user ? { ...m, features: (m.features || []).map((f) => (f === "assistant" ? ASK_FEATURE : f)) } : null), (e) => (e instanceof ApiError && e.status === 401 ? setMe(null) : setErr(e))), []);
   React.useEffect(() => { load(); }, [load]);
   React.useEffect(() => sessionSignal.sub(() => setMe((m) => (m ? null : m))), []);   // audit fix: session died mid-use -> sign-in screen
+  React.useEffect(() => { setCreditsAllowed(!!me?.features?.includes("usage")); }, [me]);   // P2-8: no GET /api/credits for a role without "usage" (no 403)
   const full = useHash();
   // fix prompt v2 I-12: "#/settings/autonomy" opens Settings at its Autonomy section (a sub-path is an anchor on the screen, never a dead end)
   const [hash, sub] = full.includes("/") ? [full.split("/")[0], full.split("/").slice(1).join("/")] : [full, ""];

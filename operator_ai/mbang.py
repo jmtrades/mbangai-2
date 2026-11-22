@@ -277,7 +277,9 @@ def _context(subject):
         except LookupError: _mc.FOR_CLIENT.set(None)
     d = _mc.profile(subject, settings_fallback=False)
     keys = ("business_name", "niche", "offer", "price", "tone", "mechanism", "avatar", "result", "pain", "timeframe_days", "channels", "funnel", "ad_spend", "close_rate", "show_rate", "goal_90d", "bottleneck", "proof", "brand_style", "links", "assets", "website")
-    bits = [f"{k.replace('_', ' ')}: {str(d[k])[:400]}" for k in keys if d.get(k) not in (None, "")]
+    bits = [f"{k.replace('_', ' ')}: {(_mc.price_text(d, '') or str(d[k])) if k == 'price' else str(d[k])[:400]}" for k in keys if d.get(k) not in (None, "")]
+    _cur = _mc.offer_currency(d)   # P1-3: one currency per offer (this message's symbol, else the profile's); never converted
+    if _cur: bits.append(_mc.currency_rule(_cur).replace("CURRENCY: ", "currency rule: "))
     if str(d.get("voice_samples") or "").strip():   # ux1: their own words, so copy sounds like them (style only)
         bits.append(f"how they write (match this style, don't copy it): {str(d['voice_samples'])[:600]}")
     try:   # fix4: members fill 'Get started > Your business' (settings), not the Profile page; builds used to get NO business at all
@@ -1023,6 +1025,10 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
         _p = _fb.member_profile(owner)
         title = re.sub(r"\s{2,}", " ", _ccs.ANY_SLOT.sub("", _fb.fill_placeholders(title, _p, place=False))).strip()
         with _ccs.mode("build"): md = _fb.fill_placeholders(md, _p)
+        try:   # P1-3: one currency per offer: the member's symbol in this request, else the profile's (a relabel, never a conversion)
+            from . import member_context as _mcc
+            md = _mcc.one_currency(md, _mcc.offer_currency(_p, request or None))
+        except Exception: pass
         try:   # P9 #13: every member asset says, in plain words, which of their facts it was built from (names, never values)
             from . import member_context as _mc
             _cx = _mc.get(owner, _mc.purpose_for(skill), client_id=(meta or {}).get("client_id"))

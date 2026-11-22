@@ -165,6 +165,8 @@ def goal_mocks(monkeypatch):
     monkeypatch.setattr(goals, "BACKOFF", lambda t: 0)
     def _no_browser(name, user, **a): raise RuntimeError("no browser in tests")
     monkeypatch.setattr(goals, "_web", _no_browser)
+    from tests.test_goals_durability import stub_lead_search
+    stub_lead_search(monkeypatch)   # P1-12: a client tenant needs the search API for prospects
     goals._INFLIGHT.clear()
 
 

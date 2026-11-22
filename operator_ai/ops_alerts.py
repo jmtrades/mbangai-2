@@ -197,6 +197,30 @@ def clear(key, now=None):
     return True
 
 
+# ---------------------------------------------------------------- P2-9/P2-14: non-fatal failures on money and delivery paths
+REPORTED = []         # the last few reports in this process (owner diagnostics and tests); never holds personal data
+_REPORT_KEEP = 50
+
+def report(where, exc=None, note=""):
+    """A step on a money, ledger, delivery or approval path failed but must not break the caller (it used to be `except: pass`).
+    Logs one scrubbed line, sends the exception to the error tracker (deduped per type+place) and raises an owner alert keyed by
+    `where` (cooldown per key; nothing leaves the app when no alert sink is set). Never raises."""
+    try:
+        what = type(exc).__name__ if exc is not None else "failed"
+        line = f"ops: {str(where)[:80]} {what}" + (f": {scrub(note, 160)}" if note else "")
+        print(line)
+        with _LOCK:
+            REPORTED.append({"at": time.time(), "where": str(where)[:80], "error": what, "note": scrub(note, 160)})
+            del REPORTED[:-_REPORT_KEEP]
+        if exc is not None: capture_exception(exc, path=f"/internal/{str(where)[:40]}")
+        alert(f"op:{str(where)[:60]}", f"Background step failed ({where}): {what}. The action itself went ahead; check the logs.")
+        return True
+    except Exception as e:
+        try: print("ops report failed:", type(e).__name__)
+        except Exception: pass
+        return False
+
+
 # ---------------------------------------------------------------- conditions
 ALERT_KEYS = ("errors", "workers", "disk", "backup", "drill", "offsite", "ai_cap", "queue", "db")
 

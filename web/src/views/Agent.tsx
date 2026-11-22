@@ -29,7 +29,8 @@ import { VslFunnelCard, VslIntakeCard } from "@/components/VslFunnelCard";
 import { WebinarIntakeCard, WebinarRunCard } from "@/components/WebinarRunCard";
 import { CostConfirmCard } from "@/components/CostConfirmCard";
 import { OutOfCredits, outOfCreditsBody, type OutButton } from "@/components/out-of-credits";
-import { creditsChanged } from "@/lib/credits";
+import { creditsChanged, noteCreditEvent, useCredits } from "@/lib/credits";
+import { CreditsChip } from "@/components/credits";
 import { SiteCard, DomainCard, PageThumb, type Site, type DomainRow } from "@/components/SiteCard";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
 
@@ -82,7 +83,7 @@ function useThread(id: number | null, onTurnDone: () => void) {
       try {
         const m = await api<Msg>(`${A}/threads/${t}/messages/${mid}`);
         patch(mid, () => m);
-        if (m.meta.status !== "running") { stop(); onTurnDone(); creditsChanged(); }   // B12: the header badge refetches after every turn
+        if (m.meta.status !== "running") { stop(); onTurnDone(); if (!noteCreditEvent({ t: "done", credits: m.meta.credits })) creditsChanged(); }   // B12 / P1-7: every balance refetches after every turn
       } catch { /* keep polling quietly; the turn keeps running server-side */ }
     }, 900);
   }, [onTurnDone]);
@@ -96,7 +97,7 @@ function useThread(id: number | null, onTurnDone: () => void) {
     es.onmessage = (x) => {
       let e: Ev; try { e = JSON.parse(x.data); } catch { return; }
       got++; patch(mid, (m) => apply(m, e));
-      if (e.t === "done") { ended = true; es.close(); live.current = {}; onTurnDone(); creditsChanged(); }
+      if (e.t === "done") { ended = true; es.close(); live.current = {}; onTurnDone(); if (!noteCreditEvent(e)) creditsChanged(); }   // P1-7: a charge refetches the shared balance
     };
     es.onerror = () => { if (ended) return; es.close(); poll(t, mid); };   // a buffering proxy or a dropped link: fall back to polling the saved state
     window.setTimeout(() => { if (!got && live.current.es === es) poll(t, mid); }, 4000);
@@ -118,6 +119,8 @@ function useThread(id: number | null, onTurnDone: () => void) {
 
 /* ---------- the screen ---------- */
 export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) => void; logout?: () => void }) {
+  const metered = !!me.tenant && !me.tenant.sample && me.features.includes("usage");   // the Shell's rule for the header pill
+  const credits = useCredits(metered);
   const [hello, setHello] = React.useState<Hello | null>(null);
   const [threads, setThreads] = React.useState<ThreadRow[] | null>(null);
   const [cur, setCur] = React.useState<number | null>(tid);
@@ -314,6 +317,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
           {shareNote && <span className="hidden max-w-[320px] truncate text-[11.5px] text-ok md:inline" role="status">{shareNote}</span>}
           {cur && !showLib && !share && <button onClick={shareCur} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground" title="Copy a read-only link for people in this workspace"><ExternalLink size={14} /> <span className="hidden sm:inline">Share</span></button>}
           <BrowserToggle session={browser.session} open={browserOpen} onToggle={() => setBrowserOpen((o) => !o)} />
+          {metered && <CreditsChip credits={credits.credits} onOpen={() => { location.hash = "#/credits"; }} />}{/* P1-7 (A20): the same pill as every other page */}
           <NotificationBell />
           <SpeakerToggle on={speakOn} set={setSpeakOn} />
           <a href="#/start" aria-label="All tools" className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground"><LayoutGrid size={14} aria-hidden /> <span className="hidden sm:inline">All tools</span></a>
@@ -866,13 +870,16 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
     return <details className="rounded-[12px] border border-border bg-card px-4 py-2.5 text-[13px]"><summary className="cursor-pointer text-muted-foreground">Grounded in {its.length} source{its.length === 1 ? "" : "s"} from {c.covered === true || c.covered === "yes" || c.covered === "partial" ? "the knowledge base" : "the method"}</summary><EvidenceList items={its} className="mt-2" /></details>;
   }
   if (c.kind === "review") {
-    const crit = (c.criteria as { label: string; score: number; fix: string }[]) ?? [];
+    const all = (c.criteria as { label: string; score: number | null; fix: string; status?: string }[]) ?? [];
+    const crit = all.filter((x) => x.score != null) as { label: string; score: number; fix: string }[];
+    const notShown = all.filter((x) => x.score == null);   // P1-1: "Not shown" / "Not applicable" rows: listed, never scored
     const max = crit.length && crit.every((x) => x.score <= 10) ? 10 : 100;
     return (
       <div className={shell}>
         <div className="flex items-center gap-4">{c.score == null ? <span className="shrink-0 text-[12px] text-muted-foreground">No score: too little shown to check</span> : <ScoreRing v={Number(c.score)} max={100} />}<div className="min-w-0"><p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">Review ·{String(c.type_label ?? "asset")}</p><p className="mt-0.5 text-[14px] leading-[1.5]">{String(c.verdict || c.summary || "")}</p></div></div>
         {(c.top_fixes as string[])?.length ? <div className="mt-4"><p className="text-[12px] font-medium text-muted-foreground">Fix these first</p><ol className="mt-1.5 grid gap-1.5">{(c.top_fixes as string[]).map((f, i) => <li key={i} className="flex gap-2.5 text-[13.5px] leading-[1.55]"><span className="font-display text-[16px] text-signal">{i + 1}</span><span>{f}</span></li>)}</ol></div> : null}
         {crit.length > 0 && <div className="mt-4 grid gap-1.5">{crit.map((x) => <Bar key={x.label} label={x.label} v={x.score} max={max} />)}</div>}
+        {notShown.length > 0 && <ul className="mt-2 grid gap-1 text-[12.5px] text-muted-foreground">{notShown.map((x) => <li key={x.label} className="flex justify-between gap-3"><span className="min-w-0 truncate">{x.label}</span><span className="shrink-0">{x.status || "Not shown"}</span></li>)}</ul>}
         {(c.deep_rewrite || c.rewrite) ? <div className="mt-4"><button onClick={() => setMore(!more)} className="text-[12.5px] font-medium underline decoration-rule underline-offset-2">{more ? "Hide the rewrite" : "Show the rewrite"}</button>{more && <div className="mt-2 rounded-[10px] bg-background px-4 py-3 text-[13.5px]"><Md text={String(c.deep_rewrite || c.rewrite)} /></div>}</div> : null}
       </div>
     );

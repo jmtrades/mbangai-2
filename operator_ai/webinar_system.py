@@ -1036,6 +1036,7 @@ def w_chat_get(eid: str, request: Request):
     return {"messages": [{"name": m["name"], "text": m["text"], "at": m["at"]} for m in out]}
 @router.post("/w/{eid}/chat", include_in_schema=False)
 def w_chat(eid: str, request: Request, b: dict = Body(...)):
+    from . import public_limits; public_limits.check(request, "webinar_chat", eid)   # P1-SEC-2
     ev = load(eid); _room_gate(ev, request, str(b.get("r") or "")[:40]); text = re.sub(r"\s+", " ", str(b.get("text") or "")).strip()[:300]
     if not text: raise HTTPException(400, "empty")
     who = next((x for x in people(eid).values() if x["token"] == str(b.get("r") or "")), None)

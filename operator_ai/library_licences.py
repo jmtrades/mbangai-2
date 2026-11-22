@@ -14,10 +14,11 @@ from . import auth, tenancy
 
 GRANT_BASIS = "owner-stated written permission 14 Nov 2026"
 GRANTED_ON = "2026-11-14"
-# source -> what it covers. "label" is owner-only wording (owner console); members never see it.
+# source -> what it covers. "label" is owner-only wording (owner console); members never see it. P2-4: kept neutral (no person,
+# platform or provider names) so a screenshot of the owner console never names the source either.
 SOURCES = {
-    "mbang": {"label": "MBang programme: course transcripts, SOPs and Kajabi portal modules", "kb": ("kajabi",), "course": True},
-    "haynes": {"label": "High-ticket ads library: Jeremy Haynes transcripts and Kajabi modules",
+    "mbang": {"label": "MBang programme: course transcripts, SOPs and course portal modules", "kb": ("kajabi",), "course": True},
+    "haynes": {"label": "High-ticket ads library: licensed expert transcripts and course modules",
                "kb": ("ads_library", "ref_ads_funnels", "ref_ads_funnels_clips", "ref_ads_funnels_guest"), "course": False},
 }
 CACHE_S = 5

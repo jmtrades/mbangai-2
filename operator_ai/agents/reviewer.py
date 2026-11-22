@@ -56,11 +56,73 @@ def quoted(quote, text):
     parts = [p.strip(" ,.;:") for p in re.split(r"\.\.\.|…", q) if len(p.strip(" ,.;:")) >= 4]
     return bool(parts) and all(quote_present(p, text) for p in parts)
 
-def assess(crit, text, h):
-    """Each criterion gets status pass / fail / not_assessable (shown as "Not shown"). A quote that isn't in the work is dropped."""
+NOT_APPLICABLE = "Not applicable: this rule doesn't apply to this kind of {what}, so it isn't counted as a pass or in the score."
+
+# P1-1 (fix-all 81b79317, R6): per-asset-type applicability. A rule that can't apply to what was handed in (an application-form rule on a
+# page with no form) is "Not applicable": not a pass, not a fail, not in the score. -> True when the rule applies.
+_FORM = re.compile(r"\b(?:form|apply|application|questions?|fill (?:in|out)|enter your|your (?:e-?mail|name|phone)|e-?mail address|opt[- ]?in|sign up|register)\b", re.I)
+APPLIES = {
+    ("funnel_page", "form"): lambda text, h: bool(_FORM.search(text)),
+}
+
+# P1-1: a FAIL needs evidence too: a quoted offending line, or one of these defined absence / measurement checks on the whole text.
+# Each returns (evidence sentence, offending line or "") when the check proves the failure, else None.
+_PROOF = re.compile(r"\b(?:testimonials?|reviews?|case stud(?:y|ies)|clients? (?:said|say|got|went)|results?|rated|stars?|featured in|as seen|"
+                    r"trusted by|helped \d|\d+ (?:clients|students|members|people))\b|[\"“][^\"”]{12,}[\"”]", re.I)
+_QUALIFY = re.compile(r"\b(?:(?:this|it) is (?:not |n'?t )?for|(?:is|isn'?t) for you|for you if|not for you|who (?:this|it)'?s? (?:is )?(?:not )?for|"
+                      r"only (?:for|if)|if you(?:'re| are) not)\b", re.I)
+_OBJECTION = re.compile(r"\b(?:even if|what if|you might (?:be )?(?:think|wonder)|worried|objection|too (?:expensive|busy|old)|no time|"
+                        r"(?:don'?t|do not) have (?:the )?(?:time|money)|i know what you'?re thinking)\b", re.I)
+_FOLLOW = re.compile(r"\b(?:follow[- ]?up|check in|bump|circle back|if i don'?t hear|in a few days|next week)\b", re.I)
+
+
+def _cta_absence(text, h):
+    n = h.get("cta_asks", 0)
+    if n == 0: return f"Checked all {h.get('words', 0)} words: no call to action found.", ""
+    if n >= 2: return f"Rule check: {n} different asks found; the rule is one clear call to action.", (h.get("cta_sentences") or [""])[0]
+    return None
+
+
+def _first_line(text, h):
+    fl = str(h.get("first_line") or "").strip()
+    return (f"The opening line checked: \"{fl[:120]}\".", fl) if fl and quoted(fl, text) else None
+
+
+def _missing(rx, what):
+    return lambda text, h: None if rx.search(text) else (f"Checked all {h.get('words', 0)} words: no {what} found.", "")
+
+
+ABSENCE_FAIL = {
+    "cta": _cta_absence, "ask": _cta_absence,
+    "hook": _first_line, "headline": _first_line, "opener": _first_line, "open": _first_line,
+    "proof": _missing(_PROOF, "proof (testimonial, review, case study or result)"),
+    "qualify": _missing(_QUALIFY, "line saying who it's for or not for"),
+    "objections": _missing(_OBJECTION, "objection being answered"),
+    "followup": _missing(_FOLLOW, "follow-up step"),
+    "language": lambda text, h: (f"AI-sounding words found: {', '.join(h['ai_words'][:5])}.", "") if h.get("ai_words") else None,
+    "honesty": lambda text, h: (f"Flagged: {'; '.join(h['guardrail_flags'][:3])}.", "") if h.get("guardrail_flags") else None,
+    # an ad's "specific and believable" rule fails on the same flagged claims (blanket guarantee, invented results)
+    "specificity": lambda text, h: (f"Not believable as written: {'; '.join(h['guardrail_flags'][:3])}.", "") if h.get("guardrail_flags") else None,
+    "length": lambda text, h: (f"About {h.get('est_minutes_spoken', 0)} minutes spoken; the range is 5-15.", "")
+        if not 5 <= float(h.get("est_minutes_spoken") or 0) <= 15 else None,
+}
+
+KIND_NOUN = {"ad": "ad", "funnel_page": "page", "vsl": "VSL or webinar script", "dm_script": "DM script", "loom_transcript": "video", "sales_call": "call"}
+
+
+def assess(crit, text, h, kind=None):
+    """Each criterion gets status pass / fail / not_assessable. not_assessable is shown as "Not shown" (nothing in the work shows it) or
+    "Not applicable" (the rule doesn't apply to this asset type); both are left out of the score. A pass needs a quote from the work
+    (or a clean whole-text check for "nothing bad" rules); a FAIL needs a quoted offending line or a defined absence check
+    (ABSENCE_FAIL), otherwise it is "Not shown" too (P1-1). A quote that isn't in the work is dropped."""
     for c in crit:
         has = quoted(c.get("quote"), text)
         if c.get("quote") and not has: c["quote"] = ""
+        c.pop("shown_as", None)
+        rule = APPLIES.get((kind, c["key"]))
+        if rule is not None and not rule(text, h):
+            c["status"] = "not_assessable"; c["shown_as"] = "Not applicable"
+            c["issue"] = NOT_APPLICABLE.format(what=KIND_NOUN.get(kind, "work")); continue
         if c.get("status") == "not_assessable": pass   # the rules-only fallback had nothing to check this with
         elif c["score"] >= PASS_AT:
             clean = c["key"] in ABSENCE_KEYS and not h.get("guardrail_flags") and not (c["key"] == "language" and h.get("ai_words"))
@@ -68,20 +130,116 @@ def assess(crit, text, h):
             elif clean:
                 c["status"] = "pass"; c["evidence"] = f"Checked all {h.get('words', 0)} words: nothing of this kind found."
             else: c["status"] = "not_assessable"
-        else: c["status"] = "fail"
-        if c["status"] == "not_assessable": c["issue"] = NOT_SHOWN
+        elif has: c["status"] = "fail"
+        else:
+            chk = ABSENCE_FAIL.get(c["key"])
+            got = chk(text, h) if chk else None
+            if got:
+                c["status"] = "fail"; c["evidence"] = got[0]
+                if got[1] and quoted(got[1], text): c["quote"] = got[1]
+            else: c["status"] = "not_assessable"
+        if c["status"] == "not_assessable": c["issue"] = NOT_SHOWN; c["shown_as"] = "Not shown"
     return crit
+
+
+# P1-1: the verdict is written AFTER assess(), from the final statuses. Model sentences that call a passed (or not-shown) rule a failure,
+# or that state a CTA count cta_asks() doesn't, are dropped.
+TOPIC = {"hook": r"hook|opening line|first line|opener|opening", "headline": r"headline", "opener": r"opener|opening",
+         "open": r"open(?:s|ing)? on|their (?:page|site|ads)", "avatar": r"avatar|ideal (?:client|buyer)|target (?:audience|buyer)|pain points?",
+         "structure": r"structure|process|flow|\bbody\b|builds? belief", "mechanism": r"mechanism|process|method",
+         "cta": r"\bctas?\b|calls? to action|call-to-action", "ask": r"\bctas?\b|calls? to action|\bask\b",
+         "specificity": r"specific|vague|generic|believab", "language": r"ai[- ]sounding|robotic|jargon|buzzword|sounds? (?:like )?ai",
+         "awareness": r"awareness|sophistication", "offer": r"\boffer\b|stack", "proof": r"proof|testimonial",
+         "credibility": r"credib|authority", "objections": r"objection", "qualify": r"who (?:it|this)'?s? (?:is )?(?:not )?for|qualif",
+         "friction": r"friction", "form": r"\bform\b|application", "duediligence": r"due[- ]diligence|what happens next",
+         "personal": r"personali[sz]", "earn": r"earns? the call", "followup": r"follow[- ]?up", "strategy": r"strategy",
+         "visual": r"diagram|visual", "length": r"too long|too short|length", "honesty": r"fabricat|fake|scarcity|invented"}
+_NEG = re.compile(r"\b(?:skips?|skipped|missing|miss(?:es)?|lacks?|lacking|no|without|never|fails?|failing|doesn'?t|does not|isn'?t|weak|"
+                  r"vague|generic|unclear|buried|too many|confus\w*|absent|needs?|should)\b", re.I)
+_NUMW = {"no": 0, "zero": 0, "one": 1, "a single": 1, "single": 1, "two": 2, "three": 3, "four": 4, "five": 5, "multiple": 2, "several": 2,
+         "many": 2, "competing": 2, "too many": 2}
+_CTA_N = re.compile(r"\b(\d+|no|zero|one|a single|single|two|three|four|five|multiple|several|too many|many|competing)\s+(?:different\s+|separate\s+|"
+                    r"competing\s+|clear\s+)?(?:ctas?|calls? to action|asks)\b", re.I)
+
+
+def _sentences(t):
+    return [s.strip() for s in re.split(r"(?<=[.!?])\s+", str(t or "").strip()) if s.strip()]
+
+
+def _contradicts(s, crit, h):
+    low = s.lower()
+    n = int(h.get("cta_asks", 0) or 0)
+    for m in _CTA_N.finditer(low):
+        w = m.group(1); said = int(w) if w.isdigit() else _NUMW.get(w, -1)
+        if said != n and not (said >= 2 and n >= 2): return True
+    if not _NEG.search(low): return False
+    for c in crit:
+        if c.get("status") == "fail": continue
+        rx = TOPIC.get(c["key"])
+        if rx and re.search(rx, low): return True
+    return False
+
+
+def verdict_lines(crit, h, kind=None):
+    """The status line every review verdict opens with: from the final statuses and cta_asks(), so it can't disagree with the list."""
+    n = counts(crit); noun = KIND_NOUN.get(kind, "work")
+    out = [f"Passes {n['pass']} of {n['assessed']} rules checked from the {noun}" + (f"; {n['fail']} to fix." if n["fail"] else ".")]
+    fails = [c["label"] for c in crit if c.get("status") == "fail"]
+    if fails: out.append("To fix: " + "; ".join(fails[:4]) + ".")
+    ns = [c["label"] for c in crit if c.get("status") == "not_assessable" and c.get("shown_as") != "Not applicable"]
+    na = [c["label"] for c in crit if c.get("shown_as") == "Not applicable"]
+    if ns: out.append(f"Not shown in this {noun} (left out of the score): " + "; ".join(ns[:4]) + ".")
+    if na: out.append(f"Not applicable to this {noun}: " + "; ".join(na[:3]) + ".")
+    if any(c["key"] in ("cta", "ask") for c in crit):
+        k = int(h.get("cta_asks", 0) or 0)
+        out.append("No call to action found." if k == 0 else "One call to action." if k == 1 else f"{k} different calls to action.")
+    return " ".join(out)
+
+
+def consistent(text, crit, h):
+    """Model-written verdict text with every sentence that contradicts the final statuses or the CTA count removed."""
+    return " ".join(s for s in _sentences(text) if not _contradicts(s, crit, h))
+
+
+# P1-2 (fix-all 81b79317, R15): a fetched page that shares nothing with the member's profile (offer, niche, brand) is not taken for
+# their own funnel.
+_STOP = set("this that with from your have will what when where which their them they then than into about just more most some such only also "
+            "here there were been being does doing make made very much many each other over under after before because while these those "
+            "page site website online people help helps business coaching service services offer offers program programme".split())
+
+
+def _cwords(t):
+    return {w.rstrip("s") for w in re.findall(r"[a-z][a-z'-]{3,}", str(t or "").lower()) if w not in _STOP and w.rstrip("s") not in _STOP}
+
+
+def not_your_funnel(text, prof):
+    """-> the page's topic when the page shares no content word with the member's offer, niche or brand, else None (also None when
+    the profile has nothing to compare)."""
+    prof = prof if isinstance(prof, dict) else {}
+    mine = _cwords(" ".join(str(prof.get(k) or "") for k in ("offer", "niche", "business_name", "brand", "avatar", "result", "mechanism")))
+    if not mine: return None
+    if mine & _cwords(text): return None
+    first = next((ln.strip() for ln in str(text or "").splitlines() if ln.strip()), "")
+    if first and len(first.split()) <= 10: return first.strip(" .:-")[:80]
+    from collections import Counter
+    top = [w for w, _ in Counter(w.rstrip("s") for w in re.findall(r"[a-z][a-z'-]{3,}", str(text).lower()) if w not in _STOP).most_common(3)]
+    return ", ".join(top) or "something else"
+
+
+NOT_YOURS = "This page doesn't look like your funnel (it's about {topic}). Reviewed as-is."
 
 def counts(crit):
     """One list, every count: "N of M pass", "K to fix" and "J not shown" can never disagree."""
     n = {"pass": 0, "fail": 0, "not_assessable": 0}
     for c in crit: n[c.get("status") if c.get("status") in n else "fail"] += 1
-    return {**n, "total": len(crit), "assessed": n["pass"] + n["fail"]}
+    na = sum(1 for c in crit if c.get("shown_as") == "Not applicable")
+    return {**n, "total": len(crit), "assessed": n["pass"] + n["fail"], **({"not_applicable": na} if na else {})}
 
 def weighted(crit):
     """Score over the assessed criteria only; None (withheld) when fewer than half of them could be assessed."""
     got = [c for c in crit if c.get("status") in ("pass", "fail")]
-    if not got or 2 * len(got) < len(crit): return None
+    able = [c for c in crit if c.get("shown_as") != "Not applicable"]   # P1-1: a rule that doesn't apply isn't one the work failed to show
+    if not got or 2 * len(got) < len(able): return None
     return round(sum(c["score"] * c["weight"] for c in got) / max(1, sum(c["weight"] for c in got)) * 10)
 
 def _not_reviewed(r, msg, why):
@@ -116,7 +274,7 @@ def fallback_score(c, h, kind):
 COACH_KIND = {"dm_script": "dm", "loom_transcript": "cold_video_pitch"}
 
 @_mm.applies(kind='review', text=0, kind_arg='kind')
-def run(text, kind="auto", student=None, _started=None):
+def run(text, kind="auto", student=None, _started=None, source=None):
     r = Run("reviewer", f"Review ({kind}): {text[:60]}", {"kind": kind, "chars": len(text), "student": student}, subject=student or "")
     if _started: _started(r.id)
     from .. import review_input as _ri
@@ -186,7 +344,7 @@ def run(text, kind="auto", student=None, _started=None):
                              **({"status": "not_assessable"} if why.startswith("Heuristic only") else {})})
         summary = "Heuristic review only (AI unavailable). Scores are rough rule checks; read the cited course passages for each rule."
     crit_out = r.tool("rule_calibration", {"cta_asks": h["cta_asks"]}, lambda: calibrate(crit_out, h, kind), summarize=lambda o: [(c["key"], c["score"]) for c in o if c["key"] == "cta"]) if mode == "ai" else crit_out
-    crit_out = r.tool("evidence_check", {"criteria": len(crit_out)}, lambda: assess(crit_out, text, h), summarize=lambda o: counts(o))
+    crit_out = r.tool("evidence_check", {"criteria": len(crit_out)}, lambda: assess(crit_out, text, h, kind), summarize=lambda o: counts(o))
     if not counts(crit_out)["assessed"]:   # G17/G18: nothing in the work could be checked: no score, nothing delivered, nothing charged
         return _not_reviewed(r, NOTHING_MSG, "nothing in it could be checked")
     def verify():
@@ -226,6 +384,13 @@ def run(text, kind="auto", student=None, _started=None):
         prof = None
     cr = review_guard.clean_review({"criteria": crit_out, "summary": summary, "top_fixes": top_fixes, "rewrite": rewrite, "deep": deep}, text, prof)
     summary, top_fixes, rewrite, deep = cr["summary"], cr["top_fixes"], cr["rewrite"], cr["deep"]
+    # P1-1: the verdict is written now, from the final statuses (and cta_asks()); model sentences that contradict them are dropped
+    head = verdict_lines(crit_out, h, kind)
+    # P1-2: a fetched or funnel page that shares nothing with the member's offer, niche or brand isn't treated as their own funnel
+    topic = not_your_funnel(text, prof) if (source or kind == "funnel_page") and prof else None
+    if topic: head = NOT_YOURS.format(topic=topic) + " " + head
+    summary = (head + " " + consistent(summary, crit_out, h)).strip()
+    if isinstance(deep, dict) and deep.get("verdict"): deep = {**deep, "verdict": (head + " " + consistent(deep["verdict"], crit_out, h)).strip()}
     blocks = [b for b in critique.guard_failures(text, ck in coaching.OUTREACH, ck not in coaching.OUTREACH) if b["blocking"]] + \
              [f for f in lf if f.get("blocking")]
     blocked = None
@@ -245,7 +410,7 @@ def run(text, kind="auto", student=None, _started=None):
     return r.finish({"answer": ans, "deep": deep, "type": kind, "type_label": rub["label"], "score": total, "blocked": blocked, "formula":
                      "score = weighted average of the scores (0-10) of the criteria the work shows evidence for, x 10; criteria not shown are left "
                      "out; no score when under half can be checked; any blocked claim caps it at " + str(critique.BLOCK_CAP),
-                     "mode": mode, "criteria": crit_out, "counts": cn, "summary": summary,
+                     "mode": mode, "criteria": crit_out, "counts": cn, "summary": summary, **({"not_your_funnel": topic} if topic else {}),
                      "top_fixes": top_fixes, "rewrite": rewrite, "checks": h, "evidence": [_safe_ev(e) for e in ([e for e in ev_all if e["ref"] in used] or ev_all[:6])],
                      "line_fixes": lf, "coaching_kind": ck, **({"programme_refs": marker} if marker else {})})
 

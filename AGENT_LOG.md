@@ -1977,3 +1977,56 @@ Live checks: Webinars + VSL funnels pages show a Build card with estimate; a scr
 What's next: Batch 1.
 HANDOFF: next rollback tag pre-fix-20261121c.
 ```
+
+```
+2026-11-21 | COMPLETE_MASTER Batch 1 (P1 bugs, security, leak/money P2s) | rollback tag pre-fix-20261121c (on 138075d0)
+Batch 0b (138075d0) confirmed live: /health sha 138075d0, /readyz ready (one 502 during the switch-over).
+P1-1 done: reviewer.assess fails a criterion only with a quoted line or a defined absence check (ABSENCE_FAIL: CTA count, opening,
+  proof, qualify, objections, follow-up, AI words, guardrail flags, length); else "Not shown"; APPLIES per asset type ("Not applicable",
+  out of the score; so far only the form rule on a page without a form); verdict written after assess() from final statuses + cta_asks();
+  model sentences contradicting statuses removed; chat card, Agent.tsx and Reviewer.tsx show "Not shown" rows.
+P1-2 done: not_your_funnel() compares the page with offer/niche/brand -> "This page doesn't look like your funnel (it's about …).
+  Reviewed as-is." (funnel pages + fetched links; chat link reviews only when the kind resolves to funnel page).
+P1-3 done: member_context.offer_currency(profile, member_text) (typed symbol wins for that message, else profile); applied in mbang,
+  full_build, vslfunnel builders; typed amounts never converted ($3000 -> $3,000), saved profile never overwritten.
+P1-4 done: honest_not_covered(answer, what, question) keeps <= 3 sentences sharing a word with the question, drops stock filler.
+P1-5 done: first_name() not-a-name list (office._NOT_NAMES + Lead/Prospect/Client/emails/digits) -> "there" on every greeting path;
+  qualification results stored on the lead and shown; plain status; list + drafts reload after every action; meta.lead_id confirmed.
+P1-6 done: house rules in the outreach AI prompt; one retry quoting the broken rule, then the template; retry logged + audited.
+P1-7 done: web/src/lib/creditStore.ts one balance store (header pill, new chat-page pill, CostLines "Your balance", Credits page),
+  refreshed by every done event carrying credits.
+P1-8 done: web/src/lib/labels.ts one label set (Leads, Office, howto); POST /api/leads/{id}/follow-up; contacted leads get
+  "Draft follow-up" (one follow-up draft).
+P1-12 done: goals.py uses the search API first when connected (no scraping); goals_durability 16/16 (+1 new) and task_events 21/21
+  with lead_search stubs.
+P1-SEC-1 done/partial: session cookie Secure when OPERATOR_ENV is production/prod/live, OPERATOR_PUBLIC_URL is https, or
+  OPERATOR_COOKIE_SECURE=1 (=0 only matters on plain http). __Host- prefix NOT done: the cookie name is read in 6 modules; a safe rollout
+  needs one reader for both names + dual write (do in its own push).
+P1-SEC-2 done: public_limits.py: widget message, /w/{eid}/chat, /s/{slug}/x/chat: 30/IP/min and 300/key/min then 429; widget visitor
+  rows capped per day per key, idle ones purged.
+P1-SEC-3 done: sign-up 10/IP/hour (was 150), throwaway-inbox domains refused, global daily cap (200) -> 503 + one owner notice/alert a
+  day (buyer.py, google_signin.py; docs/LAUNCH_BLOCKERS.md).
+P2-1: done in Batch 0a (P0-7). P2-4 done: crawl test over every member GET route (incl. included routers); it found "Grok" in
+  /api/voice/audio/capabilities (fixed in voice.py); owner library labels neutral. P2-8 done: App.tsx fetches /api/credits only with the
+  "usage" feature (no 403 for setter/closer/student); test_ui_headless green. P2-9/P2-14 done: ops_alerts.report() on the swallowed
+  excepts in delivery_bridge.py and the credits.py money paths (still non-fatal); send-outcome meta write retries once. P2-18 done:
+  state_backup restore refuses ../, absolute and link members before extracting. AJ-10 done: _open_page holds the page charge and gives
+  it back with a credits.no_charge row on BrowseError or a login wall/bot check (pages < 150 words); browse.read(charge=True) param.
+New tests: cm_b1_reviews 8, cm_b1_leads 23, cm_b1_security 29, cm_aj10_open_page_refund 6, cm_p1_7_credit_store 4,
+  web/scripts/credits-store.test.mjs 4. Updated to spec: addendum_g_reviews_credits (one row gets a quote), retest_29b01706_review
+  ("Hi there,"), retest_29b01706_web, goals, goals_durability, task_events, voice_audio; f011_google_signin, master_final_c1,
+  signup_verify_live_b525 set auth.COOKIE_SECURE=False (TestClient is plain http).
+Tests: full suite run stopped near its end (context limit); its per-file logs showed only the known Windows/env reds plus three new:
+  test_core reviewer heuristic (score None: the ad's 'specificity' rule had no absence check, so 3 of 7 assessable -> fixed: it now
+  fails on the same guardrail flags as 'honesty'), test_live_fixes_c0c8e26a (source check updated to the P1-7 store pattern),
+  test_ent_multiprocess (timing; 8/8 alone). Then 16 files one by one, all green: core 32, live_fixes_c0c8e26a 52, cm_b1_reviews 8,
+  addendum_g_reviews_credits 38, cm_b1_leads 23, retest_29b01706_review 22, cm_aj10 6, cm_p1_7 4, goals_durability 16, task_events 21,
+  goals 19, retest_29b01706_web 8, cm_b1_security 29, voice_audio 24, ent_multiprocess 8, f140_source 9. Web: tsc, check.mjs,
+  billing, credits-store 4/4, build clean. secret_scan 0.
+Settings/env names: OPERATOR_PUBLIC_CHAT_PER_IP_MIN, OPERATOR_PUBLIC_CHAT_PER_KEY_MIN, OPERATOR_WIDGET_SESSIONS_PER_DAY,
+  OPERATOR_WIDGET_SESSION_TTL_DAYS, OPERATOR_SIGNUP_PER_IP_HOUR, OPERATOR_SIGNUP_DAILY_CAP, OPERATOR_SIGNUP_BLOCKED_DOMAINS, OPERATOR_ENV.
+Live checks: ad review shows "Not shown" rows and a verdict that matches them; example.com funnel review opens with the "doesn't look like
+  your funnel" line; profile in GBP + "$3k" ask -> deck in $3,000; TikTok Shop answer has no off-topic filler; lead panel refreshes after
+  qualify and shows score/tier; booking draft "Hi there," for a lead called "Lead 2"; contacted lead shows "Draft follow-up"; Reviewer
+  balance matches the pill after a charge; chat page has the pill; setter/closer/student consoles have no 403; opening an unreachable URL
+  in chat -> "No charge" row; Set-Cookie on sign-in has Secure; 31st widget message/min from one IP -> 429.

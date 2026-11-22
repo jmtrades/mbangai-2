@@ -216,16 +216,28 @@ def _cache_index(data, bk):
 
 
 # ------------------------------------------------------------------------------------------------------------------ verify
+def _unsafe_member(m):
+    """P2-18: why one archive member must never be extracted (None when it is a plain file or folder inside the archive root)."""
+    name = str(m.name or "").replace("\\", "/")
+    if not name or name.startswith("/") or (len(name) > 1 and name[1] == ":"): return f"absolute path in archive: {m.name}"
+    if ".." in name.split("/"): return f"path escapes the restore folder: {m.name}"
+    if not (m.isfile() or m.isdir()): return f"unsupported archive member (link or device): {m.name}"
+    return None
+
+
 def unpack_and_verify(archive, dest):
-    """Extract into `dest` and verify everything. Returns (manifest, problems)."""
+    """Extract into `dest` and verify everything. Returns (manifest, problems).
+    P2-18: restore runs on uploaded archives, so every member is checked BEFORE anything is written: an absolute path, a ".."
+    component, a symlink, hard link or device refuses the whole archive (nothing extracted). Extraction then also uses tarfile's
+    "data" filter (Python 3.12+), which blocks the same things a second time."""
     probs = []
     try:
         with tarfile.open(archive) as t:
             members = t.getmembers()
-            for m in members:
-                if not (m.isfile() or m.isdir()): probs.append(f"unsupported archive member {m.name}")
+            bad = [w for w in (_unsafe_member(m) for m in members) if w]
+            if bad: return None, bad[:20] + ["refusing the whole archive: nothing was extracted"]
             try: t.extractall(dest, filter="data")
-            except TypeError: t.extractall(dest)  # Python < 3.12 (the venv is 3.13; kept for older hosts)
+            except TypeError: t.extractall(dest, members=members)  # Python < 3.12: every member was checked above (files and folders only)
     except (tarfile.TarError, OSError, EOFError) as e:
         return None, [f"archive unreadable: {type(e).__name__}: {e}"]
     mp = Path(dest) / "MANIFEST.json"

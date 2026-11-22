@@ -32,7 +32,9 @@ Nothing here was bought or sent. Each item says what it costs and how to do it.
 - Whichever is chosen: set `OPERATOR_PUBLIC_URL` (or `data/public_prod/url`) to the new https host, add `<host>/api/oauth/callback/meta` as a Meta redirect URI, then re-share the invite link.
 
 ## 2. Venue / shared-wifi limits (fixed in code, tunable)
-- `OPERATOR_SIGNUP_PER_IP_HOUR` (default 150): signups per IP per hour.
+- `OPERATOR_SIGNUP_PER_IP_HOUR` (default 10, was 150): signups per IP per hour.
+- `OPERATOR_SIGNUP_DAILY_CAP` (default 200): new member workspaces in any 24 hours; at the cap sign-up answers 503 and the owner gets one notice a day.
+- `OPERATOR_SIGNUP_BLOCKED_DOMAINS` (empty): extra email domains refused at sign-up, on top of the built-in throwaway-inbox list.
 - `OPERATOR_LOGIN_FAILS_PER_IP` (default 40 / 15 min); per-username lock stays at 8 / 15 min.
 - `OPERATOR_INHOUSE_RENDERS` (default 2): concurrent in-house ad renders box-wide (each is a headless Chrome). Extra jobs queue.
 

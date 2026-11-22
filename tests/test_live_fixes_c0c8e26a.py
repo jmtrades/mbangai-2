@@ -237,4 +237,4 @@ def test_speech_login_reads_plainly_with_no_duplicate():
 def test_credit_badge_refetches_after_turns_and_builds():
     from pathlib import Path
     a = Path("web/src/views/Agent.tsx").read_text(encoding="utf-8"); b = Path("web/src/components/BuildPanel.tsx").read_text(encoding="utf-8")
-    assert a.count("onTurnDone(); creditsChanged();") == 2 and "setBusy(false); creditsChanged();" in b
+    assert a.count("onTurnDone(); if (!noteCreditEvent(") == 2 and a.count(")) creditsChanged();") == 2 and "setBusy(false); creditsChanged();" in b

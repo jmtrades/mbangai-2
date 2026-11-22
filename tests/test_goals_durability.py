@@ -10,6 +10,18 @@ ROWS = [{"name": f"Coach {i}", "platform": "instagram", "url": f"https://instagr
          "offer": "12-week programme", "fit": f"runs a free challenge #{i}"} for i in range(3)]
 GOAL = "Get me 3 booked calls from fitness coaches"
 
+def _search_api_hits(q, n=10):
+    """P1-12: the sanctioned lead-search API, stubbed. Same three public profiles the snapshot used to give (a client tenant never gets
+    the snapshot), so the crash and replay scenarios still have prospects to save, openers to queue and approvals to wait on."""
+    return [{"title": f"Coach {i} (@coach{i}) \u2022 Instagram photos and videos", "url": f"https://www.instagram.com/coach{i}/",
+             "snippet": f"12K Followers - Coach {i}, fitness coach. 12-week programme, runs a free challenge #{i}. Book a call."} for i in range(3)]
+
+def stub_lead_search(monkeypatch):
+    from operator_ai import lead_search
+    monkeypatch.setattr(lead_search, "connected", lambda: True)
+    monkeypatch.setattr(lead_search, "provider", lambda: ("brave", "BRAVE_API_KEY"))   # lead_search.find reads the provider too
+    monkeypatch.setattr(lead_search, "search", _search_api_hits)
+
 @pytest.fixture(autouse=True)
 def _mocks(monkeypatch):
     monkeypatch.setattr(goals, "_search", lambda q, n=5: [{"title": f"R {q}", "url": f"https://ex.org/{abs(hash(q)) % 999}", "snippet": "s"}])
@@ -17,6 +29,7 @@ def _mocks(monkeypatch):
     monkeypatch.setattr(goals, "BACKOFF", lambda t: 0)
     def _no_browser(name, user, **a): raise RuntimeError("no browser in tests")
     monkeypatch.setattr(goals, "_web", _no_browser)
+    stub_lead_search(monkeypatch)
     goals._INFLIGHT.clear()
 
 def _st(r): return {s["tool"]: s["status"] for s in r["steps"]}
@@ -274,3 +287,14 @@ def test_schema_migration_adds_columns_to_an_older_workspace():
         cols = {c["name"] for c in db.q("PRAGMA table_info(goal_steps)")}
         assert {"claim_key", "plan_hash"} <= cols and r["plan_hash"] and db.q("SELECT 1 FROM goal_claims LIMIT 1") == []
         assert goals.drive(r["id"])["status"] == "waiting_approval"
+
+def test_connected_search_api_comes_first_and_nothing_is_scraped(monkeypatch):
+    """P1-12 (2): with lead_search connected the prospect step uses the search API and never starts the headless scraper."""
+    calls = []
+    def scrape(name, user, **a): calls.append(name); raise RuntimeError("must not scrape")
+    monkeypatch.setattr(goals, "_web", scrape)
+    with tenancy.use(tenant()):
+        r = goals.drive(goals.start(OWNER, GOAL)["id"])
+        s = [x for x in r["steps"] if x["tool"] == "prospects"][0]
+        assert s["status"] == "done" and s["output"]["found"] == 3 and s["output"]["snapshot"] == "live search API", s
+    assert "find_prospects" not in calls, calls

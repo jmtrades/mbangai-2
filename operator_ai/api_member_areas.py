@@ -104,6 +104,16 @@ def lead_update(lid: int, p: dict = Body(...), u=Depends(R("leads"))):
 QUAL_STATUS = {"hot": "qualified", "warm": "qualified"}
 
 
+def next_step(status, tier=None, unknown=None):
+    """P1-5: the one plain next step the Leads panel shows after qualifying."""
+    if status == "do_not_contact": return "Nothing: they're marked do not contact."
+    if status == "qualified":
+        return "Propose a time for a call." if tier == "hot" else "Send a short reply and offer a call."
+    if status == "not_yet":
+        return "Ask them: " + ", ".join(str(u).replace("_", " ") for u in (unknown or [])[:3]) + "." if unknown else "Ask the remaining questions."
+    return "Keep them on your nurture list for now."
+
+
 @router.get("/api/leads/qualify/questions")
 def qualify_questions(u=Depends(R("leads"))):
     from .agents import sales
@@ -126,12 +136,13 @@ def lead_qualify(lid: int, p: dict = Body(...), u=Depends(R("leads"))):
     try: prev = json.loads(row.get("answers") or "{}")
     except Exception: prev = {}
     prev = prev if isinstance(prev, dict) else {}
-    prev["qualification"] = {"answers": ans, "score": sc["score"], "tier": sc["tier"], "breakdown": sc["breakdown"], "unknown": sc["unknown"], "at": time.time()}
+    prev["qualification"] = {"answers": ans, "score": sc["score"], "tier": sc["tier"], "breakdown": sc["breakdown"], "unknown": sc["unknown"], "at": time.time(),
+                             "status": status, "next_step": next_step(status, sc["tier"], sc["unknown"])}   # P1-5: what the Leads panel shows
     db.x("UPDATE leads SET answers=?, score=?, tier=?, status=? WHERE id=?", (json.dumps(prev), sc["score"], sc["tier"], status, lid))
     db.audit(u["username"], "lead_qualified", f"lead:{lid}", f"{status} ({sc['tier']}, {sc['score']}); nothing sent")
     label = {"qualified": "Qualified", "not_yet": "Not yet: some answers are missing", "not_a_fit": "Not a fit right now", "do_not_contact": "Do not contact"}[status]
     return {"ok": True, "status": status, "label": label, "score": sc["score"], "tier": sc["tier"], "breakdown": sc["breakdown"],
-            "ask_next": sc["unknown"], "lead": db.q("SELECT * FROM leads WHERE id=?", (lid,), one=True), "sent": 0}
+            "ask_next": sc["unknown"], "next_step": prev["qualification"]["next_step"], "lead": db.q("SELECT * FROM leads WHERE id=?", (lid,), one=True), "sent": 0}
 
 
 def _slot(v):
@@ -162,7 +173,8 @@ def lead_propose_time(lid: int, p: dict = Body(...), u=Depends(R("leads"))):
     try: minutes = max(10, min(120, int(p.get("minutes") or 30)))
     except (TypeError, ValueError): minutes = 30
     tz = _s(p, "tz", 60) or "Europe/London"
-    first = (row.get("name") or "").split()[0] if (row.get("name") or "").strip() and "@" not in (row.get("name") or "") else "there"
+    from .member_lead import first_name as _first
+    first = _first(row.get("name"))   # P1-5: never "Hi Lead," / "Hi Test,"
     fmt = lambda d: d.strftime("%a %d %b %Y %H:%M") + (" UTC" if d.utcoffset() == dt.timedelta(0) else d.strftime(" (UTC%z)"))
     times = "\n".join(f"- {fmt(d)}" for d in slots)
     body = (f"Hi {first},\n\nThanks for the chat. Would one of these times work for a {minutes}-minute call?\n{times}\n\n"
@@ -226,6 +238,24 @@ def lead_outreach(lid: int, p: dict = Body(default={}), u=Depends(R("leads"))):
 
 
 TEMPLATE_NOTE = "This is the built-in template, not an AI draft"
+
+
+@router.post("/api/leads/{lid}/follow-up")
+def lead_follow_up(lid: int, p: dict = Body(default={}), u=Depends(R("leads"))):
+    """P1-8 (fix-all 81b79317, R16): the Leads "Draft follow-up" button for a lead the member has already contacted. ONE follow-up draft
+    on the G19 / II-4 follow-up path (the follow-up agent, else a plain next step), in the approval queue with meta.lead_id. Nothing is
+    sent. A do-not-contact / STOP / unsubscribed person gets no draft."""
+    row = db.q("SELECT * FROM leads WHERE id=?", (lid,), one=True)
+    if not row: raise HTTPException(404, "That lead isn't in your workspace.")
+    to = (row.get("email") or "").strip()
+    why = _blocked(row, to)
+    if why: raise HTTPException(409, f"Not drafted: this person is marked {why}, so nothing may go to them.")
+    if not to: raise HTTPException(400, "Add an email address to this lead first: the follow-up goes to their email.")
+    out = _agent_draft(row, u)
+    held = str(out.get("held") or "")
+    if not out.get("ok") and (held in ("recent_contact", "cadence_done") or held.startswith("lifecycle:")):   # the member asked for it: a plain next step, as a draft
+        out = _next_step_draft(row, u)
+    return out
 
 
 def _blocked(lead, to):
@@ -310,8 +340,8 @@ def _next_step_draft(lead, u):
         from . import settings
         biz = _biz_name(settings)
     except Exception: biz = ""
-    first = (str(lead.get("name") or "").split() or ["there"])[0]
-    if "@" in first: first = "there"
+    from .member_lead import first_name as _first
+    first = _first(lead.get("name"))   # P1-5
     NL = chr(10)
     body = (f"Hi {first}," + NL + NL + "Thanks for getting in touch" + (f" with {biz}" if biz else "") + ". I wanted to follow up personally: would a short call "
             "this week help? Reply with a day and time that suits you and I'll confirm it." + NL + NL
@@ -360,7 +390,8 @@ def deal_draft(deal_id, u):
     if waiting:
         return {"ok": True, "draft": waiting, "sent": False, "send": False, "deal_id": deal["id"], "existing": True, "where": "#/queue",
                 "message": f"A follow-up draft for {name or 'this deal'} is already waiting in {QUEUE_WHERE}. Nothing has been sent."}
-    first = (name.split() or ["there"])[0] if name and "@" not in name else "there"
+    from .member_lead import first_name as _first
+    first = _first(name)   # P1-5
     try:
         from . import settings
         biz = _biz_name(settings)

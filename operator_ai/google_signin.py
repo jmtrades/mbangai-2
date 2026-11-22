@@ -222,7 +222,7 @@ def callback(request: Request, code: str = "", state: str = "", error: str = "")
     if not buyer._username_free(email): _audit("google_refused_taken", "address belongs to a non-member login"); return _door("not_here", view)
     if view != "signup": return _door("no_account", "signup")      # a new address only from the sign-up button (terms accepted there)
     if not buyer.SIGNUP_ENABLED(): return _door("closed", "signup")
-    try: buyer._limit(request, "signup_google", int(os.environ.get("OPERATOR_SIGNUP_PER_IP_HOUR", "150")))
+    try: buyer._limit(request, "signup_google", buyer.SIGNUP_PER_IP_HOUR()); buyer._check_daily_cap()   # P1-SEC-3: same limits as e-mail sign-up
     except Exception: return _door("busy", "signup")
     display = str(c.get("name") or email.split("@")[0])[:80].strip() or email.split("@")[0]
     business = (display.split(" ")[0] or "My") + "'s business"

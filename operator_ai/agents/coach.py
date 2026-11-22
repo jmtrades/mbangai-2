@@ -403,7 +403,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         _unc_src = cites or ([{"quote": t} for t in (getattr(r, "method_texts", None) or [])] if _m_used else [])
         _unc = getattr(r, "not_covered", None) or not_covered_platform(question, _unc_src)
         if _unc or (covered == "no" and not getattr(r, "method_cites", None) and not _m_used and not _m_n and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL))):
-            answer = honest_not_covered(answer, _unc)
+            answer = honest_not_covered(answer, _unc, question)
             if cites: r.note(f"Not covered ({_unc or 'covered: no'}): {len(cites)} citation(s) removed; the passages don't cover it.")
             cites = []; covered = "no"; general = True; prov = "general"; honest = True
             try: r.member_stills = []
@@ -565,10 +565,39 @@ NOT_COVERED_REDIRECT = ("If you tell me what you want it to do for your offer, I
                         "(offers, ads, funnels, sales calls and follow-up).")
 
 
-def honest_not_covered(answer, what=None):
+# P1-4 (fix-all 81b79317, R8): after the honesty line, a general sentence stays only when it shares a content word with the question
+# (at most 3); stock filler that fits any question ("link your payment processor") never stays.
+_GENERIC_FILLER = re.compile(r"\b(?:payment processor|(?:link|connect) your (?:payment|stripe|paypal|bank|checkout)|set up (?:your )?(?:pixel|tracking)|"
+                             r"stay consistent|test and iterate|track your (?:results|metrics|numbers)|keep it simple)\b", re.I)
+_Q_STOP = set("the and for are was were you your yours my mine our can could should would will shall how what why when where which who whom "
+              "does did doing done this that these those with from into onto about any some all its it's i'm i've get got set use using make "
+              "best way ways need want start tips help good run running work works there their them they then than just also more most "
+              "much many very really like know tell give show look".split())
+
+
+def _qwords(t):
+    return {w.rstrip("s") for w in re.findall(r"[a-z][a-z0-9'-]{2,}", str(t or "").lower()) if w not in _Q_STOP} - {""}
+
+
+def _on_topic(text, question, limit=3):
+    """Keep at most `limit` sentences that share a content word with the question; drop stock filler; keep line structure."""
+    qw = _qwords(question)
+    out, n = [], 0
+    for line in str(text or "").split("\n"):
+        m = re.match(r"^(\s*(?:[-*]|\d+\.)\s+)?(.*)$", line)
+        lead, body = m.group(1) or "", m.group(2)
+        sents = [s for s in re.split(r"(?<=[.!?])\s+", body) if s.strip()]
+        sents = [s for s in sents if not _GENERIC_FILLER.search(s) and (qw & _qwords(s))][:max(0, limit - n)]
+        n += len(sents)
+        if sents: out.append(lead + " ".join(sents))
+    return "\n".join(out).strip()
+
+
+def honest_not_covered(answer, what=None, question=None):
     """A13: honesty line first, invented UI / screen / metric descriptions removed, anything left labelled general best practice.
     For a named platform (what set) the answer is short: no sentence that names the platform or describes any screen, menu or metric,
-    at most 3 general sentences, else just the honesty line and a redirect. Idempotent."""
+    at most 3 general sentences, else just the honesty line and a redirect. With the question (P1-4), a general sentence stays only
+    when it shares a content word with it, at most 3, and stock filler ("link your payment processor") is dropped. Idempotent."""
     head = NOT_COVERED_LINE.format(what=what or "this")
     a = answer or ""
     if a.lstrip().startswith(head): return a
@@ -593,6 +622,8 @@ def honest_not_covered(answer, what=None):
         if sents or (not body.strip() and plat is None): keep.append(lead + " ".join(sents) if sents else "")
     a = re.sub(r"\n{3,}", "\n\n", "\n".join(keep)).strip()
     a = re.sub(r"(?im)^\s*(?:your move today:.*)$", "", a).strip() if plat is not None else a
+    if question: a = _on_topic(a, question)   # P1-4: nothing off-topic after the honest line
+    else: a = "\n".join(ln for ln in a.split("\n") if not _GENERIC_FILLER.search(ln)).strip()
     if plat is not None and len(re.findall(r"\w+", a)) < 8: a = ""
     if plat is not None:
         return head + ("\n\n" + NOT_COVERED_BP + "\n\n" + a if a else "") + "\n\n" + NOT_COVERED_REDIRECT
@@ -1223,7 +1254,7 @@ def _best_practice(question, r=None, history=None):
     _unc = not_covered_platform(question, [{"quote": n["text"], "title": n.get("title")} for n in nm], min_hits=2) if r is not None else None
     if _unc is None and r is not None and _used_notes: _unc = not_covered_platform(question, [{"quote": n["text"]} for n in _used_notes])
     if _unc and not vstate["used"]:   # A13 (eval n01, E2E Reddit Ads): a platform the notes don't cover -> honest line, 0 citations, 0 stills
-        ans = honest_not_covered(ans, _unc)
+        ans = honest_not_covered(ans, _unc, question)
         if r is not None:
             r.note(f"Not covered: the notes don't cover {_unc}; {len(getattr(r, 'method_cites', None) or [])} citation(s) removed, honesty line first.")
             r.method_cites = []; r.member_stills = []; r.method_used = False; r.method_n = 0; r.not_covered = _unc   # P0-3: a real not-covered case

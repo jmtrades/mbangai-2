@@ -927,7 +927,7 @@ def api_review(p: dict = Body(...), u=Depends(R("review"))):
     if len(text.strip()) < 20 or _ri.words(_ri.URL.sub(" ", text)) < _ri.MIN_WORDS:   # G16: under 15 real words: ask for the work, no run
         raise HTTPException(400, f"Paste more of the work to review: at least {_ri.MIN_WORDS} words of copy, or a link to the page or video. Nothing was charged.")
     from . import credits as _crq; _crq.require("ad_review")   # F-002
-    out = {"run_id": launch(reviewer.run, text, kind, u["username"])}
+    out = {"run_id": launch(reviewer.run, text, kind, u["username"], **({"source": fetched["url"]} if fetched else {}))}   # P1-2: a fetched page
     if fetched: out["fetched"] = {"url": fetched["url"], "kind": fetched["kind"], "title": fetched.get("title") or "", "words": fetched["words"]}
     return out
 @app.post("/api/sales/qualify")

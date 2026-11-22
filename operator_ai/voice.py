@@ -237,7 +237,7 @@ def capabilities():
                                "the engine's own and it can mishear words." if eng else
                                "No local speech engine is available on this server: type instead."),
         "audio_real_device": "Not yet verified with a real microphone in a browser: a person with a mic still has to try it.",
-        "grok_voice_embedding": "No Grok voice product is embedded and no voice-embedding rights are claimed."})
+        "grok_voice_embedding": "No third-party voice product is embedded and no voice-embedding rights are claimed."})   # P2-4: no provider names to members
     for v in caps["text"].values():
         if _FORBIDDEN_CAP_TEXT.search(v): raise CapabilityError("capability text must never claim a live call")
     return caps

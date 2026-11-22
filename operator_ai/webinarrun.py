@@ -1429,6 +1429,7 @@ async def _json(request):
 
 @router.post("/s/{slug}/x/chat")
 async def x_chat(slug: str, request: Request):
+    from . import public_limits; public_limits.check(request, "replay_chat", slug)   # P1-SEC-2
     m, qp, host = _xm(slug, request); p = await _json(request)
     with _T(m):
         _ensure(); r = _reg(m, qp.get("r", ""))

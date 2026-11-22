@@ -26,7 +26,8 @@ def test_item6_every_write_and_every_finished_job_refetches_the_pill_from_one_pl
     assert "QUIET.test(p)" in api and 'typeof st !== "string") return false' in api
     assert '"running"' in api and "WORKING.has(prev) && !WORKING.has(st)" in api
     cr = _read("lib/credits.ts")
-    assert 'addEventListener("credits-changed", bump)' in cr and "visibilitychange" in cr
+    # P1-7: one shared store (lib/creditStore.ts) listens once for every display, instead of one listener per hook
+    assert 'addEventListener("credits-changed", () => { void creditStore.refresh(); })' in cr and "visibilitychange" in cr
 
 
 # ---- item 7: add a lead ----------------------------------------------------------------------------------------------------------

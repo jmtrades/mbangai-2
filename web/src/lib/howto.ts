@@ -1,4 +1,5 @@
 /* How-to articles for the in-app Help centre. Plain, direct, short. Buyer-safe: no real names; the assistant is always called an AI. */
+import { DRAFT_FOLLOWUP, DRAFT_OUTREACH } from "@/lib/labels";
 export interface HowTo { id: string; cat: string; title: string; lead: string; steps: string[]; prompt?: string; owner?: boolean }
 export const HOWTO_CATS = ["Start here", "Build", "Sell", "Assistants and reports", "Your chats", "Safety and data"] as const;
 export const HOWTO: HowTo[] = [
@@ -21,7 +22,7 @@ export const HOWTO: HowTo[] = [
   { id: "calls", cat: "Sell", title: "Sales call reviews and objections", lead: "Find where the call was won or lost.",
     steps: ["Upload a call recording or transcript and say “review my sales call”.", "You get a score, the moments that mattered and better lines to use.", "Ask for objection drills: “How do I handle ‘I need to think about it’?”"], prompt: "How do I handle 'I need to think about it'?" },
   { id: "dms", cat: "Sell", title: "DMs and setter scripts", lead: "Openers, follow-ups and qualifying questions.",
-    steps: ["Say who you're messaging: “DM opener for a gym owner who liked my reel”.", "It drafts the message. It never sends one.", "Drafts that would go out wait in your approval queue."], prompt: "Draft a DM opener for a gym owner" },
+    steps: ["Say who you're messaging: “DM opener for a gym owner who liked my reel”.", "It drafts the message. It never sends one.", `On Leads, press “${DRAFT_OUTREACH}” for someone you haven't messaged yet, or “${DRAFT_FOLLOWUP}” once you've been in touch.`, "Drafts that would go out wait in your approval queue."], prompt: "Draft a DM opener for a gym owner" },
   { id: "numbers", cat: "Sell", title: "Your numbers and the bottleneck", lead: "Leads, calls, close rate, cash. And what to fix first.",
     steps: ["Ask “My numbers summary” or upload a sheet export.", "It shows the tiles, works out the weakest step and what that's costing you.", "Ask the maths straight: “How many calls for 10 sales at 25% close?”"], prompt: "My numbers summary" },
   { id: "assistants", cat: "Assistants and reports", title: "Make your own assistant in one sentence", lead: "One line, and you've got a helper with its own job.",

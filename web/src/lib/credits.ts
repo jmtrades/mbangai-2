@@ -1,6 +1,7 @@
 /* Credits (W6): shapes of /api/credits and /api/owner/credits*, plus the shared hook the header chip and banner use. */
 import * as React from "react";
 import { api, creditSignal, type CreditState } from "@/lib/api";
+import { createCreditStore, type CreditEvent } from "@/lib/creditStore";
 
 export interface Pack { label: string; credits: number; price_minor: number; currency: string; free_ok?: boolean }
 export interface Ledger { ts: number; kind: string; amount: number; bucket: string; username: string; ref: string; detail: string; label?: string }
@@ -29,23 +30,31 @@ export const fmt = (n?: number | null) => (n ?? 0).toLocaleString("en-GB", { max
 export const money = (minor: number, cur: string) => (minor / 100).toLocaleString("en-GB", { style: "currency", currency: cur.toUpperCase() });
 export const day = (t?: number | null) => (t ? new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) + " (UTC)" : "");
 
-/** Balance for the signed-in workspace. Refetches when the X-Credits/402 signal changes or `bump` is called. */
+/** P1-7: the one balance store every credits display reads (lib/creditStore.ts). P2-8: closed until setCreditsAllowed(true). */
+export const creditStore = createCreditStore<Credits>(() => api<Credits>("/api/credits"));
+if (typeof window !== "undefined") {   // installed once: whatever may have moved the balance refetches it for every display at the same time
+  addEventListener("credits-changed", () => { void creditStore.refresh(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void creditStore.refresh(); });   // item 6
+  creditSignal.sub(() => { void creditStore.refresh(); });
+}
+/** P2-8: only a login whose features include "usage" may read GET /api/credits (setter, closer and student get 403). App sets this from me. */
+export const setCreditsAllowed = (on: boolean) => creditStore.setAllowed(on);
+/** P1-7: a chat or run stream event. A `done` that carries `credits` refetches the shared balance, so every pill and line updates. */
+export const noteCreditEvent = (e: CreditEvent | null | undefined) => creditStore.noteEvent(e);
+
+/** Balance for the signed-in workspace, from the shared store. Refetches when the X-Credits/402 signal changes or `reload` is called. */
 export function useCredits(enabled: boolean) {
-  const [c, set] = React.useState<Credits | null>(null);
+  const [c, set] = React.useState<Credits | null>(creditStore.get());
   const [sig, setSig] = React.useState<CreditState>(creditSignal.get());
-  const [n, bump] = React.useReducer((x: number) => x + 1, 0);
   React.useEffect(() => creditSignal.sub(setSig), []);
-  React.useEffect(() => { addEventListener("credits-changed", bump); return () => removeEventListener("credits-changed", bump); }, []);
-  React.useEffect(() => {   // item 6: back on the tab (a job may have finished meanwhile) also refetches
-    const v = () => { if (document.visibilityState === "visible") bump(); };
-    document.addEventListener("visibilitychange", v); return () => document.removeEventListener("visibilitychange", v);
-  }, []);
   React.useEffect(() => {
     if (!enabled) return;
-    let live = true;
-    api<Credits>("/api/credits").then((j) => live && set(j), () => live && set(null));
-    return () => { live = false; };
-  }, [enabled, sig, n]);
-  return { credits: c, signal: sig, reload: bump };
+    const off = creditStore.subscribe(set);
+    set(creditStore.get());
+    void creditStore.ensure();
+    return off;
+  }, [enabled]);
+  const reload = React.useCallback(() => { void creditStore.refresh(); }, []);
+  return { credits: enabled ? c : null, signal: sig, reload };
 }
 export const creditsChanged = () => dispatchEvent(new Event("credits-changed"));

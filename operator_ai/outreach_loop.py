@@ -13,7 +13,7 @@ openers, targets = established high-ticket info/coaching businesses, banned name
 """
 from __future__ import annotations
 
-import json, re, time
+import json, logging, re, time
 from . import db, guardrails, channels
 from . import followup_cadence as _FC   # G22
 from .agents import sales as sales_agent
@@ -21,6 +21,7 @@ from .agents.common import next_slots
 from .guardrails import RANGE_TEXT
 from .runtime import scrub
 
+_log = logging.getLogger("operator_ai.outreach")
 GO_LIVE_IG = "needs a Meta/Instagram Graph API key + approval"
 CHANNEL = "instagram"  # mock transport key (channels.LABEL / deliver_mock)
 SCHEMA = """
@@ -402,7 +403,21 @@ def _rules_drafts(brand, profile, observation, days):
     return op, fus
 
 
-def _ai_call(facts, profile, days):
+HOUSE_RULES = ("HOUSE RULES (checked in code; a draft that breaks one is thrown away): "
+               "1) No digits anywhere in the opener: write numbers as words or leave them out. "
+               "2) No question marks in the opener or the follow-ups. "
+               "3) No greeting or pleasantry ('Hi', 'Hope you're well', 'quick question'). "
+               "4) No price, money symbol or money figure. "
+               "5) No income, revenue or result claims. "
+               "6) No links or web addresses. "
+               "7) The opener is exactly one sentence. "
+               "8) Never 'just checking in', 'following up on', 'circling back' or 'bumping this'. "
+               "9) No capitalised name, place or brand that isn't in MEMBER or LEAD.")
+
+
+def _ai_call(facts, profile, days, fix=None):
+    """P1-6 (fix-all 81b79317): the house rules are spelled out in the prompt. `fix` = the rules the previous draft broke, quoted so the
+    one retry knows exactly what to change."""
     from . import llm, member_context as _mc
     pub = profile if isinstance(profile, dict) else {}
     member = {k: _clean(pub.get(k), 200) for k in ("business_name", "offer", "avatar", "niche", "result", "pain", "mechanism", "tone", "deliverables") if _clean(pub.get(k), 200)}
@@ -415,7 +430,11 @@ def _ai_call(facts, profile, days):
               f"FOLLOW-UPS ({', '.join(f'day {d}' for d in days) or 'none'}): each is 2-3 short statements that give one useful, specific piece "
               "of value or offer one concrete thing the member can send (e.g. 'Reply notes and I'll send them'). No question marks, no digits, no price, no "
               "income or result figures, no link, never 'just checking in', 'following up', 'circling back' or 'bumping this'. "
+              + HOUSE_RULES + " "
               "Return JSON {\"opener\": \"...\", \"followups\": [\"...\"]} with exactly one follow-up per day listed.")
+    if fix:
+        sysmsg += (" YOUR LAST DRAFT WAS REJECTED because it broke these house rules: "
+                   + "; ".join(f"\"{r}\"" for r in fix) + ". Write it again from scratch and keep every house rule.")
     usr = f"MEMBER: {json.dumps(member, ensure_ascii=False)}\nLEAD: {json.dumps(facts, ensure_ascii=False)}"
     out, _ = llm.chat(sysmsg, usr, json_mode=True, max_tokens=700, temperature=0.4)
     return out if isinstance(out, dict) else {}
@@ -451,19 +470,25 @@ def lead_drafts(lead, profile, observation="", days=None, label=None):
     res, broke = None, []
     with usage.one_charge("Outreach draft", label=(label or f"Outreach draft: {facts.get('name') or brand}")[:120]) as box:
         try:
-            out = _ai_call(facts, prof, days)
-            op = _PLEASANTRY.sub("", _tidy(out.get("opener")), count=1).strip()
-            op = op[:1].upper() + op[1:] if op else op
-            fus = [_tidy(x) for x in (out.get("followups") or []) if isinstance(x, str)][:len(days)]
-            if len(fus) != len(days): broke.append("missing follow-ups")
             from . import output_guard as _og, claim_check as _cc
             mt = member_words(prof, facts)   # P0-2: the member's own words + profile: their own "$20k/mo" is not an invented claim
-            for i, t in enumerate([op] + fus):
-                broke += house_rule_breaks(t, opener=(i == 0), known=known)
-                if guardrails.check(t, prospect=True, opener=(i == 0))["blocked"]: broke.append("a safety rule")
-                with _cc.mode("prospect"): g, slots, _removed = _og.guard(t, prof, mt)
-                if g != t or slots: broke.append("an invented claim")
-            if not broke: res = {"opener": op, "followups": fus}
+            for attempt in range(2):   # P1-6: one retry with the broken rules quoted, then the built-in version
+                if attempt:
+                    retried = list(dict.fromkeys(broke)); broke = []
+                    _log.info("outreach AI draft broke house rule(s) %s; retrying once", retried)
+                    try: db.audit("outreach", "outreach_ai_retry", f"lead:{(lead or {}).get('id') or '?'}", "retry after: " + ", ".join(retried)[:200])
+                    except Exception: pass
+                out = _ai_call(facts, prof, days, fix=retried if attempt else None)
+                op = _PLEASANTRY.sub("", _tidy(out.get("opener")), count=1).strip()
+                op = op[:1].upper() + op[1:] if op else op
+                fus = [_tidy(x) for x in (out.get("followups") or []) if isinstance(x, str)][:len(days)]
+                if len(fus) != len(days): broke.append("missing follow-ups")
+                for i, t in enumerate([op] + fus):
+                    broke += house_rule_breaks(t, opener=(i == 0), known=known)
+                    if guardrails.check(t, prospect=True, opener=(i == 0))["blocked"]: broke.append("a safety rule")
+                    with _cc.mode("prospect"): g, slots, _removed = _og.guard(t, prof, mt)
+                    if g != t or slots: broke.append("an invented claim")
+                if not broke: res = {"opener": op, "followups": fus}; break
         except Exception as e:   # the model failed: nothing is charged, the built-in version is used
             broke.append(f"the AI writer didn't answer ({type(e).__name__})")
         if res is None: _fb.void_charge()

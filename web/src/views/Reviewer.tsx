@@ -10,7 +10,7 @@ import { AiOffNote, EvidenceList, Inline, Md, RunButton, RunLabel, Section, useL
 import { CostLines } from "@/components/credits";
 
 // G17: a criterion passes only on a line quoted from the work; with no evidence it is "not shown" (left out of the score)
-interface Criterion { key: string; label: string; weight: number; score: number; issue: string; quote?: string; fix: string; refs?: string[]; status?: "pass" | "fail" | "not_assessable"; evidence?: string }
+interface Criterion { key: string; label: string; weight: number; score: number; issue: string; quote?: string; fix: string; refs?: string[]; status?: "pass" | "fail" | "not_assessable"; shown_as?: string; evidence?: string }
 interface Counts { pass: number; fail: number; not_assessable: number; total: number; assessed: number }
 interface Review {
   type: string; type_label: string; score: number | null; unfetchable?: boolean; not_reviewed?: boolean; blocked?: string | null; mode: string; criteria: Criterion[]; counts?: Counts; summary: string; top_fixes: string[]; rewrite?: string;
@@ -116,7 +116,7 @@ function ReviewView({ run, o }: { run: RunDetail<Review>; o: Review }) {
           {o.criteria.map((c) => (
             <li key={c.key} className="grid gap-1.5 border-t border-border pt-3 first:border-0 first:pt-0">
               <div className="flex items-baseline justify-between gap-3"><p className="text-[13.5px] font-medium">{neutral(c.label)}</p>
-                {c.status === "not_assessable" ? <Badge>Not shown</Badge> : <span className="flex items-center gap-1.5"><Badge tone={st(c) === "pass" ? "ok" : "warn"}>{st(c) === "pass" ? "Pass" : "To fix"}</Badge><span className="text-[12.5px] tabular-nums text-muted-foreground">{c.score}/10</span></span>}</div>
+                {c.status === "not_assessable" ? <Badge>{c.shown_as || "Not shown"}</Badge> : <span className="flex items-center gap-1.5"><Badge tone={st(c) === "pass" ? "ok" : "warn"}>{st(c) === "pass" ? "Pass" : "To fix"}</Badge><span className="text-[12.5px] tabular-nums text-muted-foreground">{c.score}/10</span></span>}</div>
               {c.status !== "not_assessable" && <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", c.score >= 7 ? "bg-ok" : c.score >= 4 ? "bg-warn" : "bg-bad")} style={{ width: `${c.score * 10}%` }} /></div>}
               {!c.quote && c.evidence ? <p className="text-[12.5px] text-muted-foreground">{neutral(c.evidence)}</p> : null}
               {c.quote ? <blockquote className="border-l-2 border-border pl-2.5 text-[12.5px] text-muted-foreground">“{neutral(c.quote)}”</blockquote> : null}

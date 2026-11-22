@@ -94,7 +94,8 @@ def currency(book=None):
             from . import settings
             v = str(settings.get("billing_currency", "") or "").strip().lower()
         if v in ("usd", "gbp"): return v
-    except Exception: pass
+    except Exception as e:
+        from . import ops_alerts; ops_alerts.report("credits.currency", e)   # P2-14: falls back to pounds, but says so
     return "gbp"
 
 PAID_LIST_MSG = "You're on the list. We'll tell you here in the app when paid plans open. Nothing was charged."
@@ -172,7 +173,8 @@ def set_config(patch, by="owner"):
         tmp = _cfg_path().with_suffix(".tmp"); tmp.write_text(json.dumps(cur, indent=1)); tmp.replace(_cfg_path()); _cc['m'] = None
     try:
         with db.use(db.DB): db.audit(by, "credits_config_changed", "platform", json.dumps(patch)[:400])
-    except Exception: pass
+    except Exception as e:
+        from . import ops_alerts; ops_alerts.report("credits.config_audit", e)
     return public_config()
 
 def packs():
@@ -236,7 +238,9 @@ def _init():
                          ("credit_orders", "payment_intent TEXT"), ("credit_orders", "refunded_minor INTEGER DEFAULT 0"),
                          ("credit_orders", "clawed REAL DEFAULT 0")):
             try: db.x(f"ALTER TABLE {tbl} ADD COLUMN {col}")
-            except Exception: pass
+            except Exception as e:
+                if "duplicate column" not in str(e).lower():   # the column already being there is the normal case
+                    from . import ops_alerts; ops_alerts.report("credits.schema", e)
         _ready.add(p)
 
 def _add_month(ts, anchor_day):
@@ -300,7 +304,8 @@ def plan_label(plan, c=None):
         try:
             from . import tenancy
             if not tenancy.is_programme(): return "Free"
-        except Exception: pass
+        except Exception as e:
+            from . import ops_alerts; ops_alerts.report("credits.plan_label", e)
     return lab
 
 def balance():
@@ -581,7 +586,8 @@ def _warn_if_low():
             for u in db.q("SELECT username FROM users WHERE role IN ('owner','admin')") or [{"username": usage.user()}]:
                 notifications.add(u["username"], "Credits running low", "/credits", "warning",
                                   f"{max(0, tot):,.0f} credits left this cycle. Top up to keep AI, renders and sends running.")
-        except Exception: pass
+        except Exception as e:
+            from . import ops_alerts; ops_alerts.report("credits.low_notice", e)
 
 ROW_LABEL = {"coach": "Coach answer", "coach_answer": "Coach answer", "chat": "Chat answer", "chat_quick": "Quick reply", "review": "Ad review",
              "reviewer": "Work review", "critique": "Draft check", "webinar": "Webinar build", "webinar_build": "Webinar build",
@@ -676,7 +682,8 @@ def _history_rows(limit=100):
                         "l.username, l.ref, l.detail || CASE WHEN l.kind='hold' AND h.status='held' THEN ' (in progress)' "
                         "WHEN l.kind='hold' AND h.status='released' THEN ' (given back)' ELSE '' END AS detail "
                         "FROM credit_ledger l LEFT JOIN credit_holds h ON h.id=l.hold_id ORDER BY l.id DESC LIMIT ?", (int(limit),))
-        except Exception: pass
+        except Exception as e:
+            from . import ops_alerts; ops_alerts.report("credits.ledger_view", e)
     return db.q("SELECT ts, kind, amount, bucket, username, ref, detail FROM credit_ledger ORDER BY id DESC LIMIT ?", (int(limit),))
 
 # ---------------------------------------------------------------- owner adjustments
@@ -802,7 +809,8 @@ def reconcile_order(order_id, transport=None, by="return_reconcile"):
         from . import tenancy
         t = tenancy.current()
         if s.get("payment_intent") and t: _link("pi:" + s["payment_intent"], t["id"])   # a later refund/dispute finds this workspace
-    except Exception: pass
+    except Exception as e:
+        from . import ops_alerts; ops_alerts.report("credits.refund_link", e)
     return {**res, "status": "paid", "credited": 0 if res.get("duplicate") else res.get("credited", 0)}
 
 def reconcile_open_orders(now=None, transport=None):
@@ -813,7 +821,8 @@ def reconcile_open_orders(now=None, transport=None):
     for o in db.q("SELECT id FROM credit_orders WHERE status='open' AND session_id IS NOT NULL AND created>? AND created<?",
                   (now - RECONCILE_MAX_AGE, now - 30)):
         try: n += 1 if reconcile_order(o["id"], transport=transport, by="reconcile_sweep").get("credited") else 0
-        except Exception: pass
+        except Exception as e:
+            from . import ops_alerts; ops_alerts.report("credits.reconcile", e)
     return n
 
 def _resume_jobs():
@@ -821,10 +830,12 @@ def _resume_jobs():
     out = []
     try:
         from . import creative_jobs; out += creative_jobs.resume_paused()
-    except Exception: pass
+    except Exception as e:
+        from . import ops_alerts; ops_alerts.report("credits.resume_jobs", e)
     try:
         from . import paused_builds; out += paused_builds.resume_paused()
-    except Exception: pass
+    except Exception as e:
+        from . import ops_alerts; ops_alerts.report("credits.resume_builds", e)
     return out
 
 def simulate_paid(order_id, username):

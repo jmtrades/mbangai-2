@@ -136,7 +136,7 @@ def test_a_pass_needs_a_quote_from_the_work():
             {"key": "open", "score": 10, "quote": "", "issue": "", "weight": 20},                          # no evidence at all
             {"key": "honesty", "score": 10, "quote": "", "issue": "", "weight": 15},                       # "nothing bad" rule, clean text
             {"key": "cta", "score": 8, "quote": "Book a free call", "issue": "", "weight": 15},
-            {"key": "strategy", "score": 3, "quote": "", "issue": "Too vague.", "weight": 20}]
+            {"key": "strategy", "score": 3, "quote": "My 12-week coaching plan fits around work and family", "issue": "Too vague.", "weight": 20}]   # P1-1: a fail quotes its line
     RV.assess(crit, PAGE_TEXT, h)
     st = {c["key"]: c["status"] for c in crit}
     assert st == {"hook": "not_assessable", "open": "not_assessable", "honesty": "pass", "cta": "pass", "strategy": "fail"}
