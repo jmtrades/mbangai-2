@@ -2176,3 +2176,28 @@ Next, in addendum order:
   5. Master batches 2-10 (CLAUDE_COMPLETE_MASTER_81b79317.md), incl. CC-MATRIX 52 jobs and per-job autonomy tests.
 Junior only: NJ-25 display name, NJ-26 pricing wording, NJ-2 platform sending, d4 standing spend, and the rest of master section 3.
 ```
+
+```
+2026-11-22 Europe/London (UTC+0) | Claude Code | g21 + U-07 (erase a contact everywhere; complete account deletion) then HANDOFF (user pausing for travel) | rollback tag pre-g21-20261122
+Base 7df7f344. Commit 591e3f70 on master + windows-local-setup; live /health sha 591e3f70, /readyz 200, POST /api/office/contacts/erase unauthenticated -> 401.
+| Item | Status | Note |
+| g21 | DONE | operator_ai/erasure.py erase_contact: owner/admin, typed ERASE; deletes rows holding the email/phone in every table, redacts kept tables
+|      |      | (users, settings, audit, connections, billing*, credit_*, oauth*, tenant*), deletes upload files, cleans text files in the workspace folder
+|      |      | (owner workspace: only agent_memory/notifications/schedules/playbooks/office_dismissed/uploads, never knowledge_store) and wipe snapshots;
+|      |      | re-scans to verify; stores only sha256(box salt|kind|canonical) in erased_contacts; erase_receipts row. Salt: OPERATOR_ERASE_SALT or DATA_DIR/.erase_salt (0600) |
+| U-07 | DONE | erasure.complete_delete: platform owner, only after the 7-day cancel window, typed reference; suppresses member addresses, deletes the tenant
+|      |      | folder + any .removed copy (Windows: a still-open DB is emptied + vacuumed instead), registry rows, platform-DB copies except billing/credit rows;
+|      |      | request -> deleted with receipt; /data-deletion/status shows "Erase receipt ER..."; Deletion queue "Erase now" button after the window |
+| Suppression | DONE | action_safety.never_contact and lifecycle.consent ("erased") refuse erased contacts on every send path |
+| Routes | DONE | POST /api/office/contacts/erase, GET /api/office/erase-receipts, POST /api/office/deletion-requests/complete (platform owner only; member 403) |
+Tests (each file separately): test_g21_erasure 4 passed (new); test_cm_add_c87_u 16+1 skip (U-07 gap assert flipped); addendum_g_data_a11y 26, f100_deletion_window 5,
+  followup_lifecycle 10, legal 5, legal_pages 15, viktor_office 10, agentichard_agentpc 39, accountability_dedupe 15, launch_day_audit 4, agentpc_isolation 26+1 skip,
+  ship_fixes_20261115 79 + 1 Windows-only red (Settings.tsx read_text without encoding=utf-8, file untouched, pre-existing). Web: tsc, check.mjs, build clean. secret_scan 0.
+Not built: a member-facing "Erase a contact" form in Settings (API only for now); no automatic erase tick (completion stays the platform owner's tap).
+Next, in the user's order:
+  1. U-09 + U-13: sandbox-only tests of d1 member_sender (fake provider; one send, Sent + message id, List-Unsubscribe, second approve no-op, declined not sent). Platform sending stays OFF (NJ-2).
+  2. AJ-7 gap: hosted-form submit (autofunnel.capture_lead) doesn't enqueue qualify_lead; avoid double-drafting with growth_systems.on_new_lead.
+  3. Member sweep: Settings "Not available in your workspace"; coaching/critique stuck loading with AI off; member owner 403 on /api/sending and /api/voice/agent.
+  4. CLAUDE_COMPLETE_MASTER_81b79317.md batches 2-10 (skip anything already live).
+Junior only: NJ-25 display name, NJ-26 pricing wording, NJ-2 platform sending, d4 standing spend; whether to auto-complete overdue deletions; final wording of erase/receipt text.
+```
