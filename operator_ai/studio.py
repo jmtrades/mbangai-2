@@ -215,7 +215,7 @@ def run(domain, brief, by):
             if a["kind"] != "outreach":
                 meta["prior_contact"] = "studio follow-up / prior draft in same run"
         qid = db.enqueue(None, a["agent"], a["kind"], a["channel"], a["recipient"] or "-", a["title"], a["body"], meta=meta, demo=demo)
-        st = db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True)["status"]
+        st = (db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True) or {}).get("status") if qid else "not_queued"   # c87 E-15
         out.append({**{k: a[k] for k in ("kind", "title", "body", "channel", "recipient", "prospect", "client_asset")}, **{k: a[k] for k in ("ai", "template", "label", "reason") if k in a},
                     "review": r, "queue_id": qid, "queue_status": st})
     rid = db.x("INSERT INTO studio_runs(domain,brief,assets,by,created,demo) VALUES(?,?,?,?,?,?)", (domain, json.dumps(b), json.dumps(out), by, time.time(), int(demo)))
@@ -340,7 +340,7 @@ def freeform(domain, brief, instruction, by):
                 meta["prior_contact"] = "studio follow-up / prior draft in same run"
         qid = db.enqueue(None, a2["agent"], a2["kind"], a2["channel"], a2["recipient"] or "-", a2["title"], a2["body"],
                          meta=meta, demo=demo)
-        st = db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True)["status"]
+        st = (db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True) or {}).get("status") if qid else "not_queued"   # c87 E-15
         out.append({**{k: a2[k] for k in ("kind", "title", "body", "channel", "recipient", "prospect", "client_asset")},
                     "review": r, "queue_id": qid, "queue_status": st})
     rid = db.x("INSERT INTO studio_runs(domain,brief,assets,by,created,demo) VALUES(?,?,?,?,?,?)",

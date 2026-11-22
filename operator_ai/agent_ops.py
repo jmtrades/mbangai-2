@@ -243,7 +243,7 @@ def t_video_review(turn, sid, c, user):
     ask = re.sub(agent.URL, "", turn.user_text).strip()
     kind = "vsl" if re.search(r"\bvsl|sales video|sales letter\b", ask, re.I) else "webinar" if re.search(r"webinar", ask, re.I) else "ad" if re.search(r"\bad\b", ask, re.I) else "vsl"
     orig = turn.user_text
-    turn.user_text = f"[Transcript of the video at {url}]\n{tr['text']}"
+    turn.user_text = f"[Transcript of the video you linked]\n{tr['text']}"   # c87 AJ-7: no URL here, or review_work fetches + transcribes it again
     try: r = agent.TOOLS["review_work"](turn, f"{sid}r", {"kind": kind}, user)
     finally: turn.user_text = orig
     return {**(r or {}), "tool": "video_review"}

@@ -56,9 +56,9 @@ function Workspaces({ data, reload }: { data: O; reload: () => void }) {
             <tr key={w.tenant} className="border-t border-rule align-middle">
               <td className="py-2.5"><p className="font-medium">{w.name ?? w.tenant}{testIds.has(w.tenant) && <> <TestTag /></>}</p><p className="text-[11.5px] text-muted-foreground">{w.tenant}{w.status !== "active" && ` · ${w.status ?? w.error}`}</p></td>
               <td>{w.status === "active" && <Select aria-label={`Plan for ${w.tenant}`} className="h-8 w-[130px]" value={w.plan} onChange={(e) => setPlan(w.tenant, e.target.value)}>{plans.map(([id, p]) => <option key={id} value={id}>{p.label}</option>)}</Select>}</td>
-              <td className="text-right tabular-nums">{fmt(w.allowance_left)} / {fmt(w.allowance)}</td>
+              <td className="text-right tabular-nums">{fmt(w.allowance_left)} of {fmt(w.allowance)} left</td>
               <td className="text-right tabular-nums">{fmt(w.topup_left)}</td>
-              <td className="text-right tabular-nums">{w.out ? <Badge tone="bad">out {fmt(w.balance)}</Badge> : w.low ? <Badge tone="warn">low {fmt(w.balance)}</Badge> : fmt(w.balance)}</td>
+              <td className="text-right tabular-nums">{w.out ? <Badge tone="bad">Out of credits</Badge> : w.low ? <Badge tone="warn">Running low: {fmt(w.balance)}</Badge> : fmt(w.balance)}</td>
               <td className="whitespace-nowrap">{day(w.cycle_end)}</td>
               <td>{w.status === "active" && <div className="flex gap-1.5">
                 <Input aria-label="Credits (+/-)" className="h-8 w-[84px]" inputMode="decimal" placeholder="+/-" value={grant[w.tenant]?.amount ?? ""} onChange={(e) => setGrant((x) => ({ ...x, [w.tenant]: { ...x[w.tenant], amount: e.target.value } }))} />
@@ -146,7 +146,7 @@ function Metrics() {
   const m = useAsync(() => api<MetricsResp>("/api/owner/billing/metrics"), []);
   if (m.error) return <ErrorBox error={m.error} />;
   if (!m.data) return <Skeleton className="h-40" />;
-  const p = m.data.platform; const acts = Object.entries(m.data.by_action).sort((a, b) => b[1].revenue - a[1].revenue);
+  const p = m.data.platform; const acts = Object.entries(m.data.by_action).filter(([k, a]) => k !== "tokens" && a.revenue > 0).sort((a, b) => b[1].revenue - a[1].revenue);   // c87 P2-2: no token counts, no $0.00 rows
   const tiles: [string, string][] = [["MRR", usd(p.mrr)], ["ARR", usd(p.arr)], ["ARPU", usd(p.arpu)], ["Paying workspaces", fmt(p.paying)],
     ["Deferred revenue", usd(p.deferred_revenue)], ["Refunds (30 days)", usd(p.refunds)], ["Chargebacks (30 days)", usd(p.chargebacks)],
     ["Expired credits (30 days)", fmt(p.breakage_credits)], ["Automatic top-up on", `${fmt(p.auto_refill_opted_in)} (${p.auto_refill_rate_pct}%)`],

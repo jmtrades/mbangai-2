@@ -53,9 +53,11 @@ def _public_host(request):
     return host.endswith("mbangai.com") or host.endswith("onrender.com")
 
 @router.get("/api/credits")
-def my_credits(u=Depends(R("usage"))):
+def my_credits(u=Depends(R("support"))):   # c87 U-04: every signed-in role reads the balance and prices (the credits pill)
     b = credits.balance()
     if not b.get("charged"): return b
+    if u.get("role") not in auth.ACCESS["usage"]:   # setter / closer / student: balance and prices only; no history, orders or buying
+        return {**b, "team_view": True, "currency": credits.currency(), "actions": credits.action_costs(), "estimates": estimates()}
     _client()
     orders = db.q("SELECT id, pack, credits, price_minor, currency, status, created, paid FROM credit_orders ORDER BY created DESC LIMIT 20")
     # F-004: no payments/TEST mode for members (the owner console shows it); one flag says whether buying is open, one currency

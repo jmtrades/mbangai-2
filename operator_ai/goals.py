@@ -636,6 +636,7 @@ def _queue_wait(run, step, items, kind):
         for it in items:
             qids.append(db.enqueue(None, f"goal:{run['id']}", kind, it.get("platform") or "instagram", it["name"], kind, it["body"],
                                    meta={**_artifact_meta(run, step), "url": it.get("url"), "lead_id": it.get("lead_id")}, demo=bool(run.get("test"))))
+        qids = [q for q in qids if q]   # c87 E-15: a draft left empty by the claim check is not queued
         out = {"queue": qids, "queued_at": time.time()}
         if not qids: return {"queue": [], "note": "Nothing to put on approval."}
         db.audit("goal", "goal_queued", run["id"], f"{len(qids)} {kind} on approval")
@@ -798,6 +799,7 @@ def tool_booking(run, step):
         qid = db.enqueue(None, f"goal:{run['id']}", "Call booking (DM)", "instagram", t["name"], "Call booking (DM)", bk["body"],
                          meta={**_artifact_meta(run, step), "lead_id": t["lead_id"], "slots": slots or bk["slots"], "slots_source": src,
                                "prior_contact": True, "book_via": f"/api/mbang/goals/{run['id']}/book"}, demo=bool(run.get("test")))
+        if not qid: out["offered"][t["name"]] = {"blocked": True, "note": db.NOT_QUEUED}; continue   # c87 E-15
         out["offered"][t["name"]] = {"qid": qid, "lead_id": t["lead_id"], "slots": slots or [{"label": x} for x in bk["slots"]], "slots_source": src}
         out["queue"].append(qid)
         if t["lead_id"]: db.x("UPDATE leads SET status='booking_offered' WHERE id=? AND status IN ('replied','new')", (t["lead_id"],))

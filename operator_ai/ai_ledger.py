@@ -1348,8 +1348,8 @@ def owner_panel() -> dict:
             moved = bool(was and dep and str(was) != str(dep))
             a["rerun_needed"] = moved or not was
             a["message"] = (f"AI is on hold for owner and eval calls: activation was for commit {str(was)[:8]}, this deploy is {dep[:8]}. "
-                            "Re-run scripts/ai_activate.py in the Render shell after every deploy." if moved else
-                            "AI is on hold for owner and eval calls until activation is run: scripts/ai_activate.py in the Render shell."
+                            "Re-run scripts/ai_activate.py on the server after every deploy." if moved else
+                            "AI is on hold for owner and eval calls until activation is run: scripts/ai_activate.py on the server."
                             if not was else "AI is on hold: " + "; ".join((act.get("reasons") or [])[:2]))
     except Exception as ex:
         out["activation"]["message"] = f"activation status unreadable: {type(ex).__name__}"

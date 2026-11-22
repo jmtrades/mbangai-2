@@ -972,7 +972,7 @@ def _queue_outbound(skill, d, run_id, demo):
         kind = {"outreach": "Outreach", "onboarding": "Onboarding message", "report": "Client report", "retention": "Retention message"}.get(skill["key"], "Message")
         ids.append(db.enqueue(run_id, "mbang_ai", kind, ch, str(o.get("to") or "[recipient]")[:120], str(o.get("subject") or skill["title"])[:160],
                               _outbound_clean(BARE_UNSET.sub("the price you set", UNSET_PRICE.sub("", str(o.get("body")))))[:4000], {"source": "ask_mbang_ai", "skill": skill["key"]}, demo=demo))
-    return ids
+    return [q for q in ids if q]   # c87 E-15
 
 def practice_build(d, request):
     """Media buying: build the plan as a PRACTICE campaign on the mock ad account. Every object is created PAUSED; no money, no Meta.

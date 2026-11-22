@@ -20,6 +20,8 @@ BRAND = Path(__file__).resolve().parent / "static" / "brand"
 WEB_PUBLIC = Path(__file__).resolve().parent.parent / "web" / "public"
 PUBLIC_PATHS = ["/", "/about", "/pricing", "/contact", "/terms", "/privacy", "/refunds", "/acceptable-use", "/cookies", "/data-deletion", "/ai-disclaimer", "/support"]
 DISALLOW = ["/api/", "/app/", "/classic/", "/preview/", "/d/", "/s/", "/owner", "/console", "/meta/"]
+ALLOW_ASSETS = ["/preview/assets/", "/preview/door-route.js", "/preview/theme-init.js", "/preview/icon.svg", "/preview/icon-maskable.svg",
+                "/preview/brand-mark.png", "/preview/brand-mark.svg", "/preview/manifest.webmanifest"]   # c87 E-16: the landing loads its CSS/JS/fonts from here; app shells stay disallowed
 _CACHE = {"Cache-Control": "public, max-age=86400"}
 DEPLOYED = time.strftime("%Y-%m-%d", time.gmtime())   # v3 L-W13: sitemap lastmod is the date this process (deploy) started
 
@@ -45,7 +47,8 @@ def robots_text(production=None, request=None):
     prod = public_index(request) if production is None else production
     if not prod:
         return "# Search indexing is switched off on this host for now.\nUser-agent: *\nDisallow: /\n"   # fix 13 Nov: no "not production" label shown to visitors
-    lines = ["User-agent: *", "Allow: /$"] + [f"Allow: {p}" for p in PUBLIC_PATHS if p != "/"] + [f"Disallow: {d}" for d in DISALLOW]
+    lines = (["User-agent: *", "Allow: /$"] + [f"Allow: {p}" for p in PUBLIC_PATHS if p != "/"] + [f"Allow: {a}" for a in ALLOW_ASSETS]
+             + [f"Disallow: {d}" for d in DISALLOW])
     return "\n".join(lines) + f"\n\nSitemap: {_base()}/sitemap.xml\n"
 
 

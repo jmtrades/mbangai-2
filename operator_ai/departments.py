@@ -397,7 +397,8 @@ def run_agent(bid, agent_key, by="owner", _started=None):
                 "review": {k: r[k] for k in ("score", "passed", "rubric")}, "source": source, "escalate": cand.get("escalate", False), "transport": "none (approval only)"}
         meta = {k: v for k, v in meta.items() if v is not None}
         qid = db.enqueue(run.id, f"dept_{dept['key']}", cand["kind"], cand["channel"], cand["recipient"], cand["title"], cand["body"], meta=meta, demo=demo)
-        stq = db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True)["status"]
+        stq = (db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True) or {}).get("status") if qid else "not_queued"   # c87 E-15
+        if not qid: note = db.NOT_QUEUED
         out.append({"title": cand["title"], "body": scrub(cand["body"]), "kind": cand["kind"], "recipient": cand["recipient"], "source": source, "note": note,
                     "escalate": cand.get("escalate", False), "review": r, "queue_id": qid, "queue_status": stq})
     run.mark(4, "done")

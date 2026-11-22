@@ -58,6 +58,24 @@ export default function SecurityView({ me }: { me: Me; go?: (k: string) => void 
           </div>
         )}
       </Card>
+      <NameCard me={me} />
     </>
+  );
+}
+
+/* c87 P2-5: the name the app greets you with. */
+function NameCard({ me }: { me: Me }) {
+  const [name, setName] = React.useState(me.user.display || ""); const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState<unknown>();
+  const save = async () => { setErr(undefined); setMsg(""); try { const r = await api<{ greeting_name: string }>("/api/me/name", { name }); setMsg(`Saved. The app will greet you as ${r.greeting_name}.`); } catch (e) { setErr(e); } };
+  return (
+    <Card className="mt-4" data-testid="name-card">
+      <CardHeader title="Your name" subtitle="Used in greetings and on drafts you sign." />
+      {err !== undefined && <div className="mb-3"><ErrorBox error={err} /></div>}
+      {msg && <p role="status" className="mb-3 text-[12.5px] text-ok">{msg}</p>}
+      <div className="grid gap-3 text-[13.5px]">
+        <Field label="Name"><Input value={name} maxLength={60} autoComplete="name" onChange={(e) => setName(e.target.value)} aria-label="Your name" /></Field>
+        <div><Button disabled={!name.trim()} onClick={save}>Save name</Button></div>
+      </div>
+    </Card>
   );
 }

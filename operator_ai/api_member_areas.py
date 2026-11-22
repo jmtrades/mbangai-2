@@ -197,6 +197,7 @@ def lead_propose_time(lid: int, p: dict = Body(...), u=Depends(R("leads"))):
     qid = db.enqueue(None, "sales", "booking", "calendar", to, "A time for our call", body,
                      meta={"prospect_facing": True, "transactional": True, "lead_id": lid, "draft_only": True, "source": "propose_time",
                            "booking": {"start": slots[0].isoformat(), "minutes": minutes, "tz": tz, "title": "Call", "options": [d.isoformat() for d in slots]}})
+    if not qid: return {"ok": False, "sent": False, "booked": False, "followups": [], "message": db.NOT_QUEUED}   # c87 E-15
     item = db.q("SELECT id, status, kind, channel, recipient, subject, body, created FROM queue WHERE id=?", (qid,), one=True)
     fus = _propose_followups(lid, row, to, first, slots[0], fmt)
     db.audit(u["username"], "booking_proposed", f"queue:{qid}", f"lead:{lid}; draft only, waiting for approval; {len(fus)} follow-up drafts")
@@ -265,9 +266,11 @@ def lead_outreach(lid: int, p: dict = Body(default={}), u=Depends(R("leads"))):
     base = {"prospect_facing": True, "lead_id": lid, "draft_only": True, "transport": "none until approved", "outreach": True,
             "ai": bool(d["ai"]), "template": bool(d["template"]), "label": d["label"], "lead": {"name": name, "email": to}}
     ids = [db.enqueue(None, "outreach", "opener", channel, recipient, f"First message to {name}"[:160], d["opener"], meta={**base, "opener": True})]
+    if not ids[0]: return {"ok": False, "sent": False, "queue_ids": [], "message": db.NOT_QUEUED}   # c87 E-15
     for day, body in zip(d["days"], d["followups"]):
         ids.append(db.enqueue(None, "outreach", f"follow-up day {day}", channel, recipient, f"Follow-up (day {day}) to {name}"[:160], body,
                               meta={**base, "opener": False, "day": day, "prior_contact": f"opener queue {ids[0]}"}))
+    ids = [i for i in ids if i]
     rows = [db.q("SELECT id, status, kind, channel, recipient, subject, body FROM queue WHERE id=?", (i,), one=True) for i in ids]
     db.audit(u["username"], "outreach_drafted", f"lead:{lid}", f"{len(ids)} drafts ({'AI' if d['ai'] else 'built-in template'}); nothing sent")
     held = sum(1 for r in rows if r and r["status"] == "blocked_guardrail")

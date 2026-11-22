@@ -750,8 +750,14 @@ def readyz():   # section 17: exact candidate, configuration (secret NAMES only)
 def door():   # the locked public front door (public_proxy) answers this itself with public=true; direct/local access gets false
     return {"public": False}
 
+_API_HEALTH = {}   # c87 E-18: the readiness payload (index size, model status) is cached per workspace for 15 s; uptime monitors use /healthz
 @app.get("/api/health")
-def api_health(): return {"ok": True, "brand": settings.get("brand"), "chunks": index.get_index().N, "llm": "available" if llm.available() else "unavailable", "ai": llm.status(), "model": config.LLM_MODEL, "embeddings": STATE["embeddings"]}
+def api_health():
+    from . import tenancy as _tn
+    key = ((_tn.current() or {}).get("id") or "main"); hit = _API_HEALTH.get(key)
+    if hit and time.time() - hit[0] < 15: return dict(hit[1])
+    out = {"ok": True, "brand": settings.get("brand"), "chunks": index.get_index().N, "llm": "available" if llm.available() else "unavailable", "ai": llm.status(), "embeddings": STATE["embeddings"]}   # c87 P2-3: no model id
+    _API_HEALTH[key] = (time.time(), out); return dict(out)
 
 # ---- auth ----
 def _set_session_cookie(resp, t, remember=True):   # ux1: "keep me signed in" off -> a browser-session cookie
@@ -929,7 +935,7 @@ def api_health_owner(u=Depends(R("settings"))):
     """D8: the owner Plan page's AI status and model. They read '…' forever: on the public host /api/health is cut to {ok} (public_edge),
     so the page needs its own signed-in route. No secrets, no model call."""
     st = llm.ai_state("chat")
-    return {"ai": {"on": bool(st["on"]), "label": "On" if st["on"] else (st.get("reason") or "Off")}, "model": config.LLM_MODEL,
+    return {"ai": {"on": bool(st["on"]), "label": "On" if st["on"] else (st.get("reason") or "Off")},   # c87 P2-3: no model id on any page
             "llm": "available" if st["on"] else "unavailable"}
 @app.get("/api/coach/status")
 def api_coach_status(u=Depends(R("coach"))):

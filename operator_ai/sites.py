@@ -949,7 +949,11 @@ def fx_font(name: str):
 @router.get("/s/{slug}", include_in_schema=False)
 @router.get("/s/{slug}/", include_in_schema=False)
 def site_root(slug: str, request: Request):
-    m = _meta(slug); qs = request.url.query if m.get("kind") in ("vslf", "webr") else ""   # vslfn: ad UTMs survive the short link
+    try: m = _meta(slug)
+    except (OSError, ValueError): raise HTTPException(404, "not found")
+    draft_gate(m, request)   # c87 E-17: an unpublished/removed page is one 404 here, never a redirect into a 404
+    if not m.get("pages"): raise HTTPException(404, "not found")
+    qs = request.url.query if m.get("kind") in ("vslf", "webr") else ""   # vslfn: ad UTMs survive the short link
     return RedirectResponse(f"/s/{slug}/{m['pages'][0]}" + (f"?{qs}" if qs else ""))
 def draft_gate(m, request):
     """Launch v2 CP-01 (Junior, 12 Nov): the ONE place that decides who may see a hosted page. Public only when the member has

@@ -190,6 +190,7 @@ def score_lead(a, asked=None):
     """Transparent rule scorer over the normalised answers. Unknown or contradictory fields score 0, are listed, and keep the lead out of
     the hot tier (a hot lead has all four core answers known)."""
     from .. import settings
+    a = a if isinstance(a, dict) else {}   # c87 AJ-7: hosted-form leads store answers as a list
     n = normalise_answers(a, asked); F = n["fields"]
     W = settings.get("lead_weights"); hot, warm = settings.get("hot_threshold"), settings.get("warm_threshold")
     pts, why = 0, []
@@ -497,6 +498,7 @@ LINE1_NOFIG = re.compile(r"^Let me help [^$?\n]+ grow through (?:ads|webinars), 
 
 def run(lead, _started=None, burst=None):
     a = lead.get("answers", {})
+    if not isinstance(a, dict): a = {}   # c87 AJ-7: hosted-form leads store answers as a list
     r = Run("sales", f"Lead: {lead.get('name','?')}", lead, subject=lead.get("name", ""))
     if _started: _started(r.id)
     r.plan(["Score the lead against qualification rules", "Work out a conservative outcome target (internal maths)", "Retrieve the course's setter / show-rate / follow-up guidance",
@@ -581,7 +583,7 @@ def run(lead, _started=None, burst=None):
         from .. import followup_cadence as _fc   # G22: the shared cadence (default day 3/7/14)
         for i, (f, day) in enumerate(zip([] if burst else drafts.get("followups", []), _fc.days())):
             ids.append(db.enqueue(r.id, "sales", f"follow-up {i+1}", "email", lead.get("email") or lead.get("name"), "Following up", f, {"lead_id": lid, "day": day, "prior_contact": "lead application"}, demo))   # they applied: a real prior contact
-        return ids
+        return [q for q in ids if q]   # c87 E-15: a draft left empty by the claim check is not queued
     qids = r.tool("queue_for_approval", {"items": "reply, booking, follow-ups (guardrail-checked)"}, queue, plan_idx=5)
     for k in ("reply",):
         drafts[k] = tools.REF.sub("", drafts.get(k, "")).replace("  ", " ")

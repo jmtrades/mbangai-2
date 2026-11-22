@@ -273,7 +273,7 @@ def test_a24_checkin_reply_quotes_the_submitted_numbers_and_the_submit_date(monk
 def test_d8_owner_ai_health_route_resolves_status_and_model():
     from tests.test_v2 import client
     j = client("owner").get("/api/owner/ai-health").json()
-    assert j["ai"]["label"] and j["model"] and j["llm"] in ("available", "unavailable")
+    assert j["ai"]["label"] and "model" not in j and j["llm"] in ("available", "unavailable")   # c87 P2-3: no model id on any page
     assert client("student").get("/api/owner/ai-health").status_code in (401, 403)
 
 

@@ -201,6 +201,8 @@ def session_live(token):
 def audit(actor, action, target="", detail=""):
     x("INSERT INTO audit(ts,actor,action,target,detail) VALUES(?,?,?,?,?)", (time.time(), actor, action, str(target), detail if isinstance(detail, str) else json.dumps(detail)[:2000]))
 
+NOT_QUEUED = "Not queued: nothing was left after removing claims we couldn't back up."   # c87 E-15: what a caller says when enqueue returns None
+
 def enqueue(run_id, agent, kind, channel, recipient, subject, body, meta=None, demo=False):
     """Every outgoing item passes the guardrail first. Flagged items are held as 'blocked_guardrail' and cannot be approved until edited clean."""
     from .guardrails import check_item, is_prospect_facing, is_opener
@@ -267,7 +269,9 @@ def decide(qid, decision, by="owner", note="", body=None):
     x("UPDATE queue SET meta=? WHERE id=?", (json.dumps(meta), qid))
     if decision == "approved" and g["blocked"]:
         x("UPDATE queue SET status='blocked_guardrail' WHERE id=? AND status IN ('pending','blocked_guardrail')", (qid,))
-        audit(by, "approve_refused_guardrail", f"queue:{qid}", str([f["rule"] for f in g["flags"]]))
+        from .guardrails import plain_flags   # c87 P2-1: JSON + plain words, never a Python list repr
+        rules = list(dict.fromkeys(f["rule"] for f in g["flags"]))
+        audit(by, "approve_refused_guardrail", f"queue:{qid}", json.dumps({"flags": rules, "plain": plain_flags(rules)}))
         return q("SELECT * FROM queue WHERE id=?", (qid,), one=True)
     if decision == "approved":
         from . import spend_guard as _SG

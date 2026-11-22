@@ -176,6 +176,26 @@ def board_facts(user):
             "ads": {k: v for k, v in (p["ads"] or {}).items() if k in ("status", "spend", "cpa", "range", "note")}, "goals": g,
             "deals_won_30d": [{"name": d["name"], "value": d.get("value")} for d in won[:10]], "demo": p["demo"]}
 
+NO_FIGURES = "No figures recorded yet."
+BOARD_SECTIONS = ("Headline", "Key numbers", "Wins", "Challenges", "Asks", "Next month's priorities")
+
+def _board_section(name, f):
+    if name == "Headline": return f"{f['business'].get('name') or 'The business'}: {f['month']} update. [add: one-line summary of the month]"
+    if name == "Key numbers":
+        return "\n".join(f"- {t['label']}: {t['value']}" + (f" ({t['note']})" if t.get("note") else "") for t in f["tiles"]) or f"- {NO_FIGURES}"
+    if name == "Wins": return "\n".join(f"- {m}" for m in f["what_moved"]) or f"- {NO_FIGURES}"
+    if name == "Challenges": return "\n".join(f"- {w}" for w in f["watch"]) or f"- {NO_FIGURES}"
+    if name == "Asks": return "- [add: introductions or help you want]"
+    return "- [add]\n- [add]\n- [add]"
+
+def _ensure_sections(md, f):
+    """The model's pack (or nothing) -> a pack with all six sections. Sections the model wrote stay as written; missing ones are
+    filled from the workspace's own facts, or say "No figures recorded yet"."""
+    md = (md or "").strip()
+    have = {re.sub(r"[^a-z]", "", h.lower()) for k, h in _md_lines(md) if k == "h"}
+    add = [f"### {n}\n{_board_section(n, f)}" for n in BOARD_SECTIONS if re.sub(r"[^a-z]", "", n.lower()) not in have]
+    return "\n\n".join([x for x in [md] + add if x])
+
 def board_pack(user):
     from . import llm, guardrails
     f = board_facts(user); md, subj = "", ""
@@ -184,11 +204,7 @@ def board_pack(user):
         md, subj = str(out.get("markdown") or "").strip(), str(out.get("subject") or "").strip()
         md, _ = guardrails.redact_deceptive(md)
     except Exception: md = ""
-    if not md:   # deterministic fallback: still a usable pack
-        md = (f"### Headline\n{f['business'].get('name') or 'The business'}: {f['month']} update. [add: one-line summary of the month]\n\n### Key numbers\n"
-              + "\n".join(f"- {t['label']}: {t['value']}" + (f" ({t['note']})" if t.get("note") else "") for t in f["tiles"])
-              + "\n\n### Wins\n" + ("\n".join(f"- {m}" for m in f["what_moved"]) or "- [add: wins]") + "\n\n### Challenges\n" + ("\n".join(f"- {w}" for w in f["watch"]) or "- [add: challenges]")
-              + "\n\n### Asks\n- [add: introductions or help you want]\n\n### Next month's priorities\n- [add]\n- [add]\n- [add]")
+    md = _ensure_sections(md, f)   # c87 P2-6: every section is always there; an empty one says so, never a blank pack
     if f["demo"]: md = "_DEMO workspace: fictional figures._\n\n" + md
     return {"month": f["month"], "subject": subj or f"{f['business'].get('name') or 'Monthly'} update, {f['month']}", "markdown": md, "facts": f}
 

@@ -52,7 +52,7 @@ def greeting(user, now=None):
     part = "Good morning" if 5 <= h < 12 else "Good afternoon" if 12 <= h < 18 else "Good evening"   # 00:00-04:59 is evening, not afternoon
     return f"{part}, {given_name(user)}"
 
-_NOT_NAMES = {"test", "demo", "sample", "owner", "admin", "user", "member", "coach", "student", "workspace", "team", "the", "my", "mr", "mrs", "ms", "dr"}
+_NOT_NAMES = {"test", "demo", "sample", "owner", "admin", "user", "member", "coach", "student", "workspace", "team", "the", "my", "mr", "mrs", "ms", "dr", "live"}   # c87 P2-5: "Live" is a mode label, not a name
 
 def given_name(user):
     """Fix prompt v2 (B7): a real given name from the display name, else "there". Never a username, a TEST/DEMO marker, an email or

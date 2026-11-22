@@ -43,8 +43,9 @@ def parsed(text, base=None):
     return p
 
 def _meta(m):
-    try: return json.loads(m or "{}") if isinstance(m, str) else dict(m or {})
+    try: d = json.loads(m or "{}") if isinstance(m, str) else m
     except Exception: return {}
+    return dict(d) if isinstance(d, dict) else {}   # c87 AJ-7: hosted-form leads store answers as a list; never let one lead abort the sweep
 
 def _meta_lead(m):
     try: return int(_meta(m).get("lead_id") or 0)
@@ -233,6 +234,7 @@ def draft(lead, n_days=3, now=None, owner=None, kind="follow-up", by="lead_follo
     meta = {"lead_id": lid, "day": cad[min(step, len(cad) - 1)], "cadence_step": step + 1, "no_reply_days": n_days, "scheduled": True, "prior_contact": "lead application", "asset_key": asset["key"], "asset_title": asset["title"],
             "asset_kind": asset["kind"], "owner": owner, "lifecycle": lc, **(extra_meta or {})}
     qid = db.enqueue(None, "sales", f"{kind} (no reply {n_days}d)", "email", lead.get("email") or lead.get("name"), "Following up", body, meta, bool(lead.get("demo")))
+    if not qid: return {"held": "not_queued_empty", "note": db.NOT_QUEUED}   # c87 E-15: nothing marked as sent
     set_state(lid, lc, owner=owner if lc == "cleaner" else None, last_sent_key=asset["key"], note="", by=by)
     return {"queue_id": qid, "asset": asset}
 

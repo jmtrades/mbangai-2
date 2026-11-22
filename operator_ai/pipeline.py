@@ -13,6 +13,7 @@ def _qualify(p):
         return {"skipped": "already routed", "lead_id": l["id"]}
     o = sales.run({"id": l["id"], "name": l["name"], "email": l["email"], "source": l["source"], "message": l["message"], "answers": json.loads(l["answers"] or "{}"), "demo": l["demo"]},
                   burst={"use_ai": p.get("use_ai", True), "batch": p.get("batch")})
+    if o.get("opted_out"): return {"lead_id": l["id"], "opted_out": True}   # c87 AJ-7: opted out -> stopped, not an error to retry
     return {"lead_id": l["id"], "score": o["score"]["score"], "tier": o["score"]["tier"], "assigned": o["routing"]["assigned_to"]}
 
 BUSINESSES = ["high-ticket business coach", "fitness coaching programme", "sales coaching programme", "executive coach", "relationship coach", "agency-owner mentor",

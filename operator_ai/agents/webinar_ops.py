@@ -189,7 +189,7 @@ def run(w, _started=None):
             for m in pack.get(seq, [])[:6]:
                 body = tools.REF.sub("", m.get("body", "")) if isinstance(m, dict) else str(m)
                 ids.append(db.enqueue(r.id, "webinar_ops", seq.replace("_", " "), (m.get("channel") if isinstance(m, dict) else None) or "email", "registrants" if real else "DEMO registrants", f"{seq.split('_')[0]}: {m.get('when','') if isinstance(m, dict) else ''}", body, {"when": m.get("when") if isinstance(m, dict) else None}, not real))
-        return ids
+        return [q for q in ids if q]   # c87 E-15
     qids = r.tool("queue_sequences", {}, queue, plan_idx=3)
     slug, room = room_attendees(w.get("slug")) if real else (None, [])
     src = room if room else (parse_attendees(w.get("attendees_csv")) if real else demo_attendees())

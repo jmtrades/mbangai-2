@@ -11,7 +11,7 @@ import { n } from "@/lib/format";
 interface Prof { data: Record<string, unknown>; filled: number; total: number }
 interface Corpus { id: string; label: string; enabled: boolean; live: number }
 interface Conn { id: string; label: string; connected: boolean; needs?: string }
-interface Health { llm: string; ai: { label: string }; model: string; chunks: number }
+interface Health { llm: string; ai: { label: string }; chunks: number }
 
 function Row({ done, title, hint, action, go }: { done: boolean; title: string; hint: string; action: string; go: () => void }) {
   return (
@@ -42,7 +42,7 @@ export function OwnerSetup({ go }: { me: Me; go: (k: string) => void }) {
     { done: !!p && p.filled >= Math.ceil(p.total * 0.6), title: "Fill in the business profile", hint: p ? `${p.filled} of ${p.total} fields. Real numbers, real math, real forecasts.` : "…", action: "Open profile", go: () => go("profile") },
     { done: docs > 0, title: "Load your knowledge", hint: `${n(docs)} documents live across ${(kb.data ?? []).filter((c) => c.enabled).length} sources. Answers cite them.`, action: "Your knowledge", go: () => go("kbimport") },
     { done: conns > 0, title: "Connect your tools (read-only first)", hint: `${conns} of ${(con.data ?? []).length} connected. Meta, CRM and calendar unlock live numbers. Ones not set up yet say "Coming soon"; the Channels page is a simulator, not a connection.`, action: "Settings → Connections", go: () => go("settings") },
-    { done: h.data?.llm === "available", title: "AI is on", hint: h.data ? `${h.data.ai.label} · ${h.data.model}` : "…", action: "Settings", go: () => go("settings") },
+    { done: h.data?.llm === "available", title: "AI is on", hint: h.data ? h.data.ai.label : "…", action: "Settings", go: () => go("settings") },
     { done: built > 0, title: "Build your first full deliverable", hint: built ? `${built} webinar or ad package${built === 1 ? "" : "s"} built. Build another any time.` : "A webinar (script, slides, emails) or an ad package. About a minute.", action: "Build my webinar", go: () => go("webinar") },
   ];
   const doneN = steps.filter((s) => s.done).length;
@@ -86,7 +86,7 @@ const usd = (v: number | null | undefined) => (v == null ? "not known" : `$${v.t
 export function AiBudgetCard() {
   const b = useAsync(() => api<AiBudget>("/api/ops/ai-budget"), []);
   const d = b.data;
-  return <Card className="sm:col-span-2"><CardHeader title="AI spend" subtitle="Real money spent on AI calls. Read-only: caps are changed only in the Render shell." />
+  return <Card className="sm:col-span-2"><CardHeader title="AI spend" subtitle="Real money spent on AI calls. Read-only here: spending caps are set in the server settings, not in the app." />
     {!d ? <Skeleton className="h-16" /> : <div data-testid="ai-budget-card">
       {d.activation.message && <p role="alert" className="mb-3 rounded-[10px] border border-[var(--warn,#c98a1b)] px-3 py-2 text-[13px]">{d.activation.message}</p>}
       <dl className="grid gap-2 text-[13.5px] sm:grid-cols-2">
@@ -117,7 +117,6 @@ export function OwnerPlan({ go }: { me: Me; go: (k: string) => void }) {
         <Card><CardHeader title="Activity" subtitle="Last 24 hours" />
           <dl className="grid gap-2 text-[13.5px]"><div className="flex justify-between"><dt>Runs in this workspace</dt><dd className="font-mono">{runs.data ? n(today.length) : runs.error !== undefined ? "Couldn't load" : "…"}</dd></div>
             <div className="flex justify-between"><dt>AI status</dt><dd>{h.data?.ai.label ?? (h.error !== undefined ? "Couldn't load" : "…")}</dd></div>
-            <div className="flex justify-between"><dt>Model</dt><dd className="font-mono text-[12px]">{h.data?.model ?? (h.error !== undefined ? "Couldn't load" : "…")}</dd></div>
             <p className="text-[12px] text-muted-foreground">Members' credit use is on <button className="underline" onClick={() => go("usage")}>Usage</button>.</p></dl></Card>
         <Card className="sm:col-span-2"><CardHeader title="Client plans" subtitle="Each client workspace has its own Plan and billing page with its plan and limits." />
           <Button size="sm" onClick={() => go("settings")}>Settings</Button></Card>

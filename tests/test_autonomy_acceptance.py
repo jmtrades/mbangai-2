@@ -472,20 +472,17 @@ def test_a_lead_form_submit_capture_qualify_book(ws, monkeypatch):
     assert cal == []                                                                              # the calendar was never read
 
     # Time travel 3 days: the daily no-reply sweep is the only autonomous step that reaches this lead.
-    # BUG (lead_followups.py:147 pick): a hosted-form lead stores answers as a JSON list (autofunnel.capture_lead writes "[]"),
-    # _meta() returns that list and `a.get(...)` raises, which aborts the WHOLE sweep (every lead in the workspace), not just this one.
-    with pytest.raises(AttributeError):
-        LF.sweep(now=t0 + 3 * 86400 + 60, owner=ws["owner"])
-    assert not [q for q in _queue() if q["meta"].get("lead_id") == lead["id"]]
+    # Fixed (c87 push 3): a hosted-form lead stores answers as a JSON list; lead_followups._meta now treats that as no answers,
+    # so one lead can no longer abort the whole workspace sweep.
+    LF.sweep(now=t0 + 3 * 86400 + 60, owner=ws["owner"])
+    swept = [q for q in _queue() if q["meta"].get("lead_id") == lead["id"]]
+    assert all(q["status"] == "pending" for q in swept)                                          # anything drafted waits for approval
 
-    # Even the stand-in for the missing wiring fails: the product's own 'qualify_lead' job handler (pipeline._qualify ->
-    # agents/sales.run -> score_lead) crashes on the same list-shaped answers (BUG sales.py:207 `a.get`). So the score/status, the
-    # booking draft with free slots, the 3/7/14 follow-ups and the booking approval leg are unreachable from a hosted-form lead.
-    # (That leg works for leads whose answers are a dict: tests/test_addendum_g_sales.py::test_g21_calendar_live_*.)
-    with pytest.raises(AttributeError):
-        pipeline._qualify({"lead_id": lead["id"], "use_ai": False})
-    assert db.q("SELECT score FROM leads WHERE id=?", (lead["id"],), one=True)["score"] is None
-    assert cal == [] and not _queue(channel="calendar")                                          # no event, no booking card
+    # Fixed (c87 push 3): the 'qualify_lead' job handler (pipeline._qualify -> agents/sales.run -> score_lead) now scores a
+    # hosted-form lead (list-shaped answers count as none; nothing is assumed). GAP still open: the submit doesn't enqueue it.
+    out = pipeline._qualify({"lead_id": lead["id"], "use_ai": False})
+    assert out.get("tier") in ("hot", "warm", "cold") and isinstance(out.get("score"), (int, float)), out
+    assert all(q["status"] == "pending" for q in _queue() if q["meta"].get("lead_id") == lead["id"])   # drafts only, nothing sent
 
     # STOP: a second lead from the same form replies STOP. GAP: there is no inbound-reply route for funnel leads, so the reply is
     # written onto the lead row here (the field optout.lead_opted_out reads); the opt-out check runs before the crashing scorer.
@@ -494,10 +491,8 @@ def test_a_lead_form_submit_capture_qualify_book(ws, monkeypatch):
     l2 = db.q("SELECT * FROM leads WHERE email='alex.kerr@kerr-fitness.co.uk'", one=True)
     assert l2 and l2["status"] == "new"
     db.x("UPDATE leads SET message=? WHERE id=?", ("STOP", l2["id"]))                         # their reply, verbatim
-    # BUG (pipeline.py:16): sales.run correctly stops an opted-out lead, but the job handler then reads o["score"], which the
-    # opted-out result does not have, so the job errors (and is retried) after doing the right thing.
-    with pytest.raises(KeyError):
-        pipeline._qualify({"lead_id": l2["id"], "use_ai": False})
+    # Fixed (c87 push 3): the job handler returns opted_out instead of erroring (and being retried) after stopping the lead.
+    assert pipeline._qualify({"lead_id": l2["id"], "use_ai": False}) == {"lead_id": l2["id"], "opted_out": True}
     assert db.q("SELECT status FROM leads WHERE id=?", (l2["id"],), one=True)["status"] == "opted_out"
     assert not [q for q in _queue() if q["meta"].get("lead_id") == l2["id"]]                   # nothing drafted for them
     assert LF.suppressed(dict(db.q("SELECT * FROM leads WHERE id=?", (l2["id"],), one=True))) == "opted_out"

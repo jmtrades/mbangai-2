@@ -99,6 +99,10 @@ def t_outreach_to(turn, sid, c, user):
     qid = db.enqueue(None, "outreach", "opener", channel, recipient, f"First message to {tg.get('name') or recipient}"[:160], body,
                      meta={"prospect_facing": True, "opener": True, "transport": "none until approved", "lead": tg, "member_profile": bool(prof),
                            "lead_id": (lead or {}).get("id"), "ai": bool(d.get("ai")), "template": bool(d.get("template")), "label": d.get("label")}, demo=demo)
+    if not qid:   # c87 E-15: nothing left after the claim check
+        turn.step(sid, label="Not queued", status="blocked", detail=db.NOT_QUEUED)
+        turn.say(db.NOT_QUEUED + " Add a real detail about your offer or this lead and ask again.")
+        return
     row = db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True) or {}
     held = row.get("status") == "blocked_guardrail"
     turn.step(sid, label=f"Drafted the first message to {tg.get('name') or recipient}", status="done")

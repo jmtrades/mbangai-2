@@ -2119,3 +2119,46 @@ Live checks after deploy: Autopilot page loads for a member; starting an ads job
   approving a brain-ads item from the queue shows the "You approved it" entry; weekly report item has provenance.
 Sends, publishing and spend: unchanged, still approval-gated; no live path switched on; STANDING_SPEND=False.
 ```
+
+```
+2026-11-22 Europe/London (UTC+0) | Claude Code | ADDENDUM_c87a9f85 push 3 (AJ-7 bugs, E-15..E-19, P2-1..P2-7, U-01..U-15) | rollback tag pre-cm-add-c87-20261122c
+Base b33724aa (push 2).
+| Item | Status | Note |
+| AJ-7 bug: hosted-form answers list | DONE | lead_followups._meta / sales.score_lead / sales.run treat a list as no answers; one lead can't abort the sweep |
+| AJ-7 bug: opted-out qualify job | DONE | pipeline._qualify returns opted_out instead of KeyError + retry |
+| AJ-7 bug: video fetched twice | DONE | transcript header no longer carries the URL, so review_work doesn't fetch + transcribe again |
+| CC-MATRIX / AJ-7 | PARTIAL | acceptance asserts flipped to the fixed behaviour; GAP still open: a hosted-form submit doesn't enqueue qualify_lead (score/booking draft) |
+| E-15 | DONE | db.NOT_QUEUED; None ids skipped in sales, webinar_ops, goals, mbang; agent_lead, propose-time, lead outreach, lead_followups, ops_features, departments, studio say "Not queued"; outreach_loop/prospect_finder store a NULL id (no crash) |
+| E-16 | DONE | robots Allow for /preview/assets/ + door static files; /preview/ app shells, /api/, /s/, /d/ stay disallowed |
+| E-17 | DONE | /s/{slug} runs draft_gate first: unpublished/missing is one 404, never a 307 into a 404 |
+| E-18 | DONE | /api/health payload cached 15 s per workspace (4 warm calls < 1 s in test) |
+| E-19 | DONE | tool pages use system fonts only (no @font-face/url), sandbox unchanged; browser check U-15 green |
+| P2-1 | DONE | approve-refused audit is JSON + plain words (blocked audit already was) |
+| P2-2 | DONE | "Out of credits" / "Running low", "N of M left"; margin table hides token rows and $0.00 rows (plan select was already a select) |
+| P2-3 | DONE | no model id in /api/health, /api/owner/ai-health or the Plan page; "Render shell" wording gone; member-route crawl test |
+| P2-4 | DONE | label was already neutral; member GET-route crawl: no Haynes/Kajabi/Wistia/xAI/Grok/Higgsfield/ElevenLabs/model ids |
+| P2-5 | PARTIAL | "live" is not a name; Settings > Security "Your name" (POST /api/me/name). NJ-25: Junior sets his display name |
+| P2-6 | DONE | board pack always has all six sections; empty ones say "No figures recorded yet" (model intro-only output no longer leaves a bare pack) |
+| P2-7 | PARTIAL | landing now defers to /pricing ("says whether paid plans are open yet"); final wording is NJ-26 |
+| U-01 | DONE | member workspace at 390/500/1280 px: no horizontal overflow, no 5xx (tests/test_cm_add_c87_ub.py) |
+| U-02 | DONE | typed STOP mid-turn -> "Stopped.", run marked stopped; square control calls /messages/{id}/stop |
+| U-03 | DONE | owner rows covered by push 1-3 request tests (P1-10/11, P2-1..P2-7, E-17) |
+| U-04 | DONE (bug fixed) | setter/closer/student GET /api/credits was 403; now 200 balance + prices only; billing writes still 403 |
+| U-05 | DONE | two-member isolation incl. search, export ZIP, connections, swapped cookie (tests/test_cm_add_c87_u.py) |
+| U-06 | DONE | mocked Google sign-up -> wizard; retry makes no second account |
+| U-07 | PARTIAL | export includes uploads; deletion gives a reference code. GAP: office.py request_delete is never completed (no erase, no erase receipt, no suppression hash) -> g21 |
+| U-08 | DONE | Stripe test-mode lifecycle in one chain through the signed webhook (fake transport, sk_test) |
+| U-09, U-13 | NOT DONE | d1 platform sending exists (138075d0) but is off; tests next push |
+| U-10 | DONE | keyboard reaches the chat composer, focus visible, no trap, every button named (axe not installed) |
+| U-11 | DONE | threaded credit holds never overspend; 8 concurrent approves -> one winner. Load scripts need staging (not run) |
+| U-12 | DONE | restore drill on Windows: knowledge-store sha256 + ledger head, filter="data" on every extractall; RTO ~0.3 s printed |
+| U-14 | DONE | SMS/WhatsApp/Slack coaching answered to the member; prospect replies wait for approval; STOP honoured; members isolated |
+Tests: full suite (per file, 540 files): 7445 passed, 13 failed: 12 known Windows/env reds (audit_fixes2 x2, backup_restore, db_conn_cache x2,
+  grokparity2 publish_validation, live_proof, uploads_scan, v1 backup, watchdog_policy x2, acceptance_b Scenario9) + master_final_batch2 d8
+  (expected the model id P2-3 removes; test updated, passes). New: test_cm_add_c87_push3 21, test_cm_add_c87_u 16+1 skip, test_cm_add_c87_ub 5.
+  Web: tsc, check.mjs, billing, credits-store, build clean. secret_scan 0.
+Live checks after deploy: curl robots.txt allows /preview/assets/; an unpublished /s/{slug} is one 404; /api/health warm < 1 s;
+  owner Plan page shows no model id; board pack shows six sections; a setter sees the credits pill; Settings > Security "Your name" saves.
+Sends, publishing and spend: unchanged, still approval-gated; no live path switched on.
+Findings (not fixed, reported): member sweep shows "Settings: Not available in your workspace", coaching/critique screens still loading after 20 s with AI off, 403 on /api/sending and /api/voice/agent for a member owner.
+```

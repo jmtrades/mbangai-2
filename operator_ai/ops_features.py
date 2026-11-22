@@ -59,6 +59,7 @@ def to_approval(u, agent, kind, channel, recipient, subject, body, meta=None):
     """The one outgoing path: an approval-queue draft. Returns the queue status; never delivered here."""
     qid = db.enqueue(None, agent, kind, channel, str(recipient or "")[:200], str(subject or "")[:200], str(body or "")[:20000],
                      {"prospect_facing": False, "ops_route": True, "requested_by": who(u), **(meta or {})}, False)
+    if not qid: return {"queue_id": None, "status": "not_queued", "executed": False, "delivered": False, "note": db.NOT_QUEUED}   # c87 E-15
     row = db.q("SELECT id, status FROM queue WHERE id=?", (qid,), one=True) or {}
     db.audit(who(u), "ops_queued_for_approval", f"queue:{qid}", f"{agent}: {kind}")
     return {"queue_id": qid, "status": row.get("status"), "executed": False, "delivered": False,
