@@ -282,6 +282,8 @@ def test_member_cannot_reach_owner_kb_import(member):
 def test_pipeline_empty_state_and_channels_simulator_label():
     oc = (ROOT / "web/src/views/OwnerCommand.tsx").read_text(encoding="utf-8")
     assert "No leads or members yet. This fills from your Leads and Pipeline screens" in oc
-    assert 'label: "Channels (simulator)"' in (ROOT / "web/src/App.tsx").read_text(encoding="utf-8")
+    # addendum c87a9f85 d3: the member page is now the real "Channels" (live replies to the member's own chat); the simulator label went with it
+    app = (ROOT / "web/src/App.tsx").read_text(encoding="utf-8")
+    assert 'label: "Channels"' in app and 'label: "Channels (simulator)"' not in app
     ow = (ROOT / "web/src/views/OwnerWorkspace.tsx").read_text(encoding="utf-8")
     assert 'action: "Settings → Connections", go: () => go("settings")' in ow

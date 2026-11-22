@@ -109,7 +109,7 @@ CLIENT_ALLOW = ("/api/me", "/api/support", "/api/ad-safety", "/api/agentpc", "/a
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/ops", "/api/browser", "/api/flows")   # member workspaces: their own ops data and their own embedded browser
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/auth/sessions/revoke-others", "/api/progress")   # fix 13 Nov: the sidebar's "Sign out other devices" and task progress
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/journey", "/api/practice")
-CLIENT_ALLOW = CLIENT_ALLOW + ("/api/security",)   # master e3: a member's own two-factor sign-in   # P9 #10/#12: the member's own journey + check-in targets, and objection/script practice
+CLIENT_ALLOW = CLIENT_ALLOW + ("/api/security", "/api/operator")   # master e3: a member's own two-factor sign-in   # P9 #10/#12: the member's own journey + check-in targets, and objection/script practice
 CLIENT_DENY = ("/api/ops/errors", "/api/ops/grok-parity", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
 SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
 import re as _re0
@@ -515,7 +515,8 @@ app.include_router(_practice.router)   # P9 #12: member objection/script practic
 from . import mfa as _mfa
 app.include_router(_mfa.router)
 from . import view_as as _view_as
-app.include_router(_view_as.router)   # master P1-11: owner "view as member" (read-only, audited)   # master e3: Settings -> Security, two-factor sign-in (TOTP + recovery codes)
+app.include_router(_view_as.router)
+from . import operator_brain as _operator_brain; app.include_router(_operator_brain.router)   # addendum c87a9f85 OB-1..OB-9: the operator brain   # master P1-11: owner "view as member" (read-only, audited)   # master e3: Settings -> Security, two-factor sign-in (TOTP + recovery codes)
 from . import member_accountability as _macc
 app.include_router(_macc.router)   # B14: AI accountability reply to the member's own check-in, through the coach route (one charge, guards)
 from . import api_video as _video
@@ -1236,6 +1237,8 @@ def _delivery_fn(r):
     channels_ext is live only with the box switch ON + vault keys (else mock); kb_bulk/ghl only apply after this approval;
     Instagram/outreach/booking-ladder is the mock adapter only (never email, never live Meta)."""
     meta = r.get("meta") or {}
+    if r["agent"] == "operator_brain" and (meta.get("brain") or {}).get("op"):   # OB-4: the approved account change, read back
+        from . import operator_brain; return "account change", operator_brain.deliver
     if r["agent"] in ("telegram", "slack", "email", "sms", "whatsapp", "webchat"):
         from . import channels_ext; return "message", channels_ext.deliver
     if r["agent"] == "kb_import":

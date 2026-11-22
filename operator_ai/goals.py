@@ -1179,6 +1179,10 @@ def tick(now=None):
                     from . import goal_engine
                     goal_engine.tick(now)   # closed-loop goals: expiry, approval expiry, due checks (never replays an effect)
                 except Exception: traceback.print_exc()
+                try:
+                    from . import operator_brain
+                    operator_brain.tick_due(now)   # addendum c87a9f85 OB-1: every operator job's own measure -> decide -> act loop
+                except Exception: traceback.print_exc()
                 try: rows = db.q("SELECT id FROM goal_runs WHERE status IN ('queued','running','waiting_approval')")
                 except Exception: continue
                 for r in rows:

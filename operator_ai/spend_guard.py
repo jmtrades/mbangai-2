@@ -289,12 +289,12 @@ def owner_only_kind(kind) -> bool:
     (ad writes, every executor-hub action ex-*, external-system changes, calendar invites)."""
     k = kind or ""
     return (ad_kind(k) or k.startswith("ex-") or k.endswith("-change") or k == "calendar-invite"
-            or k in ("flow-publish", "flow-activate", "flow-crm-proposal"))   # automation flows touching outside accounts
+            or k in ("flow-publish", "flow-activate", "flow-crm-proposal") or k.startswith("brain-"))   # OB-5: operator brain changes   # automation flows touching outside accounts
 
 def ad_kind(kind) -> bool:
     """Queue item kinds that are ad writes (their approval tap is a spend approval)."""
     k = kind or ""
-    return k.startswith("meta-") or k == "ads-change" or (k.startswith("ex-") and k[3:] in AD_EX_AREAS)
+    return k.startswith("meta-") or k in ("ads-change", "brain-ads") or (k.startswith("ex-") and k[3:] in AD_EX_AREAS)   # brain-ads: OB-5
 
 def check_queue_tap(qid):
     """db.decide calls this before it marks an ad queue card approved: no person's tap on THIS card -> PermissionError, nothing changes."""

@@ -274,7 +274,7 @@ def decide(qid, decision, by="owner", note="", body=None):
         if _SG.ad_kind(item.get("kind")):
             if item.get("status") != "pending": return item   # an ad card is approved once, from pending, or never
             _SG.check_queue_tap(qid)   # hardening2: an ad card is approved only by the owner's own tap on it (PermissionError otherwise)
-        elif (item.get("kind") or "").startswith("ex-"):
+        elif (item.get("kind") or "").startswith(("ex-", "brain-")):
             _SG.check_queue_tap(qid)   # hardening3: executor-hub actions (email, social, CRM, payments...) also need the owner's own tap
     if xn("UPDATE queue SET status=?, decided=?, decided_by=?, note=? WHERE id=? AND status IN ('pending','blocked_guardrail')", (decision, time.time(), by, note, qid)) == 0:
         return _already(q("SELECT * FROM queue WHERE id=?", (qid,), one=True), decision, by)   # another tap/worker won the claim: its hooks run, ours don't
@@ -289,6 +289,9 @@ def decide(qid, decision, by="owner", note="", body=None):
     if (item.get("kind") or "").startswith("ex-"):   # executor hub (Google/TikTok ads, email, social, GHL, Stripe...): same owner tap as the chat card
         from . import exec_hub
         exec_hub.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)
+    if (item.get("kind") or "").startswith("brain-"):   # addendum c87a9f85 OB-5: the operator brain's account changes (owner tap)
+        from . import operator_brain
+        operator_brain.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)
     if (item.get("kind") or "") == "calendar-invite":   # booking: approval is the ONLY path to a calendar event / invite
         from . import chain
         chain.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)

@@ -2096,3 +2096,26 @@ Live checks to run after deploy: Settings > Security turns 2FA on and sign-in th
   Credits/pricing pages show the same rule; no £ in a USD workspace; ad review hides empty "Fix:" rows.
 Sends, publishing and spend: unchanged, still approval-gated; nothing switched to a live path.
 ```
+
+```
+2026-11-22 Europe/London (UTC+0) | Claude Code | ADDENDUM_c87a9f85 push 2 (section 5a operator brain + push-1 follow-ups) | rollback tag pre-cm-add-c87-20261122b
+Base 77392616 (push 1).
+| Item | Status | Note |
+| OB-1 | DONE | operator_brain: jobs (start/pause/resume), daily tick from goals.tick, every check snapshot kept |
+| OB-2 | DONE | playbook.py: taught rules as data with lesson/SOP file + line + anchor; verify_sources() checks every cite against the store |
+| OB-3 | DONE | decision loop: read -> snapshot -> platform warnings stop and ask -> domain rule -> act or queue |
+| OB-4 | PARTIAL | live readers for ads account and webinar runs; funnel/outreach/organic say "not built yet" or "Connect" (no fake numbers) |
+| OB-5 | DONE | ads: 72h window, 2-of-3 keep/kill, +20% scale within member caps (ask above caps), -20% cut when no winner, CTR <2% creative draft |
+| OB-6 | DONE | judgement steps labelled "judgement, not from a lesson"; member text shows neutral lesson titles only |
+| OB-7 | DONE | budget/scale changes queue as brain-ads (spend guard register/approve/execute); pause runs without a tap only in practice + standing approval; STANDING_SPEND off (d4 is Junior's) |
+| OB-8 | DONE | approval applies, reads back, adds "You approved it" entry; not confirmed -> raises (safe_deliver logs) |
+| OB-9 | DONE | memory of what worked; weekly report enqueued as internal item with provenance; Autopilot page (job timeline, pause/resume, This week) |
+| OB-10 | DONE | tests/test_operator_brain.py (15): numbers match, every decision cites, no internal asks, no AI calls |
+| CC-MATRIX / AJ-7 | PARTIAL | tests/test_autonomy_acceptance.py (9): A-REPORT, A-PROSPECT full spec; other jobs assert current gaps (3 known bugs pinned, fixed next push) |
+| push-1 reds on master | DONE | test_release_prep (runbook users.last_login row), test_p9_addendum_live (Channels label) |
+Tests: full suite 537 files: 7412 passed; new reds fixed (brand_surfaces "Operator" -> Autopilot page; the two push-1 reds above);
+  creative_gate flaky (passes alone); rest are the known Windows/env reds. Targeted rerun 111 passed 1 skipped. Web: tsc, check.mjs, build clean. secret_scan 0.
+Live checks after deploy: Autopilot page loads for a member; starting an ads job with no account connected shows "Connect" and charges nothing;
+  approving a brain-ads item from the queue shows the "You approved it" entry; weekly report item has provenance.
+Sends, publishing and spend: unchanged, still approval-gated; no live path switched on; STANDING_SPEND=False.
+```

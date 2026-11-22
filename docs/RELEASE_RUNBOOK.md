@@ -59,6 +59,7 @@ request that touches a module migrates that database. Found with
 | `credit_lots` | NEW table `credit_lots(lot_id PRIMARY KEY, source, granted, remaining, expires_at, order_id, ...)`: billing v2 credit lots (rollover, allowance, topup, comp, overdraft) | credit_lots.py | billing B2 |
 | `credit_ledger` | ADD `entry_id` TEXT (unique index: idempotency key), `lot_id`, `price_book_version`, `action`, `hold_id` TEXT, `provider_cost_usd` REAL, `stripe_object`, `tenant_id`, `actor`, `reason` TEXT; append-only (no UPDATE/DELETE anywhere) | credit_lots.py | billing B2 |
 | `credit_holds` | ADD `parts` TEXT (lot split), `action` TEXT, `job_id` TEXT, `est_qty` REAL, `settled` REAL, `provider_cost_usd` REAL | credit_lots.py | billing B2/B3 |
+| `users` | ADD `last_login` REAL (last sign-in, shown on the owner's member list; guarded ALTER on start) | auth.py, db.py | master P1-10 (addendum c87a9f85) |
 | `credit_wallet` | ADD `interval` TEXT, `term_end` REAL, `billing_state` TEXT, `price_book_version` TEXT | credit_lots.py | billing B2 |
 
 Versioned stores (`operator_ai/data_layer.py` `MIGRATIONS`, recorded in each database's `_schema_version` table) are reported

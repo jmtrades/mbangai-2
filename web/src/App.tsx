@@ -30,6 +30,7 @@ const Actions = lazyR(() => import("@/views/Actions"));
 const Settings = lazyR(() => import("@/views/Settings"));
 const MyChannels = lazyR(() => import("@/views/MyChannels"));
 const SecurityView = lazyR(() => import("@/views/Security"));
+const AutopilotView = lazyR(() => import("@/views/Autopilot"));
 const DayOne = lazyR(() => import("@/views/DayOne"));
 const Reviewer = lazyR(() => import("@/views/Reviewer"));
 const Critique = lazyR(() => import("@/views/Critique"));
@@ -181,6 +182,7 @@ export const SCREENS: Screen[] = [
   { key: "evals", label: "Quality checks", feature: "evals", group: "Control", el: Evals },
   { key: "audit", label: "Audit log", feature: "audit", group: "Control", el: Audit },
   { key: "settings", label: "Settings", feature: "settings", group: "Control", el: Settings },
+  { key: "autopilot", label: "Autopilot", feature: "operator", group: "Workspace", el: AutopilotView },   // addendum c87a9f85 OB-3: what Autopilot is running and why
   { key: "security", label: "Security", feature: "security", group: "Workspace", el: SecurityView },   // master e3: two-factor sign-in
   { key: "setup", label: "Get started", feature: "setup", group: "Workspace", el: Setup },
   { key: "knowledge", label: "Your knowledge", feature: "knowledge", group: "Workspace", el: Knowledge },
@@ -364,7 +366,7 @@ const ALIASES: Record<string, string[]> = {
   approvals: ["queue"], approval: ["queue"], "practice-plan": ["my-practice"], roleplay: ["practice-calls"], "role-play": ["practice-calls"], drills: ["practice-calls"], "thinking-time": ["my-practice"], refunds: ["money-ops", "my-practice"],
   "rev-share": ["money-ops"], experiments: ["money-ops"], ecommerce: ["money-ops"], hiring: ["team-ops"], "lead-magnets": ["growth-kit"], referrals: ["growth-kit"],
   "content-calendar": ["growth-kit"], retention: ["client-ops"], lifecycle: ["client-ops"], reporting: ["client-ops"], dashboard: ["start"], tools: ["tools", "start"], home: ["today", "start"], scorecard: ["setup", "settings"],
-  "2fa": ["security"], mfa: ["security"], "two-factor": ["security"], password: ["security"],
+  "2fa": ["security"], operator: ["autopilot"], "weekly-report": ["autopilot"], mfa: ["security"], "two-factor": ["security"], password: ["security"],
   domains: ["settings"], domain: ["settings"], integrations: ["settings"], connections: ["settings"], account: ["settings"],
   terms: ["help"], privacy: ["help"], signup: ["start"], login: ["start"], chats: ["agent"], new: ["agent"], ads_ops: ["ads"], webinars: ["webinar"],
   console: ["settings"], evals: ["settings"], migration: ["settings"],
