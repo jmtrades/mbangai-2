@@ -2030,3 +2030,24 @@ Live checks: ad review shows "Not shown" rows and a verdict that matches them; e
   qualify and shows score/tier; booking draft "Hi there," for a lead called "Lead 2"; contacted lead shows "Draft follow-up"; Reviewer
   balance matches the pill after a charge; chat page has the pill; setter/closer/student consoles have no 403; opening an unreachable URL
   in chat -> "No charge" row; Set-Cookie on sign-in has Secure; 31st widget message/min from one IP -> 429.
+
+```
+2026-11-21 | HANDOFF (context limit) | COMPLETE_MASTER_81b79317 batches 0a, 0b, 1 shipped; next = Batch 2
+Live: c87a9f85 (0a), 138075d0 (0b), aa615d3d (1). Rollback tags: pre-fix-20261121a (before 0a), pre-fix-20261121b (before 0b),
+  pre-fix-20261121c (before 1). Next tag: pre-fix-20261121d.
+RETEST_81b79317 failures: all fixed in 0a (they were the P0 items). FIX_ALL_81b79317 folded into 0a/0b/1 (P0-x/P1-x same ids).
+Next: Batch 2 = d3-d10, P1-13, P1-14, P1-15, AJ-1..AJ-9, EX-1 (master section 4), then 3..10 in order.
+Not done / carried: __Host- cookie prefix (needs one reader for both names + dual write, own push); P0-4 first-call chunking (only the
+  continuation is chunked); P0-6 static F821 tests skip (ruff/pyflakes not installed); P0-7: producer of the live "first weekly report"
+  draft and whether Priya's 3 held items leaked are unconfirmed; P2-13 final_b3_b4 coming-soon test still red; acceptance_b Scenario11
+  race with the 30 s exec-hub-tick thread (pre-existing; OPERATOR_AGENT_SCHEDULES=0 for single-file runs would isolate it);
+  test_ent_multiprocess saw 3 runners once in the full suite (passes alone; timing).
+Known Windows/env reds (also red on unchanged HEAD): audit_fixes2 x2, backup_restore, db_conn_cache x2, grokparity2 publish_validation,
+  live_proof, uploads_scan, v1 backup, watchdog_policy x2, reliability (pip offline), acceptance_b Scenario9.
+Method: one batch per push; targeted test files one at a time (10 min each); scripts/pytest_per_file.py for the full suite (~55 min);
+  web: npx tsc -b, node scripts/check.mjs, billing/credits-store tests, npm run build; scripts/secret_scan.py; LF/CRLF kept per file.
+Junior only (not attempted): NJ-1 legal details + legal review (paid checkout stays closed until both: Owner > Credits > Legal details);
+  NJ-2 approve platform sending, sender key, event webhook, then tenant_admin platform-send on; NJ-15 Meta review; NJ-17 STT/yt-dlp;
+  NJ-18 Google verification; NJ-19/20 Sentry/alerts + offsite backup bucket; NJ-21/22 deploy window + staging; NJ-24 test-data cleanup;
+  NJ-26 pricing wording; NJ-29 key rotation; NJ-30 pages domain; the rest of master section 3.
+```
