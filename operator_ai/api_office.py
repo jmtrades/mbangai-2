@@ -131,7 +131,7 @@ def ws_export(u=Depends(R("office_admin"))):   # F-100: Download my data (owner 
     from . import tenancy
     tid = (tenancy.current() or {}).get("id") or ""
     import time as _t
-    if _t.time() - _EXPORT_AT.get(tid, 0) < 60: raise HTTPException(429, "You just downloaded your data. Try again in a minute.")
+    if _t.time() - _EXPORT_AT.get(tid, 0) < 3600: raise HTTPException(429, "You downloaded your data less than an hour ago. Try again later.")   # next-da246 F-28: 1 per hour
     try: name, data = office.export_bytes(u)
     except PermissionError as e: raise HTTPException(403, str(e))
     _EXPORT_AT[tid] = _t.time()

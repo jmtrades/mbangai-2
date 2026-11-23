@@ -1097,7 +1097,7 @@ def api_list(u=Depends(R("mbang"))): return {"webinars": mine(u)}
 def api_get(eid: str, u=Depends(R("mbang"))):
     ev = _own(eid, u); sync_site(eid); return {**public(load(eid)), "plan": ev["plan"], "registrants": list(people(eid).values())}
 # Fix 13 Nov (P2): this is the LIGHT webinar object, not the official full build. Say so, with its cost, before it runs.
-LIGHT = {"depth": "light", "label": "Quick webinar setup (light)",
+LIGHT = {"depth": "light", "label": "Webinar plan",
          "includes": ["an event with a date and timezone", "a short webinar plan (title, promise, outline)", "registration, confirmation and replay pages"],
          "not_included": ["the full webinar build: slides, the full script, the email and SMS sequences and ads"],
          # fix prompt v2 (B6, quote = charge): the plan and page copy are written with AI, which is metered, so it is not "0 credits"

@@ -76,9 +76,19 @@ def _every_decision_cites(jid):
 
 
 def _no_internal_asks(jid):
-    """The only cards the member sees are account changes (pause / budget); drafts and analysis never ask."""
-    for q in _queued(jid):
-        assert q["meta"]["brain"]["op"] in ("pause", "set_budget"), q
+    """next-da246 N12: no approval card for an internal step (analysis, waiting, building a draft); exactly one card per outward publish or
+    send: an account change (pause / budget) or a built draft's publish. Every `draft` decision has a real deliverable and its one card."""
+    qs = _queued(jid)
+    for q in qs:
+        b = q["meta"]["brain"]
+        assert b.get("op") in ("pause", "set_budget") or (q["kind"] == "brain-draft" and b.get("deliverable")), q
+    for d in B.decisions(jid):
+        if d["action"] != "draft" or d["status"] != "applied": continue
+        p = d["params"] if isinstance(d["params"], dict) else json.loads(d["params"] or "{}")
+        assert p.get("deliverable_id") and db.q("SELECT 1 FROM deliverables WHERE id=?", (p["deliverable_id"],), one=True), d
+        cards = [q for q in qs if q["kind"] == "brain-draft" and q["meta"]["brain"]["deliverable"] == p["deliverable_id"]]
+        assert len(cards) == 1 and d["queue_id"] == cards[0]["id"], (d, cards)
+        assert "I'm drafting" not in d["entry"] and "draft is saved" in d["entry"]
 
 
 # ---------------------------------------------------------------- the playbook itself

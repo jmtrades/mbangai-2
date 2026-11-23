@@ -494,6 +494,8 @@ def _search(q, n=5):
     return browse.search(q, n)
 
 def tool_research(run, step):
+    if (run.get("kind") or "") != "research":   # next-da246 F-08: a clients / booked-calls goal never opens a metered browser (no 420-credit hold); plain search
+        return _research_search(run, step)
     try:
         r = _web("research", _user(run["username"]), goal=run["goal"], max_sources=4, shots=False)
         src = [{"title": (x.get("title") or "")[:160], "url": x["url"], "snippet": (x.get("snippet") or x.get("text") or "")[:300], "query": run["goal"]}

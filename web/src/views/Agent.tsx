@@ -602,7 +602,7 @@ function DeliverableCard({ d }: { d: Ev }) {
       <div className="flex items-start gap-4 px-5 pt-4 pb-3.5">
         <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-[11px] bg-foreground text-background">{d.deck ? <Presentation size={18} /> : d.ads ? <Megaphone size={18} /> : <FileText size={18} />}</span>
         <div className="min-w-0 flex-1">
-          <p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">{String(d.skill_title ?? d.skill ?? "Deliverable")}{d.version ? ` · version ${d.version}` : d.edited_from ? " · edited version" : ""}{d.ai === false ? " · template fallback" : ""}{d.practice ? " · practice" : ""}</p>
+          <p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">{String(d.skill_title ?? (d.skill && !/_/.test(String(d.skill)) ? d.skill : "Deliverable"))}{d.version ? ` · version ${d.version}` : d.edited_from ? " · edited version" : ""}{d.ai === false ? " · built from your profile" : ""}{d.practice ? " · practice" : ""}</p>
           <p className="font-display mt-0.5 text-[22px] leading-[1.15]">{String(d.title ?? "")}</p>
           {meta.length > 0 && <p className="mt-1 text-[12px] text-muted-foreground">{meta.join(" · ")}</p>}
         </div>

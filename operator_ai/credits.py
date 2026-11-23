@@ -329,9 +329,27 @@ def balance():
             **_rules(w["plan"]),
             **(_v2_balance_extra() if _v2() else {})}
 
+def billing_label():
+    """next-da246 F-04: {billing_currency, offer_currency, currency_note}. MBang AI bills in one currency; the member's business figures use
+    theirs. Never converted, never a made-up price in the other currency."""
+    bc = str(currency() or "gbp").upper(); oc = ""
+    try:
+        from . import member_context, usage
+        oc = member_context.workspace_offer_currency() or ""
+    except Exception: pass
+    from . import price_book
+    try: m = (price_book.plan("starter").get("prices") or {}).get(bc.lower(), {}).get("m")
+    except Exception: m = None
+    sym = {"GBP": "£", "USD": "$", "EUR": "€"}.get(bc, "")
+    eg = f" ({sym}{m:g} a month for Starter)" if m else ""
+    note = f"MBang AI is billed in {bc}{eg}." + (f" Your business figures use {oc}." if oc and oc != bc else "")
+    return {"billing_currency": bc, "offer_currency": oc or None, "currency_note": note}
+
 def _rules(plan):
     """Addendum c87a9f85 P0-9: the coach-answer cap and the rollover rule, from the same sources /pricing and the legal page use."""
     out = {}
+    try: out.update(billing_label())
+    except Exception: pass
     try:
         from . import usage; out["answer_max"] = usage.answer_cap()
     except Exception: pass
@@ -339,9 +357,8 @@ def _rules(plan):
         if _v2(): pct = 0 if plan == "free" else int(_rollover_pct(plan) or 0)
         else: pct = 100 if int(config().get("rollover_months") or 0) >= 1 else 0
         out["rollover_pct"] = pct
-        out["rollover_text"] = (f"Up to {'all' if pct >= 100 else ('half' if pct == 50 else f'{pct}%')} of an unused allowance rolls over once, "
-                                "then expires at the end of the next cycle." if pct > 0 else
-                                ("The Free plan's unused allowance doesn't carry over." if plan == "free" else "Unused allowance doesn't carry over."))
+        from . import price_book as _pb   # next-da246 F-07: the one sentence /pricing and Billing show too
+        out["rollover_text"] = _pb.rollover_text(paid=plan != "free" and pct > 0) if (plan == "free" or pct > 0) else "Unused plan credits don't roll over."
     except Exception: pass
     return out
 
@@ -412,8 +429,14 @@ def action_costs(book=None):
     book, with a coach answer at this workspace's real metered average (answer_cost) instead of the book's flat figure."""
     from . import price_book
     b = book or price_book.current()
-    out = {k: {"credits": a.get("credits"), "unit": a.get("unit")} for k, a in (b.get("actions") or {}).items()}
-    if "coach_answer" in out: out["coach_answer"] = {"credits": answer_cost(), "unit": "answer", "basis": "your average per answer"}
+    from . import usage
+    out = {}
+    for k, a in (b.get("actions") or {}).items():   # next-da246 F-06: the figure is the rule the action is really charged by (Billing's figure)
+        try: r = usage.charge_rule(k, b)
+        except Exception: r = {"mode": "fixed", "credits": a.get("credits")}
+        out[k] = {"credits": r.get("credits"), "unit": a.get("unit"), "mode": r.get("mode") or "fixed"}
+    if "coach_answer" in out:   # A20: "what's left" counts answers at this workspace's real average; the page shows "up to" the cap (answer_max)
+        out["coach_answer"] = {**out["coach_answer"], "credits": answer_cost(), "basis": "your average per answer"}
     return out
 
 def _resume_init():
@@ -615,7 +638,7 @@ ROW_LABEL = {"coach": "Coach answer", "coach_answer": "Coach answer", "chat": "C
              # fix-all P0-9: a plain name for every priced action and ledger kind
              "ad_review": "Ad review", "funnel_review": "Funnel page review", "vsl_script": "VSL script", "video_review": "Video review",
              "footage_ad": "Ad from your footage", "video_1080p": "Video", "video_4k": "Video (4K)", "voice_realtime_minute": "Live voice minutes",
-             "browser_minute": "Web browsing minutes", "followup_message": "Follow-up message", "report_weekly": "Weekly report",
+             "browser_minute": "Web research", "followup_message": "Follow-up message", "report_weekly": "Weekly report",
              "human_call_participant_minute": "Call minutes", "hold": "Credits set aside", "settle": "Credits given back", "release": "Credits given back",
              "expire": "Unused allowance expired", "rollover": "Credits rolled over", "cycle": "Monthly allowance", "adjust": "Adjustment",
              "plan": "Plan changed", "welcome": "Welcome credits", "pack": "Credit top-up"}
@@ -672,7 +695,20 @@ def member_detail(det):
     d = re.sub(r"^\s*agent reviewer\b", "Work review", d, flags=re.I)
     d = re.sub(r"^\s*agent [a-z_]+\b", "Agent work", d, flags=re.I)
     d = re.sub(r"^\s*coach\b", "Coach answer", d)
-    return re.sub(r"\s{2,}", " ", d).strip()
+    d = _TIMING.sub("", d)   # next-da246 F-05: "(after the reply)" and other internal timing notes
+    d = re.sub(r"\bweb browsing minutes?\b|\bbrowser (?:session|minutes?)\b", "Web research", d, flags=re.I)
+    d = re.sub(r"\b(?:over_cap|tokens?)\b", "", d, flags=re.I)
+    d = re.sub(r"\b(Web research)(?:\s*[,:·-]?\s*\1)+", r"\1", d)
+    return re.sub(r"\s{2,}", " ", d).strip(" ,;:·-")
+
+_TIMING = re.compile(r"\s*\((?:after the reply|late work|held[^)]*|settled[^)]*|closed)\)", re.I)
+
+def member_text(row):
+    """next-da246 F-05: the ONE plain label + detail a member reads for a ledger row, applied on read (old rows too)."""
+    r = dict(row or {}); lab = row_label(r)
+    if str(r.get("ref") or "").lower() in ("browser_minute", "browser_page") or "browser" in str(r.get("detail") or "").lower(): lab = "Web research"
+    det = member_detail(r.get("detail") or "")
+    return {"label": lab, "detail": det or lab}
 
 def history(limit=100, member=True):
     """The ledger as the member sees it. member=False keeps the stored detail (owner diagnostics / tests: thread and message pointers)."""
@@ -683,7 +719,7 @@ def history(limit=100, member=True):
             r["detail"] = _what(r["detail"]) or r["label"]
         elif re.match(r"^\s*[\d.,]+\s+\w+\s*$", str(r.get("detail") or "")) or not str(r.get("detail") or "").strip():
             r["detail"] = (r["label"] + (" · " + str(r["detail"]).strip() if str(r.get("detail") or "").strip() else "")).strip()
-        if member: r["detail"] = member_detail(r["detail"]) or r["label"]
+        if member: r.update(member_text(r))
     return rows
 
 USED_FOR = (("webinars", ("Webinar build",)), ("coaching_answers", ("Coach answer",)), ("chat_answers", ("Chat answer", "Quick reply", "AI answer")),

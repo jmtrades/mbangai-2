@@ -386,6 +386,12 @@ export function WorkspaceData({ me }: P) {
         {!s.client && me?.user.role === "owner" && !me?.user.demo && <DeletionQueue />}
         {s.client && <>
           <Card>
+            <CardHeader title="Download my data" subtitle="A ZIP of your profile, leads, chats, builds, approval-queue history, credit history, uploads and consents. Passwords and connected-app keys are never included. The workspace owner can download it once an hour." />
+            {me?.user.role === "owner"
+              ? <a data-testid="download-my-data" href="/api/office/workspace-data/export" download className="inline-flex h-9 w-fit items-center justify-center rounded-[10px] px-3 text-[14px] font-medium ring-1 ring-border hover:bg-muted">Download my data</a>
+              : <p className="text-[13.5px] text-muted-foreground">Ask the workspace owner to download it.</p>}
+          </Card>
+          <Card>
             <CardHeader title="Clean workspace" subtitle={`Clears your chats, builds, pages, leads, deals, memory and playbooks (${s.rows ? `${s.rows.toLocaleString()} item${s.rows === 1 ? "" : "s"} now` : "no items to clear yet"}). ${s.keeps}`} />
             <div className="flex flex-wrap items-center gap-2"><input className={cn(input, "max-w-xs")} placeholder={`Type ${s.wipe_phrase}`} aria-label="Confirm wipe" value={w} onChange={(e) => setW(e.target.value)} disabled={!s.enabled} /><Button variant="danger" onClick={wipe} disabled={!s.enabled || busy || w.trim().toUpperCase() !== s.wipe_phrase}>Wipe workspace</Button></div>
           </Card>

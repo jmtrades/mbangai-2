@@ -12,7 +12,9 @@ SCHEDULE = re.compile(r"\b(?:every|each)\s+(?:day|weekday|morning|evening|week|m
                       r"\b(?:" + "|".join(DAYS) + r")\s+(?:accountability\s+)?check[- ]?ins?\b|"
                       r"\b(?:remind me|send me|give me|show me|email me|text me)\b[^.?!\n]{0,60}\b(?:every|each|daily|weekly|monthly|weekdays)\b|"
                       r"^\s*(?:on\s+)?(?:weekdays|daily|weekly|monthly|mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|sundays)\b[^.?!\n]{0,40}\b(?:remind me|send me|give me|show me)\b", re.I)
-VERB = re.compile(r"\b(?:send|give|show|remind|email|text|make|write|run|post|create|build|schedule|draft|check|review|summari[sz]e|report|set up)\b", re.I)
+VERB = re.compile(r"\b(?:send|give|show|remind|email|text|make|write|run|post|create|build|schedule|draft|check|review|summari[sz]e|report|set(?: up)?|start|turn on)\b", re.I)
+# next-da246 F-26: "set / schedule / send me a weekly report" is the built-in Monday report (no AI, 0 credits), never a chat prompt
+WEEKLY_REPORT = re.compile(r"\b(?:weekly|monday|every week(?:'s)?)\s+(?:[\w-]+\s+){0,2}(?:report|update|review|recap)\b|\breport\s+(?:every|each)\s+(?:week|monday)\b", re.I)
 QUOTED = re.compile(r"['\"\u201c\u2018][^'\"\u201d\u2019]{30,}['\"\u201d\u2019]", re.S)
 LIST = re.compile(r"^\s*(?:show|list|what are|see)\s+(?:me\s+)?(?:my\s+|all\s+(?:my\s+)?)?(?:schedules|scheduled (?:reports|messages|things)|recurring (?:reports|messages)|reminders)\b", re.I)
 OUTSIDE = re.compile(r"\b(?:email|e-mail|text|sms|whatsapp|telegram|slack|dm)\s+(?:me|it|them)\b|\bto my (?:inbox|phone|email)\b", re.I)
@@ -110,7 +112,12 @@ def parse(text):
     body = SCHEDULE.sub(" ", body)
     body = re.sub(r"\b(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\bat\s+\d{1,2}(?::\d{2})?\b|\b(?:on|every|each)\s+(?:" + "|".join(DAYS) + r")s?\b|\b(?:in the )?(?:morning|evening)\b|\bplease\b", " ", body, flags=re.I)
     body = re.sub(r"\s+", " ", body).strip(" ,.:;-")
-    if re.search(r"\b(?:google )?sheets?\b|\bspreadsheet\b", low): kind, title, prompt = "prompt", "Report sheet update", "Update my report sheet"
+    if WEEKLY_REPORT.search(low) and not re.search(r"\b(?:google )?sheets?\b|\bspreadsheet\b|\bnumbers?\b|\bkpis?\b|\bscaling plan\b|\bcheck[- ]?ins?\b", low):
+        if freq not in ("weekly",) or not m: freq, dow = "weekly", 0
+        if not tm: hh, mm = 8, 0
+        kind, prompt = "weekly_report", "Weekly report"
+        title = f"Weekly report, {DAYS[dow].title()}s {(hh % 12) or 12}{(':%02d' % mm) if mm else ''}{'am' if hh < 12 else 'pm'}"
+    elif re.search(r"\b(?:google )?sheets?\b|\bspreadsheet\b", low): kind, title, prompt = "prompt", "Report sheet update", "Update my report sheet"
     elif re.search(r"\bnumbers?\b|\bkpis?\b|\bmetrics\b|\bstats\b|\bscorecard\b|\bsummary\b", low): kind, title, prompt = "numbers", "Numbers summary", "My numbers summary"
     elif re.search(r"\bscaling plan\b", low): kind, title, prompt = "scaling", "Scaling plan check-in", "Show my 90-day scaling plan"
     elif re.search(r"\bcheck[- ]?ins?\b|\baccountability\b", low):
@@ -122,7 +129,8 @@ def parse(text):
                   + "It's a draft for me to post; don't send it to anyone.")
     elif re.match(r"(?i).*\bremind me\b", t): kind, title, prompt = "reminder", ("Reminder: " + body)[:70] if body else "Reminder", body or "your reminder"
     else: kind, title, prompt = "prompt", (body[:1].upper() + body[1:])[:70] if body else "Scheduled request", body or t
-    if kind == "prompt" and len(prompt.split()) < 2: return None
+    if kind == "prompt" and (len(prompt.split()) < 3 or re.fullmatch(r"(?i)(?:set|make|create|start|get|schedule)\s+(?:a|an|the|my|me)\b.*", prompt.strip()) and len(prompt.split()) < 4):
+        return None   # F-26: a fragment ("Set a") is never a schedule's name or its prompt
     return {"freq": freq, "dow": dow, "dom": dom, "hour": hh, "minute": mm, "kind": kind, "title": title, "prompt": prompt, "outside_asked": bool(OUTSIDE.search(t))}
 
 def label(s):

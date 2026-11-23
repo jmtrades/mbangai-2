@@ -757,7 +757,7 @@ def _setup_state(user=None):
             "voice": {k: pers.get(k) for k in ("assistant_name", "owner_display_name", "speaking_style", "instructions", "no_answer_message")},
             "voice_rules": pers.get("rules", []), "knowledge_docs": len(kb), "team_members": team, "integrations": integ,
             "sample": _sample(), "ai": {"budget": int(settings.get("ai_token_budget", 0) or 0),
-                                         "note": "Answers are rules-only (quoted straight from your own material, no AI writing) until an AI budget is switched on for your workspace."}}
+                                         "note": "Answers are quoted straight from your own material."}}
 
 # P9 addendum L2: "Get started > Your business" wrote only settings["business"], while every builder, the Business profile screen and
 # onboarding read the workers profile (profiles table), so a save there changed nothing the member could see. Now the same save writes

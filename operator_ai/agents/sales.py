@@ -186,6 +186,15 @@ def route_lead(tier, unknown=(), contradictions=()):
     for c in contradictions: why.append("contradiction to clear up: " + c)
     return {"route": role, "role": role, "reasons": why}
 
+def _sym():
+    """next-da246 F-04: the member's OFFER currency symbol for lead and revenue figures ('' when the profile doesn't say; never guessed)."""
+    try:
+        from .. import member_context, workers, usage
+        code = member_context.workspace_offer_currency()
+        return workers.SYMBOL.get(code, "") if code else ""
+    except Exception: return ""
+
+
 def score_lead(a, asked=None):
     """Transparent rule scorer over the normalised answers. Unknown or contradictory fields score 0, are listed, and keep the lead out of
     the hot tier (a hot lead has all four core answers known)."""
@@ -199,7 +208,7 @@ def score_lead(a, asked=None):
     if r["status"] == "answered":
         rev = r["low"]
         add(round(W["revenue"] * (1 if rev >= 10000 else .6 if rev >= 3000 else .2 if rev > 0 else 0)),
-            f"monthly revenue {rev:,.0f}" + (f"-{r['high']:,.0f} (scored on the low end)" if r["high"] not in (None, rev) else ""))
+            f"monthly revenue {_sym()}{rev:,.0f}" + (f"-{_sym()}{r['high']:,.0f} (scored on the low end)" if r["high"] not in (None, rev) else ""))
     else: add(0, f"monthly revenue unknown ({r['contradiction'] or r['why']})")
     for k, table in (("capital", {"yes": 1, "some": .5, "no": 0}), ("timeline", {"now": 1, "1-3 months": .5, "later": 0}), ("decision", {"yes": 1, "shared": .5, "no": 0})):
         f = F[k]; label = {"capital": "capital to invest", "timeline": "timeline", "decision": "decision-maker"}[k]

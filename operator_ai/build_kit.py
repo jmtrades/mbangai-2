@@ -145,7 +145,7 @@ def _blocks(m, which):
     """Doc content as simple blocks: ("h1"|"h2"|"p"|"li"|"check"|"note", text)."""
     c = m.get("copy") or {}; nm = names(m); B = []; tool = m.get("kind") == "tool"; title = m["title"]
     lab = {p: sites.page_label(m, p) for p in m["pages"]}
-    if _fallback(m): B.append(("note", "TEMPLATE FALLBACK: AI writing was off when these pages were built, so the copy comes from templates and your profile. Edit it in your own words anytime, before or after it goes live."))
+    if _fallback(m): B.append(("note", "Built from your profile: edit the copy in your own words anytime, before or after it goes live."))
     if which == "copy-doc":
         if tool:
             from . import tools_builder as TB

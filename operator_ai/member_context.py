@@ -52,6 +52,20 @@ def offer_currency(profile, member_text=None):
     return workers.currency_typed((profile or {}).get("price")) or ""
 
 
+def workspace_offer_currency():
+    """next-da246 F-04: the offer currency for pages with no message (Billing, Credits, lead scores): the signed-in member's profile, else the
+    workspace's Get started answers. '' when neither says."""
+    try:
+        from . import usage
+        u = usage.user() or ""
+        if u:
+            c = offer_currency(profile(u), "")
+            if c: return c
+        from . import settings as _st
+        return offer_currency(_st.get("business", {}) or {}, "")
+    except Exception: return ""
+
+
 def symbol(code):
     from . import workers
     return workers.SYMBOL.get(str(code or "").upper(), "")

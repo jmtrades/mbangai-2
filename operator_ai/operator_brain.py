@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import statistics
 import time
 
@@ -302,7 +303,47 @@ def _next(j):
     d = EVERY[j["domain"]]; return "tomorrow" if d == 1 else f"in {d:g} days"
 
 
+# next-da246 N12: what each draft kind becomes, and whether it faces the public (then publishing / sending waits for one approval card)
+DRAFT_CHANGE = {"creative": "a new hook and opening line on the same offer; keep the audience and budget the same",
+                "show-up reminders": "a reminder sequence: on booking, the day before, 1 hour before (what to bring, the outcome they asked for)",
+                "messages": "the winning opener, used for the next round of messages",
+                "posts": "new posts on the winning angle",
+                "title": "a new title that keeps the promise and drops the weakest qualifier",
+                "opener": "a new opener that changes one thing from the current one",
+                "page": "a new page version that changes the headline only"}
+
+
+def _make_draft(j, variant, params, entry):
+    """N12: a `draft` decision really builds the draft (an internal step, no ask) and queues its publish / send as ONE approval card.
+    Built from the member's own results and the best version so far (OB-8); no AI, no invented figures. Returns (deliverable_id, queue_id)."""
+    from . import mbang
+    kind = str(params.get("kind") or "version")
+    vname = variant.split(":", 1)[-1] if ":" in str(variant) else str(variant)
+    best = params.get("from")
+    md = "\n".join([f"# Draft {kind}: {vname}", "", "## Why", re.sub(r"\s*\((?:[^()]*lesson|My judgement)[^)]*\)\s*$", "", entry), "",
+                    "## Start from", (f"Your best version so far: \"{best}\"." if best else "Your current version (no earlier winner recorded yet)."), "",
+                    "## What changes", DRAFT_CHANGE.get(kind, f"one change to the {kind}, nothing else, so the next numbers show what worked"), "",
+                    "## Next", "Approve the card in your queue to publish or send it. Nothing goes out before that."])
+    did = mbang.save(j["member"], "operator_draft", f"Draft {kind}: {vname}"[:90], f"operator brain {j['domain']} job {j['id']}", md, [],
+                     {"brain": {"job": j["id"], "kind": kind, "variant": variant}, "source_label": "Built from your results"}, None, bool(db.is_demo_db()))
+    if not did: raise RuntimeError("draft not saved")
+    qid = db.enqueue(None, "operator_brain", "brain-draft", f"your {j['domain']}", vname, f"[APPROVE] publish draft {kind}: {vname}",
+                     f"Draft {kind} for {vname} is ready (deliverable #{did}). Approving publishes or sends it through its own step; nothing is sent automatically.",
+                     meta={"brain": {"job": j["id"], "deliverable": did, "kind": kind, "variant": variant}, "prospect_facing": False, "internal": True,
+                           "deliverable_id": did})
+    return did, qid
+
+
 def _decide(j, day, now, *, stage, variant, rule, action, params, shown, entry, status, approval="none", queue_id=None, readback=None):
+    if action == "draft" and status == "applied":   # N12: never claim a draft that doesn't exist
+        try:
+            did_, qid_ = _make_draft(j, variant, params, entry)
+            params = {**params, "deliverable_id": did_, "queue_id": qid_}; queue_id = queue_id or qid_; approval = "queued"
+            entry = (entry.replace("I'm drafting", "I've drafted").replace("so I'm drafting", "so I've drafted")
+                     + " The draft is saved in your Deliverables and its card is in your queue.")   # the id lives in the trail (params), not the text
+        except Exception as e:
+            status = "failed"; params = {**params, "error": type(e).__name__}
+            entry = f"I tried to draft a new {params.get('kind') or 'version'} for {variant}, but it didn't save, so nothing is waiting for you yet."
     r = playbook.rule(rule) if rule else None
     trail = playbook.trail(r) if r else {"rule": None}
     cite = playbook.cite(r) if r else ""

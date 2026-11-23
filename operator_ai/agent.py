@@ -1658,6 +1658,10 @@ def t_review_work(turn, sid, c, user):
         turn.question("Paste the ad, page copy or script you want reviewed (the words, not a screenshot) and I'll score it and rewrite the weak lines.", [])
         return {"tool": "review_work", "needs": "text", "final": True}
     kind = {"landing": "funnel_page", "funnel": "funnel_page", "webinar": "vsl", "dm": "dm_script", "loom": "loom_transcript"}.get(c.get("kind"), c.get("kind"))
+    try:   # next-da246 F-06/F-19: one figure per action: the chat turn is capped at the published review cap and the row says what it was
+        usage.cap_open(usage.review_cap())
+        usage.relabel("Funnel page review" if kind == "funnel_page" else "VSL review" if kind == "vsl" else "Ad review" if kind in ("ad", "auto", None) else "Work review")
+    except Exception: pass
     kind = kind if kind in reviewer.RUBRICS else "auto"   # 'landing' used to miss the rubric key and fall back to auto-detect (funnels scored as ads)
     out, rid = _tail(turn, sid, ("Checking it against a proven structure" if client() else "Reviewing against the programme rubric"), reviewer.run, text[:12000], kind, user["username"])
     if out.get("not_reviewed"):   # G17/G18: nothing in it could be checked: one honest line, no card, no charge (the run voided it)

@@ -30,13 +30,14 @@ def test_p09_rules_payload_matches_pricing(monkeypatch):
     monkeypatch.setattr(credits, "_rollover_pct", lambda plan: 50)
     paid, free = credits._rules("growth"), credits._rules("free")
     assert paid["answer_max"] == usage.answer_cap()
-    assert paid["rollover_pct"] == 50 and "half" in paid["rollover_text"] and "rolls over once" in paid["rollover_text"]
-    assert free["rollover_pct"] == 0 and "doesn't carry over" in free["rollover_text"]
+    # next-da246 F-07 (agreed spec): the one sentence from price_book.rollover_text, split paid / free
+    assert paid["rollover_pct"] == 50 and "half" in paid["rollover_text"] and "roll over once" in paid["rollover_text"]
+    assert free["rollover_pct"] == 0 and free["rollover_text"] == "Free credits don't roll over."
 
 
 def test_p09_public_pricing_and_credits_page_say_the_same_rule():
     pp = (ROOT / "operator_ai" / "public_pages.py").read_text(encoding="utf-8")
-    assert "up to half of an unused allowance rolls over once" in pp and "Free plan has no rollover" in pp
+    assert "price_book.rollover_text(True)" in pp and "price_book.rollover_text(False)" in pp   # next-da246 F-07: one source
     tsx = (ROOT / "web" / "src" / "views" / "Credits.tsx").read_text(encoding="utf-8")
     assert "doesn't carry over" not in tsx.replace("d.rollover_text", "")   # the page reads the rule, it doesn't hardcode one
     assert "up to {fmt(d.answer_max" in tsx and "d.actions" in tsx   # coach "up to N" and the price book (Image 140), not old rates

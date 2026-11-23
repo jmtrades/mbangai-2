@@ -134,6 +134,17 @@ DEFAULT_BOOK = {
 }
 
 
+def rollover_text(paid=True, book=None):
+    """next-da246 F-07: the ONE rollover sentence Credits, Billing and /pricing all show (paid and free worded once, here)."""
+    if not paid: return "Free credits don't roll over."
+    b = book or current()
+    try: pct = int((b.get("rollover") or {}).get("pct", 50) or 0)
+    except Exception: pct = 50
+    if pct <= 0: return "Unused plan credits don't roll over."
+    share = "all of them" if pct >= 100 else "half" if pct == 50 else f"{pct}%"
+    return f"Unused plan credits roll over once, up to {share}."
+
+
 def estimate(key, book=None):
     """{credits, unit, basis} for a metered build quoted before it starts (J1). A book published before `estimates` existed uses the default."""
     b = book or current()

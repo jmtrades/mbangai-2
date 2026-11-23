@@ -248,7 +248,7 @@ def test_u11_v2_credit_holds_never_overspend_under_threads():
     m = _member("u11")
     with tenancy.use(m["t"]):
         assert credits._v2()
-        act, cost = next((k, v["credits"]) for k, v in credits.action_costs().items() if (v.get("credits") or 0) >= 1 and k != "coach_answer")
+        act, cost = next((k, v["credits"]) for k, v in credits.action_costs().items() if (v.get("credits") or 0) >= 1 and k != "coach_answer" and v.get("mode", "fixed") == "fixed")   # next-da246 F-06: metered rows are "up to" caps, not reserve prices
         w = credits._wallet(); have = w["allowance_left"] + w["topup_left"]
         with L.txn() as c: L.consume(c, have - 5 * cost, "u11-spend-most")
         ok, out, go = [], [], threading.Barrier(16)

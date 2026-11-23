@@ -2201,3 +2201,42 @@ Next, in the user's order:
   4. CLAUDE_COMPLETE_MASTER_81b79317.md batches 2-10 (skip anything already live).
 Junior only: NJ-25 display name, NJ-26 pricing wording, NJ-2 platform sending, d4 standing spend; whether to auto-complete overdue deletions; final wording of erase/receipt text.
 ```
+```
+2026-11-23 Europe/London (UTC+0) | Claude Code | NEXT_da246b4c push A (P0 money honesty, F-26, N12, F-29) | rollback tag pre-next-da246-20261123a
+Base da246b4c (= live). g21 / U-07 skipped: already live (591e3f70).
+| Item | Status | Note |
+| F-06 | DONE (code) | credits.action_costs() now IS usage.charge_rule() per action ({credits, unit, mode fixed|up_to|free}); Billing, Credits and the API read one
+|      |             | function. Credits' "What things cost" renders "up to N" from mode. A chat review (t_review_work) caps the turn at the published review
+|      |             | cap (usage.cap_open(review_cap)) and names the row "Ad review" / "Funnel page review", so a chat ad review can't charge 30 against "up to 20". |
+| F-05 | DONE | credits.member_text(row) on read (old rows too): browser rows -> "Web research"; "(after the reply)", held/settled/closed notes, tokens,
+|      |      | over_cap, thread/message pointers and action codes never reach /api/credits history. ROW_LABEL browser_minute -> "Web research". |
+| F-07 | DONE | price_book.rollover_text(paid): "Unused plan credits roll over once, up to half." / "Free credits don't roll over." on Credits (balance),
+|      |      | Billing (new line under the price list) and /pricing (both sentences). |
+| F-04 | DONE (code) | credits.billing_label(): billing_currency GBP + currency_note "MBang AI is billed in GBP (£79 a month for Starter). Your business figures use USD."
+|      |             | on Billing (Plans card) and Credits; lead score breakdown uses the offer symbol ("monthly revenue $8,000"); member_context.workspace_offer_currency().
+|      |             | NJ-26 still decides whether USD prices are ever shown. |
+| F-08 | PARTIAL | a non-research goal's research step is plain web search (no headless browser, no browser_minute hold). Not done: the find_prospects browser
+|      |         | fallback when the lead-search API is NOT connected (live has it connected, so live goals use lead_search.find); "Reserved" display for real research goals. |
+| F-26 | PARTIAL | agent_schedules.parse: "set / schedule / send me a weekly report" -> kind weekly_report, title "Weekly report, Mondays 8am" (no AI, 0 credits);
+|      |         | a fragment ("Set a") is never a schedule name or prompt. Run now returns within 10 s with deliverable or skipped (behaviour test via the routes).
+|      |         | NOT done: refunding the E2E account's 30 credits (production data: Junior/owner tap via Owner -> Client credits) and the generic "wrong tool" refund. |
+| N12 | PARTIAL | every brain `draft` decision now saves a real deliverable (brief from the member's results + best version, no AI, no invented figures) and ONE
+|      |         | "brain-draft" approval card (approve = marked ready; nothing is sent by it). Entry says "I've drafted ... saved in your Deliverables" only after the
+|      |         | save; a failed save says so (status failed). _no_internal_asks replaced per spec. Not done: feeding the real builders (ad-pack, followup_cadence, page version). |
+| F-29 / N19 | PARTIAL | "Webinar plan" (was "Quick webinar setup (light)"), "built from your profile" (was "template fallback"), no raw skill ids on deliverable cards,
+|            |         | build_kit note and buyer note without "TEMPLATE FALLBACK" / "AI budget"; AdGenerator: "Ad creatives", no Higgsfield / model names / env key.
+|            |         | Bundle scan test over web/dist member chunks. Not done: extending the API crawl to /api/deliverables/{id} and card meta. |
+| F-28 | DONE (UI) | the member Data page (Office -> Data, client workspace) now has "Download my data" (owner; others are told to ask the owner) next to
+|      |           | Clean workspace / Delete account; the existing ZIP export (F-100/U-07) is rate-limited to 1 per hour. Settings -> Privacy keeps its button. |
+Tests (each file separately, 600 s cap): new test_next_da246_money 6, test_next_da246_f26_schedule 2, test_next_da246_f08_goal_no_browser 2,
+  test_next_da246_bundle_scan 3 (after npm run build). Updated to the agreed spec (not deleted): test_cm_add_c87_push_a (rollover wording now one
+  source), test_cm_add_c87_u U-11 (picks a fixed-price action; metered rows are caps), test_goals web-tools test (F-08), test_operator_brain
+  _no_internal_asks (N12). Green: fixall_billing_prices 40, lead_qualification 79, public_site 16, public_business_pages 7, cm_add_c87_push_a 11,
+  push3 21, push_b 18, u 16+1 skip, master_final_batch1 69, batch2 31, schedules 3, lead_followups 3, fix4_answers 29, agent_ops 8, autonomy_acceptance 9,
+  exec_sheets 5, perfect_inputs 7, addendum_g_sales 19, agent_meta 11, brand_surfaces 34, build1 13, p9_item3_36 18, deception 24, fix13_p2 3,
+  ad_research 45, goals 19, goal_scenarios 19, goals_durability 16, operator_brain 15, webinar_system 11, agentic_fixes 30, addendum_g_data_a11y 26, f010 4. grokparity2: 1 Windows-only red (symlink privilege, os.symlink
+  to /etc/passwd fixture; not code). Web: tsc 0, check.mjs "UI checks passed (149 source files)", build clean. secret_scan 0.
+Live check for the verifier: Billing and Credits show the same figure (Ad review up to 20, Funnel page review up to 20, VSL script up to 30) and the
+  GBP note; credits history has only plain labels; chat "Set a weekly report" -> schedule "Weekly report, Mondays 8am", Run now completes, no webinar row.
+Needs-Junior flags still OFF: NJ-1, NJ-2, d4 STANDING_SPEND, NJ-4, NJ-25/26.
+```

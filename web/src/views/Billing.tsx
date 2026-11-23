@@ -17,7 +17,7 @@ interface Summary {
   spend_cap_minor: number | null; spent_this_month_minor: number; upgrade_hint: { plan: string; label: string; saved_usd: number } | null;
   paused_jobs: { id: string; kind: string; title?: string; status?: string; need_credits?: number; message?: string | null }[]; roi: Record<string, number>; payments?: string;
   subscription?: { linked: boolean; status: string; renews: number | null };
-  paid_open?: boolean; currency?: string; charges?: Record<string, Charge>;
+  paid_open?: boolean; currency?: string; charges?: Record<string, Charge>; rollover_text?: string; currency_note?: string;
 }
 const STATE: Record<string, string> = { past_due: "Payment didn't go through", grace: "Payment overdue", downgraded: "Moved to Free", paused: "Pages paused",
   canceled_pending: "Ends at the period end", active: "Active", free: "Free" };
@@ -91,6 +91,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
         <ul className="grid gap-1 text-[13.5px]">{PRICE_ROWS.map(([k, label]) => [k, label, chargeOf(d, k)] as const).filter(([, , r]) => r.mode === "free" || r.credits > 0).map(([k, label, r]) => { const need = r.mode === "fixed" ? shortfall(r.credits, d.balance ?? 0) : 0; return (
           <li key={k} data-testid={`price-${k}`} className="flex flex-wrap items-baseline justify-between gap-x-3"><span>{label}</span>
             <span className="tabular-nums">{r.mode === "free" ? "Free" : `${r.mode === "up_to" ? "up to " : ""}${fmt(r.credits)} credits`}{need > 0 ? <span className="ml-2 text-warn">You need {fmt(need)} more</span> : null}</span></li>); })}</ul>
+        {d.rollover_text ? <p data-testid="rollover-text" className="mt-3 text-[12.5px] text-muted-foreground">{d.rollover_text}</p> : null}
       </Card>
 
       {d.paused_jobs.length > 0 && <Card><CardHeader title="Waiting" />
@@ -115,6 +116,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
         <CardHeader title="Plans" actions={<div className="flex items-center gap-2 text-[13px]">
           <label className="inline-flex items-center gap-1"><input type="checkbox" checked={annual} onChange={(e) => setAnnual(e.target.checked)} /> Annual</label>
           <span className="text-muted-foreground">Prices in {ccy.toUpperCase()}</span></div>} />
+        {d.currency_note ? <p data-testid="currency-note" className="mb-3 text-[13px] text-muted-foreground">{d.currency_note}</p> : null}
         {closed && <p className="mb-3 text-[13px] text-muted-foreground">Paid plans open soon. Join the list and we'll tell you here when you can choose one. Your free credits keep working.</p>}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {d.plans.filter((p) => p.id !== "free").map((p) => {

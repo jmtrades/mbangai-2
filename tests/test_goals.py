@@ -206,11 +206,13 @@ def test_goal_runner_uses_web_tools_when_available(monkeypatch):
     monkeypatch.setattr(lead_search, "connected", lambda: False)   # P1-12: with the search API connected nothing is scraped; here it isn't
     t = tenant()
     with tenancy.use(t):
+        monkeypatch.setattr(goals, "_search", lambda q, n: [{"title": "Pricing study", "url": "https://ex.org/p", "snippet": "s"}])
         r = goals.drive(goals.start(OWNER, "Get me 3 booked calls from fitness coaches")["id"])
         b = goals.board(r["id"])
-        assert [c[0] for c in calls if c[0] in ("research", "find_prospects")] and b["sources"][0]["url"] == "https://ex.org/p"
-        assert b["research_summary"].startswith("Coaches") and b["prospects"][0]["name"] == "Fit Jo"
-        assert "posts client wins" in b["prospects"][0]["observation"] and r["used"]["browser_secs"] >= 3.5
+        # next-da246 F-08: a booked-calls goal's research is plain web search (no metered browser session, no hold); prospects still found
+        assert "research" not in [c[0] for c in calls] and "find_prospects" in [c[0] for c in calls] and b["sources"][0]["url"] == "https://ex.org/p"
+        assert b["prospects"][0]["name"] == "Fit Jo"
+        assert "posts client wins" in b["prospects"][0]["observation"] and r["used"]["browser_secs"] >= 1.0
 
 def test_hiring_goal_drafts_job_finds_candidates_and_waits_for_approval(monkeypatch):
     calls = []; monkeypatch.setattr(goals, "_web", _fake_web(calls))
