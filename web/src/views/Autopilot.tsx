@@ -11,7 +11,7 @@ interface Job { id: number; domain: string; name: string; status: string; next_c
 interface Report { did: string[]; worked: string[]; killed: string[]; scaling: string[]; next: string[]; needs_you: string[] }
 
 const STATUS: Record<string, [string, "ok" | "warn" | undefined]> = {
-  running: ["Running", "ok"], blocked: ["Needs a connection", "warn"], needs_member: ["Needs you", "warn"], paused: ["Paused", undefined],
+  running: ["Running", "ok"], blocked: ["Needs a connection", "warn"], needs_member: ["Needs you", "warn"], paused: ["Paused", undefined], stopped: ["Stopped", undefined],
 };
 const when = (t: number) => new Date(t * 1000).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -31,9 +31,14 @@ export default function AutopilotView({ go }: { me: Me; go: (k: string) => void 
       j.goal?.calls ? `goal: ${j.goal.calls} calls${j.goal.period ? ` this ${j.goal.period}` : ""}` : ""].filter(Boolean);
     return xs.join(" · ");
   };
-  const act = async (id: number, what: "pause" | "resume") => {
+  const act = async (id: number, what: "pause" | "resume" | "stop") => {
     setErr(undefined); setBusy(id);
     try { await api(`/api/operator/jobs/${id}/${what}`, {}); jobs.reload(); rep.reload(); } catch (e) { setErr(e); } finally { setBusy(0); }
+  };
+  // AP-07: pause / resume / stop every job at once (stop leaves your accounts as they are and only ends future checks)
+  const all = async (what: "pause" | "resume" | "stop") => {
+    setErr(undefined); setBusy(-2);
+    try { await api(`/api/operator/all/${what}`, {}); jobs.reload(); rep.reload(); } catch (e) { setErr(e); } finally { setBusy(0); }
   };
   if (jobs.error) return <ErrorBox error={jobs.error} />;
   if (!jobs.data) return <Skeleton className="h-48" />;
@@ -60,6 +65,14 @@ export default function AutopilotView({ go }: { me: Me; go: (k: string) => void 
           <Button disabled={busy === -1 || !goal.trim()} onClick={startGoal}>Start</Button>
         </div>
       </Card>
+      {list.some((j) => j.status !== "stopped") && (
+        <div className="mb-3 flex flex-wrap items-center gap-2" data-testid="autopilot-all">
+          <Button disabled={busy === -2} onClick={() => all("pause")}>Pause all</Button>
+          <Button disabled={busy === -2} onClick={() => all("resume")}>Resume all</Button>
+          <Button disabled={busy === -2} onClick={() => all("stop")}>Stop all</Button>
+          <span className="text-[12px] text-muted-foreground">Stopping leaves your ads, pages and messages as they are. It only ends my checks.</span>
+        </div>
+      )}
       {list.length === 0 ? (
         <Card><p className="text-[13px] text-muted-foreground">Nothing is running yet. Start one above, or tell me the goal in chat.</p></Card>
       ) : list.map((j) => {
@@ -69,7 +82,8 @@ export default function AutopilotView({ go }: { me: Me; go: (k: string) => void 
             <CardHeader title={j.name} subtitle={j.status === "running" ? `Next check ${when(j.next_check)}` : j.blocked?.reason || ""}
               actions={<span className="flex items-center gap-2"><Badge tone={tone}>{label}</Badge>
                 {j.status === "running" ? <Button disabled={busy === j.id} onClick={() => act(j.id, "pause")}>Pause</Button>
-                  : j.status !== "blocked" ? <Button disabled={busy === j.id} onClick={() => act(j.id, "resume")}>Resume</Button> : null}</span>} />
+                  : j.status !== "blocked" && j.status !== "stopped" ? <Button disabled={busy === j.id} onClick={() => act(j.id, "resume")}>Resume</Button> : null}
+                {j.status !== "stopped" && <Button disabled={busy === j.id} onClick={() => act(j.id, "stop")}>Stop</Button>}</span>} />
             {capLine(j) && <p className="mb-2 text-[12.5px] text-muted-foreground">{capLine(j)}</p>}
             {j.status === "blocked" && <p className="mb-3 text-[12.5px] text-muted-foreground">No credits were used. It starts by itself once the account is connected.
               {j.blocked?.connect ? <> <Button className="ml-2" onClick={() => go("settings")}>Connect</Button></> : null}</p>}

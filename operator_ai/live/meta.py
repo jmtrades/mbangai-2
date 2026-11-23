@@ -135,6 +135,13 @@ class MetaClient:
         rows = self.paged(f"{account_id}/insights", level=level, date_preset=date_preset, limit=500,
                           fields=f"{idf},spend,impressions,clicks,inline_link_clicks,cpm,frequency,actions,cost_per_action_type,account_currency")
         return [normalize_insight(r, level, date_preset) for r in rows]
+    def insights_daily(self, account_id, level="adset", since=None, until=None):
+        """AUTOPILOT_TRAINING AP-20: one row per object per day (time_increment=1) for an explicit range in the ad account's own time
+        zone. Never a rolling date_preset: those are window totals, and diffing them is not any day's numbers."""
+        idf = {"campaign": "campaign_id,campaign_name", "adset": "adset_id,adset_name,campaign_id", "ad": "ad_id,ad_name,adset_id,campaign_id"}[level]
+        rows = self.paged(f"{account_id}/insights", level=level, time_increment=1, time_range=json.dumps({"since": since, "until": until}),
+                          limit=500, fields=f"{idf},spend,impressions,clicks,inline_link_clicks,frequency,actions,action_values,account_currency")
+        return [normalize_insight(r, level, "day") for r in rows]
     def lead(self, leadgen_id):
         return self.get(leadgen_id, fields="id,created_time,ad_id,adset_id,campaign_id,form_id,field_data,is_organic,platform")
 
@@ -171,7 +178,10 @@ def normalize_insight(r, level, window):
             "impressions": impr, "clicks": clicks, "ctr": round(clicks / impr * 100, 2) if impr else 0.0,
             "cpm": round(spend / impr * 1000, 2) if impr else 0.0, "frequency": float(r.get("frequency") or 0),
             "leads": int(leads), "cpl": round(spend / leads, 2) if leads else None, "booked_calls": None, "cost_per_call": None,
-            "currency": r.get("account_currency"), "window": window, "demo": False}
+            "currency": r.get("account_currency"), "window": window, "demo": False,
+            "date": r.get("date_start") if window == "day" else None, "link_clicks": int(r.get("inline_link_clicks") or 0),
+            "purchases": int(next((acts[k] for k in ("purchase", "offsite_conversion.fb_pixel_purchase") if k in acts), 0)),
+            "revenue": round(sum(float(a.get("value") or 0) for a in r.get("action_values") or [] if a.get("action_type") in ("purchase", "offsite_conversion.fb_pixel_purchase")), 2)}
 
 # ------------------------------------------------------------------ lead-ads webhook
 def verify_subscription(mode, token, challenge, expected_token):

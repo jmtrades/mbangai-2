@@ -51,6 +51,11 @@ def route(turn, text, user, tid=None):
     except Exception: pass
     if R_BIZ.search(t) and len(t) > 25: return business_turn(turn, t, user)
     if _schedule_ask(t): return None
+    try:   # AUTOPILOT_TRAINING AP-07: "pause autopilot" / "resume autopilot" / "stop my ads job" (the member's own jobs only)
+        from . import operator_brain
+        if operator_brain.control_turn(turn, t, user): return True
+    except Exception:
+        import logging; logging.getLogger(__name__).exception("autopilot control failed")
     from . import auth
     if not auth.allowed(user, "office"): return None   # workspace numbers, queue, team and board pack are for the workspace's owner/coach, never a student login
     admin = auth.allowed(user, "office_admin")

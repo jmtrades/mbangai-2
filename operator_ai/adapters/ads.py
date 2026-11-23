@@ -110,6 +110,7 @@ class MetaGraphAdapter(AdsAdapter):
         lvl = "adset" if "campaign_id" in o and "adset_id" not in o else ("ad" if "adset_id" in o else "campaign")
         r = _norm_obj(o, lvl); r["targeting"] = o.get("targeting") or {}; return r
     def insights(self, level="adset"): return self.c.insights(self.account_id, level)
+    def daily(self, level, since, until): return self.c.insights_daily(self.account_id, level, since, until)   # AP-20: per-day rows
     def create_campaign(self, name, objective, buying="ABO", daily_budget=None):
         d = {"name": name, "objective": objective, "special_ad_categories": [], "buying_type": "AUCTION"}
         if buying == "CBO" and daily_budget: d["daily_budget"] = int(round(daily_budget * 100))

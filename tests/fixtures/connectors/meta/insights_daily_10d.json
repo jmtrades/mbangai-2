@@ -1,0 +1,433 @@
+{
+ "_note": "Recorded shapes of GET /act_<id>/insights?level=adset&time_increment=1&time_range=... and the object edges. Ids, names and PII scrubbed. No tokens.",
+ "insights": [
+  {
+   "adset_id": "23850000000000001",
+   "adset_name": "Hook 3 - busy coaches",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-01",
+   "date_stop": "2026-11-01",
+   "spend": "40.00",
+   "impressions": "1000",
+   "clicks": "30",
+   "inline_link_clicks": "24",
+   "actions": [
+    {
+     "action_type": "lead",
+     "value": "1"
+    }
+   ],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000002",
+   "adset_name": "Hook 5 - case question",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-01",
+   "date_stop": "2026-11-01",
+   "spend": "20.00",
+   "impressions": "500",
+   "clicks": "15",
+   "inline_link_clicks": "12",
+   "actions": [],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000001",
+   "adset_name": "Hook 3 - busy coaches",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-02",
+   "date_stop": "2026-11-02",
+   "spend": "42.00",
+   "impressions": "1050",
+   "clicks": "31",
+   "inline_link_clicks": "24",
+   "actions": [
+    {
+     "action_type": "lead",
+     "value": "2"
+    }
+   ],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000002",
+   "adset_name": "Hook 5 - case question",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-02",
+   "date_stop": "2026-11-02",
+   "spend": "22.00",
+   "impressions": "550",
+   "clicks": "16",
+   "inline_link_clicks": "12",
+   "actions": [
+    {
+     "action_type": "lead",
+     "value": "1"
+    }
+   ],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000001",
+   "adset_name": "Hook 3 - busy coaches",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-03",
+   "date_stop": "2026-11-03",
+   "spend": "38.00",
+   "impressions": "950",
+   "clicks": "28",
+   "inline_link_clicks": "22",
+   "actions": [
+    {
+     "action_type": "lead",
+     "value": "1"
+    }
+   ],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000002",
+   "adset_name": "Hook 5 - case question",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-03",
+   "date_stop": "2026-11-03",
+   "spend": "25.00",
+   "impressions": "625",
+   "clicks": "18",
+   "inline_link_clicks": "14",
+   "actions": [],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000001",
+   "adset_name": "Hook 3 - busy coaches",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-04",
+   "date_stop": "2026-11-04",
+   "spend": "120.00",
+   "impressions": "3000",
+   "clicks": "90",
+   "inline_link_clicks": "72",
+   "actions": [
+    {
+     "action_type": "lead",
+     "value": "3"
+    }
+   ],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000002",
+   "adset_name": "Hook 5 - case question",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-04",
+   "date_stop": "2026-11-04",
+   "spend": "19.00",
+   "impressions": "475",
+   "clicks": "14",
+   "inline_link_clicks": "11",
+   "actions": [],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000001",
+   "adset_name": "Hook 3 - busy coaches",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-05",
+   "date_stop": "2026-11-05",
+   "spend": "10.00",
+   "impressions": "250",
+   "clicks": "7",
+   "inline_link_clicks": "5",
+   "actions": [],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000002",
+   "adset_name": "Hook 5 - case question",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-05",
+   "date_stop": "2026-11-05",
+   "spend": "21.00",
+   "impressions": "525",
+   "clicks": "15",
+   "inline_link_clicks": "12",
+   "actions": [
+    {
+     "action_type": "lead",
+     "value": "1"
+    }
+   ],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000001",
+   "adset_name": "Hook 3 - busy coaches",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-06",
+   "date_stop": "2026-11-06",
+   "spend": "9.00",
+   "impressions": "225",
+   "clicks": "6",
+   "inline_link_clicks": "4",
+   "actions": [],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000002",
+   "adset_name": "Hook 5 - case question",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-06",
+   "date_stop": "2026-11-06",
+   "spend": "23.00",
+   "impressions": "575",
+   "clicks": "17",
+   "inline_link_clicks": "13",
+   "actions": [],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000001",
+   "adset_name": "Hook 3 - busy coaches",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-07",
+   "date_stop": "2026-11-07",
+   "spend": "41.00",
+   "impressions": "1025",
+   "clicks": "30",
+   "inline_link_clicks": "24",
+   "actions": [
+    {
+     "action_type": "lead",
+     "value": "1"
+    }
+   ],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000002",
+   "adset_name": "Hook 5 - case question",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-07",
+   "date_stop": "2026-11-07",
+   "spend": "24.00",
+   "impressions": "600",
+   "clicks": "18",
+   "inline_link_clicks": "14",
+   "actions": [
+    {
+     "action_type": "lead",
+     "value": "1"
+    }
+   ],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000001",
+   "adset_name": "Hook 3 - busy coaches",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-08",
+   "date_stop": "2026-11-08",
+   "spend": "44.00",
+   "impressions": "1100",
+   "clicks": "33",
+   "inline_link_clicks": "26",
+   "actions": [
+    {
+     "action_type": "lead",
+     "value": "2"
+    }
+   ],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000002",
+   "adset_name": "Hook 5 - case question",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-08",
+   "date_stop": "2026-11-08",
+   "spend": "20.00",
+   "impressions": "500",
+   "clicks": "15",
+   "inline_link_clicks": "12",
+   "actions": [],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000001",
+   "adset_name": "Hook 3 - busy coaches",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-09",
+   "date_stop": "2026-11-09",
+   "spend": "39.00",
+   "impressions": "975",
+   "clicks": "29",
+   "inline_link_clicks": "23",
+   "actions": [
+    {
+     "action_type": "lead",
+     "value": "1"
+    }
+   ],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000002",
+   "adset_name": "Hook 5 - case question",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-09",
+   "date_stop": "2026-11-09",
+   "spend": "22.00",
+   "impressions": "550",
+   "clicks": "16",
+   "inline_link_clicks": "12",
+   "actions": [],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000001",
+   "adset_name": "Hook 3 - busy coaches",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-10",
+   "date_stop": "2026-11-10",
+   "spend": "43.00",
+   "impressions": "1075",
+   "clicks": "32",
+   "inline_link_clicks": "25",
+   "actions": [
+    {
+     "action_type": "lead",
+     "value": "2"
+    }
+   ],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000002",
+   "adset_name": "Hook 5 - case question",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-10",
+   "date_stop": "2026-11-10",
+   "spend": "26.00",
+   "impressions": "650",
+   "clicks": "19",
+   "inline_link_clicks": "15",
+   "actions": [
+    {
+     "action_type": "lead",
+     "value": "1"
+    }
+   ],
+   "account_currency": "GBP"
+  }
+ ],
+ "restated_last_2_days": [
+  {
+   "adset_id": "23850000000000001",
+   "adset_name": "Hook 3 - busy coaches",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-09",
+   "date_stop": "2026-11-09",
+   "spend": "42.00",
+   "impressions": "975",
+   "clicks": "29",
+   "inline_link_clicks": "23",
+   "actions": [
+    {
+     "action_type": "lead",
+     "value": "3"
+    }
+   ],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000002",
+   "adset_name": "Hook 5 - case question",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-09",
+   "date_stop": "2026-11-09",
+   "spend": "22.00",
+   "impressions": "550",
+   "clicks": "16",
+   "inline_link_clicks": "12",
+   "actions": [],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000001",
+   "adset_name": "Hook 3 - busy coaches",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-10",
+   "date_stop": "2026-11-10",
+   "spend": "46.00",
+   "impressions": "1075",
+   "clicks": "32",
+   "inline_link_clicks": "25",
+   "actions": [
+    {
+     "action_type": "lead",
+     "value": "3"
+    }
+   ],
+   "account_currency": "GBP"
+  },
+  {
+   "adset_id": "23850000000000002",
+   "adset_name": "Hook 5 - case question",
+   "campaign_id": "23850000000000900",
+   "date_start": "2026-11-10",
+   "date_stop": "2026-11-10",
+   "spend": "26.00",
+   "impressions": "650",
+   "clicks": "19",
+   "inline_link_clicks": "15",
+   "actions": [
+    {
+     "action_type": "lead",
+     "value": "1"
+    }
+   ],
+   "account_currency": "GBP"
+  }
+ ],
+ "objects": {
+  "account": {
+   "id": "act_000000000000001",
+   "name": "Scrubbed account",
+   "currency": "GBP",
+   "account_status": 1,
+   "timezone_name": "Europe/London"
+  },
+  "campaigns": [
+   {
+    "id": "23850000000000900",
+    "name": "Cold - coaches",
+    "status": "ACTIVE",
+    "effective_status": "ACTIVE",
+    "objective": "OUTCOME_LEADS",
+    "daily_budget": null,
+    "lifetime_budget": null,
+    "buying_type": "AUCTION"
+   }
+  ],
+  "adsets": [
+   {
+    "id": "23850000000000001",
+    "name": "Hook 3 - busy coaches",
+    "status": "ACTIVE",
+    "effective_status": "ACTIVE",
+    "campaign_id": "23850000000000900",
+    "daily_budget": "10000"
+   },
+   {
+    "id": "23850000000000002",
+    "name": "Hook 5 - case question",
+    "status": "ACTIVE",
+    "effective_status": "ACTIVE",
+    "campaign_id": "23850000000000900",
+    "daily_budget": "2500"
+   }
+  ]
+ }
+}

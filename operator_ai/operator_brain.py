@@ -47,6 +47,8 @@ def init():
     db.x("CREATE TABLE IF NOT EXISTS brain_jobs(id INTEGER PRIMARY KEY AUTOINCREMENT, member TEXT, domain TEXT, name TEXT, goal TEXT, caps TEXT, "
          "source TEXT, mode TEXT DEFAULT 'practice', status TEXT, blocked TEXT, next_check REAL, started REAL, created REAL, updated REAL)")
     db.x("CREATE TABLE IF NOT EXISTS brain_snaps(job_id INTEGER, day INTEGER, variant TEXT, data TEXT, ts REAL, PRIMARY KEY(job_id, day, variant))")
+    # AP-20: the platform's own per-day rows, upserted by (object, date) so a restated day replaces the old numbers
+    db.x("CREATE TABLE IF NOT EXISTS brain_daily(job_id INTEGER, variant TEXT, date TEXT, day INTEGER, data TEXT, ts REAL, PRIMARY KEY(job_id, variant, date))")
     db.x("CREATE TABLE IF NOT EXISTS brain_decisions(id INTEGER PRIMARY KEY AUTOINCREMENT, job_id INTEGER, ts REAL, day INTEGER, stage TEXT, "
          "variant TEXT, rule TEXT, trail TEXT, action TEXT, params TEXT, shown TEXT, approval TEXT, queue_id INTEGER, status TEXT, readback TEXT, entry TEXT)")
     db.x("CREATE TABLE IF NOT EXISTS brain_memory(id INTEGER PRIMARY KEY AUTOINCREMENT, member TEXT, domain TEXT, kind TEXT, value TEXT, "
@@ -130,7 +132,11 @@ class Sandbox:
 
 class AdsAccount:
     """The member's ad account through the same adapter (and spend guard) as every other ad tool: Meta when its gates are open,
-    the practice account otherwise. Insights are cumulative; the brain diffs its own daily snapshots."""
+    the practice account otherwise. AP-20: a live account is read as the platform's own per-day rows (the last 3 full days in the
+    account's time zone, re-read every check because platforms restate recent days); status and budget come from the object endpoints;
+    money stays in the account currency. The practice account has no per-day rows, so its totals are diffed (labelled practice)."""
+    REREAD = 3
+    BAD_STATUS = ("DISAPPROVED", "WITH_ISSUES")
 
     def __init__(self, jid, spec):
         self.jid, self.spec = jid, spec
@@ -143,11 +149,51 @@ class AdsAccount:
     def connected(self): return True
 
     def read(self, day):
-        rows = self.ad.insights("adset")
-        return {"variants": [{"id": r["id"], "name": r["name"], "status": r["status"], "budget": r.get("daily_budget"),
-                              "spend": float(r.get("spend") or 0), "impressions": int(r.get("impressions") or 0), "clicks": int(r.get("clicks") or 0),
-                              "results": int(r.get("booked_calls") or r.get("leads") or 0)} for r in rows],
-                "warnings": [], "currency": (self.ad.account() or {}).get("currency") or "USD"}
+        acct = self.ad.account() or {}
+        cur = acct.get("currency") or "USD"
+        if not hasattr(self.ad, "daily"):
+            rows = self.ad.insights("adset")
+            return {"variants": [{"id": r["id"], "name": r["name"], "status": r["status"], "budget": r.get("daily_budget"),
+                                  "spend": float(r.get("spend") or 0), "impressions": int(r.get("impressions") or 0), "clicks": int(r.get("clicks") or 0),
+                                  "results": int(r.get("booked_calls") or r.get("leads") or 0)} for r in rows],
+                    "warnings": [], "currency": cur}
+        import datetime as _dt
+        try:
+            from zoneinfo import ZoneInfo
+            tz = ZoneInfo(acct.get("timezone_name") or "UTC")
+        except Exception: tz = _dt.timezone.utc
+        start = _dt.datetime.fromtimestamp(float(job(self.jid)["started"]), tz).date()
+        today = start + _dt.timedelta(days=day)
+        since, until = today - _dt.timedelta(days=self.REREAD), today - _dt.timedelta(days=1)
+        now = time.time()
+        for r in self.ad.daily("adset", since.isoformat(), until.isoformat()) or []:
+            if not r.get("id") or not r.get("date"): continue
+            rec = {"spend": float(r.get("spend") or 0), "impressions": int(r.get("impressions") or 0), "clicks": int(r.get("clicks") or 0),
+                   "link_clicks": int(r.get("link_clicks") or 0), "leads": int(r.get("leads") or 0), "purchases": int(r.get("purchases") or 0),
+                   "revenue": float(r.get("revenue") or 0), "results": int(r.get("leads") or 0), "results_source": "platform"}
+            idx = (_dt.date.fromisoformat(r["date"]) - start).days
+            db.x("INSERT OR REPLACE INTO brain_daily(job_id, variant, date, day, data, ts) VALUES(?,?,?,?,?,?)",
+                 (self.jid, r["id"], r["date"], idx, json.dumps(rec), now))
+        warnings = []
+        st = acct.get("account_status")
+        if st not in (None, 1, "1"):
+            warnings.append(f"Your ad account is restricted on the platform ({acct.get('account_status_label') or st}).")
+        camps = {o.get("id"): o for o in self.ad.list_objects("campaign") or []}
+        out = []
+        for o in self.ad.list_objects("adset") or []:
+            eff = str(o.get("effective_status") or o.get("status") or "").upper()
+            if eff in self.BAD_STATUS: warnings.append(f"{o.get('name')}: {eff.replace('_', ' ').lower()}.")
+            budget = o.get("daily_budget")
+            if budget is None: budget = (camps.get(o.get("parent")) or {}).get("daily_budget")   # CBO: the campaign holds the budget
+            tot = {}
+            for x in db.q("SELECT data FROM brain_daily WHERE job_id=? AND variant=?", (self.jid, o.get("id"))):
+                for k, v in _j(x["data"], {}).items():
+                    if isinstance(v, (int, float)): tot[k] = tot.get(k, 0) + v
+            out.append({"id": o.get("id"), "name": o.get("name"), "status": eff or "UNKNOWN", "budget": budget, **tot})
+        for o in self.ad.list_objects("ad") or []:
+            eff = str(o.get("effective_status") or "").upper()
+            if eff in self.BAD_STATUS: warnings.append(f"{o.get('name')}: {eff.replace('_', ' ').lower()}.")
+        return {"variants": out, "warnings": warnings, "currency": cur}
 
     def get(self, vid):
         r = self.ad.get(vid) or {}; return {"id": vid, "status": r.get("status"), "budget": r.get("daily_budget")}
@@ -172,11 +218,13 @@ class WebinarRuns:
         from . import webinarrun
         out = []
         for slug in self.spec.get("slugs") or []:
-            m = webinarrun.get(slug) if hasattr(webinarrun, "get") else None
-            if not m: continue
+            try: m = webinarrun.load(slug)   # AP-19: the module has load(slug) + stats(m); there is no get()
+            except Exception: continue       # a webinar that no longer exists is skipped, never invented
             s = webinarrun.stats(m)
-            out.append({"id": slug, "name": m.get("title") or slug, "status": "ACTIVE", "budget": None, "regs": s["registered"],
-                        "attended": s["attended"], "booked": s["booked"]})
+            title = ((m.get("copy") or {}).get("web") or {}).get("title") or m.get("title") or slug
+            out.append({"id": slug, "name": title, "status": "ACTIVE", "budget": None, "regs": s["registered"],
+                        "attended": s["attended"], "booked": s["booked"], "offer_clicks": s.get("offer_clicks", 0),
+                        "applied": s.get("applied", 0), "replay": s.get("watched_replay", 0)})
         return {"variants": out, "warnings": [], "currency": self.spec.get("currency", "USD")}
 
     def get(self, vid): return {"id": vid, "status": "ACTIVE", "budget": None}
@@ -274,6 +322,66 @@ def resume(jid, by, now=None):
     _set(jid, status="running", blocked={}, next_check=time.time() if now is None else now); db.audit(by, "brain_job_resume", f"brain:{jid}", "")
 
 
+STOPPED_NOTE = ("You stopped this job. Everything on your accounts is left as they are: nothing is paused, deleted or changed by stopping. "
+                "I won't check or change anything for it again; start a new job when you want me back on it.")
+
+
+def stop(jid, by, now=None):
+    """AP-07: stop = no future checks. Platform objects are left as they are (no write of any kind happens here)."""
+    j = job(jid); now = time.time() if now is None else now
+    if not j or j["status"] == "stopped": return
+    _set(jid, status="stopped", next_check=now + 3650 * DAY)
+    _decide(j, _day(j, now), now, stage="control", variant="", rule=None, action="stopped", params={}, shown={}, entry=STOPPED_NOTE, status="applied")
+    db.audit(by, "brain_job_stop", f"brain:{jid}", "")
+
+
+CONTROL_FROM = {"pause": ("running", "blocked", "needs_member"), "resume": ("paused",), "stop": ("running", "blocked", "needs_member", "paused")}
+
+
+def control_all(member, op, by, now=None, domain=None):
+    """Pause / resume / stop every job of this member (optionally one area). Returns the ids that changed."""
+    init(); changed = []
+    for r in db.q("SELECT id, status, domain FROM brain_jobs WHERE member=? ORDER BY id", (member,)):
+        if r["status"] not in CONTROL_FROM[op] or (domain and r["domain"] != domain): continue
+        if op == "pause": pause(r["id"], by)
+        elif op == "resume":
+            resume(r["id"], by, now)
+            try: check(r["id"], now)
+            except Exception as e: db.audit("system", "brain_check_error", f"brain:{r['id']}", type(e).__name__)
+        else: stop(r["id"], by, now)
+        changed.append(r["id"])
+    return changed
+
+
+# AP-07: chat controls. Whole sentence only, so "how do I stop my ads from fatiguing?" is never a control.
+R_CONTROL = re.compile(r"^\s*(?:please\s+)?(pause|resume|unpause|restart|stop|turn off|switch off)\s+(?:my\s+|the\s+|all\s+(?:of\s+)?(?:my\s+)?)?"
+                       r"(?:(ads?|funnel|webinars?|outreach|organic|posting|follow[- ]?ups?)\s+)?(autopilot|jobs?)(?:\s+jobs?)?\s*(?:please|now)?\s*[.!]?\s*$", re.I)
+_AREA = {"ad": "ads", "ads": "ads", "funnel": "funnel", "webinar": "webinar", "webinars": "webinar", "outreach": "outreach", "organic": "organic",
+         "posting": "organic", "follow-up": "outreach", "follow-ups": "outreach", "followup": "outreach", "followups": "outreach",
+         "follow up": "outreach", "follow ups": "outreach"}
+
+
+def control_turn(turn, text, user):
+    m = R_CONTROL.match(text or "")
+    if not m: return None
+    verb = m.group(1).lower(); op = {"unpause": "resume", "restart": "resume", "turn off": "stop", "switch off": "stop"}.get(verb, verb)
+    area = _AREA.get((m.group(2) or "").lower()) if m.group(2) else None
+    who = user.get("username") or ""
+    changed = control_all(who, op, who, domain=area)
+    label = f"{area} job" if area else "Autopilot jobs"
+    if not changed:
+        has = db.q("SELECT 1 FROM brain_jobs WHERE member=?" + (" AND domain=?" if area else ""), (who, area) if area else (who,), one=True)
+        turn.say(f"You have no {area} job running, so there was nothing to {op}." if area and not has
+                 else f"Nothing to {op}: none of your {label} are in a state that can be {'resumed' if op == 'resume' else op + 'ped' if op == 'stop' else op + 'd'}.")
+        return True
+    n = len(changed); s = "s" if n != 1 else ""
+    if op == "pause": turn.say(f"Paused {n} job{s}. I won't check or change anything until you say \"resume autopilot\" or tap Resume on the Autopilot page.")
+    elif op == "resume": turn.say(f"Resumed {n} job{s}. I've run a check now; the Autopilot page shows what I saw.")
+    else: turn.say(f"Stopped {n} job{s}. " + STOPPED_NOTE.split(". ", 1)[1])
+    turn.emit({"t": "suggest", "items": ["Show my Autopilot jobs"]})
+    return True
+
+
 def _day(j, now): return int((now - float(j["started"])) // DAY)
 
 
@@ -328,7 +436,11 @@ def _stop(j, why, now):
 
 # ================================================================ daily series from snapshots
 def _daily(jid, vid, upto):
-    """Per-day deltas for one variant from the cumulative snapshots (day d = snapshot d+1 minus snapshot d)."""
+    """Per-day numbers for one variant, days before `upto`. A live ad account (AP-20) has the platform's own per-day rows; the
+    practice account and the scripted sandbox report lifetime totals, so their days are the difference of consecutive snapshots."""
+    rows = db.q("SELECT day, data FROM brain_daily WHERE job_id=? AND variant=? AND day<? ORDER BY day", (jid, vid, upto))
+    if rows:
+        return [{k: v for k, v in _j(r["data"], {}).items() if isinstance(v, (int, float))} | {"day": r["day"]} for r in rows]
     snaps = {r["day"]: _j(r["data"], {}) for r in db.q("SELECT day, data FROM brain_snaps WHERE job_id=? AND variant=? AND day<=?", (jid, vid, upto))}
     days = sorted(snaps); out = []
     for a, b in zip(days, days[1:]):
@@ -336,6 +448,16 @@ def _daily(jid, vid, upto):
         out.append({k: (snaps[b].get(k) or 0) - (snaps[a].get(k) or 0) for k in snaps[b] if isinstance(snaps[b].get(k), (int, float))
                     and k not in ("budget",)} | {"day": a})
     return out
+
+
+def derived(s):
+    """AP-20: derived metrics from summed counts, never an average of daily ratios. None when the denominator is 0 (no made-up number)."""
+    def q(a, b, k=1.0):
+        a, b = s.get(a), s.get(b)
+        return (float(a) / float(b) * k) if a is not None and b not in (None, 0, 0.0) else None
+    return {"cpm": q("spend", "impressions", 1000), "ctr": q("link_clicks", "impressions"), "cpc": q("spend", "link_clicks"),
+            "cpl": q("spend", "leads"), "cost_per_booked": q("spend", "booked"), "cpa": q("spend", "purchases"), "roas": q("revenue", "spend"),
+            "show_rate": q("showed", "booked"), "close_rate": q("won", "showed"), "optin_rate": q("optins", "visitors")}
 
 
 def _since_last(jid, vid):
@@ -872,7 +994,21 @@ def api_pause(jid: int, u=Depends(_ME)): _mine(jid, u); pause(jid, u["username"]
 
 
 @router.post("/api/operator/jobs/{jid}/resume")
-def api_resume(jid: int, u=Depends(_ME)): _mine(jid, u); resume(jid, u["username"]); check(jid); return _view(job(jid))
+def api_resume(jid: int, u=Depends(_ME)):
+    j = _mine(jid, u)
+    if j["status"] == "stopped": raise HTTPException(409, "This job was stopped. Start a new one when you want me back on it.")
+    resume(jid, u["username"]); check(jid); return _view(job(jid))
+
+
+@router.post("/api/operator/jobs/{jid}/stop")
+def api_stop(jid: int, u=Depends(_ME)): _mine(jid, u); stop(jid, u["username"]); return _view(job(jid))
+
+
+@router.post("/api/operator/all/{op}")
+def api_all(op: str, u=Depends(_ME)):
+    if op not in CONTROL_FROM: raise HTTPException(404, "Not found")
+    ids = control_all(u["username"], op, u["username"])
+    return {"changed": len(ids), "jobs": [_view(job(x)) for x in ids]}
 
 
 @router.get("/api/operator/report")

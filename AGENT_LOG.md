@@ -2434,3 +2434,39 @@ Also in this push (AUTOPILOT_TRAINING_d108d5db section 1 -> LB-08 / LB-09, part 
          test passed here. Test: test_master_f630_lb09_onboarding_start 2. LB-09 -> PASS in code.
 Next: CLAUDE_AUTOPILOT_TRAINING_d108d5db section 2 (AP-01..07, then 3.0 AP-20 daily maths) (Junior's new order), then CLAUDE_MASTER_COMPLETE_f630ce8f from LB-08.
 ```
+
+2026-11-23 Europe/London (UTC+0) | Claude Code | AUTOPILOT_TRAINING_d108d5db AP-20 + AP-19 defect + AP-04 warnings + AP-07 controls (push D) | rollback tag pre-ap-de654c37
+Base de654c37 (push C) -> new sha in this commit.
+  AP-20 (daily maths, section 3.0): FAIL -> PASS in code for Meta (the only ads reader that exists; Google / TikTok readers come with AP-09 / AP-10).
+         live/meta.MetaClient.insights_daily: level=adset, time_increment=1, time_range={since,until} (never a rolling date_preset);
+         rows carry date, link_clicks, leads, purchases, revenue. AdsAccount.read on a live account: re-reads the last 3 full days in the
+         ad account's own time zone every check and upserts brain_daily(job, object, date) so restated days replace the old numbers;
+         status = effective_status and budget = daily_budget from the object endpoints (cents / 100; the campaign's budget under CBO);
+         money stays in the account currency. operator_brain._daily reads brain_daily when present (the scripted sandbox and the practice
+         account still report lifetime totals and are diffed, labelled practice). operator_brain.derived(sums): CPM, CTR, CPC, CPL, cost per
+         booked call, CPA, ROAS, show / close / opt-in rate from sums, None on a zero denominator.
+         RED: "AttributeError: 'FakeGraph' object has no attribute 'insights_daily'" / "assert [] == [-1, 0, 1, ...]" / "no attribute
+         'derived'" / "assert ('running' == 'needs_member'". Fixture: tests/fixtures/connectors/meta/insights_daily_10d.json (recorded shapes,
+         ids scrubbed, no tokens; the rolling-window diff goes negative on it). Test: test_AP20_daily_maths 8.
+         Result counts still come from the platform (labelled results_source "platform"); joining CRM / calendar bookings by UTM / ad id
+         (point 6) comes with AP-14 / AP-15. LEFT.
+  AP-04 (part): a live Meta read now returns real warnings instead of a hard-coded []: account_status != 1, an ad set or ad with
+         effective_status DISAPPROVED / WITH_ISSUES. The existing loop stops the job, asks, and changes nothing. Same test file (3 cases).
+         Spend spike / read-back twice / rate limit / credits were already handled or remain as before. PARTIAL.
+  AP-19 (defect): WebinarRuns.read called webinarrun.get(slug), which doesn't exist, so the webinar job always read nothing. Now load(slug)
+         + stats(m); a deleted webinar is skipped. RED: "assert [] == ['coach-webinar']". Test: test_AP19_webinar_reader 1.
+         Page views from funnel_events (AP-17) and Zoom: LEFT.
+  AP-07 (controls, section 2.6): FAIL -> PASS in code. operator_brain.stop (status stopped, no future checks, no write of any kind; the
+         timeline says the accounts are left as they are), control_all(member, pause|resume|stop[, area]); routes POST
+         /api/operator/jobs/{id}/stop, POST /api/operator/all/{pause|resume|stop} (own jobs only); a stopped job can't be resumed (409).
+         Chat: "pause autopilot", "resume autopilot", "stop my ads job", "turn off my follow-up autopilot" (whole sentence only; "how do
+         I stop my ads from fatiguing?" is not a control), hooked first in office_chat.route. Autopilot page: Stop per job, Pause all /
+         Resume all / Stop all. RED: "assert 404 == 200" (no stop route) / "KeyError: 'changed'" / "'NoneType' object is not iterable"
+         (chat not routed). Test: test_AP07_controls 3.
+Suite (targeted, one file per process, 600 s cap, PYTHONUTF8=1): test_operator_brain 15, test_agent_meta 11, test_meta_live 14,
+  test_api_meta 5, test_meta_run_ads 40, test_AP20 8, test_AP19 1.
+Verified again by the Junior-items session after taking over the folder (live/meta.py had CRLF churn -> LF):
+  test_tenant_isolation_matrix 11 (passes; the earlier red was two sessions editing one tree), test_roles 10 + bare-ticker 1 alone
+  (60 s budget; times out only under parallel load), test_AP07 3, AP19 1, AP20 8, meta_live 14, office_chat 6, cm_add_c87_push3 21,
+  fix3_brand 3, fix3_nav 27, launch_polish 6, p9_item13 8, perfect_inputs 7, ship_fixes_20261115 80; web npm verify: UI checks passed.
+Next: AUTOPILOT_TRAINING section 3.1 connectors (AP-08 rest, AP-17 funnel_events so NOT_BUILT.funnel goes), 3.2, section 4 jobs.
