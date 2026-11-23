@@ -492,7 +492,8 @@ def signup_start(request: Request, p: dict = Body(...)):
     """Step 1 of the no-code path: name + email (+ optional business, terms). Always the same neutral 200 unless the input is malformed."""
     if not SIGNUP_ENABLED(): raise HTTPException(403, "Sign-up is closed right now. Request access instead.")
     _limit(request, "signup_start", int(__import__("os").environ.get("OPERATOR_SIGNUP_START_PER_IP_HOUR", "30")))
-    email, display, business = _s(p, "email", 120).lower(), _s(p, "display", 80), _s(p, "business", 80)
+    email = _s_exact(p, "email", 120, "Email").lower()
+    display, business = _s_exact(p, "display", 80, "Your name"), _s_exact(p, "business", 80, "Business name")
     if not display: raise HTTPException(400, "Enter your name")
     if not EMAIL_RX.match(email): raise HTTPException(400, "Enter a valid email address, like you@yourbusiness.com")
     if not p.get("accept_terms"): raise HTTPException(400, "Please confirm you've read the terms and privacy notice")
@@ -500,7 +501,7 @@ def signup_start(request: Request, p: dict = Body(...)):
     from . import signup_mail
     _check_mail("sign-up")   # honest: never "we've sent a link" when nothing can be sent (or the provider refused our settings)
     if not business: business = (display.split(" ")[0] or "My") + "'s business"
-    out = {"ok": True, "message": NEUTRAL_START, "expires_minutes": TOKEN_TTL_MIN()}
+    out = {"ok": True, "message": NEUTRAL_START, "expires_minutes": TOKEN_TTL_MIN(), "mail_hint": mail_hint()}
     blk = _blocked(email) if EMAIL_RX.match(email or "") else False
     if blk is None: return {"ok": False, "retry": True, "message": RETRY_MSG}                              # F-010: check failed, say so
     if blk: return {"ok": False, "blocked": True, "message": BLOCKED_MSG}   # LD-01a: say so
@@ -514,6 +515,24 @@ def signup_start(request: Request, p: dict = Body(...)):
 
 NEUTRAL_RESEND = "If that address is waiting to finish signing up, we've sent a fresh link. Any earlier link stops working."
 
+def _s_exact(p, k, n, label):
+    """F-3: what the visitor typed, whitespace-trimmed, stored exactly; too long is refused with a message, never cut silently."""
+    v = p.get(k, ""); v = v.strip() if isinstance(v, str) else ""
+    if len(v) > n: raise HTTPException(400, f"{label}: use {n} characters or fewer")
+    return v
+
+def mail_hint():
+    """F-5: who the sign-up email comes from and its subject, from the same compose() the mail uses. Identical for every address, so it
+    says nothing about which accounts exist. The sender address is read (never changed) and left out when it isn't set."""
+    import os
+    from . import signup_mail
+    m = signup_mail.compose("signup", "")
+    h = {"from_name": m["from_name"]}
+    a = (os.environ.get("OPERATOR_SIGNUP_MAIL_FROM") or "").strip()
+    if a: h["from_address"] = a
+    h["subject"] = m["subject"]
+    return h
+
 @router.post("/api/signup/resend")
 def signup_resend(request: Request, p: dict = Body(...)):
     """Master I-1: "Resend the email". One live link per address: the new one replaces the old, which then says it was replaced.
@@ -524,7 +543,7 @@ def signup_resend(request: Request, p: dict = Body(...)):
     if not EMAIL_RX.match(email): raise HTTPException(400, "Enter a valid email address, like you@yourbusiness.com")
     from . import signup_mail
     _check_mail("sign-up")
-    out = {"ok": True, "message": NEUTRAL_RESEND, "expires_minutes": TOKEN_TTL_MIN()}
+    out = {"ok": True, "message": NEUTRAL_RESEND, "expires_minutes": TOKEN_TTL_MIN(), "mail_hint": mail_hint()}
     row = tenancy.reg_exec("SELECT * FROM pending_signups WHERE email_lower=? AND kind='signup'", (email,), one=True)
     if not row or row.get("consumed_at") or not _email_can_start(email, "signup"): return out
     token = _issue_pending(request, email, "signup", row.get("display") or "", row.get("business") or "")

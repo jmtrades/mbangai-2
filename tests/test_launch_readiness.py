@@ -26,6 +26,7 @@ def test_everything_signed_off_and_set_can_be_ready(monkeypatch):
     monkeypatch.setattr(LR, "_open_errors", lambda: ([], ["E-008"]))
     monkeypatch.setattr(LR, "_e2e", lambda: {"all_green": True, "passed": 16})
     monkeypatch.setenv("OPERATOR_SIGNUP_MAIL", "provider"); monkeypatch.setenv("OPERATOR_SIGNUP_MAIL_PROVIDER", "smtp")
+    monkeypatch.setenv("OPERATOR_PUBLIC_URL", "https://mbangai.com")   # F-1: "everything set" includes an https base for mail links
     monkeypatch.setenv("OPERATOR_SIGNUP_MAIL_SMTP_HOST", "smtp.example.test"); monkeypatch.setenv("OPERATOR_SIGNUP_MAIL_FROM", "no-reply@example.test")
     r = LR.report(); assert r["ready"], r["blockers"]
 

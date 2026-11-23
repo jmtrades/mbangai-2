@@ -15,6 +15,7 @@ BACKUP_DIR = Path(_env("OPERATOR_BACKUP_DIR", ROOT / "backups"))
 # members, buyer workspaces, public door). A member's own business name lives in their workspace settings ("brand") and on the
 # white-label pages they publish; it never replaces the platform name, and the platform name never replaces their legal identity.
 PRODUCT_BRAND = "MBang AI"
+CANONICAL_PUBLIC_URL = "https://mbangai.com"   # F-1: the one public origin every platform mail link uses in production (no env needed)
 BRAND = _env("OPERATOR_BRAND", PRODUCT_BRAND)   # owner-instance override hook; defaults to the product name
 NEUTRAL_BRAND = PRODUCT_BRAND   # kept for callers: buyer workspaces now show the same product name
 def brand():

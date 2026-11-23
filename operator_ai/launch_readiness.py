@@ -69,6 +69,9 @@ def report():
                        _tr == "provider" and _ms["configured"],
                        "transport " + _tr + ("" if _tr == "provider" else ": no verification or reset email leaves the server")
                        + (("; missing: " + ", ".join(_ms["missing"])) if _tr == "provider" and _ms["missing"] else "")))
+    _lb = _sm.link_base_status()   # F-1: names the host and a yes/no only, never a token or an env value
+    items.append(_item("signup_link_base", "Sign-up email links are absolute https", _lb["absolute_https"],
+                       f"sign-up link base: absolute https on {_lb['host']}" if _lb["absolute_https"] else "sign-up link base: NOT absolute https (real sends are refused)"))
     items.append(_item("optional_legal", "Company / VAT number (only if incorporated / registered)", not lr["optional_missing"],
                        ", ".join(lr["optional_missing"]) or "set", blocking=False))
     acct = _setting("stripe_account_verified_at")

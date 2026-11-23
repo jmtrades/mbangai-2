@@ -12,6 +12,7 @@ LINK = "https://app.example.invalid/?token=SU-DEMOTOKEN123456#/verify"
 def env(monkeypatch):
     SM.set_provider(None)
     monkeypatch.setenv("OPERATOR_SIGNUP_MAIL", "provider"); monkeypatch.setenv("OPERATOR_SIGNUP_MAIL_FROM", "accounts@example.invalid")
+    monkeypatch.setenv("OPERATOR_PUBLIC_URL", "https://mbangai.com")   # F-1: a real provider is never handed a relative link (TestClient is http)
     for k in ("PROVIDER", "SENDGRID_KEY", "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD"): monkeypatch.delenv("OPERATOR_SIGNUP_MAIL_" + k, raising=False)
     yield monkeypatch
     net.set_transport(None)

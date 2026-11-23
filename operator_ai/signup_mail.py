@@ -121,24 +121,59 @@ def _default_provider(kind, to, token_or_link, tenant_hint=""):
     msg = compose(kind, token_or_link)
     return (_send_sendgrid if st["provider"] == "sendgrid" else _send_smtp)(to, msg)
 
-def link_for(kind, token, request=None):
-    """The link the message carries. Public base from OPERATOR_PUBLIC_URL / tunnel when known; else a relative path the door understands."""
-    base = ""
+def _host(u):
+    from urllib.parse import urlsplit
+    try: return (urlsplit(str(u or "")).hostname or "").lower()
+    except ValueError: return ""
+
+def _env_base_ok(b):
+    """OPERATOR_PUBLIC_URL counts for mail only when it is https and its host is the canonical one or an allowed host."""
+    if not b.startswith("https://"): return False
+    h = _host(b)
+    if not h: return False
+    if h == _host(config.CANONICAL_PUBLIC_URL): return True
     try:
         from . import oauth_connect
-        base = (oauth_connect.public_base(request) or "").rstrip("/")
-    except Exception: base = ""
+        return oauth_connect.host_allowed(h)
+    except Exception: return False
+
+def mail_base(request=None):
+    """F-1: the absolute https origin for every platform mail link, or "" when there is none (then a real send is refused).
+    OPERATOR_PUBLIC_URL when it is https on an allowed host; else in production the canonical constant (Render terminates TLS, so the
+    request itself says http); else (dev and tests) the request base when it is https. Never reads or changes any env value beyond that."""
+    env_b = (os.environ.get("OPERATOR_PUBLIC_URL") or "").strip().rstrip("/")
+    if _env_base_ok(env_b): return env_b
+    if is_production(): return config.CANONICAL_PUBLIC_URL
+    try:
+        from . import oauth_connect
+        b = (oauth_connect.public_base(request) or "").rstrip("/")
+    except Exception: b = ""
+    return b if b.startswith("https://") and _host(b) else ""
+
+def link_ok(link):
+    """A link a real mail may carry: absolute https with a host, no whitespace; in production on the mail base's host only."""
+    s = str(link or "")
+    if not s.startswith("https://") or any(c.isspace() for c in s) or len(s) > 900: return False
+    h = _host(s)
+    if not h: return False
+    return h == _host(mail_base()) if is_production() else True
+
+def link_base_status():
+    """Owner health line (F-1): whether mail links are absolute https, and the host. Never a token, never an env value beyond the host."""
+    b = mail_base()
+    return {"absolute_https": b.startswith("https://"), "host": _host(b) or None}
+
+def link_for(kind, token, request=None):
+    """The link the message carries: <mail_base>/?token=... When there is no https base the relative path comes back (the dev outbox only);
+    send() refuses to hand a relative or http link to a real provider."""
+    base = mail_base(request)
     path = f"/?token={token}"   # master I-1: the token rides in ?token= only; the door opens the verify step from it
-    return (base + path) if base.startswith("https://") else path
+    return (base + path) if base else path
 
 def signin_link(request=None):
     """F-010: the plain sign-in page (no token) for the 'you already have an account' email."""
-    base = ""
-    try:
-        from . import oauth_connect
-        base = (oauth_connect.public_base(request) or "").rstrip("/")
-    except Exception: base = ""
-    return (base + "/#/signin") if base.startswith("https://") else "/#/signin"
+    base = mail_base(request)
+    return (base + "/#/signin") if base else "/#/signin"
 
 def compose(kind, link):
     """The authorised message text for a sign-up or reset link (addendum section 1: platform mail names the product exactly "MBang AI";
@@ -192,8 +227,12 @@ def _html(kind, link, b):
             '<table role="presentation" width="100%" style="max-width:520px;background:#fff;border-radius:12px;padding:28px"><tr><td>'
             f'<h1 style="font-size:20px;margin:0 0 12px">{H.escape(head)}</h1>'
             f'<p style="font-size:15px;line-height:1.5;margin:0 0 20px">{H.escape(intro)}</p>'
-            f'<p style="margin:0 0 24px"><a href="{l}" style="display:inline-block;background:#1a1a1a;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;font-size:15px">{H.escape(btn)}</a></p>'
-            f'<p style="font-size:13px;line-height:1.5;color:#555;margin:0 0 8px">Button not working? Paste this into your browser:<br><span style="word-break:break-all">{l}</span></p>'
+            # F-1: a bulletproof table-cell button (colour on the <td>, padding on the <a>), so the whole button is one real link
+            '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px"><tr>'
+            '<td align="center" bgcolor="#1a1a1a" style="background:#1a1a1a;border-radius:8px">'
+            f'<a href="{l}" target="_blank" rel="noopener" style="display:inline-block;padding:12px 20px;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;border-radius:8px">{H.escape(btn)}</a>'
+            '</td></tr></table>'
+            f'<p style="font-size:13px;line-height:1.5;color:#555;margin:0 0 8px">Button not working? Open this link:<br><a href="{l}" target="_blank" rel="noopener" style="word-break:break-all;color:#1a1a1a">{l}</a></p>'
             f'<p style="font-size:13px;line-height:1.5;color:#555;margin:16px 0 0">{H.escape(foot)}</p>'
             f'<p style="font-size:12px;color:#888;margin:20px 0 0">{H.escape(b + _operator_footer())}</p>'
             '</td></tr></table></td></tr></table></body></html>')
@@ -249,6 +288,8 @@ def send(kind, to, token_or_link, tenant_hint=""):
         with open(outbox_path(), "a", encoding="utf-8") as f: f.write(json.dumps(line) + "\n")
         return {"transport": "dev", "delivered": False, "outbox": str(outbox_path())}
     fn = _PROVIDER["fn"] or _default_provider
+    if (fn is _default_provider or is_production()) and not link_ok(token_or_link):   # F-1: never a relative or http link in a real mail
+        raise NotConfigured("no absolute https address for mail links on this server; nothing was sent")
     out = fn(kind, to, token_or_link, tenant_hint)
     if not isinstance(out, dict) or "delivered" not in out:
         raise NotConfigured("mail provider returned no delivery status; treating as not sent")

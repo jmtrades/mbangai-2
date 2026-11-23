@@ -104,7 +104,8 @@ function strength(pw: string): { ok: boolean; label: string } {
   return { ok: true, label: pw.length >= 14 ? "Strong password." : "Good password." };
 }
 /* Sign-up step bar (15 Nov redesign): the email-first flow has three real steps, shown on every screen of it. */
-const SIGNUP_STEPS = ["Your email", "Check your email", "Choose a password"];
+/* F-4 (23 Nov): step 1 asks for name, email and business, so it is "Your details"; all three names show under the bar, current in bold. */
+const SIGNUP_STEPS = ["Your details", "Confirm your email", "Choose a password"];
 function StepBar({ n }: { n: 1 | 2 | 3 }) {
   return (
     <div className="mb-5 grid gap-2" data-testid="signup-steps">
@@ -112,6 +113,9 @@ function StepBar({ n }: { n: 1 | 2 | 3 }) {
       <ol className="grid grid-cols-3 gap-1.5" aria-label={`Step ${n} of 3`}>
         {SIGNUP_STEPS.map((t, i) => <li key={t} className={cx("h-1.5 rounded-full", i < n ? "bg-[#5b4dff]" : "bg-[var(--muted)]")}><span className="sr-only">{t}{i + 1 === n ? " (current step)" : i + 1 < n ? " (done)" : ""}</span></li>)}
       </ol>
+      <div className="grid grid-cols-3 gap-1.5 text-[12px] leading-snug" aria-hidden="true" data-testid="signup-step-names">
+        {SIGNUP_STEPS.map((t, i) => <span key={t} className={i + 1 === n ? "font-semibold text-[var(--foreground)]" : "text-[var(--muted-foreground)]"}>{t}</span>)}
+      </div>
     </div>
   );
 }
@@ -337,7 +341,8 @@ function SignIn() {
 }
 
 /* ------------------------------------------------------------------ email-first flow (P18 backend, P47 door): start -> "check your email" -> link -> verify */
-type Started = { ok?: boolean; capped?: boolean; blocked?: boolean; retry?: boolean; message: string; expires_minutes?: number; dev_only?: boolean; dev_note?: string; dev_link?: string };
+type MailHint = { from_name: string; from_address?: string; subject: string };
+type Started = { ok?: boolean; capped?: boolean; blocked?: boolean; retry?: boolean; message: string; expires_minutes?: number; dev_only?: boolean; dev_note?: string; dev_link?: string; mail_hint?: MailHint };
 /** The same honest copy whether or not the address could be used (the server answers neutrally). The dev link renders only
     when the server says it is on the DEV transport. */
 function CheckMail({ started: first, kind, email, onAgain }: { started: Started; kind: "signup" | "reset"; email: string; onAgain: () => void }) {
@@ -357,6 +362,9 @@ function CheckMail({ started: first, kind, email, onAgain }: { started: Started;
       {kind === "signup" && <StepBar n={2} />}
       {started.blocked ? <Alert>Use a different email</Alert> : started.retry ? <Alert>Try again in a minute</Alert> : started.capped ? <Alert>Too many requests for now</Alert> : bounced ? <Alert>We couldn't deliver the email</Alert> : <Alert tone="ok">{sent ? "We sent a fresh link" : "Check your email"}</Alert>}
       <p className="text-[15px] leading-relaxed">{started.message}</p>
+      {started.mail_hint && !started.capped && !started.blocked && !started.retry && !bounced && (   /* F-5: the same sender and subject the email carries */
+        <p className="text-[14px] leading-relaxed" data-testid="mail-hint">Look for an email from <strong>{started.mail_hint.from_name}</strong>{started.mail_hint.from_address ? ` (${started.mail_hint.from_address})` : ""} with
+          the subject <strong>&lsquo;{started.mail_hint.subject}&rsquo;</strong>. It can take up to 2 minutes. Check spam too.</p>)}
       {s.err && <Alert>{s.err}</Alert>}
       <p className="text-[13.5px] leading-relaxed text-[var(--muted-foreground)]">
         {started.capped ? "Use the newest email we sent. Older links stop working once a newer one is sent."
@@ -472,22 +480,27 @@ function SignUp({ invite }: { invite: string }) {
     <>
     <StepBar n={1} />
     <form className="grid gap-4" aria-label="Create your account" aria-busy={s.busy} noValidate data-testid="signup-email" onSubmit={(e) => { e.preventDefault();
-      const v: Record<string, string> = {}; if (!name.trim()) v.name = "Enter your name."; if (!EMAIL.test(email.trim())) v.email = "Enter a valid email address."; if (!terms) v.terms = "Please accept the terms to continue.";
+      /* F-3: read what is in the fields at submit time (a keystroke or autofill in the same tick as the click must not be lost) */
+      const fd = new FormData(e.currentTarget); const val = (k: string) => String(fd.get(k) ?? "").trim();
+      const fName = val("display"), fEmail = val("email"), fBiz = val("business");
+      setName(fName); setEmail(fEmail); setBusiness(fBiz);
+      const v: Record<string, string> = {}; if (!fName) v.name = "Enter your name."; if (!EMAIL.test(fEmail)) v.email = "Enter a valid email address."; if (!terms) v.terms = "Please accept the terms to continue.";
       setErrs(v); if (Object.keys(v).length) return;
-      s.run(async () => { setStarted(await post<Started>("/api/signup/start", { email: email.trim(), display: name.trim(), business: business.trim() || undefined, accept_terms: true })); }); }}>
+      s.run(async () => { setStarted(await post<Started>("/api/signup/start", { email: fEmail, display: fName, business: fBiz || undefined, accept_terms: true })); }); }}>
       <GoogleButton intent="signup" />
       {s.err && <Alert>{s.err}</Alert>}
-      <Field id="su-name" label="Your name" error={errs.name}><TextInput id="su-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required maxLength={80} autoFocus aria-invalid={!!errs.name} aria-describedby={errs.name ? "su-name-err" : undefined} /></Field>
+      <Field id="su-name" label="Your name" error={errs.name}><TextInput id="su-name" name="display" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required maxLength={80} autoFocus aria-invalid={!!errs.name} aria-describedby={errs.name ? "su-name-err" : undefined} /></Field>
       <Field id="su-email" label="Email" hint="This is how you'll sign in. We send one link to finish; nothing else." error={errs.email}>
-        <TextInput id="su-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoCapitalize="none" spellCheck={false} inputMode="email" required maxLength={120} aria-invalid={!!errs.email} aria-describedby={errs.email ? "su-email-err" : "su-email-hint"} />
+        <TextInput id="su-email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoCapitalize="none" spellCheck={false} inputMode="email" required maxLength={120} aria-invalid={!!errs.email} aria-describedby={errs.email ? "su-email-err" : "su-email-hint"} />
       </Field>
-      <Field id="su-biz" label="Business name (optional)"><TextInput id="su-biz" value={business} onChange={(e) => setBusiness(e.target.value)} autoComplete="organization" maxLength={80} /></Field>
+      <Field id="su-biz" label="Business name (optional)" hint={`${business.length}/80`}><TextInput id="su-biz" name="business" value={business} onChange={(e) => setBusiness(e.target.value)} autoComplete="organization" maxLength={80} aria-describedby="su-biz-hint" /></Field>
       <div className="grid gap-1">
         <label className="inline-flex items-start gap-2.5 text-[14px] leading-snug"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--ink)]" aria-invalid={!!errs.terms} aria-describedby={errs.terms ? "su-terms-err" : undefined} />
           <span>I agree to the <LegalLink to="terms">terms</LegalLink> and <LegalLink to="privacy">privacy policy</LegalLink>, and I've read the <LegalLink to="ai-disclaimer">AI disclaimer</LegalLink>.</span></label>
         {errs.terms && <p id="su-terms-err" role="alert" className="text-[13px] text-[var(--bad)]">{errs.terms}</p>}
       </div>
       <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Sending…" : "Email me a link"}</Btn>
+      <p className="text-center text-[13.5px] text-[var(--muted-foreground)]" data-testid="signup-next">Next: we'll email you a link, then you'll choose a password.</p>
       <p className="text-center text-[14px] text-[var(--muted-foreground)]"><Btn type="button" kind="link" onClick={() => setUseInvite(true)}>Have an invite code?</Btn></p>
       <p className="text-center text-[14px] text-[var(--muted-foreground)]">Already have an account? <Btn type="button" kind="link" onClick={() => go("signin")}>Sign in</Btn></p>
       <p className="text-center text-[14px] text-[var(--muted-foreground)]">Joining someone's team? <Btn type="button" kind="link" onClick={() => go("join")}>Use a join code</Btn> · Not ready? <Btn type="button" kind="link" onClick={() => go("request")}>Join the waitlist</Btn></p>

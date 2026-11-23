@@ -363,9 +363,9 @@ def unsub_token(email):
 
 def unsub_url(email):
     base = ""
-    try:
-        from . import oauth_connect
-        base = (oauth_connect.public_base(None) or "").rstrip("/")
+    try:   # F-1: the same absolute https origin as every platform mail link
+        from . import signup_mail, oauth_connect
+        base = signup_mail.mail_base(None) or (oauth_connect.public_base(None) or "").rstrip("/")
     except Exception: base = ""
     return f"{base}/api/public/unsubscribe?t={unsub_token(email)}"
 
