@@ -1,7 +1,7 @@
 # Handoff (current): LAUNCH_TODAY on top of 062cbe0b (2026-11-23)
 
 - Live: 062cbe0b (push G). Queue now: CLAUDE_LAUNCH_TODAY_062cbe0b_20261123.md (top priority, Tier 1 -> 2 -> 3), then
-  CLAUDE_FULL_AUTONOMY_062cbe0b_20261123.md (only what LAUNCH_TODAY didn't cover), then CLAUDE_MASTER_ALL_e2faa77a_20261123.md where it stopped
+  CLAUDE_FULL_AUTONOMY_v2_20261123.md (replaces the old 062cbe0b file, ignore that one; only what LAUNCH_TODAY didn't cover), then CLAUDE_MASTER_ALL_e2faa77a_20261123.md where it stopped
   (Step 1 after NEW-14; NEW-15 = L-01, NEW-13 = L-03, NEW-17 = L-02, NEW-10 = L-06 are covered by LAUNCH_TODAY, so skip them there).
 - FULL_AUTONOMY Part A maps one-to-one onto LAUNCH_TODAY L items (A-01 = L-01, A-02 = L-03, A-03 = L-06, A-04 = L-02, A-05 = L-04, A-06 = L-07,
   A-07 = L-08, A-08 = L-09, A-09 = L-34, A-10/A-11 = L-32, A-12 = L-33, A-13 = L-35, A-14 = L-40, A-16 = L-31). Do Part A only where LAUNCH_TODAY

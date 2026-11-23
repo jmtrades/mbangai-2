@@ -19,7 +19,10 @@ Read `operator-ai/docs/launch/HANDOFF_AP.md` (top section) and the last AGENT_LO
   3. Rollback tag `rollback/062cbe0b-<yyyymmdd-hhmm>` on 062cbe0b, push the tag, then push windows-local-setup and master (fast-forward only).
   4. Check https://mbangai.com/health shows the new sha, /readyz and /ready 200; then the LAUNCH_TODAY "check on live" lines for L-01..L-09.
   5. AGENT_LOG entry: say A-02 came from the v1 autonomy session and was committed on purpose (e963a498); list the corrected tests (HANDOFF).
-- CLAUDE_FULL_AUTONOMY_062cbe0b_20261123.md: not started. Part A = the L items (map in HANDOFF); then A-15, Parts B, C, D.
+- CLAUDE_FULL_AUTONOMY_v2_20261123.md (replaces CLAUDE_FULL_AUTONOMY_062cbe0b, which is to be ignored, per Ramsey 23 Nov): not started.
+  Skip anything LAUNCH_TODAY already covered. Only old-file work done: A-01 and A-02 (by the v1 autonomy session, committed as 9f6d822e and
+  e963a498); check those two against v2 and redo only what v2 changes. The Part A to L-item map in HANDOFF was made from the old file:
+  re-check it against v2 before relying on it.
 - CLAUDE_MASTER_ALL_e2faa77a_20261123.md: not resumed. Pick up at Step 1 after NEW-14, skipping NEW-15/13/17/10 (= L-01/L-03/L-02/L-06).
 - Held: tests/test_AP08_meta_reader.py (untracked, RED by design) for L-32 / AP-08.
 - .claude_session.lock was written by the v1 autonomy session; it is idle. Keep or remove; it is not committed.
