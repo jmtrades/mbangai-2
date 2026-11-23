@@ -1,3 +1,17 @@
+# Handoff (current): MASTER_FINAL on top of 062cbe0b (2026-11-23, session 3)
+
+- Queue: CLAUDE_MASTER_FINAL_20261123.md replaces LAUNCH_TODAY, FULL_AUTONOMY v1/v2 and MASTER_ALL (MASTER_FINAL wins where they overlap).
+  Summary in my words: five stages in strict order (1 launch blockers incl. sign-up F-1..F-5 and PART 4 pricing; 2 webinar/ad quality
+  rebuild + majors; 3 minors; 4 full autonomy; 5 final proof), one bounded pass per stage, new findings go to docs/launch/NEXT_PASS.md,
+  fix-or-hide for every member feature, full-suite no-regression gate and live smoke after every push.
+- Stage 1 push group 1a (F-1..F-5): PASS in code at ef79a1fd, not pushed. F-1: absolute https mail links on the canonical host
+  (config.CANONICAL_PUBLIC_URL), real anchors, real sends refused without an https base. F-2 not reproduced. F-3 FormData submit + exact
+  server storage (over-length refused). F-4 step labels. F-5 mail_hint.
+- Tests corrected this session (they asserted replaced behaviour or lacked a precondition): test_signup_mail_provider fixture and
+  test_launch_readiness "everything set" now set OPERATOR_PUBLIC_URL=https://mbangai.com (F-1); test_master_final_platform_b3 voice test
+  follows L-09 (GET 200 not available; start/turn 403).
+- Push H (L-01..L-09 + L-41 grant) still unpushed; gate in progress. Where to resume: docs/launch/RESUME_AP.md.
+
 # Handoff (current): LAUNCH_TODAY on top of 062cbe0b (2026-11-23)
 
 - Live: 062cbe0b (push G). Queue now: CLAUDE_LAUNCH_TODAY_062cbe0b_20261123.md (top priority, Tier 1 -> 2 -> 3), then
