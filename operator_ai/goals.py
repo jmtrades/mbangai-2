@@ -447,6 +447,26 @@ def control(rid, action, user, step_id=None, resolution=None):
     elif action == "resolve_unknown": _ev(rid, "retry_disposition", f"{actor} resolved an unknown step: {detail}.", f"resolve{int(now)}", actor=actor, phase="preparing")
     return get(rid)
 
+STOPPED_BY_YOU = "Stopped by you. Nothing more runs for this goal, its pending steps are cancelled and nothing was charged."
+
+def stop_runs(username, by=None, thread_id=None):
+    """A-01 / F-14: STOP (or "stop everything") from the member: every live goal run of theirs (optionally only the one started in
+    this chat) becomes 'stopped', pending steps are skipped and its approval cards are rejected, so nothing it queued can still be
+    approved and sent. No model call and no charge. Returns the stopped run ids."""
+    _ensure(); now = time.time(); by = by or username; out = []
+    sql = "SELECT id FROM goal_runs WHERE username=? AND status IN ('queued','running','waiting_approval','paused')"
+    args = (username,)
+    if thread_id is not None: sql += " AND thread_id=?"; args += (thread_id,)
+    for r in db.q(sql, args):
+        rid = r["id"]
+        if not db.xn("UPDATE goal_runs SET status='stopped', updated=?, finished=? WHERE id=? AND status IN ('queued','running','waiting_approval','paused')", (now, now, rid)): continue
+        db.x("UPDATE goal_steps SET status='skipped', error=COALESCE(error,'stopped by you') WHERE run_id=? AND status IN ('queued','waiting_approval','running')", (rid,))
+        n = db.xn("UPDATE queue SET status='rejected', decided=?, decided_by=?, note='stopped by you' WHERE agent=? AND status IN ('pending','blocked_guardrail')", (now, by, f"goal:{rid}"))
+        db.audit(by, "goal_stop", rid, f"{n} approval item(s) cancelled")
+        _ev(rid, "canceled", STOPPED_BY_YOU, f"stop{int(now)}", actor=by)
+        out.append(rid)
+    return out
+
 def post(rid, role, key, value):
     db.x("INSERT INTO goal_board(run_id,role,key,value,ts) VALUES(?,?,?,?,?)", (rid, role, key, json.dumps(value, default=str)[:20000], time.time()))
 def board(rid, key=None):

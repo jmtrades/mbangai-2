@@ -913,6 +913,9 @@ def api_coach_still(token: str, u=Depends(R("coach"))):
 def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
     question = V.s(p, "question", maxlen=4000).strip()
     if not question: raise HTTPException(400, "Type a question first")
+    from . import control_intent as _ci
+    if _ci.parse(question):   # L-01: pause / stop / resume typed in the coach box are free at any balance, no model call
+        return {"run_id": launch(_ci.run_as_answer, question, u["username"]), "ai": "on"}
     from . import credits as _crq; _crq.require("coach_answer")   # F-002: 0 credits -> 402 with the M-1 message, never a template answer
     history = V.l(p, "history")
     no_budget = llm.budget_zero()   # A1: the ledger's gate (activation or standing approval), not a hidden per-workspace setting

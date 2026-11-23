@@ -383,6 +383,9 @@ def stop(jid, by, now=None):
     j = job(jid); now = time.time() if now is None else now
     if not j or j["status"] == "stopped": return
     _set(jid, status="stopped", next_check=now + 3650 * DAY)
+    # A-01: approval cards this job queued are void now (a stopped job's pause / send can't still be approved)
+    db.xn("UPDATE queue SET status='rejected', decided=?, decided_by=?, note='job stopped' WHERE status IN ('pending','blocked_guardrail') AND id IN "
+          "(SELECT queue_id FROM brain_decisions WHERE job_id=? AND queue_id IS NOT NULL)", (now, by, jid))
     _decide(j, _day(j, now), now, stage="control", variant="", rule=None, action="stopped", params={}, shown={}, entry=STOPPED_NOTE, status="applied")
     db.audit(by, "brain_job_stop", f"brain:{jid}", "")
 
@@ -405,31 +408,50 @@ def control_all(member, op, by, now=None, domain=None):
     return changed
 
 
-# AP-07: chat controls. Whole sentence only, so "how do I stop my ads from fatiguing?" is never a control.
-R_CONTROL = re.compile(r"^\s*(?:please\s+)?(pause|resume|unpause|restart|stop|turn off|switch off)\s+(?:my\s+|the\s+|all\s+(?:of\s+)?(?:my\s+)?)?"
-                       r"(?:(ads?|funnel|webinars?|outreach|organic|posting|follow[- ]?ups?)\s+)?(autopilot|jobs?)(?:\s+jobs?)?\s*(?:please|now)?\s*[.!]?\s*$", re.I)
-_AREA = {"ad": "ads", "ads": "ads", "funnel": "funnel", "webinar": "webinar", "webinars": "webinar", "outreach": "outreach", "organic": "organic",
-         "posting": "organic", "follow-up": "outreach", "follow-ups": "outreach", "followup": "outreach", "followups": "outreach",
-         "follow up": "outreach", "follow ups": "outreach"}
-
-
+# AP-07 / FULL_AUTONOMY A-01: chat controls, recognised once in control_intent.parse (whole short commands only, so "how do I stop my
+# ads from fatiguing?" is never a control). Always free: no model call, no charge, and they run before any credit gate.
 def control_turn(turn, text, user):
-    m = R_CONTROL.match(text or "")
-    if not m: return None
-    verb = m.group(1).lower(); op = {"unpause": "resume", "restart": "resume", "turn off": "stop", "switch off": "stop"}.get(verb, verb)
-    area = _AREA.get((m.group(2) or "").lower()) if m.group(2) else None
+    from . import control_intent
+    c = control_intent.parse(text)
+    if not c: return None
+    op, area = c["op"], c["area"]
     who = user.get("username") or ""
+    if op == "status":   # L-01: "show my Autopilot jobs" / "what is autopilot doing": a free read, nothing changes
+        init(); rows = db.q("SELECT name, domain, status FROM brain_jobs WHERE member=? AND status!='stopped' ORDER BY id", (who,))
+        if not rows: turn.say("You have no Autopilot jobs running right now. This cost nothing.")
+        else: turn.say(f"You have {len(rows)} Autopilot job{'s' if len(rows) != 1 else ''}: "
+                       + "; ".join(f"{r['name'] or r['domain']} ({r['status']})" for r in rows) + ". The Autopilot page shows the detail. This cost nothing.")
+        try:
+            from . import credits as _cr
+            _cr.no_charge("Autopilot status", who)
+        except Exception: pass
+        return True
     changed = control_all(who, op, who, domain=area)
+    goals_stopped = []
+    if op == "stop" and not area:   # "stop everything" / kill switch: the member's goal runs stop too (F-14), their steps and cards cancelled
+        try:
+            from . import goals as _g
+            goals_stopped = _g.stop_runs(who, by=who)
+        except Exception as e: db.audit("system", "goal_stop_error", who, type(e).__name__)
+    try:
+        from . import credits as _cr
+        _cr.no_charge(f"Autopilot {op}" + (f" ({area})" if area else ""), who)
+    except Exception: pass
+    db.audit(who, "autopilot_control", who, f"op={op} area={area or 'all'} kill={int(bool(c.get('kill')))} jobs={len(changed)} goals={len(goals_stopped)}")
     label = f"{area} job" if area else "Autopilot jobs"
+    g = len(goals_stopped); gs = (f" I also stopped {g} goal{'s' if g != 1 else ''} that {'were' if g != 1 else 'was'} running and cancelled "
+                                  "what they had waiting.") if g else ""
     if not changed:
+        if gs: turn.say(gs.strip() + " This cost nothing."); turn.emit({"t": "suggest", "items": ["Show my Autopilot jobs"]}); return True
         has = db.q("SELECT 1 FROM brain_jobs WHERE member=?" + (" AND domain=?" if area else ""), (who, area) if area else (who,), one=True)
-        turn.say(f"You have no {area} job running, so there was nothing to {op}." if area and not has
-                 else f"Nothing to {op}: none of your {label} are in a state that can be {'resumed' if op == 'resume' else op + 'ped' if op == 'stop' else op + 'd'}.")
+        turn.say((f"You have no {area} job running, so there was nothing to {op}." if area and not has
+                  else f"Nothing to {op}: none of your {label} are in a state that can be {'resumed' if op == 'resume' else op + 'ped' if op == 'stop' else op + 'd'}.")
+                 + " This cost nothing.")
         return True
     n = len(changed); s = "s" if n != 1 else ""
-    if op == "pause": turn.say(f"Paused {n} job{s}. I won't check or change anything until you say \"resume autopilot\" or tap Resume on the Autopilot page.")
-    elif op == "resume": turn.say(f"Resumed {n} job{s}. I've run a check now; the Autopilot page shows what I saw.")
-    else: turn.say(f"Stopped {n} job{s}. " + STOPPED_NOTE.split(". ", 1)[1])
+    if op == "pause": turn.say(f"Paused {n} job{s}. I won't check or change anything until you say \"resume autopilot\" or tap Resume on the Autopilot page. This cost nothing.")
+    elif op == "resume": turn.say(f"Resumed {n} job{s}. I've run a check now; the Autopilot page shows what I saw. This cost nothing.")
+    else: turn.say(f"Stopped {n} job{s}. " + STOPPED_NOTE.split(". ", 1)[1] + gs + " Anything they had waiting for your approval is cancelled. This cost nothing.")
     turn.emit({"t": "suggest", "items": ["Show my Autopilot jobs"]})
     return True
 

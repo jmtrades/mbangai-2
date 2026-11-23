@@ -34,6 +34,9 @@ def route(p: dict = Body(...), u=Depends(R("mbang"))):
 def ask(p: dict = Body(...), u=Depends(R("mbang"))):
     text = V.s(p, "text", maxlen=2000).strip()
     if not text: raise HTTPException(400, f"Type what you want {_brand()} to do")
+    from . import control_intent as _ci
+    if _ci.parse(text):   # L-01: controls are free at any balance
+        return {"run_id": runtime.launch(_ci.run_as_answer, text, u["username"], "mbang")}
     from . import credits as _crq; _crq.require("chat_quick")   # F-002: 0 credits -> 402 before anything runs, never template output
     skills = p.get("skills") if isinstance(p.get("skills"), list) else None
     if skills and not all(isinstance(k, str) and k in mbang.BY for k in skills): raise HTTPException(400, "unknown skill")

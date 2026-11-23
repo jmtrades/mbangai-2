@@ -2275,6 +2275,13 @@ def run_turn(tid, mid, user, text):
         if client():
             from . import output_guard as _ogt; _ogt.use_profile((user or {}).get("username", ""))   # A2: the guard knows this member's own prices
     except Exception: pass
+    try:   # FULL_AUTONOMY A-01: pause / stop / resume / kill switch run first, before anything that could cost credits
+        from . import control_intent as _ci
+        if not getattr(turn, "att_kinds", None) and _ci.parse(text):
+            from . import operator_brain as _obc
+            turn.emit({"t": "plan", "how": "control", "tools": []})
+            if _obc.control_turn(turn, text, user): return turn.finish()
+    except Exception: traceback.print_exc()
     try:
         from . import optout as _oot, off_topic as _otp
         if not getattr(turn, "att_kinds", None) and _oot.is_optout_message(text):
@@ -2282,6 +2289,8 @@ def run_turn(tid, mid, user, text):
             try:
                 from . import automation as _au
                 if tid and _au.peek(tid): _au.take(tid)   # drop anything waiting to run in this chat
+                from . import goals as _gstop   # F-14: a goal started from this chat is stopped everywhere, its steps and cards cancelled
+                _gstop.stop_runs((user or {}).get("username", ""), thread_id=tid)
                 db.audit((user or {}).get("username", ""), "chat_stop", str(tid), "member typed STOP: pending actions in this chat dropped")
             except Exception: pass
             turn.emit({"t": "plan", "how": "stopped", "tools": []}); turn.say(_otp.STOPPED); return turn.finish()
