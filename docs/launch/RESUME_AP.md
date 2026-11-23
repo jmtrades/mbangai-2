@@ -13,6 +13,8 @@ Read `operator-ai/docs/launch/HANDOFF_AP.md` (top section) and the last AGENT_LO
      A partial gate at e963a498 (../gate_e963a498.txt) had reds in test_acceptance_b (one scenario, order-dependent: passes alone, also at
      062cbe0b), test_audit_fixes2 (login limiter across processes, backup catch-up) and test_backup_restore (subprocess). Compare each red with
      ../wt_base (062cbe0b): equal at base = baseline red (L-34 owns the environment reds), not a regression.
+     Already checked: test_acceptance_b full file passes at 09abb51a (72/72) and at 062cbe0b, so its earlier red is a flake;
+     test_parity_v5::test_ghl_live_adapter_against_fake_transport is red at 062cbe0b too (needs OPERATOR_TEST_GHL_LOCATION_ID): baseline.
   2. web `npm run verify`; ruff F811/B033/B006/F841/F401 on changed files = 0 new.
   3. Rollback tag `rollback/062cbe0b-<yyyymmdd-hhmm>` on 062cbe0b, push the tag, then push windows-local-setup and master (fast-forward only).
   4. Check https://mbangai.com/health shows the new sha, /readyz and /ready 200; then the LAUNCH_TODAY "check on live" lines for L-01..L-09.
