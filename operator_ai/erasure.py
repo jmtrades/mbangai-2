@@ -54,8 +54,16 @@ def canon_phone(p):
     if d.startswith("00"): d = d[2:]
     return d[-10:] if len(d) >= 9 else ""
 
+def canon_profile(u):
+    """next-da246 F-18: a public profile URL or @handle in one form ('instagram.com/fitjo'), so an erased prospect is never re-added."""
+    s = str(u or "").strip().lower()
+    if not s: return ""
+    if s.startswith("@"): return s[1:]
+    s = re.sub(r"^https?://", "", s); s = re.sub(r"^(?:www\.|m\.)", "", s)
+    return s.split("?")[0].split("#")[0].rstrip("/")
+
 def hash_of(kind, value):
-    v = canon_email(value) if kind == "email" else canon_phone(value)
+    v = canon_email(value) if kind == "email" else canon_profile(value) if kind == "profile" else canon_phone(value)
     return hashlib.sha256(f"{_salt()}|{kind}|{v}".encode()).hexdigest() if v else ""
 
 _PHONE_RX = re.compile(r"\+?\d[\d\s().\-]{7,}\d")
@@ -69,6 +77,18 @@ def _suppress(kind, value, code):
     h = hash_of(kind, value)
     if h: db.x("INSERT OR IGNORE INTO erased_contacts VALUES(?,?,?,?)", (h, kind, code, time.time()))
     return h
+
+def is_profile_erased(url_or_handle):
+    """F-18: True when this public profile (URL or handle) was erased / suppressed in this workspace or on the platform."""
+    h = hash_of("profile", url_or_handle)
+    if not h: return False
+    try:
+        _init(); return bool(db.q("SELECT 1 FROM erased_contacts WHERE hash=?", (h,), one=True))
+    except Exception: return False
+
+def suppress_profile(url_or_handle, code="prospect-optout"):
+    """F-18: never add this public profile as a lead again (a prospect's opt-out or erasure)."""
+    _init(); return _suppress("profile", url_or_handle, code)
 
 def is_erased(value):
     """True when any email or phone in `value` was erased in this workspace or on the platform. Fails open only on a missing table."""

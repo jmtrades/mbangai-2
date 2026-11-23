@@ -359,7 +359,7 @@ function Welcome({ hello, brand, onPick, composer, note, outCr }: { hello: Hello
   const p = hello?.profile ?? {};
   const bits = [p.business_name && String(p.business_name).replace(/\s*\(DEMO\)$/, ""), p.niche, p.offer, p.price && amount(Number(p.price)), p.tone && `${p.tone} tone`].filter(Boolean) as string[];
   const hour = new Date().getHours();
-  const hi = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const hi = hour < 5 ? "Hello" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";   // F-30: the browser's own timezone
   return (
     <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-center px-4 py-10 sm:px-6">
       <div className="page-enter">

@@ -49,7 +49,7 @@ def _pct(a, b):
 # ======================================================================== what's waiting + Latest feed
 def greeting(user, now=None):
     h = datetime.fromtimestamp(now or time.time(), TZ).hour
-    part = "Good morning" if 5 <= h < 12 else "Good afternoon" if 12 <= h < 18 else "Good evening"   # 00:00-04:59 is evening, not afternoon
+    part = "Hello" if h < 5 else "Good morning" if h < 12 else "Good afternoon" if h < 18 else "Good evening"   # next-da246 F-30: before 05:00 it's "Hello"
     return f"{part}, {given_name(user)}"
 
 _NOT_NAMES = {"test", "demo", "sample", "owner", "admin", "user", "member", "coach", "student", "workspace", "team", "the", "my", "mr", "mrs", "ms", "dr", "live"}   # c87 P2-5: "Live" is a mode label, not a name

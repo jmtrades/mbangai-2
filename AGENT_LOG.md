@@ -2240,3 +2240,37 @@ Live check for the verifier: Billing and Credits show the same figure (Ad review
   GBP note; credits history has only plain labels; chat "Set a weekly report" -> schedule "Weekly report, Mondays 8am", Run now completes, no webinar row.
 Needs-Junior flags still OFF: NJ-1, NJ-2, d4 STANDING_SPEND, NJ-4, NJ-25/26.
 ```
+```
+2026-11-23 Europe/London (UTC+0) | Claude Code | NEXT_da246b4c push B (F-18, F-30), COMMITTED LOCALLY, NOT PUSHED | then HANDOFF (~80% context)
+Push A 2be7be34 is on origin/master + windows-local-setup (tag pre-next-da246-20261123a) but at 05:56 UTC, ~20 min after the push, live /health still
+reported da246b4c (/readyz 200). Render deploys usually land in ~4 min; the dashboard isn't signed in on this machine, so the cause is unknown
+(auto-deploy off, build queued or failed). Push B is held until push A is confirmed live.
+| Item | Status | Note |
+| F-18 | PARTIAL | lead_search: suppression / erasure checked BEFORE insert (email/phone never_contact, and new erasure.is_profile_erased on the profile URL and
+|      |         | <platform>.com/<handle>, salted hash kind "profile"; erasure.suppress_profile for prospect opt-outs); every inserted prospect stores source_url,
+|      |         | found_at, basis "legitimate interest (B2B outreach)" and an LIA note. Off-niche / fit<40 rows were already dropped by qualify (kept).
+|      |         | Not done: opt-out line on openers, "Found on Instagram · why it fits" in the Leads row UI, F-13 business-type filter in the goal path. |
+| F-30 | DONE | greeting before 05:00 is "Hello" (office.greeting in Europe/London; Agent / CommandCentre use the browser's own timezone). |
+Tests: new test_next_da246_f18_lead_provenance 2 (F-18 fixture with an erased prospect and an off-niche store; F-30 04:45 UK). Green: fixall_lead_search 9,
+  g21_erasure 4, cm_add_c87_e11_e13_e14 7, push_a 11, addendum_g_sales 19, practice_plan, task_events, web_chat 10, autonomy_acceptance 9, agentic_fixes 30
+  (01:00 greeting now "Hello", per F-30). Web tsc 0, check.mjs passed, build clean. secret_scan 0.
+```
+
+```
+2026-11-23 Europe/London (UTC+0) | Claude Code | NEXT_da246b4c HANDOFF (stopped at ~80% context, per the standing rule) | no code in this entry
+State: push A 2be7be34 pushed (tag pre-next-da246-20261123a), NOT yet confirmed live. Push B committed locally on windows-local-setup, not pushed.
+First: confirm https://mbangai.com/health shows 2be7be34 (or check Render -> mbang-ai -> Events). Then tag pre-next-da246-20261123b on 2be7be34,
+  push push B (HEAD:master HEAD:windows-local-setup + tag), confirm /health = push B sha and /readyz 200.
+Next, in CLAUDE_NEXT_da246b4c order (P0 first):
+  1. F-11 lesson titles on VSL / webinar / scaling answers through agent.run_turn (trace chat -> coach / agent_methodlab; retrieval on).
+  2. F-12 + N10 / OB-1: Autopilot Start card + chat run_job + chat goal -> operator jobs (goal_id) listed on #/autopilot; empty state honest.
+  3. F-21 / E-10: chat webinar uses price_book.estimate("webinar_script") and confirms it before building; one webinar record; F-24 register date; F-25.
+  4. F-26 rest: refund the E2E account's misrouted 30 credits (owner tap, production data) and a generic wrong-tool refund.
+  5. F-08 rest (find_prospects browser fallback when lead search isn't connected), F-18 rest (opt-out line, "Found on ..." UI), F-13, N12 rest (real builders),
+     F-29 rest (API crawl over /api/deliverables/{id} and card meta).
+  6. P1 section 6 (F-01, F-10, F-14, F-15, F-16, F-17, F-19, F-22, P1-3 residual, member-sweep 403s), AJ-7 hosted-form qualify, U-09 / U-13, then
+     master Batch 2 and batches 3-10; OB-2..OB-10; CC-MATRIX 52 named tests; N17, N18, N20, N25; F-02, F-03, F-09, F-20, F-27.
+Skipped as already live: g21 / U-07 (591e3f70); Settings -> Privacy "Download my data" already existed (only the member Data page lacked it).
+Junior only: NJ-1 legal details, NJ-2 platform sending, d4 standing spend, NJ-4 Telegram/Twilio, NJ-25/26 display name + pricing wording (incl. USD prices, F-04),
+  the E2E account refund (F-26), whether lead search should keep auto-adding prospects at all (F-18 lawful-basis wording/LIA sign-off).
+```

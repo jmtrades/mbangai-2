@@ -177,15 +177,36 @@ def _member_owner():
         return None
 
 
+BASIS = "legitimate interest (B2B outreach)"
+LIA_NOTE = ("Public business profile, found by a search the member ran for prospects in their niche; used only for one approved business "
+            "message with an opt-out; removed and suppressed on request.")
+
+
+def _suppressed(r):
+    """F-18: the found prospect is on a never-contact / erased list (by email, phone or profile URL / handle)."""
+    try:
+        from . import action_safety, erasure
+        for k in ("email", "phone"):
+            if r.get(k) and action_safety.never_contact(r[k]): return True
+        hp = f"{str(r.get('platform') or '').lower()}.com/{str(r['handle']).lstrip('@')}" if r.get("handle") and r.get("platform") else None
+        for u in (r.get("url"), hp):
+            if u and erasure.is_profile_erased(u): return True
+    except Exception: return False
+    return False
+
+
 def _save_lead(r):
     """One prospect into this workspace's Leads (deduplicated by profile URL). Returns (lead_id, new?)."""
     url = str(r.get("url") or "")[:300]
+    if _suppressed(r): return None, False   # next-da246 F-18: suppression / erasure checked BEFORE any insert
     ex = db.q("SELECT id FROM leads WHERE source=?", (f"Lead search: {url}",), one=True)
     if ex: return ex["id"], False
     ev = sorted({f.get("source_url") for f in r.get("facts") or [] if f.get("source_url")} | ({url} if url else set()))
     answers = {"prospect": {"platform": r.get("platform"), "handle": r.get("handle"), "url": url, "followers": r.get("followers"), "offer": r.get("offer"),
                             "fit": r.get("fit"), "reasons": r.get("reasons"), "evidence_urls": ev, "source_limitation": r.get("source_limitation"),
-                            "found_via": r.get("found_via"), "label": LABEL, "contacted": False}}
+                            "found_via": r.get("found_via"), "label": LABEL, "contacted": False,
+                            # F-18: where and when it was found, and the lawful basis it is held under (UK GDPR Art. 6(1)(f))
+                            "source_url": url, "found_at": time.time(), "basis": BASIS, "lia_note": LIA_NOTE}}
     name = str(r.get("name") or r.get("handle") or url)[:120]
     lid = db.x("INSERT INTO leads(name,email,source,message,answers,score,tier,status,created,demo) VALUES(?,?,?,?,?,?,?,?,?,0)",
                (name, "", f"Lead search: {url}"[:300], f"Found by lead search ({r.get('platform') or 'web'}): {r.get('reasons') or ''}"[:500],
@@ -250,6 +271,7 @@ def find(text, n=None, user=None, save=True, search_fn=None, platforms=None):
         except Exception: mt = text or ""
         for r in rows:
             lid, new = _save_lead(r)
+            if lid is None: continue   # F-18: suppressed / erased: never inserted, never drafted
             saved.append({"lead_id": lid, "name": r.get("name"), "url": r.get("url"), "new": new})
             if new:
                 try:

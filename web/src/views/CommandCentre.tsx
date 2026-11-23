@@ -31,7 +31,7 @@ function quality(ev: Eval[]) {
     return { k, label, target, value: last?.metrics[k], at: last?.ts, provisional: prov && prov !== last ? prov.metrics[k] : undefined };
   });
 }
-function greeting() { const h = new Date().getHours(); return h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; }
+function greeting() { const h = new Date().getHours(); return h < 5 ? "Hello" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; }
 function waitingLine(w: { label: string; value: number }[]) {
   const total = w.reduce((t, x) => t + x.value, 0);
   return !w.length ? "Loading your day…" : total === 0 ? "Nothing is waiting on you." : `${total} ${total === 1 ? "thing needs" : "things need"} your call.`;
