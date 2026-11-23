@@ -256,6 +256,27 @@ def purge_suggested(now=None):
     except Exception: return 0
 
 
+def refresh_suggested(now=None):
+    """MASTER_ALL JI-04 gap: the scheduled worker's refresh of Suggested leads. Expired suggestions are purged; a suggestion whose business
+    has since asked not to be contacted moves to do_not_contact (so it is never suggested or approved again). The check fails CLOSED: if it
+    errors, the lead stays suggested (never moved into Leads). No search, no credits, nothing queued or sent."""
+    out = {"purged": purge_suggested(now), "do_not_contact": 0, "kept": 0}
+    unchecked = 0
+    for r in db.q("SELECT id, answers FROM leads WHERE status=?", (SUGGESTED,)):
+        try: p = (json.loads(r["answers"] or "{}") or {}).get("prospect") or {}
+        except (TypeError, ValueError): p = {}
+        probe = {"url": p.get("url"), "handle": p.get("handle"), "platform": p.get("platform"), "email": p.get("email"), "phone": p.get("phone")}
+        if _suppressed(probe):
+            if probe.get("skipped"): unchecked += 1; continue
+            db.x("UPDATE leads SET status='do_not_contact' WHERE id=? AND status=?", (r["id"], SUGGESTED))
+            db.audit("system", "suggested_lead_refused", f"lead:{r['id']}", "on the do-not-contact list (scheduled refresh)")
+            out["do_not_contact"] += 1
+        else:
+            out["kept"] += 1
+    if unchecked: out["unchecked"] = unchecked
+    return out
+
+
 def outreach_leads():
     """The leads outreach may work: never a suggested, opted-out or erased one."""
     return db.q("SELECT * FROM leads WHERE COALESCE(status,'') NOT IN (?, 'do_not_contact', 'unsubscribed')", (SUGGESTED,))

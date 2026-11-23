@@ -43,6 +43,33 @@ def is_spike(spend, budget):
         x = float(judgement.value("ap.j.spike", "x", SPIKE))
     except Exception: x = SPIKE
     return float(spend or 0) > x * float(budget or 0)
+
+
+def scale_step():
+    """JI-05: the owner's largest single scaling step (ap.j.max_step_default), kept inside the playbook's 10-30% range."""
+    base = playbook.rule("ads.scale")["step_pct"]
+    try:
+        from . import judgement
+        v = float(judgement.value("ap.j.max_step_default", "pct", base))
+    except Exception: v = float(base)
+    lo, hi = playbook.rule("ads.scale").get("step_range", [10, 30])
+    return int(v) if float(v).is_integer() and lo <= v <= hi else max(lo, min(hi, v))
+
+
+def pause_standing_on():
+    """JI-05: ap.j.pause_standing. Off = even a practice pause under standing approval waits for a tap."""
+    try:
+        from . import judgement
+        return bool(judgement.value("ap.j.pause_standing", "on", True))
+    except Exception: return True
+
+
+def readback_tolerance():
+    """JI-05: ap.j.budget_readback_tolerance (% of the target a read-back may differ by)."""
+    try:
+        from . import judgement
+        return float(judgement.value("ap.j.budget_readback_tolerance", "pct", 20))
+    except Exception: return 20.0
 AREA = {"ads": "meta_ads", "funnel": "hosting", "webinar": "hosting", "outreach": "social_meta", "organic": "social_meta"}
 CONNECT = {"ads": "meta_ads", "funnel": "hosting", "webinar": "hosting", "outreach": "social_meta", "organic": "social_meta"}
 SYM = {"USD": "$", "GBP": "£", "EUR": "€", "AUD": "A$", "CAD": "C$"}
@@ -586,9 +613,13 @@ def _standing(j):
     except Exception: return False
 
 
+def _no_tap(op, c, j):
+    return op == "pause" and getattr(c, "mode", "live") == "practice" and pause_standing_on() and _standing(j)
+
+
 def _act(j, c, day, now, *, stage, v, rule, op, params, shown, entry_done, entry_queued, risk):
     """Do one account change: a pause in practice under standing approval runs now (read back); anything else waits for a tap."""
-    no_tap = op == "pause" and getattr(c, "mode", "live") == "practice" and _standing(j)
+    no_tap = _no_tap(op, c, j)
     if no_tap:
         try:
             if isinstance(c, AdsAccount):
@@ -601,7 +632,7 @@ def _act(j, c, day, now, *, stage, v, rule, op, params, shown, entry_done, entry
             return _decide(j, day, now, stage=stage, variant=v["id"], rule=rule, action=op, params=params, shown=shown,
                            entry=f"I tried to {op.replace('_', ' ')} {v['name']} but it didn't go through, so nothing changed. I'll try again at the next check.",
                            status="failed", readback={"error": type(e).__name__})
-        ok = _confirmed(op, params, after)
+        ok = _confirmed(op, params, after, before=v.get("budget"))
         return _decide(j, day, now, stage=stage, variant=v["id"], rule=rule, action=op, params=params, shown=shown, approval="standing",
                        entry=entry_done if ok else f"I asked the account to {op.replace('_', ' ')} {v['name']} but reading it back it hasn't changed. I'll check again {_next(j)}.",
                        status="applied" if ok else "failed", readback=after)
@@ -611,10 +642,15 @@ def _act(j, c, day, now, *, stage, v, rule, op, params, shown, entry_done, entry
     return d
 
 
-def _confirmed(op, params, after):
+def _confirmed(op, params, after, before=None):
+    """A change counts only when the account reads it back. Budgets: within the owner's read-back tolerance of the target
+    (ap.j.budget_readback_tolerance, JI-05), and never when the read-back is still the old budget."""
     if op == "pause": return str((after or {}).get("status") or "").upper() == "PAUSED"
     if op == "set_budget":
-        try: return abs(float((after or {}).get("budget") or 0) - float(params["budget"])) < 0.01
+        try:
+            got, want = float((after or {}).get("budget") or 0), float(params["budget"])
+            if before is not None and abs(want - float(before)) >= 0.01 and abs(got - float(before)) < 0.01: return False   # unchanged
+            return abs(got - want) < 0.01 or abs(got - want) <= abs(want) * readback_tolerance() / 100.0
         except (TypeError, ValueError): return False
     return True
 
@@ -689,7 +725,7 @@ def deliver(row):
             after = c.apply(d["action"], d["variant"], d["params"], day)
     else:
         after = c.apply(d["action"], d["variant"], d["params"], day)
-    ok = _confirmed(d["action"], d["params"], after)
+    ok = _confirmed(d["action"], d["params"], after, before=(_j(d.get("shown"), {}) or {}).get("budget") if d.get("shown") else None)
     db.x("UPDATE brain_decisions SET status=?, readback=? WHERE id=?", ("applied" if ok else "failed", json.dumps(after), d["id"]))
     name = row.get("recipient") or d["variant"]; j["currency"] = j.get("currency") or (j.get("goal") or {}).get("currency") or "USD"
     if ok and d["action"] == "pause": txt, shown = f"You approved it: {name} is now off. I read it back from the account to make sure.", {}
@@ -742,7 +778,7 @@ def _ads(j, c, data, day, now):
     if all(k == "wait" for k, _ in verdict.values()) and active and not db.q("SELECT 1 FROM brain_decisions WHERE job_id=? AND action='wait'", (j["id"],), one=True):
         out.append(_decide(j, day, now, stage="measure", variant="", rule="ads.window", action="wait", params={}, shown={"days": win},
                            entry=f"Your ads are running. I judge them on {win} full days of numbers, so I'm not changing anything yet. Next check: {_next(j)}.", status="applied"))
-    step = playbook.rule("ads.scale")["step_pct"]
+    step = scale_step()   # JI-05: the owner's ap.j.max_step_default (default 20%)
     raised = set()
     for vid in losers:
         v = by[vid]; t = verdict[vid][1]; res = t["results"]

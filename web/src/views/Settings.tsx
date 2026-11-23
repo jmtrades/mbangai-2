@@ -7,6 +7,7 @@ import { Connections } from "@/components/connections";
 import { PersonaliseCard } from "@/components/Personalise";
 import { AutonomySection } from "@/views/Office";
 import { SendingSection } from "@/components/SendingCard";
+import { VideoLinkConsent } from "@/components/VideoLinkConsent";
 import { n } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -95,6 +96,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
         </div>
         {pitch ? <DemoCard s={orig} onDone={st.reload} /> : <div className="lg:col-span-2"><Connections /></div>}
         {!pitch && _.me.user.role === "owner" && <PrivacyCard />}
+        {!pitch && _.me.user.role === "owner" && <VideoLinkConsent />}
       </div>
     </>
   );

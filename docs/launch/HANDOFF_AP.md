@@ -1,6 +1,9 @@
 # Handoff (current): push E on top of e2faa77a (2026-11-23)
 
-- Base sha: e2faa77a (push D). Rollback tag: pre-all-e2faa77a.
+- Live: 06d39be6 (push E). Base sha for push F: 06d39be6. Rollback tags: pre-all-e2faa77a (push E), pre-all-06d39be6 (push F).
+- Push F = MASTER_ALL Step 0 JI gaps: JI-04 scheduled refresh of Suggested leads (ops_worker, 0 credits, no sends), JI-05 rule values read by the brain
+  (spike, max step, pause standing, read-back tolerance), JI-06 analytics prune on the schedule, JI-07 Settings tick-box consent, JI-09/JI-10 checks.
+  JI-05 values with no code path yet (vsl/funnel/outreach/email/sms/crm/acct/retry/ads.g) are read when their AP connectors are built (Step 8).
 - Push E = JI batch JI-01..11 + WIRING_TEST_ACCOUNTS sections 2/3 + LB-07 part 2 (reserved credits, research-goal estimate and hold cap).
 - Queue from now on: CLAUDE_MASTER_ALL_e2faa77a_20261123.md (replaces the old queue; it wins where it overlaps).
   - Next: MASTER_ALL Step 0 JI gaps still open (JI-04 scheduled refresh, JI-05 rule values read, JI-06 prune scheduled, JI-07 tick-box, JI-09 doc check) as push F, then Step 1 (NEW-08 onward).

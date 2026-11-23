@@ -518,6 +518,7 @@ from . import view_as as _view_as
 app.include_router(_view_as.router)
 from . import judgement as _judgement; app.include_router(_judgement.router)   # JI-05: owner-editable Autopilot judgement defaults
 from . import analytics as _analytics; app.include_router(_analytics.router)   # JI-06: cookieless public page counts (off unless OPERATOR_ANALYTICS=self)
+from . import video_links as _vlinks; app.include_router(_vlinks.router)   # MASTER_ALL JI-07: the Settings consent tick-box
 from . import operator_brain as _operator_brain; app.include_router(_operator_brain.router)   # addendum c87a9f85 OB-1..OB-9: the operator brain   # master P1-11: owner "view as member" (read-only, audited)   # master e3: Settings -> Security, two-factor sign-in (TOTP + recovery codes)
 from . import member_accountability as _macc
 app.include_router(_macc.router)   # B14: AI accountability reply to the member's own check-in, through the coach route (one charge, guards)

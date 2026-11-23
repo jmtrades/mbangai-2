@@ -61,6 +61,30 @@ def give_consent(by):
     except Exception: pass
 
 
+from fastapi import APIRouter, Body, Depends, HTTPException   # noqa: E402
+from . import auth   # noqa: E402
+
+router = APIRouter()
+
+
+def _view():
+    c = consent()
+    return {"given": bool(c), "text": CONSENT_TEXT, "at": (c or {}).get("at"), "by": (c or {}).get("by")}
+
+
+@router.get("/api/video-links/consent")
+def api_consent(u=Depends(auth.require("settings"))):
+    return _view()
+
+
+@router.post("/api/video-links/consent")
+def api_give_consent(p: dict = Body(...), u=Depends(auth.require("settings"))):
+    """MASTER_ALL JI-07 gap: the Settings tick-box. Stored once for the workspace with the time and the exact wording (audited)."""
+    if p.get("agree") is not True: raise HTTPException(422, "Tick the box to confirm.")
+    give_consent((u or {}).get("username") or "member")
+    return _view()
+
+
 def is_consent_reply(text):
     return bool(re.search(r"\bi own (?:this|the) video or have permission to use it\b", str(text or ""), re.I))
 

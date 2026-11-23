@@ -82,7 +82,9 @@ def tick_here(now=None):
     from . import delivery_bridge
     part("scheduled_emails_sent", lambda: delivery_bridge.send_due(now))   # Phase 1: approved reminders held until their send time
     from . import credits as _cr
-    part("orders_reconciled", lambda: _cr.reconcile_open_orders(now))   # F-003: a paid top-up is credited even if the webhook never came
+    part("orders_reconciled", lambda: _cr.reconcile_open_orders(now))
+    from . import lead_search as _ls
+    part("suggested_leads_refreshed", lambda: _ls.refresh_suggested(now))   # MASTER_ALL JI-04: 0 credits, no sends   # F-003: a paid top-up is credited even if the webhook never came
     return out
 
 def tick(now=None):
@@ -92,6 +94,13 @@ def tick(now=None):
     try:   # launch B: own-domain verification is box-wide (one registry), so it runs once per tick, not per workspace
         from . import custom_domains
         res["_custom_domains"] = custom_domains.tick(now)
+    except Exception:
+        traceback.print_exc()
+    try:   # MASTER_ALL JI-06: analytics clean-up on the schedule (24 h visitor hashes, 13-month aggregates); box-wide table
+        from . import analytics
+        with db.use(db.DB):
+            analytics.init(); analytics.prune(now)
+        res["_analytics_pruned"] = True
     except Exception:
         traceback.print_exc()
     for kind, c in agent_schedules._contexts():

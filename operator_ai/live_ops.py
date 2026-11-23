@@ -65,6 +65,7 @@ DEV_REVIEWED_ALLOWED = {
     "/api/auth/reset/start": "password reset for a real account", "/api/auth/reset/verify": "password reset for a real account",
     "/api/tenant/voice/reset": "member resets their own voice settings", "/api/buyers/reset-code": "owner rotates a real join code",
     "/api/auth/reset": "password reset for a real account",
+    "/api/owner/judgement/{rule_id}/reset": "owner resets one Autopilot rule to its default (JI-05; owner only, audited)",
     "/api/ops/practice-plan": "the member's own sales practice/training plan (real data, not a fixture)",
     "/api/ops/practice-plan/{action}": "the member's own sales practice/training plan (real data, not a fixture)",
     "/api/mbang/exec/areas/{aid}/practice": "explicit, per-area, labelled PRACTICE opt-in (off by default; never counted as live). "
