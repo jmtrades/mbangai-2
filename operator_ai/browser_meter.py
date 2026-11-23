@@ -6,13 +6,25 @@ default, owner-configurable), bills per STARTED minute from start to stop, and s
   * no page or state change for 3 minutes.
 Stopping settles the hold at the minutes actually used and gives the rest back. Nothing here talks to a provider.
 """
-import hashlib, json, math, threading, time
+import contextlib, contextvars, hashlib, json, math, threading, time
 
 ACTION = "browser_minute"
 CAP_MINUTES = 60
 CAP_CREDITS = 4200   # 60 minutes at 70 credits (pb-2026-11-11c)
 REPEAT_LIMIT = 5
 IDLE_SECS = 180
+
+
+# MASTER_f630 LB-07 part 2: the most minutes a run started inside this context may hold. A research goal shows its member an estimate
+# (goals.estimate) and its browser hold is never bigger than that; the run stops at the cap ('cap') and is settled at the minutes used.
+_HOLD_CAP = contextvars.ContextVar("browser_hold_cap_minutes", default=None)
+
+
+@contextlib.contextmanager
+def hold_cap(minutes):
+    tok = _HOLD_CAP.set(max(1, int(minutes)))
+    try: yield
+    finally: _HOLD_CAP.reset(tok)
 
 
 class Stop(Exception):
@@ -47,6 +59,8 @@ class BrowserRun:
         c = caps(); per = max(1e-9, credits.cost(ACTION, 1) or 0)
         self.held_minutes = int(min(c["minutes"], c["credits"] // per)) if per > 1e-9 else c["minutes"]
         self.held_minutes = max(1, self.held_minutes)
+        cap = _HOLD_CAP.get()
+        if cap is not None and cap < self.held_minutes: self.held_minutes = cap   # LB-07: never more than the estimate the member saw
         # Phase 2: hold only what the balance covers (a member with 1,000 credits can still run ~14 minutes). When that runs out the
         # run stops with why='credits': the minutes used are billed, the rest released, everything found so far is kept.
         aff = _affordable_minutes(per)
@@ -115,7 +129,7 @@ def _affordable_minutes(per):
         from . import credits
         b = credits.balance() or {}
         if not b.get("charged"): return None
-        return int(max(0.0, float(b.get("balance") or 0)) // per)
+        return int(max(0.0, float(b.get("available", b.get("balance")) or 0)) // per)   # LB-07: spendable, not the shown balance
     except Exception:
         return None
 

@@ -163,7 +163,16 @@ def _store_token(tok, sec, source, by, transport):
         try:
             pages = Graph(tok, sec, mode="connect", transport=transport, tenant=_tenant()).request("GET", "me/accounts", op="pages",
                        params={"fields": "id,name,access_token,instagram_business_account"}).get("data") or []
-            pg = next((p for p in pages if p.get("access_token")), None)
+            from . import test_accounts as TA
+            if TA.in_scope():   # WIRING 2026-11-23: the owner / test workspace lands on the test Page and the sandbox ad account only
+                want = TA.meta_page()
+                pg = next((p for p in pages if p.get("access_token") and want and str(p.get("id")) == want), None)
+                sb = TA.meta_ad_account()
+                if sb and not (connections.get("meta_ads", "ad_account_id") or ""):
+                    connections.save("meta_ads", {"ad_account_id": sb, "page_id": pg["id"] if pg else ""}, by)
+                    db.audit(by, "meta_sandbox_selected", sb, "sandbox ad account + test Page (owner / test workspace)")
+            else:
+                pg = next((p for p in pages if p.get("access_token")), None)
             if pg and "social_meta" in connections.CONN:
                 connections.save("social_meta", {"page_access_token": pg["access_token"], "page_id": pg["id"],
                                                  "ig_user_id": (pg.get("instagram_business_account") or {}).get("id", "")}, by)
@@ -181,15 +190,22 @@ def assets(transport=None):
     for a in acc[:25]:
         try: px[a["id"]] = g.pixels(a["id"])
         except MetaError: px[a["id"]] = []
-    return {"mode": "connect", "accounts": [{**a, "usable": a.get("account_status") == 1} for a in acc], "pages": g.pages(), "pixels": px}
+    from . import test_accounts as TA
+    return {"mode": "connect", "accounts": [{**a, "usable": a.get("account_status") == 1 and not TA.is_protected_meta(a.get("id")),
+                                             **({"read_only": True, "note": TA.PROTECTED_META_MSG} if TA.is_protected_meta(a.get("id")) else {}),
+                                             **({"sandbox": True} if a.get("id") == TA.meta_ad_account() and TA.in_scope() else {})} for a in acc],
+            "pages": g.pages(), "pixels": px}
 
 def select(account_id, page_id, pixel_id, by, names=None, currency=None):
     from . import connections
     from .live import meta
     if not re.fullmatch(r"act_\d+", account_id or ""): raise ValueError("ad account id must look like act_123")
     connections.save("meta_ads", {"ad_account_id": account_id, "page_id": page_id or "", "pixel_id": pixel_id or ""}, by)
+    from . import test_accounts as TA
     al = list(settings.get("meta_allowlist", []) or [])
-    if account_id not in al: settings.put("meta_allowlist", al + [account_id], by)
+    if TA.is_protected_meta(account_id):   # WIRING 2026-11-23: Ramsey Ads can be read, never allowlisted for a write
+        db.audit(by, "meta_protected_account_selected", account_id, "read-only: not added to the allowlist")
+    elif account_id not in al: settings.put("meta_allowlist", al + [account_id], by)
     n = names or {}
     for k in ("account", "page", "pixel"): settings.put(f"meta_{k}_name", n.get(k), by)
     if currency: settings.put("meta_currency", currency, by)

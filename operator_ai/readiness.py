@@ -434,3 +434,62 @@ def health_report(uptime_s, role):
     which build answered."""
     c = candidate()
     return {"ok": True, "uptime_s": int(uptime_s), "role": role, "candidate": {k: c.get(k) for k in ("sha", "dirty", "source", "build_stamp", "identified", "stale_env_sha") if k != "stale_env_sha" or c.get(k)}}
+
+
+# ================================================================ JI-10 (NJ-2): the platform sending domain (default mail.mbangai.com)
+# BLOCKED with plain reasons unless: the platform mail key is present (NAME only, never the value), the sender domain has SendGrid DKIM
+# CNAMEs (s1/s2._domainkey.<domain> -> *.sendgrid.net), SPF / return-path for that domain, the event-webhook public key is present, and
+# the owner approved platform sending. A missing record, a lookup error or a timeout is BLOCKED, never "ready" and never "unknown -> ok".
+# member_sender.off_reason() consults this (fail-closed). DNS is looked up over HTTPS (dnspython isn't in the lock) with a 3 s timeout
+# and cached for an hour; tests replace DNS.
+_MAIL_CACHE = {}
+MAIL_TTL = 3600.0
+MAIL_NEEDS = "Needs Junior: add SendGrid domain authentication for mail.mbangai.com in Cloudflare DNS (NJ-2)"
+
+
+def _doh(name, rtype, timeout=3.0):
+    import json as _json, urllib.parse as _up, urllib.request as _ur
+    url = "https://cloudflare-dns.com/dns-query?" + _up.urlencode({"name": name, "type": rtype})
+    req = _ur.Request(url, headers={"accept": "application/dns-json"})
+    with _ur.urlopen(req, timeout=timeout) as r: j = _json.loads(r.read().decode("utf-8", "replace"))
+    return [str(a.get("data") or "").strip('"') for a in j.get("Answer") or []]
+
+
+DNS = _doh
+
+
+def platform_mail_domain(refresh=False, now=None):
+    import time as _t
+    from . import member_sender as MS
+    now = now or _t.time()
+    domain = MS.sender().rsplit("@", 1)[-1].lower()
+    reasons, checks = [], {}
+    checks["key"] = bool((_os.environ.get(MS.KEY_ENV) or "").strip())
+    if not checks["key"]: reasons.append(f"{MS.KEY_ENV} isn't set on the server")
+    # Only the DNS answers are cached (1 h): the key, the event key and the owner's approval are read fresh every time, so switching
+    # them takes effect at once.
+    hit = _MAIL_CACHE.get(domain)
+    if hit and not refresh and now - hit[0] < MAIL_TTL: dns = hit[1]
+    else:
+        dns_err = None
+        def look(n, t):
+            nonlocal dns_err
+            try: return [x.lower().rstrip(".") for x in DNS(n, t, timeout=3.0)]
+            except Exception as e: dns_err = type(e).__name__; return []
+        dk = [look(f"s{i}._domainkey.{domain}", "CNAME") for i in (1, 2)]
+        rp = look(domain, "CNAME"); spf = look(domain, "TXT")
+        dns = {"dkim": all(any(x.endswith(".sendgrid.net") for x in v) for v in dk),
+               "return_path": any(x.endswith("sendgrid.net") for x in rp) or any("include:sendgrid.net" in x for x in spf), "err": dns_err}
+        _MAIL_CACHE[domain] = (now, dns)
+    checks["dkim"] = dns["dkim"]
+    if not checks["dkim"]: reasons.append(f"{domain} has no SendGrid DKIM records (s1._domainkey.{domain} and s2._domainkey.{domain})")
+    checks["return_path"] = dns["return_path"]
+    if not checks["return_path"]: reasons.append(f"{domain} has no SendGrid return-path / SPF record")
+    if dns["err"]: reasons.append(f"I couldn't check the DNS for {domain} just now ({dns['err']}), so it counts as not ready")
+    checks["event_key"] = bool((_os.environ.get("SENDGRID_EVENT_PUBLIC_KEY") or "").strip())
+    if not checks["event_key"]: reasons.append("SENDGRID_EVENT_PUBLIC_KEY isn't set (delivery and bounce events can't be verified)")
+    checks["owner_approved"] = MS._on(MS._owner_get(MS.OWNER_FLAG, False))
+    if not checks["owner_approved"]: reasons.append("the owner hasn't approved platform sending")
+    ok = all(checks.values()) and not dns["err"]
+    return {"key": "platform_mail_domain", "domain": domain, "status": "ready" if ok else "BLOCKED", "checks": checks, "reasons": reasons,
+            "needs": None if ok else MAIL_NEEDS, "checked_at": now}

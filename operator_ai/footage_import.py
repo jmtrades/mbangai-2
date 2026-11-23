@@ -106,12 +106,16 @@ def _download_http(url, dest_dir):
     return tmp, name
 
 def ytdlp():
-    return os.environ.get("OPERATOR_YTDLP") or shutil.which("yt-dlp")
+    from . import video_links   # JI-07 (NJ-17): only when OPERATOR_YTDLP is set; PATH is never searched otherwise
+    return video_links.exe()
 
 def _download_page(url, dest_dir):
     """Vimeo / Loom share pages need yt-dlp. Without it: an honest answer."""
     if YTDLP_RUN: return YTDLP_RUN(url, dest_dir), None
     exe = ytdlp()
+    from . import video_links
+    if exe and not video_links.allowed(url): raise ImportError_("I can only read public Loom or Vimeo links. Download the video and upload the file here.")
+    if exe and not video_links.consent(): raise ImportError_(video_links.CONSENT_MSG)
     if not exe:
         raise ImportError_(("Vimeo" if kind(url) == "vimeo" else "Loom") + " page links can't be downloaded on this server yet. Download the video"
                            " (Vimeo: Download button; Loom: ⋯ → Download) and upload the file here.", 501)

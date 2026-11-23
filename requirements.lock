@@ -48,3 +48,4 @@ typing_extensions==4.16.0
 urllib3==2.8.0
 uvicorn==0.54.0
 xlsxwriter==3.2.9
+yt-dlp==2026.10.26

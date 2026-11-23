@@ -103,7 +103,7 @@ Blocked on: `OPERATOR_SLACK_CLIENT_ID` is missing in Render.
 
 Steps:
 1. HighLevel Marketplace → My Apps → MBang AI. Keep the app **Private**.
-2. Under Auth, set the redirect `https://mbangai.com/api/oauth/callback/leadconnector`. Distribution type: Sub-Account.
+2. Under Auth, set the redirect `https://mbangai.com/oauth/crm/callback`. Distribution type: Sub-Account.
 3. Copy the app's **install link** (Advanced settings → Auth → Install link) and share it only with members.
    - It opens HighLevel's location picker and returns to MBang AI's callback.
    - No marketplace review is needed while the app is private.

@@ -1,0 +1,122 @@
+# Handoff (current): push E on top of e2faa77a (2026-11-23)
+
+- Base sha: e2faa77a (push D). Rollback tag: pre-all-e2faa77a.
+- Push E = JI batch JI-01..11 + WIRING_TEST_ACCOUNTS sections 2/3 + LB-07 part 2 (reserved credits, research-goal estimate and hold cap).
+- Queue from now on: CLAUDE_MASTER_ALL_e2faa77a_20261123.md (replaces the old queue; it wins where it overlaps).
+  - Next: MASTER_ALL Step 0 JI gaps still open (JI-04 scheduled refresh, JI-05 rule values read, JI-06 prune scheduled, JI-07 tick-box, JI-09 doc check) as push F, then Step 1 (NEW-08 onward).
+  - Prepared, not pushed: tests/test_AP08_meta_reader.py (RED at e2faa77a, 4 failed) + scratchpad patch p_ap08.py (MASTER_ALL Step 8 AP-08).
+- Session lock: .claude_session.lock (untracked) while this session writes.
+
+---
+
+# Handoff: corrections, autopilot and master files, plus the JI batch (2026-11-23)
+
+The session "Corrections and master file deployment" owns `operator-ai`. Ramsey's answers, in his own words: "This one owns it", "This session", "This session does it". The "Junior items prompt tasks" session has stopped and must not write here. One writer only.
+
+## Live
+- `origin/master` = `e2faa77a` (push D). `/health` shows that sha and `/readyz` returns 200.
+- Rollback tags:
+  - `pre-ap-de654c37`: the base for push D.
+  - `pre-master-f630-20261123c` = d108d5db: the base for push C.
+- **Push C (`de654c37`):**
+  - Corrections d108d5db 1–7.
+  - LB-08: PARTIAL (only ads "creative" drafts use the real builder, `ad_pack.save`).
+  - LB-09: PASS in code (chat, the Start card and onboarding).
+  - `test_acceptance_b` thread-join fixture.
+- **Push D (`e2faa77a`):**
+  - AP-20: per-day Meta insights and `derived()`.
+  - AP-04 (part): real Meta warnings.
+  - AP-19: webinar reader fix.
+  - AP-07: stop one job, pause / resume / stop all, chat controls.
+
+## Where I stopped in each file
+- **CLAUDE_CORRECTIONS_d108d5db.md:** done (push C).
+- **CLAUDE_AUTOPILOT_TRAINING_d108d5db.md:**
+  - Done:
+    - §1: done (= LB-08 partial, LB-09).
+    - §2: AP-07 done; AP-04 part done; AP-01/02/03/05/06 not checked line by line.
+    - §3.0 AP-20: done for Meta.
+    - AP-19: only the `get` → `load` bug is fixed.
+  - Next:
+    - §3.1, from AP-08 (the rest of Meta: `learning_stage_info`, `ad_review_feedback`, `/copies`), then AP-09 Google and AP-10 TikTok (neither exists), then AP-11 to AP-18.
+    - §3.2: `NOT_BUILT` must become `{}`.
+      - funnel: needs `funnel_events` (AP-17). Coordinate with JI-06 analytics (`operator_ai/analytics.py`).
+      - outreach: inbox connector / GHL.
+      - organic: IG insights.
+    - §4 onward.
+  - Point 6 of AP-20 (results from the CRM and calendar, joined by UTM or ad id) is LEFT.
+- **CLAUDE_MASTER_COMPLETE_f630ce8f.md:** not resumed since push B. Next:
+  1. The rest of LB-07: the "Reserved" display, and the research-goal hold ≤ the estimate.
+  2. §3.B LB-10.
+  3. LB-05 and onward.
+  - LB-08 builders still left: show-up reminders, openers, posts, titles, page versions. There's an xfail(strict) test for these in `tests/test_master_f630_lb08_real_builders.py`.
+
+## JI batch (CLAUDE_JUNIOR_ITEMS_PROMPT.md, untracked: never commit it)
+JI-01 to JI-11 are applied in the working tree and **uncommitted**. All 11 `tests/test_ji*.py` files pass.
+
+Files touched:
+- operator_ai: legal, lead_search, goals, lead_followups, app, api_member_areas, operator_brain (`is_spike`), public_edge, agent_ops, footage_import, oauth_connect, readiness, member_sender, launch_readiness, mfa, office, review_input.
+- New modules: `analytics.py`, `judgement.py`, `judgement_defaults.py`, `video_links.py`.
+- Other: docs/*, `requirements.lock` (+yt-dlp==2026.10.26), `tests/conftest.py` (autouse `readiness.DNS` fake and a default `SENDGRID_EVENT_PUBLIC_KEY`), web (`Leads.tsx`, `OwnerCredits.tsx`, `MetaCards.tsx`, `Autopilot.tsx` with the `AutopilotRules` mount, `AutopilotRules.tsx`, `SiteVisits.tsx`).
+
+**Related-suite failures to fix before pushing.** Only 44 of the 122 files in listrel.txt have run. The logs are in `C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\22652353-4fa5-4a79-a9d1-234873316145\scratchpad\runrel\`. Failure counts per file:
+
+| Test file | Failed |
+|---|---|
+| build_d1_platform_send | 16 |
+| corrections_d108_new06_goal_leads | 2 |
+| corrections_d108_new07_optout_wired | 1 |
+| addendum_g data_a11y | 3 |
+| addendum_g sales | 1 |
+| addendum_g security_ops | 1 |
+| autonomy_acceptance | 1 |
+| acceptance_a | 1 |
+| acceptance_b | 1 |
+| cm_add_c87_push3 | 1 |
+| ent_multiprocess | 1 |
+
+Causes found so far, both from the new safe defaults, which are correct and stay:
+- **JI-10 (platform mail is BLOCKED until ready).** `build_d1_platform_send` gets "Sending from MBang AI isn't set up on this server yet". `readiness.platform_mail_domain` needs:
+  - `MS.KEY_ENV`;
+  - DKIM s1/s2 CNAMEs and return-path for the *sender* domain;
+  - `SENDGRID_EVENT_PUBLIC_KEY`;
+  - `MS.OWNER_FLAG`.
+
+  That test uses the sender `hello@mail.example-platform.co.uk`, so the conftest DNS fake probably doesn't answer for that domain. Fix the test fixtures so the preconditions hold (key env, DNS records for its domain). Don't loosen the gate.
+- **JI-04 (found leads are only "suggested" until approved; `lead_search.auto_add()` defaults to False).** new06 and new07 expect inserted leads. In those tests, either `monkeypatch.setattr(lead_search, "auto_add", lambda: True)` (the goal path) or approve the suggested lead (end to end). No assertion is loosened.
+- The other failures haven't been triaged. Read each log first.
+
+**Incomplete or weaker than spec.** As reported by the JI session; check before logging:
+- **JI-04:**
+  - There is no scheduled lead refresh, so the "refresh inserts suggested" requirement is covered only by a static test.
+  - Not every brain or Autopilot query is checked for excluding `status='suggested'`. Only `goals.tool_openers`, `lead_followups.open_leads` and `/api/leads` exclude it.
+- **JI-05:** only `is_spike` (`ap.j.spike`) reads a value. The other 19 are stored and editable but nothing reads them. They are defaults pending Junior (NJ-AP-10).
+- **JI-06:** the daily salt is in memory, so a restart splits that day's unique counts. Check that the 24 h hash drop and the 13-month prune actually run on a schedule.
+- **JI-07:** consent is chat-only, with no UI checkbox. PARTIAL.
+- **JI-09:** `docs/APP_REVIEW/META.md` isn't checked.
+- **JI-10:** check that the item renders on the owner readiness screen.
+- **JI-01:** delete the no-op line `rep(...) if ... else None` near `_processors` in `legal.py`.
+
+**To ship the JI batch:**
+1. Fix the failures above.
+2. Run the rest of listrel.txt one file per process: 600 s cap, `PYTHONUTF8=1`, `.venv/Scripts/python.exe`. Kill any task that runs over 30 minutes.
+3. `npm run verify`.
+4. `scripts/secret_scan.py --cached` must report 0 findings.
+5. ruff F821,F823,F811,E9,B006: the baseline is 8.
+6. Tag `pre-ji-e2faa77a`.
+7. Write one AGENT_LOG entry by JI id, with the red lines from `ji_red.txt` in the JI scratchpad.
+8. Stage specific files only. Never stage: the prompt files, `C/`, the `views/current` deletion, or `data/knowledge_store`.
+9. Push `HEAD:master` (fast-forward).
+10. Wait up to 15 minutes for `/health` to show the new sha and `/readyz` to return 200.
+
+## Windows notes
+- Write LF only, with binary IO, and check for `\r\n`. Bash heredocs turn `\b` into the byte 0x08, so write patch scripts with the Write tool.
+- Never use `git stash`.
+- A scratch worktree `wt_head` is still registered and locked. Windows wouldn't delete it; leave it.
+- `test_fix3_funnel` and `test_fix4_answers` fail on Windows cp1252 unless you run with `PYTHONUTF8=1`. They pass on Linux.
+
+## Junior-only (not done, not for Claude)
+- NJ-1, NJ-2, NJ-d4, NJ-4, NJ-25/26, NJ-R1, NJ-LIA.
+- NJ-AP-1 to NJ-AP-4: test accounts (Meta BM test ad account, IG/FB test page, GHL sub-account, Google + Calendly).
+- NJ-AP-10: approve the JI-05 judgement defaults.
+- The `STANDING_SPEND` d4 switch.

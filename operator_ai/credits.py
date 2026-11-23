@@ -311,16 +311,26 @@ def plan_label(plan, c=None):
 def balance():
     if not _charged(): return {"charged": False, "message": "This workspace isn't charged credits."}
     with _lock: w = _wallet()
-    c = config(); tot = round(w["allowance_left"] + w["topup_left"], 2)
+    c = config(); tot = round(w["allowance_left"] + w["topup_left"], 2)   # spendable now (holds already set aside)
+    # MASTER_f630 LB-07 part 2 (F-08): a hold is RESERVED, not spent. The wallet takes it out up front (so two actions can't both pass on the
+    # same last credits), but the member-facing figures add it back and show it as "reserved" until the work is charged or the hold is
+    # released. `available` is what a new action can still take; internal gates read that, never `balance`.
+    held = db.q("SELECT amount, from_allow, from_topup, cycle_start FROM credit_holds WHERE status='held'") or []
+    v2 = _v2()
+    h_a = sum(float(h["from_allow"] or 0) for h in held if v2 or h["cycle_start"] == w["cycle_start"])   # v1: an earlier cycle's allowance expired
+    h_t = sum(float(h["from_topup"] or 0) for h in held)
+    reserved = round(sum(float(h["amount"] or 0) for h in held), 2)
     low = tot < float(c["low_pct"]) * max(1.0, w["allowance"]); out = tot <= 0
     per = answer_cost(); left = max(0, int(tot // per))
     msg = (f"{OUT_MSG} Your allowance refreshes on {time.strftime('%d %b %Y', time.gmtime(w['cycle_end']))}.") if out else           (f"You've used most of your free credits: about {left:,} answer{'' if left == 1 else 's'} left." if low else "")
     return {"charged": True, "plan": w["plan"], "plan_label": plan_label(w["plan"], c),
-            "allowance": w["allowance"], "allowance_left": round(w["allowance_left"], 2), "topup_left": round(w["topup_left"], 2),
-            "balance": tot, "low": low, "out": out, "message": msg, "answer_cost": per, "answers_left": left,
+            "allowance": w["allowance"], "allowance_left": round(w["allowance_left"] + h_a, 2), "topup_left": round(w["topup_left"] + h_t, 2),
+            "balance": round(tot + h_a + h_t, 2), "available": tot, "low": low, "out": out, "message": msg, "answer_cost": per, "answers_left": left,
             "out_message": OUT_MSG, "button": out_button(), "cycle_start": w["cycle_start"], "cycle_end": w["cycle_end"],
             "clock": "UTC", "topup": {"action": "POST /api/credits/topup", "packs": packs()},
-            "reserved": round(db.q("SELECT COALESCE(SUM(amount),0) s FROM credit_holds WHERE status='held'", one=True)["s"], 2),
+            "reserved": reserved,
+            "reserved_note": (f"{reserved:,.0f} credits are reserved for work in progress. They're only spent if the work runs, and "
+                              "anything unused comes back.") if reserved > 0 else "",
             "subscription": {"linked": bool(w.get("sub_id")), "status": w.get("sub_status") or ("" if w.get("sub_id") else "not linked"),
                              "renews": w["cycle_end"] if w.get("sub_id") else None,
                              "awaiting_renewal": bool(w.get("sub_id")) and time.time() >= w["cycle_end"]},

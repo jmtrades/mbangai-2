@@ -364,7 +364,24 @@ def get(rid):
     out["team"] = team(out)
     out["approvals"] = approvals(out)
     out["progress"] = {"done": sum(s["status"] in ("done", "skipped") for s in steps), "total": len(steps)}
+    out["estimate"] = estimate(out)
     return out
+
+
+def estimate(run):
+    """MASTER_f630 LB-07 part 2 (F-08): what this run can cost, shown to the member before it charges anything. Only an explicit research
+    goal opens a metered browser, for at most its browser budget (budget.browser_secs, whole minutes); every other goal uses plain search
+    and lead search (0 credits). tool_research caps the browser hold at exactly these minutes, so a hold is never bigger than this."""
+    if (run.get("kind") or "") != "research": return {"credits": 0, "browser_minutes": 0, "text": "No credits: plain web search and lead search only."}
+    b = run.get("budget") if isinstance(run.get("budget"), dict) else _j(run.get("budget"), {}) or {}
+    mins = max(1, int(-(-float(b.get("browser_secs") or DEFAULT_BUDGET["browser_secs"]) // 60)))
+    try:
+        from . import credits
+        cr = float(credits.cost("browser_minute", mins) or 0) if credits._charged() else 0.0
+    except Exception: cr = 0.0
+    return {"credits": round(cr, 2), "browser_minutes": mins,
+            "text": (f"Up to {cr:,.0f} credits: web research for at most {mins} minute{'s' if mins != 1 else ''}. Only the minutes used are "
+                     "charged; the rest is given back.") if cr else "No credits for this workspace."}
 
 def team(run):
     t = {}
@@ -503,7 +520,9 @@ def tool_research(run, step):
     if (run.get("kind") or "") != "research":   # next-da246 F-08: a clients / booked-calls goal never opens a metered browser (no 420-credit hold); plain search
         return _research_search(run, step)
     try:
-        r = _web("research", _user(run["username"]), goal=run["goal"], max_sources=4, shots=False)
+        from . import browser_meter
+        with browser_meter.hold_cap(estimate(run)["browser_minutes"]):   # LB-07 part 2: the hold is never more than the estimate shown
+            r = _web("research", _user(run["username"]), goal=run["goal"], max_sources=4, shots=False)
         src = [{"title": (x.get("title") or "")[:160], "url": x["url"], "snippet": (x.get("snippet") or x.get("text") or "")[:300], "query": run["goal"]}
                for x in r.get("sources") or [] if x.get("url")]
         _bump(run["id"], browser_secs=float(r.get("_secs") or 0))
@@ -634,6 +653,8 @@ def tool_openers(run, step):
     from . import outreach_loop
     drafts = []
     for p in board(run["id"], "prospects") or []:
+        st = db.q("SELECT status FROM leads WHERE id=?", (p.get("lead_id"),), one=True) if p.get("lead_id") else None
+        if st and st["status"] in ("suggested", "do_not_contact"): continue   # JI-04: never an opener for a lead nobody approved yet
         d = outreach_loop.draft_opener(p["name"], p.get("observation", ""))
         from . import lead_search   # CORRECTIONS_d108d5db NEW-06: a goal opener carries the same opt-out line as a lead-search opener
         drafts.append({**p, "body": lead_search.with_opt_out(d["body"]) if d.get("body") else d.get("body"), "blocked": d["guard"]["blocked"]})

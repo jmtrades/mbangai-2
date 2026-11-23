@@ -40,3 +40,29 @@ def test_member_api_wording_has_no_internal_labels():
     for mod in (build_kit, buyer):
         src = Path(mod.__file__).read_text(encoding="utf-8")
         assert "TEMPLATE FALLBACK: AI writing" not in src and "until an AI budget is switched on" not in src
+
+
+# CLAUDE_JUNIOR_ITEMS_d108d5db rule 6 / JI-01: provider and model names are allowed ONLY on the public legal pages that must name
+# processors by law. Every other legal page and the member-reachable API responses stay clean.
+LEGAL_ALLOWED = frozenset({"/privacy", "/subprocessors"})
+OTHER_PUBLIC = ("/terms", "/refunds", "/acceptable-use", "/cookies", "/ai-disclaimer", "/support", "/data-deletion")
+MEMBER_GETS = ("/api/leads/suggested", "/api/me/name", "/api/operator/jobs", "/api/operator/report", "/api/leads")
+
+
+def test_only_the_legal_allow_list_names_providers():
+    from fastapi.testclient import TestClient
+    from operator_ai import app as A
+    c = TestClient(A.app)
+    for p in OTHER_PUBLIC:
+        hits = sorted(set(m.group(0) for m in PROVIDERS.finditer(c.get(p).text)))
+        assert not hits, (p, hits)
+
+
+def test_member_api_responses_have_no_provider_names_or_rule_ids():
+    from tests.test_v2 import client
+    c = client("setter")
+    for p in MEMBER_GETS:
+        r = c.get(p)
+        if r.status_code in (403, 404): continue
+        hits = sorted(set(m.group(0) for m in PROVIDERS.finditer(r.text))) + re.findall(r"\b(?:ap|ads|crm|acct|sms|email|vsl|funnel|outreach)\.[jg]\.\w+", r.text)
+        assert not hits, (p, hits)

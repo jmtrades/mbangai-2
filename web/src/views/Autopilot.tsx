@@ -4,6 +4,7 @@
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { AutopilotRules } from "@/components/AutopilotRules";
 
 interface Entry { at: number; text: string; status: string }
 interface Job { id: number; domain: string; name: string; status: string; next_check: number; blocked: { reason?: string; connect?: string; charged?: number }; timeline: Entry[];
@@ -15,7 +16,7 @@ const STATUS: Record<string, [string, "ok" | "warn" | undefined]> = {
 };
 const when = (t: number) => new Date(t * 1000).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-export default function AutopilotView({ go }: { me: Me; go: (k: string) => void }) {
+export default function AutopilotView({ me, go }: { me: Me; go: (k: string) => void }) {
   const jobs = useAsync(() => api<{ jobs: Job[] }>("/api/operator/jobs"), []);
   const rep = useAsync(() => api<Report>("/api/operator/report"), []);
   const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState(0);
@@ -95,6 +96,7 @@ export default function AutopilotView({ go }: { me: Me; go: (k: string) => void 
           </Card>
         );
       })}
+      {me.user.role === "owner" && <AutopilotRules />}
     </>
   );
 }

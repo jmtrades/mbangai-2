@@ -12,7 +12,7 @@ interface Step { id: string; role: string; label: string; status: string; attemp
 interface Member { role: string; label: string; steps: number; done: number; status: string; now: string; due?: number }
 interface Run { id: string; goal: string; kind: string; status: string; steps: Step[]; team: Member[]; board: { role: string; key: string; value: unknown }[];
   approvals: { id: number; kind: string; recipient: string; status: string; step: string }[]; progress: { done: number; total: number };
-  report?: { markdown: string } | null; budget: Any; used: Any }
+  report?: { markdown: string } | null; budget: Any; used: Any; estimate?: { credits: number; browser_minutes: number; text: string } }
 const G = `${ASK_API}/goals`;
 const eyebrow = "text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase";
 const btn = "inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30 disabled:opacity-50";
@@ -55,6 +55,7 @@ export function GoalCard({ c }: { c: Any }) {
       <p className="mt-2 text-[14px] font-medium leading-snug">{r?.goal ?? String(c.goal ?? "")}</p>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-signal transition-all" style={{ width: `${pct}%` }} /></div>
       <p className="mt-1 text-[12px] text-muted-foreground">{prog.done} of {prog.total} steps · agents work in parallel where they can</p>
+      {r?.estimate?.text && <p className="mt-1 text-[12px] text-muted-foreground" data-testid="goal-estimate">Cost: {r.estimate.text}</p>}
 
       <p className={`${eyebrow} mt-4`}>Team board</p>
       <div className="mt-2 grid gap-2 sm:grid-cols-2" data-testid="goal-team">

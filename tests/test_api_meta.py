@@ -61,11 +61,11 @@ def test_oauth_round_trip(app, monkeypatch):
     q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(url).query))
     assert url.startswith("https://www.facebook.com/v26.0/dialog/oauth?") and q["redirect_uri"] == "https://app.example.test/api/assistant/meta/oauth/callback"
     r = c.get("/api/assistant/meta/oauth/callback", params={"code": "c1", "state": q["state"]}, follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"].endswith("?meta=connected")
+    assert r.status_code == 303 and r.headers["location"].endswith("meta=connected")
     s = c.get(P + "/status").json(); assert s["connected"] and s["token_source"] == "oauth" and TOKEN not in json.dumps(s)
     r = c.get(P + "/oauth/callback", params={"code": "c1", "state": q["state"]}, follow_redirects=False)
-    assert r.headers["location"].endswith("?meta=failed")                                   # single-use state
-    assert c.get(P + "/oauth/callback", params={"error": "access_denied"}, follow_redirects=False).headers["location"].endswith("?meta=cancelled")
+    assert r.headers["location"].endswith("meta=failed")                                   # single-use state
+    assert c.get(P + "/oauth/callback", params={"error": "access_denied"}, follow_redirects=False).headers["location"].endswith("meta=cancelled")
 
 def test_token_assets_select_live_cap_disconnect(app):
     c, _ = owner(app)

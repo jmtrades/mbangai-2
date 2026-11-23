@@ -9,7 +9,7 @@ One row per provider. Register the exact URI (no trailing slash, no query) in th
 | Stripe | Stripe dashboard > Connect > Settings > Redirects | `https://mbangai.com/api/oauth/callback/stripe` | read_write |
 | Netlify | Netlify > User settings > Applications > OAuth | `https://mbangai.com/api/oauth/callback/netlify` | set in the app |
 | Calendly | Calendly developer portal > your app | `https://mbangai.com/api/oauth/callback/calendly` | set in the app |
-| HighLevel | HighLevel Marketplace > your app > Advanced settings > Auth | `https://mbangai.com/api/oauth/callback/leadconnector` | contacts.readonly contacts.write opportunities.readonly opportunities.write workflows.readonly conversations.readonly conversations.write conversations/message.write calendars.readonly calendars/events.write locations.readonly |
+| HighLevel | HighLevel Marketplace > your app > Advanced settings > Auth | `https://mbangai.com/oauth/crm/callback` | contacts.readonly contacts.write opportunities.readonly opportunities.write workflows.readonly conversations.readonly conversations.write conversations/message.write calendars.readonly calendars/events.write locations.readonly |
 | Slack | api.slack.com/apps > OAuth & Permissions | `https://mbangai.com/api/oauth/callback/slack` | chat:write incoming-webhook |
 | Microsoft 365 | Entra admin center > App registrations > Authentication | `https://mbangai.com/oauth/microsoft/callback` | openid profile email offline_access User.Read Mail.ReadWrite Mail.Send MailboxSettings.ReadWrite; openid profile email offline_access User.Read Calendars.ReadWrite OnlineMeetings.ReadWrite; openid profile email offline_access User.Read Files.ReadWrite.All Sites.ReadWrite.All; openid profile email offline_access User.Read Chat.ReadWrite ChannelMessage.Send OnlineMeetings.ReadWrite Team.ReadBasic.All |
 | Notion | notion.so/my-integrations > Public integration | `https://mbangai.com/oauth/notion/callback` | set in the app |
@@ -47,3 +47,5 @@ One row per provider. Register the exact URI (no trailing slash, no query) in th
 - **Canva (local dev):** `http://127.0.0.1:<port>/oauth/canva/callback`. Canva rejects `localhost`.
 - **TikTok:** `/oauth/tiktok/callback` belongs to Content Posting (`tiktok_content`). TikTok Ads stays on `/api/oauth/callback/tiktok`.
 - **Higgsfield webhook (not an OAuth redirect):** `https://mbangai.com/api/higgsfield/webhook`.
+
+Meta data deletion callback (Meta app → App settings → Basic → Data deletion request URL): `https://mbangai.com/meta/data-deletion`

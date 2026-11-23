@@ -128,7 +128,8 @@ def test_parallel_actions_cannot_overdraw_and_failed_actions_refund(app, boss):
         assert credits.balance()["balance"] == 4                                      # never below zero
         with pytest.raises(RuntimeError):
             with usage.hold("browser_page", 1, "DEMO failing action"):              # 0.3 credits reserved ...
-                assert credits.balance()["balance"] == 3.7 and credits.balance()["reserved"] == 0.3
+                b = credits.balance()   # LB-07 part 2: reserved is shown apart and not taken off the visible balance until it is spent
+                assert b["balance"] == 4 and b["reserved"] == 0.3 and b["available"] == 3.7
                 raise RuntimeError("provider down")
         assert credits.balance()["balance"] == 4 and credits.balance()["reserved"] == 0   # ... and given back
         with usage.hold("browser_page", 1, "DEMO ok"): pass

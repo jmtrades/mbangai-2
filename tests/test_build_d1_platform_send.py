@@ -32,7 +32,10 @@ def ws(monkeypatch):
         from operator_ai.live import net
         monkeypatch.setattr(net, "request", no_network)
     except Exception: pass
-    monkeypatch.delenv(MS.KEY_ENV, raising=False); monkeypatch.delenv(MS.SENDER_ENV, raising=False)
+    monkeypatch.delenv(MS.SENDER_ENV, raising=False)
+    # JI-10: platform sending is fail-closed on readiness.platform_mail_domain(), which needs the key NAME present. The transport is
+    # stubbed below and the network is blocked above, so the value is never used.
+    monkeypatch.setenv(MS.KEY_ENV, "SG.test-stub-never-used")
     sent = []
     monkeypatch.setattr(EM, "PLATFORM_TRANSPORT", lambda msg: sent.append(msg) or f"stub-{len(sent)}")
     real_mode = hub.mode
@@ -195,7 +198,7 @@ def test_off_and_never_started_keeps_the_connect_email_message(ws):
 
 
 def test_not_set_up_without_server_key(ws, monkeypatch):
-    monkeypatch.setattr(EM, "PLATFORM_TRANSPORT", None)
+    monkeypatch.setattr(EM, "PLATFORM_TRANSPORT", None); monkeypatch.delenv(MS.KEY_ENV, raising=False)   # no transport and no key
     _switch(True, True)
     assert MS.platform_on() is False and MS.status()["state"] == "not_set_up"
     assert MS.start_verify(ME, {"username": "boss"})["sent"] is False

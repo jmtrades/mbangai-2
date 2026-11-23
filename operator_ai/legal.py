@@ -133,7 +133,7 @@ CSS = ("body{font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;max-width
        "nav a,footer a{margin-right:14px;display:inline-block;min-height:24px}footer{margin-top:40px;border-top:1px solid #ddd;padding-top:12px}"
        "code{background:#f3f3f3;padding:1px 4px;border-radius:4px}body{overflow-wrap:anywhere}.tw{overflow-x:auto;max-width:100%}table{border-collapse:collapse;font-size:14px}td,th{border:1px solid #ddd;padding:4px 8px;text-align:left}"
        "blockquote{border-left:3px solid #ccc;margin:8px 0;padding:4px 12px;color:#333}")
-_NAV = "".join(f"<a href='/{k}'>{v.replace(' Policy', '').replace(' of Service', '')}</a>" for k, v in PAGES.items())
+_NAV = "".join(f"<a href='/{k}'>{v.replace(' Policy', '').replace(' of Service', '')}</a>" for k, v in PAGES.items()) + "<a href='/subprocessors'>Subprocessors</a>"
 
 def _v(k):
     """A business detail for display: the env value, or the visible placeholder. Never invented."""
@@ -185,18 +185,121 @@ def _contact():
             + ("" if _na(vat) else f"; VAT number {_v('OPERATOR_LEGAL_VAT_NO')}")
             + (f"; ICO registration {e(_env(ICO_ENV))}" if _env(ICO_ENV) and not _na(_env(ICO_ENV)) else "") + ".")
 
+# CLAUDE_JUNIOR_ITEMS_d108d5db JI-01 (NJ-14): ONE list of the companies that process data for us. The Privacy "Who processes data for us"
+# list and the public /subprocessors page are both built from it, so they can't drift. category: core | on_use (member_connected is
+# generated from the connector registry below). `active` says whether that on-use processor is switched on on this server.
+HOSTING_REGION = "United States (Oregon)"   # JI-02: Render region of this service; OPERATOR_HOSTING_REGION overrides it
+def hosting_region():
+    v = _env(HOSTING_ENV)
+    v = re.sub(r"(?i)^the\s+", "", v or "").strip()   # the sentence already says "in the ..."
+    return v[:120] if v and not _is_placeholder(v) else HOSTING_REGION
+
+def backup_provider():
+    """The off-site backup storage provider, named from the configured endpoint host (never invented)."""
+    from urllib.parse import urlsplit
+    host = (urlsplit(_env("OPERATOR_OFFSITE_S3_ENDPOINT")).hostname or "").lower()
+    if not host: return None
+    for suffix, name in (("r2.cloudflarestorage.com", "Cloudflare R2"), ("backblazeb2.com", "Backblaze B2"), ("amazonaws.com", "AWS S3"),
+                         ("wasabisys.com", "Wasabi"), ("digitaloceanspaces.com", "DigitalOcean Spaces")):
+        if host == suffix or host.endswith("." + suffix): return name
+    return host
+
+def _offsite_on():
+    try:
+        from . import offsite_backup
+        return offsite_backup.configured()
+    except Exception: return False
+
+def _sentry_on(): return bool(_env("OPERATOR_SENTRY_DSN") or _env("SENTRY_DSN"))
+
+def _twilio_on():
+    if _env("OPERATOR_TWILIO_ACCOUNT_SID") or _env("TWILIO_ACCOUNT_SID"): return True
+    try:
+        from . import connections
+        with db.use(db.DB): return bool(connections.has("sms"))
+    except Exception: return False
+
+SUBPROCESSORS = [
+    {"company": "Render Services, Inc.", "purpose": "Hosting and the database", "data": "All workspace data", "location": "United States (Oregon)", "category": "core"},
+    {"company": "xAI Corp.", "purpose": "the language model that drafts answers, copy and reports", "data": "What you type and the context needed to answer it", "location": "United States", "category": "core"},
+    {"company": "Twilio SendGrid", "purpose": "Transactional email (sign-in, receipts, messages you approve)", "data": "Recipient address and the message", "location": "United States", "category": "core"},
+    {"company": "Cloudflare, Inc.", "purpose": "DNS, network protection and inbound email routing", "data": "Network data (IP address, request) and inbound email", "location": "Global / United States", "category": "core"},
+    {"company": "Stripe", "purpose": "Payments, subscriptions, invoices and tax", "data": "Billing details (we never see your full card number)", "location": "Ireland / United States", "category": "core"},
+    {"company": "Brave Software, Inc.", "purpose": "Web search for public business profiles (lead search)", "data": "The search words; no member personal data", "location": "United States", "category": "core"},
+    {"company": "Google LLC", "purpose": "\u201cContinue with Google\u201d sign-in", "data": "Your name and email from Google", "location": "United States", "category": "core"},
+    {"company": "Higgsfield", "purpose": "Image and video generation, only when you ask for creatives", "data": "The creative brief", "location": "United States", "category": "on_use"},
+    {"company": "LiveKit", "purpose": "Live audio and video calls, only when you start a call", "data": "Call audio and video in transit", "location": "United States", "category": "on_use"},
+    {"company": "ElevenLabs", "purpose": "Voice, only if you choose an ElevenLabs voice (the text to be spoken is sent to it)", "data": "The text to be spoken", "location": "United States", "category": "on_use"},
+    {"company": "Telegram", "purpose": "Alerts to the platform owner only", "data": "Operational alerts (no member content)", "location": "Global", "category": "on_use"},
+    {"company": "Slack", "purpose": "Messages to your Slack, when you connect it", "data": "What you ask the app to post", "location": "United States", "category": "on_use"},
+    {"company": "Twilio", "purpose": "Text messages (SMS), once switched on", "data": "Recipient number and the message", "location": "United States", "category": "on_use", "active": _twilio_on},
+    {"company": "Sentry", "purpose": "Error reports, once error tracking is switched on", "data": "Technical error details", "location": "United States", "category": "on_use", "active": _sentry_on},
+    {"company": "backup", "purpose": "Encrypted off-site backups, once configured", "data": "Encrypted database backups", "location": "Depends on the storage region", "category": "on_use", "active": _offsite_on},
+]
+SPEECH_LINE = "Speech-to-text and the stock voice: self-hosted on our servers, no third party."
+
+def subprocessors():
+    out = []
+    for s in SUBPROCESSORS:
+        d = {k: v for k, v in s.items() if k != "active"}
+        fn = s.get("active")
+        d["active"] = True if fn is None else bool(fn())
+        if s["company"] == "backup":
+            bp = backup_provider() if d["active"] else None
+            d["company"] = f"Backup storage ({bp})" if bp else "Backup storage (not configured)"
+        out.append(d)
+    return out
+
+def member_connected():
+    """JI-01: services a member connects themselves (not our subprocessors), generated from the connector registry."""
+    from . import oauth_connect
+    return sorted(((k, v.get("label") or k) for k, v in oauth_connect.PROV.items()), key=lambda x: x[1].lower())
+
+def _stt_local():
+    try:
+        from . import voice_agent
+        return "local" in str(voice_agent.stt_status().get("engine") or "").lower()
+    except Exception: return False
+
 def _processors():
-    """Sub-processors the code actually calls (see SYSTEM_INVENTORY.md external hosts). Optional ones only when that feature is used."""
-    return ("<ul><li><b>Render</b> (hosting and the database disk, where all workspace data lives).</li>"
-            "<li><b>xAI</b> (the language model that drafts answers, copy and reports; transcription and speech when voice is used).</li>"
-            "<li><b>Stripe</b> (card payments, subscriptions, invoices and tax; we never see or store your full card number).</li>"
-            "<li><b>Higgsfield</b> (image and video generation, only when you ask for creatives).</li>"
-            "<li><b>LiveKit</b> (live audio and video calls, only when you start a call).</li>"
-            "<li><b>ElevenLabs</b> (voice, only if you choose one of its voices).</li>"
-            "<li><b>SendGrid</b> (email delivery, only for messages you approve).</li>"
-            "<li><b>Cloudflare</b> (network protection and, if you use it, custom-domain routing).</li>"
-            "<li><b>Netlify</b> (only if you publish through your own Netlify account).</li>"
-            "<li>The services you connect yourself (for example Meta, Google, Microsoft, TikTok, GoHighLevel, Calendly, Slack), which receive only what you ask the app to send them.</li></ul>")
+    e = html.escape
+    items = "".join(f"<li data-sp='{e(s['company'])}'><b>{e(s['company'])}</b> ({e(s['purpose'])}{'' if s['active'] else '; not active on this server'}).</li>"
+                    for s in subprocessors())
+    stt = ("<li>Speech-to-text and the stock voice run on our own servers; audio is not sent to a third party. If you choose an ElevenLabs voice, "
+           "the text to be spoken is sent to ElevenLabs.</li>") if _stt_local() else ""
+    return (f"<ul>{items}{stt}<li>The services you connect yourself (for example Meta, Google, Microsoft, TikTok, GoHighLevel, Calendly, Slack), which "
+            "receive only what you ask the app to send them.</li></ul><p>The full list, with what each one receives and where, is on the "
+            "<a href='/subprocessors'>Subprocessors</a> page.</p>")
+
+EXPORT_PARTS = ("tables", "agent_memory", "notifications", "schedules", "playbooks", "sites", "manifest.json")
+EXPORT_TEXT = ("The workspace owner can download everything the workspace holds at any time in Settings \u2192 Privacy &amp; data \u2192 Download. "
+               "The file is a ZIP of machine-readable JSON files (one per data table, plus your saved memory, notifications, schedules, playbooks "
+               "and the pages the app built for you, with a manifest). Passwords, sign-in sessions and connected-app tokens are never included.")
+
+def _backup_days():
+    if not _offsite_on(): return None
+    try: return max(1, int(_env("OPERATOR_OFFSITE_KEEP", "14")))
+    except ValueError: return 14
+
+def deletion_text():
+    n = _backup_days()
+    return ("When you close your account or ask us to delete your data, we delete the workspace from our live systems within 30 days. "
+            + (f"Encrypted backups are kept for up to {n} days and then overwritten. " if n else "")
+            + "Invoices and payment records are kept for 6 years because the law requires it. Disconnecting a service deletes its stored token immediately.")
+
+def transfers_text():
+    return (f"Your workspace data is stored on servers run by Render in the {e_(hosting_region())}. Some of our other providers also process data in "
+            "the United States (see <a href='/subprocessors'>Subprocessors</a>). Transfers out of the UK and EEA rely on the UK International "
+            "Data Transfer Addendum or the EU Standard Contractual Clauses.")
+
+def e_(v): return html.escape(str(v))
+
+def _lead_search_notice():
+    em = html.escape(details().get("OPERATOR_SUPPORT_EMAIL") or SUPPORT_EMAIL_DEFAULT)
+    return ("<h2>Lead search</h2><p>MBang AI helps members find businesses that publicly advertise services. We use only public business information "
+            "(such as a business name, public profile and public contact route), note where and when it was found, and let members choose whether "
+            "to contact a business. Every first message says how to opt out, and we stop all contact from every MBang AI workspace as soon as someone "
+            f"asks. To object, email <a href='mailto:{em}'>{em}</a>.</p>")
 
 @router.get("/privacy", include_in_schema=False)
 def privacy():
@@ -208,7 +311,7 @@ def privacy():
 <li><b>Workspace content</b>: what you type into the app, files you upload, leads and contacts you add, drafts, approvals and an audit log of actions.</li>
 <li><b>Connected accounts</b>: when you connect a service (for example Meta, Google, TikTok, GoHighLevel, Stripe, a mailbox), its access token or key. Tokens are stored encrypted per workspace and are never shown back to you or anyone else.</li>
 <li><b>Advertising data you authorise</b>: if you connect Meta, Google Ads or TikTok, the app reads your ad accounts, campaigns, ad sets, ads, Pages and performance insights so it can report results and, only after you approve each change, create, pause or edit ads. Spending money or publishing always waits for your explicit approval unless you turn on a standing permission with a daily cap.</li>
-<li><b>Calls and voice</b>: only if you use calls or voice features, the audio is processed to produce transcripts and replies.</li>
+<li><b>Calls and voice</b>: only if you use calls or voice features, the audio is processed to produce transcripts and replies{' on our own servers' if _stt_local() else ''}.</li>
 <li><b>Billing</b>: your plan, credit balance and history, and invoices. Card details are handled by Stripe.</li>
 <li><b>Abuse prevention</b>: to stop free credits being claimed twice, we keep one-way keyed hashes (not the raw values) of the email, phone, card fingerprint, device and network range used.</li>
 <li><b>Technical data</b>: basic server logs (time, path, status code) for security and reliability.</li></ul>
@@ -220,16 +323,37 @@ def privacy():
 <li>We don't use data from Meta, Google or TikTok APIs for anything other than the features you use in your own workspace, and we don't transfer it to data brokers.</li>
 <li>Google user data is handled in line with the Google API Services User Data Policy, including its Limited Use requirements.</li></ul>
 <h2>Who processes data for us</h2>{_processors()}
-<h2>International transfers</h2><p>Some of these providers process data outside the UK and EEA (for example in the United States). Where they do, transfers rely on the UK International Data Transfer Addendum or the EU Standard Contractual Clauses offered by each provider. {_hosting_sentence()}</p>
+{_lead_search_notice()}
+<h2>International transfers</h2><p>{transfers_text()}</p>
 <h2>How long we keep it</h2>
-<p>Workspace data is kept while your account is active. Disconnecting a service deletes its stored token immediately. If a paid plan ends because payment failed, your data is kept for {BS.DATA_KEEP_DAYS} days so that paying restores everything, and then it is reviewed for deletion. When you close your account or ask us to delete your data, we delete it within 30 days, except records we must keep by law (for example invoices and payment records).</p>
+<p>Workspace data is kept while your account is active. If a paid plan ends because payment failed, your data is kept for {BS.DATA_KEEP_DAYS} days so that paying restores everything, and then it is reviewed for deletion. {deletion_text()}</p>
 <h2>Your rights</h2>
-<p>The workspace owner can download everything the workspace holds, or request its deletion, in the app under Settings → Privacy &amp; data. You can also ask to access, correct, export or delete your data, object to processing, or withdraw consent, by emailing us (above). You can also complain to the Information Commissioner's Office (ico.org.uk). See <a href='/data-deletion'>Data deletion</a> for how to delete, and the <a href='/support'>Support</a> page for help.</p>
+<p>{EXPORT_TEXT} The owner can also request deletion there. You can also ask to access, correct, export or delete your data, object to processing, or withdraw consent, by emailing us (above). You can also complain to the Information Commissioner's Office (ico.org.uk). See <a href='/data-deletion'>Data deletion</a> for how to delete, and the <a href='/support'>Support</a> page for help.</p>
 <h2>Cookies</h2><p>See the <a href='/cookies'>Cookie Policy</a>.</p>
 <h2>Children</h2><p>MBang AI is for businesses and is not meant for anyone under 18.</p>
 <h2>Security</h2>
 <p>Connection secrets are encrypted at rest with a per-workspace key; workspaces are isolated from each other; every outgoing action is logged.</p>
 <h2>Changes</h2><p>We'll update the version and date above and tell active users in the app about material changes.</p>""", "privacy", "How MBang AI collects, uses, stores and deletes your data, who processes it, and your rights under UK GDPR.")
+
+@router.get("/subprocessors", include_in_schema=False)
+def subprocessors_page():
+    e = html.escape
+    def row(s):
+        state = "active" if s["active"] else "not active"
+        return (f"<tr data-sp='{e(s['company'])}'><td>{e(s['company'])}</td><td>{e(s['purpose'])}</td><td>{e(s['data'])}</td>"
+                f"<td>{e(s['location'])}</td><td>{state}</td></tr>")
+    sp = subprocessors()
+    head = "<tr><th>Company</th><th>What for</th><th>What it receives</th><th>Where</th><th>On this server</th></tr>"
+    core = "".join(row(s) for s in sp if s["category"] == "core"); on = "".join(row(s) for s in sp if s["category"] == "on_use")
+    mc = "".join(f"<li data-mc='{e(k)}'>{e(label)}</li>" for k, label in member_connected())
+    return _page("Subprocessors", f"""
+<p>We use the companies below to run MBang AI. Each is bound by a data-processing agreement and handles only the data needed for its job. We will update this page at least 30 days before adding a new core subprocessor. Last updated {UPDATED}.</p>
+<p>Your workspace data is stored on servers run by Render in the {e(hosting_region())}.</p>
+<h2>Core</h2><div class='tw'><table>{head}{core}</table></div>
+<h2>Only when used</h2><div class='tw'><table>{head}{on}</table></div>
+<p>{e(SPEECH_LINE.split(':')[0])}: self-hosted on our servers, no third party.</p>
+<h2>Services you connect yourself</h2><p>These are not our subprocessors: you connect them to your own workspace and they receive only what you ask the app to send. Listed for transparency.</p><ul>{mc}</ul>
+<p>Questions: {_contact()}</p>""", "subprocessors", "The companies that process data for MBang AI, what each one receives and where.")
 
 @router.get("/terms", include_in_schema=False)
 def terms():
@@ -297,7 +421,7 @@ COOKIES = [("opai_session", "Cookie", "Keeps you signed in to the app", "Strictl
 def cookies():
     rows = "".join(f"<tr><td>{n}</td><td>{t}</td><td>{w}</td><td>{c}</td><td>{l}</td></tr>" for n, t, w, c, l in COOKIES)
     return _page("Cookie Policy", f"""
-<p>MBang AI itself uses only strictly necessary cookies and storage, so the app doesn't need to ask for consent. Pages that members publish with MBang AI may use a Meta pixel or Google Tag Manager to measure their ads: those load <b>only after the visitor chooses Allow</b>, and saying no is just as easy. The choice can be changed later from the page.</p>
+<p>MBang AI itself uses only strictly necessary cookies and storage, so the app doesn't need to ask for consent. We count page visits without cookies or tracking identifiers. Pages that members publish with MBang AI may use a Meta pixel or Google Tag Manager to measure their ads: those load <b>only after the visitor chooses Allow</b>, and saying no is just as easy. The choice can be changed later from the page.</p>
 <div class='tw'><table><tr><th>Name</th><th>Type</th><th>What it does</th><th>Category</th><th>How long</th></tr>{rows}</table></div>
 <p>Contact: {_contact()}</p>""", "cookies", "MBang AI uses one essential sign-in cookie and no analytics or advertising cookies.")
 
@@ -326,8 +450,7 @@ def support():
 HOSTING_ENV = "OPERATOR_HOSTING_REGION"   # G13 (Junior decision): e.g. "the United States (Oregon)". Unset = neutral wording, no place named.
 def _hosting_sentence():
     v = _env(HOSTING_ENV)
-    if v and not _is_placeholder(v): return f"Workspace data is hosted in {html.escape(v[:120])}."
-    return "Workspace data is stored by our hosting provider (listed above), which may be outside the UK."
+    return transfers_text()
 
 def _self_serve_steps():
     """G13: the public page says exactly what Settings → Privacy & data does (office.export_bytes / request_delete / cancel_delete)."""
@@ -339,11 +462,10 @@ def _self_serve_steps():
              f"Nothing is erased for {cancel} days: until then you can cancel it on the same card, and the workspace keeps working.")
     return (f"<h2>Do it yourself in the app (workspace owner)</h2>"
             f"<p>Open <b>Settings → Privacy &amp; data</b>. Only the owner of a workspace sees this card; team members ask their workspace owner.</p>"
-            f"<ul><li><b>Download my data</b>: a ZIP file straight away, with one file per kind of record (chats, builds, leads, drafts and approvals, memory, credit history), "
-            f"your published pages and the form entries they collected, and a manifest listing what is inside. Passwords, sign-in sessions and connected-app keys are never included.</li>"
+            f"<ul><li><b>Download my data</b>: {EXPORT_TEXT}</li>"
             f"<li><b>Request deletion</b>: type <b>{html.escape(phrase)}</b> and confirm. You get a reference code at once. {after} "
             f"After that we complete the deletion within {erase} days of your request. You can check the reference below at any time. "
-            f"Records we must keep by law (for example invoices and payment records) are kept.</li></ul>")
+            f"{deletion_text()}</li></ul>")
 
 @router.get("/data-deletion", include_in_schema=False)
 def data_deletion_page():

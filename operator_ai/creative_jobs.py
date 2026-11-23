@@ -223,7 +223,7 @@ def resume_paused(now=None):
     tid = _tenant_id(); out = []
     try:
         b = _cr.balance() or {}
-        avail = float(b.get("balance") or 0) if b.get("charged") else float("inf")
+        avail = float(b.get("available", b.get("balance")) or 0) if b.get("charged") else float("inf")
     except Exception: return out
     for jid, j in sorted(_load().items(), key=lambda kv: kv[1].get("paused_at", 0)):
         if j.get("status") != "paused_for_credits" or j.get("tenant") != tid: continue
@@ -436,7 +436,7 @@ def _bal():
     try:
         from . import credits as _cr
         if not _cr._charged(): return None
-        bb = _cr.balance(); return float(bb.get("balance") or 0)
+        bb = _cr.balance(); return float(bb.get("available", bb.get("balance")) or 0)   # LB-07: spendable now
     except Exception: return None
 
 

@@ -167,9 +167,8 @@ def t_report_now(turn, sid, c, user):
 def ytdlp_path():
     """G15: the video downloader from OPERATOR_YTDLP or PATH (never a dev-box path). None until it is installed on the server
     (Junior decision: approve yt-dlp for public Loom/Vimeo links, or uploads only)."""
-    import os, shutil
-    p = (os.environ.get("OPERATOR_YTDLP") or "").strip() or shutil.which("yt-dlp") or ""
-    return p if p and Path(p).is_file() else None
+    from . import video_links   # JI-07 (NJ-17): only when OPERATOR_YTDLP is set; PATH is never searched otherwise
+    return video_links.exe()
 
 def video_link_ready():
     """True only when a video link can really be opened here: the downloader and ffmpeg are both on the server."""
@@ -194,35 +193,30 @@ def _video_url_ok(url):
 def fetch_transcript(url, max_secs=600):
     from . import voice
     url = _video_url_ok(url)
-    exe = ytdlp_path()
-    if not exe or not video_link_ready():
-        from . import review_input as _ri
-        raise VideoLinkOff(_ri.UPLOAD_MSG)
+    from . import video_links   # JI-07: one gate (env on, Loom / Vimeo only, consent, audio only, temp files removed)
+    if not video_link_ready(): raise VideoLinkOff(video_links.OFF_MSG)
+    raw = video_links.download_audio(url, max_secs=max_secs)
     with tempfile.TemporaryDirectory() as d:
-        r = subprocess.run([exe, "-q", "--no-playlist", "--no-warnings", "--ignore-config", "--no-exec", "-f", "ba/b", "--max-filesize", "200M",
-                            "--download-sections", f"*0-{max_secs}", "-o", f"{d}/v.%(ext)s", "--", url], capture_output=True, text=True, timeout=240)
-        fs = list(Path(d).glob("v.*"))
-        if r.returncode != 0 or not fs:
-            err = (r.stderr or "").lower()
-            if "confirm you" in err and "bot" in err:
-                raise ValueError("YouTube is blocking automatic downloads from this server right now, so I can't pull that one. "
-                                 "Upload the video or audio file here (or share a Loom, Vimeo or direct .mp4 link) and I'll transcribe and review it.")
-            raise ValueError("That video link didn't open: it may be private, deleted or need a login. Share a public link, or upload the video file here."
-                             if any(x in err for x in ("404", "not found", "private", "login", "unavailable", "does not exist", "unable")) or not fs else "I couldn't pull that video. Upload the file here instead.")
+        src = Path(d) / "a.src"; src.write_bytes(raw)
         out = Path(d) / "a.mp3"
-        subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(fs[0]), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "48k", "-t", str(max_secs), str(out)], check=True, timeout=180)
+        subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(src), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "48k", "-t", str(max_secs), str(out)], check=True, timeout=180)
         return voice.stt(out.read_bytes(), "audio/mpeg")
 
 def t_video_review(turn, sid, c, user):
     from . import voice
     url = str(c.get("url") or (VIDEO_URL.search(turn.user_text) or [""])[0])
     turn.step(sid, label="Pulling the audio from the video", status="running", detail=url[:120])
+    try:   # JI-07: the one-time consent can come in the same message ("I own this video or have permission to use it")
+        from . import video_links as _vl
+        _vl.record_consent_from(turn.user_text, (user or {}).get("username", "member") if isinstance(user, dict) else user)
+    except Exception: pass
     try: tr = fetch_transcript(url)
     except (ValueError, subprocess.SubprocessError, OSError) as e:
         from . import review_input as _ri, fallback as _fb
         _fb.void_charge()   # retest 29b01706 #4: a video that couldn't be opened is never scored or charged
         turn.step(sid, label="Couldn't open the video", status="blocked", detail=str(e)[:160])
-        turn.say(_ri.UPLOAD_MSG if isinstance(e, VideoLinkOff) else _ri.VIDEO_MSG)   # G15: no downloader here -> upload the file instead
+        from . import video_links as _vl
+        turn.say(_ri.UPLOAD_MSG if isinstance(e, VideoLinkOff) else str(e) if isinstance(e, _vl.NeedsConsent) else _ri.VIDEO_MSG)   # G15: no downloader here -> upload the file instead
         if re.search(r"\b(?:funnel|page|site|landing|vsl|webinar|ad)\b", re.sub(agent.URL, " ", turn.user_text or ""), re.I):   # fix5: never a dead end
             turn.emit({"t": "suggest", "items": ["Review my funnel", "Here's the script: ", "Build me a VSL funnel"]})
         return {"tool": "video_review", "blocked": "link", "unfetchable": True, "credits": 0, "final": True}

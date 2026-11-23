@@ -186,8 +186,9 @@ def test_collected_env_names_are_a_fallback_and_missing_reports_canonical_names(
 
 
 def test_redirect_split_existing_eight_unchanged_new_providers_pretty(creds):
-    for p in ("google", "tiktok", "stripe", "netlify", "calendly", "leadconnector", "slack"):
+    for p in ("google", "tiktok", "stripe", "netlify", "calendly", "slack"):
         assert oc.redirect_uri(p) == f"{BASE}/api/oauth/callback/{p}"
+    assert oc.redirect_uri("leadconnector") == f"{BASE}/oauth/crm/callback"   # JI-08: the URI registered on the HighLevel app
     assert oc.redirect_uri("notion") == f"{BASE}/oauth/notion/callback"
     assert oc.redirect_uri("tiktok_content") == f"{BASE}/oauth/tiktok/callback"
     assert oc.provider_for_slug("tiktok") == "tiktok_content" and oc.provider_for_slug("crm") == "leadconnector"

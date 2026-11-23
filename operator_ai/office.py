@@ -50,7 +50,13 @@ def _pct(a, b):
 def greeting(user, now=None):
     h = datetime.fromtimestamp(now or time.time(), TZ).hour
     part = "Hello" if h < 5 else "Good morning" if h < 12 else "Good afternoon" if h < 18 else "Good evening"   # next-da246 F-30: before 05:00 it's "Hello"
-    return f"{part}, {given_name(user)}"
+    name = given_name(user)
+    if name == "there" and (user or {}).get("role") == "owner":   # JI-11: then the workspace owner display name (owner only)
+        try:
+            from . import console
+            name = given_name({"display": console.owner_name() or ""})
+        except Exception: name = "there"
+    return f"{part}, {name}" if name != "there" else f"{part}."   # JI-11: no name -> "Good morning." (never "there", "Live", "Owner")
 
 _NOT_NAMES = {"test", "demo", "sample", "owner", "admin", "user", "member", "coach", "student", "workspace", "team", "the", "my", "mr", "mrs", "ms", "dr", "live"}   # c87 P2-5: "Live" is a mode label, not a name
 

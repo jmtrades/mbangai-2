@@ -112,7 +112,9 @@ class Clock:
 def test_browser_run_holds_only_what_the_balance_covers_and_pauses(ws):
     _drain(leave=1000)                                   # 1,000 credits = 14 minutes at 70
     clk = Clock(); run = BM.BrowserRun(job_id="b-short", clock=clk).start()
-    assert run.held_minutes == 14 and run.short and _bal() == 1000 - 14 * 70
+    b = credits.balance()   # LB-07 part 2: a hold is reserved, not deducted; what can be spent drops by it
+    assert run.held_minutes == 14 and run.short and float(b["available"]) == 1000 - 14 * 70
+    assert float(b["balance"]) == 1000 and float(b["reserved"]) == 14 * 70
     for i in range(13):
         clk.t += 60; run.observe("step", {"i": i}); run.state(i)
     clk.t += 60

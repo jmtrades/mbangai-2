@@ -120,6 +120,9 @@ class LiveGHL:
     def __init__(self, creds, tenant="-"):
         c = dict(creds or {})
         if not c.get("private_token") or not c.get("location_id"): raise GHLDisabled("missing GHL token / location id")
+        from .. import test_accounts as TA   # WIRING 2026-11-23: owner / test workspace: the sandbox location only
+        why = TA.ghl_location_reason(c["location_id"])
+        if why: raise GHLDisabled(why)
         self._t, self.loc, self.tenant, self.cal_id = c["private_token"], c["location_id"], tenant, c.get("calendar_id") or ""
     def _req(self, method, path, **kw):
         from ..live import net

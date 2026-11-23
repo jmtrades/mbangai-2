@@ -4,6 +4,7 @@ row says where it was found and why it fits; the price book lists lead search at
 import json, uuid
 import pytest
 from operator_ai import tenancy, db, lead_search, prospect_finder, price_book, member_context, public_pages
+pytestmark = pytest.mark.usefixtures("lead_auto_add_on")   # JI-04: these tests cover leads already in Leads (owner auto-add on); the default is tests/test_ji04_lead_auto_add_off.py
 
 PW = "correct-horse-battery-1"
 ROWS = [

@@ -37,10 +37,10 @@ def oauth_start(request: Request, u=Depends(R("ads"))):
 @router.get(P + "/oauth/callback")
 def oauth_callback(request: Request, code: str = "", state: str = "", error: str = "", u=Depends(R("ads"))):
     back = (request.scope.get("root_path", "") or "") + "/"
-    if error: return RedirectResponse(back + "?meta=cancelled", 303)
+    if error: return RedirectResponse(back + "?oauth_error=cancelled&meta=cancelled", 303)
     try: meta_ads.oauth_callback(code, state, _user(u))
-    except MetaError: return RedirectResponse(back + "?meta=failed", 303)
-    return RedirectResponse(back + "?meta=connected", 303)
+    except MetaError as e: return RedirectResponse(back + f"?oauth_error={getattr(e, 'kind', None) or 'failed'}&meta=failed", 303)
+    return RedirectResponse(back + "?connected=meta&meta=connected", 303)
 
 @router.post(P + "/token")
 def token(body: dict = Body(...), u=Depends(R("ads"))):

@@ -162,4 +162,32 @@ def _review_gated_providers_ready_in_tests(monkeypatch):
     # Launch FINAL A-4 keeps Google and TikTok Ads "Coming soon" until OPERATOR_PROVIDERS_READY names them (O-2 done).
     # The OAuth suites test the connected path; tests/test_launch_final_a4_connectors.py removes this to prove the gate.
     monkeypatch.setenv("OPERATOR_PROVIDERS_READY", "google,tiktok")
-
+
+
+
+@_pytest.fixture(autouse=True)
+def _platform_mail_dns_in_tests(monkeypatch):
+    # JI-10: platform sending is fail-closed on the sender domain's SendGrid DNS. Tests never touch real DNS: every domain answers with
+    # SendGrid DKIM + return-path records and the event-webhook key is present, so suites that send keep their behaviour.
+    # tests/test_ji10_platform_mail_readiness.py replaces DNS and the env to prove each BLOCKED case.
+    from operator_ai import readiness as _rd
+    def _dns(name, rtype, timeout=3.0):
+        n = str(name).lower()
+        if rtype == "CNAME" and n.split(".", 1)[0] in ("s1", "s2") and "._domainkey." in n: return [n.split(".", 1)[0] + ".domainkey.u1.wl.sendgrid.net."]
+        if rtype == "CNAME": return ["u1.wl.sendgrid.net."]
+        return []
+    monkeypatch.setattr(_rd, "DNS", _dns)
+    if not os.environ.get("SENDGRID_EVENT_PUBLIC_KEY"): monkeypatch.setenv("SENDGRID_EVENT_PUBLIC_KEY", "test-event-key")
+    _rd._MAIL_CACHE.clear()
+    yield
+    _rd._MAIL_CACHE.clear()
+
+
+@_pytest.fixture
+def lead_auto_add_on(monkeypatch):
+    # JI-04: found leads are "suggested" until a member approves each one (lead_search.auto_add() defaults to False). Suites that test what
+    # happens AFTER a lead is in Leads (openers, goal steps, follow-ups) use this: the owner's "Add found leads automatically" switch on.
+    # The suppression / fail-closed / opt-out checks still run. tests/test_ji04_lead_auto_add_off.py proves the default.
+    from operator_ai import lead_search as _ls
+    monkeypatch.setattr(_ls, "auto_add", lambda: True)
+    yield

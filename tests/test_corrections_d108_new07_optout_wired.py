@@ -4,6 +4,7 @@ marks the lead do_not_contact, rejects its pending queue items, and a later sear
 import json, uuid
 import pytest
 from operator_ai import tenancy, db, lead_search, prospect_finder, member_context, erasure
+pytestmark = pytest.mark.usefixtures("lead_auto_add_on")   # JI-04: these tests cover leads already in Leads (owner auto-add on); the default is tests/test_ji04_lead_auto_add_off.py
 
 PW = "correct-horse-battery-1"
 ROWS = [

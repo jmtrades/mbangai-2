@@ -273,7 +273,7 @@ def test_p2_5_live_is_not_a_name_and_a_member_can_set_theirs(member):
     from operator_ai import office
     assert office.given_name({"display": "Live Owner"}) == "there"
     c = member["c"]
-    assert c.post("/api/me/name", json={"name": "1234"}).status_code == 400
+    assert c.post("/api/me/name", json={"name": "1234"}).status_code == 422   # JI-11: invalid name -> 422
     r = c.post("/api/me/name", json={"name": "  Priya  "})
     assert r.status_code == 200 and r.json()["greeting_name"] == "Priya"
     assert c.get("/api/me").json()["user"]["display"] == "Priya"

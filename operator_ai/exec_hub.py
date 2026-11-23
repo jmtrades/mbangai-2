@@ -410,6 +410,9 @@ def propose(aid, op, payload, user, thread_id=None):
     if o.get("owner_only") and m == "live" and not can_approve(user):   # money / outside-account writes: only the owner may even propose them live
         return _refuse(ExError(f"{a['label']}: only the workspace owner can ask for this on the live account, so nothing ran.",
                                "Ask the owner to do it, or rehearse in practice mode.", "role", 403), "ex_refused_role")
+    from . import test_accounts as _TA   # WIRING 2026-11-23: Ramsey Ads / a non-sandbox GHL location: refused, never queued
+    _why = _TA.propose_block(aid, a.get("conn"), m, op, payload)
+    if _why: return _refuse(ExError(_why, "Use the sandbox account for this workspace.", "blocked", 403), "ex_refused_protected")
     pol = None
     if aid in AD_AREAS:   # ad_policy: the one allow/deny list for ad writes (fail closed; audited)
         from . import ad_policy as AP

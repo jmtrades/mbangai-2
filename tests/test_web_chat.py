@@ -1,6 +1,7 @@
 """w5: web_tools registry + agent_web chat wiring (offline: search/fetch stubbed)."""
 import pytest
 from operator_ai import db, web_tools, agent, agent_web, hiring, prospect_finder as pf, research
+pytestmark = pytest.mark.usefixtures("lead_auto_add_on")   # JI-04: these tests cover leads already in Leads (owner auto-add on); the default is tests/test_ji04_lead_auto_add_off.py
 
 OWNER = {"username": "owner", "role": "owner"}
 

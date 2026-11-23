@@ -4,6 +4,7 @@ retries, resume after restart, budgets, one consolidated report, tenant isolatio
 import json, threading, time, pytest
 from operator_ai import tenancy, db, goals, prospect_scan, threads
 from tests.exec_fakes import tenant as _tenant, OWNER
+pytestmark = pytest.mark.usefixtures("lead_auto_add_on")   # JI-04: these tests cover leads already in Leads (owner auto-add on); the default is tests/test_ji04_lead_auto_add_off.py
 def tenant(**k): return _tenant(fund=True, **k)   # builds are billed at their fixed price (Phase 2)
 
 @pytest.fixture(autouse=True)

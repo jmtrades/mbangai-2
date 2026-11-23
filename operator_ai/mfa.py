@@ -208,11 +208,23 @@ def mfa_disable(p: dict = Body(...), u=Depends(_ME)):
 _NAME_RX = __import__("re").compile(r"^[^\W\d_][^\W\d_ .'-]*(?:[ .'-]+[^\W\d_]+)*\.?$", __import__("re").UNICODE)
 
 
+@router.get("/api/me/name")
+def get_display_name(u=Depends(_ME)):
+    """JI-11: the signed-in user's own name (what the greeting uses)."""
+    r = db.q("SELECT display FROM users WHERE username=?", (u["username"],), one=True)
+    from . import office
+    name = (r or {}).get("display") or ""
+    return {"name": name, "greeting_name": office.given_name({**u, "display": name})}
+
+
 @router.post("/api/me/name")
 def set_display_name(p: dict = Body(...), u=Depends(_ME)):
-    """c87 P2-5: the name the app greets you with ("Good morning, Junior."). Letters, spaces, hyphens and apostrophes; 1-60 characters."""
-    name = " ".join(str(p.get("name") or "").split())[:60]
-    if not name or not _NAME_RX.match(name): raise HTTPException(400, "Use your name: letters, spaces, hyphens or apostrophes.")
+    """c87 P2-5 / JI-11: the name the app greets you with ("Good morning, Junior."). Letters, spaces, hyphens and apostrophes; 1-60
+    characters; only your own (naming another user is 403); audited. Invalid -> 422."""
+    if p.get("username") not in (None, "", u["username"]): raise HTTPException(403, "You can only change your own name.")
+    raw = str(p.get("name") or "")
+    name = " ".join(raw.split())
+    if not name or len(name) > 60 or not _NAME_RX.match(name): raise HTTPException(422, "Use your name: letters, spaces, hyphens or apostrophes, up to 60 characters.")
     db.x("UPDATE users SET display=? WHERE username=?", (name, u["username"]))
     db.audit(u["username"], "display_name_changed", f"user:{u['username']}", "")
     from . import office

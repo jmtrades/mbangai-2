@@ -92,7 +92,7 @@ def quote(pkg, only=None):
     try: per = float(price_book.action_credits(ACTION, 1))
     except Exception: per = 0.0
     total = round(per * n, 2)
-    try: bal = float((credits.balance() or {}).get("balance") or 0) if charged else None
+    try: bal = float((lambda b: b.get("available", b.get("balance")))(credits.balance() or {}) or 0) if charged else None
     except Exception: bal = None
     return {"ads": n, "per_ad": per, "credits": total if charged else 0, "list_credits": total, "charged": charged, "balance": bal,
             "balance_after": (round(bal - total, 2) if bal is not None else None),

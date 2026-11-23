@@ -9,6 +9,7 @@ import re
 import uuid
 
 import pytest
+pytestmark = pytest.mark.usefixtures("lead_auto_add_on")   # JI-04: these tests cover leads already in Leads (owner auto-add on); the default is tests/test_ji04_lead_auto_add_off.py
 
 from operator_ai import db, exec_hub as hub, llm, tenancy, workers
 from operator_ai import lead_search as LS, prospect_finder as PF, outreach_loop as OL, agent_web as AW

@@ -5,6 +5,7 @@ import json
 import pytest
 from operator_ai import tenancy, db, goals, prospect_scan, lead_search, erasure, threads
 from tests.exec_fakes import tenant as _tenant, OWNER
+pytestmark = pytest.mark.usefixtures("lead_auto_add_on")   # JI-04: these tests cover leads already in Leads (owner auto-add on); the default is tests/test_ji04_lead_auto_add_off.py
 
 ROWS = [{"name": f"Coach {i}", "handle": f"coach{i}", "platform": "instagram", "url": f"https://instagram.com/coach{i}", "followers": "12k",
          "offer": "12-week programme", "fit": 70, "niche_match": True, "reasons": [f"online fitness coach, runs a free challenge #{i}"]} for i in range(3)]

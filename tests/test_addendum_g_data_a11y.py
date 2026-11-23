@@ -25,7 +25,7 @@ def test_deletion_page_describes_the_in_app_self_serve_path_first(monkeypatch):
     monkeypatch.delenv("OPERATOR_VIKTOR_WIPE", raising=False)
     t = legal.data_deletion_page().body.decode()
     for needle in ("Settings → Privacy &amp; data", "Download my data", "Request deletion", "DELETE MY ACCOUNT", "manifest",
-                   "Passwords, sign-in sessions and connected-app keys are never included", "Nothing is erased for 7 days", "within 30 days of your request",
+                   "Passwords, sign-in sessions and connected-app tokens are never included", "Nothing is erased for 7 days", "within 30 days of your request",
                    "Only the owner of a workspace sees this card"):
         assert needle in t, needle
     assert t.index("Do it yourself in the app") < t.index("By email")          # self-serve first, email second
@@ -39,12 +39,13 @@ def test_deletion_page_follows_the_wipe_switch(monkeypatch):
 
 def test_hosting_place_is_neutral_by_default_and_named_only_when_set(monkeypatch):
     monkeypatch.delenv("OPERATOR_HOSTING_REGION", raising=False)
+    for page in (legal.data_deletion_page(), legal.privacy()):   # JI-02: the real Render region by default (legal.HOSTING_REGION), never "may be outside the UK"
+        t = page.body.decode()
+        assert "servers run by Render in the United States (Oregon)" in t and "may be outside the UK" not in t
+    monkeypatch.setenv("OPERATOR_HOSTING_REGION", "United States (Ohio)")
     for page in (legal.data_deletion_page(), legal.privacy()):
         t = page.body.decode()
-        assert "stored by our hosting provider" in t and "Oregon" not in t
-    monkeypatch.setenv("OPERATOR_HOSTING_REGION", "the United States (Oregon)")
-    for page in (legal.data_deletion_page(), legal.privacy()):
-        assert "Workspace data is hosted in the United States (Oregon)." in page.body.decode()
+        assert "servers run by Render in the United States (Ohio)" in t
     monkeypatch.setenv("OPERATOR_HOSTING_REGION", "{HOSTING_REGION}")            # a placeholder is never shown
     assert "{HOSTING_REGION}" not in legal.data_deletion_page().body.decode()
 
@@ -199,7 +200,7 @@ def test_no_dev_box_path_and_downloader_comes_from_env_or_path(no_downloader, tm
 def test_video_link_without_downloader_says_upload_instead(no_downloader):
     from operator_ai import agent_ops, review_input as RI
     with pytest.raises(agent_ops.VideoLinkOff) as e: agent_ops.fetch_transcript(LOOM)
-    assert "Upload the video file instead" in str(e.value)
+    assert "Reading video links is switched off on this server" in str(e.value) and "Upload the video or audio file here instead" in str(e.value)   # JI-07 wording
     with pytest.raises(RI.Unfetchable) as u: RI.resolve(LOOM)
     assert u.value.msg == RI.UPLOAD_MSG and u.value.reason == "no_downloader" and "no credits were used" in u.value.msg
     with pytest.raises(ValueError): agent_ops.fetch_transcript("http://127.0.0.1:8850/x.mp4")   # unsafe links still refused first

@@ -5,6 +5,7 @@ a duplicate artifact; pure steps still retry with backoff. Network is mocked; no
 import json, threading, time, pytest
 from operator_ai import tenancy, db, goals, prospect_scan
 from tests.exec_fakes import tenant, OWNER
+pytestmark = pytest.mark.usefixtures("lead_auto_add_on")   # JI-04: these tests cover leads already in Leads (owner auto-add on); the default is tests/test_ji04_lead_auto_add_off.py
 
 ROWS = [{"name": f"Coach {i}", "platform": "instagram", "url": f"https://instagram.com/coach{i}", "niche": "fitness", "followers": "12k",
          "offer": "12-week programme", "fit": f"runs a free challenge #{i}"} for i in range(3)]

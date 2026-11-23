@@ -2470,3 +2470,12 @@ Verified again by the Junior-items session after taking over the folder (live/me
   (60 s budget; times out only under parallel load), test_AP07 3, AP19 1, AP20 8, meta_live 14, office_chat 6, cm_add_c87_push3 21,
   fix3_brand 3, fix3_nav 27, launch_polish 6, p9_item13 8, perfect_inputs 7, ship_fixes_20261115 80; web npm verify: UI checks passed.
 Next: AUTOPILOT_TRAINING section 3.1 connectors (AP-08 rest, AP-17 funnel_events so NOT_BUILT.funnel goes), 3.2, section 4 jobs.
+
+```
+2026-11-23 Europe/London (UTC+0) | Claude Code | HANDOFF (corrections / autopilot / master files + JI batch)
+Live e2faa77a (push D), /readyz 200. Owner of operator-ai: this session (Ramsey). Full state: docs/launch/HANDOFF_AP.md; resume: docs/launch/RESUME_AP.md.
+CORRECTIONS_d108d5db: done (push C de654c37). AUTOPILOT_TRAINING_d108d5db: stopped before section 3.1 AP-08 (AP-20 Meta, AP-07, AP-04 part, AP-19 defect
+  done in push D; LB-08 partial). MASTER_COMPLETE_f630ce8f: next = LB-07 rest, then LB-10.
+JI batch (JI-01..11): applied in the working tree, UNCOMMITTED; JI tests green; ~30 related-suite reds from the JI-04 / JI-10 fail-closed
+  defaults to fix in fixtures; 78 of 122 related files not yet run. Not pushed.
+```

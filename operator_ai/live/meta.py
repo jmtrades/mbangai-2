@@ -27,7 +27,8 @@ class MetaDisabled(Exception):
 def allowlist():
     from .. import settings
     from ..adapters import ads as ads_mod
-    return sorted({*(settings.get("meta_allowlist", []) or []), *ads_mod.ALLOWLIST})
+    from .. import test_accounts as TA   # WIRING 2026-11-23: sandbox ad account in the owner / test workspace; Ramsey Ads never
+    return sorted(a for a in {*(settings.get("meta_allowlist", []) or []), *ads_mod.ALLOWLIST, *TA.allowlist_extra()} if not TA.is_protected_meta(a))
 
 def gates(account_id=None):
     """Return {'ok': bool, 'reasons': [...]} for the bound tenant. Never raises; never returns secret values."""
@@ -114,6 +115,9 @@ class MetaClient:
             j = self.get(path, **{**params, "after": nxt})
         return out
     def post(self, path, **data):
+        from .. import test_accounts as TA
+        why = TA.meta_write_ok(path=f"{path} {json.dumps(data, default=str)[:2000]}")
+        if why: raise MetaDisabled([why])   # Ramsey Ads: never written, whatever called this
         if read_only(): raise MetaReadOnly()
         from .. import spend_guard as _SG
         _SG.require(f"live_meta:POST {str(path)[-60:]}", spends=_SG.write_spends(data))   # hardening2: approved ticket or nothing

@@ -8,6 +8,7 @@ import json, os, shutil, subprocess, time
 from pathlib import Path
 import pytest
 from operator_ai import auth, db, task_events as te
+pytestmark = pytest.mark.usefixtures("lead_auto_add_on")   # JI-04: these tests cover leads already in Leads (owner auto-add on); the default is tests/test_ji04_lead_auto_add_off.py
 
 ROOT = Path(__file__).resolve().parents[1]
 

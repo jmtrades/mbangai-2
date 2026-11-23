@@ -90,6 +90,10 @@ def off_reason():
     f = flags()
     if not (f["box"] and f["owner"]): return ("off", OFF_MSG)
     if not f["configured"]: return ("not_set_up", NOT_SET_UP_MSG)
+    try:   # JI-10 (NJ-2): the sending domain must be authenticated; any doubt is "not ready" (fail-closed)
+        from . import readiness
+        if readiness.platform_mail_domain()["status"] != "ready": return ("domain_not_ready", NOT_SET_UP_MSG)
+    except Exception: return ("domain_not_ready", NOT_SET_UP_MSG)
     return None
 
 

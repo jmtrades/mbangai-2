@@ -104,6 +104,12 @@ class Graph:
     def request(self, method, path, *, op="", params=None, data=None, files=None, write=None, idem=None, lookup=None):
         """One Graph call with backoff and audit. lookup(): for creates whose outcome is unknown, returns the object if it exists."""
         write = (method != "GET") if write is None else write
+        if write and op != "revoke_permissions":   # WIRING 2026-11-23: Ramsey Ads is never written, in any mode
+            from . import test_accounts as _TA
+            _why = _TA.meta_write_ok(self.account, f"{path} {json.dumps(data or params or {}, default=str)[:2000]}")
+            if _why:
+                self._log(op=op, method=method, path=re.sub(r"^https?://[^/]+", "", path), status=0, error="blocked: protected account")
+                raise MetaError(_why, status=None, fix="Pick the sandbox or another ad account.", kind="protected")
         if write and op != "revoke_permissions":   # hardening2: no approved spend_guard ticket -> no ad write, practice or live
             from . import spend_guard as _SG
             _SG.require(f"meta_graph:{op}", spends=_SG.write_spends(data) if not files and "adimages" not in path else False)

@@ -33,7 +33,16 @@ from . import auth, db, playbook
 DAY = 86400.0
 EVERY = {"ads": 1.0, "funnel": 1.0, "webinar": 1.0, "outreach": 1.0, "organic": 1.0}   # days between checks
 STANDING_SPEND = False   # d4 is Junior's switch: until it's on, every budget raise waits for the owner's tap
-SPIKE = 1.5              # judgement: a day's spend above 1.5x the daily budget is a spike -> stop and ask
+SPIKE = 1.5              # judgement default (ap.j.spike); the live value comes from judgement.get, owner-editable (JI-05)
+
+
+def is_spike(spend, budget):
+    """JI-05: a day's spend above the owner's ap.j.spike multiple (default 1.5x) of the daily budget is a spike."""
+    try:
+        from . import judgement
+        x = float(judgement.value("ap.j.spike", "x", SPIKE))
+    except Exception: x = SPIKE
+    return float(spend or 0) > x * float(budget or 0)
 AREA = {"ads": "meta_ads", "funnel": "hosting", "webinar": "hosting", "outreach": "social_meta", "organic": "social_meta"}
 CONNECT = {"ads": "meta_ads", "funnel": "hosting", "webinar": "hosting", "outreach": "social_meta", "organic": "social_meta"}
 SYM = {"USD": "$", "GBP": "£", "EUR": "€", "AUD": "A$", "CAD": "C$"}
@@ -514,7 +523,8 @@ def _real_builder(j, kind, vname, best):
 
 
 def _make_draft(j, variant, params, entry):
-    """N12: a `draft` decision really builds the draft (an internal step, no ask) and queues its publish / send as ONE approval card.
+    """N12: a `draft` decision really builds the draft (an internal step, no ask) and queues ONE approval card that marks it ready (NEW-02:
+    approving it publishes and sends nothing).
     Built from the member's own results and the best version so far (OB-8); no AI, no invented figures. Returns (deliverable_id, queue_id)."""
     from . import mbang
     kind = str(params.get("kind") or "version")
@@ -708,7 +718,7 @@ def _ads(j, c, data, day, now):
         sl = _since_last(j["id"], v["id"])   # a variant changed on day d is judged again only on numbers from day d on
         series = [x for x in _daily(j["id"], v["id"], day) if x["day"] >= sl]
         last = series[-1] if series else None
-        if last and v.get("budget") and last.get("spend", 0) > SPIKE * float(v["budget"]):
+        if last and v.get("budget") and is_spike(last.get("spend", 0), v["budget"]):
             out.append(_decide(j, day, now, stage="spend", variant=v["id"], rule=None, action="ask", params={},
                                shown={"spend": round(last["spend"], 2), "budget": v["budget"]},
                                entry=f"{v['name']} spent {_money(j, last['spend'])} yesterday on a {_money(j, v['budget'])} daily budget. That's a spike, so I've stopped changing anything until you've checked it.",

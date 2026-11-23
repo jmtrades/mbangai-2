@@ -15,7 +15,7 @@ from . import db
 LEADFU = re.compile(r"\bfollow[- ]?ups?\s+(?:up\s+)?(?:with\s+|on\s+)?(?:my\s+|the\s+|all\s+|any\s+)?(?:\w+\s+)?leads?\b[^.?!\n]{0,40}?\b(?:who|that|which)?\s*(?:haven'?t|have not|hasn'?t|didn'?t|did not|don'?t|aren'?t)\s+(?:replied|responded|answered|got back|come back)"
                     r"(?:[^.?!\n]{0,20}?\b(?:in|for|after|within)\s+(?P<n>\d{1,2}|one|two|three|four|five|seven|a)\s+(?P<u>days?|weeks?))?", re.I)
 WORDS = {"one": 1, "a": 1, "two": 2, "three": 3, "four": 4, "five": 5, "seven": 7}
-CLOSED = ("replied", "booked", "time arranged", "won", "lost", "closed", "unsubscribed", "do_not_contact", "member")
+CLOSED = ("replied", "booked", "time arranged", "won", "lost", "closed", "unsubscribed", "do_not_contact", "member", "suggested")   # JI-04: suggested = not approved
 # lead.status values that mean "never contact again" in every path (sweep, reactivation, cleaner)
 OPTED = ("unsubscribed", "do_not_contact", "opted_out", "opt_out", "opted-out", "cancelled", "canceled", "stop", "never_contact")
 STATUSES = ("open", "replied", "booked", "opted_out", "cleaner")
@@ -264,3 +264,9 @@ def sweep(n_days=None, now=None, owner=None):
         if r["held"] not in ("recent_contact",): held.append({"lead_id": l["id"], "reason": r["held"], **({"queue_ids": r["queue_ids"]} if r.get("queue_ids") else {})})
     db.audit("lead_followups", "sweep", f"days:{n_days}", f"checked={len(leads)} drafted={len(out)} held={json.dumps(skipped)}")
     return {"checked": len(leads), "drafted": len(out), "queue_ids": out, "skipped": skipped, "held": held}
+
+
+def open_leads():
+    """JI-04: the leads the follow-up sweep may work (never a closed or suggested one)."""
+    if not db.q("SELECT name FROM sqlite_master WHERE name='leads'"): return []
+    return db.q("SELECT * FROM leads WHERE COALESCE(status,'') NOT IN (%s)" % ",".join("?" * len(CLOSED)), CLOSED)

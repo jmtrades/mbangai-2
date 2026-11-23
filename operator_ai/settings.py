@@ -23,7 +23,7 @@ SIGNOFF_FLAGS = ("legal_reviewed_at", "legal_reviewer_note", "accountant_vat_sig
 # d1 (GA-01) platform sending: the box-only MASTER kill switch (owner database, scripts/tenant_admin.py platform-send). The owner console
 # switch platform_send_enabled (member_sender.py) only works while this is ON too. Both default OFF.
 SEND_FLAGS = ("live_platform_send_enabled",)
-BOX_ONLY = {"live_meta_enabled", "live_calendar_enabled", "meta_allowlist", *LIVE_SWITCHES, *BILLING_FLAGS, *SIGNOFF_FLAGS, *SEND_FLAGS}   # never writable over HTTP
+BOX_ONLY = {"live_meta_enabled", "live_calendar_enabled", "meta_allowlist", "use_test_accounts", *LIVE_SWITCHES, *BILLING_FLAGS, *SIGNOFF_FLAGS, *SEND_FLAGS}   # never writable over HTTP
 _ready = {}
 def _init():
     """Once per database file per process (was a CREATE TABLE write-statement on EVERY settings read). A replaced file re-inits."""

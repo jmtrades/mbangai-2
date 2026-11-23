@@ -41,6 +41,42 @@ def lead_search_run(p: dict = Body(...), u=Depends(R("leads"))):
             "saved": len(res.get("saved") or []), "openers": len(res.get("openers") or [])}
 
 
+@router.get("/api/leads/suggested")
+def leads_suggested(u=Depends(R("leads"))):
+    """JI-04: leads lead search found, waiting for a member to approve each one (not in the CRM, not worked by outreach)."""
+    from . import lead_search
+    return {"rows": lead_search.suggested_rows(), "days": lead_search.suggested_days(), "auto_add": lead_search.auto_add()}
+
+
+@router.post("/api/leads/{lid}/approve")
+def leads_approve(lid: int, u=Depends(R("leads"))):
+    from . import lead_search
+    return lead_search.approve(lid, u["username"])
+
+
+@router.post("/api/leads/{lid}/dismiss")
+def leads_dismiss(lid: int, u=Depends(R("leads"))):
+    from . import lead_search
+    return lead_search.dismiss(lid, u["username"])
+
+
+AUTO_NOTE = ("Off: found leads wait in Suggested leads until someone approves each one. Leave this off until the lead-search assessment is "
+             "signed off.")
+
+
+@router.get("/api/leads/auto-add")
+def leads_auto_add(u=Depends(R("settings"))):
+    from . import lead_search
+    return {"on": lead_search.auto_add(), "note": AUTO_NOTE if not lead_search.auto_add() else "On: found leads go straight into Leads."}
+
+
+@router.post("/api/leads/auto-add")
+def leads_auto_add_set(p: dict = Body(...), u=Depends(R("settings"))):
+    from . import lead_search
+    lead_search.set_auto_add(bool((p or {}).get("on")), u["username"])
+    return leads_auto_add(u)
+
+
 @router.post("/api/leads")
 def lead_create(p: dict = Body(...), u=Depends(R("leads"))):
     name, email = _s(p, "name", 120), _s(p, "email", 200).lower()

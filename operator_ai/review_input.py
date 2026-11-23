@@ -69,6 +69,7 @@ def _video(url):
         tr = agent_ops.fetch_transcript(url) or {}
     except Exception as e:
         if type(e).__name__ == "VideoLinkOff": raise Unfetchable(UPLOAD_MSG, "no_downloader") from None   # G15
+        if type(e).__name__ == "NeedsConsent": raise Unfetchable(str(e), "consent") from None   # JI-07: ask for the one-time consent
         raise Unfetchable(VIDEO_MSG, "video") from None
     text = str(tr.get("text") or "").strip()
     if words(text) < MIN_WORDS: raise Unfetchable(VIDEO_MSG, "no_speech")

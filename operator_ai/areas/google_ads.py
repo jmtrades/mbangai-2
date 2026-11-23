@@ -37,7 +37,9 @@ def headers(h, c):
                                          "refresh_token": c.get("refresh_token")})
     hd = {"Authorization": f"Bearer {tok.get('access_token')}", "Content-Type": "application/json"}
     if c.get("developer_token"): hd["developer-token"] = c["developer_token"]   # optional and ignored by Google since 9 Sep 2026
-    if c.get("login_customer_id"): hd["login-customer-id"] = _cid(c["login_customer_id"])
+    from .. import test_accounts as TA   # WIRING 2026-11-23: OPERATOR_TEST_GOOGLE_ADS_LOGIN_CUSTOMER_ID when the card has none
+    lc = TA.google_ads_login(c.get("login_customer_id"))
+    if lc: hd["login-customer-id"] = lc
     return hd
 
 def _cust(ctx): return _cid(ctx["conn"].get("customer_id")) if ctx["mode"] == "live" else "1234567890"

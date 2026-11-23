@@ -54,6 +54,6 @@ def require(action, qty=1, what="", upto=False):
     if cost < THRESHOLD: return cost
     ok = _CONFIRMED.get()
     if ok is not None and ok >= cost - 1e-9: return cost
-    try: bal = float((credits.balance() or {}).get("balance") or 0)
+    try: bal = float((lambda b: b.get("available", b.get("balance")))(credits.balance() or {}) or 0)   # LB-07: spendable now
     except Exception: bal = 0.0
     raise ConfirmCost(action, cost, bal, what, upto)

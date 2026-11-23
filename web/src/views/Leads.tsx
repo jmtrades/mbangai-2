@@ -107,6 +107,49 @@ function FindLeads({ onDone }: { onDone: () => void }) {
   );
 }
 
+/** JI-04 (NJ-LIA): leads that lead search found wait here, outside the CRM and outreach, until a member approves each one. */
+interface Sugg { id: number; name: string; found_on?: string; found_at?: number; why?: string | null; url?: string | null }
+function SuggestedLeads({ onDone }: { onDone: () => void }) {
+  const s = useAsync(() => api<{ rows: Sugg[]; days: number; auto_add: boolean }>("/api/leads/suggested"), []);
+  const [busy, setBusy] = React.useState(0); const [err, setErr] = React.useState<unknown>(); const [msg, setMsg] = React.useState("");
+  const act = async (id: number, what: "approve" | "dismiss") => {
+    setBusy(id); setErr(undefined); setMsg("");
+    try { const r = await api<{ message: string }>(`/api/leads/${id}/${what}`, {}); setMsg(r.message); s.reload(); onDone(); } catch (e) { setErr(e); } finally { setBusy(0); }
+  };
+  const rows = s.data?.rows ?? [];
+  if (!rows.length && !msg) return null;
+  return (
+    <Card className="mb-4" data-testid="suggested-leads">
+      <CardHeader title="Suggested leads" subtitle={`Found by lead search from public business information. Nobody is contacted and nothing goes to your pipeline until you approve one. Unused suggestions are removed after ${s.data?.days ?? 90} days.`} />
+      {err !== undefined && <ErrorBox error={err} />}
+      {msg && <p className="mb-2 text-[12.5px] text-muted-foreground">{msg}</p>}
+      <ul className="grid gap-2">{rows.map((r) => (
+        <li key={r.id} className="flex flex-wrap items-center gap-2 text-[13px]">
+          <span className="font-medium">{r.name}</span>
+          <span className="text-[12px] text-muted-foreground">{r.found_on}{r.found_at ? ` · ${new Date(r.found_at * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}{r.why ? ` · ${r.why}` : ""}</span>
+          <span className="ml-auto flex gap-1.5"><Button size="sm" disabled={busy === r.id} onClick={() => void act(r.id, "approve")}>Approve</Button>
+            <Button size="sm" disabled={busy === r.id} onClick={() => void act(r.id, "dismiss")}>Remove</Button></span>
+        </li>))}</ul>
+    </Card>
+  );
+}
+
+/** JI-04: the owner's switch. Off by default; it stays off until Junior signs off the lead-search legitimate-interests assessment. */
+function LeadAutoAdd() {
+  const s = useAsync(() => api<{ on: boolean; note: string }>("/api/leads/auto-add"), []);
+  const [err, setErr] = React.useState<unknown>();
+  if (!s.data) return null;
+  const flip = async () => { setErr(undefined); try { await api("/api/leads/auto-add", { on: !s.data!.on }); s.reload(); } catch (e) { setErr(e); } };
+  return (
+    <Card className="mb-4" data-testid="lead-auto-add">
+      <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={s.data.on} onChange={() => void flip()} />
+        Add found leads automatically (needs Junior's sign-off)</label>
+      <p className="mt-1 text-[12px] text-muted-foreground">{s.data.note}</p>
+      {err !== undefined && <ErrorBox error={err} />}
+    </Card>
+  );
+}
+
 export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
   const [q, setQ] = React.useState(""); const [term, setTerm] = React.useState("");
   const [offset, setOffset] = React.useState(0);
@@ -125,6 +168,8 @@ export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
     <>
       <PageHeader title="Leads" subtitle={ov("Every enquiry, scored on your criteria. Hot goes to a closer, warm to a setter, the rest to nurture. Replies get drafted; you hit send, nothing goes out from here.", "Every enquiry, scored on your criteria and routed: hot to closers, warm to setters, the rest to nurture. Replies are drafted for approval; nothing is sent from here.")} actions={<Demo title="Fictional leads" />} />
       {me.features.includes("leads") || me.user.role === "owner" ? <FindLeads onDone={() => page.reload()} /> : null}
+      {me.features.includes("leads") || me.user.role === "owner" ? <SuggestedLeads onDone={() => page.reload()} /> : null}
+      {me.user.role === "owner" ? <LeadAutoAdd /> : null}
       {me.features.includes("leads") || me.user.role === "owner" ? <AddLead onDone={(id) => { if (id) { setSel(id); setOffset(0); setQ(""); } page.reload(); }} /> : null}
       {page.error !== undefined ? <ErrorBox error={page.error} /> : page.data && total === 0 && !term ? <LeadsEmpty me={me} go={go} /> : (
         <>

@@ -221,6 +221,82 @@ def _suppressed(r):
 
 SKIP_UNCHECKED = "skipped: couldn't check the do-not-contact list"
 
+# CLAUDE_JUNIOR_ITEMS_d108d5db JI-04 (NJ-LIA): found leads are SUGGESTED (status 'suggested': not in the CRM, never picked up by outreach,
+# goal steps or Autopilot) until a member approves each one, unless the workspace owner turns on "Add found leads automatically"
+# (setting lead_search_auto_add, default OFF; Junior's sign-off). Unused suggestions are purged after OPERATOR_SUGGESTED_LEAD_DAYS (90).
+AUTO_KEY = "lead_search_auto_add"
+SUGGESTED = "suggested"
+
+
+def auto_add():
+    try:
+        from . import settings
+        return settings.get(AUTO_KEY, False) is True
+    except Exception: return False
+
+
+def set_auto_add(on, by):
+    from . import settings
+    settings.put(AUTO_KEY, bool(on), by); db.audit(by, "lead_search_auto_add", "leads", "on" if on else "off")
+
+
+def suggested_days():
+    import os
+    try: return max(1, int(os.environ.get("OPERATOR_SUGGESTED_LEAD_DAYS") or 90))
+    except ValueError: return 90
+
+
+def purge_suggested(now=None):
+    """Delete suggested leads nobody approved within suggested_days(). Returns how many."""
+    cut = (now or time.time()) - suggested_days() * 86400
+    try:
+        n = db.q("SELECT COUNT(*) n FROM leads WHERE status=? AND created<?", (SUGGESTED, cut), one=True)["n"]
+        if n: db.x("DELETE FROM leads WHERE status=? AND created<?", (SUGGESTED, cut)); db.audit("system", "suggested_leads_purged", "leads", str(n))
+        return n
+    except Exception: return 0
+
+
+def outreach_leads():
+    """The leads outreach may work: never a suggested, opted-out or erased one."""
+    return db.q("SELECT * FROM leads WHERE COALESCE(status,'') NOT IN (?, 'do_not_contact', 'unsubscribed')", (SUGGESTED,))
+
+
+def suggested_rows():
+    purge_suggested()
+    out = []
+    for r in db.q("SELECT id, name, answers, created FROM leads WHERE status=? ORDER BY id DESC LIMIT 200", (SUGGESTED,)):
+        try: v = lead_row_view(json.loads(r["answers"] or "{}"))
+        except Exception: v = {}
+        p = ((json.loads(r["answers"] or "{}") or {}).get("prospect") or {}) if r["answers"] else {}
+        out.append({"id": r["id"], "name": r["name"], "url": p.get("url"), **v})
+    return out
+
+
+def approve(lead_id, by):
+    """Move one suggested lead into Leads ('new'). The do-not-contact / erasure check runs again first, fail-closed."""
+    row = db.q("SELECT id, status, answers FROM leads WHERE id=?", (lead_id,), one=True)
+    if not row: return {"status": None, "message": "That lead isn't here any more."}
+    if row["status"] != SUGGESTED: return {"status": row["status"], "message": "That lead is already in your Leads."}
+    a = json.loads(row["answers"] or "{}") or {}; p = dict(a.get("prospect") or {})
+    probe = {"url": p.get("url"), "handle": p.get("handle"), "platform": p.get("platform")}
+    if _suppressed(probe):
+        if probe.get("skipped"):
+            return {"status": SUGGESTED, "error": "unchecked", "message": "I couldn't check the do-not-contact list just now, so it stays suggested. Try again in a minute."}
+        db.x("UPDATE leads SET status='do_not_contact' WHERE id=?", (lead_id,))
+        db.audit(by, "suggested_lead_refused", f"lead:{lead_id}", "on the do-not-contact list")
+        return {"status": "do_not_contact", "message": "That business asked not to be contacted, so it wasn't added."}
+    p.update({"approved_by": str(by)[:80], "approved_at": time.time(), "basis": p.get("basis") or BASIS})
+    a["prospect"] = p
+    db.x("UPDATE leads SET status='new', answers=? WHERE id=?", (json.dumps(a), lead_id))
+    db.audit(by, "suggested_lead_approved", f"lead:{lead_id}", f"source {p.get('source_url') or ''}"[:200])
+    return {"status": "new", "message": "Added to your Leads. Nobody has been contacted."}
+
+
+def dismiss(lead_id, by):
+    n = db.q("SELECT COUNT(*) n FROM leads WHERE id=? AND status=?", (lead_id, SUGGESTED), one=True)["n"]
+    if n: db.x("DELETE FROM leads WHERE id=? AND status=?", (lead_id, SUGGESTED)); db.audit(by, "suggested_lead_removed", f"lead:{lead_id}", "")
+    return {"removed": bool(n), "message": "Removed." if n else "That suggestion isn't here any more."}
+
 
 def _save_lead(r, source=None, demo=False, extra=None, message=None, before_insert=None):
     """One prospect into this workspace's Leads (deduplicated by source; default the profile URL). Returns (lead_id, new?).
@@ -243,8 +319,9 @@ def _save_lead(r, source=None, demo=False, extra=None, message=None, before_inse
     name = str(r.get("name") or r.get("handle") or url)[:120]
     fit = r.get("fit") if isinstance(r.get("fit"), (int, float)) else None
     msg = message if message is not None else f"Found by lead search ({r.get('platform') or 'web'}): {r.get('reasons') or ''}"
+    status = "new" if auto_add() else SUGGESTED   # JI-04: suggested until a member approves it (unless the owner turned auto-add on)
     lid = db.x("INSERT INTO leads(name,email,source,message,answers,score,tier,status,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
-               (name, "", src, str(msg)[:500], json.dumps(answers), fit, "prospect", "new", time.time(), int(bool(demo))))
+               (name, "", src, str(msg)[:500], json.dumps(answers), fit, "prospect", status, time.time(), int(bool(demo))))
     return lid, True
 
 
@@ -375,6 +452,8 @@ def find(text, n=None, user=None, save=True, search_fn=None, platforms=None):
     rows, notes = qualify(rows, icp, n)
     for r in rows: r["label"] = LABEL
     saved, openers, held, unchecked = [], [], 0, 0
+    auto = auto_add()
+    if save: purge_suggested()
     if save and rows:
         prof = None
         try:
@@ -389,7 +468,7 @@ def find(text, n=None, user=None, save=True, search_fn=None, platforms=None):
                 if r.get("skipped"): unchecked += 1
                 continue
             saved.append({"lead_id": lid, "name": r.get("name"), "url": r.get("url"), "new": new})
-            if new:
+            if new and auto:   # JI-04: a suggested lead gets no opener until it is approved
                 try:
                     q = _opener(lid, r, prof, mt)
                     if q: openers.append(q)
@@ -399,10 +478,10 @@ def find(text, n=None, user=None, save=True, search_fn=None, platforms=None):
                       "leads", f"{len(rows)} found, {sum(1 for s in saved if s['new'])} new, {len(openers)} opener drafts; nothing sent")
         except Exception: pass
     new = sum(1 for s in saved if s["new"])
-    msg = (f"Found {len(rows)} public profile{'s' if len(rows) != 1 else ''}" + (f"; {new} new saved to your Leads" if save else "") +
+    msg = (f"Found {len(rows)} public profile{'s' if len(rows) != 1 else ''}" + ((f"; {new} new saved to your Leads" if auto else f"; {new} new in Suggested leads on your Leads page, waiting for you to approve each one") if save else "") +
            (f", with {len(openers)} opener draft{'s' if len(openers) != 1 else ''} in your approval queue" if openers else "") +
            ". Nobody has been contacted." if rows else "The search found no public profiles that fit. Nothing was added.")
-    if save and rows and not openers and new and not held:
+    if save and rows and not openers and new and not held and auto:
         msg += " Add what you sell and who it's for to your Business profile and I'll draft openers for them."
     if held:
         msg += (f" I didn't queue {held} opener{'s' if held != 1 else ''}: once I took out what I can't back up from your profile, nothing was "

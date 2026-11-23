@@ -79,8 +79,8 @@ def _direct(action, user, answers, thread_id=None, extra=None, job_id=None):
         r = get(job_id); need = float((r or {}).get("need") or 0)
     try: b = credits.balance() or {}
     except Exception: b = {}
-    if b.get("charged") and need and float(b.get("balance") or 0) < need:
-        raise usage.OutOfCredits(action, float(b.get("balance") or 0), need)
+    if b.get("charged") and need and float(b.get("available", b.get("balance")) or 0) < need:
+        raise usage.OutOfCredits(action, float(b.get("available", b.get("balance")) or 0), need)
     return _build_fn(action)(user, answers, thread_id=thread_id, **(extra or {}))
 
 
@@ -187,7 +187,7 @@ def request_confirm(action, user, answers, thread_id=None, extra=None, need=None
 def card(row):
     """The chat card for an awaiting_confirm row: credits, balance now and after, Go ahead / Cancel (web: CostConfirmCard)."""
     from . import credits
-    try: bal = float((credits.balance() or {}).get("balance") or 0)
+    try: bal = float((lambda b: b.get("available", b.get("balance")))(credits.balance() or {}) or 0)   # LB-07: spendable now
     except Exception: bal = 0.0
     need = float(row.get("need_credits") or 0)
     return {"t": "card", "kind": "cost_confirm", "id": row["id"], "action": row["action"], "credits": need, "balance": bal, "title": TITLE.get(row["action"], ""),
@@ -282,7 +282,7 @@ def resume_paused(now=None, background=True):
     from . import credits
     try:
         _init(); _requeue_stale(now); b = credits.balance() or {}
-        avail = float(b.get("balance") or 0) if b.get("charged") else float("inf")
+        avail = float(b.get("available", b.get("balance")) or 0) if b.get("charged") else float("inf")
     except Exception:
         return []
     out = []

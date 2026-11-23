@@ -311,7 +311,10 @@ def host_allowed(host):
 # The eight providers wired before 10 Nov keep their registered URI {base}/api/oauth/callback/{p}. Every provider added after
 # them registers the pretty {base}/oauth/{p}/callback. /oauth/tiktok/callback belongs to TikTok Content Posting (tiktok_content),
 # never to TikTok Ads, and HighLevel's pretty alias is /oauth/crm/callback (HighLevel rejects "ghl"/"highlevel" in a URI).
-LEGACY = frozenset({"google", "tiktok", "stripe", "netlify", "calendly", "leadconnector", "slack", "meta"})
+# JI-08: HighLevel's marketplace app registers the pretty /oauth/crm/callback, so leadconnector is no longer LEGACY (the old
+# /api/oauth/callback/leadconnector route still accepts returns: redirect_allowed takes both, and the token exchange reuses the exact URI
+# stored at authorize time).
+LEGACY = frozenset({"google", "tiktok", "stripe", "netlify", "calendly", "slack", "meta"})
 PRETTY_SLUG = {"tiktok_content": "tiktok", "leadconnector": "crm"}
 def pretty_path(p): return f"/oauth/{PRETTY_SLUG.get(p, p)}/callback"
 def provider_for_slug(slug):
@@ -546,6 +549,9 @@ def _calendly(code, cid, sec, ru, row, aid, by):
 def _ghl(code, cid, sec, ru, row, aid, by):
     j = _post(PROV["leadconnector"]["token"], data={"grant_type": "authorization_code", "code": code, "client_id": cid, "client_secret": sec, "redirect_uri": ru, "user_type": "Location"})
     if not j.get("access_token") or not j.get("locationId"): raise OAuthError("HighLevel didn't return a sub-account token.", "Pick one sub-account (location) when HighLevel asks.")
+    from . import test_accounts as TA   # WIRING 2026-11-23: the owner / test workspace never stores a non-sandbox location's token
+    why = TA.ghl_location_reason(j["locationId"])
+    if why: raise OAuthError(why, "Pick the MBang AI Sandbox sub-account when HighLevel asks.")
     granted = _guard_scopes("leadconnector", aid, j.get("scope"))
     connections.save("ghl_full", {"token": j["access_token"], "location_id": j["locationId"]}, by)
     _meta("ghl_full", provider="leadconnector", refresh_token=j.get("refresh_token"), expires_at=time.time() + int(j.get("expires_in") or 86399), account=j.get("locationId"), at=time.time())

@@ -98,6 +98,20 @@ def report():
                        blocking=False, owner="Ramsey"))
     items.append(_item("alert_sink", "Push alerts configured (OPERATOR_ALERT_WEBHOOK / OPERATOR_ALERT_EMAIL)", sk["configured"],
                        sk["state"] + (": " + ", ".join(sk["channels"]) if sk["channels"] else ""), blocking=False, owner="Junior"))
+    try:   # JI-10 (NJ-2): the platform sending domain (names only, never a key value)
+        from . import readiness as _rd
+        pm = _rd.platform_mail_domain()
+        items.append(_item("platform_mail_domain", f"Platform sending domain ({pm['domain']}) authenticated", pm["status"] == "ready",
+                           "ready" if pm["status"] == "ready" else "BLOCKED: " + "; ".join(pm["reasons"]) + ". " + (pm["needs"] or ""), blocking=False))
+    except Exception as e:
+        items.append(_item("platform_mail_domain", "Platform sending domain authenticated", False, f"BLOCKED: couldn't check ({type(e).__name__})", blocking=False))
+    try:   # WIRING 2026-11-23: the sandbox test accounts Autopilot may use (env NAMES only)
+        from . import test_accounts as _ta
+        ta = _ta.config()
+        items.append(_item("sandbox_test_accounts", "Sandbox test accounts set (Meta, Google Ads manager, GoHighLevel sandbox)", ta["status"] == "ready",
+                           "ready: " + ", ".join(ta["present"]) if ta["status"] == "ready" else "BLOCKED: " + ta["reason"], blocking=False, owner="Junior"))
+    except Exception as e:
+        items.append(_item("sandbox_test_accounts", "Sandbox test accounts set", False, f"BLOCKED: couldn't check ({type(e).__name__})", blocking=False))
     from . import offsite_backup as _ob   # G5
     oo = _ob.status()
     items.append(_item("offsite_backup", "Off-site backup copy (S3/R2/B2) configured and fresh", oo["configured"] and oo.get("fresh") is True,

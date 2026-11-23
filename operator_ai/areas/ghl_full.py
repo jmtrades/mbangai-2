@@ -20,6 +20,10 @@ connections.CONN.setdefault("ghl_full", dict(
     fields=[F("token", "Private Integration token"), F("location_id", "Location (sub-account) id", False)], test=_t))
 
 def api(h, c, method, path, body=None, params=None):
+    if h.mode == "live":   # WIRING 2026-11-23: in the owner / test workspace only the sandbox location (Alderstone is never reached)
+        from .. import test_accounts as TA
+        why = TA.ghl_location_reason(c.get("location_id"))
+        if why: raise hub.ExError(why, "Connect the MBang AI Sandbox location instead.", "blocked")
     hd = {"Authorization": f"Bearer {c.get('token')}", "Version": "2021-07-28", "Accept": "application/json"} if h.mode == "live" else {}
     return h.req(method, B + path, headers=hd, json_body=body, params=params) or {}
 

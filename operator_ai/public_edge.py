@@ -114,4 +114,5 @@ def install(app, brand=""):
         https = request.url.scheme == "https" or (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip() == "https"
         if https or pub: resp.headers.setdefault("Strict-Transport-Security", hsts())
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        from . import analytics as _an; _an.record(request, resp.status_code)   # JI-06: off unless OPERATOR_ANALYTICS=self; never touches resp
         return resp
