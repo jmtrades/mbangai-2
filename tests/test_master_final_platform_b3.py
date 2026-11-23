@@ -295,7 +295,9 @@ def test_voice_hidden_from_members_by_default_server_and_ui(monkeypatch):
     u = {"username": "boss", "role": "owner", "demo": 1}
     with tenancy.use(t):
         assert VP.member_blocked() is True
-        for call in (lambda: api_v5.va_home(u), lambda: api_v5.va_start({"consent": True}, u), lambda: api_v5.va_turn(1, {"text": "hi"}, u)):
+        # L-09 (MASTER_FINAL): the page-load GET answers plainly (200, not available, no modes) instead of a 403 box; start/turn stay refused
+        h = api_v5.va_home(u); assert h["available"] is False and h["modes"] == {} and "isn't available yet" in h["message"]
+        for call in (lambda: api_v5.va_start({"consent": True}, u), lambda: api_v5.va_turn(1, {"text": "hi"}, u)):
             with pytest.raises(HTTPException) as e: call()
             assert e.value.status_code == 403 and "isn't available yet" in e.value.detail
         monkeypatch.setenv("OPERATOR_VOICE_MEMBERS", "1"); assert VP.member_blocked() is False

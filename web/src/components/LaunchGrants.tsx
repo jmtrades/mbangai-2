@@ -39,7 +39,7 @@ export function LaunchGrants() {
       {note && <p role="status" className="mb-4 border-l-2 border-ok py-1 pl-4 text-[13.5px]">{note}</p>}
       {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}
       {g.error ? <ErrorBox error={g.error} /> : !g.data ? <Skeleton className="h-24" /> : !g.data.grants.length ? <Empty title="No launch credits set" /> :
-        <table className="mb-6 w-full text-left text-[13px] [&_td]:px-2 [&_th]:px-2"><thead className="text-muted-foreground"><tr><th className="py-2 font-medium">Grant</th><th className="py-2 font-medium">Who</th><th className="py-2 text-right font-medium">Each</th><th className="py-2 text-right font-medium">Given to</th><th className="py-2 text-right font-medium">Credits given</th><th className="py-2 font-medium">Ends</th><th /></tr></thead>
+        <div className="mb-6 max-w-full overflow-x-auto"><table className="w-full text-left text-[13px] [&_td]:px-2 [&_th]:px-2"><thead className="text-muted-foreground"><tr><th className="py-2 font-medium">Grant</th><th className="py-2 font-medium">Who</th><th className="py-2 text-right font-medium">Each</th><th className="py-2 text-right font-medium">Given to</th><th className="py-2 text-right font-medium">Credits given</th><th className="py-2 font-medium">Ends</th><th /></tr></thead>
           <tbody>{g.data.grants.map((x) => (
             <tr key={x.id} className="border-t border-rule">
               <td className="py-2.5">{x.name} {x.active ? <Badge tone="ok">On</Badge> : <Badge tone="warn">Paused</Badge>}</td>
@@ -47,7 +47,7 @@ export function LaunchGrants() {
               <td className="text-right">{x.applied_to}</td><td className="text-right">{x.credits_given.toLocaleString()}</td>
               <td>{x.expires_at ? new Date(x.expires_at * 1000).toLocaleDateString() : "No end date"}</td>
               <td><Button size="sm" onClick={() => toggle(x)}>{x.active ? "Pause" : "Resume"}</Button></td>
-            </tr>))}</tbody></table>}
+            </tr>))}</tbody></table></div>}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Name"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
         <Field label="Credits per member"><Input inputMode="numeric" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></Field>
