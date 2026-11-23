@@ -60,10 +60,15 @@ def _studio_brief(p):
 _COPY_ONLY = {"ads": "Copy only: this drafts ad angles and a paused test plan for your approval queue. It doesn't render an image or video and "
                      "uses no render credits. To make the ad itself, use Make ads in Ads ops, or ask the chat for an ad image."}
 
+# L-05 (NEW-23): each Studio line is gated and labelled by what it makes. Outreach writes two short messages (a follow-up message
+# each in the price book), never an image render.
+STUDIO_KIND = {"outreach": "followup_message"}
+def studio_kind(domain): return STUDIO_KIND.get(domain, "image")
+
 @router.post("/api/studio/{domain}")
 def studio_run(domain: str, p: dict = Body(default={}), u=Depends(R("studio"))):
     if domain not in studio.DOMAINS: raise HTTPException(404, "unknown line of work")
-    from . import credits as _crq; _crq.require("image")   # F-002: 0 credits -> 402, never rules-only template ads
+    from . import credits as _crq; _crq.require(studio_kind(domain))   # F-002: 0 credits -> 402; L-05: priced as what it makes
     brief, ins = _studio_brief(p)
     b0 = _bal()
     out = studio.freeform(domain, brief, ins, u["username"]) if ins else studio.run(domain, brief, u["username"])
@@ -108,7 +113,7 @@ def _studio_pages(domain, brief, out, u):
 @router.post("/api/studio/{domain}/freeform")
 def studio_freeform(domain: str, p: dict = Body(default={}), u=Depends(R("studio"))):
     if domain not in studio.DOMAINS: raise HTTPException(404, "unknown line of work")
-    from . import credits as _crq; _crq.require("image")   # F-002: 0 credits -> 402, never rules-only template ads
+    from . import credits as _crq; _crq.require(studio_kind(domain))   # F-002: 0 credits -> 402; L-05: priced as what it makes
     brief, ins = _studio_brief(p); b0 = _bal()
     return _honest_steps(_studio_pages(domain, brief, studio.freeform(domain, brief, ins, u["username"]), u), b0)
 @router.get("/api/studio/runs/{rid}")
