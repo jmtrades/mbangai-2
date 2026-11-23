@@ -42,6 +42,8 @@ def _voice_gate():
 @router.get("/api/voice/agent")
 def va_home(u=Depends(R("voice_agent"))):
     from . import channels, voice_provider
+    if voice_provider.member_blocked():   # L-09: the page asks on load; answer plainly (200) instead of a 403 box and a spinner
+        return {"available": False, "modes": {}, "message": "The voice agent isn't available yet. Use the chat or Coach in the meantime."}
     _voice_gate()
     voice_agent.init()
     modes = {k: v for k, v in voice_agent.MODES.items() if k == "coach" or u["role"] in ("owner", "setter", "closer", "coach")}

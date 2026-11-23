@@ -50,7 +50,7 @@ export default function Workspace({ go }: { me: Me; go: (k: string) => void }) {
               <input type="file" accept=".csv,.tsv,.txt,.md" className="hidden" onChange={(e) => upload(e.target.files?.[0])} /></label>
           </div>
           <div className="mt-4 flex items-center gap-2"><Button variant="primary" onClick={go_} disabled={busy || goal.trim().length < 8}><Play size={14} />{busy ? "Working…" : "Plan and run"}</Button>
-            {!d?.web_read_live && <GoLive>Live web reads: owner switch live_web_read_enabled is OFF (the DEMO page works).</GoLive>}</div>
+            {!d?.web_read_live && <GoLive>Reading live web pages is not switched on yet; the sample page works.</GoLive>}</div>
           {err !== undefined && <div className="mt-3"><ErrorBox error={err} /></div>}
         </Card>
         <Card>

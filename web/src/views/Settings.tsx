@@ -75,7 +75,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
         <Card>
           <CardHeader title="Thresholds" />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {NUM.map(([k, l, h]) => (
+            {NUM.filter(([k]) => form[k] !== undefined).map(([k, l, h]) => (   /* L-07: members get no llm_concurrency */
               <label key={k} className="grid gap-1 text-[13px] font-medium">{l}
                 <input type="number" value={form[k] as number} onChange={(e) => set(k, Number(e.target.value) as never)}
                   className="h-9 w-full min-w-0 max-w-40 rounded-[10px] bg-card px-2.5 text-[14px] font-normal tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />

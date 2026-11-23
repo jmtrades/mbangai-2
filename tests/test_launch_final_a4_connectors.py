@@ -65,4 +65,4 @@ def test_member_is_never_sent_to_a_rejected_provider(monkeypatch):
     monkeypatch.setattr(AO, "_owner", lambda u: None)
     monkeypatch.setattr(hub, "_is_member", lambda: True)
     with pytest.raises(HTTPException) as e: AO._start("google_calendar", "", None, {"username": "m"})
-    assert e.value.status_code == 409 and e.value.detail["kind"] == "coming_soon"
+    assert e.value.status_code == 404 and e.value.detail["kind"] == "not_offered"   # L-08 corrected: never "coming soon" to a member

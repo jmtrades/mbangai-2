@@ -19,6 +19,23 @@
 | L-04 charge <= shown cap; question-back turns free; Credits shows the chat cap | PASS in code | test_L04_charge_le_shown |
 | L-05 Studio outreach = followup_message kind/price | PASS in code | test_L05_studio_outreach_kind |
 | L-06 / L-31 jobs only for areas named to run; only visible types; no blocked jobs left (needs "Connect Meta") | PASS in code | test_L06_no_unrequested_jobs, lb09 tests (corrected) |
+| L-07 member surface clean: member_surface.py middleware (member workspaces only) + source fixes (coach plan steps, ledger "Not charged: balance was empty", /api/config without model state, Workspace/Console copy, AI error text without provider name, no OPERATOR_VIKTOR_WIPE flag) | PASS in code | test_L07_member_surface_clean (every member GET route) |
+| L-08 connections: old Meta Ads link 303s to Meta sign-in; /api/oauth/callback/meta works; Google, Calendly, HighLevel, TikTok hidden from members (member_features connect.*) so never listed, start = plain 404; members see only connected / available | PASS in code; live check owed | test_L08_oauth_visible_ones_work |
+| L-09 no 403 boxes: /api/video-links, /api/sending, /api/autopilot in CLIENT_ALLOW; /api/autopilot/rules (own workspace) replaces /api/owner/judgement in AutopilotRules; /api/voice/agent answers 200 "not available yet"; owner-console GETs a member UI may ask for answer the honest note (200) | PASS in code | test_L09_member_ui_no_403 (calls generated from member-reachable web views) |
+
+Tests corrected for L-07/L-08 (they asserted what the spec replaces): test_oauth_connect (env names now checked owner-side via oc.missing, and
+never in a member body), test_api_meta status card (no env names to a member), test_credits (ledger wording), test_phase4_connectors and
+test_launch_final_a4_connectors (member start of a hidden/rejected provider is a 404 "not offered", not 409 "coming soon"; the Calendly flow test
+now switches Calendly visible first), test_launch_day_audit (hidden Sheets row not listed), test_addendum_g_data_a11y (Google start = 404 for members).
+
+L-08 redirect URIs for Junior (unchanged at the providers; the unified pattern also works): Meta https://mbangai.com/api/assistant/meta/oauth/callback
+(and now /api/oauth/callback/meta), every other provider https://mbangai.com/api/oauth/callback/<provider> or the pretty /oauth/<slug>/callback already
+registered. Old paths were NOT turned into redirects: the token exchange must send the same redirect_uri the provider has on file, so moving them needs
+Junior to register the new URI first. To unhide a connector: set FEATURES["connect.<p>"]["visible"] = True in operator_ai/member_features.py once its
+start + callback pass on live with a test user.
+
+acceptance_b: one scenario fails in a full-file run (Scenario 9 at e963a498, Scenario 11 now), and each passes when run alone, at 062cbe0b too:
+order-dependent, see the base full-file run in AGENT_LOG.
 
 Tests corrected because they asserted the wrong behaviour: test_master_f630_lb09_autopilot_start.py and test_master_f630_lb09_onboarding_start.py
 (asserted ads + outreach + funnel blocked jobs); test_A01 negative list no longer lists "is autopilot running?" (now a free status read).

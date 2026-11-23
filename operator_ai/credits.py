@@ -529,7 +529,7 @@ def debit(kind, qty=1, detail=""):
                 av_a, av_t = max(0.0, r["a"]), max(0.0, r["t"])
                 take = min(amt, av_a + av_t); a = min(av_a, take); rest = take - a
                 c.execute("UPDATE credit_wallet SET allowance_left=allowance_left-?, topup_left=topup_left-?, updated=? WHERE id=1", (a, rest, now))
-                short = f" (uncollected {round(amt - take, 4):g}: balance empty)" if take < amt - 1e-9 else ""
+                short = f" (Not charged: balance was empty, {round(amt - take, 4):g} credits)" if take < amt - 1e-9 else ""
                 c.execute("INSERT INTO credit_ledger(ts,kind,amount,bucket,username,ref,detail) VALUES(?,?,?,?,?,?,?)",
                           (now, "debit", round(-take, 4), "allowance" if not rest else ("topup" if not a else "both"), usage.user(), kind,
                            f"{_q(qty)} {kind} {detail}{short}"[:200]))

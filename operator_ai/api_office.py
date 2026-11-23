@@ -160,6 +160,8 @@ def _platform_owner(u):
     if (u or {}).get("role") != "owner" or (u or {}).get("demo"): raise HTTPException(403, "Owner account only")
 @router.get("/deletion-requests")
 def deletion_requests(u=Depends(R("office_admin"))):
+    from . import tenancy
+    if tenancy.is_client(): return {"available": False, "requests": [], "message": "Deletion requests are handled by the platform team."}   # L-09
     _platform_owner(u); return office.deletion_queue()
 @router.post("/deletion-requests/complete")
 def deletion_requests_complete(body: dict = Body(...), u=Depends(R("office_admin"))):   # U-07: erase a member workspace after its cancel window

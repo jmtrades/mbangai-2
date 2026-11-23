@@ -21,7 +21,12 @@ def _err(e):
     raise e
 
 @router.get(P + "/areas")
-def areas(u=Depends(R("ads"))): return {"areas": hub.all_status(), "can_edit": u["role"] == "owner"}
+def areas(u=Depends(R("ads"))):
+    rows = hub.all_status()
+    if hub._is_member():   # L-08: a member never sees a connection card that can't be connected
+        from .api_oauth import _member_listed
+        rows = [a for a in rows if _member_listed(a.get("conn"), "connected" if a.get("connected") else (a.get("connector") or {}).get("status"))]
+    return {"areas": rows, "can_edit": u["role"] == "owner"}
 
 @router.get(P + "/areas/{aid}")
 def area(aid: str, u=Depends(R("ads"))): return {**hub.area_status(_area(aid)), "can_edit": u["role"] == "owner", "recent": hub.recent(aid, 10)}

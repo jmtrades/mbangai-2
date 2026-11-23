@@ -123,6 +123,15 @@ def api_rows(u=Depends(_OWNER)):
     return {"rows": rows(), "note": NOTE}
 
 
+# L-09: the same rules for a workspace owner, read and written in their own workspace database (a member never reaches /api/owner/*)
+@router.get("/api/autopilot/rules")
+def ws_rows(u=Depends(_OWNER)): return api_rows(u)
+@router.post("/api/autopilot/rules/{rule_id}")
+def ws_set(rule_id: str, p: dict = Body(...), u=Depends(_OWNER)): return api_set(rule_id, p, u)
+@router.post("/api/autopilot/rules/{rule_id}/reset")
+def ws_reset(rule_id: str, p: dict = Body(default={}), u=Depends(_OWNER)): return api_reset(rule_id, p, u)
+
+
 @router.post("/api/owner/judgement/{rule_id}")
 def api_set(rule_id: str, p: dict = Body(...), u=Depends(_OWNER)):
     if rule_id not in BY_ID: raise HTTPException(404, "No such rule.")

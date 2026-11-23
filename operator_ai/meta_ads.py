@@ -93,6 +93,13 @@ def app_config():
     return {"app_id": i, "has_secret": bool(s), "config_id": env("OPERATOR_META_LOGIN_CONFIG_ID"),
             "config_id_read": env("OPERATOR_META_LOGIN_CONFIG_ID_READ"), "ready": bool(i and s)}
 
+def _member_ws():
+    """L-07: a member workspace gets plain words, never env names."""
+    try:
+        from . import tenancy
+        return tenancy.is_client()
+    except Exception: return False
+
 def status():
     init(); c = _conn(); a = app_config(); g = live_gates()
     cap = auto_cap()
@@ -102,7 +109,7 @@ def status():
             "page_name": settings.get("meta_page_name", None), "pixel_id": c.get("pixel_id"), "pixel_name": settings.get("meta_pixel_name", None),
             "live_enabled": settings.get("live_meta_enabled", False) is True, "live_blockers": g["reasons"], "auto_cap": cap,
             "currency": settings.get("meta_currency", "GBP"), "target_cpr": target_cpr(),
-            "setup_needed": [] if a["ready"] else ["OPERATOR_META_APP_ID", "OPERATOR_META_APP_SECRET"] + ([] if a["config_id"] else ["OPERATOR_META_LOGIN_CONFIG_ID (optional, Facebook Login for Business)"]),
+            "setup_needed": [] if a["ready"] else ["Meta sign-in isn't set up on this platform yet."] if _member_ws() else ["OPERATOR_META_APP_ID", "OPERATOR_META_APP_SECRET"] + ([] if a["config_id"] else ["OPERATOR_META_LOGIN_CONFIG_ID (optional, Facebook Login for Business)"]),
             "practice": mode() != "live", "practice_label": "Practice account (no real spend, sample numbers)"}
 
 def target_cpr():

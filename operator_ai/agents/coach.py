@@ -183,8 +183,8 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     if note: r.note(note)
     if lang: r.note(f"Asked in {lang['language']['detected']}; searched with the English programme terms ({', '.join(t['to'] for t in lang['language']['terms']) or 'no glossary match'}).")
     if _started: _started(r.id)
-    r.plan(["Split the question into parts + search queries (multi-part aware)", "Hybrid recall: BM25 + local embeddings, RRF fusion (garbled lessons down-ranked)",
-            "Rerank passages per part", "Judge whether the material covers it", "Draft a cross-lesson answer using only retrieved passages", "Verify every citation"])
+    r.plan(["Understanding your question", "Finding the right lessons", "Picking the best passages", "Checking the material covers it",
+            "Writing the answer from the lessons", "Checking every quote"])
     from .. import retrieval
     prev_q, prev_a = _prev_turn(history)
     follow = bool(prev_q) and _is_followup(question)

@@ -50,7 +50,8 @@ def test_queue_lists_requests_and_is_owner_workspace_only(app, monkeypatch):
     c, tid = owner(app)
     monkeypatch.delenv("OPERATOR_VIKTOR_WIPE", raising=False)
     code = c.post(O + "/workspace-data/delete-account", json=PHRASE).json()["code"]
-    assert c.get(O + "/deletion-requests").status_code == 403   # a member workspace never sees the queue
+    r = c.get(O + "/deletion-requests")   # a member workspace never sees the queue; L-09 corrected: a plain note (200), not a 403 box
+    assert r.status_code == 200 and r.json()["requests"] == [] and r.json()["available"] is False
     with db.use(db.DB):
         q = office.deletion_queue()
     row = next(x for x in q["requests"] if x["code"] == code)

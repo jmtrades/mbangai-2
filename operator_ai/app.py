@@ -109,6 +109,7 @@ CLIENT_ALLOW = ("/api/me", "/api/support", "/api/ad-safety", "/api/agentpc", "/a
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/ops", "/api/browser", "/api/flows")   # member workspaces: their own ops data and their own embedded browser
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/auth/sessions/revoke-others", "/api/progress")   # fix 13 Nov: the sidebar's "Sign out other devices" and task progress
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/journey", "/api/practice")
+CLIENT_ALLOW = CLIENT_ALLOW + ("/api/video-links", "/api/sending", "/api/autopilot")   # L-09: Settings consent + sending, Autopilot rules (own workspace)
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/security", "/api/operator")   # master e3: a member's own two-factor sign-in   # P9 #10/#12: the member's own journey + check-in targets, and objection/script practice
 CLIENT_DENY = ("/api/ops/errors", "/api/ops/grok-parity", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
 SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
@@ -383,6 +384,8 @@ async def _metrics_mw(request: Request, call_next):   # ent-v1: error rate + p95
 
 from . import source_names as _srcnames   # J7/D12: owner setting show_source_names (neutral labels on owner-only source pages when false)
 app.middleware("http")(_srcnames.middleware)   # registered before _bind_db, so it runs inside the bound database
+from . import member_surface as _msurface   # L-07: member workspaces get the member-safe view of every /api/* body (no internal labels)
+app.middleware("http")(_msurface.middleware)
 
 @app.get("/api/owner/command/env")
 def owner_env(u=Depends(auth.require("usage_admin"))):   # P2: names present/missing per connector; never values
@@ -825,7 +828,11 @@ def me(request: Request):
     return out
 
 @app.get("/api/config")
-def cfg(): return {"brand": settings.get("brand"), "rubrics": {k: v["label"] for k, v in RUBRICS.items()}, "lead_questions": sales.QUESTIONS, "llm": llm.available(), "ads_mode": ads_mod.MODE}
+def cfg():
+    out = {"brand": settings.get("brand"), "rubrics": {k: v["label"] for k, v in RUBRICS.items()}, "lead_questions": sales.QUESTIONS}
+    from . import tenancy as _tn
+    if not _tn.is_client(): out.update(llm=llm.available(), ads_mode=ads_mod.MODE)   # L-07 / E-27: members get no model state
+    return out
 @app.get("/api/corpus")
 def corpus_stats(request: Request):
     if _anon(request): raise HTTPException(401, "Sign in first.")   # launch FINAL A-5: no internal stats to logged-out visitors

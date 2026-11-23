@@ -162,7 +162,7 @@ def test_missing_app_credentials_card_and_roles(app, net, monkeypatch):
     for k in ENV: monkeypatch.delenv(k, raising=False)
     c, _ = owner(app)
     r = c.post("/api/oauth/tiktok/start", json={"area": "tiktok_ads"}); d = r.json()["detail"]
-    assert r.status_code == 409 and d["kind"] == "setup" and d["missing"] == ["OPERATOR_TIKTOK_APP_ID", "OPERATOR_TIKTOK_APP_SECRET"]
+    assert r.status_code == 409 and d["kind"] == "setup" and oc.missing("tiktok") == ["OPERATOR_TIKTOK_APP_ID", "OPERATOR_TIKTOK_APP_SECRET"] and "OPERATOR_" not in r.text   # L-07: env names stay owner-side, never in a member body
     assert d["redirect_uri"] == BASE + "/api/oauth/callback/tiktok" and "CONNECT_SETUP" in d["docs"]
     st = c.get("/api/mbang/exec/areas/tiktok_ads").json()["oauth"]; assert st["ready"] is False and st["missing"]
     assert c.post("/api/oauth/google/start", json={"area": "tiktok_ads"}).status_code in (400, 409)
@@ -174,7 +174,7 @@ def test_collected_env_names_are_a_fallback_and_missing_reports_canonical_names(
     c, _ = owner(app)
     for k in ("OPERATOR_GHL_CLIENT_ID", "OPERATOR_GHL_CLIENT_SECRET"): monkeypatch.delenv(k, raising=False)
     r = c.post("/api/oauth/leadconnector/start", json={"area": "ghl_full"})
-    assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_GHL_CLIENT_ID", "OPERATOR_GHL_CLIENT_SECRET"]
+    assert r.status_code == 409 and oc.missing("leadconnector") == ["OPERATOR_GHL_CLIENT_ID", "OPERATOR_GHL_CLIENT_SECRET"] and "OPERATOR_" not in r.text   # L-07: env names stay owner-side, never in a member body
     monkeypatch.setenv("GHL_OAUTH_CLIENT_ID", "alias-id"); monkeypatch.setenv("GHL_OAUTH_CLIENT_SECRET", "alias-sec")
     _, q = _go(c, "leadconnector", "ghl_full")
     assert q["client_id"] == "alias-id"
@@ -264,10 +264,10 @@ def test_microsoft_wider_grant_tenant_and_missing_credentials(app, net, creds, m
     u, _ = _go(c, "microsoft", "microsoft_mail"); assert u.path == "/contoso.onmicrosoft.com/oauth2/v2.0/authorize"
     for k in ("OPERATOR_MICROSOFT_CLIENT_ID", "OPERATOR_MICROSOFT_CLIENT_SECRET"): monkeypatch.delenv(k)
     r = c.post("/api/oauth/microsoft/start", json={"area": "microsoft_teams"})
-    assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_MICROSOFT_CLIENT_ID", "OPERATOR_MICROSOFT_CLIENT_SECRET"]
+    assert r.status_code == 409 and oc.missing("microsoft") == ["OPERATOR_MICROSOFT_CLIENT_ID", "OPERATOR_MICROSOFT_CLIENT_SECRET"] and "OPERATOR_" not in r.text   # L-07: env names stay owner-side, never in a member body
     monkeypatch.setenv("MICROSOFT_CLIENT_ID", "mid2"); monkeypatch.setenv("MICROSOFT_CLIENT_SECRET_ID", "not-the-secret")
     r = c.post("/api/oauth/microsoft/start", json={"area": "microsoft_teams"})
-    assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_MICROSOFT_CLIENT_SECRET"]   # the secret's object id is never used
+    assert r.status_code == 409 and oc.missing("microsoft") == ["OPERATOR_MICROSOFT_CLIENT_SECRET"] and "OPERATOR_" not in r.text   # L-07: env names stay owner-side, never in a member body
 
 
 # ------------------------------------------------------------------ Notion
@@ -293,7 +293,7 @@ def test_notion_basic_auth_json_exchange_and_disconnect(app, net, creds, monkeyp
     r = c.post("/api/oauth/notion/disconnect", json={"area": "notion"}); assert r.status_code == 200 and r.json()["connected"] is False
     for k in ("OPERATOR_NOTION_CLIENT_ID", "OPERATOR_NOTION_CLIENT_SECRET"): monkeypatch.delenv(k)
     r = c.post("/api/oauth/notion/start", json={"area": "notion"})
-    assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_NOTION_CLIENT_ID", "OPERATOR_NOTION_CLIENT_SECRET"]
+    assert r.status_code == 409 and oc.missing("notion") == ["OPERATOR_NOTION_CLIENT_ID", "OPERATOR_NOTION_CLIENT_SECRET"] and "OPERATOR_" not in r.text   # L-07: env names stay owner-side, never in a member body
 
 
 # ------------------------------------------------------------------ Airtable
@@ -322,7 +322,7 @@ def test_airtable_pkce_basic_exchange_refresh_and_missing(app, net, creds, monke
     assert not any(x in json.dumps(st) for x in ("at_a", "at_r", "atsec"))
     for k in ("OPERATOR_AIRTABLE_CLIENT_ID", "OPERATOR_AIRTABLE_CLIENT_SECRET"): monkeypatch.delenv(k)
     r = c.post("/api/oauth/airtable/start", json={"area": "airtable"})
-    assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_AIRTABLE_CLIENT_ID", "OPERATOR_AIRTABLE_CLIENT_SECRET"]
+    assert r.status_code == 409 and oc.missing("airtable") == ["OPERATOR_AIRTABLE_CLIENT_ID", "OPERATOR_AIRTABLE_CLIENT_SECRET"] and "OPERATOR_" not in r.text   # L-07: env names stay owner-side, never in a member body
 
 
 # ------------------------------------------------------------------ ClickUp
@@ -376,7 +376,7 @@ def test_asana_pkce_exchange_refresh_keeps_token_and_missing(app, net, creds, mo
     rv = [x for x in net.calls if x["url"].endswith("/-/oauth_revoke")][-1]; assert rv["data"] == {"client_id": "asid", "client_secret": "assec", "token": "as_r1"}
     for k in ("OPERATOR_ASANA_CLIENT_ID", "OPERATOR_ASANA_CLIENT_SECRET"): monkeypatch.delenv(k)
     r = c.post("/api/oauth/asana/start", json={"area": "asana"})
-    assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_ASANA_CLIENT_ID", "OPERATOR_ASANA_CLIENT_SECRET"]
+    assert r.status_code == 409 and oc.missing("asana") == ["OPERATOR_ASANA_CLIENT_ID", "OPERATOR_ASANA_CLIENT_SECRET"] and "OPERATOR_" not in r.text   # L-07: env names stay owner-side, never in a member body
 
 
 # ------------------------------------------------------------------ Dropbox
@@ -496,7 +496,7 @@ def test_typeform_409_until_client_id_then_offline_refresh(app, net, creds, monk
     c, tid = owner(app)
     monkeypatch.delenv("OPERATOR_TYPEFORM_CLIENT_ID")                              # only the secret is collected so far
     r = c.post("/api/oauth/typeform/start", json={"area": "typeform"})
-    assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_TYPEFORM_CLIENT_ID"]
+    assert r.status_code == 409 and oc.missing("typeform") == ["OPERATOR_TYPEFORM_CLIENT_ID"] and "OPERATOR_" not in r.text   # L-07: env names stay owner-side, never in a member body
     monkeypatch.setenv("OPERATOR_TYPEFORM_CLIENT_ID", "tfid")
     net.on("POST", "api.typeform.com/oauth/token", {"access_token": "tf_a1", "refresh_token": "tf_r1", "expires_in": 604800, "scope": "offline forms:write"},
            {"access_token": "tf_a2", "refresh_token": "tf_r2", "expires_in": 604800})

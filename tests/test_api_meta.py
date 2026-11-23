@@ -49,7 +49,7 @@ P = "/api/mbang/meta"
 def test_status_setup_card_and_auth(app):
     c, _ = owner(app)
     s = c.get(P + "/status").json()
-    assert s["mode"] == "practice" and not s["oauth_ready"] and "OPERATOR_META_APP_ID" in s["setup_needed"] and s["can_edit"]
+    assert s["mode"] == "practice" and not s["oauth_ready"] and s["setup_needed"] and "OPERATOR_" not in json.dumps(s) and s["can_edit"]   # L-07: env names stay owner-side
     r = c.post(P + "/oauth/start"); assert r.status_code == 409 and r.json()["detail"]["kind"] == "setup"
     assert TestClient(app).get(P + "/status").status_code == 401
 

@@ -14,6 +14,17 @@ R = auth.require
 def _owner(u):
     if u.get("role") != "owner": raise HTTPException(403, "Only the workspace owner can connect accounts.")
 
+_ALIAS = {"meta_ads": "meta", "facebook": "meta", "facebook_ads": "meta", "instagram": "meta"}   # L-08: old Meta Ads link (was 404)
+
+def _member_listed(cid, status, provider=""):
+    from . import member_features as _mf
+    if status == "connected": return True
+    return status == "available" and not _mf.connector_hidden(cid, provider)
+
+def _not_offered(provider):
+    """L-08: a member never gets "coming soon"; a connection that isn't offered is simply not there."""
+    return HTTPException(404, {"kind": "not_offered", "provider": provider, "message": "That connection isn't offered in your workspace."})
+
 def _soon(provider):
     """Phase 4: what a member gets when the platform side of a connector isn't ready: no env names, no redirect URIs."""
     label = (oc.PROV.get(provider) or {}).get("label", provider)
@@ -22,6 +33,10 @@ def _soon(provider):
 
 def _start(provider, area, request, u, access=None):
     _owner(u); hub.load_areas()
+    provider = _ALIAS.get(provider, provider)
+    if hub._is_member():
+        from . import member_features as _mf
+        if _mf.connector_hidden(provider, provider) or _mf.connector_hidden(area, ""): raise _not_offered(provider)
     if provider != "meta" and provider not in oc.PROV:   # Launch FINAL A-4: a connector id (google_calendar) starts through its provider (google)
         p2, a2 = connections._wiring(provider)
         if p2: provider, area = p2, (area or a2)
@@ -30,12 +45,12 @@ def _start(provider, area, request, u, access=None):
         if a3: area = a3
     if provider in oc.PROV and provider != "meta" and hub._is_member() and not oc.missing(provider):
         from . import connector_states as _cs
-        if _cs.start_blocked(provider): raise _soon(provider)   # never send a member to a provider page known to fail
+        if _cs.start_blocked(provider): raise _not_offered(provider)   # never send a member to a provider page known to fail
     if not area and provider != "meta":   # master II-8: a bare Connect (GET/POST .../start with no area) was a 400; use the provider's first area
         area = next((a for a, q in oc.AREA_PROVIDER.items() if q == provider), "")
     try: return _start_inner(provider, area, request, u, access)
     except HTTPException as e:
-        if e.status_code == 409 and isinstance(e.detail, dict) and e.detail.get("kind") == "setup" and hub._is_member(): raise _soon(provider)
+        if e.status_code == 409 and isinstance(e.detail, dict) and e.detail.get("kind") == "setup" and hub._is_member(): raise _not_offered(provider)
         raise
 
 def _start_inner(provider, area, request, u, access=None):
@@ -88,6 +103,11 @@ def callback_pretty(slug: str, request: Request, u=Depends(R("ads"))):
 
 @router.get("/api/oauth/callback/{provider}")
 def callback(provider: str, request: Request, u=Depends(R("ads"))):
+    provider = _ALIAS.get(provider, provider)
+    if provider == "meta":   # L-08: one callback pattern for every provider; the older Meta paths keep working too
+        from . import api_meta
+        q = request.query_params
+        return api_meta.oauth_callback(request, q.get("code", ""), q.get("state", ""), q.get("error", ""), u)
     if provider not in oc.EXCH: raise HTTPException(404, "Unknown provider")
     q = dict(request.query_params)
     try: aid = oc.callback(provider, q, u)
@@ -120,6 +140,10 @@ def inventory(u=Depends(R("ads"))):
         for r in rows:
             mv = _cs.member_view(r["id"])
             r.update({"member_status": mv["status"], "member_label": mv["label"], "launch_reason": mv["text"], "state_reason": "", "missing_env": []})
+        rows = [r for r in rows if _member_listed(r["id"], r.get("member_status"))]   # L-08: only connected / available
+        for r in rows:   # L-08: the raw platform states (manual_only, access_blocked, pending_provider_review...) stay owner-side
+            for k in ("launch_state", "state"):
+                if k in r: r[k] = r["member_status"]
     return {"integrations": rows, "notices": connections.notices(unread_only=True), "states": list(connections.STATES), "capabilities": list(connections.CAPABILITIES)}
 
 @router.post("/api/oauth/probe")

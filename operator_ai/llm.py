@@ -229,8 +229,8 @@ def _friendly(e):
     m = redact(e); low = m.lower()
     if m.startswith("AI spend blocked:"): return SPEND_BLOCKED_NOTE.format(reason=m[len("AI spend blocked:"):].strip())
     if m.startswith("AI busy"): return m if "today's AI capacity" in m else BUSY
-    if "402" in m or "credit" in low or "spending" in low: return "AI unavailable: xAI credits / spending limit reached. Showing retrieval-only output."
-    if "401" in m or "403" in m: return "AI unavailable: xAI key rejected. Showing retrieval-only output."
+    if "402" in m or "credit" in low or "spending" in low: return "AI unavailable: the AI service's spending limit was reached. Showing retrieval-only output."
+    if "401" in m or "403" in m: return "AI unavailable: the AI service refused the connection. Showing retrieval-only output."
     if "429" in m: return "AI rate-limited. Showing retrieval-only output."
     if "timeout" in low or "timed out" in low: return "AI timed out. Showing retrieval-only output."
     if "not set" in low or "disabled" in low: return "AI offline right now (rules-only mode). Saved AI output is replayed where one exists, labelled."

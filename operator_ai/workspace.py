@@ -16,7 +16,7 @@ MAX_FILE = 2_000_000; MAX_ROWS = 5000; MAX_STEPS = 8; MAX_WEB = 1_000_000
 TOOLS = {"kb_search": "Search the course knowledge base (cited passages)",
          "read_doc": "Read a document and pull out its structure and checklist items",
          "analyse_table": "Analyse a CSV / sheet: columns, totals, filters, top rows",
-         "web_read": "Read one public web page (SSRF-guarded; live reads need the owner switch)",
+         "web_read": "Read one public web page (safety-checked; live reads must be switched on)",
          "write_sheet": "Write a CSV sheet into the workspace (stays on the box)",
          "draft_message": "Draft an email / Slack / SMS / WhatsApp / Telegram message into the approval queue"}
 
@@ -141,7 +141,7 @@ def t_web_read(url, full=False, **_):
         title, body = _text((FIX / "demo_web_page.html").read_text()); mode = "DEMO fixture (no network)"
     else:
         if settings.get("live_web_read_enabled", False) is not True:
-            raise PermissionError("live web reads are OFF for this workspace (owner switch live_web_read_enabled). Use the DEMO page in the demo.")
+            raise PermissionError("Reading live web pages is not switched on for this workspace yet. The sample page works.")
         check_url(url)
         op = urllib.request.build_opener(_Redir)
         req = urllib.request.Request(u.geturl(), headers={"User-Agent": "OperatorAI-workspace/1.0 (read-only)"})

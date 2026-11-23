@@ -706,7 +706,7 @@ def workspace_data_state():
     items = {}
     for n, label in MEMBER_CONTENT.items():
         if counts.get(n): items[label] = items.get(label, 0) + counts[n]
-    return {"enabled": wipe_enabled() and client, "client": client, "pending_delete": pend, "flag": "OPERATOR_VIKTOR_WIPE", "wipe_phrase": WIPE_PHRASE, "delete_phrase": DELETE_PHRASE,
+    return {"enabled": wipe_enabled() and client, "client": client, "pending_delete": pend, "wipe_phrase": WIPE_PHRASE, "delete_phrase": DELETE_PHRASE,
             "rows": sum(items.values()), "items": items, "tables": counts, "keeps": "Your login, team, connected apps, credits, plan and the audit log are kept.",
             "note": ("" if client else "This is the owner workspace. It can't be wiped or deleted from here.") or
                     ("" if wipe_enabled() else "Self-serve wipe isn't switched on yet. Ask for a wipe or deletion and it's handled for you within 30 days.")}

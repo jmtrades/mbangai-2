@@ -22,7 +22,7 @@ def test_member_sees_coming_soon_not_setup_steps(app, net, monkeypatch):
     body = json.dumps(st)
     assert "OPERATOR_" not in body and "/callback" not in body and "CONNECT_SETUP" not in body
     r = c.post("/api/oauth/tiktok/start", json={"area": "tiktok_ads"}); d = r.json()["detail"]
-    assert r.status_code == 409 and d["kind"] == "coming_soon" and "coming soon" in d["message"].lower()
+    assert r.status_code == 404 and d["kind"] == "not_offered" and "coming soon" not in d["message"].lower()   # L-08 corrected
     assert "OPERATOR_" not in json.dumps(d) and "callback" not in json.dumps(d)
 
 
@@ -41,8 +41,11 @@ def test_known_rejected_provider_is_coming_soon_even_with_keys(monkeypatch):
     if whop: assert cs.member_view(whop, v)["status"] == "coming_soon"
 
 
-def test_keyed_connector_connects_shows_connected_and_disconnects(app, net, creds):
-    """Calendly has its (fake) app keys: Connect -> provider sign-in -> callback -> Connected; Disconnect -> back to available."""
+def test_keyed_connector_connects_shows_connected_and_disconnects(app, net, creds, monkeypatch):
+    """Calendly has its (fake) app keys: Connect -> provider sign-in -> callback -> Connected; Disconnect -> back to available.
+    L-08: Calendly is hidden from members at launch until its callback is proven on live; this flow runs with it switched visible."""
+    from operator_ai import member_features as MF
+    monkeypatch.setitem(MF.FEATURES, "connect.calendly", {"visible": True})
     c, tid = owner(app)
     assert c.get("/api/mbang/exec/areas/calendly").json()["connector"]["status"] == "available"
     net.on("POST", "auth.calendly.com/oauth/token", {"access_token": "cal_a1", "refresh_token": "cal_r1", "expires_in": 7200, "owner": "https://api.calendly.com/users/U1"})

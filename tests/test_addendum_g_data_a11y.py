@@ -160,7 +160,9 @@ def test_connect_route_answers_409_rolling_out_and_sign_in_stays_basic(app, goog
     google_env.delenv("OPERATOR_GOOGLE_SENSITIVE_SCOPES", raising=False)
     c, _ = owner(app)
     r = c.post("/api/oauth/google/start", json={"area": "booking"})
-    assert r.status_code == 409 and r.json()["detail"]["kind"] == "rolling_out", r.text
+    # L-08 corrected: Google is hidden from members at launch (member_features connect.google), so a member's start is a plain 404,
+    # never a "rolling out" / "coming soon" card and never a trip to Google's sign-in
+    assert r.status_code == 404 and r.json()["detail"]["kind"] == "not_offered", r.text
     assert "accounts.google.com" not in r.text
     from operator_ai import google_signin as G
     s = G.oauth_check()

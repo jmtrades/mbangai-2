@@ -58,7 +58,7 @@ def test_low_out_402_and_topup_setup_mode(app, boss):
     from operator_ai import credits as _cr
     with tenancy.use(tid): d = _cr.simulate_paid(r["order"], "boss")                       # the owner-side test completion
     assert d["credited"] == 1000 and d["balance"] == 1000 and not d["out"]   # the 2nd render was capped at the 4 left: never below zero
-    with tenancy.use(tid): assert db.q("SELECT 1 FROM credit_ledger WHERE detail LIKE '%uncollected 2%'", one=True)
+    with tenancy.use(tid): assert db.q("SELECT 1 FROM credit_ledger WHERE detail LIKE '%Not charged: balance was empty, 2 credits%'", one=True)
     with tenancy.use(tid): assert _cr.simulate_paid(r["order"], "boss")["duplicate"]   # credited once
     with tenancy.use(tid): assert "TEST, no charge" in db.q("SELECT detail FROM credit_ledger WHERE kind='topup'", one=True)["detail"]
 

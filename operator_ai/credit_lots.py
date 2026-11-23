@@ -147,12 +147,12 @@ def consume(c, amount, eid, *, kind="debit", cap=False, action=None, hold_id=Non
              hold_id=hold_id, provider_cost_usd=provider_cost_usd if not parts else None, now=now, reason=reason)
         parts.append([l["lot_id"], take]); left = round(left - take, 4)
     if not parts:   # nothing to take (capped debit on an empty wallet): still record the attempt once, for the history
-        _row(c, eid, kind, 0, None, bucket="allowance", ref=action or kind, detail=(detail + f" (uncollected {amount:g}: balance empty)").strip(),
+        _row(c, eid, kind, 0, None, bucket="allowance", ref=action or kind, detail=(detail + f" (Not charged: balance was empty, {amount:g} credits)").strip(),
              action=action, hold_id=hold_id, provider_cost_usd=provider_cost_usd, now=now, reason=reason)
     elif amount - sum(p[1] for p in parts) > 1e-9:
         # mark the shortfall on the history (amount 0: no money moves)
         _row(c, f"{eid}#short", kind, 0, None, bucket="allowance", ref=action or kind,
-             detail=f"uncollected {round(amount - sum(p[1] for p in parts), 4):g}: balance empty", action=action, hold_id=hold_id, now=now)
+             detail=f"Not charged: balance was empty, {round(amount - sum(p[1] for p in parts), 4):g} credits", action=action, hold_id=hold_id, now=now)
     refresh_cache(c, now)
     return {"taken": round(sum(p[1] for p in parts), 4), "parts": parts, "duplicate": False}
 

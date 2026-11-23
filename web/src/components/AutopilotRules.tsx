@@ -1,5 +1,5 @@
 /* JI-05 (NJ-AP-10): the Autopilot rules the training doesn't cover. Owner only. Shows the plain wording and the current value from
-   GET /api/owner/judgement; each row can be edited (validated on the server, every change audited) or reset to the default.
+   GET /api/autopilot/rules; each row can be edited (validated on the server, every change audited) or reset to the default.
    Locked rows are hard limits and can't be changed. These are proposed defaults pending sign-off. */
 import * as React from "react";
 import { api } from "@/lib/api";
@@ -31,15 +31,15 @@ function Editor({ r, done }: { r: Row; done: () => void }) {
         </label>))}
       {err !== undefined && <ErrorBox error={err} />}
       <span className="flex gap-2">
-        <Button size="sm" disabled={busy} onClick={() => void save(`/api/owner/judgement/${idx}`, { value: v })}>Save</Button>
-        {r.source === "owner" && <Button size="sm" disabled={busy} onClick={() => void save(`/api/owner/judgement/${idx}/reset`, {})}>Reset to default</Button>}
+        <Button size="sm" disabled={busy} onClick={() => void save(`/api/autopilot/rules/${idx}`, { value: v })}>Save</Button>
+        {r.source === "owner" && <Button size="sm" disabled={busy} onClick={() => void save(`/api/autopilot/rules/${idx}/reset`, {})}>Reset to default</Button>}
       </span>
     </div>
   );
 }
 
 export function AutopilotRules() {
-  const d = useAsync(() => api<{ rows: Row[]; note: string }>("/api/owner/judgement"), []);
+  const d = useAsync(() => api<{ rows: Row[]; note: string }>("/api/autopilot/rules"), []);
   const [open, setOpen] = React.useState("");
   if (d.error) return <ErrorBox error={d.error} />;
   if (!d.data) return <Skeleton className="h-24" />;

@@ -264,7 +264,8 @@ def _member_channels(out):
 @router.get("/api/channels/status")
 def ch_status(u=Depends(R("chat"))):
     out = _ch_status(u)
-    return _member_channels(out) if __import__("operator_ai.tenancy", fromlist=["x"]).is_client() else out
+    if not __import__("operator_ai.tenancy", fromlist=["x"]).is_client(): return out
+    return {c: r for c, r in _member_channels(out).items() if not (isinstance(r, dict) and r.get("coming_soon"))}   # L-08: no "coming soon" rows
 
 def _ch_status(u):
     linked = {r["channel"]: r["n"] for r in db.q("SELECT channel, COUNT(*) n FROM channel_links WHERE linked IS NOT NULL GROUP BY channel")}
