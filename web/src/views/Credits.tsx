@@ -10,7 +10,7 @@ const KIND: Record<string, string> = { tokens: "AI replies (per token)", browser
 const ACTION: Record<string, string> = { chat_quick: "Quick reply", coach_answer: "Coach answer", vsl_script: "VSL script", ad_review: "Ad review",
   funnel_review: "Funnel page review", video_review: "Video review", footage_ad: "Ad from your footage", funnel_build: "Funnel build",
   webinar_build: "Hosted webinar build", image: "Image", video_1080p: "Video", voice_minute: "Voice", browser_minute: "Web research",
-  followup_message: "Follow-up message", report_weekly: "Weekly report" };
+  followup_message: "Follow-up message", report_weekly: "Weekly report", board_pack: "Board pack" };
 const USED: [string, string, string][] = [["webinars", "webinar build", "webinar builds"], ["funnels", "funnel build", "funnel builds"], ["ad_packs", "ad pack", "ad packs"],
   ["coaching_answers", "coach answer", "coach answers"], ["chat_answers", "chat answer", "chat answers"], ["reviews", "review", "reviews"], ["images", "image", "images"], ["videos", "video", "videos"]];
 /* C16: what the credits were spent on this cycle, counted from the ledger */
@@ -75,6 +75,8 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
       <PageHeader eyebrow="Workspace" title="Credits"
         subtitle={`Your ${d.plan_label} plan includes ${fmt(d.allowance)} credits each billing cycle. Paid actions use the allowance first, then any top-ups. Top-ups don't expire.`}
         actions={<Demo title="Sample workspace: example data" />} />
+      {d.launch_grant && <p role="status" className="border-l-2 border-ok py-1 pl-4 text-[13.5px]"><span className="font-medium">{d.launch_grant.label}</span>{d.launch_grant.covers && <> · {d.launch_grant.covers}</>}</p>}
+      {Object.values(d.build_needs ?? {}).map((t) => <p key={t} className="border-l-2 border-warn py-1 pl-4 text-[13.5px]">{t}</p>)}
       {confirming && <p role="status" className="flex items-center gap-2 border-l-2 border-warn py-1 pl-4 text-[13.5px]">
         <span aria-hidden className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />{confirming}</p>}
       {toast && <div role="status" className="fixed inset-x-4 top-4 z-50 rounded-[10px] bg-ok px-4 py-3 text-[14px] font-medium text-background shadow-lg sm:left-auto sm:right-4 sm:w-[360px]">{toast}</div>}

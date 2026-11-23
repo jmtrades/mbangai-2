@@ -61,13 +61,102 @@ def my_credits(u=Depends(R("support"))):   # c87 U-04: every signed-in role read
     if u.get("role") and u.get("role") not in auth.ACCESS["usage"]:
         return {**b, "team_view": True, "currency": credits.currency(), "actions": credits.action_costs(), "estimates": estimates()}
     _client()
+    lg = _launch_grant(b)
+    if lg.get("given"): b = credits.balance()   # a grant just landed: show the new balance
     orders = db.q("SELECT id, pack, credits, price_minor, currency, status, created, paid FROM credit_orders ORDER BY created DESC LIMIT 20")
     # F-004: no payments/TEST mode for members (the owner console shows it); one flag says whether buying is open, one currency
     return {**b, "history": credits.history(50), "orders": orders, "paid_open": _paid_open(), "currency": credits.currency(),
             "rates": {k: round(v, 4) for k, v in credits.public_config()["rate_credits"].items()},
             # retest 29b01706 item 8 (A21): the live price list and the script-only webinar estimate, so every page that shows a cost
             # (Webinar ops, Webinars, the chat intake card) can show "You need N more" against this same balance
-            "actions": credits.action_costs(), "estimates": estimates()}
+            "actions": credits.action_costs(), "estimates": estimates(),
+            "launch_grant": lg.get("view"), "build_needs": _build_needs(b)}
+
+
+def _launch_grant(b):
+    """L-41: a member gets any launch grant they're eligible for when they read their credits (and at sign-up)."""
+    out = {"given": 0, "view": None}
+    t = tenancy.current()
+    if not t or not tenancy.is_client(): return out
+    try:
+        from . import credit_grants as G
+        out["given"] = G.apply_for(t["id"]); out["view"] = G.member_view(t["id"])
+    except Exception: pass
+    return out
+
+
+def _build_needs(b):
+    """L-41: "This build needs N credits; you have M. Paid plans open soon." for each fixed-price build the balance can't cover."""
+    from . import credit_grants as G, price_book
+    bal = float(b.get("balance") or 0); out = {}
+    for k in ("funnel_build", "webinar_build"):
+        try:
+            line = G.needs_line(k, price_book.action_credits(k), bal)
+            if line: out[k] = line
+        except Exception: pass
+    return out
+
+
+# ---------------- L-41: owner-set launch credit grants (platform owner only; data, never env) ----------------
+def _grants_owner(u):
+    _owner_only()
+    if (u or {}).get("role") != "owner": raise HTTPException(403, "Only the platform owner can set launch credits.")
+
+
+def _grant_args(p):
+    p = p or {}
+    return dict(name=str(p.get("name") or "Launch credits")[:80], amount=p.get("amount"), applies_to=str(p.get("applies_to") or "new_members"),
+                members=p.get("members") if isinstance(p.get("members"), list) else [], starts_at=p.get("starts_at"),
+                expires_at=p.get("expires_at"), expires_days=p.get("expires_days"), reason=str(p.get("reason") or "")[:300])
+
+
+@router.get("/api/owner/credit-grants")
+def grants_list(u=Depends(R("settings"))):
+    _grants_owner(u)
+    from . import credit_grants as G
+    return {"grants": G.listing()}
+
+
+@router.post("/api/owner/credit-grants/preview")
+def grants_preview(p: dict = Body(default={}), u=Depends(R("settings"))):
+    _grants_owner(u)
+    from . import credit_grants as G
+    a = _grant_args(p)
+    try: amount = float(a["amount"])
+    except (TypeError, ValueError): raise HTTPException(400, "Enter the credits per member")
+    import time as _t
+    g = {"active": True, "amount": amount, "applies_to": a["applies_to"], "members": [str(m) for m in a["members"]],
+         "starts_at": float(a["starts_at"] or _t.time()), "expires_at": None}
+    return {"exposure": G.exposure(g)}
+
+
+@router.post("/api/owner/credit-grants")
+def grants_create(p: dict = Body(default={}), u=Depends(R("settings"))):
+    _grants_owner(u)
+    from . import credit_grants as G
+    try: g = G.create(by=u["username"], **_grant_args(p))
+    except (TypeError, ValueError) as e: raise HTTPException(400, str(e))
+    return {"grant": {**g, "exposure": G.exposure(g)}}
+
+
+def _grant_set(gid, active, u):
+    _grants_owner(u)
+    from . import credit_grants as G
+    try: return {"grant": G.set_active(gid, active, by=u["username"])}
+    except LookupError: raise HTTPException(404, "No such grant")
+
+
+@router.patch("/api/owner/credit-grants/{gid}")
+def grants_patch(gid: int, p: dict = Body(default={}), u=Depends(R("settings"))):
+    return _grant_set(gid, bool((p or {}).get("active")), u)
+
+
+@router.post("/api/owner/credit-grants/{gid}/pause")
+def grants_pause(gid: int, u=Depends(R("settings"))): return _grant_set(gid, False, u)
+
+
+@router.post("/api/owner/credit-grants/{gid}/resume")
+def grants_resume(gid: int, u=Depends(R("settings"))): return _grant_set(gid, True, u)
 
 # A21: the "script and slides only" webinar build is metered by the AI work it takes, not a fixed price-book action. Live builds measured
 # 70-82 credits (CLAUDE_MASTER_FINAL A21), so pages quote "about 80" before it starts. The hosted webinar uses the price book (webinar_build).

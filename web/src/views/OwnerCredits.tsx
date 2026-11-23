@@ -7,6 +7,7 @@ import { Field, Input, Select } from "@/components/form";
 import { TestTag, TestToggle, useShowTest, withoutTests } from "@/components/TestFilter";
 import { FirstWeek } from "@/components/FirstWeek";
 import { LegalDetails } from "@/components/LegalDetails";
+import { LaunchGrants } from "@/components/LaunchGrants";
 import { SiteVisits } from "@/components/SiteVisits";
 import { day, fmt, money, type CreditsConfig, type OwnerCredits as O } from "@/lib/credits";
 
@@ -21,6 +22,7 @@ export default function OwnerCredits(_: { me: Me; go: (k: string) => void }) {
         subtitle="Every client plan includes a monthly credit allowance; clients buy packs when they run out, so usage costs are prepaid. Your own workspace is never charged."
         actions={<><Demo title="Example workspaces (practice data)" /><Badge tone={o.data.payments === "live" ? "ok" : "warn"}>Payments: {o.data.payments}</Badge></>} />
       <Workspaces data={o.data} reload={o.reload} />
+      <LaunchGrants />
       <Metrics />
       <RevShare />
       <FirstWeek />

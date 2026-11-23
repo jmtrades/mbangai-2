@@ -1,0 +1,161 @@
+"""LAUNCH_TODAY L-41 (sweep E-11 / NEW-35), option B: owner-set launch credit grants.
+
+The free plan gives 500 credits a month while a funnel build costs 1,100 and a webinar build 1,650, and paid plans aren't open, so
+no member could build either at launch. Whether to open Stripe live (option A) is Junior's decision; this is option B, built so he
+can choose it with no env flip:
+
+- A grant is data in the platform registry (credit_grants), created only by the platform owner. Default: no grant exists.
+- Each member gets a grant at most once: credit_grant_applications has PRIMARY KEY(grant_id, tenant_id) and the insert is the
+  idempotency key (20 concurrent sign-ups can't apply it twice).
+- Billing v2: the credits land as a "launch" lot with the grant's expiry, spent before paid (top-up) credits. Billing v1 (legacy
+  wallet): added to the balance; v1 has no lot expiry, so expiry is enforced only on v2 (said in HANDOFF).
+- Applied at sign-up and lazily when the member reads their credits; pausing a grant (active=0) stops new applications.
+- The member's Credits page text comes from price_book prices, never hard-coded numbers.
+"""
+import json
+import time
+
+APPLIES = ("new_members", "all_members", "list")
+DAY = 86400
+
+
+def _reg(sql, args=(), one=False, write=False):
+    from . import tenancy
+    return tenancy.reg_exec(sql, args, one=one, write=write)
+
+
+def init():
+    _reg("CREATE TABLE IF NOT EXISTS credit_grants(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, amount REAL, applies_to TEXT, "
+         "members TEXT, starts_at REAL, expires_at REAL, per_member_once INTEGER DEFAULT 1, reason TEXT, created_by TEXT, "
+         "created_at REAL, active INTEGER DEFAULT 1)", write=True)
+    _reg("CREATE TABLE IF NOT EXISTS credit_grant_applications(grant_id INTEGER, tenant_id TEXT, amount REAL, applied_at REAL, "
+         "expires_at REAL, PRIMARY KEY(grant_id, tenant_id))", write=True)
+
+
+def _row(g):
+    if not g: return None
+    g = dict(g); g["members"] = json.loads(g.get("members") or "[]"); g["active"] = bool(g.get("active")); return g
+
+
+def create(name, amount, applies_to="new_members", members=None, starts_at=None, expires_at=None, expires_days=None, reason="", by="owner"):
+    init()
+    amount = float(amount)
+    if not (0 < amount <= 100000): raise ValueError("amount must be between 1 and 100,000 credits")
+    if applies_to not in APPLIES: raise ValueError("applies_to must be new_members, all_members or list")
+    members = [str(m) for m in (members or [])][:500]
+    if applies_to == "list" and not members: raise ValueError("list the member workspaces this grant is for")
+    now = time.time(); starts_at = float(starts_at or now)
+    if expires_at is None and expires_days: expires_at = starts_at + float(expires_days) * DAY
+    if expires_at is not None and float(expires_at) <= starts_at: raise ValueError("the grant must end after it starts")
+    gid = _reg("INSERT INTO credit_grants(name, amount, applies_to, members, starts_at, expires_at, per_member_once, reason, created_by, created_at, active) "
+               "VALUES(?,?,?,?,?,?,1,?,?,?,1)", (str(name or "Launch credits")[:80], amount, applies_to, json.dumps(members), starts_at,
+                                                  float(expires_at) if expires_at is not None else None, str(reason or "")[:300], by, now), write=True)
+    _audit(by, "credit_grant_created", gid, f"{amount:g} credits, {applies_to}")
+    return get(gid)
+
+
+def get(gid):
+    init(); return _row(_reg("SELECT * FROM credit_grants WHERE id=?", (int(gid),), one=True))
+
+
+def set_active(gid, active, by="owner"):
+    init()
+    if not get(gid): raise LookupError("no such grant")
+    _reg("UPDATE credit_grants SET active=? WHERE id=?", (int(bool(active)), int(gid)), write=True)
+    _audit(by, "credit_grant_" + ("resumed" if active else "paused"), gid, "")
+    return get(gid)
+
+
+def _audit(by, what, gid, detail):
+    try:
+        from . import db
+        db.audit(by, what, f"credit_grant:{gid}", detail)
+    except Exception: pass
+
+
+def _eligible(g, t, now):
+    if not g["active"] or now < (g["starts_at"] or 0) or (g["expires_at"] and now >= g["expires_at"]): return False
+    if not t or t.get("kind") != "client" or t.get("status") != "active" or t.get("legacy"): return False
+    if g["applies_to"] == "new_members": return (t.get("created") or 0) >= (g["starts_at"] or 0)
+    if g["applies_to"] == "list": return t["id"] in g["members"]
+    return True
+
+
+def eligible_count(g, now=None):
+    from . import tenancy
+    now = now or time.time()
+    return sum(1 for t in tenancy.all_tenants() if _eligible(g, t, now))
+
+
+def exposure(g, now=None):
+    """What the grant could cost: amount x members eligible now (+ per future sign-up for a new-members grant)."""
+    n = eligible_count(g, now)
+    return {"eligible_now": n, "credits_now": round(g["amount"] * n, 2), "per_new_member": g["amount"] if g["applies_to"] in ("new_members", "all_members") else 0}
+
+
+def listing():
+    init(); out = []
+    for g in (_row(r) for r in _reg("SELECT * FROM credit_grants ORDER BY id DESC")):
+        a = _reg("SELECT COUNT(*) n, COALESCE(SUM(amount),0) s FROM credit_grant_applications WHERE grant_id=?", (g["id"],), one=True)
+        out.append({**g, "applied_to": a["n"], "credits_given": a["s"], "exposure": exposure(g)})
+    return out
+
+
+def apply_for(tid, now=None):
+    """Give this member workspace every active grant it's eligible for and hasn't had. Idempotent. Returns credits given now."""
+    from . import tenancy
+    init(); now = now or time.time()
+    t = tenancy.get(tid)
+    if not t: return 0
+    given = 0
+    for g in (_row(r) for r in _reg("SELECT * FROM credit_grants WHERE active=1")):
+        if not _eligible(g, t, now): continue
+        if not _reg("INSERT OR IGNORE INTO credit_grant_applications(grant_id, tenant_id, amount, applied_at, expires_at) VALUES(?,?,?,?,?)",
+                    (g["id"], tid, g["amount"], now, g["expires_at"]), write="rowcount"): continue   # already had it
+        try:
+            with tenancy.use(t): _credit(g, tid, now)
+            given += g["amount"]
+        except Exception as e:   # nothing was credited: take the claim back so a later read retries
+            _reg("DELETE FROM credit_grant_applications WHERE grant_id=? AND tenant_id=?", (g["id"], tid), write=True)
+            _audit("system", "credit_grant_apply_error", g["id"], f"{tid}: {type(e).__name__}")
+    return given
+
+
+def _credit(g, tid, now):
+    from . import credits
+    why = f"Launch credits from MBang ({g['name']})"
+    if credits._v2():
+        days = max(1 / 24, ((g["expires_at"] or 0) - now) / DAY) if g["expires_at"] else None
+        credits._v2_grant(g["amount"], by="grant", why=why, source="launch", expires_days=days, eid=f"grant:{g['id']}:{tid}")
+    else:
+        credits.grant(g["amount"], by="grant", why=why)
+    _audit("grant", "credit_grant_applied", g["id"], f"{tid}: {g['amount']:g}")
+
+
+def member_view(tid, now=None):
+    """The Credits page line for this member: their grant (amount, end date) and what it covers, from the price book. None if none."""
+    init(); now = now or time.time()
+    rows = _reg("SELECT a.amount, a.expires_at, g.name FROM credit_grant_applications a JOIN credit_grants g ON g.id=a.grant_id "
+                "WHERE a.tenant_id=? AND (a.expires_at IS NULL OR a.expires_at>?) ORDER BY a.applied_at", (tid, now))
+    if not rows: return None
+    amount = sum(r["amount"] for r in rows); ends = min((r["expires_at"] for r in rows if r["expires_at"]), default=None)
+    until = f" (until {time.strftime('%d %b %Y', time.gmtime(ends)).lstrip('0')})" if ends else ""
+    return {"amount": amount, "expires_at": ends, "label": f"Launch credits: {amount:,.0f}{until}", "covers": covers(amount)}
+
+
+def covers(amount):
+    """'enough for one funnel build and one webinar build', from the real prices."""
+    try:
+        from . import price_book
+        f, w = price_book.action_credits("funnel_build"), price_book.action_credits("webinar_build")
+    except Exception: f = w = None
+    if f and w and amount >= f + w: return "Enough for one funnel build and one webinar build."
+    if f and w and amount >= max(f, w): return "Enough for one funnel build or one webinar build."
+    if f and amount >= f: return "Enough for one funnel build."
+    return ""
+
+
+def needs_line(kind, cost, balance):
+    """No grant and not enough credits: the plain sentence, never a dead button."""
+    if balance >= cost: return None
+    return f"This build needs {cost:,.0f} credits; you have {max(0, balance):,.0f}. Paid plans open soon."

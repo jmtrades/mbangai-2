@@ -292,6 +292,9 @@ def _provision_member(username, password, display, business, via, hint="", after
     if after: after(tid)
     tenancy.add_login(username, tid)
     tenancy.reg_exec("INSERT OR REPLACE INTO signups VALUES(?,?,?,?,?)", (username, tid, via, hint or "", time.time()), write=True)
+    try:   # L-41: an owner-set launch grant for new members lands at sign-up (idempotent; a later Credits read retries a failure)
+        from . import credit_grants as _cg; _cg.apply_for(tid)
+    except Exception: pass
     if via != "community" and tenancy.programme_default_for_new():   # P9 #5: owner setting, default OFF (Junior decides)
         try: tenancy.set_programme(tid, True, by="signup:PROGRAMME_DEFAULT_FOR_NEW_MEMBERS")
         except Exception: pass

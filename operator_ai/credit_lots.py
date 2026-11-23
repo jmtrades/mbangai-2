@@ -15,8 +15,8 @@ import contextlib, hashlib, json, secrets, time
 from . import db
 
 ALLOWANCE_SOURCES = ("rollover", "allowance")
-SOURCES = ("allowance", "rollover", "topup", "welcome", "comp", "promo", "overdraft")
-_PRIORITY = {"rollover": 0, "allowance": 1, "welcome": 2, "comp": 2, "promo": 2, "topup": 2, "overdraft": 9}
+SOURCES = ("allowance", "rollover", "topup", "welcome", "comp", "promo", "overdraft", "launch")   # launch: L-41 owner grant
+_PRIORITY = {"rollover": 0, "allowance": 1, "launch": 1.5, "welcome": 2, "comp": 2, "promo": 2, "topup": 2, "overdraft": 9}
 _ready = set()
 
 
