@@ -208,6 +208,10 @@ def enqueue(run_id, agent, kind, channel, recipient, subject, body, meta=None, d
     from .guardrails import check_item, is_prospect_facing, is_opener
     from .runtime import scrub
     subject, body = scrub(subject or ""), scrub(body or "")
+    from .outbound_filter import is_fallback
+    if is_fallback(body) or is_fallback(subject):   # L-02: template fallback text is never queued to go out
+        audit(agent, "not_queued_fallback_text", f"{kind} -> {recipient}", "template fallback text")
+        return None
     meta = dict(meta or {}); meta.setdefault("prospect_facing", is_prospect_facing(agent, kind)); meta.setdefault("opener", is_opener(agent, kind))
     if meta.get("prospect_facing") or meta.get("opener"):   # P0-2 (fix-all 81b79317): a slot / "Add:" text never reaches a prospect
         from .claim_check import place_slots

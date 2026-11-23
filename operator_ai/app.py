@@ -1666,6 +1666,10 @@ from . import public_edge as _public_edge; _public_edge.install(app, config.BRAN
 from . import request_log as _request_log; app.add_middleware(_request_log.RequestLogMiddleware)   # one redacted JSON line per API request; added last so it wraps the guard too
 @app.on_event("startup")
 async def _threads():
+    try:   # L-02: stored deliverables / queue cards with template-fallback text leave the member's view once (reversible, refunded)
+        import threading as _th0; from . import outbound_filter as _of0
+        _th0.Thread(target=__import__("contextvars").copy_context().run, args=(_of0.clean_all,), daemon=True).start()
+    except Exception: pass
     try:
         from . import readiness as _rd; _rd.persistence_marker(boot=True)   # P1: redeploy-survival marker on the data disk
     except Exception: pass

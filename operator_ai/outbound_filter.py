@@ -1,0 +1,110 @@
+"""LAUNCH_TODAY L-02 (sweep E-07 / NEW-17): template-fallback text never reaches a member's deliverable or anything outbound.
+
+When the AI couldn't write a piece, the roles used to prepend "Template fallback (AI unavailable)..." and save / queue the result. A
+member's Offer builder deliverable and a prospect follow-up draft carried it. Now:
+- check(text) names why a text must not be saved or queued (fallback text, an empty body, lorem / TODO filler), else None;
+- mbang.save refuses a member deliverable that carries fallback text (NoDraft -> the chat step says it didn't finish, nothing saved);
+- db.enqueue refuses any queue item that carries it (not queued, audited);
+- clean_existing() moves rows already stored with it out of the member's view (reversible: the originals are kept in
+  fallback_quarantine) and voids the charge of the run that made them.
+Unfilled slots are NOT refused at the queue: drafts deliberately hold a marked slot back for the member to fill before approval
+(claim_check / CONTENT_HOLE), and the approval step blocks them."""
+import json
+import re
+import time
+
+NO_DRAFT = "I couldn't write this one just now, so nothing was saved and you weren't charged for it. Ask again in a minute."
+
+_FALLBACK = re.compile(r"template fallback|\(ai unavailable\)|ai couldn'?t write this one|assembled from the template material", re.I)
+_FILLER = re.compile(r"\blorem ipsum\b|\bTODO\b|\bTBD:|\bFIXME\b")
+
+
+REMOVED = "This draft couldn't be written, so it was removed. Nothing was sent."
+
+
+class NoDraft(Exception):
+    """The AI couldn't write it and a template must not stand in for it."""
+
+
+def is_fallback(text):
+    return bool(_FALLBACK.search(text or ""))
+
+
+def check(text):
+    """Why this text must not be saved for a member or queued to go out, or None when it may."""
+    t = text or ""
+    if not t.strip(): return "empty"
+    if is_fallback(t): return "fallback"
+    if _FILLER.search(t): return "filler"
+    return None
+
+
+def _ensure():
+    from . import db
+    db.x("CREATE TABLE IF NOT EXISTS fallback_quarantine(id INTEGER PRIMARY KEY, tbl TEXT, row_id INTEGER, data TEXT, ts REAL, UNIQUE(tbl, row_id))")
+
+
+def clean_existing():
+    """One-off, idempotent, reversible: stored deliverables and queue cards with fallback text leave the member's view; the run's
+    charge is voided. Returns counts. restore() puts them back."""
+    from . import db
+    _ensure(); now = time.time(); out = {"deliverables": 0, "queue": 0, "refunded": 0}
+    like = ("%Template fallback (AI unavailable)%",)
+    try: rows = db.q("SELECT * FROM deliverables WHERE markdown LIKE ?", like)
+    except Exception: rows = []
+    for r in rows:
+        if not db.xn("INSERT OR IGNORE INTO fallback_quarantine(tbl, row_id, data, ts) VALUES('deliverables',?,?,?)", (r["id"], json.dumps(dict(r), default=str), now)): continue
+        db.x("DELETE FROM deliverables WHERE id=?", (r["id"],)); out["deliverables"] += 1
+        if r.get("run_id"): out["refunded"] += _void_run_charge(r["run_id"], r.get("owner"))
+        db.audit("system", "fallback_deliverable_removed", f"deliverable:{r['id']}", "L-02: template fallback text, kept in fallback_quarantine")
+    try: qs = db.q("SELECT * FROM queue WHERE body LIKE ? AND status IN ('pending','blocked_guardrail')", like)
+    except Exception: qs = []
+    for r in qs:
+        db.x("INSERT OR IGNORE INTO fallback_quarantine(tbl, row_id, data, ts) VALUES('queue',?,?,?)", (r["id"], json.dumps(dict(r), default=str), now))
+        db.x("UPDATE queue SET status='rejected', decided=?, decided_by='system', note='could not be drafted', body=? WHERE id=?", (now, REMOVED, r["id"]))
+        out["queue"] += 1
+        db.audit("system", "fallback_queue_removed", f"queue:{r['id']}", "L-02: template fallback text")
+    return out
+
+
+def _void_run_charge(run_id, username):
+    """Refund what the run that produced a fallback was charged (one ledger row per run, ref = run id). Returns credits refunded."""
+    from . import db
+    try:   # called once per quarantined row (the quarantine insert is the idempotency key), so a refund is never given twice
+        from . import credits
+        rows = db.q("SELECT amount FROM credit_ledger WHERE ref=? AND amount<0 AND kind NOT IN ('grant','no_charge','adjust','refund')", (str(run_id),))
+        total = round(-sum(float(r["amount"] or 0) for r in rows), 2)
+        if total > 0: credits.grant(total, by="system", why=f"Credits given back: a draft that couldn't be written (run {run_id})")
+        return total
+    except Exception:
+        return 0
+
+
+def restore(tbl, row_id):
+    """Undo clean_existing for one row (owner tooling)."""
+    from . import db
+    _ensure()
+    r = db.q("SELECT data FROM fallback_quarantine WHERE tbl=? AND row_id=?", (tbl, row_id), one=True)
+    if not r: return False
+    d = json.loads(r["data"])
+    if tbl == "deliverables":
+        cols = list(d); db.x(f"INSERT OR REPLACE INTO deliverables({','.join(cols)}) VALUES({','.join('?' * len(cols))})", tuple(d[c] for c in cols))
+    elif tbl == "queue":
+        db.x("UPDATE queue SET status=?, decided=NULL, decided_by=NULL, note=NULL, body=? WHERE id=?", (d.get("status") or "pending", d.get("body"), row_id))
+    db.x("DELETE FROM fallback_quarantine WHERE tbl=? AND row_id=?", (tbl, row_id))
+    return True
+
+
+def clean_all():
+    """clean_existing in every workspace database (startup, background thread). Idempotent."""
+    from . import db, tenancy
+    from .agent_schedules import _contexts
+    total = {"deliverables": 0, "queue": 0, "refunded": 0}
+    for kind, c in _contexts():
+        try:
+            with (db.use(c) if kind == "db" else tenancy.use(c)):
+                for k, v in clean_existing().items(): total[k] += v
+        except Exception as e:
+            try: db.audit("system", "fallback_clean_error", str(kind), type(e).__name__)
+            except Exception: pass
+    return total

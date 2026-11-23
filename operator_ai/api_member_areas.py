@@ -332,6 +332,10 @@ def lead_follow_up(lid: int, p: dict = Body(default={}), u=Depends(R("leads"))):
     why = _blocked(row, to)
     if why: raise HTTPException(409, f"Not drafted: this person is marked {why}, so nothing may go to them.")
     if not to: raise HTTPException(400, "Add an email address to this lead first: the follow-up goes to their email.")
+    from . import lead_followups as _lf   # L-02: a follow-up follows something; a never-contacted lead gets the first message first
+    talked = str(row.get("status") or "").lower() in ("contacted", "replied", "engaged", "booked", "called", "messaged", "won", "client")   # a conversation already happened
+    if not talked and not any(r["status"] in ("sent", "done") or (r["status"] == "approved" and _lf.delivered(r)) for r in _lf._rows_for(lid)):
+        raise HTTPException(409, "Send the first message before a follow-up. Use Draft outreach for this lead first.")
     out = _agent_draft(row, u)
     held = str(out.get("held") or "")
     if not out.get("ok") and (held in ("recent_contact", "cadence_done") or held.startswith("lifecycle:")):   # the member asked for it: a plain next step, as a draft

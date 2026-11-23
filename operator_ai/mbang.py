@@ -1012,6 +1012,10 @@ def _fb_prof(user):
 
 def save(owner, skill, title, request, md, used, meta, run_id, demo):
     init()
+    from . import outbound_filter as _of
+    if tenancy.is_client() and _of.is_fallback(md):   # L-02: a member never gets a template standing in for an AI draft
+        db.audit(owner or "", "deliverable_not_saved", skill, "template fallback text")
+        raise _of.NoDraft(_of.NO_DRAFT)
     title, md = voice_style.tone_down(title or ""), voice_style.tone_down(md or "")   # the assistant never swears, even in a hook it borrowed from a lesson
     try:   # fix-all P0-4: completeness is computed ONCE, here, on the canonical markdown (old notices stripped, at most one added); later
         from . import completeness as _cm   # layers (chat preview, wrap-up, charge) read meta.missing and never recompute from a preview
