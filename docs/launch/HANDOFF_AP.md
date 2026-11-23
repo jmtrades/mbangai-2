@@ -1,3 +1,42 @@
+# Handoff (current): LAUNCH_TODAY on top of 062cbe0b (2026-11-23)
+
+- Live: 062cbe0b (push G). Queue now: CLAUDE_LAUNCH_TODAY_062cbe0b_20261123.md (top priority, Tier 1 -> 2 -> 3), then
+  CLAUDE_FULL_AUTONOMY_062cbe0b_20261123.md (only what LAUNCH_TODAY didn't cover), then CLAUDE_MASTER_ALL_e2faa77a_20261123.md where it stopped
+  (Step 1 after NEW-14; NEW-15 = L-01, NEW-13 = L-03, NEW-17 = L-02, NEW-10 = L-06 are covered by LAUNCH_TODAY, so skip them there).
+- FULL_AUTONOMY Part A maps one-to-one onto LAUNCH_TODAY L items (A-01 = L-01, A-02 = L-03, A-03 = L-06, A-04 = L-02, A-05 = L-04, A-06 = L-07,
+  A-07 = L-08, A-08 = L-09, A-09 = L-34, A-10/A-11 = L-32, A-12 = L-33, A-13 = L-35, A-14 = L-40, A-16 = L-31). Do Part A only where LAUNCH_TODAY
+  left something open; A-15 (standing approval for sends) is not in LAUNCH_TODAY.
+- A second session ("CLAUDE_FULL_AUTONOMY task queue") wrote A-01 and A-02 into this checkout earlier on 23 Nov; it is idle. Its work was verified
+  and committed here (L-01, L-03). One writer only from here on.
+
+## Done in this checkout (committed, not yet pushed unless the push log below says so)
+| Item | Status | Tests |
+|---|---|---|
+| L-01 controls free at 0 (chat, coach box, /api/mbang/ask; status reads free) | PASS in code | test_L01_control_free_at_zero, test_A01_* |
+| L-02 no fallback text in deliverables / queue; never-contacted follow-up refused; old rows quarantined + refunded at startup | PASS in code | test_L02_no_fallback_outbound |
+| L-41 option B launch credit grants (owner-only, registry data, no env flip) | PASS in code; Junior picks A/B | test_L41_credit_grants |
+| L-03 board pack GET free, POST generate priced once | PASS in code | test_A02_board_pack_view_free_generate_priced |
+| L-04 charge <= shown cap; question-back turns free; Credits shows the chat cap | PASS in code | test_L04_charge_le_shown |
+| L-05 Studio outreach = followup_message kind/price | PASS in code | test_L05_studio_outreach_kind |
+| L-06 / L-31 jobs only for areas named to run; only visible types; no blocked jobs left (needs "Connect Meta") | PASS in code | test_L06_no_unrequested_jobs, lb09 tests (corrected) |
+
+Tests corrected because they asserted the wrong behaviour: test_master_f630_lb09_autopilot_start.py and test_master_f630_lb09_onboarding_start.py
+(asserted ads + outreach + funnel blocked jobs); test_A01 negative list no longer lists "is autopilot running?" (now a free status read).
+
+## Hidden at launch (operator_ai/member_features.py) and what unhides each
+- Autopilot funnel, outreach, organic jobs: their readers (FULL_AUTONOMY A-10). Webinar job: reader proven on live. Standing spend: Junior (d4).
+
+## Junior decisions still open
+- L-41: option A (Stripe live, needs MBang's Stripe activation) and/or B (create a grant on the owner Credits screen; suggested 3,000 for new members,
+  30 days). Grant label says "Launch credits: N (until date)": the member-output scrub replaces the brand name, so "from MBang" was dropped.
+- Billing v1 vs v2: grant expiry is enforced only on billing v2 (lots). If production is still v1, a grant does not expire by itself.
+
+## Gate notes (this machine)
+- No pytest-xdist; the full suite runs one process per file (scratchpad gate.sh) in a separate worktree (C:/Users/ramse/mbangai/wt_gate).
+- Set PYTHONUTF8=1 (as run_local.ps1 does); without it test_coaching and test_fix4_answers fail on Windows encoding, not on code.
+
+---
+
 # Handoff (current): push E on top of e2faa77a (2026-11-23)
 
 - Live: 06d39be6 (push E). Base sha for push F: 06d39be6. Rollback tags: pre-all-e2faa77a (push E), pre-all-06d39be6 (push F).

@@ -361,7 +361,7 @@ def post_onboard(p: dict = Body(...), u=Depends(R("profile"))):
         if step == "done" and str(a.get("goal_90d") or "").strip():   # LB-09 / AP-07: the 90-day goal starts Autopilot (same path as chat)
             try:
                 from . import operator_brain as _ob
-                _ob.start_from_goal(user, str(a["goal_90d"])[:300], source="onboarding")
+                _ob.start_goal(user, str(a["goal_90d"])[:300], source="onboarding")   # L-06 / L-31
             except Exception as e: db.audit(user, "autopilot_link_error", f"onboard:{user}", type(e).__name__)
         return state(u)
     if step == "reopen":

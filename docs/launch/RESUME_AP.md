@@ -1,9 +1,16 @@
 # Resume prompt
 
-Read `operator-ai/docs/launch/HANDOFF_AP.md` and the last AGENT_LOG entries. Confirm https://mbangai.com/health shows the newest pushed sha and /readyz returns 200. Queue: `CLAUDE_MASTER_ALL_e2faa77a_20261123.md` (read in sections), in its order.
+Read `operator-ai/docs/launch/HANDOFF_AP.md` (top section) and the last AGENT_LOG entries. Confirm https://mbangai.com/health shows the newest pushed sha and /readyz returns 200.
 
-1. If push G is not on master yet: run tests/test_new08_member_no_is_not_opt_out.py, test_new09_goal_jobs_run.py, test_new14_no_source_stills.py and the stills/brain suites, tag `pre-all-<live short sha>`, commit NEW-08/09/14 as push G, push, confirm /health and /readyz.
-2. Continue MASTER_ALL Step 1 at NEW-15 (controls at 0 credits), then NEW-13, NEW-17, NEW-10; then Step 2 (LB-01 onward). NEW-09 part (4) waits for AP-17/AP-11/outreach readers.
-3. Held for Step 8 AP-08: tests/test_AP08_meta_reader.py (RED at e2faa77a) + scratchpad patch p_ap08.py.
+Queue, in order:
+1. `CLAUDE_LAUNCH_TODAY_062cbe0b_20261123.md` (top priority). Push H = Tier 1: L-01, L-02, L-41, L-03, L-04, L-05, L-06 done in code (see HANDOFF table);
+   next L-07, L-08, L-09, L-32, L-11, L-12, L-19, L-20, L-31 (orphan drafts part), L-37, L-34. Then Push I (Tier 2), Push J (Tier 3).
+2. `CLAUDE_FULL_AUTONOMY_062cbe0b_20261123.md`: Part A is covered by the L items (map in HANDOFF); do A-15 and anything an L item left open; then Parts B, C, D.
+3. `CLAUDE_MASTER_ALL_e2faa77a_20261123.md` from Step 1 after NEW-14, skipping NEW-15/13/17/10 (= L-01/L-03/L-02/L-06); then Step 2 (LB-01 onward).
 
-Same rules: pushes pre-approved after targeted tests; tag first; no git stash; don't touch data/knowledge_store; Stripe TEST only; no live flags; no messages/OAuth to real people; no force-push; no secrets; no Render env/AI caps; each test file separately, 10-minute cap; one writer (.claude_session.lock).
+Held: tests/test_AP08_meta_reader.py (untracked, RED by design) for L-32 / AP-08.
+Gate: full suite per file in ../wt_gate (scratchpad gate.sh), PYTHONUTF8=1; compare reds against a fresh worktree at the live sha (../wt_base).
+
+Same rules: failing test first, never loosen an assertion; rollback tag `rollback/<live short sha>-<yyyymmdd-hhmm>` pushed before the push; Junior's
+CLAUDE_*.md / .txt prompts never committed; no git stash; don't touch data/knowledge_store; Stripe TEST only; no env flips (hide in code); never the real
+ad account or the real GHL location (sandbox only); synthetic "QA TEST" data only; no force-push; no secrets; one writer (.claude_session.lock).

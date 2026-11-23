@@ -21,10 +21,18 @@ export default function AutopilotView({ me, go }: { me: Me; go: (k: string) => v
   const rep = useAsync(() => api<Report>("/api/operator/report"), []);
   const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState(0);
   const [goal, setGoal] = React.useState("");
+  const [reply, setReply] = React.useState("");   // L-06 / L-31: one question, or what a job needs before it can run
   // LB-09 / AP-07: start Autopilot from here with the goal in the member's own words (chat and onboarding use the same route)
   const startGoal = async () => {
     setErr(undefined); setBusy(-1);
-    try { await api("/api/operator/start", { goal, source: "start_card" }); setGoal(""); jobs.reload(); rep.reload(); } catch (e) { setErr(e); } finally { setBusy(0); }
+    setReply("");
+    try {
+      const r = await api<{ jobs: unknown[]; question?: string | null; needs?: { domain: string; reason?: string; connect?: string }[]; build?: boolean }>("/api/operator/start", { goal, source: "start_card" });
+      if (r.question) setReply(r.question);
+      else if (r.needs?.length) setReply(r.needs.map((n) => n.reason || (n.connect === "meta" ? "Connect Meta first, then start this again." : "Connect the account first.")).join(" ") + " Nothing was started and nothing was charged.");
+      else if (r.build) setReply("That sounds like something to build rather than run. Ask for it in chat and I’ll make it.");
+      else { setGoal(""); jobs.reload(); rep.reload(); }
+    } catch (e) { setErr(e); } finally { setBusy(0); }
   };
   const capLine = (j: Job) => {
     const c = j.caps || {}; const cur = j.goal?.currency ? `${j.goal.currency} ` : "";
@@ -48,6 +56,7 @@ export default function AutopilotView({ me, go }: { me: Me; go: (k: string) => v
     <>
       <PageHeader title="Autopilot" subtitle="What I'm running for you, what I decided and why. Changes to your accounts wait for your OK in Approvals." />
       {err !== undefined && <div className="mb-3"><ErrorBox error={err} /></div>}
+      {reply && <p role="status" className="mb-3 border-l-2 border-warn py-1 pl-4 text-[13.5px]">{reply}</p>}
       {r && (r.needs_you.length > 0 || r.did.length > 0) && (
         <Card className="mb-4" data-testid="operator-week">
           <CardHeader title="This week" />

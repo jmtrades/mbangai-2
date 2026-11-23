@@ -314,8 +314,10 @@ def start(user, goal, thread_id=None, budget=None, test=False):
     if not test:   # LB-09 (F-12 + N10): the chat goal's measurable parts run as Autopilot jobs (shown on the Autopilot page)
         try:
             from . import operator_brain as _ob
-            jids = _ob.start_from_goal(actor, goal, goal_id=rid, source="chat")
+            got = _ob.start_goal(actor, goal, source="chat", goal_id=rid)   # L-06 / L-31: only areas named to run, only jobs that can run now
+            jids = [j["id"] for j in got["jobs"]]
             if jids: post(rid, "operator", "autopilot_jobs", jids)
+            if got.get("needs"): post(rid, "operator", "autopilot_needs", got["needs"])
         except Exception as e: db.audit(actor, "autopilot_link_error", rid, type(e).__name__)
     return get(rid)
 

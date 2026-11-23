@@ -334,14 +334,33 @@ def goal_jobs(text):
     if d: caps["daily_budget_cap"] = float(d.group(2)); goal["currency"] = _CUR[d.group(1)]
     mo = _MONTHLY.search(t)
     if mo: caps["monthly_spend_cap"] = float(mo.group(2).replace(",", "")); goal.setdefault("currency", _CUR[mo.group(1)])
-    doms = []
-    calls = bool(m) or bool(re.search(r"\b(?:calls?|clients?|leads?|appointments?|bookings?|sales)\b", t, re.I))
-    if re.search(r"\b(?:ads?|ad\s+spend|meta|facebook|instagram\s+ads|tiktok\s+ads|google\s+ads)\b", t, re.I) or d or mo: doms.append("ads")
-    if calls or re.search(r"\b(?:outreach|dms?|cold)\b", t, re.I): doms.append("outreach")
-    if calls or re.search(r"\b(?:follow[\s-]?ups?|show[\s-]?(?:up|rate)|no[\s-]?shows?|funnel)\b", t, re.I): doms.append("funnel")
-    if re.search(r"\bwebinars?\b", t, re.I): doms.append("webinar")
-    if re.search(r"\b(?:organic|posts?|content|reels?)\b", t, re.I): doms.append("organic")
-    return doms, goal, caps
+    # L-06 (NEW-10): a job only for an area the member names to RUN. A build ask ("write me a blog post", "build a sales page") makes
+    # no job (it's a build offer); a vague outcome ("more clients") makes none either (one question instead, goal_question). Areas
+    # hidden at launch (member_features) are never created.
+    if BUILD_ASK.search(t) and not RUN_ASK.search(t): return [], goal, caps
+    named = []
+    if _AD_AREA.search(t) or d or mo: named.append("ads")
+    if re.search(r"\b(?:outreach|dms?|cold (?:email|messages?|outreach))\b", t, re.I): named.append("outreach")
+    if re.search(r"\b(?:follow[\s-]?ups?|show[\s-]?(?:up|rate)|no[\s-]?shows?|my funnel)\b", t, re.I): named.append("funnel")
+    if re.search(r"\bwebinars?\b", t, re.I): named.append("webinar")
+    if re.search(r"\b(?:organic|posting|reels?)\b", t, re.I): named.append("organic")
+    from . import member_features
+    ok = set(member_features.autopilot_domains())
+    return [x for x in named if x in ok], goal, caps
+
+
+_AD_AREA = re.compile(r"\b(?:ads?|ad\s+spend|meta|facebook|instagram\s+ads|tiktok\s+ads|google\s+ads|campaigns?)\b", re.I)
+BUILD_ASK = re.compile(r"^\s*(?:(?:can|could|would)\s+you\s+|please\s+|i\s+(?:want|need)\s+(?:you\s+)?to\s+)?(?:write|build|make|draft|create|design|generate)\b", re.I)
+RUN_ASK = re.compile(r"\b(?:run|manage|handle|optimi[sz]e|scale|monitor|watch|look after|take over)\s+(?:my\s+|the\s+)?(?:meta\s+|facebook\s+|google\s+)?(?:ads?|campaigns?|outreach|funnel|webinars?|posting)\b", re.I)
+
+
+def goal_question(text):
+    """L-06: the one question for a goal that names no area to run (vague: "more clients"), or None when it names one or is a build."""
+    t = text or ""
+    if BUILD_ASK.search(t) and not RUN_ASK.search(t): return None
+    if goal_jobs(t)[0]: return None
+    return ("Which part should I run for that? Right now I can run your Meta ads toward it: tell me the result and the budget, "
+            "for example \"book 5 calls this month from Meta ads, $20 a day max\".")
 
 
 GOAL_JOB_NAME = {"ads": "Ads", "outreach": "Outreach", "funnel": "Follow-up and show-up", "webinar": "Webinar", "organic": "Organic posts"}
@@ -1066,9 +1085,26 @@ def api_start_goal(p: dict = Body(...), u=Depends(_ME)):
     """LB-09 / AP-07: the Start Autopilot card (and onboarding's last step): the member's goal in their own words -> one job per part."""
     text = str(p.get("goal") or "").strip()[:300]
     if not text: raise HTTPException(400, "Tell me the goal, for example: book 5 calls this month with a $20/day ad spend cap.")
-    jids = start_from_goal(u["username"], text, source=str(p.get("source") or "start_card")[:20])
-    if not jids: raise HTTPException(400, "I couldn't tell which jobs that needs. Name the result and the channel, for example: book 5 calls this month from Meta ads.")
-    return {"jobs": [_view(job(x)) for x in jids]}
+    return start_goal(u["username"], text, source=str(p.get("source") or "start_card")[:20])
+
+
+def start_goal(member, text, source="start_card", now=None, goal_id=None):
+    """L-06 / L-31: only areas named to run, only visible job types, and only jobs that can run now. -> {"jobs", "question", "needs"}:
+    a vague goal gets one question; a job that would only sit blocked is not left behind, the member sees what it needs instead
+    ("Connect Meta"). 0 credits either way."""
+    q = goal_question(text)
+    if q: return {"jobs": [], "question": q, "needs": []}
+    if not goal_jobs(text)[0]: return {"jobs": [], "question": None, "needs": [], "build": True}
+    jobs, needs = [], []
+    for x in start_from_goal(member, text, goal_id=goal_id, source=source, now=now):
+        j = job(x)
+        b = (j or {}).get("blocked") or {}
+        if j and j["status"] == "blocked" and b.get("connect"):
+            needs.append({"domain": j["domain"], "reason": b.get("reason"), "connect": b.get("connect")})
+            db.x("DELETE FROM brain_decisions WHERE job_id=?", (x,)); db.x("DELETE FROM brain_jobs WHERE id=?", (x,))
+            db.audit(member, "brain_job_not_started", f"brain:{x}", f"needs {b.get('connect')}")
+        elif j: jobs.append(_view(j))
+    return {"jobs": jobs, "question": None, "needs": needs}
 
 
 @router.get("/api/operator/jobs/{jid}")
