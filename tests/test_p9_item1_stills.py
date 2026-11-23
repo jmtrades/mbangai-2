@@ -4,6 +4,17 @@ import json
 from types import SimpleNamespace as NS
 from operator_ai import agent, attribution, llm, member_method, tenancy, visual_knowledge as vk
 from operator_ai.agents import coach
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _member_stills_on(monkeypatch):
+    """MASTER_ALL NEW-14: these tests cover the licensed path (NJ-13 switch on, each still approved by hand); the default (off) is
+    tests/test_new14_no_source_stills.py. The automatic brand / third-party checks still run."""
+    from operator_ai import visual_knowledge as _VK
+    monkeypatch.setattr(_VK, "member_stills_on", lambda: True)
+    monkeypatch.setattr(_VK, "still_approved", lambda frame: True)
+
 
 TOK = "/api/coach/still/" + "B" * 80
 META = {"_visual": "w1", "title": "Programme library: High-ticket ads playbook (ad creative)", "kind": "reference",
@@ -78,7 +89,7 @@ def test_run_output_uses_member_stills_and_member_view_keeps_them():
 
 def test_chat_emits_a_stills_card_without_citations():
     card = agent.stills_card({"stills": [TOK, "https://evil.example/a.png"]}, [])
-    assert card == {"t": "card", "kind": "stills", "urls": [TOK], "label": "Illustrative example"}
+    assert card == {"t": "card", "kind": "stills", "urls": [TOK], "label": "From the programme library"}   # NEW-14: a source frame is never "Illustrative example"
     assert agent.stills_card({"stills": [TOK]}, [{"still": TOK}]) is None   # already on the citation card
     assert agent.stills_card({}, []) is None
 
@@ -87,4 +98,4 @@ def test_web_renders_the_stills_card():
     src = open("web/src/views/Agent.tsx", encoding="utf-8").read()
     assert 'c.kind === "stills"' in src and "StillStrip" in src
     s2 = open("web/src/components/sources.tsx", encoding="utf-8").read()
-    assert "Illustrative example" in s2
+    assert "From the programme library" in s2 and "Illustrative example" not in s2   # NEW-14

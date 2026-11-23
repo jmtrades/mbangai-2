@@ -1598,7 +1598,7 @@ def stills_card(out, cites=None):
     from . import attribution as _at
     on_cites = {c.get("still") for c in (cites or []) if isinstance(c, dict)}
     urls = [u for u in ((out or {}).get("stills") or []) if _at._still_ok(u) and u not in on_cites][:2]
-    return {"t": "card", "kind": "stills", "urls": urls, "label": "Illustrative example"} if urls else None
+    return {"t": "card", "kind": "stills", "urls": urls, "label": "From the programme library"} if urls else None   # NEW-14: never "Illustrative example"
 
 def _review_unfetchable(turn, sid, msg, reason=""):
     """Retest 29b01706 #4/#5: a link that couldn't be opened is never scored, rewritten or charged: one honest line, 0 credits."""

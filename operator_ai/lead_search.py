@@ -418,16 +418,77 @@ def on_reply(profile, text, by="prospect"):
     return True
 
 
+def _norm_phone(x): return re.sub(r"\D", "", str(x or ""))
+
+
+def _same(kind, a, b):
+    if not a or not b: return False
+    if kind == "phone": return len(_norm_phone(a)) >= 7 and _norm_phone(a)[-9:] == _norm_phone(b)[-9:]
+    return str(a).strip().lower().lstrip("@") == str(b).strip().lower().lstrip("@")
+
+
+def _workspace_person(kind, who):
+    """MASTER_ALL NEW-08: the sender is one of the workspace's own people (owner, member, team user, student, or a linked channel id).
+    Their "No" / "stop" is talking to the coach bot, never an opt-out."""
+    w = str(who or "").strip().lower()
+    checks = [("SELECT 1 FROM users WHERE lower(username)=? LIMIT 1", (w,)),
+              ("SELECT 1 FROM channel_links WHERE lower(external_id)=? AND linked IS NOT NULL LIMIT 1", (w,)),
+              ("SELECT 1 FROM students WHERE lower(email)=? LIMIT 1", (w,)),
+              ("SELECT 1 FROM team_invites WHERE lower(email)=? LIMIT 1", (w,))]
+    for sql, args in checks:
+        try:
+            if db.q(sql, args, one=True): return True
+        except Exception: pass
+    if kind == "phone":
+        try:
+            for r in db.q("SELECT external_id FROM channel_links WHERE linked IS NOT NULL AND external_id IS NOT NULL"):
+                if _same("phone", r["external_id"], who): return True
+        except Exception: pass
+    return False
+
+
+def _prospect(kind, who):
+    """NEW-08: the sender is a lead / prospect of this workspace (a leads row, or someone we queued outreach to)."""
+    w = str(who or "").strip()
+    try:
+        for row in db.q("SELECT email, answers FROM leads") or []:
+            a = json.loads(row["answers"] or "{}") if row["answers"] else {}
+            a = a if isinstance(a, dict) else {}
+            p = a.get("prospect") or {}
+            if kind == "profile":
+                cands = [p.get("url"), a.get("url")]
+                if p.get("handle") and p.get("platform"): cands.append(f"{str(p['platform']).lower()}.com/{str(p['handle']).lstrip('@')}")
+                if p.get("handle"): cands.append(p["handle"])
+                key = re.sub(r"^https?://(www\.)?", "", w.lower()).rstrip("/")
+                if any(c and re.sub(r"^https?://(www\.)?", "", str(c).lower()).rstrip("/") in (key, key.lstrip("@")) for c in cands): return True
+            elif any(_same(kind, c, w) for c in (row["email"], a.get("email"), a.get("phone"), p.get("email"), p.get("phone"))):
+                return True
+        for r in db.q("SELECT recipient, meta FROM queue WHERE recipient IS NOT NULL") or []:
+            try: m = json.loads(r["meta"] or "{}") or {}
+            except ValueError: m = {}
+            if (m.get("prospect_facing") or m.get("outreach") or m.get("lead_id")) and _same(kind if kind != "profile" else "email", r["recipient"], w):
+                return True
+    except Exception:
+        traceback.print_exc()
+        return True   # can't tell: honouring a stop is the safe side (the workspace's own people were excluded above)
+    return False
+
+
 def on_inbound_reply(channel, sender, text, by=None):
     """CORRECTIONS_d108d5db NEW-07: the one hook every inbound transport calls with a message that may be a prospect's answer.
+    MASTER_ALL NEW-08: only a lead / prospect's reply can opt out; the workspace's own people (owner, members, team, students, linked
+    channel ids) talking to the coach bot never are, and a stranger with no lead row has nothing to opt out of.
     Never raises; True when it was an opt-out."""
     try:
         t = re.sub(r"^/ask\s+", "", str(text or "").strip())
         s = str(sender or "").strip()
         ch = str(channel or "").lower()
+        if not (t and s) or not is_opt_out(t): return False
+        if _workspace_person(_sender_kind(s), s): return False
         if s and _sender_kind(s) == "profile" and "/" not in s and ch in ("instagram", "tiktok", "facebook", "linkedin", "youtube", "x", "twitter", "threads"):
             s = f"{ch}.com/{s.lstrip('@')}"   # a DM sender handle -> the same profile key a found lead is stored under
-        return on_reply(s, t, by=by or f"{channel} reply") if t and s else False
+        if not _prospect(_sender_kind(s), s): return False
+        return on_reply(s, t, by=by or f"{channel} reply")
     except Exception:
         traceback.print_exc(); return False
 

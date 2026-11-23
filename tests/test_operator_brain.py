@@ -249,7 +249,7 @@ def test_not_connected_is_one_honest_blocked_step_then_resumes_by_itself(owner):
     jid = B.start("brain-blocked", "ads", "Calls", goal={"target_cpr": 50}, now=base)
     for d in range(3): B.check(jid, base + d * DAY + 60)
     j = B.job(jid)
-    assert j["status"] == "blocked" and j["blocked"]["charged"] == 0 and j["blocked"]["connect"] == "meta_ads"
+    assert j["status"] == "blocked" and j["blocked"]["charged"] == 0 and j["blocked"]["connect"] == "meta"   # MASTER_ALL NEW-09: a target /api/oauth/<id>/start accepts
     assert len([d for d in B.decisions(jid) if d["action"] == "blocked"]) == 1
     B._set(jid, source=ADS)                                                    # the account gets connected
     B.check(jid, base + 3 * DAY + 60)

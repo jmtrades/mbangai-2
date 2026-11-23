@@ -6,7 +6,7 @@
   JI-05 values with no code path yet (vsl/funnel/outreach/email/sms/crm/acct/retry/ads.g) are read when their AP connectors are built (Step 8).
 - Push E = JI batch JI-01..11 + WIRING_TEST_ACCOUNTS sections 2/3 + LB-07 part 2 (reserved credits, research-goal estimate and hold cap).
 - Queue from now on: CLAUDE_MASTER_ALL_e2faa77a_20261123.md (replaces the old queue; it wins where it overlaps).
-  - Next: MASTER_ALL Step 0 JI gaps still open (JI-04 scheduled refresh, JI-05 rule values read, JI-06 prune scheduled, JI-07 tick-box, JI-09 doc check) as push F, then Step 1 (NEW-08 onward).
+  - WHERE I STOPPED IN MASTER_ALL: Step 0 done (push F). Step 1: NEW-08, NEW-09 (parts 1-3), NEW-14 done and tested, UNCOMMITTED = push G. Next: NEW-15, NEW-13, NEW-17, NEW-10, then Step 2.
   - Prepared, not pushed: tests/test_AP08_meta_reader.py (RED at e2faa77a, 4 failed) + scratchpad patch p_ap08.py (MASTER_ALL Step 8 AP-08).
 - Session lock: .claude_session.lock (untracked) while this session writes.
 

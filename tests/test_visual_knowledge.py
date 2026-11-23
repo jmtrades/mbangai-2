@@ -12,6 +12,16 @@ from operator_ai import knowledge_store as ks, visual_knowledge as vk, config, k
 from operator_ai import attribution as at
 from operator_ai.agents import coach
 
+
+@pytest.fixture(autouse=True)
+def _member_stills_on(monkeypatch):
+    """MASTER_ALL NEW-14: these tests cover the licensed path (NJ-13 switch on, each still approved by hand); the default (off) is
+    tests/test_new14_no_source_stills.py. The automatic brand / third-party checks still run."""
+    from operator_ai import visual_knowledge as _VK
+    monkeypatch.setattr(_VK, "member_stills_on", lambda: True)
+    monkeypatch.setattr(_VK, "still_approved", lambda frame: True)
+
+
 os.environ["OPERATOR_KS_NO_FLAGS"] = "1"
 NAMES = ("haynes", "jeremy", "kajabi", "wistia", "high ticket agency")
 

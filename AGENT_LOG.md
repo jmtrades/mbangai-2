@@ -2479,3 +2479,64 @@ CORRECTIONS_d108d5db: done (push C de654c37). AUTOPILOT_TRAINING_d108d5db: stopp
 JI batch (JI-01..11): applied in the working tree, UNCOMMITTED; JI tests green; ~30 related-suite reds from the JI-04 / JI-10 fail-closed
   defaults to fix in fixtures; 78 of 122 related files not yet run. Not pushed.
 ```
+
+2026-11-23 Europe/London (UTC+0) | Claude Code | WIRING_TEST_ACCOUNTS_2026-11-23 push E (+ JI batch JI-01..11) | rollback tag pre-all-e2faa77a | sha 06d39be6 (LIVE: /health 06d39be6, /readyz 200)
+Base: live e2faa77a (push D), /readyz 200 before starting. GitHub master == live.
+Section 2 (launch blockers), verified independently on top of push C:
+  NEW-02 PASS (no residual). Both brain-draft enqueue paths (fallback brief + ad_pack builder) checked field by field; approve -> DRAFT_APPROVED,
+         no delivery attempt. New tests: test_master_f630_new02_brain_draft::test_the_real_builder_card_ad_pack_says_nothing_about_publishing_or_sending,
+         ::test_every_brain_draft_enqueue_goes_through_make_draft (both green at e2faa77a too: push C's fix holds). Docstring "queues its publish / send" fixed.
+  NEW-05 PASS (no residual). _business_page reads the name only; the 4 coach rows kept, supply store + gym chain dropped (test_master_f630_lb12_leads).
+  NEW-06 PASS. tool_prospects inserts only via lead_search._save_lead; other raw INSERT INTO leads are inbound/manual/CSV paths, not prospects.
+         tool_openers: with_opt_out + skips suggested / do_not_contact leads. (test_corrections_d108_new06_goal_leads 4, test_wiring_s2_residuals)
+  NEW-07 PASS. on_inbound_reply called from channels email / sms, channels_ext whatsapp, flows.on_inbound (DMs), chain.record_reply; static
+         callers test + end-to-end via flows.on_inbound; also with JI-04 default (suggested lead opts out -> do_not_contact, never suggested again;
+         approve() of an opted-out lead refused). No Meta-DM or GHL inbound webhook exists in code yet (nothing to wire).
+  LB-07 part 2 FAIL -> PASS. credits.balance(): holds are added back to balance / allowance_left / topup_left and shown as `reserved`
+         (+ reserved_note); new `available` = spendable now; every internal gate (browser_meter, cost_confirm, paused_builds x3, creative_jobs x2,
+         footage_ads) reads `available`. goals.estimate(run) on every run payload (research goal: browser budget minutes x browser_minute price,
+         others 0) shown on the GoalCard ("Cost: ..."); tool_research runs inside browser_meter.hold_cap(estimate minutes), so a research hold
+         is never more than the estimate. RED at e2faa77a: "KeyError: 'available'", "assert 39580.0 == 40000.0", "KeyError: 'estimate'"
+         (5 failed). Test: test_master_f630_lb07_reserved 5. test_credits updated to the new rule (balance 4 while 0.3 is reserved).
+         Part 1 still green (test_master_f630_lb07_goal_setup).
+Section 3 (wiring), new module operator_ai/test_accounts.py reads exactly: OPERATOR_TEST_META_AD_ACCOUNT, OPERATOR_TEST_META_PAGE_ID,
+  OPERATOR_META_APP_ID (alias META_APP_ID via oauth_connect.env), OPERATOR_TEST_GOOGLE_ADS_LOGIN_CUSTOMER_ID, OPERATOR_TEST_GHL_LOCATION_ID,
+  OPERATOR_TEST_GHL_APP_ID. No existing env changed; no values in the repo (tests use fake ids).
+  Scope = owner workspace, or a tenant with box-only setting use_test_accounts (added to settings.BOX_ONLY).
+  Meta: live/meta.allowlist() adds the sandbox account in scope only and drops Ramsey Ads always (even if OPERATOR_META_ALLOWLIST lists it);
+        MetaClient.post / create_paused and meta_graph.Graph.request (any mode) refuse Ramsey Ads; meta_ads.select never allowlists it;
+        assets() marks it read_only / not usable; OAuth in scope lands on the test Page + sandbox ad account (not the first Page listed).
+        Callback /api/assistant/meta/oauth/callback now returns ?connected=meta / ?oauth_error=<kind> (keeps ?meta= for the UI); token never in audit.
+  Google Ads: headers() sends login-customer-id = card value, else (in scope) OPERATOR_TEST_GOOGLE_ADS_LOGIN_CUSTOMER_ID, digits only.
+  GHL: in scope only OPERATOR_TEST_GHL_LOCATION_ID (fail closed if unset): ghl_full.api, adapters/ghl.LiveGHL, oauth_connect._ghl (refuses and
+        saves nothing), exec_hub.propose (refused before queueing, reads too). Member workspaces keep their own location.
+  exec_hub.propose: test_accounts.propose_block refuses (status failed, audit ex_refused_protected) any non-read ad write aimed at Ramsey Ads.
+  launch_readiness item sandbox_test_accounts (names only; BLOCKED with the missing names).
+  Tests: test_wiring_test_accounts 14 (env names, missing -> BLOCKED, Ramsey never sandbox/allowlisted, every Meta write path refuses Ramsey,
+        refused-before-queue, OAuth lands on test Page + sandbox, callback params, Google login-customer-id, GHL scope + OAuth refusal,
+        pending/rejected = 0 provider calls, approved = exactly 1, second tap = 0).
+Section 4: PARTIAL. Wiring + gates are in; a signed-in E2E on the real sandbox accounts needs Junior/Ramsey (see Junior-only list).
+JI batch (was uncommitted): reds fixed without loosening gates: JI-04 suites that test approved leads use conftest fixture lead_auto_add_on
+  (10 files); JI-10 readiness now caches DNS only (owner approval / key read fresh; RED by reasoning: cached "ready" survived owner switch-off),
+  build_d1 fixture sets the key name (transport stubbed); JI-02/07/08/11 wording / 422 / redirect expectations updated to the JI spec;
+  analytics.py reads the visitor IP through buyer.client_ip (G2).
+Ramsey Ads (act_2947906705578457) and Alderstone (any non-sandbox GHL location in the owner workspace) remain unreachable for writes.
+
+2026-11-23 Europe/London (UTC+0) | Claude Code | MASTER_ALL_e2faa77a push F (Step 0 JI gaps) | rollback tag pre-all-06d39be6 | sha 9d9d6707
+Queue: CLAUDE_MASTER_ALL_e2faa77a_20261123.md replaces the old queue (wins over WIRING / AUTOPILOT_TRAINING / MASTER_COMPLETE where they overlap).
+Step 0 JI-BATCH: option (a) finished (no stash). Push E carried JI-01..11; push F closes the gaps MASTER_ALL lists:
+  JI-04 scheduled refresh (ops_worker -> lead_search.refresh_suggested: purge expired, move newly do-not-contact out, fail-closed, 0 credits, no sends);
+  JI-05 brain reads spike / max step / pause standing / read-back tolerance (unchanged budget never counts). OPEN: vsl, funnel, outreach dm caps,
+  email stop rates, sms quiet hours, crm x4, acct x4, retry, ads.g.spend_no_conv: no code path yet; wired with their AP connectors (Step 8).
+  JI-06 analytics prune on the schedule; JI-07 Settings tick-box consent (/api/video-links/consent); JI-09 + JI-10 were already done (tests added).
+  Defaults still pending Junior (NJ-AP-10). Skipped as already live: <AutopilotRules /> mount, JI-10 readiness item, JI-09 docs.
+Tests (each file separately): test_master_all_ji_gaps 8 (RED first: 6 failed), test_AP20 8, test_AP07 3, test_ji04 8, test_ji05 7,
+  test_production_isolation 10 (fixed: judgement reset route classified; was red in push E's code), + 34-file related run all green.
+Push E tests: chunks 00-05 + acceptance (130 files) green after one LB-07 test update (test_phase2_pause_resume: available drops, balance kept, reserved shown).
+HANDOFF: docs/launch/HANDOFF_AP.md + RESUME_AP.md committed (MASTER_ALL HANDOFF item). Spec prompts NOT committed under docs/launch/specs/:
+  Ramsey's standing rule is never to commit Junior's prompt files; MASTER_ALL asks for it -> decision for Ramsey/Junior.
+Uncommitted, tested, next push G (Step 1): NEW-08 (member/student/team/owner/linked-channel "No" never an opt-out; only a lead / outreach
+  recipient's stop suppresses), NEW-09 (ads job resolves the connected Meta ad account, connect target 'meta' = /api/oauth/meta/start 303;
+  funnel/outreach/organic/webinar say "isn't built", no Connect, no promise), NEW-14 (member course stills OFF behind box-only
+  member_course_stills until NJ-13; third-party/browser text check + per-still manual approval; never "Illustrative example").
+Ramsey Ads act_2947906705578457 and Alderstone remain unreachable for writes (test_accounts.py + exec_hub refusal, unchanged by E/F).

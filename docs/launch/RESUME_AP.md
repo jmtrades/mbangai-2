@@ -1,15 +1,9 @@
 # Resume prompt
 
-Read `operator-ai/docs/launch/HANDOFF_AP.md` and the last AGENT_LOG HANDOFF. Confirm https://mbangai.com/health shows sha e2faa77a4ca5cd0329d12ca35f6d98cb3f6a7273 and /readyz returns 200. Then:
+Read `operator-ai/docs/launch/HANDOFF_AP.md` and the last AGENT_LOG entries. Confirm https://mbangai.com/health shows the newest pushed sha and /readyz returns 200. Queue: `CLAUDE_MASTER_ALL_e2faa77a_20261123.md` (read in sections), in its order.
 
-1. Finish the uncommitted JI batch. Fix the listed suite failures through fixtures, keeping the JI-04 and JI-10 fail-closed defaults. Run the rest of listrel.txt, then push with tag `pre-ji-e2faa77a`.
-2. Continue `CLAUDE_AUTOPILOT_TRAINING_d108d5db.md` from §3.1 AP-08, then §3.2 (`NOT_BUILT` must be empty) and §4.
-3. Continue `CLAUDE_MASTER_COMPLETE_f630ce8f.md` from the rest of LB-07, then LB-10.
+1. If push G is not on master yet: run tests/test_new08_member_no_is_not_opt_out.py, test_new09_goal_jobs_run.py, test_new14_no_source_stills.py and the stills/brain suites, tag `pre-all-<live short sha>`, commit NEW-08/09/14 as push G, push, confirm /health and /readyz.
+2. Continue MASTER_ALL Step 1 at NEW-15 (controls at 0 credits), then NEW-13, NEW-17, NEW-10; then Step 2 (LB-01 onward). NEW-09 part (4) waits for AP-17/AP-11/outreach readers.
+3. Held for Step 8 AP-08: tests/test_AP08_meta_reader.py (RED at e2faa77a) + scratchpad patch p_ap08.py.
 
-Same rules as before:
-- Pushes are pre-approved after targeted tests pass. Tag first, then confirm /health and /readyz.
-- No git stash. Don't touch `data/knowledge_store`.
-- Stripe TEST only. No live flags. No messages, emails or OAuth grants to real people.
-- No force-push. No secrets. Don't touch Render env vars or AI caps.
-- Run each test file separately with a 10-minute cap.
-- One writer in the folder.
+Same rules: pushes pre-approved after targeted tests; tag first; no git stash; don't touch data/knowledge_store; Stripe TEST only; no live flags; no messages/OAuth to real people; no force-push; no secrets; no Render env/AI caps; each test file separately, 10-minute cap; one writer (.claude_session.lock).

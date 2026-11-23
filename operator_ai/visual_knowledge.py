@@ -125,13 +125,41 @@ def wid_of(path):
     m = _VIS_FILE.search(p)
     return m.group(1) if m else None
 
+# MASTER_ALL NEW-14: member-facing course stills stay OFF until Junior decides the library licence (NJ-13). Box-only switch.
+STILLS_FLAG = "member_course_stills"
+THIRD_PARTY = re.compile(r"\b(?:master\s+internet\s+marketing|click\s*funnels?|kartra|kajabi|teachable|thinkific|go\s*high\s*level|leadpages|"
+                         r"unbounce|systeme(?:\.io)?|samcart|thrivecart|browser|address\s+bar|tabs?|chrome|safari|firefox|url\s+bar|"
+                         r"editor|dashboard\s+of|another\s+marketer|someone\s+else's)\b", re.I)
+
+
+APPROVED_KEY = "approved_course_stills"   # box-only list of still sha256s Junior approved by hand
+
+
+def still_approved(frame):
+    """NEW-14: the manual approval for one still (on the frame, or its sha256 on the box-only approved list)."""
+    if frame.get("approved") is True: return True
+    try:
+        from . import settings
+        return str(frame.get("sha256") or "") in set(settings.get(APPROVED_KEY, []) or [])
+    except Exception: return False
+
+
+def member_stills_on():
+    try:
+        from . import settings
+        return settings.get(STILLS_FLAG, False) is True
+    except Exception: return False
+
+
 def brand_ok(frame):
-    """The member-safety check for one still: show_ok, no brand flags, and no banned name/mark described in its note."""
+    """The member-safety check for one still: show_ok, no brand flags, no banned name/mark or third-party UI / browser chrome in its note
+    or OCR text (NEW-14), and a manual approval on that still."""
     if not isinstance(frame, dict) or frame.get("show_ok") is not True: return False
     if frame.get("brand_flags"): return False
     if str(frame.get("member_action") or "may-show") != "may-show": return False
-    if BANNED_MARKS.search(str(frame.get("note") or "")): return False
-    return True
+    text = " ".join(str(frame.get(k) or "") for k in ("note", "ocr", "text"))
+    if BANNED_MARKS.search(text) or THIRD_PARTY.search(text): return False
+    return still_approved(frame)
 
 def _mime(b):
     if b[:3] == b"\xff\xd8\xff": return "image/jpeg"
@@ -238,6 +266,7 @@ def still_url(wid, sha256): return f"/api/coach/still/{still_token(wid, sha256)}
 def serve_still(token, root=None):
     """(bytes, mime) for the sources card, after the F-020 licence check and a fresh brand check of the still; else None."""
     from . import library_licences
+    if not member_stills_on(): return None   # NEW-14: off until NJ-13
     if not library_licences.licensed("haynes"): return None
     got = open_still(token)
     if not got: return None

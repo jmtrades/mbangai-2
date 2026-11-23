@@ -62,6 +62,16 @@ def test_platform_the_library_does_not_cover_gets_no_still():
 
 # ---------------------------------------------------------------- runner
 import importlib.util, sys
+
+
+@pytest.fixture(autouse=True)
+def _member_stills_on(monkeypatch):
+    """MASTER_ALL NEW-14: these tests cover the licensed path (NJ-13 switch on, each still approved by hand); the default (off) is
+    tests/test_new14_no_source_stills.py. The automatic brand / third-party checks still run."""
+    from operator_ai import visual_knowledge as _VK
+    monkeypatch.setattr(_VK, "member_stills_on", lambda: True)
+    monkeypatch.setattr(_VK, "still_approved", lambda frame: True)
+
 def _runner():
     p = os.path.join(os.path.dirname(__file__), "..", "evals", "visual", "run_visual_eval.py")
     spec = importlib.util.spec_from_file_location("rve_p6", p); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m

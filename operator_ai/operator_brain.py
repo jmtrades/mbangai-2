@@ -71,7 +71,9 @@ def readback_tolerance():
         return float(judgement.value("ap.j.budget_readback_tolerance", "pct", 20))
     except Exception: return 20.0
 AREA = {"ads": "meta_ads", "funnel": "hosting", "webinar": "hosting", "outreach": "social_meta", "organic": "social_meta"}
-CONNECT = {"ads": "meta_ads", "funnel": "hosting", "webinar": "hosting", "outreach": "social_meta", "organic": "social_meta"}
+# MASTER_ALL NEW-09: a connect target is a provider id /api/oauth/<id>/start accepts (Meta -> 303 to Facebook Login); a domain whose
+# reader isn't built has none (it says so instead of sending the member to a dead end).
+CONNECT = {"ads": "meta", "funnel": None, "webinar": None, "outreach": None, "organic": None}
 SYM = {"USD": "$", "GBP": "£", "EUR": "€", "AUD": "A$", "CAD": "C$"}
 
 router = APIRouter()
@@ -122,8 +124,8 @@ def decisions(jid):
 
 # ================================================================ connectors (OB-4)
 class Blocked(Exception):
-    def __init__(self, reason, connect=None):
-        super().__init__(reason); self.reason = reason; self.connect = connect
+    def __init__(self, reason, connect=None, not_built=False):
+        super().__init__(reason); self.reason = reason; self.connect = connect; self.not_built = not_built
 
 
 class Sandbox:
@@ -268,9 +270,19 @@ class WebinarRuns:
     def apply(self, op, vid, params, day): raise Blocked("Changing a webinar from here isn't built yet; the change is drafted for you.")
 
 
-NOT_BUILT = {"funnel": "Page visits on your funnel aren't tracked yet, so I can't read its opt-in rate.",
-             "outreach": "Reading replies from your connected inbox isn't built yet.",
-             "organic": "Reading your post stats from your connected account isn't built yet."}
+NOT_BUILT = {"funnel": "I can't run this part yet: the funnel page-visit reader isn't built.",
+             "outreach": "I can't run this part yet: the reader for replies in your connected inbox isn't built.",
+             "organic": "I can't run this part yet: the reader for your post stats isn't built.",
+             "webinar": "I can't run this part yet: linking a goal to one of your webinars isn't built. Open the webinar to see its numbers."}
+
+
+def _member_ad_account():
+    """NEW-09: the member's connected Meta ad account, from the same connection store Meta uses. None when not connected."""
+    try:
+        from . import meta_ads
+        c = meta_ads._conn() or {}
+        return c.get("ad_account_id") if c.get("access_token") and c.get("ad_account_id") else None
+    except Exception: return None
 
 
 def connector(j):
@@ -279,10 +291,14 @@ def connector(j):
     if kind == "sandbox": return Sandbox(j["id"], src)
     if kind == "ads_account": return AdsAccount(j["id"], src)
     if kind == "webinar": return WebinarRuns(j["id"], src)
-    from . import connections
-    cid = CONNECT.get(j["domain"])
-    if cid and not connections.has(cid): raise Blocked(f"Connect your {j['domain']} account so I can read the numbers.", cid)
-    raise Blocked(NOT_BUILT.get(j["domain"], "This job can't read its numbers yet."), cid)
+    if j["domain"] == "ads":   # NEW-09: resolved when the job is created and again at every check
+        acct = _member_ad_account()
+        if acct:
+            src = {**src, "kind": "ads_account", "account": acct}
+            db.x("UPDATE brain_jobs SET source=? WHERE id=?", (json.dumps(src), j["id"])); j["source"] = src
+            return AdsAccount(j["id"], src)
+        raise Blocked("Connect your Meta ad account so I can read the numbers.", CONNECT["ads"])
+    raise Blocked(NOT_BUILT.get(j["domain"], "I can't run this part yet: its reader isn't built."), None, not_built=True)
 
 
 # ================================================================ jobs
@@ -438,9 +454,11 @@ def check(jid, now=None):
     try: c = connector(j)
     except Blocked as b:
         if j["status"] != "blocked" or (j["blocked"] or {}).get("reason") != b.reason:
-            _decide(j, day, now, stage="connect", variant="", rule=None, action="blocked", params={"connect": b.connect}, shown={},
-                    entry=f"I can't run this yet: {b.reason} Nothing was charged. I'll start by myself as soon as it's connected.", status="blocked")
-        _set(jid, status="blocked", blocked={"reason": b.reason, "connect": b.connect, "charged": 0}, next_check=now + DAY)
+            entry = (f"{b.reason} Nothing was charged." if b.not_built else
+                     f"I can't run this yet: {b.reason} Nothing was charged. I'll start by myself as soon as it's connected.")
+            _decide(j, day, now, stage="connect", variant="", rule=None, action="blocked", params={"connect": b.connect}, shown={}, entry=entry, status="blocked")
+        bl = {"reason": b.reason, "connect": b.connect, "charged": 0, **({"not_built": True} if b.not_built else {})}
+        _set(jid, status="blocked", blocked=bl, next_check=now + DAY)
         return []
     if j["status"] == "blocked":
         _set(jid, status="running", blocked={}); j["status"] = "running"
@@ -1001,7 +1019,7 @@ def _view(j):
     return {"id": j["id"], "domain": j["domain"], "name": j["name"], "status": j["status"], "next_check": j["next_check"],
             "caps": {k: v for k, v in (j.get("caps") or {}).items() if k in ("daily_budget_cap", "monthly_spend_cap", "max_step_pct")},
             "goal": {k: v for k, v in (j.get("goal") or {}).items() if k in ("calls", "period", "currency", "target_cpr")},
-            "blocked": {k: v for k, v in (j.get("blocked") or {}).items() if k in ("reason", "connect", "charged")},
+            "blocked": {k: v for k, v in (j.get("blocked") or {}).items() if k in ("reason", "connect", "charged", "not_built")},
             "timeline": [{"at": d["ts"], "text": d["entry"], "status": d["status"]} for d in decisions(j["id"])]}
 
 

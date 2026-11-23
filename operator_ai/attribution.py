@@ -244,7 +244,9 @@ def source_quote(src, answer="", ref=None, n=None):
 _STILL = re.compile(r"/api/coach/still/[A-Za-z0-9_-]{60,140}")
 def _still_ok(v):
     """visual 16 Nov: a library still on the sources card is only ever our own sealed URL (no path, id, slug or hash in clear)."""
-    return isinstance(v, str) and bool(_STILL.fullmatch(v))
+    if not (isinstance(v, str) and bool(_STILL.fullmatch(v))): return False
+    from . import visual_knowledge as _vk
+    return _vk.member_stills_on()   # MASTER_ALL NEW-14: no member still while the NJ-13 licence switch is off
 
 def member_cite(c, answer="", origin=None, source_text=None):
     """One evidence/citation dict (any internal shape) -> the member-safe whitelist shape. Fix 13 Nov: `quote`/`preview` are a verbatim

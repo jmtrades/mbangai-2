@@ -26,7 +26,9 @@ def test_a_chat_goal_lists_ads_outreach_and_follow_up_jobs_blocked_at_zero_credi
         jobs = [B._view(B.job(x["id"])) for x in db.q("SELECT id FROM brain_jobs WHERE member=?", (member,))]
         assert sorted(j["domain"] for j in jobs) == ["ads", "funnel", "outreach"], jobs
         for j in jobs:
-            assert j["status"] == "blocked" and j["blocked"]["connect"] and j["blocked"]["charged"] == 0, j
+            assert j["status"] == "blocked" and j["blocked"]["charged"] == 0, j
+            if j["domain"] == "ads": assert j["blocked"]["connect"] == "meta" and not j["blocked"].get("not_built"), j   # NEW-09: startable
+            else: assert j["blocked"].get("not_built") is True and not j["blocked"].get("connect"), j                     # NEW-09: says so, no dead end
             assert j["timeline"] and "Nothing was charged" in j["timeline"][0]["text"], j
             assert j["goal"]["calls"] == 5 and j["goal"]["period"] == "month", j
         ads = [j for j in jobs if j["domain"] == "ads"][0]

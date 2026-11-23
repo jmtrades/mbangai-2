@@ -7,7 +7,7 @@ import { Badge, Button, Card, CardHeader, ErrorBox, PageHeader, Skeleton, useAsy
 import { AutopilotRules } from "@/components/AutopilotRules";
 
 interface Entry { at: number; text: string; status: string }
-interface Job { id: number; domain: string; name: string; status: string; next_check: number; blocked: { reason?: string; connect?: string; charged?: number }; timeline: Entry[];
+interface Job { id: number; domain: string; name: string; status: string; next_check: number; blocked: { reason?: string; connect?: string; charged?: number; not_built?: boolean }; timeline: Entry[];
   caps?: { daily_budget_cap?: number; monthly_spend_cap?: number; max_step_pct?: number }; goal?: { calls?: number; period?: string; currency?: string } }
 interface Report { did: string[]; worked: string[]; killed: string[]; scaling: string[]; next: string[]; needs_you: string[] }
 
@@ -86,8 +86,10 @@ export default function AutopilotView({ me, go }: { me: Me; go: (k: string) => v
                   : j.status !== "blocked" && j.status !== "stopped" ? <Button disabled={busy === j.id} onClick={() => act(j.id, "resume")}>Resume</Button> : null}
                 {j.status !== "stopped" && <Button disabled={busy === j.id} onClick={() => act(j.id, "stop")}>Stop</Button>}</span>} />
             {capLine(j) && <p className="mb-2 text-[12.5px] text-muted-foreground">{capLine(j)}</p>}
-            {j.status === "blocked" && <p className="mb-3 text-[12.5px] text-muted-foreground">No credits were used. It starts by itself once the account is connected.
-              {j.blocked?.connect ? <> <Button className="ml-2" onClick={() => go("settings")}>Connect</Button></> : null}</p>}
+            {j.status === "blocked" && (j.blocked?.not_built
+              ? <p className="mb-3 text-[12.5px] text-muted-foreground">No credits were used. This part can't run yet.</p>
+              : <p className="mb-3 text-[12.5px] text-muted-foreground">No credits were used. It starts by itself once the account is connected.
+                {j.blocked?.connect ? <> <Button className="ml-2" onClick={() => { window.location.href = `/api/oauth/${encodeURIComponent(j.blocked.connect ?? "")}/start`; }}>Connect</Button></> : null}</p>)}
             <ol className="grid gap-2 border-l border-border pl-3">
               {j.timeline.slice().reverse().slice(0, 30).map((e, i) => (
                 <li key={i} className="text-[13px]"><span className="text-[11.5px] tabular-nums text-muted-foreground">{when(e.at)}</span>
