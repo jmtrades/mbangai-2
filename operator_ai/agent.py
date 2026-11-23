@@ -455,6 +455,12 @@ class Turn:
         if box is not None:
             if status == "error": box["closed"] = True   # a turn that failed charges nothing
             elif _wrong_tool_guard(self, getattr(self, "user_text", "") or ""): box["closed"] = True   # LB-04: made by the wrong tool -> not charged
+            elif _nothing_made(self):   # L-04: a question back, a refusal or "nothing was made": 0 credits, a "No charge" row says why
+                box["closed"] = True
+                try:
+                    from . import credits as _crn
+                    _crn.no_charge("Question back to you: not charged", (getattr(self, "user", None) or {}).get("username"))
+                except Exception: pass
             else:
                 try:   # retest 29b01706 (A15): an answer that went out cut short is charged half
                     from . import completeness as _cmp2
@@ -2229,6 +2235,7 @@ def _register_plus():
     except ImportError: pass
 
 def _question(self, text, options):
+    self.clarifying = True   # L-04: a question back to the member is free when nothing else was made this turn
     self.say(text); self.emit({"t": "question", "text": safe(text), "options": [safe(o)[:60] for o in options][:4]})
 Turn.question = _question
 
@@ -3149,6 +3156,21 @@ def _run_gated_inner(turn, k, queued, tid, mid, user, text, _unused):
     finally:
         with _LEASE_L: _LEASES.pop(mid, None)
         lease.release()
+
+NOTHING_MADE = re.compile(r"\b(?:no (?:page|deliverable|draft|file|script) was (?:made|built|written|saved)|nothing was (?:made|built|written|saved|charged)|"
+                          r"i can'?t (?:help with|do) that|i won'?t (?:write|make|build) that)\b", re.I)
+CLARIFY_MAX_CHARS = 400
+
+def _nothing_made(turn):
+    """L-04: True when the turn made nothing the member can use: no deliverable, no built card, and the reply is a question back
+    (turn.question was used, or a short reply ending in '?') or says plainly nothing was made / refuses."""
+    if getattr(turn, "deliverables", None): return False
+    for ev in getattr(turn, "events", None) or []:
+        if ev.get("t") == "deliverable" or (ev.get("t") == "card" and ev.get("kind") in ("site", "files", "image", "video", "deck", "ad_package", "lock")): return False
+    text = (getattr(turn, "text", "") or "").strip()
+    if NOTHING_MADE.search(text) and len(text) <= 1200: return True
+    if len(text) > CLARIFY_MAX_CHARS: return False
+    return bool(getattr(turn, "clarifying", False)) or text.endswith("?")
 
 # RESUME_f630ce8f LB-04 (F-26 generic): tools that never build a page, script or plan. If a turn only ran these and a builder deliverable
 # still appeared, the request went to the wrong tool: the member is not charged (a 0-credit "No charge" row says why) and the owner is told.

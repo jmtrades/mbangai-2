@@ -7,7 +7,7 @@ import { priceText } from "@/lib/billing";
 import { OutOfCredits } from "@/components/out-of-credits";
 
 const KIND: Record<string, string> = { tokens: "AI replies (per token)", browser_page: "Page read", media_render: "Image / video render", send: "Send (email, post, message)" };
-const ACTION: Record<string, string> = { chat_quick: "Quick reply", coach_answer: "Coach answer", vsl_script: "VSL script", ad_review: "Ad review",
+const ACTION: Record<string, string> = { chat_quick: "Chat answer", coach_answer: "Coach answer", vsl_script: "VSL script", ad_review: "Ad review",
   funnel_review: "Funnel page review", video_review: "Video review", footage_ad: "Ad from your footage", funnel_build: "Funnel build",
   webinar_build: "Hosted webinar build", image: "Image", video_1080p: "Video", voice_minute: "Voice", browser_minute: "Web research",
   followup_message: "Follow-up message", report_weekly: "Weekly report", board_pack: "Board pack" };
@@ -84,7 +84,7 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
       {d.out ? <OutOfCredits message={d.out_message} button={d.button} />
         : d.low ? <p role="status" className="border-l-2 border-warn py-1 pl-4 text-[13.5px]">{d.message}</p> : null}
       {d.answer_cost !== undefined && <p className="text-[13.5px] text-muted-foreground">
-        A coach answer uses up to {fmt(d.answer_max ?? d.answer_cost)} credits{d.answer_max && d.answer_max !== d.answer_cost ? ` (yours average ${fmt(d.answer_cost)})` : ""}. You have about {fmt(d.answers_left ?? 0)} answer{d.answers_left === 1 ? "" : "s"} left.</p>}
+        {d.actions?.chat_quick?.credits ? `A chat answer uses up to ${fmt(d.actions.chat_quick.credits)} credits and never more; a question back to you is free. ` : ""}A coach answer uses up to {fmt(d.answer_max ?? d.answer_cost)} credits{d.answer_max && d.answer_max !== d.answer_cost ? ` (yours average ${fmt(d.answer_cost)})` : ""}. You have about {fmt(d.answers_left ?? 0)} answer{d.answers_left === 1 ? "" : "s"} left.</p>}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <Card><Stat label="Credits available" value={fmt(d.balance)} tone={d.out ? "bad" : d.low ? "warn" : undefined} /></Card>
         <Card><Stat label={`Allowance left of ${fmt(d.allowance)}`} value={fmt(d.allowance_left)} /></Card>
