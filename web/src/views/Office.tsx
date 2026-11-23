@@ -462,21 +462,25 @@ export function Tools(_: P) {
 }
 
 /* ------------------------------------------------------------------ Board pack (monthly investor update, facts only, never sent) */
-interface Board { month: string; subject: string; markdown: string; demo: boolean; files: { fmt: string; url: string }[] }
+interface Board { empty: boolean; month?: string; subject?: string; markdown?: string; demo?: boolean; files?: { fmt: string; url: string }[]; price: { credits: number; label: string } }
 export function BoardPack(_: P) {
-  const [n, setN] = React.useState(0);
-  const d = useAsync(() => api<Board>(`${O}/board-pack${n ? "?fresh=1" : ""}`), [n]);
+  const d = useAsync(() => api<Board>(`${O}/board-pack`));
+  const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState("");
   const [Md, setMd] = React.useState<React.ComponentType<{ text: string; className?: string }> | null>(null);
   React.useEffect(() => { import("@/components/agent").then((m) => setMd(() => m.Md)); }, []);
   if (d.error !== undefined) return <ErrorBox error={d.error} />;
   const b = d.data;
+  // A-02: viewing is free; writing one is priced on the button and charged once per tap (idempotency key)
+  const gen = async () => { setBusy(true); setErr(""); try { await api(`${O}/board-pack/generate`, { idempotency_key: `bp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}` }); d.reload(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); } };
+  const genBtn = b ? <Button variant={b.empty ? "primary" : undefined} onClick={gen} disabled={busy}>{busy ? "Writing…" : b.empty ? b.price.label : b.price.label.replace("Generate", "Rewrite")}</Button> : null;
   return (
     <>
-      <PageHeader title="Board pack" subtitle="Your monthly investor or partner update, written only from this workspace's numbers. Gaps are marked [add] for you to fill. Nothing is sent." actions={b ? <div className="flex flex-wrap gap-2"><FileButtons files={b.files} /><Button onClick={() => setN(n + 1)}>Rewrite</Button></div> : undefined} />
-      {!b ? <Skeleton className="h-72" /> : <Card>
+      <PageHeader title="Board pack" subtitle="Your monthly investor or partner update, written only from this workspace's numbers. Gaps are marked [add] for you to fill. Nothing is sent." actions={b ? <div className="flex flex-wrap gap-2">{!b.empty && b.files && <FileButtons files={b.files} />}{genBtn}</div> : undefined} />
+      {err && <p className="mb-3 text-[12.5px] text-bad">{err}</p>}
+      {!b ? <Skeleton className="h-72" /> : b.empty ? <Empty title="No board pack yet" hint={`Opening this page is free. ${b.price.label} writes this month's pack from your own numbers.`} /> : <Card>
         {b.demo && <Badge>DEMO data</Badge>}
         <p className={cn(eyebrow, "mt-2 text-muted-foreground")}>Subject</p><p className="mb-4 text-[15px] font-medium">{b.subject}</p>
-        {Md ? <Md text={b.markdown} className="text-[14px]" /> : <pre className="whitespace-pre-wrap text-[13.5px]">{b.markdown}</pre>}
+        {Md ? <Md text={b.markdown ?? ""} className="text-[14px]" /> : <pre className="whitespace-pre-wrap text-[13.5px]">{b.markdown}</pre>}
         <div className="mt-6 flex flex-wrap gap-2"><Button variant="primary" onClick={() => ask("Make my board pack shorter and punchier")}><Sparkles size={14} /> Improve in chat</Button><Button onClick={() => ask("Every 1st of the month at 9am write my investor update")}>Do this monthly</Button></div>
       </Card>}
     </>

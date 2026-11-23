@@ -47,6 +47,7 @@ DEFAULT_BOOK = {
         "browser_minute": {"credits": 70, "unit": "minute"},
         "followup_message": {"credits": 10, "unit": "message"},
         "report_weekly": {"credits": 70, "unit": "report"},
+        "board_pack": {"credits": 45, "unit": "pack"},
         "human_call_participant_minute": {"credits": 1, "unit": "participant-minute"},
     },
     # Worst-case provider cost per unit (USD), ESTIMATES for the 4.5x floor check only. Token figures use grok-4.20 list prices
@@ -69,6 +70,7 @@ DEFAULT_BOOK = {
         "browser_minute": {"usd": 0.05, "basis": "agent tokens per minute + sandbox"},
         "followup_message": {"usd": 0.006, "basis": "4k in + 0.4k out tokens"},
         "report_weekly": {"usd": 0.05, "basis": "30k in + 3k out tokens"},
+        "board_pack": {"usd": 0.03, "basis": "15k in + 1k out tokens"},
         "human_call_participant_minute": {"usd": 0.0005, "basis": "LiveKit WebRTC participant-minute"},
     },
     "plans": {

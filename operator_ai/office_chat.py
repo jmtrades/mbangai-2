@@ -209,9 +209,52 @@ def board_pack(user):
         md, subj = str(out.get("markdown") or "").strip(), str(out.get("subject") or "").strip()
         md, _ = guardrails.redact_deceptive(md)
     except Exception: md = ""
+    ai = bool(md)
     md = _ensure_sections(md, f)   # c87 P2-6: every section is always there; an empty one says so, never a blank pack
     if f["demo"]: md = "_DEMO workspace: fictional figures._\n\n" + md
-    return {"month": f["month"], "subject": subj or f"{f['business'].get('name') or 'Monthly'} update, {f['month']}", "markdown": md, "facts": f}
+    return {"month": f["month"], "subject": subj or f"{f['business'].get('name') or 'Monthly'} update, {f['month']}", "markdown": md, "facts": f, "ai": ai}
+
+# FULL_AUTONOMY A-02 (NEW-13): opening the board pack is free and instant. GET returns the last saved pack (or an empty state with a
+# priced button); writing one is a POST that shows its price first and charges exactly that, once per idempotency key.
+def _bp_init():
+    db.x("CREATE TABLE IF NOT EXISTS board_packs(username TEXT PRIMARY KEY, pack TEXT, at REAL)")
+    db.x("CREATE TABLE IF NOT EXISTS board_pack_keys(k TEXT PRIMARY KEY, username TEXT, at REAL)")
+
+def board_price():
+    from . import price_book
+    try: n = price_book.action_credits("board_pack")
+    except Exception: n = 45
+    return {"credits": n, "label": f"Generate board pack ({n} credits)" if n else "Generate board pack (free)"}
+
+def saved_board(user):
+    _bp_init(); r = db.q("SELECT pack, at FROM board_packs WHERE username=?", (user["username"],), one=True)
+    if not r: return None
+    try: b = json.loads(r["pack"])
+    except ValueError: return None
+    b["generated_at"] = r["at"]; return b
+
+def save_board(user, b):
+    _bp_init(); db.x("INSERT OR REPLACE INTO board_packs(username, pack, at) VALUES(?,?,?)", (user["username"], json.dumps(b, default=str), time.time()))
+
+def generate_board(user, key=""):
+    """Returns (pack, charged_credits, replayed). At 0 credits credits.require raises OutOfCredits (402 with the top-up message)
+    before anything runs. The price shown on the button is what's charged; a pack written without the AI (it's down) costs nothing."""
+    from . import credits, usage
+    _bp_init(); key = str(key or "")[:80]
+    if key:
+        r = db.q("SELECT 1 FROM board_pack_keys WHERE k=? AND username=?", (key, user["username"]), one=True)
+        if r: return saved_board(user), 0, True
+    credits.require("board_pack")
+    before = credits.balance()["balance"] if credits._charged() else 0
+    with usage.billed("board_pack", detail="Board pack"):
+        b = board_pack(user)
+        if not b.get("ai"):
+            from . import fallback; fallback.void_charge()
+    save_board(user, b)
+    if key: db.x("INSERT OR IGNORE INTO board_pack_keys(k, username, at) VALUES(?,?,?)", (key, user["username"], time.time()))
+    if not b.get("ai"): credits.no_charge("Board pack: written from your numbers without AI, so nothing was charged", user["username"])
+    after = credits.balance()["balance"] if credits._charged() else 0
+    return saved_board(user), round(max(0.0, before - after), 2), False
 
 def _md_lines(md):
     for ln in (md or "").splitlines():
@@ -239,17 +282,15 @@ def board_pdf(user):
 
 _BOARD = {}
 def _cached_board(user):
-    from . import tenancy
-    k = ((tenancy.current() or {}).get("id") or "owner", user["username"])
-    c = _BOARD.get(k)
-    if c and time.time() - c[0] < 1800: return c[1]
-    b = board_pack(user); _BOARD[k] = (time.time(), b); return b
+    """The saved pack (A-02: reading it never writes a new one). Raises LookupError when none has been made yet."""
+    b = saved_board(user)
+    if not b: raise LookupError("There's no board pack yet. Generate one on the Board pack page first.")
+    return b
 
 def board_turn(turn, text, user):
     turn.step("bp", label="Pulling this month's numbers, pipeline, revenue, ads and goals", tool="board_pack", status="running")
     from . import tenancy
-    k = ((tenancy.current() or {}).get("id") or "owner", user["username"]); _BOARD.pop(k, None)
-    b = _cached_board(user); turn.step("bp", status="done")
+    b = board_pack(user); save_board(user, b); turn.step("bp", status="done")   # asked for in chat: written now (chat turn pricing) and saved
     turn.step("bp2", label="Writing the board pack from those facts only", tool="board_pack", status="done")
     turn.emit({"t": "card", "kind": "files", "title": f"Board pack, {b['month']}", "files": [{"fmt": f.upper(), "url": f"/api/office/export/board.{f}"} for f in ("pdf", "xlsx", "csv")]})
     missing = b["markdown"].count("[add")

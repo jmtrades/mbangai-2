@@ -12,6 +12,7 @@ R = auth.require
 def _err(fn, *a):
     try: return fn(*a)
     except KeyError as e: raise HTTPException(404, str(e).strip("'") or "not found")
+    except LookupError as e: raise HTTPException(404, str(e) or "not found")
     except PermissionError as e: raise HTTPException(403, str(e))
     except ValueError as e: raise HTTPException(400, str(e))
 
@@ -89,13 +90,24 @@ def export(name: str, run: str = "", client: str = "", u=Depends(R("office"))):
     return Response(data, media_type=mt, headers={"Content-Disposition": f'attachment; filename="{fname}"', "Cache-Control": "no-store"})
 
 # ---- board pack (monthly investor update, from this workspace's facts only; never sent anywhere)
+def _bp_view(b, price, **extra):
+    if not b: return {"empty": True, "price": price, **extra}
+    return {"empty": False, "month": b["month"], "subject": b["subject"], "markdown": b["markdown"], "demo": b["facts"]["demo"],
+            "generated_at": b.get("generated_at"), "price": price,
+            "files": [{"fmt": f.upper(), "url": f"/api/office/export/board.{f}"} for f in ("pdf", "xlsx", "csv")], **extra}
+
 @router.get("/board-pack")
-def board_pack(fresh: int = 0, u=Depends(R("office"))):
-    from . import office_chat, tenancy
-    if fresh: office_chat._BOARD.pop(((tenancy.current() or {}).get("id") or "owner", u["username"]), None)
-    b = office_chat._cached_board(u)
-    return {"month": b["month"], "subject": b["subject"], "markdown": b["markdown"], "demo": b["facts"]["demo"],
-            "files": [{"fmt": f.upper(), "url": f"/api/office/export/board.{f}"} for f in ("pdf", "xlsx", "csv")]}
+def board_pack(u=Depends(R("office"))):
+    """A-02: the last saved pack or an empty state with the priced button. No AI call, no charge, nothing written."""
+    from . import office_chat
+    return _bp_view(office_chat.saved_board(u), office_chat.board_price())
+
+@router.post("/board-pack/generate")
+def board_pack_generate(p: dict = Body(default={}), u=Depends(R("office"))):
+    from . import office_chat
+    key = str((p or {}).get("idempotency_key") or "")
+    b, charged, replayed = office_chat.generate_board(u, key)
+    return _bp_view(b, office_chat.board_price(), charged=charged, replayed=replayed)
 
 # ---- team directory (who owns what, who's off); reads for owner/coach, edits owner-only
 @router.get("/team-directory")
