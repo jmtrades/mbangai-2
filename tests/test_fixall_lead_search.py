@@ -131,7 +131,9 @@ def test_openers_are_the_house_template_and_clean(ws):
     q = db.q("SELECT body, meta FROM queue WHERE id=?", (r["openers"][0],), one=True)
     body = q["body"]
     assert not _bad(body), (_bad(body), body)
-    assert body.startswith("I help fitness coaches") and "Jane Doe" in body and body.count(".") == 1, body
+    # MASTER_f630 LB-12 (F-18): the house sentence is still one sentence; the spec adds the opt-out line after it
+    head, _, tail = body.partition("\n\n")
+    assert head.startswith("I help fitness coaches") and "Jane Doe" in head and head.count(".") == 1 and tail == LS.OPT_OUT, body
     assert json.loads(q["meta"])["prospect_facing"] is True
 
 

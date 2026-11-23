@@ -525,6 +525,8 @@ def _research_search(run, step):
     post(run["id"], "researcher", "sources", sources[:20])
     return {"sources": len(sources), "queries": len(qs[:4]), "errors": errors[:3]}
 
+PROSPECT_CONNECT = "Connect lead search (Connections > Lead search). Until then, add leads yourself on Leads > Add leads."   # same form as the other connect targets
+
 def tool_prospects(run, step):
     from . import prospect_scan
     icp = board(run["id"], "icp") or {}
@@ -538,16 +540,9 @@ def tool_prospects(run, step):
                  "followers": r.get("followers"), "offer": r.get("offer"),
                  "fit": "; ".join(r.get("reasons") or []) if isinstance(r.get("reasons"), list) else (r.get("reasons") or "")} for r in ls.get("rows") or []]
         gen = "live search API" if rows else None
-    else:
-        try:
-            w = _web("find_prospects", _user(run["username"]), niche=icp.get("who") or run["goal"], limit=int(n), save=False)
-            _bump(run["id"], browser_secs=float(w.get("_secs") or 0))
-            rows = [{"name": r.get("name") or r.get("handle"), "handle": r.get("handle"), "platform": r.get("platform"), "url": r.get("url"),
-                     "niche": icp.get("who"), "followers": r.get("followers"), "offer": r.get("offer"),
-                     "fit": "; ".join(r.get("reasons") or []) if isinstance(r.get("reasons"), list) else (r.get("reasons") or "")} for r in w.get("rows") or []]
-            gen = "live public search (headless browser)" if rows else None
-        except Exception as e:
-            post(run["id"], "prospector", "browser_note", f"Live prospect search unavailable ({str(e)[:80]}); used the verified snapshot.")
+    elif _tn.is_client():   # MASTER_f630 LB-07 (F-08 / P2-15): never a metered browser for lead finding; one honest BLOCKED step, 0 credits
+        post(run["id"], "prospector", "browser_note", lead_search.NOT_CONNECTED)
+        raise Blocked({"found": 0, "blocked": True, "note": lead_search.NOT_CONNECTED, "reason": lead_search.NOT_CONNECTED, "connect": PROSPECT_CONNECT, "credits": 0}, lead_search.NOT_CONNECTED)
     if not rows and not api_on:   # G23: the DEMO snapshot never reaches a member workspace (owner: labelled DEMO rows only)
         if _tn.is_client():
             post(run["id"], "prospector", "browser_note", lead_search.NOT_CONNECTED)

@@ -84,6 +84,7 @@ def test_member_goal_without_lead_search_saves_no_snapshot_leads(monkeypatch):
         r = goals.drive(r["id"])
         p = [s for s in r["steps"] if s["tool"] == "prospects"][0]
         assert p["output"]["found"] == 0 and p["output"]["note"] == lead_search.NOT_CONNECTED
+        assert p["status"] == "blocked" and p["output"]["credits"] == 0   # MASTER_f630 LB-07: one honest BLOCKED step (reason + Connect + 0 credits)
         assert db.q("SELECT COUNT(*) n FROM leads WHERE source LIKE ?", (f"goal {r['id']}%",), one=True)["n"] == 0
         assert db.q("SELECT COUNT(*) n FROM queue WHERE status='sent'", one=True)["n"] == 0
 
@@ -209,10 +210,12 @@ def test_goal_runner_uses_web_tools_when_available(monkeypatch):
         monkeypatch.setattr(goals, "_search", lambda q, n: [{"title": "Pricing study", "url": "https://ex.org/p", "snippet": "s"}])
         r = goals.drive(goals.start(OWNER, "Get me 3 booked calls from fitness coaches")["id"])
         b = goals.board(r["id"])
-        # next-da246 F-08: a booked-calls goal's research is plain web search (no metered browser session, no hold); prospects still found
-        assert "research" not in [c[0] for c in calls] and "find_prospects" in [c[0] for c in calls] and b["sources"][0]["url"] == "https://ex.org/p"
-        assert b["prospects"][0]["name"] == "Fit Jo"
-        assert "posts client wins" in b["prospects"][0]["observation"] and r["used"]["browser_secs"] >= 1.0
+        # next-da246 F-08: a booked-calls goal's research is plain web search (no metered browser session, no hold).
+        # MASTER_f630 LB-07 (F-08 / P2-15): with lead search NOT connected the prospect step never falls back to the metered find_prospects
+        # browser; it is one honest BLOCKED step (spec: CLAUDE_MASTER_COMPLETE_f630ce8f 3.A LB-07). Prospects come from lead_search when connected.
+        assert "research" not in [c[0] for c in calls] and "find_prospects" not in [c[0] for c in calls] and b["sources"][0]["url"] == "https://ex.org/p"
+        assert not b.get("prospects")
+        assert [s for s in r["steps"] if s["tool"] == "prospects"][0]["status"] == "blocked"
 
 def test_hiring_goal_drafts_job_finds_candidates_and_waits_for_approval(monkeypatch):
     calls = []; monkeypatch.setattr(goals, "_web", _fake_web(calls))

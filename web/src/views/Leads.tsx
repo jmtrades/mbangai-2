@@ -12,7 +12,7 @@ import { contacted, DRAFT_FOLLOWUP, DRAFT_OUTREACH } from "@/lib/labels";
 interface Qualification { score?: number; tier?: string; breakdown?: string[]; unknown?: string[]; status?: string; next_step?: string; at?: number }
 interface Answers { business?: string; brand?: string; company?: string; revenue?: number; capital?: string; timeline?: string; decision?: string; bottleneck?: string;
   notes?: string; phone?: string; observation?: string; breakdown?: string[]; qualification?: Qualification }
-interface Lead { id: number; name: string; email: string; source: string; message: string; answers: string | Answers; score: number | null; tier: string | null; status: string | null; created: number; demo: number }
+interface Lead { id: number; name: string; email: string; source: string; message: string; answers: string | Answers; score: number | null; tier: string | null; status: string | null; created: number; demo: number; found_on?: string; found_at?: number; why?: string | null }
 interface Page { total: number; offset: number; limit: number; rows: Lead[] }
 interface QItem { id: number; kind: string; status: string; subject: string | null; meta: { lead_id?: number } }
 
@@ -152,7 +152,7 @@ export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
                         <tr key={l.id} aria-selected={current?.id === l.id} className={cn("border-t border-border align-top hover:bg-muted/60", current?.id === l.id && "bg-muted")}>
                           <td className="px-4 py-2.5"><button className="text-left font-medium outline-none focus-visible:underline" onClick={() => pick(l.id)}>{plain(l.name)}</button>
                             <span className="block text-[12px] text-muted-foreground">{a.brand || a.business || a.company || "–"}</span></td>
-                          <td className="px-2 py-2.5 text-muted-foreground">{l.source}</td>
+                          <td className="px-2 py-2.5 text-muted-foreground">{l.found_on ? <span data-testid="lead-found-on">{l.found_on}{l.found_at ? ` · ${new Date(l.found_at * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}{l.why ? ` · ${l.why}` : ""}</span> : l.source}</td>
                           <td className="px-2 py-2.5 text-right">{l.score === null ? <span className="text-muted-foreground">–</span> : <span className="inline-flex items-center gap-1.5"><span className="tabular-nums">{l.score}</span>{t && <Badge tone={t[1]}>{t[0]}</Badge>}</span>}</td>
                           <td className="px-2 py-2.5 text-muted-foreground">{routed(l.status)}</td>
                           <td className="px-4 py-2.5 text-right whitespace-nowrap text-muted-foreground">{ago(l.created)}</td>

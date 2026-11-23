@@ -11,7 +11,7 @@ contact details taken from snippets, fit scored with reasons). Each result is sa
 tier 'prospect') with its evidence URLs, and one opener per new lead is drafted into the approval queue from the member's own profile
 (the built-in template, no AI, no credits). Nothing is sent: drafts wait for approval like every other outgoing item.
 """
-import json, os, re, time, urllib.parse, urllib.request
+import json, os, re, time, traceback, urllib.parse, urllib.request
 
 from . import db
 
@@ -147,15 +147,32 @@ REVENUE_NONE = ("Revenue can't be verified from public profiles, so I didn't fil
                 "in public, so check each one before you reach out.")
 
 
+# MASTER_f630 LB-12 / LP1-03 (F-13): a person-type ICP (coaches, consultants, trainers, creators...) never keeps a store, supplier, chain or
+# company page, even when its fit score passes. Matched on the public name / handle / URL only; no AI.
+PERSON_ICP = re.compile(r"\b(?:coach(?:es|ing)?|consultants?|trainers?|creators?|influencers?|mentors?|therapists?|freelancers?|founders?|experts?|"
+                        r"teachers?|tutors?|nutritionists?|advisers?|advisors?|speakers?|authors?)\b", re.I)
+BUSINESS_PAGE = re.compile(r"\b(?:supply|supplies|supplier|store|shop|wholesale|outlet|warehouse|equipment|apparel|gyms|chain|franchise|"
+                           r"inc|ltd|llc|plc|gmbh|corp|corporation|company|co)\b\.?", re.I)
+
+
+def _business_page(r):
+    txt = " ".join(str(r.get(k) or "") for k in ("name", "handle", "url"))
+    txt = re.sub(r"https?://(?:www\.)?", " ", txt); txt = re.sub(r"[._/-]+", " ", txt)
+    return bool(BUSINESS_PAGE.search(txt))
+
+
 def qualify(rows, icp, n):
     """P0-5: keep only rows whose niche was found in the public text and whose fit is at least MIN_FIT. When the ask had a revenue
     qualifier, prefer rows with a public offer (booking link / programme page). -> (kept, notes[])."""
     off = [r for r in rows if r.get("niche_match") is False]
     ok = [r for r in rows if r.get("niche_match") is not False]
+    biz = [r for r in ok if PERSON_ICP.search(str(icp.get("niche") or "")) and _business_page(r)] if icp else []
+    ok = [r for r in ok if r not in biz]
     low = [r for r in ok if (r.get("fit") or 0) < MIN_FIT]
     ok = [r for r in ok if (r.get("fit") or 0) >= MIN_FIT]
     notes = []
     if off: notes.append(f"I left out {len(off)} that didn't clearly match \"{icp.get('niche')}\" in their public profile.")
+    if biz: notes.append(f"I left out {len(biz)} business page{'s' if len(biz) != 1 else ''} (a shop, supplier or company), not {icp.get('niche')}.")
     if low: notes.append(f"I left out {len(low)} weak match{'es' if len(low) != 1 else ''} (fit under {MIN_FIT}).")
     if icp.get("revenue_text"):
         offer = [r for r in ok if r.get("offer")]
@@ -190,7 +207,7 @@ def _suppressed(r):
             if r.get(k) and action_safety.never_contact(r[k]): return True
         hp = f"{str(r.get('platform') or '').lower()}.com/{str(r['handle']).lstrip('@')}" if r.get("handle") and r.get("platform") else None
         for u in (r.get("url"), hp):
-            if u and erasure.is_profile_erased(u): return True
+            if u and erasure.is_profile_erased(u, strict=True): return True
     except Exception as e:   # NEW-04: a compliance check fails CLOSED: skip the insert and tell the owner (exception class only)
         r["skipped"] = SKIP_UNCHECKED
         try:
@@ -240,12 +257,49 @@ def opener_text(r, prof, member_text=""):
     return body
 
 
+OPT_OUT = "If this isn't for you, reply 'no' and I won't message again."   # no '?': the house opener rule (test_fixall_lead_search._bad)
+_NO_REPLY = re.compile(r"^\s*(?:no|nope|no thanks?|no thank you|stop|unsubscribe|not interested|remove me|don'?t (?:message|contact) me)\b[\s.!]*$", re.I)
+
+
+def with_opt_out(body):
+    body = str(body or "").rstrip()
+    return body if OPT_OUT in body else f"{body}\n\n{OPT_OUT}"
+
+
+def on_reply(profile, text, by="prospect"):
+    """MASTER_f630 LB-12: a prospect answering the opener with 'no' / 'stop' is suppressed (salted hash, erasure.suppress_profile) and is
+    never re-added by a later search. Returns True when the reply was an opt-out."""
+    if not _NO_REPLY.match(str(text or "")): return False
+    from . import erasure
+    erasure.suppress_profile(profile, f"opt-out reply ({by})")
+    try:
+        for row in db.q("SELECT id, answers FROM leads WHERE source LIKE 'Lead search:%'") or []:
+            p = (json.loads(row["answers"] or "{}").get("prospect") or {})
+            if p.get("url") and erasure.is_profile_erased(p["url"]):
+                db.x("UPDATE leads SET status='do_not_contact' WHERE id=?", (row["id"],))
+                db.x("UPDATE queue SET status='rejected' WHERE status='pending' AND json_extract(meta,'$.lead_id')=?", (row["id"],))
+    except Exception: traceback.print_exc()
+    return True
+
+
+def lead_row_view(answers):
+    """MASTER_f630 LB-12: what a Leads row shows for a found prospect: 'Found on Instagram' + when + the first reason it fits."""
+    p = (answers or {}).get("prospect") or {}
+    if not p: return {}
+    plat = str(p.get("platform") or "web")
+    nice = {"instagram": "Instagram", "tiktok": "TikTok", "youtube": "YouTube", "web": "the web", "website": "the web", "linkedin": "LinkedIn"}.get(plat.lower(), plat.title())
+    rs = p.get("reasons") or []
+    why = (rs[0] if isinstance(rs, list) and rs else str(rs or "")).strip()
+    return {"found_on": f"Found on {nice}", "found_at": p.get("found_at"), "why": why[:140] or None}
+
+
 def _opener(lid, r, prof, member_text=""):
     """One opener draft (built-in template from the member's profile, no AI, no credits) into the approval queue. None when the profile
     doesn't say what they sell / who for yet, or the guard left nothing to send."""
     from . import outreach_loop as OL
     body = opener_text(r, prof, member_text)
     if not body: return None
+    body = with_opt_out(body)   # MASTER_f630 LB-12 (F-18): every DM / email opener carries the opt-out line
     brand = brand_of(r)
     to = (r.get("handle") and f"@{r['handle']}") or r.get("url") or brand
     return db.enqueue(None, "outreach", "opener", "dm (approval needed)", to, f"First message to {brand}"[:160], body,

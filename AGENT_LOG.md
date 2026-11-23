@@ -2318,3 +2318,44 @@ Live checks: /pricing shows "Every action shows its price, or the most it can co
 Needs Junior: NJ-1, NJ-2, NJ-d4, NJ-4, NJ-25/26, NJ-R1, NJ-LIA.
 Next scorecard ID: LB-07, then LB-12, LB-08.
 ```
+
+```
+2026-11-23 Europe/London (UTC+0) | Claude Code | MASTER_COMPLETE_f630ce8f push B (LB-07 part 1, LB-12 rest + LP1-03 filter) | rollback tag pre-master-f630-20261123b
+Base 35f3b168 (push A: live, /health confirmed after ~580 s, /readyz 200) -> new sha in this commit.
+Scorecard rows moved:
+  LB-07: FAIL -> PARTIAL. goals.tool_prospects never falls back to the metered find_prospects browser: lead search not connected in a member
+         workspace = one BLOCKED step {reason NOT_CONNECTED, connect "Connections > Lead search", credits 0}; dependants skipped, run not "done".
+         Test: test_master_f630_lb07_goal_setup 1 (whole goal "book 5 calls this month with a $20/day ad spend cap": no browser opened, no
+         credit_holds at all, balance unchanged, nothing inserted). Red-at-HEAD line not captured (Windows refused the temporary file swap).
+         LEFT: "Reserved" display (credits.reserve takes holds straight off allowance_left/topup_left, v1 and v2; a research-goal hold still lowers
+         the shown balance) and the explicit research-goal hold <= estimate test.
+  LB-12: FAIL -> PASS in code (except NJ-LIA). Opt-out line on every lead-search opener ("If this isn't for you, reply 'no' and I won't message
+         again." - no "?" per the house opener rule); lead_search.on_reply("no"/"stop"...) suppresses the profile (erasure.suppress_profile), marks the
+         lead do_not_contact and rejects its pending opener; never re-added. GET /api/leads rows carry found_on / found_at / why (Leads table shows
+         "Found on Instagram · 23 Nov · <first reason>"). price_book free_tools.lead_search = 0 (merged into older published books on read), shown
+         on /pricing "Always free (0 credits): Lead search". erasure.is_profile_erased(strict=True) on the insert path so it fails closed too (NEW-04).
+         Test: test_master_f630_lb12_leads 5. Not wired: an inbound DM/email reply transport calling on_reply (no prospect reply ingest exists yet).
+  LP1-03 (F-13): FAIL -> PASS in code. lead_search.qualify drops business pages (supply/store/shop/chain/gyms/co/inc/ltd...) for a person-type ICP
+         (coaches, consultants, trainers, creators...) with a note; the goal path uses lead_search.find (qualified) when connected.
+Drift tests updated to spec (note each): test_goals (member goal without lead search is BLOCKED; no find_prospects call), test_fixall_lead_search
+  (house sentence + the opt-out line).
+Suite (targeted, 600 s cap per file): 89 related files + new ones; npm run verify green; secret_scan 0; ruff unchanged (F811 7, B006 1).
+  Reds: test_master_final_platform_b3 paid_open (N17 / LP2-07, pre-existing); test_acceptance_b TestScenario9Content: one test fails per whole-file
+  run (a different one each run; each passes alone; net.calls state leaks between tests) - NEW candidate (test isolation), not touched by this push.
+Live checks: member goal "book 5 calls this month with a $20/day ad spend cap" with lead search not connected -> Goals shows the prospect step as
+  blocked with the Connect line and 0 credits, no web research row on the ledger; /pricing lists "Always free (0 credits): Lead search";
+  Leads -> Find leads "online fitness coaches" -> no shops/suppliers/chains, each row "Found on Instagram · date · reason", each opener ends with
+  the opt-out line.
+```
+
+```
+2026-11-23 Europe/London (UTC+0) | Claude Code | MASTER_COMPLETE_f630ce8f HANDOFF (stopped at ~80% context, per the standing rule)
+Live: push A 35f3b168 confirmed (/health, /readyz 200). Push B = this commit, pushed with tag pre-master-f630-20261123b; the next session first
+  confirms /health shows it (deploys take ~10 min here).
+Local only: nothing (untracked prompt/report files and C/ are not part of the repo work).
+Where I stopped in CLAUDE_MASTER_COMPLETE_f630ce8f: section 2 (a) / 3.A. Done: NEW-01..04, LB-13, LB-04 (exc. NJ-R1), LB-01, LB-12, LB-07 part 1.
+Next scorecard ID: LB-08 (real builders per domain + NEW-02 (a) handlers), then LB-07 rest ("Reserved" display, research-goal hold <= estimate),
+  then 3.B: LB-10 F-11, LB-09 F-12+N10, LB-05 F-21 (+LP1-12, LP1-10, LP2-04), then the live-proof hardening of LB-02/03/06/11, then (c)...
+Reds: N17 test_master_final_platform_b3 (LP2-07, owed); grokparity2 symlink (Windows only); acceptance_b Scenario9 order-dependent flake (NEW candidate).
+Junior: NJ-1, NJ-2, NJ-d4, NJ-4, NJ-25/26, NJ-R1 (E2E 30-credit refund), NJ-LIA (incl. whether lead search keeps auto-adding prospects).
+```

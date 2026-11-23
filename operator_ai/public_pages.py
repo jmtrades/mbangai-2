@@ -27,6 +27,11 @@ def _pb_sentence():
     from . import price_book
     return html.escape(price_book.PRICE_SENTENCE)
 
+def _free_tools_line(book):
+    """MASTER_f630 LB-12: the always-free tools, from the price book."""
+    ft = (book or {}).get("free_tools") or {}
+    return html.escape("Always free (0 credits): " + ", ".join(v.get("label") or k for k, v in ft.items()) + ".") if ft else ""
+
 def _site_nav():
     return ("<p class='muted'><a href='/'>Home</a> · <a href='/about'>About</a> · <a href='/pricing'>Pricing</a> · "
             "<a href='/contact'>Contact</a> · <a href='/#/signup'>Create your account</a> · <a href='/#/signin'>Sign in</a></p>")
@@ -60,6 +65,7 @@ def pricing():
               "The prices below are the published list prices we will charge when paid plans open.</p>")
     body = f"""{_site_nav()}
 <p>MBang AI uses credits. {_pb_sentence()}</p>
+<p>{_free_tools_line(b)}</p>
 {status}
 <h2>Free</h2>
 <p>{free.get('monthly_credits', 0):,} credits a month, one seat, one live page on mbangai.com. No card needed.

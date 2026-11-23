@@ -121,6 +121,8 @@ DEFAULT_BOOK = {
     "fallback_multiplier": FALLBACK_MULTIPLIER,
     "fallback_credit_usd": FALLBACK_CREDIT_USD,
     "free_actions": [],          # actions the owner explicitly configured as free (0 credits); empty by default
+    # MASTER_f630 LB-12 (F-18): tools that are always 0 credits, stated in the book so every page says the same (lead search finds public profiles)
+    "free_tools": {"lead_search": {"credits": 0, "label": "Lead search (finding public profiles)"}},
     "plan_prices": {},           # Stripe lookup_key / price id -> plan or pack (filled by scripts/stripe_bootstrap.py)
     "notice_days": {"price_change": 30, "action_rate_change": 14},
     "per_run_caps": {"browser_minutes": 60},
@@ -191,6 +193,7 @@ def current():
     if _cache["m"] == m and _cache["v"] is not None: return copy.deepcopy(_cache["v"])
     try: b = json.loads(_path().read_text())
     except (OSError, ValueError): b = copy.deepcopy(DEFAULT_BOOK)
+    for k, v in DEFAULT_BOOK["free_tools"].items(): b.setdefault("free_tools", {}).setdefault(k, dict(v))   # older published books
     _cache.update(m=m, v=b); return copy.deepcopy(b)
 
 def _hist_init():

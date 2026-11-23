@@ -1572,8 +1572,12 @@ def leads(limit: int = 25, offset: int = 0, q: str = "", u=Depends(R("leads"))):
     if u["role"] == "setter": where.append("(status NOT LIKE 'routed:%' OR status LIKE 'routed:setter%')")
     if u["role"] == "closer": where.append("status LIKE 'routed:closer%'")
     w = " WHERE " + " AND ".join(where)
-    return {"total": db.q("SELECT COUNT(*) n FROM leads" + w, args, one=True)["n"], "offset": offset, "limit": limit,
-            "rows": db.q("SELECT * FROM leads" + w + " ORDER BY id DESC LIMIT ? OFFSET ?", args + [limit, offset])}
+    from . import lead_search as _LS
+    rows = db.q("SELECT * FROM leads" + w + " ORDER BY id DESC LIMIT ? OFFSET ?", args + [limit, offset])
+    for r in rows:   # MASTER_f630 LB-12: "Found on Instagram · why it fits" for prospects that lead search found
+        try: r.update(_LS.lead_row_view(json.loads(r.get("answers") or "{}")))
+        except Exception: pass
+    return {"total": db.q("SELECT COUNT(*) n FROM leads" + w, args, one=True)["n"], "offset": offset, "limit": limit, "rows": rows}
 @app.get("/api/clients")
 def clients(u=Depends(R("fulfilment"))):
     """Client fulfilment data (fix-all P0-1). The signed-in member's own clients (client_profiles, the My clients page) each with their

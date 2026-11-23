@@ -78,13 +78,16 @@ def _suppress(kind, value, code):
     if h: db.x("INSERT OR IGNORE INTO erased_contacts VALUES(?,?,?,?)", (h, kind, code, time.time()))
     return h
 
-def is_profile_erased(url_or_handle):
-    """F-18: True when this public profile (URL or handle) was erased / suppressed in this workspace or on the platform."""
+def is_profile_erased(url_or_handle, strict=False):
+    """F-18: True when this public profile (URL or handle) was erased / suppressed in this workspace or on the platform.
+    strict=True (NEW-04, lead insert path) raises instead of answering False when the check itself fails."""
     h = hash_of("profile", url_or_handle)
     if not h: return False
     try:
         _init(); return bool(db.q("SELECT 1 FROM erased_contacts WHERE hash=?", (h,), one=True))
-    except Exception: return False
+    except Exception:
+        if strict: raise
+        return False
 
 def suppress_profile(url_or_handle, code="prospect-optout"):
     """F-18: never add this public profile as a lead again (a prospect's opt-out or erasure)."""
