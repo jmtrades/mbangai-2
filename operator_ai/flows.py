@@ -951,6 +951,7 @@ def _route_reply(ev, now):
 
 def on_inbound(channel, sender, text, message_id, contact=None, now=None):
     """Entry point for a channel handler (or the poller) with one inbound message."""
+    from . import lead_search; lead_search.on_inbound_reply(channel, (contact or {}).get("email") or (contact or {}).get("phone") or sender, text)   # NEW-07
     c = dict(contact or {}); c.setdefault("channel", channel); c.setdefault("handle", str(sender))
     if channel in ("sms", "whatsapp") and not c.get("phone") and re.sub(r"\D", "", str(sender)): c["phone"] = str(sender)
     if channel == "email" and not c.get("email") and "@" in str(sender): c["email"] = str(sender)

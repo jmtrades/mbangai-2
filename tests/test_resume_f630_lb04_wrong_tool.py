@@ -53,10 +53,13 @@ def test_wrong_tool_turn_is_not_charged_and_alerts(ws, monkeypatch):
 def test_right_tool_is_charged_normally(ws, monkeypatch):
     monkeypatch.setattr(ops_alerts, "alert", lambda *a, **k: pytest.fail("no alert expected"))
     monkeypatch.setattr(agent, "run_turn", _fake("schedule", "report"))      # the weekly report IS what the schedule makes
-    n0 = len(_rows())
+    before = credits.balance()["balance"]; n0 = len(_rows())
     agent._run_gated(7, 9102, USER, "Send me a weekly report")
     new = _rows()[: len(_rows()) - n0]
     assert not any("by mistake" in r["detail"] for r in new), new
+    # CORRECTIONS_d108d5db item 5: the right tool IS charged: the balance went down and a non-zero ledger row exists
+    assert credits.balance()["balance"] < before, (before, credits.balance(), new)
+    assert any(abs(float(r["amount"] or 0)) > 0 for r in new), new
 
 
 def test_pasted_review_is_not_a_schedule_or_an_account_read():

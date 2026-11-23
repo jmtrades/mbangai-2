@@ -2359,3 +2359,78 @@ Next scorecard ID: LB-08 (real builders per domain + NEW-02 (a) handlers), then 
 Reds: N17 test_master_final_platform_b3 (LP2-07, owed); grokparity2 symlink (Windows only); acceptance_b Scenario9 order-dependent flake (NEW candidate).
 Junior: NJ-1, NJ-2, NJ-d4, NJ-4, NJ-25/26, NJ-R1 (E2E 30-credit refund), NJ-LIA (incl. whether lead search keeps auto-adding prospects).
 ```
+
+```
+2026-11-23 Europe/London (UTC+0) | Claude Code | CORRECTIONS_d108d5db items 1-7 (push C) | rollback tag pre-master-f630-20261123c (= d108d5db)
+Base d108d5db (live: /health sha confirmed, /readyz 200) -> new sha in this commit.
+  1 NEW-02: FAIL -> PASS in code. Brain-draft card subject is "Draft {kind} ready: {name}" (was "[APPROVE] publish draft ..."); the card body
+         note is "Approving marks this draft ready for you to use. Nothing goes out to anyone." No queue field says publish / send / sent.
+         RED: "AssertionError: [APPROVE] publish draft creative: Variant creative". Test: test_master_f630_new02_brain_draft (extended) 7.
+  2 NEW-05: FAIL -> PASS in code. lead_search._business_page judges the NAME only (never the URL TLD / path or the handle) and a name that
+         carries a person word (coach, trainer...) is never a business. Kept: "Sarah Jones Coaching" (.co.uk), "Mike | Fitness Coach | Founder
+         of Strong Co", "Coach Dee" (/shop), "Lee - online fitness coach" (@lee_store); the supply store and gym chain still drop.
+         RED: "AssertionError: ['Coach Ana | Online Fitness Coach', 'Coach Ben | Online Fitness Coach']" (4 real coaches dropped).
+         Test: test_master_f630_lb12_leads::test_real_coaches_with_shop_like_urls_or_handles_are_kept.
+  3 NEW-06: FAIL -> PASS in code. goals.tool_prospects inserts through lead_search._save_lead (new source / demo / extra / before_insert
+         params): suppression + erasure (fail-closed), source_url / found_at / basis / lia_note, old goal answer keys kept, effect_guard still
+         runs before a new row. Step note says how many were left out (do-not-contact) or not checked. goals.tool_openers appends OPT_OUT.
+         RED: "AssertionError: ['Coach 0', 'Coach 1', 'Coach 2']" (erased Coach 1 inserted); fail-closed: 3 rows inserted; opener had no opt-out.
+         Test: test_corrections_d108_new06_goal_leads 4.
+  4 NEW-07: FAIL -> PASS in code. lead_search.is_opt_out (widened: "Please stop messaging me", "Not interested, thanks", "unsubscribe please",
+         "stop", "no thanks"; never "Sounds interesting") and lead_search.on_inbound_reply(channel, sender, text), called from
+         channels.email_inbound, channels.sms_inbound, channels_ext.wa_inbound, flows.on_inbound (the poller / channel entry) and
+         chain.record_reply (an opt-out there suppresses the email / phone, stage opted_out, NO booking DM). on_reply now takes a profile
+         URL / @handle (a DM handle is keyed as <platform>.com/<handle>), an email or a phone: salted-hash suppression, lead do_not_contact,
+         pending / held queue items for the lead (meta.lead_id or recipient) rejected, audit row.
+         RED: "AttributeError: module 'operator_ai.lead_search' has no attribute 'is_opt_out'" / "assert 'new' == 'do_not_contact'".
+         Test: test_corrections_d108_new07_optout_wired 18 (inbound DM "please stop" end to end incl. later search not re-adding; email
+         "unsubscribe please"; chain reply "Not interested, thanks" offers no booking; "Sounds interesting" changes nothing).
+         Still no Instagram DM inbound transport exists (no IG webhook ingest); when one is added it calls flows.on_inbound / on_inbound_reply.
+  5 LB-04 test gap: test_right_tool_is_charged_normally now asserts the balance went down and a non-zero ledger row exists (green: the
+         behaviour was right, the test was blind).
+  6 LP2-07 (N17): FAIL -> PASS in code. api_credits.my_credits returns the team view only for an explicit team role; test passes role and
+         also checks a setter gets the team view. RED: "KeyError: 'paid_open'". Test: test_master_final_platform_b3 26.
+    LP2-08 (N18): FAIL -> PASS in code. Root cause (why green on Windows, red on Linux): those boxes have no cached local bge-small model, so
+         mbang_method.match runs lexical-only. (a) "Write ad copy for my funnel": "ad" and "copy" tie at 3.0; a hit word that is in the
+         framework's own name now adds 0.5 -> "Direct-response ad structure". (b) "How do I get more calls booked?" found no card lexically,
+         so no "Built-in method guidance" label; the leads/booking method card now also matches "calls booked" / "more calls".
+         RED (OPERATOR_METHOD_SEM=0): "assert 'ad' in \"messaging from the ideal client's circumstances\"" and "... 'Built-in method guidance' in
+         '**AI answers are paused ...'". Green with OPERATOR_METHOD_SEM=0 and =1. Tests: test_final_a4_a5_coach_routing, test_final_b1_spend_sizing.
+  7 test_acceptance_b: reproduced here in the related-file batch and a rerun: TestScenario9Content::test_licensed_asset_... saw
+         "GET https://api.sendgrid.com/v3/suppression/bounces" (SG.DEMO) in net.calls: a background thread started by an earlier test
+         finished inside this one. Autouse fixture _no_leaked_background_calls joins each test's own new threads before the next test.
+         No assertion loosened.
+Also found: the local junction views/current -> c0016622 while git says c0031739 (Windows-only stale view; not touched, per "don't touch
+  data/knowledge_store"). Tests here read the older view; Linux reads c0031739.
+Suite (targeted, one file per process, 600 s cap, PYTHONUTF8=1): the 84 test files that import a changed module + the new files.
+  All green except: test_fix3_funnel 3 / test_fix4_answers 1 (Windows cp1252 open() of .tsx files, untouched; green under UTF-8 = Linux);
+  test_roles::test_swarm_runs_in_a_bare_ticker_process timed out in the shared working tree (role_design never finished while other
+  batches ran); the same script on the STAGED code alone finishes "done" at tick 51 (HEAD: tick 46). Brain/goal files rerun after LB-08/09:
+  test_operator_brain 15, lb07 1, lb12 6, lb08 1+1xfail, lb09 3, new02 7, new06 4, new07 18, owner_b3 11, internal_gaps 24.
+  Staged web tree alone: tsc -b 0, vite build ok, UI checks passed (149 source files).
+  test_tenant_isolation_matrix::test_object_routes_by_id_cannot_touch_other_workspace failed in the shared working tree (reported by the JI
+  session); on clean exports it passes on HEAD (24 s) and on the staged tree (21 s), so the red comes from the uncommitted JI edits.
+  test_goals 19 and test_ship_fixes_20261115 80 pass when run alone.
+NOT in this push: a parallel "Junior items prompt tasks" session left JI-01..JI-11 (CLAUDE_JUNIOR_ITEMS_d108d5db) uncommitted in the
+  working tree, tests written red first and still red (e.g. ji01 5 failed, ji04 7 failed, ji05 6 failed, ji10 7 errors). Not staged,
+  not touched. Its Autopilot.tsx line (<AutopilotRules /> for JI-05) was taken out of this push's Autopilot.tsx and must be re-added
+  with JI-05. This session owns the folder from here (operator's call).
+Live checks: approve-card list shows "Draft creative ready: <name>" with no publish wording; Leads -> Find leads "online fitness coaches"
+  keeps coaches with .co.uk / "/shop" / "store" handles; POST /api/channels email simulate "unsubscribe please" from a lead's address
+  marks the lead Do not contact and its pending opener rejected; chat (AI paused) "Write ad copy for my funnel" shows an ad card.
+Also in this push (AUTOPILOT_TRAINING_d108d5db section 1 -> LB-08 / LB-09, part of AP-01 / AP-06 / AP-07):
+  LB-08: FAIL -> PARTIAL. operator_brain._real_builder: an ads "creative" draft is the real ad pack (ad_pack.save: deliverable skill "ads",
+         kind "ad_pack", no AI), headed "Starting from your best creative so far", decision params carry builder + memory_id (best_memory id,
+         AP-06), exactly one card "Ad pack ready: <name>" with the NEW-02 note. Builder needs profile facts -> falls back to the brief and
+         records builder_question. LEFT (xfail strict in the test): show-up reminders, openers, posts, titles, page versions still save the brief.
+         RED: "assert ('operator_draft' == 'ads'". Test: test_master_f630_lb08_real_builders 1 + 1 xfail.
+  LB-09: FAIL -> PASS in code. operator_brain.goal_jobs / start_from_goal: a chat goal (goals.start, non-test)
+         creates or links one job per measurable part (ads / outreach / follow-up+show-up / webinar / organic) with the member's own caps and
+         call target; first check runs at once -> Blocked + Connect + 0 credits. POST /api/operator/start (Start card; onboarding can call it).
+         Autopilot page: "Start Autopilot" card, caps + call goal line per job, empty state no longer promises a missing path.
+         RED: "no such table: brain_jobs" (nothing created) / "no attribute 'goal_jobs'". Test: test_master_f630_lb09_autopilot_start 3.
+         Onboarding: member_onboard.post_onboard step "done" with a 90-day goal calls operator_brain.start_from_goal (source "onboarding");
+         skipping starts nothing. Written by the parallel "Operator-AI master file completion" session; taken into this push after its
+         test passed here. Test: test_master_f630_lb09_onboarding_start 2. LB-09 -> PASS in code.
+Next: CLAUDE_AUTOPILOT_TRAINING_d108d5db section 2 (AP-01..07, then 3.0 AP-20 daily maths) (Junior's new order), then CLAUDE_MASTER_COMPLETE_f630ce8f from LB-08.
+```

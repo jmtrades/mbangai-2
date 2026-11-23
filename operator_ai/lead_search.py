@@ -148,17 +148,19 @@ REVENUE_NONE = ("Revenue can't be verified from public profiles, so I didn't fil
 
 
 # MASTER_f630 LB-12 / LP1-03 (F-13): a person-type ICP (coaches, consultants, trainers, creators...) never keeps a store, supplier, chain or
-# company page, even when its fit score passes. Matched on the public name / handle / URL only; no AI.
+# company page, even when its fit score passes. No AI.
+# CORRECTIONS_d108d5db NEW-05: judged on the public NAME only (never the URL's TLD / path or the handle: "coachdee.com/shop", "@lee_store",
+# ".co.uk" are real coaches), and a name that also carries the person word ("Founder of Strong Co | Fitness Coach") is a person, not a business.
 PERSON_ICP = re.compile(r"\b(?:coach(?:es|ing)?|consultants?|trainers?|creators?|influencers?|mentors?|therapists?|freelancers?|founders?|experts?|"
                         r"teachers?|tutors?|nutritionists?|advisers?|advisors?|speakers?|authors?)\b", re.I)
-BUSINESS_PAGE = re.compile(r"\b(?:supply|supplies|supplier|store|shop|wholesale|outlet|warehouse|equipment|apparel|gyms|chain|franchise|"
+BUSINESS_PAGE = re.compile(r"\b(?:supply|supplies|suppliers?|stores?|shops?|wholesale|outlets?|warehouse|equipment|apparel|gyms|chain|franchise|"
                            r"inc|ltd|llc|plc|gmbh|corp|corporation|company|co)\b\.?", re.I)
 
 
 def _business_page(r):
-    txt = " ".join(str(r.get(k) or "") for k in ("name", "handle", "url"))
-    txt = re.sub(r"https?://(?:www\.)?", " ", txt); txt = re.sub(r"[._/-]+", " ", txt)
-    return bool(BUSINESS_PAGE.search(txt))
+    name = str(r.get("name") or "")
+    if not name.strip() or PERSON_ICP.search(name): return False
+    return bool(BUSINESS_PAGE.search(re.sub(r"[._/-]+", " ", name)))
 
 
 def qualify(rows, icp, n):
@@ -220,22 +222,29 @@ def _suppressed(r):
 SKIP_UNCHECKED = "skipped: couldn't check the do-not-contact list"
 
 
-def _save_lead(r):
-    """One prospect into this workspace's Leads (deduplicated by profile URL). Returns (lead_id, new?)."""
+def _save_lead(r, source=None, demo=False, extra=None, message=None, before_insert=None):
+    """One prospect into this workspace's Leads (deduplicated by source; default the profile URL). Returns (lead_id, new?).
+    CORRECTIONS_d108d5db NEW-06: the ONE insert path for found prospects (lead search and goal runs alike), so the do-not-contact / erasure
+    check (fail-closed), and the source / found_at / lawful-basis record always apply. `before_insert` runs right before a new row
+    (goals.effect_guard)."""
     url = str(r.get("url") or "")[:300]
     if _suppressed(r): return None, False   # next-da246 F-18: suppression / erasure checked BEFORE any insert
-    ex = db.q("SELECT id FROM leads WHERE source=?", (f"Lead search: {url}",), one=True)
+    src = (source or f"Lead search: {url}")[:300]
+    ex = db.q("SELECT id FROM leads WHERE source=?", (src,), one=True)
     if ex: return ex["id"], False
+    if before_insert: before_insert()
     ev = sorted({f.get("source_url") for f in r.get("facts") or [] if f.get("source_url")} | ({url} if url else set()))
     answers = {"prospect": {"platform": r.get("platform"), "handle": r.get("handle"), "url": url, "followers": r.get("followers"), "offer": r.get("offer"),
                             "fit": r.get("fit"), "reasons": r.get("reasons"), "evidence_urls": ev, "source_limitation": r.get("source_limitation"),
                             "found_via": r.get("found_via"), "label": LABEL, "contacted": False,
                             # F-18: where and when it was found, and the lawful basis it is held under (UK GDPR Art. 6(1)(f))
                             "source_url": url, "found_at": time.time(), "basis": BASIS, "lia_note": LIA_NOTE}}
+    answers.update({k: v for k, v in (extra or {}).items() if k != "prospect"})
     name = str(r.get("name") or r.get("handle") or url)[:120]
-    lid = db.x("INSERT INTO leads(name,email,source,message,answers,score,tier,status,created,demo) VALUES(?,?,?,?,?,?,?,?,?,0)",
-               (name, "", f"Lead search: {url}"[:300], f"Found by lead search ({r.get('platform') or 'web'}): {r.get('reasons') or ''}"[:500],
-                json.dumps(answers), r.get("fit"), "prospect", "new", time.time()))
+    fit = r.get("fit") if isinstance(r.get("fit"), (int, float)) else None
+    msg = message if message is not None else f"Found by lead search ({r.get('platform') or 'web'}): {r.get('reasons') or ''}"
+    lid = db.x("INSERT INTO leads(name,email,source,message,answers,score,tier,status,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
+               (name, "", src, str(msg)[:500], json.dumps(answers), fit, "prospect", "new", time.time(), int(bool(demo))))
     return lid, True
 
 
@@ -258,7 +267,14 @@ def opener_text(r, prof, member_text=""):
 
 
 OPT_OUT = "If this isn't for you, reply 'no' and I won't message again."   # no '?': the house opener rule (test_fixall_lead_search._bad)
-_NO_REPLY = re.compile(r"^\s*(?:no|nope|no thanks?|no thank you|stop|unsubscribe|not interested|remove me|don'?t (?:message|contact) me)\b[\s.!]*$", re.I)
+# CORRECTIONS_d108d5db NEW-07: also "Please stop messaging me", "Not interested, thanks", "unsubscribe please"; never "Sounds interesting".
+_NO_REPLY = re.compile(r"^\s*(?:please\s+)?(?:no|nope|no thanks?|no thank you|stop(?:\s+(?:messaging|contacting|emailing|texting|dm'?ing)\s+me)?|"
+                       r"unsubscribe(?:\s+me)?|opt\s+me\s+out|not\s+interested|remove\s+me(?:\s+from\s+(?:your|this|the)\s+list)?|"
+                       r"don'?t\s+(?:message|contact|email|text|dm)\s+me)(?:[\s,.!]+(?:please|thanks?|thank\s+you|again|anymore|any\s+more))*[\s,.!]*$", re.I)
+
+
+def is_opt_out(text):
+    return bool(_NO_REPLY.match(str(text or "")))
 
 
 def with_opt_out(body):
@@ -266,20 +282,56 @@ def with_opt_out(body):
     return body if OPT_OUT in body else f"{body}\n\n{OPT_OUT}"
 
 
+def _sender_kind(who):
+    s = str(who or "").strip()
+    if re.search(r"[^\s<>@]+@[^\s<>@]+\.[A-Za-z]{2,}", s): return "email"
+    if re.fullmatch(r"\+?[\d\s().-]{7,}", s) and len(re.sub(r"\D", "", s)) >= 7: return "phone"
+    return "profile"
+
+
 def on_reply(profile, text, by="prospect"):
-    """MASTER_f630 LB-12: a prospect answering the opener with 'no' / 'stop' is suppressed (salted hash, erasure.suppress_profile) and is
-    never re-added by a later search. Returns True when the reply was an opt-out."""
-    if not _NO_REPLY.match(str(text or "")): return False
+    """MASTER_f630 LB-12: a prospect answering the opener with 'no' / 'stop' is suppressed (salted hash) and is never re-added by a later
+    search: the lead is marked do_not_contact and its pending queue items are rejected. `profile` is the reply's sender: a profile URL /
+    @handle (DM), an email address or a phone number (CORRECTIONS_d108d5db NEW-07). Returns True when the reply was an opt-out."""
+    if not is_opt_out(text): return False
     from . import erasure
-    erasure.suppress_profile(profile, f"opt-out reply ({by})")
+    kind = _sender_kind(profile); who = str(profile or "").strip()
+    if kind == "email":
+        m = re.search(r"[^\s<>@]+@[^\s<>@]+\.[A-Za-z]{2,}", who); who = m.group(0) if m else who
+    erasure._init(); erasure._suppress(kind, who, f"opt-out reply ({by})")
     try:
-        for row in db.q("SELECT id, answers FROM leads WHERE source LIKE 'Lead search:%'") or []:
-            p = (json.loads(row["answers"] or "{}").get("prospect") or {})
-            if p.get("url") and erasure.is_profile_erased(p["url"]):
+        for row in db.q("SELECT id, email, answers FROM leads WHERE status!='do_not_contact'") or []:
+            a = json.loads(row["answers"] or "{}") if row["answers"] else {}
+            p = (a.get("prospect") or {}) if isinstance(a, dict) else {}
+            hit = False
+            if kind == "profile":
+                cands = [p.get("url"), a.get("url") if isinstance(a, dict) else None]
+                if p.get("handle") and p.get("platform"): cands.append(f"{str(p['platform']).lower()}.com/{str(p['handle']).lstrip('@')}")
+                hit = any(c and erasure.is_profile_erased(c) for c in cands)
+            elif row["email"] or (isinstance(a, dict) and (a.get("email") or a.get("phone"))):
+                hit = erasure.is_erased(" ".join(str(x) for x in (row["email"], a.get("email"), a.get("phone")) if x))
+            if hit:
                 db.x("UPDATE leads SET status='do_not_contact' WHERE id=?", (row["id"],))
-                db.x("UPDATE queue SET status='rejected' WHERE status='pending' AND json_extract(meta,'$.lead_id')=?", (row["id"],))
+                db.x("UPDATE queue SET status='rejected' WHERE status IN ('pending','blocked_guardrail') AND json_extract(meta,'$.lead_id')=?", (row["id"],))
+        db.x("UPDATE queue SET status='rejected' WHERE status IN ('pending','blocked_guardrail') AND (recipient=? OR recipient=?)",
+             (who, "@" + who.lstrip("@") if kind == "profile" else who))
+        db.audit(by, "prospect_opt_out", f"{kind} reply", "suppressed; lead marked do not contact; pending drafts rejected")
     except Exception: traceback.print_exc()
     return True
+
+
+def on_inbound_reply(channel, sender, text, by=None):
+    """CORRECTIONS_d108d5db NEW-07: the one hook every inbound transport calls with a message that may be a prospect's answer.
+    Never raises; True when it was an opt-out."""
+    try:
+        t = re.sub(r"^/ask\s+", "", str(text or "").strip())
+        s = str(sender or "").strip()
+        ch = str(channel or "").lower()
+        if s and _sender_kind(s) == "profile" and "/" not in s and ch in ("instagram", "tiktok", "facebook", "linkedin", "youtube", "x", "twitter", "threads"):
+            s = f"{ch}.com/{s.lstrip('@')}"   # a DM sender handle -> the same profile key a found lead is stored under
+        return on_reply(s, t, by=by or f"{channel} reply") if t and s else False
+    except Exception:
+        traceback.print_exc(); return False
 
 
 def lead_row_view(answers):

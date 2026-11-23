@@ -225,6 +225,12 @@ def record_reply(lead_id, text, by="setter"):
     db.x("INSERT INTO channel_messages(channel,direction,chat_id,chat_type,external_user,username,text,status,run_id,queue_id,thread_id,created) "
          "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (outreach_loop.CHANNEL, "in", f"lead-{lead_id}", "private", f"lead-{lead_id}", None,
                                              str(text)[:2000], "received", None, None, L["loop_id"], time.time()))
+    from . import lead_search   # NEW-07: "stop" / "not interested" is an opt-out: suppressed, no booking offer
+    if lead_search.is_opt_out(text):
+        for who in (L["email"], L["phone"]):
+            if who: lead_search.on_reply(who, text, by=f"chain reply ({by})")
+        _stage(lead_id, "opted_out"); _ev(lead_id, "reply", "opt_out", {"by": by})
+        return {"opted_out": True, "loop": None, "slots": [], "calendar": None}
     _stage(lead_id, "replied"); _ev(lead_id, "reply", "recorded", {"by": by})
     cal = gcal.for_tenant(); slots = gcal.offer_slots(cal, n=2)
     loop = outreach_loop.queue_booking(L["loop_id"], by=by, slots=[s["label"] for s in slots])

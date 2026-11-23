@@ -36,6 +36,24 @@ def test_only_the_coaches_are_inserted(ws):
     assert "business page" in out["message"]
 
 
+# CORRECTIONS_d108d5db item 2 (NEW-05): real coaches are kept. Only the NAME can make a row a business, never the URL's TLD / path or the
+# handle, and not when the name also carries the person word (coach, trainer...).
+COACHES = [
+    {"name": "Sarah Jones Coaching", "handle": "sarahjonescoaching", "platform": "web", "url": "https://sarahjonescoaching.co.uk", "fit": 70, "niche_match": True, "reasons": ["online fitness coach"]},
+    {"name": "Mike | Fitness Coach | Founder of Strong Co", "handle": "mikefit", "platform": "instagram", "url": "https://instagram.com/mikefit", "fit": 70, "niche_match": True, "reasons": ["online fitness coach"]},
+    {"name": "Coach Dee", "handle": "coachdee", "platform": "web", "url": "https://coachdee.com/shop", "fit": 70, "niche_match": True, "reasons": ["online fitness coach"]},
+    {"name": "Lee - online fitness coach", "handle": "lee_store", "platform": "instagram", "url": "https://instagram.com/lee_store", "fit": 70, "niche_match": True, "reasons": ["online fitness coach"]},
+]
+
+
+def test_real_coaches_with_shop_like_urls_or_handles_are_kept():
+    icp = {"niche": "online fitness coaches"}
+    kept, notes = lead_search.qualify([dict(r) for r in COACHES + ROWS], icp, 20)
+    names = sorted(r["name"] for r in kept)
+    assert names == sorted(r["name"] for r in COACHES + ROWS[2:]), names     # the supply store and the gym chain still drop
+    assert any("2 business pages" in n for n in notes), notes
+
+
 def test_every_opener_carries_the_opt_out_line(ws, monkeypatch):
     monkeypatch.setattr(lead_search, "opener_text", lambda r, prof, mt="": f"Hi {r.get('handle')}, saw your client wins.")
     monkeypatch.setattr(member_context, "profile", lambda *a, **k: PROFILE)

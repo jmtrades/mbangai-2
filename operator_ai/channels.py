@@ -328,6 +328,7 @@ def email_inbound(msg):
         if QUOTED.match(line.strip()) or line.strip() == "--": break
         body.append(line)
     body = "\n".join(body).strip(); subj = re.sub(r"^(re|fwd?):\s*", "", str(msg.get("subject") or "").strip(), flags=re.I)
+    from . import lead_search; lead_search.on_inbound_reply("email", frm, body)   # NEW-07: a prospect's "unsubscribe" is honoured first
     cmd = re.search(r"(?m)^\s*(/(?:start|checkin|profile|help)\b.*)$", body)
     text = cmd.group(1).strip() if cmd else "/ask " + " ".join(x for x in (subj, body) if x)[:2000]
     upd = {"message": {"text": text, "chat": {"id": frm, "type": "private"}, "from": {"id": frm}}}
@@ -349,6 +350,7 @@ def sms_inbound(form):
         return channels_ext.record_delivery("sms", form.get("MessageSid"), form.get("MessageStatus"))
     n = _number(form.get("From")); text = (form.get("Body") or "").strip()
     if not _as("sms", _first_delivery, form.get("MessageSid")): return {"ignored": "duplicate delivery"}
+    from . import lead_search; lead_search.on_inbound_reply("sms", n, text)   # NEW-07
     if text and not text.startswith("/") and not re.match(r"^start\s+[A-F0-9]{6}$", text, re.I): text = "/ask " + text
     text = re.sub(r"^start\s+", "/start ", text, flags=re.I)
     upd = {"message": {"text": text[:1600], "chat": {"id": n, "type": "private"}, "from": {"id": n}}}

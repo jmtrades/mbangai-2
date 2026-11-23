@@ -38,6 +38,17 @@ from tests.test_parity_v3 import CALL, PARTIES
 from tests.test_refund_executor import FakeStripe, KEY, TERMS
 
 @pytest.fixture(autouse=True)
+def _no_leaked_background_calls():
+    """CORRECTIONS_d108d5db item 7: a background thread a test starts (e.g. a SendGrid suppression read) must finish inside that test, so
+    its HTTP call can't land in the NEXT test's net.calls (seen: TestScenario9Content flaking on 'suppression/bounces'). Isolation only; no
+    assertion is loosened."""
+    import threading
+    before = set(threading.enumerate())
+    yield
+    for th in [t for t in threading.enumerate() if t not in before and t is not threading.current_thread()]:
+        th.join(timeout=15)
+
+@pytest.fixture(autouse=True)
 def _preconfirmed(monkeypatch):   # these tests are about the built pages; the cost card / Go ahead step has its own tests (test_phase2_pause_resume)
     from operator_ai import paused_builds
     monkeypatch.setattr(paused_builds, "needs_confirm", lambda action: 0.0)

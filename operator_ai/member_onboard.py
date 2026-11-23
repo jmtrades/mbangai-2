@@ -358,6 +358,11 @@ def post_onboard(p: dict = Body(...), u=Depends(R("profile"))):
         mine["done"] = time.time(); mine["skipped"] = step == "skip"
         _put_mine(user, mine, user); db.audit(user, "onboard_" + step, f"onboard:{user}", "")
         _weekly_report_default(u)   # G30: onboarding complete -> the default weekly report schedule (Monday 08:00 UK), once
+        if step == "done" and str(a.get("goal_90d") or "").strip():   # LB-09 / AP-07: the 90-day goal starts Autopilot (same path as chat)
+            try:
+                from . import operator_brain as _ob
+                _ob.start_from_goal(user, str(a["goal_90d"])[:300], source="onboarding")
+            except Exception as e: db.audit(user, "autopilot_link_error", f"onboard:{user}", type(e).__name__)
         return state(u)
     if step == "reopen":
         mine.pop("done", None); mine.pop("skipped", None); mine["reopened"] = True; _put_mine(user, mine, user); return state(u)

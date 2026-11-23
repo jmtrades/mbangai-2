@@ -67,6 +67,7 @@ def wa_inbound(payload):
                 if m.get("type") != "text": out.append({"ignored": f"{m.get('type')} message"}); continue
                 if not channels._as("whatsapp", channels._first_delivery, m.get("id")): out.append({"ignored": "duplicate delivery"}); continue
                 n = _wa_number(m.get("from")); text = str((m.get("text") or {}).get("body") or "").strip()[:4000]
+                from . import lead_search; lead_search.on_inbound_reply("whatsapp", n, text)   # NEW-07
                 if text and not text.startswith("/") and not re.match(r"^start\s+[A-F0-9]{6}$", text, re.I): text = "/ask " + text
                 text = re.sub(r"^start\s+", "/start ", text, flags=re.I)
                 out.append(channels._as("whatsapp", channels.handle_update, {"message": {"text": text, "chat": {"id": n, "type": "private"}, "from": {"id": n}}}))

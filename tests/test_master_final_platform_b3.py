@@ -138,7 +138,9 @@ def test_paid_closed_by_default_every_buy_is_the_list_and_checkout_unreachable(m
     for fn, body in ((AC.topup, {"pack": "pack_1k"}), (AC.subscribe, {"plan": "starter"})):
         with pytest.raises(HTTPException) as e: fn(_Rq(), body, {"username": "boss"})
         assert e.value.status_code == 403
-    assert AC.my_credits({"username": "boss"})["paid_open"] is False
+    assert AC.my_credits({"username": "boss", "role": "owner"})["paid_open"] is False   # LP2-07 (N17): the role is passed explicitly
+    assert AC.my_credits({"username": "boss"})["paid_open"] is False                    # and a role-less internal call is not the team view
+    assert AC.my_credits({"username": "s1", "role": "setter"}).get("team_view") is True and "paid_open" not in AC.my_credits({"username": "s1", "role": "setter"})
 
 
 def test_every_page_that_can_start_checkout_is_gated_in_the_ui():

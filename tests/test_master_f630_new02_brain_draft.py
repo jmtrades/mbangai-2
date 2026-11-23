@@ -29,6 +29,13 @@ def test_approving_a_brain_draft_marks_it_ready_and_sends_nothing(owner, monkeyp
     for txt in (q["body"] if "body" in q.keys() else "", q["title"] if "title" in q.keys() else "", json.dumps(dict(q), default=str), d["markdown"]):
         assert "publishes or sends" not in txt and "publish or send it" not in txt, txt
     assert B.DRAFT_APPROVE_NOTE in json.dumps(dict(q), default=str) and B.DRAFT_APPROVE_NOTE in d["markdown"]
+    # CORRECTIONS_d108d5db item 1: the card title must not say "publish"; no queue field may say publish or send (nothing goes out)
+    assert q["subject"] == f"Draft {kind} ready: Variant {kind}", q["subject"]
+    import re as _re
+    for col in q.keys():
+        v = q[col]
+        if isinstance(v, str):
+            assert not _re.search(r"publish|\bsend|\bsent\b", v, _re.I), (col, v)
     r = owner.post(f"/api/queue/{qid}/decide", json={"decision": "approved"})
     assert r.status_code == 200, r.text
     out = r.json()

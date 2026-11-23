@@ -93,6 +93,9 @@ def match(text, kind=None, k=3, _w=None):
     for i, fw in enumerate(frameworks()):
         hits = set(m.group(0).lower() for m in fw["_rx"].finditer(text))
         s = sum(4.0 if (" " in h or len(h) > 9) else 3.0 for h in hits)
+        # LP2-08 (N18): without the local embedding model, two single-word trigger hits tie ("Write ad copy": "ad" vs "copy"); the
+        # framework whose own NAME carries the hit word is the more specific answer ("Direct-response ad structure" for an ad ask).
+        if hits and set(re.findall(r"[a-z]+", " ".join(hits))) & set(re.findall(r"[a-z]+", fw["name"].lower())): s += 0.5
         if tag and tag in fw["applies_to"]: s += 2.0
         s += 0.4 * len(tw & _words(fw["name"] + " " + fw["summary"]))
         sem = w * max(0.0, sims[i] - SEM_FLOOR) if sims else 0.0

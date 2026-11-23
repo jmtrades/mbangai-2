@@ -311,6 +311,12 @@ def start(user, goal, thread_id=None, budget=None, test=False):
              (sid, rid, i, role, tool, label, "{}", json.dumps([ids[d] for d in deps]), "queued", ph))
     db.audit(actor, "goal_started", rid, f"{kind} ({planner} plan): {goal[:200]}")
     _ev(rid, "action_started", f"Goal started: \"{goal[:140]}\" ({len(steps_)} steps planned)", "start", phase="preparing")
+    if not test:   # LB-09 (F-12 + N10): the chat goal's measurable parts run as Autopilot jobs (shown on the Autopilot page)
+        try:
+            from . import operator_brain as _ob
+            jids = _ob.start_from_goal(actor, goal, goal_id=rid, source="chat")
+            if jids: post(rid, "operator", "autopilot_jobs", jids)
+        except Exception as e: db.audit(actor, "autopilot_link_error", rid, type(e).__name__)
     return get(rid)
 
 def start_planned(user, title, steps, *, goal_id, plan_hash_=None, budget=None, thread_id=None, args=None):
@@ -537,7 +543,7 @@ def tool_prospects(run, step):
     if api_on:   # P1-12: the sanctioned search API comes first when it's connected, and then nothing is scraped (no headless Instagram)
         ls = lead_search.find(f"{icp.get('who', '')} {run['goal']}", n=int(n), user=_user(run["username"]), save=False)
         rows = [{"name": r.get("name") or r.get("handle"), "handle": r.get("handle"), "platform": r.get("platform"), "url": r.get("url"), "niche": icp.get("who"),
-                 "followers": r.get("followers"), "offer": r.get("offer"),
+                 "followers": r.get("followers"), "offer": r.get("offer"), "_raw": r,
                  "fit": "; ".join(r.get("reasons") or []) if isinstance(r.get("reasons"), list) else (r.get("reasons") or "")} for r in ls.get("rows") or []]
         gen = "live search API" if rows else None
     elif _tn.is_client():   # MASTER_f630 LB-07 (F-08 / P2-15): never a metered browser for lead finding; one honest BLOCKED step, 0 credits
@@ -548,20 +554,29 @@ def tool_prospects(run, step):
             post(run["id"], "prospector", "browser_note", lead_search.NOT_CONNECTED)
             return {"found": 0, "snapshot": "not connected", "note": lead_search.NOT_CONNECTED}
         else: rows, gen = prospect_scan.match(f"{icp.get('who', '')} {run['goal']}", n); demo_rows = True   # owner only: the snapshot is DEMO, saved as demo rows
-    saved = []
+    saved, skipped, unchecked = [], 0, 0
     for r in rows:
         name = (r.get("name") or r.get("handle") or "")[:120]
         if not name: continue
         src = f"goal {run['id']} · {r.get('platform') or 'web'} public profile · {r.get('url', '')}"[:300]
-        ex = db.q("SELECT id FROM leads WHERE name=? AND source LIKE ?", (name, f"goal {run['id']}%"), one=True)
-        if not ex: effect_guard(run)
-        lid = ex["id"] if ex else db.x("INSERT INTO leads(name,email,source,message,answers,score,tier,status,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
-                                        (name, "", src, (r.get("fit") or "")[:500], json.dumps({k: r.get(k) for k in ("platform", "url", "niche", "followers", "offer")}),
-                                         None, "prospect", "new", time.time(), int(bool(run.get("test")) or demo_rows)))
+        # CORRECTIONS_d108d5db NEW-06 (F-18): the same insert path as lead search: do-not-contact / erasure check first (fail-closed),
+        # then the source / found_at / lawful-basis record. An erased or opted-out profile is never inserted, so it is never drafted either.
+        raw = {**(r.get("_raw") or {}), **{k: r.get(k) for k in ("name", "handle", "platform", "url", "followers", "offer") if r.get(k) is not None}}
+        raw["name"] = name
+        if not raw.get("reasons") and r.get("fit"): raw["reasons"] = [r.get("fit")]
+        lid, _new = lead_search._save_lead(raw, source=src, demo=bool(run.get("test")) or demo_rows, message=(r.get("fit") or ""),
+                                           extra={k: r.get(k) for k in ("platform", "url", "niche", "followers", "offer")},
+                                           before_insert=lambda: effect_guard(run))
+        if lid is None:
+            skipped += 1; unchecked += int(bool(raw.get("skipped")))
+            continue
         saved.append({"lead_id": lid, "name": name, "platform": r.get("platform"), "url": r.get("url"), "niche": r.get("niche"),
                       "followers": r.get("followers"), "offer": (r.get("offer") or "")[:140], "observation": (r.get("fit") or "")[:160]})
     post(run["id"], "prospector", "prospects", saved)
-    return {"found": len(saved), "snapshot": gen or "verified snapshot", "note": "Public business info only. Nobody contacted."}
+    note = "Public business info only. Nobody contacted."
+    if skipped - unchecked: note += f" {skipped - unchecked} left out: on your do-not-contact list."
+    if unchecked: note += f" {unchecked} not added: I couldn't check the do-not-contact list just now."
+    return {"found": len(saved), "snapshot": gen or "verified snapshot", "note": note}
 
 def tool_review_funnel(run, step):
     from . import sites
@@ -620,7 +635,8 @@ def tool_openers(run, step):
     drafts = []
     for p in board(run["id"], "prospects") or []:
         d = outreach_loop.draft_opener(p["name"], p.get("observation", ""))
-        drafts.append({**p, "body": d["body"], "blocked": d["guard"]["blocked"]})
+        from . import lead_search   # CORRECTIONS_d108d5db NEW-06: a goal opener carries the same opt-out line as a lead-search opener
+        drafts.append({**p, "body": lead_search.with_opt_out(d["body"]) if d.get("body") else d.get("body"), "blocked": d["guard"]["blocked"]})
     post(run["id"], "copywriter", "openers", drafts)
     return {"drafts": len(drafts), "blocked": sum(d["blocked"] for d in drafts)}
 

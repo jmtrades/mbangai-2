@@ -56,7 +56,9 @@ def _public_host(request):
 def my_credits(u=Depends(R("support"))):   # c87 U-04: every signed-in role reads the balance and prices (the credits pill)
     b = credits.balance()
     if not b.get("charged"): return b
-    if u.get("role") not in auth.ACCESS["usage"]:   # setter / closer / student: balance and prices only; no history, orders or buying
+    # LP2-07 (N17): branch on an EXPLICIT team role (setter / closer / student): balance and prices only; no history, orders or buying.
+    # Real requests always carry a role (R("support")); an internal call with no role gets the workspace view, as the owner pages do.
+    if u.get("role") and u.get("role") not in auth.ACCESS["usage"]:
         return {**b, "team_view": True, "currency": credits.currency(), "actions": credits.action_costs(), "estimates": estimates()}
     _client()
     orders = db.q("SELECT id, pack, credits, price_minor, currency, status, created, paid FROM credit_orders ORDER BY created DESC LIMIT 20")

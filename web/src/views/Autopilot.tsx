@@ -6,7 +6,8 @@ import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
 
 interface Entry { at: number; text: string; status: string }
-interface Job { id: number; domain: string; name: string; status: string; next_check: number; blocked: { reason?: string; connect?: string; charged?: number }; timeline: Entry[] }
+interface Job { id: number; domain: string; name: string; status: string; next_check: number; blocked: { reason?: string; connect?: string; charged?: number }; timeline: Entry[];
+  caps?: { daily_budget_cap?: number; monthly_spend_cap?: number; max_step_pct?: number }; goal?: { calls?: number; period?: string; currency?: string } }
 interface Report { did: string[]; worked: string[]; killed: string[]; scaling: string[]; next: string[]; needs_you: string[] }
 
 const STATUS: Record<string, [string, "ok" | "warn" | undefined]> = {
@@ -18,6 +19,18 @@ export default function AutopilotView({ go }: { me: Me; go: (k: string) => void 
   const jobs = useAsync(() => api<{ jobs: Job[] }>("/api/operator/jobs"), []);
   const rep = useAsync(() => api<Report>("/api/operator/report"), []);
   const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState(0);
+  const [goal, setGoal] = React.useState("");
+  // LB-09 / AP-07: start Autopilot from here with the goal in the member's own words (chat and onboarding use the same route)
+  const startGoal = async () => {
+    setErr(undefined); setBusy(-1);
+    try { await api("/api/operator/start", { goal, source: "start_card" }); setGoal(""); jobs.reload(); rep.reload(); } catch (e) { setErr(e); } finally { setBusy(0); }
+  };
+  const capLine = (j: Job) => {
+    const c = j.caps || {}; const cur = j.goal?.currency ? `${j.goal.currency} ` : "";
+    const xs = [c.daily_budget_cap ? `${cur}${c.daily_budget_cap}/day cap` : "", c.monthly_spend_cap ? `${cur}${c.monthly_spend_cap}/month cap` : "",
+      j.goal?.calls ? `goal: ${j.goal.calls} calls${j.goal.period ? ` this ${j.goal.period}` : ""}` : ""].filter(Boolean);
+    return xs.join(" · ");
+  };
   const act = async (id: number, what: "pause" | "resume") => {
     setErr(undefined); setBusy(id);
     try { await api(`/api/operator/jobs/${id}/${what}`, {}); jobs.reload(); rep.reload(); } catch (e) { setErr(e); } finally { setBusy(0); }
@@ -39,8 +52,16 @@ export default function AutopilotView({ go }: { me: Me; go: (k: string) => void 
           {r.needs_you.length > 0 && <Button className="mt-2" onClick={() => go("queue")}>Open Approvals</Button>}
         </Card>
       )}
+      <Card className="mb-4" data-testid="autopilot-start">
+        <CardHeader title="Start Autopilot" subtitle="Your goal in your own words, with your spend cap. I set up one job per part and show it below." />
+        <div className="flex flex-wrap items-center gap-2">
+          <input className="min-w-[260px] flex-1 rounded-md border border-border bg-background px-3 py-2 text-[13px]" value={goal} aria-label="Your goal"
+            placeholder="Book 5 calls this month with a $20/day ad spend cap" onChange={(e) => setGoal(e.target.value)} />
+          <Button disabled={busy === -1 || !goal.trim()} onClick={startGoal}>Start</Button>
+        </div>
+      </Card>
       {list.length === 0 ? (
-        <Card><p className="text-[13px] text-muted-foreground">Nothing is running yet. Ask in chat to run your ads, funnel, webinar or outreach and it shows up here.</p></Card>
+        <Card><p className="text-[13px] text-muted-foreground">Nothing is running yet. Start one above, or tell me the goal in chat.</p></Card>
       ) : list.map((j) => {
         const [label, tone] = STATUS[j.status] || [j.status, undefined];
         return (
@@ -49,6 +70,7 @@ export default function AutopilotView({ go }: { me: Me; go: (k: string) => void 
               actions={<span className="flex items-center gap-2"><Badge tone={tone}>{label}</Badge>
                 {j.status === "running" ? <Button disabled={busy === j.id} onClick={() => act(j.id, "pause")}>Pause</Button>
                   : j.status !== "blocked" ? <Button disabled={busy === j.id} onClick={() => act(j.id, "resume")}>Resume</Button> : null}</span>} />
+            {capLine(j) && <p className="mb-2 text-[12.5px] text-muted-foreground">{capLine(j)}</p>}
             {j.status === "blocked" && <p className="mb-3 text-[12.5px] text-muted-foreground">No credits were used. It starts by itself once the account is connected.
               {j.blocked?.connect ? <> <Button className="ml-2" onClick={() => go("settings")}>Connect</Button></> : null}</p>}
             <ol className="grid gap-2 border-l border-border pl-3">

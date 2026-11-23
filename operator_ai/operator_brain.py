@@ -215,6 +215,57 @@ def start(member, domain, name, *, goal=None, caps=None, source=None, now=None):
     return jid
 
 
+# LB-09 (F-12 + N10) / AP-07: a chat goal (or the Start card, or onboarding) starts the operator jobs for each measurable part.
+_CUR = {"$": "USD", "£": "GBP", "€": "EUR"}
+_DAILY = re.compile(r"([$£€])\s?(\d+(?:\.\d+)?)\s*(?:/|per|a)\s*day", re.I)
+_MONTHLY = re.compile(r"([$£€])\s?(\d+(?:[.,]\d+)?)\s*(?:/|per|a)\s*month", re.I)
+_CALLS = re.compile(r"\b(\d{1,4})\s+(?:booked\s+|sales\s+|discovery\s+|strategy\s+)?(?:calls?|appointments?|bookings?)\b", re.I)
+
+
+def goal_jobs(text):
+    """-> (domains, goal, caps) parsed from the member's own words. No AI, no invented numbers."""
+    t = text or ""; goal, caps = {"text": t[:300]}, {}
+    m = _CALLS.search(t)
+    if m:
+        goal["calls"] = int(m.group(1))
+        near = re.search(r"\b(week|month)\b", t[m.end():m.end() + 24], re.I)   # the period said right after the number of calls
+        goal["period"] = near.group(1).lower() if near else ("month" if re.search(r"\bmonth\b", t, re.I) else ("week" if re.search(r"\bweek\b", t, re.I) else None))
+    d = _DAILY.search(t)
+    if d: caps["daily_budget_cap"] = float(d.group(2)); goal["currency"] = _CUR[d.group(1)]
+    mo = _MONTHLY.search(t)
+    if mo: caps["monthly_spend_cap"] = float(mo.group(2).replace(",", "")); goal.setdefault("currency", _CUR[mo.group(1)])
+    doms = []
+    calls = bool(m) or bool(re.search(r"\b(?:calls?|clients?|leads?|appointments?|bookings?|sales)\b", t, re.I))
+    if re.search(r"\b(?:ads?|ad\s+spend|meta|facebook|instagram\s+ads|tiktok\s+ads|google\s+ads)\b", t, re.I) or d or mo: doms.append("ads")
+    if calls or re.search(r"\b(?:outreach|dms?|cold)\b", t, re.I): doms.append("outreach")
+    if calls or re.search(r"\b(?:follow[\s-]?ups?|show[\s-]?(?:up|rate)|no[\s-]?shows?|funnel)\b", t, re.I): doms.append("funnel")
+    if re.search(r"\bwebinars?\b", t, re.I): doms.append("webinar")
+    if re.search(r"\b(?:organic|posts?|content|reels?)\b", t, re.I): doms.append("organic")
+    return doms, goal, caps
+
+
+GOAL_JOB_NAME = {"ads": "Ads", "outreach": "Outreach", "funnel": "Follow-up and show-up", "webinar": "Webinar", "organic": "Organic posts"}
+
+
+def start_from_goal(member, text, *, goal_id=None, source="chat", now=None):
+    """Create (or link, never duplicate) one job per measurable part of the goal and run its first check at once: a missing account is one
+    honest Blocked step with its Connect target and 0 credits. Returns the job ids."""
+    init(); doms, goal, caps = goal_jobs(text)
+    if goal_id: goal["goal_id"] = goal_id
+    out = []
+    for dom in doms:
+        ex = None
+        for r in db.q("SELECT id, goal FROM brain_jobs WHERE member=? AND domain=? AND status!='stopped'", (member, dom)):
+            g = _j(r["goal"], {}) or {}
+            if (goal_id and g.get("goal_id") == goal_id) or g.get("text") == goal["text"]: ex = r["id"]; break
+        if ex: out.append(ex); continue
+        jid = start(member, dom, GOAL_JOB_NAME.get(dom, dom.title()), goal=goal, caps=caps, source={"from": source}, now=now)
+        try: check(jid, now)
+        except Exception as e: db.audit("system", "brain_check_error", f"brain:{jid}", f"{type(e).__name__}")
+        out.append(jid)
+    return out
+
+
 def pause(jid, by):
     _set(jid, status="paused"); db.audit(by, "brain_job_pause", f"brain:{jid}", "")
 
@@ -315,8 +366,29 @@ DRAFT_CHANGE = {"creative": "a new hook and opening line on the same offer; keep
 
 # NEW-02: what approving a brain-draft card really does today (no publish / send handler exists for these kinds yet): it marks the draft
 # ready and nothing goes out. Never say "publishes or sends" until a handler does that (LB-08 (a)).
-DRAFT_APPROVE_NOTE = "Approving marks this draft ready for you to use. It doesn't publish or send anything."
+DRAFT_APPROVE_NOTE = "Approving marks this draft ready for you to use. Nothing goes out to anyone."
 DRAFT_APPROVED = "Marked ready. Nothing was published or sent."
+
+
+# LB-08 (N12) / AP-01: the real builder per draft kind (no AI). Kinds not listed here still save the brief below (xfail-tracked in
+# tests/test_master_f630_lb08_real_builders.py) until their builder is wired.
+def _real_builder(j, kind, vname, best):
+    """-> (deliverable_id, builder, card_subject) or (None, None, question_or_None)."""
+    if kind == "creative" and j.get("domain") == "ads":
+        from . import ad_pack
+        u = {"username": j["member"], "role": "owner"}
+        pk = ad_pack.save(u)
+        if pk.get("deliverable_id"):
+            if best:   # OB-8 / AP-06: the pack starts from the best version so far, said at the top of the deliverable
+                try:
+                    from . import mbang as _mb
+                    d = _mb.deliverable(pk["deliverable_id"])
+                    md = f"Starting from your best creative so far: \"{best}\".\n\n" + (d.get("markdown") or "")
+                    db.x("UPDATE deliverables SET markdown=? WHERE id=?", (md, pk["deliverable_id"]))
+                except Exception: pass
+            return pk["deliverable_id"], "ad_pack", f"Ad pack ready: {vname}"
+        return None, None, pk.get("question")
+    return None, None, None
 
 
 def _make_draft(j, variant, params, entry):
@@ -326,6 +398,20 @@ def _make_draft(j, variant, params, entry):
     kind = str(params.get("kind") or "version")
     vname = variant.split(":", 1)[-1] if ":" in str(variant) else str(variant)
     best = params.get("from")
+    try: mem = best_memory(j["member"], j.get("domain"), kind)
+    except Exception: mem = None
+    if mem and not best: best = mem.get("value")
+    params["memory_id"] = mem["id"] if mem else None
+    try: rdid, builder, subj_or_q = _real_builder(j, kind, vname, best)
+    except Exception: rdid, builder, subj_or_q = None, None, None
+    if rdid:
+        params["builder"] = builder
+        qid = db.enqueue(None, "operator_brain", "brain-draft", f"your {j['domain']}", vname, subj_or_q,
+                         f"{subj_or_q} (deliverable #{rdid}). {DRAFT_APPROVE_NOTE}",
+                         meta={"brain": {"job": j["id"], "deliverable": rdid, "kind": kind, "variant": variant, "builder": builder},
+                               "prospect_facing": False, "internal": True, "deliverable_id": rdid})
+        return rdid, qid
+    if subj_or_q: params["builder_question"] = str(subj_or_q)[:300]
     md = "\n".join([f"# Draft {kind}: {vname}", "", "## Why", re.sub(r"\s*\((?:[^()]*lesson|My judgement)[^)]*\)\s*$", "", entry), "",
                     "## Start from", (f"Your best version so far: \"{best}\"." if best else "Your current version (no earlier winner recorded yet)."), "",
                     "## What changes", DRAFT_CHANGE.get(kind, f"one change to the {kind}, nothing else, so the next numbers show what worked"), "",
@@ -333,7 +419,7 @@ def _make_draft(j, variant, params, entry):
     did = mbang.save(j["member"], "operator_draft", f"Draft {kind}: {vname}"[:90], f"operator brain {j['domain']} job {j['id']}", md, [],
                      {"brain": {"job": j["id"], "kind": kind, "variant": variant}, "source_label": "Built from your results"}, None, bool(db.is_demo_db()))
     if not did: raise RuntimeError("draft not saved")
-    qid = db.enqueue(None, "operator_brain", "brain-draft", f"your {j['domain']}", vname, f"[APPROVE] publish draft {kind}: {vname}",
+    qid = db.enqueue(None, "operator_brain", "brain-draft", f"your {j['domain']}", vname, f"Draft {kind} ready: {vname}",
                      f"Draft {kind} for {vname} is ready (deliverable #{did}). {DRAFT_APPROVE_NOTE}",
                      meta={"brain": {"job": j["id"], "deliverable": did, "kind": kind, "variant": variant}, "prospect_facing": False, "internal": True,
                            "deliverable_id": did})
@@ -745,6 +831,8 @@ def _mine(jid, u):
 
 def _view(j):
     return {"id": j["id"], "domain": j["domain"], "name": j["name"], "status": j["status"], "next_check": j["next_check"],
+            "caps": {k: v for k, v in (j.get("caps") or {}).items() if k in ("daily_budget_cap", "monthly_spend_cap", "max_step_pct")},
+            "goal": {k: v for k, v in (j.get("goal") or {}).items() if k in ("calls", "period", "currency", "target_cpr")},
             "blocked": {k: v for k, v in (j.get("blocked") or {}).items() if k in ("reason", "connect", "charged")},
             "timeline": [{"at": d["ts"], "text": d["entry"], "status": d["status"]} for d in decisions(j["id"])]}
 
@@ -763,6 +851,16 @@ def api_start(p: dict = Body(...), u=Depends(_ME)):
     except ValueError as e: raise HTTPException(400, str(e))
     check(jid)
     return _view(job(jid))
+
+
+@router.post("/api/operator/start")
+def api_start_goal(p: dict = Body(...), u=Depends(_ME)):
+    """LB-09 / AP-07: the Start Autopilot card (and onboarding's last step): the member's goal in their own words -> one job per part."""
+    text = str(p.get("goal") or "").strip()[:300]
+    if not text: raise HTTPException(400, "Tell me the goal, for example: book 5 calls this month with a $20/day ad spend cap.")
+    jids = start_from_goal(u["username"], text, source=str(p.get("source") or "start_card")[:20])
+    if not jids: raise HTTPException(400, "I couldn't tell which jobs that needs. Name the result and the channel, for example: book 5 calls this month from Meta ads.")
+    return {"jobs": [_view(job(x)) for x in jids]}
 
 
 @router.get("/api/operator/jobs/{jid}")
