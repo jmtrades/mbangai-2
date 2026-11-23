@@ -22,6 +22,8 @@ Local commits on windows-local-setup, NOT pushed (oldest first):
 1. Finish the gate for push H + 1a. A parallel per-file run at fbaa8b86 was started (scratchpad gate.sh, 7 jobs) writing
    C:/Users/ramse/mbangai/gate_fbaa8b86.txt (or .part.* files if it was cut off). In parallel it showed MANY more reds than the earlier
    sequential partial run (../gate_e963a498.txt), mostly slow files: suspect load / shared-state contention, not regressions.
+   UPDATE: it finished (597 files); 63 files had reds, listed in C:/Users/ramse/mbangai/gate_fbaa8b86_red_files.txt (use it as the
+   gate.sh file list: `gate.sh <wt> <out> 1 <list>` runs them one at a time).
    Re-run every red file ALONE at the newest commit (worktree ../wt_gate: `git -C ../wt_gate checkout --detach <sha>`), then the
    still-red ones alone at ../wt_base (062cbe0b). Equal red at base = baseline (L-34 / environment); red only at head = regression, fix it.
    Known baseline reds: test_parity_v5 GHL adapter, test_audit_fixes2 (2), test_backup_restore (1); test_acceptance_b scenario is a flake.
