@@ -289,7 +289,6 @@ def _cached_board(user):
 
 def board_turn(turn, text, user):
     turn.step("bp", label="Pulling this month's numbers, pipeline, revenue, ads and goals", tool="board_pack", status="running")
-    from . import tenancy
     b = board_pack(user); save_board(user, b); turn.step("bp", status="done")   # asked for in chat: written now (chat turn pricing) and saved
     turn.step("bp2", label="Writing the board pack from those facts only", tool="board_pack", status="done")
     turn.emit({"t": "card", "kind": "files", "title": f"Board pack, {b['month']}", "files": [{"fmt": f.upper(), "url": f"/api/office/export/board.{f}"} for f in ("pdf", "xlsx", "csv")]})

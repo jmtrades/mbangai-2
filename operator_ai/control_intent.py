@@ -28,7 +28,7 @@ _OBJECTS = {"autopilot", "auto pilot", "job", "jobs", "everything", "all", "it",
             "work", "tasks", "task", "things", "stuff", "that", "this", "goal", "goals", "agent"}
 _FILLER = {"please", "pls", "now", "my", "the", "all", "of", "right", "immediately", "asap", "again", "back", "can", "could",
            "would", "will", "you", "just", "for", "me", "i", "want", "to", "need", "thanks", "thank", "ok", "okay", "hey", "and",
-           "up", "running", "on", "off", "at", "once", "straight", "away", "yes", "go", "ahead", "hit", "press", "the", "a",
+           "up", "running", "on", "off", "at", "once", "straight", "away", "yes", "go", "ahead", "hit", "press", "a",
            "every", "single", "today", "whole", "completely", "entirely", "mbang", "ai", "everything's"}
 _QUESTION = re.compile(r"\b(?:how|why|when|what|which|should|whether|if|does|do|is|are|will it|would it|tips?|ideas?|ways?|best)\b", re.I)
 _KILL = re.compile(r"\b(?:kill[\s-]?switch|emergency\s+stop|panic\s+button|big\s+red\s+button)\b", re.I)
