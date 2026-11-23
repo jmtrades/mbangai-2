@@ -502,7 +502,7 @@ def run_worker(wid, user, inp=None, subject=None, _started=None, triggered=False
                    json.dumps(out, default=str)[:6000], {"report": True, "worker": wid, "prospect_facing": False}, demo)
     db.x("UPDATE workers SET last_run=?, last_run_id=? WHERE id=?", (time.time(), r.id, wid))
     return r.finish({"worker": w["name"], "skill": w["skill"], "skill_name": sk["name"], "project": project, "subject": subject, "demo": demo,
-                     "profile_used": bool(prof), "instructions_note": "Instructions are stored; rules-only skills don't read them until an AI budget is set (needs AI budget)." if w["instructions"] and not w["shared"] else None,
+                     "profile_used": bool(prof), "instructions_note": "Instructions are stored; the built-in skills don't read them yet." if w["instructions"] and not w["shared"] else None,
                      **out, "sent": 0})
 
 def due(now=None):

@@ -1289,7 +1289,7 @@ def _build_real(text, user, results, ids, r):
         live = (site.get("published") or {}).get("url")
         r.note((f"Your funnel is live: {live}" if live else f"Built {len(site.get('pages') or [])} real page(s) for {site['title']} as a draft preview only you can open from the card. Say 'publish it' when you want it live")
                + (". A copy can be downloaded too (optional)." if k else ".")
-               + (" AI writing was off, so the page copy is the labelled template fallback." if k.get("fallback") else ""))
+               + (" The page copy is built from your business profile; edit any line before it goes live." if k.get("fallback") else ""))
         r.mark(idx, "done")
         return [site]
     except Exception as e:
@@ -1304,6 +1304,16 @@ def _build_real(text, user, results, ids, r):
 # Older saved docs carried a visible "not covered" disclaimer; provenance is metadata now, so it is relabelled on read.
 _LEGACY_BP = re.compile(r"##\s*Not from the lessons\s*[—-]\s*best practice\s*\n+(?:_[^_\n]*(?:don't|do not) cover[^_\n]*_\s*\n+)?")
 EXTRA_SKILLS = {"playbook": {"title": "Playbook", "stage": "Playbook"}}   # capmap-v1: non-builder course playbooks (capmap.run)
+# LB-13 (F-29): a card never shows a raw skill id ("METHOD_LAB", "operator_draft"); method-lab outputs are named by what they are
+_ML_TITLE = {"hooks": "Hooks", "headlines": "Headlines", "headline_score": "Headline score", "ad_check": "Ad check", "market_stage": "Market stage",
+             "persona": "Buyer persona", "convo_audit": "Conversation audit", "sop": "SOP"}
+def _skill_title(skill, meta=None):
+    sk = BY.get(skill) or EXTRA_SKILLS.get(skill)
+    if sk and sk.get("title"): return sk["title"]
+    if skill == "method_lab":
+        return next((t for k, t in _ML_TITLE.items() if k in (meta or {})), "Marketing tool")
+    if skill == "operator_draft": return "Draft"
+    return str(skill or "").replace("_", " ").replace("-", " ").strip().capitalize() or "Document"
 def _row(r):
     if not r: return None
     d = dict(r); d["sources"] = json.loads(d.get("sources") or "[]"); d["meta"] = json.loads(d.get("meta") or "{}")
@@ -1312,7 +1322,7 @@ def _row(r):
         from . import workers as _wk
         if _wk.SEED_RX.search(d["markdown"]): d["markdown"] = "\n".join(l for l in d["markdown"].split("\n") if not _wk.SEED_RX.search(l))
     sk = BY.get(d["skill"]) or EXTRA_SKILLS.get(d["skill"]) or {}
-    d["stage"] = sk.get("stage", ""); d["skill_title"] = sk.get("title", d["skill"]); return d
+    d["stage"] = sk.get("stage", ""); d["skill_title"] = _skill_title(d["skill"], d["meta"]); return d
 
 def deliverable(did, owner=None):
     init()
@@ -1333,7 +1343,7 @@ def deliverables(owner=None, skill=None, limit=60):
     out = []
     for r in rows:
         d = dict(r); m = json.loads(d.pop("meta") or "{}"); sk = BY.get(d["skill"]) or EXTRA_SKILLS.get(d["skill"]) or {}
-        d.update(stage=sk.get("stage", ""), skill_title=sk.get("title", d["skill"]), ai=bool(m.get("ai")), queued=len(m.get("queued") or []), practice=bool(m.get("practice_build")))
+        d.update(stage=sk.get("stage", ""), skill_title=_skill_title(d["skill"], m), ai=bool(m.get("ai")), queued=len(m.get("queued") or []), practice=bool(m.get("practice_build")))
         out.append(d)
     return out
 

@@ -41,6 +41,14 @@ RULES = [
     (re.compile(r"AI spend blocked:[^\"\n]*?(?:verified_by/verified_at/source|(?=\.(?:\s|$)|[\"\n]|$))"), _cap("this AI feature isn't switched on for your workspace yet")),
     (re.compile(r"pricing not verified for '[^']*' \([^)]*\): placeholder price, no verified_by/verified_at/source"), "this AI feature isn't switched on for your workspace yet"),
     (re.compile(r"\bgrok[-\w.]*\d[-\w.]*", re.I), "the AI model"),
+    (re.compile(r"\bGrok(?: Bot)?\b"), _cap("the AI model")),
+    # LB-13 (F-29/N19): budget and fallback wording is internal; members read what it means for them
+    (re.compile(r"\bneeds AI budget\b"), "needs AI writing switched on"),
+    (re.compile(r"\bAI budget is (?:0|zero|off|switched off)\b"), _cap("AI writing is off")),
+    (re.compile(r"\bNo AI budget is approved\b"), "AI writing isn't switched on"),
+    (re.compile(r"\b(?:the |an |owner's existing )?AI budget\b"), _cap("AI writing")),
+    (re.compile(r"\*{0,2}TEMPLATE FALLBACK:?\*{0,2}:?"), "Note:"),
+    (re.compile(r"\b(?:the )?(?:labelled |labeled )?template fallback\b", re.I), "the copy built from your profile"),
     (re.compile(r"\bhf(\d{8,})"), r"ad-\1"),
     (re.compile(r"\bprogramme materials?\b"), "course materials"),   # master v2 I-9: member copy says course materials
     (re.compile(r"\bProgramme materials?\b"), "Course materials"),
@@ -54,7 +62,7 @@ RULES = [
     (re.compile(r"stored-only path: drafts are kept, nothing can be delivered until a provider is wired"), "Drafts are kept; nothing is sent until this is connected."),
 ]
 _CH_LABEL = {"telegram": "Telegram", "slack": "Slack", "email": "Email", "sms": "SMS", "whatsapp": "WhatsApp", "email_send": "Email"}
-_HINT = re.compile(r"owner switch|tenant's vault|tenant vault|mock transport|stored-only path|higgsfield|sendgrid|openai|elevenlabs|deepgram|livekit|gpt[_-]?image|gpt image|kling|xai|\bhf\d|hf_api|programme material|ai spend blocked|pricing not verified|\bgrok[-\w.]*\d", re.I)
+_HINT = re.compile(r"owner switch|tenant's vault|tenant vault|mock transport|stored-only path|higgsfield|sendgrid|openai|elevenlabs|deepgram|livekit|gpt[_-]?image|gpt image|kling|xai|\bhf\d|hf_api|programme material|ai spend blocked|pricing not verified|\bgrok|ai budget|template fallback", re.I)
 
 
 def text(s):

@@ -313,6 +313,12 @@ DRAFT_CHANGE = {"creative": "a new hook and opening line on the same offer; keep
                 "page": "a new page version that changes the headline only"}
 
 
+# NEW-02: what approving a brain-draft card really does today (no publish / send handler exists for these kinds yet): it marks the draft
+# ready and nothing goes out. Never say "publishes or sends" until a handler does that (LB-08 (a)).
+DRAFT_APPROVE_NOTE = "Approving marks this draft ready for you to use. It doesn't publish or send anything."
+DRAFT_APPROVED = "Marked ready. Nothing was published or sent."
+
+
 def _make_draft(j, variant, params, entry):
     """N12: a `draft` decision really builds the draft (an internal step, no ask) and queues its publish / send as ONE approval card.
     Built from the member's own results and the best version so far (OB-8); no AI, no invented figures. Returns (deliverable_id, queue_id)."""
@@ -323,12 +329,12 @@ def _make_draft(j, variant, params, entry):
     md = "\n".join([f"# Draft {kind}: {vname}", "", "## Why", re.sub(r"\s*\((?:[^()]*lesson|My judgement)[^)]*\)\s*$", "", entry), "",
                     "## Start from", (f"Your best version so far: \"{best}\"." if best else "Your current version (no earlier winner recorded yet)."), "",
                     "## What changes", DRAFT_CHANGE.get(kind, f"one change to the {kind}, nothing else, so the next numbers show what worked"), "",
-                    "## Next", "Approve the card in your queue to publish or send it. Nothing goes out before that."])
+                    "## Next", DRAFT_APPROVE_NOTE])
     did = mbang.save(j["member"], "operator_draft", f"Draft {kind}: {vname}"[:90], f"operator brain {j['domain']} job {j['id']}", md, [],
                      {"brain": {"job": j["id"], "kind": kind, "variant": variant}, "source_label": "Built from your results"}, None, bool(db.is_demo_db()))
     if not did: raise RuntimeError("draft not saved")
     qid = db.enqueue(None, "operator_brain", "brain-draft", f"your {j['domain']}", vname, f"[APPROVE] publish draft {kind}: {vname}",
-                     f"Draft {kind} for {vname} is ready (deliverable #{did}). Approving publishes or sends it through its own step; nothing is sent automatically.",
+                     f"Draft {kind} for {vname} is ready (deliverable #{did}). {DRAFT_APPROVE_NOTE}",
                      meta={"brain": {"job": j["id"], "deliverable": did, "kind": kind, "variant": variant}, "prospect_facing": False, "internal": True,
                            "deliverable_id": did})
     return did, qid

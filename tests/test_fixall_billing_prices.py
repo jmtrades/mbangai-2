@@ -66,7 +66,9 @@ def test_a_small_metered_run_is_charged_what_it_used_not_the_cap(ws):
 
 def test_billing_page_shows_the_charge_rule_not_list_prices():
     src = (ROOT / "web/src/views/Billing.tsx").read_text(encoding="utf-8")
-    assert "chargeOf(d, k)" in src and '"up to "' in src and "d.charges?.[k]" in src
+    # MASTER_f630 LB-01 (F-06): the "up to" wording now lives in the ONE shared formatter (lib/billing priceText) used by Billing and Credits
+    lib = (ROOT / "web/src/lib/billing.ts").read_text(encoding="utf-8")
+    assert "chargeOf(d, k)" in src and "priceText(r, true)" in src and '"up to "' in lib and "d.charges?.[k]" in src
     assert "const c = d.actions[k].credits" not in src                                 # the old list-price row
 
 

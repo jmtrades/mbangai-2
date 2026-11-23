@@ -4,7 +4,7 @@ import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, PageLoading, Stat, useAsync } from "@/components/ui";
 import { day, fmt } from "@/lib/credits";
-import { LOT_LABEL, defaultCurrency, memberPrice, monthlyEquivalent, outcomeSentence, shortfall, type ActionPrice } from "@/lib/billing";
+import { LOT_LABEL, defaultCurrency, memberPrice, monthlyEquivalent, outcomeSentence, priceText, shortfall, type ActionPrice } from "@/lib/billing";
 
 interface Plan { id: string; label: string; credits: number; highlight: boolean; prices: Record<string, { m?: number; y?: number; founding_m?: number }> }
 interface PackBook { credits: number; prices: Record<string, number>; free_ok?: boolean }
@@ -90,7 +90,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
         <CardHeader title="What things cost" subtitle="What each one is charged. “Up to” means it's charged for the AI work it uses, never more than that." />
         <ul className="grid gap-1 text-[13.5px]">{PRICE_ROWS.map(([k, label]) => [k, label, chargeOf(d, k)] as const).filter(([, , r]) => r.mode === "free" || r.credits > 0).map(([k, label, r]) => { const need = r.mode === "fixed" ? shortfall(r.credits, d.balance ?? 0) : 0; return (
           <li key={k} data-testid={`price-${k}`} className="flex flex-wrap items-baseline justify-between gap-x-3"><span>{label}</span>
-            <span className="tabular-nums">{r.mode === "free" ? "Free" : `${r.mode === "up_to" ? "up to " : ""}${fmt(r.credits)} credits`}{need > 0 ? <span className="ml-2 text-warn">You need {fmt(need)} more</span> : null}</span></li>); })}</ul>
+            <span className="tabular-nums">{priceText(r, true)}{need > 0 ? <span className="ml-2 text-warn">You need {fmt(need)} more</span> : null}</span></li>); })}</ul>
         {d.rollover_text ? <p data-testid="rollover-text" className="mt-3 text-[12.5px] text-muted-foreground">{d.rollover_text}</p> : null}
       </Card>
 

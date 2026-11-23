@@ -6,9 +6,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "web" / "dist" / "assets"
-OWNER_ONLY = re.compile(r"^(?:Console|Ops[A-Z]\w*|Owner[A-Z]\w*|Evals|SupportQueue|Members|Students|KbImport|Knowledge|Audit)[-.]")
+OWNER_ONLY = re.compile(r"^(?:Console|Scorecard|Ops[A-Z]\w*|Owner[A-Z]\w*|Evals|SupportQueue|Members|Students|KbImport|Knowledge|Audit)[-.]")
 PROVIDERS = re.compile(r"\b(?:Higgsfield|HIGGSFIELD_API_KEY|ElevenLabs|Kajabi|Wistia|xAI|Grok)\b")
-LABELS = re.compile(r"METHOD_LAB\b|TEMPLATE FALLBACK|template fallback|setup \(light\)|AI budget is switched on|browser_minute(?!\s*:)")   # a key in a label map is fine; shown text is not
+LABELS = re.compile(r"METHOD_LAB|TEMPLATE FALLBACK|template fallback|\(light\)|AI budget|browser_minute(?!\s*:)")   # RESUME_f630ce8f 1b: spec regex restored   # a key in a label map is fine; shown text is not
 
 
 def _chunks():

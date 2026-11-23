@@ -134,6 +134,10 @@ DEFAULT_BOOK = {
 }
 
 
+# NEW-01 (F-06): the ONE sentence about prices. Metered actions show "up to N", so never claim every price is fixed.
+PRICE_SENTENCE = "Every action shows its price, or the most it can cost, before you start it, and nothing is charged without you."
+
+
 def rollover_text(paid=True, book=None):
     """next-da246 F-07: the ONE rollover sentence Credits, Billing and /pricing all show (paid and free worded once, here)."""
     if not paid: return "Free credits don't roll over."

@@ -2274,3 +2274,47 @@ Skipped as already live: g21 / U-07 (591e3f70); Settings -> Privacy "Download my
 Junior only: NJ-1 legal details, NJ-2 platform sending, d4 standing spend, NJ-4 Telegram/Twilio, NJ-25/26 display name + pricing wording (incl. USD prices, F-04),
   the E2E account refund (F-26), whether lead search should keep auto-adding prospects at all (F-18 lawful-basis wording/LIA sign-off).
 ```
+
+```
+2026-11-23 Europe/London (UTC+0) | Claude Code | MASTER_COMPLETE_f630ce8f push A (section 3.A redo items) | rollback tag pre-master-f630-20261123a
+Base f630ce8f (= live, /health confirmed, /readyz 200) -> new sha in this commit. Includes the RESUME_f630ce8f session's uncommitted work (it left no log
+entry); reviewed, kept, tested here.
+Scorecard rows moved:
+  NEW-03: FAIL -> PASS in code. credits.billing_label() builds the note with _brand(). RED at f630: test_fix3_brand "AssertionError: credits.py" (verifier).
+          Test: test_next_da246_money::test_new03_currency_note_uses_the_workspace_brand (white-label "Acme Studio", no "MBang").
+  NEW-01: FAIL -> PASS in code. price_book.PRICE_SENTENCE "Every action shows its price, or the most it can cost, before you start it..." on /pricing.
+          Test: test_resume_f630_lb01_price::test_pricing_page_uses_the_price_book_sentence ("fixed credit price" absent).
+  NEW-02: FAIL -> PASS in code, option (b). Card + deliverable say "Approving marks this draft ready for you to use. It doesn't publish or send anything.";
+          approving a brain-draft returns "Marked ready. Nothing was published or sent." and makes no delivery attempt (app._run_delivery).
+          Test: test_master_f630_new02_brain_draft 7 (one per draft kind, through POST /api/queue/{qid}/decide). (a) real handlers stay with LB-08.
+  NEW-04: FAIL -> PASS in code. lead_search._suppressed fails CLOSED: skip insert, no opener, ops alert with the exception class only, message says so.
+          RED at f630 (HEAD lead_search.py): "AssertionError: a prospect was inserted although the check failed / assert not [{'id': 1}]".
+          Test: test_master_f630_new04_fail_closed 1.
+  LB-13: FAIL -> PASS in code (bundle + API crawl). Diagnostic/Workers/workers.py/coach BUDGET_NOTE/build_kit README/mbang chat note/creative_jobs
+          FRIENDLY+stages+INHOUSE_WHY/static index.html no longer say AI budget, TEMPLATE FALLBACK, Higgsfield, HIGGSFIELD_*, xAI; provider problems go
+          to the owner's ops alert (creative_jobs._owner_alert). whitelabel safety net rewrites any leftover budget/fallback/Grok wording in member JSON.
+          Card titles never show raw skill ids (mbang._skill_title: method_lab -> "Hooks"/..., operator_draft -> "Draft"). Bundle-scan regex restored to
+          the spec (Scorecard added to owner-only exclusions, member-hidden). NEW candidate: GET /api/mbang/sites/{vslf slug}/kit.zip was a 500; now 404
+          ("this funnel has its own download"). Tests: test_next_da246_lb13_member_crawl 5 (member API crawl incl. deliverables/{id}, VSL kit ZIP README,
+          threads, credits; creative-job messages; hooks card title), test_next_da246_bundle_scan 3 (after npm run verify).
+  LB-04: FAIL -> PASS in code (except NJ-R1). agent._wrong_tool_guard: a turn that only ran non-building tools but produced a builder deliverable is
+          not charged, writes a 0-credit "No charge ... by mistake" row and an ops alert "wrong_tool:...". Pasted "Review my ...: <copy>" is not parsed as
+          a schedule (agent_schedules.PASTE_HEAD) nor routed to the ad-account read (ads_fix). Run-route test now asserts kind weekly_report + a
+          weekly_report deliverable or explicit skipped reason + a new notification row. Tests: test_resume_f630_lb04_wrong_tool 3, f26_schedule 2.
+  LB-01: PASS in code (gaps closed). web/src/lib/billing.ts priceText() is the one formatter for Billing and Credits; billing.test.mjs checks it
+          against the real credits.action_costs() payload (BILLING_API_JSON); chat "Review my Facebook ad: ..." through agent._run_gated with a 10M-token
+          meter is capped at review_cap and <= the shown "up to". Tests: test_resume_f630_lb01_price 4. 1h: Credits KIND browser_minute "Web research".
+Rows PARTIAL: LB-08 (real builders per domain; NEW-02 (a) handlers), LB-07, LB-12 (next push). Not done this push: everything from LB-07 on.
+Drift tests updated to the agreed spec (one-line note each, nothing deleted): test_fixall_billing_prices (up-to wording now in lib/billing priceText),
+  test_higgsfield_api (member message names no provider/env key, LB-13), test_access_and_budget (BUDGET_NOTE wording), test_next_da246_money (priceText).
+Suite (targeted, one file per process, 600 s cap; no full suite per Ramsey): 77 related files + the new ones. Reds, both pre-existing: test_grokparity2::
+  test_publish_validation (Windows symlink privilege, not code), test_master_final_platform_b3 paid_open KeyError (N17 / LP2-07, still owed).
+  npm run verify green ("UI checks passed (149 source files)"); ruff F821/F823/E9 0, F811 7 + B006 1 (pre-existing P3-8/P3-9); secret_scan --cached 0.
+Settings / env names added: none.
+Live checks: /pricing shows "Every action shows its price, or the most it can cost"; Billing and Credits list Ad review / Funnel page review / VSL script
+  as "up to N" with the same N; Credits currency note starts with the workspace brand; Diagnostic and Workers say nothing about an AI budget; Ads ops
+  "Generate" with no renderer key says "Ad generation isn't switched on for this workspace yet."; chat "Review my Facebook ad: <copy with 'every
+  evening'>" makes a review, no schedule, ledger row <= Billing figure; approving a brain-draft card says "Marked ready. Nothing was published or sent."
+Needs Junior: NJ-1, NJ-2, NJ-d4, NJ-4, NJ-25/26, NJ-R1, NJ-LIA.
+Next scorecard ID: LB-07, then LB-12, LB-08.
+```

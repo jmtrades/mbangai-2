@@ -139,7 +139,7 @@ function FixCard({ r }: { r: Result }) {
           </ol>
         </details>
       )}
-      <p className="mt-4 text-[12px] text-muted-foreground">AI-written plan: off. {p.ai_prescription.status === "inactive" ? "No AI budget is approved, so the rules-only fix above is the answer." : neutral(p.ai_prescription.reason)}</p>
+      <p className="mt-4 text-[12px] text-muted-foreground">{p.ai_prescription.status === "inactive" ? "The fix above is your answer." : neutral(p.ai_prescription.reason)}</p>
     </Card>
   );
 }

@@ -59,7 +59,7 @@ def test_ask_makes_no_ai_call_when_budget_is_zero(ai_reachable):
     assert ai_reachable == [], "an xAI call was attempted with budget 0"
     from operator_ai import app as _A
     saved = _A._run(out["id"])   # F-022: the budget note and model list stay in the saved run (owner audit); the student's payload is an allow-list
-    assert out["status"] == "done" and "AI budget is 0" in saved["output"]["budget_note"] and "budget_note" not in out["output"]
+    assert out["status"] == "done" and "AI writing is off" in saved["output"]["budget_note"] and "budget_note" not in out["output"]
     assert saved["llm"] in (None, []) and "llm" not in out
 
 def test_positive_control_budget_above_zero_would_reach_the_ai(ai_reachable, tmp_path, monkeypatch):

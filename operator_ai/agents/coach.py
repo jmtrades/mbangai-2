@@ -19,8 +19,8 @@ from ..runtime import Run, scrub
 
 WEAK_SCORE = 7.0   # top BM25 score below this = material probably doesn't cover the question (tuned on this corpus)
 
-BUDGET_NOTE = ("AI budget is 0, so no new AI call was made. This is a saved answer to the same question, shown again, or, if there is none, "
-               "the most relevant course passages picked by rules.")
+BUDGET_NOTE = ("AI writing is off for this answer, so nothing new was written. This is a saved answer to the same question, shown again, or, if there is none, "
+               "the most relevant course passages.")
 DEMO_AI_NOTE = ("DEMO workspace: this answer used the AI on the owner's existing AI budget (capped per day, can be switched off). "
                 "Same retrieval, citation checks and guardrails as the live workspace.")
 FAILSAFE_NOTE = ("The AI step hit an error ({err}), so no AI answer was written. This is a rules-only answer from the material, "

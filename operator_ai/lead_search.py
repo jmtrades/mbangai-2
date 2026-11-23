@@ -191,8 +191,16 @@ def _suppressed(r):
         hp = f"{str(r.get('platform') or '').lower()}.com/{str(r['handle']).lstrip('@')}" if r.get("handle") and r.get("platform") else None
         for u in (r.get("url"), hp):
             if u and erasure.is_profile_erased(u): return True
-    except Exception: return False
+    except Exception as e:   # NEW-04: a compliance check fails CLOSED: skip the insert and tell the owner (exception class only)
+        r["skipped"] = SKIP_UNCHECKED
+        try:
+            from . import ops_alerts
+            ops_alerts.alert("lead_suppression_check", f"Lead search skipped a prospect: the do-not-contact check failed ({type(e).__name__}).")
+        except Exception: pass
+        return True
     return False
+
+SKIP_UNCHECKED = "skipped: couldn't check the do-not-contact list"
 
 
 def _save_lead(r):
@@ -260,7 +268,7 @@ def find(text, n=None, user=None, save=True, search_fn=None, platforms=None):
                 "label": LABEL, "provider": p, "icp": icp}
     rows, notes = qualify(rows, icp, n)
     for r in rows: r["label"] = LABEL
-    saved, openers, held = [], [], 0
+    saved, openers, held, unchecked = [], [], 0, 0
     if save and rows:
         prof = None
         try:
@@ -271,7 +279,9 @@ def find(text, n=None, user=None, save=True, search_fn=None, platforms=None):
         except Exception: mt = text or ""
         for r in rows:
             lid, new = _save_lead(r)
-            if lid is None: continue   # F-18: suppressed / erased: never inserted, never drafted
+            if lid is None:   # F-18: suppressed / erased: never inserted, never drafted
+                if r.get("skipped"): unchecked += 1
+                continue
             saved.append({"lead_id": lid, "name": r.get("name"), "url": r.get("url"), "new": new})
             if new:
                 try:
@@ -291,6 +301,7 @@ def find(text, n=None, user=None, save=True, search_fn=None, platforms=None):
     if held:
         msg += (f" I didn't queue {held} opener{'s' if held != 1 else ''}: once I took out what I can't back up from your profile, nothing was "
                 "left worth sending. Add what you sell and who it's for in your own words and I'll draft them.")
+    if unchecked: msg += f" {unchecked} {'were' if unchecked != 1 else 'was'} not added: I couldn't check the do-not-contact list just now."
     if notes: msg += " " + " ".join(notes)
     return {"connected": True, "rows": rows, "saved": saved, "openers": openers, "message": msg, "label": LABEL, "provider": p, "icp": icp, "notes": notes}
 

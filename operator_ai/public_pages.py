@@ -23,6 +23,10 @@ def _plans_live(book):
     return bool(book.get("plan_prices"))
 
 
+def _pb_sentence():
+    from . import price_book
+    return html.escape(price_book.PRICE_SENTENCE)
+
 def _site_nav():
     return ("<p class='muted'><a href='/'>Home</a> · <a href='/about'>About</a> · <a href='/pricing'>Pricing</a> · "
             "<a href='/contact'>Contact</a> · <a href='/#/signup'>Create your account</a> · <a href='/#/signin'>Sign in</a></p>")
@@ -55,7 +59,7 @@ def pricing():
               "<p><b>Paid plans are opening soon.</b> Today you can start on the free plan; no card is needed and nothing is charged. "
               "The prices below are the published list prices we will charge when paid plans open.</p>")
     body = f"""{_site_nav()}
-<p>MBang AI uses credits. Every action has a fixed credit price shown before you start it, and nothing is charged without you.</p>
+<p>MBang AI uses credits. {_pb_sentence()}</p>
 {status}
 <h2>Free</h2>
 <p>{free.get('monthly_credits', 0):,} credits a month, one seat, one live page on mbangai.com. No card needed.

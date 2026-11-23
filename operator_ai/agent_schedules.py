@@ -80,9 +80,15 @@ def parse_once(t, now=None):
     return {"freq": "once", "at": at, "dow": dt.weekday(), "dom": dt.day, "hour": dt.hour, "minute": dt.minute, "kind": "reminder" if reminder else "prompt",
             "title": (("Reminder: " + body) if reminder else body[:1].upper() + body[1:])[:70], "prompt": body, "outside_asked": bool(OUTSIDE.search(t))}
 
+# RESUME_f630ce8f LB-04 (wrong tool): "Review my Facebook ad: ... every evening ..." is a review of pasted copy; a cadence inside the
+# pasted part ("every evening", "each week") is content. Only the instruction before the colon / first line break is read for a schedule.
+PASTE_HEAD = re.compile(r"^\s*(?:please\s+)?(?:can you\s+)?(?:review|critique|score|rate|grade|rewrite|improve|fix|check|analy[sz]e|audit|tighten|edit|proofread|roast|feedback on)\b[^:\n]{0,140}[:\n]", re.I)
+
 def parse(text):
     """Cadence + what to run. Returns None when it isn't a schedule request."""
     t = (text or "").strip()
+    ph = PASTE_HEAD.match(t)
+    if ph: t = ph.group(0).rstrip(":\n ").strip()
     scan = QUOTED.sub(" ", t)
     if len(t) < 300:
         o = parse_once(scan)

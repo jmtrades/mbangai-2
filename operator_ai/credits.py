@@ -330,7 +330,7 @@ def balance():
             **(_v2_balance_extra() if _v2() else {})}
 
 def billing_label():
-    """next-da246 F-04: {billing_currency, offer_currency, currency_note}. MBang AI bills in one currency; the member's business figures use
+    """next-da246 F-04: {billing_currency, offer_currency, currency_note}. The product bills in one currency; the member's business figures use
     theirs. Never converted, never a made-up price in the other currency."""
     bc = str(currency() or "gbp").upper(); oc = ""
     try:
@@ -342,7 +342,8 @@ def billing_label():
     except Exception: m = None
     sym = {"GBP": "£", "USD": "$", "EUR": "€"}.get(bc, "")
     eg = f" ({sym}{m:g} a month for Starter)" if m else ""
-    note = f"MBang AI is billed in {bc}{eg}." + (f" Your business figures use {oc}." if oc and oc != bc else "")
+    # NEW-03: the brand helper, so a white-label workspace sees its own name
+    note = f"{_brand()} is billed in {bc}{eg}." + (f" Your business figures use {oc}." if oc and oc != bc else "")
     return {"billing_currency": bc, "offer_currency": oc or None, "currency_note": note}
 
 def _rules(plan):

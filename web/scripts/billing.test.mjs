@@ -45,3 +45,21 @@ test("A21: shortfall is what's missing, never a 'balance after 0'", () => {
   assert.equal(B.shortfall(230, 230), 0);
   assert.equal(B.shortfall(100, -10), 110);
 });
+
+// RESUME_f630ce8f 1g (F-06): Billing and Credits write every price with the same function, checked against the real API payload
+// (credits.action_costs, written by tests/test_resume_f630_lb01_price.py into BILLING_API_JSON).
+test("API payload: one price text per action, metered rows read 'up to'", async () => {
+  const f = process.env.BILLING_API_JSON;
+  if (!f) return;
+  const { readFileSync } = await import("node:fs");
+  const rows = JSON.parse(readFileSync(f, "utf-8"));
+  for (const [k, r] of Object.entries(rows)) {
+    const billing = B.priceText(r, true), credits = B.priceText(r);
+    if (r.mode === "free") { assert.equal(billing, "Free", k); continue; }
+    assert.equal(billing, `${credits} credits`, k);
+    const n = Number(r.credits ?? 0).toLocaleString("en-GB", { maximumFractionDigits: 0 });
+    assert.equal(credits, r.mode === "up_to" ? `up to ${n}` : n, k);
+  }
+  for (const k of ["ad_review", "funnel_review", "vsl_script"]) if (rows[k]) assert.ok(B.priceText(rows[k]).startsWith("up to "), k);
+  console.log("API payload checked:", Object.keys(rows).length, "actions");
+});

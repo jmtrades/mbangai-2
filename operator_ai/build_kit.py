@@ -299,7 +299,7 @@ def files(m):
     for n, _ in DOCS:
         out += [(f"docs/{n}.docx", doc_bytes(m, n, "docx")), (f"docs/{n}.pdf", doc_bytes(m, n, "pdf"))]
     lab = {p: sites.page_label(m, p) for p in m["pages"]}
-    readme = [f"# {m['title']}", "", ("**TEMPLATE FALLBACK:** AI writing was off when this was built, so the copy comes from templates. Edit it anytime, before or after it goes live.\n" if _fallback(m) else ""),
+    readme = [f"# {m['title']}", "", ("**Note:** this copy was built from your business profile. Edit it anytime, before or after it goes live.\n" if _fallback(m) else ""),
               f"Built with {_platform()} in your workspace. The pages carry your business name, not ours. Nothing here has been published, emailed or sent anywhere.", "", "## Pages", ""]
     readme += [f"- `{nm[p]}`: {lab[p]}" for p in m["pages"]]
     readme += ["", "## Use it", "", "1. Open `index.html` in a browser to click through every page (works offline).",
@@ -340,6 +340,8 @@ def _fn(m): return re.sub(r"[^a-z0-9]+", "-", m["title"].lower()).strip("-")[:50
 @router.get("/api/mbang/sites/{slug}/kit.zip")
 def kit_zip(slug: str, u=Depends(R("mbang"))):
     m = sites._own(slug, u)
+    if m.get("kind") == "vslf":   # NEW candidate (1b crawl): a VSL funnel has its own pack (/api/mbang/vslfunnel/{slug}/download.zip); this route 500'd
+        raise HTTPException(404, "This funnel has its own download on its card.")
     return Response(zip_bytes(m), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{_fn(m)}-build-pack.zip"', "Cache-Control": "no-store"})
 
 @router.get("/api/mbang/sites/{slug}/doc/{name}")

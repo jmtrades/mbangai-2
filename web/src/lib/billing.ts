@@ -2,6 +2,14 @@
 
 export interface ActionPrice { credits: number; unit: string }
 
+/** RESUME_f630ce8f 1g (F-06): the ONE way a price is written, on Billing and on Credits: "Free", "up to N" (metered) or "N".
+ *  withUnit adds " credits" (Billing's list). The API's mode (credits.action_costs / usage.charge_rule) decides which. */
+export function priceText(r: { mode?: string; credits?: number | null }, withUnit = false): string {
+  if (r.mode === "free") return "Free";
+  const n = (r.credits ?? 0).toLocaleString("en-GB", { maximumFractionDigits: 0 });
+  return `${r.mode === "up_to" ? "up to " : ""}${n}${withUnit ? " credits" : ""}`;
+}
+
 /** Outcome lines shown before the raw credit number: "about 38 funnel builds, or 1,520 coaching answers". */
 export const OUTCOME_ACTIONS: { key: string; one: string; many: string }[] = [
   { key: "funnel_build", one: "funnel build", many: "funnel builds" },

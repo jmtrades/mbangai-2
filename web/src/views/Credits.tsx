@@ -3,12 +3,13 @@ import * as React from "react";
 import { api, when, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, PageLoading, Stat, useAsync } from "@/components/ui";
 import { creditsChanged, day, fmt, money, useCredits, type Credits as C } from "@/lib/credits";
+import { priceText } from "@/lib/billing";
 import { OutOfCredits } from "@/components/out-of-credits";
 
 const KIND: Record<string, string> = { tokens: "AI replies (per token)", browser_page: "Page read", media_render: "Image / video render", send: "Send (email, post, message)" };
 const ACTION: Record<string, string> = { chat_quick: "Quick reply", coach_answer: "Coach answer", vsl_script: "VSL script", ad_review: "Ad review",
   funnel_review: "Funnel page review", video_review: "Video review", footage_ad: "Ad from your footage", funnel_build: "Funnel build",
-  webinar_build: "Hosted webinar build", image: "Image", video_1080p: "Video", voice_minute: "Voice", browser_minute: "Web browsing",
+  webinar_build: "Hosted webinar build", image: "Image", video_1080p: "Video", voice_minute: "Voice", browser_minute: "Web research",
   followup_message: "Follow-up message", report_weekly: "Weekly report" };
 const USED: [string, string, string][] = [["webinars", "webinar build", "webinar builds"], ["funnels", "funnel build", "funnel builds"], ["ad_packs", "ad pack", "ad packs"],
   ["coaching_answers", "coach answer", "coach answers"], ["chat_answers", "chat answer", "chat answers"], ["reviews", "review", "reviews"], ["images", "image", "images"], ["videos", "video", "videos"]];
@@ -111,7 +112,7 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
           ))}
         </div>
         {/* addendum c87a9f85 P0-9: the same price book as /pricing (Image 140, not the old per-render rate) */}
-        {d.actions && Object.keys(d.actions).length ? <p className="mt-5 text-[12.5px] leading-[1.6] text-muted-foreground">What things cost: {Object.entries(d.actions).filter(([k, v]) => (v.credits ?? 0) > 0 && ACTION[k]).map(([k, v]) => `${ACTION[k]} ${k === "coach_answer" ? `up to ${fmt(d.answer_max ?? v.credits ?? 0)}` : k === "work_review" ? `up to ${fmt(v.credits ?? 0)}` : (v as { mode?: string }).mode === "up_to" ? `up to ${fmt(v.credits ?? 0)}` : fmt(v.credits ?? 0)}${v.unit && !["build", "answer", "reply", "image", "review", "script", "report"].includes(v.unit) ? ` per ${v.unit}` : ""}`).join(" · ")}. Settings are free.{d.currency_note ? ` ${d.currency_note}` : ""}</p>
+        {d.actions && Object.keys(d.actions).length ? <p className="mt-5 text-[12.5px] leading-[1.6] text-muted-foreground">What things cost: {Object.entries(d.actions).filter(([k, v]) => (v.credits ?? 0) > 0 && ACTION[k]).map(([k, v]) => `${ACTION[k]} ${k === "coach_answer" ? `up to ${fmt(d.answer_max ?? v.credits ?? 0)}` : k === "work_review" ? `up to ${fmt(v.credits ?? 0)}` : priceText(v as { mode?: string; credits?: number })}${v.unit && !["build", "answer", "reply", "image", "review", "script", "report"].includes(v.unit) ? ` per ${v.unit}` : ""}`).join(" · ")}. Settings are free.{d.currency_note ? ` ${d.currency_note}` : ""}</p>
           : d.rates && <p className="mt-5 text-[12.5px] leading-[1.6] text-muted-foreground">What things cost: {Object.entries(d.rates).filter(([, v]) => v > 0).map(([k, v]) => `${KIND[k] ?? k} ${k === "tokens" ? `${fmt(v * 1000)} per 1,000` : fmt(v)}`).join(" · ")}. Chat messages, tool calls and settings are free.</p>}
       </Card>
       {(d.orders?.length ?? 0) > 0 && <Card>

@@ -262,6 +262,9 @@ def route(t, tid, user):
     if not t or len(t) > 400 or user.get("role") not in ("owner", "coach"): return None
     if not R_ANALYSE.search(t) or R_HOWTO.search(t) or (R_NOT.search(t) and not re.search(r"\b(?:analy[sz]e|audit|diagnose|bottleneck)", t, re.I)): return None
     if R_BARE_BN.search(t) and not R_ADS_WORD.search(t): return None   # addendum c87a9f85 e1: "What's my bottleneck?" is the member's funnel, not an ad-account pull
+    from .. import agent_schedules as _AS   # RESUME_f630ce8f LB-04: "Review my Facebook ad: <pasted copy>" reviews the copy, not the account
+    ph = _AS.PASTE_HEAD.match(t)
+    if ph and len(t[ph.end():].split()) >= 15: return None
     return {"action": "tools", "say": "", "calls": [{"tool": "ads_analyse"}]}, "fast"
 
 def chat(X):

@@ -40,7 +40,8 @@ def test_f06_billing_credits_and_api_show_the_same_figure_for_every_action(ws):
 
 def test_f06_credits_view_renders_up_to_from_the_mode():
     src = (ROOT / "web/src/views/Credits.tsx").read_text(encoding="utf-8")
-    assert 'mode === "up_to"' in src   # extra guard next to the behaviour test above
+    assert "priceText(" in src   # RESUME 1g: Credits and Billing share lib/billing priceText (behaviour: test_resume_f630_lb01_price)
+    assert 'mode === "up_to"' in (ROOT / "web/src/lib/billing.ts").read_text(encoding="utf-8")
 
 
 def test_f06_a_metered_ad_review_in_chat_never_exceeds_the_displayed_cap(ws):
@@ -98,3 +99,10 @@ def test_f04_billing_currency_is_labelled_and_lead_revenue_uses_the_offer_symbol
                           asked=["revenue", "capital", "timeline", "decision", "bottleneck"])
     txt = " ".join(sc["breakdown"])
     assert "$8,000" in txt and "£" not in txt, txt
+
+
+def test_new03_currency_note_uses_the_workspace_brand(ws, monkeypatch):
+    """NEW-03: a white-label workspace's billing note names its own brand, never a hard-coded product name."""
+    monkeypatch.setattr(credits, "_brand", lambda: "Acme Studio")
+    note = credits.billing_label()["currency_note"]
+    assert note.startswith("Acme Studio is billed in") and "MBang" not in note

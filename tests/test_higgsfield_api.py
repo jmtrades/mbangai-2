@@ -76,7 +76,9 @@ def test_missing_key_gives_friendly_fallback_and_no_network(monkeypatch):
     monkeypatch.setattr(M, "_secret", lambda n: "")
     net.set_transport(httpx.MockTransport(lambda r: (_ for _ in ()).throw(AssertionError("network used"))))
     j = J.start("image", None, "a brief", sync=True)
-    assert j["status"] == "needs_key" and "HIGGSFIELD_API_KEY" in j["message"]
+    # MASTER_f630 LB-13 (F-29/N19): the member's card never names the provider or its env key; the owner gets that via ops alerts
+    assert j["status"] == "needs_key" and "isn't switched on" in j["message"]
+    assert "HIGGSFIELD" not in j["message"] and "Higgsfield" not in j["message"] and "Higgsfield" not in j.get("stage", "")
 
 def test_busy_guard_and_unsupported_aspect_falls_back():
     J._save({"x": {"id": "x", "kind": "video", "status": "generating", "created": 1, "updated": __import__("time").time()}})

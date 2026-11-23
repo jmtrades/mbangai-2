@@ -22,12 +22,19 @@ _LOCK = threading.Lock()
 _SLEEP = time.sleep                     # tests swap this out
 TIMEOUT = {"image": 600, "video": 1500}
 FRIENDLY = {
-    "needs_key": "Ad generation isn't switched on yet. An admin needs to add the Higgsfield API key (HIGGSFIELD_API_KEY) in Settings. Your brief is saved, so press the button again once it's added.",
+    "needs_key": "Ad generation isn't switched on for this workspace yet. Your brief is saved, so press the button again once it is.",
     "failed": "This one didn't come out at ad quality, so we didn't keep it. Nothing low-quality was saved. Press the button to try a fresh one.",
     "busy": "One is already being made. It will show here when it's ready.",
-    "no_credits": "The Higgsfield account behind ad generation is out of credits, so nothing was rendered. The script and brief are saved: once an admin tops up Higgsfield, press Generate another.",
-    "cap": "Today's generation limit is reached. Try again tomorrow, or ask an admin to raise HIGGSFIELD_DAILY_MAX.",
+    "no_credits": "The professional renderer isn't available right now, so nothing was rendered and nothing was charged. The script and brief are saved: press Generate another later.",
+    "cap": "Today's generation limit is reached. Try again tomorrow.",
 }
+def _owner_alert(key, text):
+    """LB-13: provider names and env keys go to the owner's ops alert, never to the member's card."""
+    try:
+        from . import ops_alerts
+        ops_alerts.alert(key, text)
+    except Exception: pass
+
 class NeedBrief(ValueError): pass
 NEED_BRIEF = "Tell me what this ad is for (your offer and who it's for), or build it from one of your own ad copies."
 
@@ -130,8 +137,8 @@ def not_offered(kind):
     return {"status": "not_offered", "kind": k, "charged": 0, "offered": ["image", "video", "carousel"],
             "message": NOT_OFFERED.get(k, f"'{k}' isn't a format I can make. I can make an image (1:1, 4:5, 9:16), a video (9:16, 1:1, 4:5, 16:9) or a carousel.")}
 
-INHOUSE_WHY = {"xai": "this one is an AI image", "no_credits": "Higgsfield is out of credits", "cap": "today's Higgsfield limit is reached", "needs_key": "Higgsfield isn't connected",
-               "failed": "Higgsfield's render didn't pass the quality check", "timeout": "Higgsfield took too long", "inhouse": "this one is designed in-house",
+INHOUSE_WHY = {"xai": "this one is an AI image", "no_credits": "the professional renderer isn't available", "cap": "today's render limit is reached", "needs_key": "the professional renderer isn't switched on",
+               "failed": "the professional render didn't pass the quality check", "timeout": "the professional render took too long", "inhouse": "this one is designed in-house",
                "xai_cap": "today's AI image limit is reached", "xai_failed": "the AI image didn't come through",
                "xai_video_cap": "today's AI video limit is reached", "xai_video_failed": "the AI video didn't come through"}
 
@@ -159,11 +166,11 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     with _LOCK:
         d = _load(); today = time.strftime("%Y-%m-%d")
         if not M.configured():
-            j = {**base, "status": "needs_key", "stage": "Higgsfield key missing", "message": FRIENDLY["needs_key"]}
+            j = {**base, "status": "needs_key", "stage": "Ad generation not switched on", "message": FRIENDLY["needs_key"]}
         elif any(x.get("kind") == kind and x.get("source") != "inhouse" and x.get("status") in ("queued", "generating", "checking") and time.time() - x.get("updated", 0) < TIMEOUT[kind] * 3 for x in d.values()):
             j = {**base, "status": "busy", "stage": "Already generating", "message": FRIENDLY["busy"]}
         elif any(x.get("status") == "no_credits" and time.time() - x.get("updated", 0) < NOCRED_COOLDOWN for x in d.values()):
-            j = {**base, "status": "no_credits", "stage": "Higgsfield is out of credits", "message": FRIENDLY["no_credits"], "updated": time.time()}
+            j = {**base, "status": "no_credits", "stage": "Renderer unavailable", "message": FRIENDLY["no_credits"], "updated": time.time()}
         elif sum(1 for x in d.values() if time.strftime("%Y-%m-%d", time.localtime(x.get("created", 0))) == today and x.get("source") != "inhouse" and x.get("status") not in ("needs_key", "busy", "cap", "no_credits")) >= int(os.environ.get("HIGGSFIELD_DAILY_MAX", "12")):
             j = {**base, "status": "cap", "stage": "Daily limit reached", "message": FRIENDLY["cap"]}
         else:
@@ -243,7 +250,7 @@ def _poll(jid, kind, request_id, n):
     while True:
         s = M.status(request_id); st = s.get("status")
         el = time.time() - t0
-        _set(jid, stage=f"Generating on Higgsfield ({st or 'working'})", progress=min(90, 10 + int(80 * el / (TIMEOUT[kind] * 0.5))))
+        _set(jid, stage=f"Rendering ({st or 'working'})", progress=min(90, 10 + int(80 * el / (TIMEOUT[kind] * 0.5))))
         if st in M.TERMINAL: return s
         if el > TIMEOUT[kind]: return {"status": "timeout"}
         _SLEEP(delay + random.uniform(0, 0.5)); delay = min(delay * 1.5, 10.0)
@@ -258,7 +265,7 @@ def run(jid):
 
     def gen(params):
         n["i"] += 1
-        _set(jid, status="generating", stage=f"Submitting to Higgsfield (attempt {n['i']})", attempts_made=n["i"], progress=5)
+        _set(jid, status="generating", stage=f"Submitting (attempt {n['i']})", attempts_made=n["i"], progress=5)
         try: sub = M.submit(kind, params, prompt, idem=str(uuid.uuid4()))
         except Exception as e:
             if _member_out(e): raise MemberOutOfCredits(getattr(e, "cost", 0)) from None
@@ -294,11 +301,13 @@ def run(jid):
         except Exception: pass
         return
     except NoCredits:
+        _owner_alert("render_no_credits", "Ad renderer (HIGGSFIELD_API_KEY account) is out of credits: top it up. Members see a neutral message.")
         if j.get("fallback"): return run_inhouse(jid, "no_credits")
-        _set(jid, status="no_credits", stage="Higgsfield is out of credits", progress=100, message=FRIENDLY["no_credits"]); return
+        _set(jid, status="no_credits", stage="Renderer unavailable", progress=100, message=FRIENDLY["no_credits"]); return
     except M.NoKey:
+        _owner_alert("render_no_key", "Ad renderer key (HIGGSFIELD_API_KEY) is missing. Members see a neutral message.")
         if j.get("fallback"): return run_inhouse(jid, "needs_key")
-        _set(jid, status="needs_key", stage="Higgsfield key missing", message=FRIENDLY["needs_key"]); return
+        _set(jid, status="needs_key", stage="Ad generation not switched on", message=FRIENDLY["needs_key"]); return
     except M.SpendBlocked as e:              # Package 42: say plainly that paid generation is blocked and why
         _set(jid, spend_blocked=str(e)[:300])
         if j.get("fallback"): return run_inhouse(jid, "spend_blocked")
@@ -310,7 +319,7 @@ def run(jid):
         _finish(r["job_id"] if r and r.get("ok") else None)
     if any("NoKey" in " ".join(a.get("reasons", [])) for a in r.get("attempts", [])):
         if j.get("fallback"): return run_inhouse(jid, "needs_key")
-        _set(jid, status="needs_key", stage="Higgsfield key missing", message=FRIENDLY["needs_key"]); return
+        _set(jid, status="needs_key", stage="Ad generation not switched on", message=FRIENDLY["needs_key"]); return
     gate_log = [{"job_id": a.get("job_id"), "ok": a.get("ok"), "reasons": a.get("reasons", [])[:4]} for a in r["attempts"]]
     if r["ok"]:
         _set(jid, status="done", stage="Ready", progress=100, file=Path(r["path"]).name, message="Ready. Passed the quality gate.", gate=gate_log)
@@ -388,7 +397,7 @@ def _run_inhouse(jid, reason=None):
     """Higgsfield couldn't render: lay the ad out in-house (designed templates + headless Chrome; ffmpeg for motion). Honest label, never 'Higgsfield'."""
     from . import inhouse_ad as I
     j = _load()[jid]; reason = reason or j.get("reason") or "no_credits"
-    why = INHOUSE_WHY.get(reason, "Higgsfield couldn't render it")
+    why = INHOUSE_WHY.get(reason, "the professional renderer couldn't render it")
     _set(jid, status="generating", source="inhouse", reason=reason, progress=15,
          stage=("Writing the hook and captions" if j["kind"] == "video" else "Writing the copy and laying out the ad") + " in-house")
     b0 = _bal()
@@ -413,7 +422,7 @@ def _run_inhouse(jid, reason=None):
          message=(f"This came out identical to an ad you already have ({out['duplicate_of']}), so it wasn't charged. " if out.get("duplicate_of") else "") + (f"Made in-house in the simple layout, because {out['renderer_note'][:1].lower() + out['renderer_note'][1:].rstrip('.')}. Built from your copy, ready to run."
                   if out.get("renderer") == "basic" and out.get("renderer_note") else"Designed in-house from your copy with real type, ready to run." if reason == "inhouse" else
                   f"{(j.get('cap_note') or why)[:1].upper() + (j.get('cap_note') or why)[1:]}, so this is the free in-house motion ad instead: built from your copy with real type, ready to run." if reason in ("xai_video_cap", "xai_video_failed") else
-                  f"Made in-house, not on Higgsfield ({why}). Built from your copy with real type, ready to run."))
+                  f"Made in-house ({why}). Built from your copy with real type, ready to run."))
 
 
 def _copy_spent(jid, b0):

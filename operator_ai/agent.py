@@ -454,6 +454,7 @@ class Turn:
         box = self.__dict__.get("charge_box")   # F-141: the turn's one ledger row is written here, so the reply can say what it used
         if box is not None:
             if status == "error": box["closed"] = True   # a turn that failed charges nothing
+            elif _wrong_tool_guard(self, getattr(self, "user_text", "") or ""): box["closed"] = True   # LB-04: made by the wrong tool -> not charged
             else:
                 try:   # retest 29b01706 (A15): an answer that went out cut short is charged half
                     from . import completeness as _cmp2
@@ -3133,11 +3134,30 @@ def _run_gated_inner(turn, k, queued, tid, mid, user, text, _unused):
         with usage.one_charge("AI chat", label=chat_label(text, tid, mid), cap=usage.chat_cap()) as box:   # F-141: ONE row per chat turn
             turn.charge_box = box
             if _demo_ai_pass():   # the pitch DEMO database has no AI budget of its own: the turn runs on the owner's approved budget (capped, deadline)
-                with llm.demo_pass(60.0): return run_turn(tid, mid, user, text)
-            return run_turn(tid, mid, user, text)
+                with llm.demo_pass(60.0): out = run_turn(tid, mid, user, text)
+            else: out = run_turn(tid, mid, user, text)
+            return out
     finally:
         with _LEASE_L: _LEASES.pop(mid, None)
         lease.release()
+
+# RESUME_f630ce8f LB-04 (F-26 generic): tools that never build a page, script or plan. If a turn only ran these and a builder deliverable
+# still appeared, the request went to the wrong tool: the member is not charged (a 0-credit "No charge" row says why) and the owner is told.
+NON_BUILD_TOOLS = {"schedule", "schedules", "quick_answer", "coach", "review_work", "ads_analyse", "assistants", "assistant_create", "numbers_summary"}
+
+def _wrong_tool_guard(turn, text):
+    try:
+        tools = {e.get("tool") for e in list(turn.events) if isinstance(e, dict) and e.get("t") == "step" and e.get("tool")}
+        ok = {"report", "kpis"} if tools & {"schedule", "schedules", "numbers_summary"} else set()   # a weekly report / numbers is what those make
+        built = [d for d in (turn.deliverables or []) if isinstance(d, dict) and d.get("skill") in mbang.BY and d.get("skill") not in ok]
+        if not tools or not built or not tools <= NON_BUILD_TOOLS: return False
+        from . import ops_alerts, credits
+        what = ", ".join(sorted({str(d.get("skill_title") or d.get("skill")) for d in built}))[:80]
+        credits.no_charge(f"{chat_label(text, turn.tid, turn.mid)}: made a {what} by mistake, so this wasn't charged", (turn.user or {}).get("username"))
+        ops_alerts.alert(f"wrong_tool:{_ws_id()}:{turn.mid}", f"Wrong tool: {sorted(tools)} made {what} (thread {turn.tid}, message {turn.mid}); member not charged.")
+        return True
+    except Exception:
+        traceback.print_exc(); return False
 
 def _demo_ai_pass():
     """True when this chat turn is on the pitch DEMO database, has no AI of its own, and the DEMO AI pass is on (owner budget > 0, ledger

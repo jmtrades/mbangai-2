@@ -60,7 +60,7 @@ function CreateWorker({ skills, canSchedule, onDone }: { skills: Skill[]; canSch
         <Field label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Monday cohort check" /></Field>
         <Field label="Skill"><Select value={f.skill} onChange={(e) => setF({ ...f, skill: e.target.value })}>{skills.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
         <p className="text-[12px] text-muted-foreground">{skills.find((s) => s.id === f.skill)?.blurb}</p>
-        <Field label="Instructions" hint="Stored with the worker. Rules-only skills don't read them yet (needs AI budget)."><TextArea rows={4} value={f.instructions} onChange={(e) => setF({ ...f, instructions: e.target.value })} /></Field>
+        <Field label="Instructions" hint="Stored with the worker. The built-in skills don't read them yet."><TextArea rows={4} value={f.instructions} onChange={(e) => setF({ ...f, instructions: e.target.value })} /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="When it runs"><Select value={f.trigger} onChange={(e) => setF({ ...f, trigger: e.target.value })}><option value="manual">When I run it</option>{canSchedule && <><option value="daily">Every day</option><option value="weekly">Every week</option></>}</Select></Field>
           <Field label="Project (memory scope)"><Input value={f.project} onChange={(e) => setF({ ...f, project: e.target.value })} /></Field>

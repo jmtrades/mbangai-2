@@ -29,13 +29,21 @@ def test_set_a_weekly_report_creates_the_weekly_report_schedule_not_a_webinar(mo
     assert not built, built                                   # never the webinar (or any) builder
     assert len(_debits()) == before                           # 0 credits
 
+    def _bell(): return {x.get("id") or (x.get("title"), x.get("at")) for x in o.get(f"{A}/notifications").json().get("items", [])}
+    n_before = _bell()
     t0 = time.time()
     r = o.post(f"{A}/schedules/{wr[-1]['id']}/run")
     assert r.status_code == 200, r.text
     assert time.time() - t0 < 10
     j = r.json()
-    assert j.get("deliverable_id") or j.get("skipped") or j.get("reason") or j.get("status") == "skipped", j
-    assert j.get("kind", "weekly_report") == "weekly_report"
+    # RESUME_f630ce8f 1d: a weekly_report deliverable, or an explicit skipped reason, AND a notification row (a bare "reason" key is not enough)
+    assert j.get("kind") == "weekly_report", j
+    if j.get("deliverable_id"):
+        from operator_ai import mbang
+        d = mbang.deliverable(j["deliverable_id"]); assert d["skill"] in ("report", "weekly_report") and "report" in d["title"].lower(), (j, d["skill"], d["title"])
+    else:
+        assert j.get("status") == "skipped" and str(j.get("skipped") or j.get("reason") or "").strip(), j
+    assert _bell() - n_before, "no notification row for the run"
 
 
 def test_parse_never_names_a_schedule_from_a_fragment():
