@@ -3130,12 +3130,12 @@ def _single_flight(user, tid, text):
     with _RECENT_L:
         for k in [k for k, v in _RECENT_POSTS.items() if now - v[0] > SINGLE_FLIGHT_S]: _RECENT_POSTS.pop(k, None)
         hit = _RECENT_POSTS.get(_sf_key(user, text))
-    if not hit: return None
+    if not hit or (len(hit) > 2 and hit[2] == tid): return None   # same chat: the busy check says "Still working"
     t = live(hit[1])
     if t is None or getattr(t, "done", True): return None
     return "I'm already working on that exact message in another chat. Nothing extra was charged."
 def _single_flight_mark(user, tid, text, mid):
-    with _RECENT_L: _RECENT_POSTS[_sf_key(user, text)] = (_single_flight_clock(), mid)
+    with _RECENT_L: _RECENT_POSTS[_sf_key(user, text)] = (_single_flight_clock(), mid, tid)
 
 def post(tid, user, text, attachments=None, regen=False):
     from . import uploads
