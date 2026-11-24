@@ -1,4 +1,17 @@
-# Handoff (current): session 4 end (2026-11-23, ~80% context)
+# Handoff (current): session 5, corrections group C1 + C-02 (2026-11-24)
+
+- Pushed 6c4136ca + ec11aa21 (+ this docs commit): CLAUDE_CORRECTIONS_3a6585c7 / _1181be36 items C-02..C-07, C-10, C-15 (B-2 chat price =
+  quote cap, vague goal asks one free question, no "AI unavailable" text, /ready signed in, member data kept, board-pack single-flight,
+  identity fixed answer, no mock labels in member JSON). Rollback tag rollback/1181be36-20261124-1820.
+- Tests corrected: test_L02_no_fallback_outbound (`"runs": 0`: an outbound run that the filter blocks reports 0 runs). test_L01 conflicts
+  with C-03 (a vague goal is now free at 0 credits); its correction ships in the next push (94bb3ee0).
+- Gate (603 files, 6 parallel, wt at ec11aa21): every red is either in the session-4 baseline, red at 3bd166dd too (dr_gaps 11, creative_gate,
+  image_includes_evals 2, p9_item21 runner/fixture in image, parity_v5 2, readiness_candidate, release_prep runbook migrations), load-only
+  (A02, honesty1, acceptance_a, release_prep hydrated store: pass alone), or fixed in the next push (L01, f140 /subprocessors).
+- Stacked and gated next: C-18/C-20/C-21, C-14/C-16/C-22, C-08/C-09/C-11/C-19, C-23, C-01 (owner grant health line + RUNBOOK click).
+- C-13 (landing numbers) = DFY A2 / MASTER_FINAL P-09: done there, not twice. C-12 (chat build price from the book), C-24 (speed) open.
+
+# Handoff: session 4 end (2026-11-23, ~80% context)
 
 - Live 1181be36: push H + 1a (3a6585c7) and PART 4 groups 4a+4b. Rollback tags rollback/062cbe0b-20261123-1745, rollback/3a6585c7-20261123-1829.
   Live checks: /health sha, /readyz 200 (5/5), /ready 200, live_lockdown_check 0 GAPs, /api/owner/credit-grants/templates 401 signed out.
