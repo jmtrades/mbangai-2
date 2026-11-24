@@ -31,6 +31,8 @@ def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang
     if not isinstance(p, dict): raise HTTPException(422, "body must be a JSON object")
     if p.get("text") is not None and not isinstance(p.get("text"), str): raise HTTPException(422, "text must be a string")
     if p.get("attachments") is not None and not isinstance(p.get("attachments"), list): raise HTTPException(422, "attachments must be a list")
+    if "text" in p and not str(p.get("text") or "").strip() and not p.get("attachments"):   # AG-16: an empty message is refused, no empty chat
+        raise HTTPException(400, "Type a message first.")
     cid = agent.client_id(p.get("client_id"))
     text = (p or {}).get("text"); atts = (p or {}).get("attachments") if isinstance((p or {}).get("attachments"), list) else []
     has = (isinstance(text, str) and text.strip()) or atts

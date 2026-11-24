@@ -28,6 +28,18 @@ def _preapproved(category):
         return False
 
 
+NOTICE_ONLY = ("low_balance",)   # AG-17: in a member workspace these are in-app notices only (no draft email in their approval queue)
+
+
+def _member_workspace():
+    try:
+        from . import tenancy
+        t = tenancy.current()
+        return bool(t) and t.get("kind") == "client"
+    except Exception:
+        return False
+
+
 def _people():
     rows = db.q("SELECT username FROM users WHERE role IN ('owner','admin') ORDER BY rowid") or []
     return [r["username"] for r in rows] or ["owner"]
@@ -47,6 +59,9 @@ def notice(category, once_key, title, body, href="/credits"):
                                                                                      "sca_needed", "credits_expiring") else "info", body)
     except Exception:
         pass
+    if category in NOTICE_ONLY and _member_workspace():   # AG-17 / P-06: a warning is an in-app notice, never an approval card
+        db.audit("billing", "billing_notice", category, str(once_key)[:120])
+        return None
     qid = db.enqueue(f"billing-{category}-{once_key}"[:120], "billing", "email (draft)", "email", people[0], f"{B}: {title}", body,
                      meta={"category": category, "transactional": True, "preapproved_category": _preapproved(category)})
     db.x("UPDATE billing_notices SET queue_id=? WHERE once_key=?", (qid, key))
