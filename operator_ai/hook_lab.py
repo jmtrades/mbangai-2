@@ -190,6 +190,9 @@ def hooks(d, per_angle=5):
     sb = short_brief(b)
     for x in (b, sb): x["a_mechanism"] = _art(x["mechanism"]); x["goal_v"] = _verbify(x["goal"]); x["outcome_v"] = _verbify(x["outcome"]); x["problem_cap"] = x["problem"][:1].upper() + x["problem"][1:]
     variants = [b, sb]
+    aw = b["audience"].split()
+    if len(aw) > 2:   # C-08: a shorter audience ("dental clinics" for "private dental clinics"); the topic itself is never cut
+        sa = dict(sb, audience=" ".join(aw[-2:])); variants.append(sa)
     used = set()
     out, seen, rejected = [], set(), 0
     for aid, alabel in ANGLES:
