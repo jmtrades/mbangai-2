@@ -8,7 +8,7 @@ interface Stage { id: string; name: string }
 interface Contact { id: string; firstName: string; lastName: string; email: string; phone: string; tags: string[]; source: string; notes?: { body: string; created: number }[] }
 interface Opp { id: string; name: string; contactId: string; pipelineStageId: string; stage: string; status: string }
 interface Slot { start: string; end: string; label: string; calendarId: string }
-interface Home { mode: "mock" | "live"; gates: string[]; verify: { location: string; label?: string }; pipelines: { id: string; name: string; stages: Stage[] }[];
+interface Home { mode: "mock" | "practice" | "live"; gates: string[]; verify: { location: string; label?: string }; pipelines: { id: string; name: string; stages: Stage[] }[];
   opportunities: Opp[]; calendars: { id: string; name: string }[]; slots: Slot[]; contacts: Contact[]; appointments: { id: string; start: string; title: string; contact_id: string; status: string }[] }
 
 export default function Crm({ go }: { me: Me; go: (k: string) => void }) {

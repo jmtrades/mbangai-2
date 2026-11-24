@@ -170,7 +170,7 @@ def opener_lab():
         practice_sent = 0
     return {"rows": rows, "best": best, "sent": sum(r["sent"] for r in rows if r["dimension"] == "type"),
             "practice_mock_delivered": practice_sent,
-            "note": "Reply rate by opener from your lead tracker and send log. Groups under 10 sends are shown but not ranked; the 95% range shows how sure it is. practice_mock_delivered counts approval-gated Instagram MOCK deliveries from the outreach loop (not live Meta).",
+            "note": "Reply rate by opener from your lead tracker and send log. Groups under 10 sends are shown but not ranked; the 95% range shows how sure it is. Practice sends are approved Instagram openers from the outreach loop in practice mode: nothing was sent to Instagram.",
             "next_test": _next_test(rows)}
 def _len_bucket(v):
     try: n = int(float(v))

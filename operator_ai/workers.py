@@ -149,7 +149,7 @@ def put_profile(subject, data, by, demo=False):
                 v = float(t[:-1] if k1000 else t) * (1000 if k1000 else 1); v = int(v) if v == int(v) else v
             except ValueError: raise ValueError(f"{k} must be a number")
         if is_seed(v): cur.pop(k, None); continue   # A6: test/seed text is not stored
-        cur[k] = scrub(v) if isinstance(v, str) else v
+        cur[k] = v   # C-06 / R-1: the member's own words are stored exactly as typed ("Haynes Fitness" is their business, not a source)
     db.x("INSERT INTO profiles(subject,data,demo,updated,updated_by) VALUES(?,?,?,?,?) ON CONFLICT(subject) DO UPDATE SET data=excluded.data, updated=excluded.updated, updated_by=excluded.updated_by",
          (subject, json.dumps(cur), int(demo), time.time(), by))
     db.audit(by, "profile_saved", f"profile:{subject}", f"{len(cur)} fields")

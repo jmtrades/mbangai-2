@@ -179,7 +179,7 @@ def run(w, _started=None):
         pack = {"run_of_show": ["00:00 Welcome + promise", "05:00 Who this is for", "10:00 Teaching block 1", "35:00 Teaching block 2", "60:00 Permission to share the offer", "65:00 Offer", "75:00 Q&A"],
                 "show_up_sequence": [{"when": "on registration", "channel": "email", "body": "You're in. Here's what you'll leave with, and the link."}, {"when": "24h before", "channel": "email", "body": "Tomorrow: the one question to bring."}, {"when": "1h before", "channel": "sms", "body": "Starting in 1 hour. Link inside."}, {"when": "live", "channel": "sms", "body": "We're live now."}],
                 "chat_moderation": ["Ask attendees where they're joining from", "Pin the one question to answer"], "offer_moment": ["Ask permission before sharing the offer"],
-                "replay_sequence": [{"when": "+2h", "body": "Replay is up for 48 hours."}], "close_sequence": [{"when": "+24h", "body": "Questions about whether this fits? Reply here."}], "notes": "Template (AI unavailable)."}
+                "replay_sequence": [{"when": "+2h", "body": "Replay is up for 48 hours."}], "close_sequence": [{"when": "+24h", "body": "Questions about whether this fits? Reply here."}], "notes": ""}   # C-04: no fallback note in any member view
         r.note(ai_note)
     for k in ("run_of_show",): pack[k] = [tools.verify_citations(str(x), ev + [{"ref": e["ref"]} for e in ext])[0] for x in pack.get(k, [])]
     pack["notes"] = tools.verify_citations(pack.get("notes", ""), ev + [{"ref": e["ref"]} for e in ext])[0]
@@ -217,6 +217,6 @@ def run(w, _started=None):
         return r.finish({"forecast": fc, "pack": pack, "ai": not ai_note, "ai_note": ai_note, "queued": qids, "attendees": att[:20], "handoff": hand, "evidence": ev, "external": ext,
                          "attendance_source": "hosted webinar room" if room else ("your export" if att else None), "webinar": slug,
                          "attendee_note": None if att else "No attendance yet: host the webinar in the app and attendance is read from the room automatically after it runs.",
-                         "crm_note": "Hand-off written to your Leads." if room else f"CRM hand-off {connections.needs('ghl')}", "ads_note": f"Ad costs {connections.needs('meta_ads')}"})
+                         "crm_note": "Hand-off written to your Leads." if room else "Connect your CRM to hand off attendees.", "ads_note": f"Ad costs {connections.needs('meta_ads')}"})
     hand = r.tool("handoff_to_sales (mock CRM)", {"min_heat": 35}, handoff, plan_idx=5, summarize=lambda x: f"{len(x)} contacts upserted, {sum(h['heat'] >= 60 for h in x)} setter tasks")
     return r.finish({"forecast": fc, "pack": pack, "ai": not ai_note, "ai_note": ai_note, "queued": qids, "attendees": att[:20], "handoff": hand, "evidence": ev, "external": ext})

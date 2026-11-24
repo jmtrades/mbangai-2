@@ -458,10 +458,12 @@ async def _bind_db(request: Request, call_next):
                 body = b"".join([c async for c in resp.body_iterator])
                 raw = body.decode("utf-8", "ignore")
                 _pg = tenancy.is_programme()
+                raw, _keep = _msurface.mask(raw)   # C-06: the member's own stored values pass every scrub layer untouched
                 from . import attribution as _at   # attribution-v1: citation dicts rebuilt (whitelist), slugs/paths/outside names out
                 if len(raw) < 20000: raw = _at.member_text(raw) if _at.needs_pass(raw) else raw
                 else: raw = await asyncio.to_thread(lambda: _at.member_text(raw) if _at.needs_pass(raw) else raw)
                 txt = member_json_text(raw, _pg) if len(raw) < 20000 else await asyncio.to_thread(member_json_text, raw, _pg)
+                txt = _msurface.unmask(txt, _keep)
                 hdrs = {k: v for k, v in resp.headers.items() if k.lower() not in ("content-length", "content-type")}
                 return Response(txt.encode(), status_code=resp.status_code, headers=hdrs, media_type="application/json")
             return resp
@@ -714,13 +716,24 @@ def _job_workers():
         if fresh and c.get("leader_job_workers") is not None: return int(c["leader_job_workers"]), "leader"
         return 0, "leader_stale"
     except Exception: return jobs.alive(), "self"
+_READY = {"at": 0.0, "body": None}
 @app.get("/ready")
 def ready():
-    jw, src = _job_workers()
-    checks = {"db": bool(db.q("SELECT 1 x", one=True)), "index": index.get_index().N > 0, "workers": jw, "workers_source": src, "embeddings": STATE["embeddings"],
-              "llm": llm.status(probe=False)["state"], **_live_status()}
+    """C-05 / B-5: readiness is the PROCESS's, never the caller's. A signed-in member's request is bound to their own database and
+    (empty) index, which made /ready 503 for every member; the checks now run with no tenant bound (the platform database and the
+    owner index), and the answer is cached for 5 s so a crawl can't make it slow."""
+    hit = _READY["body"]
+    if hit is not None and time.time() - _READY["at"] < 5: return JSONResponse(hit, status_code=200 if hit["ready"] else 503)
+    from . import tenancy as _tn
+    tok = _tn._CUR.set(None); dtok = db.bind(__import__("pathlib").Path(db.DB))
+    try:
+        jw, src = _job_workers()
+        checks = {"db": bool(db.q("SELECT 1 x", one=True)), "index": index.get_index().N > 0, "workers": jw, "workers_source": src,
+                  "embeddings": STATE["embeddings"], "llm": llm.status(probe=False)["state"], **_live_status()}
+    finally: db.unbind(dtok); _tn._CUR.reset(tok)
     ok = checks["db"] and checks["index"] and checks["workers"] > 0
-    return JSONResponse({"ready": ok, **checks}, status_code=200 if ok else 503)
+    body = {"ready": ok, **checks}; _READY.update(at=time.time(), body=body if ok else None)   # only "ready" is cached
+    return JSONResponse(body, status_code=200 if ok else 503)
 def _sys_metrics():
     """Box disk/memory, job queue depth and this process's role (ent-v1 /readyz and the owner command centre tiles)."""
     import shutil as _sh, os as _os
@@ -923,6 +936,9 @@ def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
     from . import control_intent as _ci
     if _ci.parse(question):   # L-01: pause / stop / resume typed in the coach box are free at any balance, no model call
         return {"run_id": launch(_ci.run_as_answer, question, u["username"]), "ai": "on"}
+    from . import identity_q as _iq
+    if _iq.is_identity(question):   # C-10 / N-1: identity questions get the fixed answer, free, no model call
+        return {"run_id": launch(_iq.run_as_answer, question, u["username"]), "ai": "on"}
     from . import credits as _crq; _crq.require("coach_answer")   # F-002: 0 credits -> 402 with the M-1 message, never a template answer
     history = V.l(p, "history")
     no_budget = llm.budget_zero()   # A1: the ledger's gate (activation or standing approval), not a hidden per-workspace setting

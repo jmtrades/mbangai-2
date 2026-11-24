@@ -337,7 +337,7 @@ def goal_jobs(text):
     # L-06 (NEW-10): a job only for an area the member names to RUN. A build ask ("write me a blog post", "build a sales page") makes
     # no job (it's a build offer); a vague outcome ("more clients") makes none either (one question instead, goal_question). Areas
     # hidden at launch (member_features) are never created.
-    if BUILD_ASK.search(t) and not RUN_ASK.search(t): return [], goal, caps
+    if is_build_ask(t) and not RUN_ASK.search(t): return [], goal, caps
     named = []
     if _AD_AREA.search(t) or d or mo: named.append("ads")
     if re.search(r"\b(?:outreach|dms?|cold (?:email|messages?|outreach))\b", t, re.I): named.append("outreach")
@@ -354,13 +354,79 @@ BUILD_ASK = re.compile(r"^\s*(?:(?:can|could|would)\s+you\s+|please\s+|i\s+(?:wa
 RUN_ASK = re.compile(r"\b(?:run|manage|handle|optimi[sz]e|scale|monitor|watch|look after|take over)\s+(?:my\s+|the\s+)?(?:meta\s+|facebook\s+|google\s+)?(?:ads?|campaigns?|outreach|funnel|webinars?|posting)\b", re.I)
 
 
-def goal_question(text):
+# C-17: a build ask anywhere in a short message, not only at its start ("Hey, can you write me a blog post?", "I would like a sales page",
+# "sales page please"). The thing to build must be named; "I want more clients" is a goal, not a build.
+_DELIV = (r"(?:blog\s+posts?|sales\s+pages?|landing\s+pages?|opt[\s-]?in\s+pages?|thank[\s-]?you\s+pages?|squeeze\s+pages?|pages?|emails?|email\s+"
+          r"(?:sequences?|series|campaigns?)|sequences?|vsls?(?:\s+scripts?)?|scripts?|webinar(?:\s+scripts?|\s+slides?|\s+decks?)?|slides?|decks?|"
+          r"lead\s+magnets?|headlines?|hooks?|captions?|posts?|threads?|offer(?:\s+docs?)?|funnels?|ad\s+(?:copy|scripts?|creatives?)|"
+          r"copy|newsletters?|proposals?|case\s+stud(?:y|ies)|outlines?|plans?|checklists?|guides?|ebooks?|quizz?(?:es)?|surveys?|bios?)")
+_BUILD_VERB = re.compile(r"\b(?:write|build|make|draft|create|design|generate|put\s+together|whip\s+up)\b", re.I)
+_WANT_DELIV = re.compile(r"\b(?:i(?:'d|\s+would)\s+like|i\s+(?:want|need)|give\s+me|get\s+me|send\s+me)\s+(?:a|an|my|the|some|\d+)?\s*(?:[\w-]+\s+){0,3}?"
+                         + _DELIV + r"\b", re.I)
+_DELIV_PLEASE = re.compile(r"\b(?:(?:a|an|my|the)\s+)?(?:[\w-]+\s+){0,2}?" + _DELIV + r"\s*(?:please|pls|plz)\b", re.I)
+
+
+def is_build_ask(text):
+    t = (text or "").strip()
+    if not t: return False
+    if BUILD_ASK.search(t): return True
+    if len(t) > 400: return False
+    if _BUILD_VERB.search(t) and re.search(r"\b" + _DELIV + r"\b", t, re.I): return True
+    return bool(_WANT_DELIV.search(t) or _DELIV_PLEASE.search(t))
+
+
+# C-03 / B-3: a vague growth goal ("more clients", "grow my business") gets ONE free question in chat, like the Start card, never the Planner.
+VAGUE_GOAL = re.compile(r"^\W*(?:(?:hey|hi|hello|ok|so|please)\W+)*(?:(?:i\s+(?:want|need|would\s+like)|help\s+me|how\s+(?:do|can)\s+i|can\s+you\s+help\s+me|"
+                        r"i'?d\s+like)\s+(?:to\s+)?)?(?:get|grow|scale|increase|boost|double|triple|find|more|win|land)\s+(?:my\s+|more\s+|some\s+)?"
+                        r"(?:more\s+)?(?:clients?|customers?|leads?|sales|revenue|business|income|money|bookings?|calls?|students?|members?|sign[\s-]?ups?)"
+                        r"(?:\s+(?:please|pls|now|fast|quickly))?\W*$", re.I)
+
+
+def vague_goal(text):
+    t = (text or "").strip()
+    if not t or len(t) > 80 or is_build_ask(t) or RUN_ASK.search(t): return False
+    if goal_jobs(t)[0]: return False
+    return bool(VAGUE_GOAL.search(t))
+
+
+def _symbol(member=None):
+    """C-14: the workspace's currency symbol (the member's profile currency, else the price book's), never a hard-coded "$"."""
+    try:
+        from . import member_context, workers
+        cur = str((member_context.profile(member) or {}).get("currency") or "").upper() if member else ""
+        if not cur:
+            from . import credits
+            cur = str(credits.currency() or "").upper()
+        return workers.SYMBOL.get(cur, "£")
+    except Exception:
+        return "£"
+
+
+def goal_question(text, symbol=None, member=None):
     """L-06: the one question for a goal that names no area to run (vague: "more clients"), or None when it names one or is a build."""
     t = text or ""
-    if BUILD_ASK.search(t) and not RUN_ASK.search(t): return None
+    if is_build_ask(t) and not RUN_ASK.search(t): return None
     if goal_jobs(t)[0]: return None
+    sym = symbol or _symbol(member)
     return ("Which part should I run for that? Right now I can run your Meta ads toward it: tell me the result and the budget, "
-            "for example \"book 5 calls this month from Meta ads, $20 a day max\".")
+            f"for example \"book 5 calls this month from Meta ads, {sym}20 a day max\".")
+
+
+CHAT_GOAL_FREE = " This question cost nothing."
+
+
+def chat_goal_question(text, member=None):
+    """C-03: the chat reply for a vague goal: one question, free. What they sell decides everything else, so ask that when the profile
+    lacks it; otherwise the same question the Start card asks."""
+    try:
+        from . import member_context
+        prof = member_context.profile(member) or {}
+    except Exception:
+        prof = {}
+    if not str(prof.get("offer") or "").strip():
+        return ("Happy to. One question first, so I build the right thing: what do you sell, and who is it for? For example "
+                "\"12-week fat loss coaching for dads over 40\"." + CHAT_GOAL_FREE)
+    return goal_question(text, member=member) + CHAT_GOAL_FREE
 
 
 GOAL_JOB_NAME = {"ads": "Ads", "outreach": "Outreach", "funnel": "Follow-up and show-up", "webinar": "Webinar", "organic": "Organic posts"}

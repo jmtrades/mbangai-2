@@ -37,6 +37,9 @@ def ask(p: dict = Body(...), u=Depends(R("mbang"))):
     from . import control_intent as _ci
     if _ci.parse(text):   # L-01: controls are free at any balance
         return {"run_id": runtime.launch(_ci.run_as_answer, text, u["username"], "mbang")}
+    from . import identity_q as _iq
+    if _iq.is_identity(text):   # C-10 / N-1: "which AI model are you?" -> the fixed answer, free, no model call
+        return {"run_id": runtime.launch(_iq.run_as_answer, text, u["username"], "mbang")}
     from . import credits as _crq; _crq.require("chat_quick")   # F-002: 0 credits -> 402 before anything runs, never template output
     skills = p.get("skills") if isinstance(p.get("skills"), list) else None
     if skills and not all(isinstance(k, str) and k in mbang.BY for k in skills): raise HTTPException(400, "unknown skill")

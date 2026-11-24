@@ -48,23 +48,46 @@ def clean_existing():
     """One-off, idempotent, reversible: stored deliverables and queue cards with fallback text leave the member's view; the run's
     charge is voided. Returns counts. restore() puts them back."""
     from . import db
-    _ensure(); now = time.time(); out = {"deliverables": 0, "queue": 0, "refunded": 0}
-    like = ("%Template fallback (AI unavailable)%",)
-    try: rows = db.q("SELECT * FROM deliverables WHERE markdown LIKE ?", like)
+    _ensure(); now = time.time(); out = {"deliverables": 0, "queue": 0, "refunded": 0, "runs": 0}
+    # C-04: every wording the old fallbacks used, in any status (a rejected card still shows its body)
+    pats = ("%(AI unavailable)%", "%AI couldn't write this one%", "%assembled from the template material%", "%Template fallback%")
+    anyof = lambda col: "(" + " OR ".join(f"{col} LIKE ?" for _ in pats) + ")"
+    try: rows = db.q("SELECT * FROM deliverables WHERE " + anyof("markdown"), pats)
     except Exception: rows = []
     for r in rows:
         if not db.xn("INSERT OR IGNORE INTO fallback_quarantine(tbl, row_id, data, ts) VALUES('deliverables',?,?,?)", (r["id"], json.dumps(dict(r), default=str), now)): continue
         db.x("DELETE FROM deliverables WHERE id=?", (r["id"],)); out["deliverables"] += 1
         if r.get("run_id"): out["refunded"] += _void_run_charge(r["run_id"], r.get("owner"))
         db.audit("system", "fallback_deliverable_removed", f"deliverable:{r['id']}", "L-02: template fallback text, kept in fallback_quarantine")
-    try: qs = db.q("SELECT * FROM queue WHERE body LIKE ? AND status IN ('pending','blocked_guardrail')", like)
+    try: qs = db.q("SELECT * FROM queue WHERE " + anyof("body") + " AND COALESCE(body,'')!=?", pats + (REMOVED,))
     except Exception: qs = []
     for r in qs:
         db.x("INSERT OR IGNORE INTO fallback_quarantine(tbl, row_id, data, ts) VALUES('queue',?,?,?)", (r["id"], json.dumps(dict(r), default=str), now))
-        db.x("UPDATE queue SET status='rejected', decided=?, decided_by='system', note='could not be drafted', body=? WHERE id=?", (now, REMOVED, r["id"]))
+        if r.get("status") in ("pending", "blocked_guardrail", None):
+            db.x("UPDATE queue SET status='rejected', decided=?, decided_by='system', note='could not be drafted', body=? WHERE id=?", (now, REMOVED, r["id"]))
+        else:   # already decided: keep its status and who decided it, only the body goes
+            db.x("UPDATE queue SET body=? WHERE id=?", (REMOVED, r["id"]))
         out["queue"] += 1
-        db.audit("system", "fallback_queue_removed", f"queue:{r['id']}", "L-02: template fallback text")
+        db.audit("system", "fallback_queue_removed", f"queue:{r['id']}", "L-02/C-04: template fallback text")
+    out["runs"] = _clean_runs()
     return out
+
+
+_RUN_NOTE = __import__("re").compile(r"Template(?:\s+fallback)?\s*\(AI unavailable\)\.?\s*", __import__("re").I)
+_RUN_GHL = "CRM hand-off needs GHL agency or sub-account admin login"
+def _clean_runs():
+    """C-04: stored run outputs (the webinar run plan shows its notes) lose the fallback note and the GHL login line. Text only;
+    the rest of the output is untouched. Idempotent."""
+    from . import db
+    n = 0
+    try: rs = db.q("SELECT id, output FROM runs WHERE output LIKE ? OR output LIKE ?", ("%(AI unavailable)%", f"%{_RUN_GHL}%"))
+    except Exception: rs = []
+    for r in rs:
+        o = r.get("output") or ""
+        new = _RUN_NOTE.sub("", o).replace(_RUN_GHL, "Connect your CRM to hand off attendees.")
+        if new != o:
+            db.x("UPDATE runs SET output=? WHERE id=?", (new, r["id"])); n += 1
+    return n
 
 
 def _void_run_charge(run_id, username):

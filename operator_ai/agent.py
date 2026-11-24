@@ -2307,6 +2307,13 @@ def run_turn(tid, mid, user, text):
     try:
         turn.emit({"t": "status", "text": "Reading your request"})
         _idq = (text or "").replace("[course author]", "MBang")   # post() scrubs the name out of the user's text; "are you really MBang?" must still be heard
+        from . import identity_q as _iq
+        if not getattr(turn, "att_kinds", None) and _iq.MODEL_Q.search(_idq) and _iq.is_identity(_idq):
+            turn.emit({"t": "plan", "how": "identity", "tools": []}); turn.say(_iq.answer()); return turn.finish()   # C-10 / N-1: free, no model
+        from . import operator_brain as _obq
+        if not getattr(turn, "att_kinds", None) and _obq.vague_goal(text):   # C-03 / B-3: one free question, never the Planner
+            turn.emit({"t": "plan", "how": "question", "tools": []}); turn.say(_obq.chat_goal_question(text, (user or {}).get("username")))
+            return turn.finish()
         if voice_style.is_identity_question(_idq) or WHO_ARE_YOU.search(_idq):
             # addendum s.1: honest and method-based, never "exactly how he would"
             turn.say(voice_style.identity_answer() if programme() else disclosure() + " Nothing I write goes out without your approval. What do you want built first?"); return turn.finish()

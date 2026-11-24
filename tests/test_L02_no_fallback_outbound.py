@@ -86,6 +86,6 @@ def test_L02_existing_fallback_rows_cleaned(app, boss):
         assert db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True)["status"] == "rejected"
         assert db.q("SELECT 1 FROM credit_ledger WHERE amount=7 AND detail LIKE '%run 987654%'", one=True)   # the charge is given back
         again = OF.clean_existing()                                       # idempotent: nothing twice, no second refund
-        assert again == {"deliverables": 0, "queue": 0, "refunded": 0}
+        assert again == {"deliverables": 0, "queue": 0, "refunded": 0, "runs": 0}   # C-04 adds the run-plan count
         assert OF.restore("deliverables", did) and db.q("SELECT 1 FROM deliverables WHERE id=?", (did,))   # reversible
     assert "AI unavailable" not in c.get("/api/queue").text

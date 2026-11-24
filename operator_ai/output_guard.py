@@ -139,6 +139,11 @@ def guard(text, profile=None, member_text=""):
         t, _ = _cm.tidy(_cm.hygiene(t))
     except Exception:
         pass
+    try:   # C-10 / N-1: never a claim about which AI model runs the assistant, never a model comparison
+        from . import identity_q as _iq
+        t = _iq.strip_model_claims(t)
+    except Exception:
+        pass
     return t, list(dict.fromkeys(slots + [s.strip("[]") for s in story_slots])), removed
 
 

@@ -19,7 +19,11 @@ _RULES = [
     (re.compile(r"File \"[^\"]+\.py\", line \d+[^\n]*"), ""),
     (re.compile(r"\(?\buncollected\s+([\d.]+)\s*:\s*balance empty\)?", re.I), r"(Not charged: balance was empty, \1 credits)"),
     (re.compile(r"\bMOCK\s+(\w+)\s+delivery only\b"), r"Practice mode: \1 messages are not sent"),
+    (re.compile(r"\bTemplate(?:\s+fallback)?\s*\(AI unavailable\)\.?\s*", re.I), ""),   # C-04
+    (re.compile(r"\bCRM hand-off needs GHL agency or sub-account admin login\b\.?"), "Connect your CRM to hand off attendees."),   # C-04
+    (re.compile(r"\b(?:practice_)?mock_delivered\b|\bdelivered_mock\b"), "practice sends"),   # C-15
     (re.compile(r"\bMOCK\b"), "practice mode"),
+    (re.compile(r"(?<![-\w])mock(?![-\w])", re.I), "practice"),   # C-15: "mode": "mock" and lower-case labels; "mock-up" stays
     (re.compile(r"\b(?:owner\s+)?switch\s+live_[a-z_]+_enabled\s+is\s+(?:OFF|off)\b(?:\s*\([^)]*\))?"), "not switched on for your workspace yet"),
     (re.compile(r"\blive_[a-z_]+_enabled\b"), "a workspace setting"),
     (re.compile(r"\bOPERATOR_[A-Z0-9_]{3,}\b"), "a workspace setting"),
@@ -38,25 +42,113 @@ _RULES = [
 ]
 
 
-def text(s):
+# C-06 / R-1: the member's OWN data is never rewritten. Values under these keys are what the member typed (or imported), and any of the
+# member's stored values that the rules would touch are masked inside server text, so "Sam Haynes" stays "Sam Haynes" everywhere.
+USER_KEYS = frozenset(("display", "name", "business", "business_name", "username", "email", "first_name", "last_name", "full_name",
+                       "company", "phone", "website"))   # identity fields only; other stored values are protected via own_values()
+TRIGGER = re.compile(r"Grok|xAI|Haynes|Kajabi|MOCK|Jeremy", re.I)
+
+
+def text(s, protect=()):
     if not isinstance(s, str) or not s: return s
+    keep = []
+    for p in protect:
+        if p and p in s:
+            s = s.replace(p, f"\x00{len(keep)}\x00"); keep.append(p)
     for rx, rep in _RULES:
         if rx.search(s): s = rx.sub(rep, s)
+    for i, p in enumerate(keep): s = s.replace(f"\x00{i}\x00", p)
     return s
 
 
-def clean(obj):
-    """Every string value (and key) recursively; internal keys dropped."""
-    if isinstance(obj, str): return text(obj)
-    if isinstance(obj, list): return [clean(x) for x in obj]
+def clean(obj, protect=None, _key=None):
+    """Every string value (and key) recursively; internal keys dropped. Values under USER_KEYS and the member's own values (protect)
+    are left exactly as stored."""
+    prot = sorted({p for p in (protect or ()) if isinstance(p, str) and p}, key=len, reverse=True)
+    return _clean(obj, prot, _key)
+
+
+_VALUE = {"mock": "practice", "delivered_mock": "delivered_practice"}   # C-15: enum values the member web reads (both spellings)
+
+
+def _rename(k):
+    """C-15: internal key names never say mock ("mock_delivered", "practice_mock_delivered" -> "practice_delivered")."""
+    if not isinstance(k, str) or "mock" not in k.lower(): return k
+    return re.sub(r"(?:practice_)+", "practice_", re.sub(r"mock", "practice", k, flags=re.I))
+
+
+def _clean(obj, prot, key):
+    if isinstance(obj, str):
+        if key in USER_KEYS: return obj
+        return _VALUE.get(obj) or text(obj, prot)
+    if isinstance(obj, list): return [_clean(x, prot, key) for x in obj]
     if isinstance(obj, dict):
         out = {}
         for k, v in obj.items():
             if isinstance(k, str) and DROP_KEY.match(k): continue
             if isinstance(v, str) and _SWITCH.match(v): continue
-            out[text(k) if isinstance(k, str) else k] = clean(v)
+            out[_rename(k) if isinstance(k, str) else k] = _clean(v, prot, k)
         return out
     return obj
+
+
+def _strings(v, out):
+    if isinstance(v, str):
+        if v and TRIGGER.search(v):
+            out.add(v)
+            if v[:1] in "{[":
+                try: _strings(json.loads(v), out)
+                except ValueError: pass
+    elif isinstance(v, dict):
+        for x in v.values(): _strings(x, out)
+    elif isinstance(v, (list, tuple)):
+        for x in v: _strings(x, out)
+
+
+_OWN = (("SELECT display FROM users", None), ("SELECT name, email, message, answers FROM leads", None),
+        ("SELECT name FROM clients", None), ("SELECT name FROM students", None), ("SELECT name FROM client_profiles", None),
+        ("SELECT data FROM profiles", None), ("SELECT v FROM settings WHERE k IN ('business','brand')", None))
+
+
+def own_values():
+    """The bound member workspace's stored values that a rule would touch (Grok / Haynes / MOCK ...). Read only, small: the LIKE filter
+    keeps it to the rows that matter."""
+    from . import db, tenancy
+    out = set()
+    try:
+        t = tenancy.current() or {}
+        _strings(t.get("name"), out)
+    except Exception: pass
+    for sql, _ in _OWN:
+        cols = sql.split("SELECT ", 1)[1].split(" FROM ")[0].split(", ")
+        like = " OR ".join(f"{c} LIKE ?" for c in cols for _w in _WORDS)
+        args = tuple(f"%{w}%" for _c in cols for w in _WORDS)
+        q = sql + (" AND (" if " WHERE " in sql else " WHERE (") + like + ") LIMIT 500"
+        try: rows = db.q(q, args)
+        except Exception: continue
+        for r in rows or []: _strings(list(dict(r).values()), out)
+    return out
+
+
+_WORDS = ("grok", "xai", "haynes", "kajabi", "mock", "jeremy")
+
+
+def mask(raw, values=None):
+    """C-06: replace the member's own values (as they appear in this body, plain or JSON-escaped) with inert tokens before the
+    workspace scrub layers run (attribution, client name scrub, whitelabel); unmask() puts them back. Returns (raw, keep)."""
+    if not isinstance(raw, str) or not raw or not TRIGGER.search(raw): return raw, []
+    vals = own_values() if values is None else values
+    keep = []
+    for v in sorted({x for x in vals if isinstance(x, str) and x}, key=len, reverse=True):
+        for form in {v, json.dumps(v)[1:-1], json.dumps(v, ensure_ascii=False)[1:-1]}:
+            if form and form in raw:
+                tok = f"Zq{len(keep)}mbprotQz"; raw = raw.replace(form, tok); keep.append((tok, form))
+    return raw, keep
+
+
+def unmask(raw, keep):
+    for tok, form in keep: raw = raw.replace(tok, form)
+    return raw
 
 
 def _member():
@@ -73,12 +165,15 @@ async def middleware(request, call_next):
     if not request.url.path.startswith("/api/") or not _member(): return r
     ct = (r.headers.get("content-type") or "")
     if not (ct.startswith("application/json") or ct.startswith("text/csv") or ct.startswith("text/plain")): return r
+    if ct.startswith("text/csv"): return r   # C-06: CSV exports are the member's own data, never rewritten
     body = b"".join([c async for c in r.body_iterator])
     from starlette.responses import Response
     h = {k: v for k, v in r.headers.items() if k.lower() != "content-length"}
+    raw = body.decode("utf-8", "replace")
+    prot = own_values() if TRIGGER.search(raw) else set()
     if ct.startswith("application/json"):
-        try: out = json.dumps(clean(json.loads(body or b"null"))).encode()
-        except ValueError: out = text(body.decode("utf-8", "replace")).encode()
+        try: out = json.dumps(clean(json.loads(body or b"null"), protect=prot)).encode()
+        except ValueError: out = text(raw, sorted(prot, key=len, reverse=True)).encode()
     else:
-        out = text(body.decode("utf-8", "replace")).encode()
+        out = text(raw, sorted(prot, key=len, reverse=True)).encode()
     return Response(out, status_code=r.status_code, headers=h, media_type=ct.split(";")[0])

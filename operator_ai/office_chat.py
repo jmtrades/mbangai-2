@@ -239,11 +239,32 @@ def save_board(user, b):
 def generate_board(user, key=""):
     """Returns (pack, charged_credits, replayed). At 0 credits credits.require raises OutOfCredits (402 with the top-up message)
     before anything runs. The price shown on the button is what's charged; a pack written without the AI (it's down) costs nothing."""
-    from . import credits, usage
     _bp_init(); key = str(key or "")[:80]
     if key:
         r = db.q("SELECT 1 FROM board_pack_keys WHERE k=? AND username=?", (key, user["username"]), one=True)
         if r: return saved_board(user), 0, True
+    # C-07: single flight per member. With no key, a second request while one runs (or within BOARD_WINDOW_S of it) gets that pack, 0 charged.
+    started = time.time()
+    with _board_lock(user):
+        if key:
+            r = db.q("SELECT 1 FROM board_pack_keys WHERE k=? AND username=?", (key, user["username"]), one=True)
+            if r: return saved_board(user), 0, True
+        else:
+            last = saved_board(user)
+            if last and (last.get("generated_at") or 0) >= started - BOARD_WINDOW_S: return last, 0, True
+        return _generate_board(user, key)
+
+BOARD_WINDOW_S = 30
+_BOARD_LOCKS = {}
+_BOARD_LOCKS_GUARD = __import__("threading").Lock()
+def _board_lock(user):
+    from . import tenancy
+    k = ((tenancy.current() or {}).get("id") or "main", user["username"])
+    with _BOARD_LOCKS_GUARD:
+        return _BOARD_LOCKS.setdefault(k, __import__("threading").Lock())
+
+def _generate_board(user, key):
+    from . import credits, usage
     credits.require("board_pack")
     before = credits.balance()["balance"] if credits._charged() else 0
     with usage.billed("board_pack", detail="Board pack"):

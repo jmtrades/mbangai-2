@@ -36,7 +36,7 @@ def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang
     has = (isinstance(text, str) and text.strip()) or atts
     if has:
         from . import credits as _crq, control_intent as _ci
-        if not _ci.is_control(text if isinstance(text, str) else ""): _crq.require("chat_quick")   # F-002: 402 at 0, no empty chat left; A-01: pause/stop/resume are free
+        if not (_ci.is_control(text if isinstance(text, str) else "") or __import__("operator_ai.identity_q", fromlist=["x"]).is_free_text(text if isinstance(text, str) else "")): _crq.require("chat_quick")   # F-002: 402 at 0, no empty chat left; A-01: pause/stop/resume are free
     tid, regen = None, False
     if cid and has:   # hardening3: a retried send (worker restarted mid-request) returns the first one, never a second chat
         prev = agent.cid_resume(u, cid)
@@ -86,7 +86,7 @@ def message_post(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
     if p.get("attachments") is not None and not isinstance(p.get("attachments"), list): raise HTTPException(422, "attachments must be a list")
     atts = p.get("attachments") if isinstance(p.get("attachments"), list) else []
     from . import credits as _crq, control_intent as _ci
-    if not _ci.is_control(p.get("text") if isinstance(p.get("text"), str) else ""): _crq.require("chat_quick")   # F-002: 402 at 0; A-01: controls are free
+    if not (_ci.is_control(p.get("text") if isinstance(p.get("text"), str) else "") or __import__("operator_ai.identity_q", fromlist=["x"]).is_free_text(p.get("text") if isinstance(p.get("text"), str) else "")): _crq.require("chat_quick")   # F-002: 402 at 0; A-01: controls are free
     if "for_client" in p:   # P9 #15: the "For: me / <client>" picker (None or "" = me)
         try: agent.set_for(tid, u, p.get("for_client"))
         except ValueError as e: raise HTTPException(400, str(e))
