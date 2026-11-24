@@ -77,7 +77,12 @@ def test_L01_control_free_at_zero(app, boss):
     for text in control_phrasings(60, seed=7):
         r = c.post("/api/mbang/agent/threads", json={"text": text})
         assert r.status_code == 200, (text, r.status_code, r.text[:200])
+    from operator_ai import identity_q
     for text in other_phrasings(40, seed=8):
+        if identity_q.is_free_text(text):   # C-03 (corrected test): a vague goal ("more clients") gets one free question, even at 0
+            r = c.post("/api/mbang/agent/threads", json={"text": text})
+            assert r.status_code == 200, (text, r.status_code, r.text[:200])
+            continue
         r = c.post("/api/mbang/agent/threads", json={"text": text})
         assert r.status_code == 402, (text, r.status_code)
         r = c.post("/api/coach", json={"question": text})

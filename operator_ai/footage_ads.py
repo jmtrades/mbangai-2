@@ -132,7 +132,7 @@ def clean_options(user, pkg, opts):
     if f["intro"] == "frame" and not VA.capabilities()["can_burn_text"]: f["intro"] = "none"
     return f
 
-RENDERS_OFF_MSG = "Video editing is coming soon. Nothing was charged and nothing is held."
+RENDERS_OFF_MSG = "Video editing isn't available in this workspace. Nothing was charged and nothing is held."   # C-21
 
 def renders_enabled():
     """Launch FINAL A-1: footage renders run inside the web process and one render can exhaust a 2 GB instance. On Render they stay OFF

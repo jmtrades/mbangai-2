@@ -33,7 +33,7 @@ def footage_answer():
         return ("Yes. Tap the paperclip in this chat (or drop the file here) and attach your video: MP4 or MOV, up to 1 GB. "
                 "I'll find the strongest moments and cut ads from it, keeping your own face and voice. "
                 "You see the cost before anything renders, and nothing is charged until you confirm the cut.")
-    return ("Cutting ads from your own footage is coming soon, so uploads for that aren't open yet. Nothing has been charged. "
+    return ("I can't cut ads from your own footage in this workspace. Nothing has been charged. "   # C-21: fix-or-hide, never "coming soon"
             "Right now I can make in-house image ads, carousels and short motion video ads, or write you a video script to film yourself. "
             "Want me to write the script?")
 
@@ -43,7 +43,7 @@ def formats_answer():
              "- **Carousels**: one card per point, square (1:1) or portrait (4:5).",
              "- **Short motion video ads**: vertical (9:16), square (1:1), portrait (4:5) or landscape (16:9).",
              "- **Ad copy and video scripts**: hooks, primary text, headlines and a script you can film."]
-    lines.append("- **Ads cut from your own footage**: " + ("upload a video and I'll cut it into ads." if _footage_on() else "coming soon."))
+    if _footage_on(): lines.append("- **Ads cut from your own footage**: upload a video and I'll cut it into ads.")   # C-21: hidden when off
     lines.append("Tell me which ones you want. Anything that uses credits shows the cost first, and nothing runs until you say go.")
     return "\n".join(lines)
 

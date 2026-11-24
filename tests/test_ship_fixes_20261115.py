@@ -182,7 +182,7 @@ def test_footage_question_is_answered_not_rendered(monkeypatch, on):
     with tenancy.use(tenant()):
         p, _ = agent.plan("Can I upload my own footage for the video ad? How?", None, OWNER)
     assert p["action"] == "reply" and not p.get("calls")
-    assert ("paperclip" in p["reply"]) == on and ("coming soon" in p["reply"]) == (not on)
+    assert ("paperclip" in p["reply"]) == on and ("can't cut ads from your own footage" in p["reply"]) == (not on) and "coming soon" not in p["reply"]   # C-21
 
 
 def test_formats_question_lists_real_formats_and_a_build_ask_still_builds():

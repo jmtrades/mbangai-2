@@ -120,7 +120,7 @@ def ugc_answer():
     from . import footage_ads as FA
     if not FA.renders_enabled():
         return {"status": "use_footage", "kind": "ugc", "charged": 0, "where": "#/agent",
-                "message": "UGC ads from your own footage are coming soon: video editing isn't switched on yet. Nothing was charged."}
+                "message": "UGC ads from your own footage aren't available in this workspace. Nothing was charged."}
     return {"status": "use_footage", "kind": "ugc", "charged": 0, "message": UGC, "where": "#/agent", "limits": FA.LIMITS,
             "credits_per_ad": FA_price()}
 

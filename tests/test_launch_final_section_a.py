@@ -21,12 +21,12 @@ def test_go_ahead_refused_and_nothing_held_when_renders_off(env, monkeypatch):
     monkeypatch.setenv("OPERATOR_FOOTAGE_RENDERS", "0")
     before = credits.balance()
     with pytest.raises(FA.FootageError) as e: FA.start("boss", "va0123456789")
-    assert e.value.status == 409 and "coming soon" in e.value.msg
+    assert e.value.status == 409 and "isn't available" in e.value.msg and "coming soon" not in e.value.msg   # C-21: fix-or-hide wording
     assert credits.balance() == before
     t = T("make UGC ads from this")
     from operator_ai import agent_video as AV
-    assert AV.t_video_ads(t, "s", {}, OWNER)["status"] == "renders_off" and "coming soon" in t.said[0]
-    assert "coming soon" in cj.not_offered("ugc")["message"]
+    assert AV.t_video_ads(t, "s", {}, OWNER)["status"] == "renders_off" and "isn't available" in t.said[0]   # C-21
+    assert "aren't available" in cj.not_offered("ugc")["message"]   # C-21
 
 
 def test_sweeper_refunds_a_stuck_package_once(env, monkeypatch):

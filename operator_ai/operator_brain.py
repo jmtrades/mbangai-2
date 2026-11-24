@@ -503,7 +503,10 @@ def control_turn(turn, text, user):
     who = user.get("username") or ""
     if op == "status":   # L-01: "show my Autopilot jobs" / "what is autopilot doing": a free read, nothing changes
         init(); rows = db.q("SELECT name, domain, status FROM brain_jobs WHERE member=? AND status!='stopped' ORDER BY id", (who,))
-        if not rows: turn.say("You have no Autopilot jobs running right now. This cost nothing.")
+        if not rows:   # C-20: say what is stopped too, not just "none running"
+            n_stop = (db.q("SELECT COUNT(*) n FROM brain_jobs WHERE member=? AND status='stopped'", (who,), one=True) or {}).get("n") or 0
+            turn.say("You have no Autopilot jobs running right now" + (f". {n_stop} {'are' if n_stop != 1 else 'is'} stopped" if n_stop else "")
+                     + ". This cost nothing.")
         else: turn.say(f"You have {len(rows)} Autopilot job{'s' if len(rows) != 1 else ''}: "
                        + "; ".join(f"{r['name'] or r['domain']} ({r['status']})" for r in rows) + ". The Autopilot page shows the detail. This cost nothing.")
         try:
@@ -523,7 +526,7 @@ def control_turn(turn, text, user):
         _cr.no_charge(f"Autopilot {op}" + (f" ({area})" if area else ""), who)
     except Exception: pass
     db.audit(who, "autopilot_control", who, f"op={op} area={area or 'all'} kill={int(bool(c.get('kill')))} jobs={len(changed)} goals={len(goals_stopped)}")
-    label = f"{area} job" if area else "Autopilot jobs"
+    label = f"{area} jobs" if area else "Autopilot jobs"   # C-20: "none of your ads jobs are"
     g = len(goals_stopped); gs = (f" I also stopped {g} goal{'s' if g != 1 else ''} that {'were' if g != 1 else 'was'} running and cancelled "
                                   "what they had waiting.") if g else ""
     if not changed:
@@ -1131,8 +1134,17 @@ def _view(j):
 
 
 @router.get("/api/operator/jobs")
-def api_jobs(u=Depends(_ME)):
-    init(); return {"jobs": [_view(job(r["id"])) for r in db.q("SELECT id FROM brain_jobs WHERE member=? ORDER BY id DESC", (u["username"],))]}
+def api_jobs(all: int = 0, u=Depends(_ME)):
+    """C-18: stopped jobs of a job type members can't run (made before L-06: "the ... reader isn't built") are left out of the default
+    list; hidden_stopped says how many, and ?all=1 shows them."""
+    init(); rows = db.q("SELECT id, domain, status FROM brain_jobs WHERE member=? ORDER BY id DESC", (u["username"],))
+    if not all:
+        from . import member_features
+        ok = set(member_features.autopilot_domains())
+        hide = [r for r in rows if r["status"] == "stopped" and r["domain"] not in ok]
+        rows = [r for r in rows if r not in hide]
+        return {"jobs": [_view(job(r["id"])) for r in rows], "hidden_stopped": len(hide)}
+    return {"jobs": [_view(job(r["id"])) for r in rows], "hidden_stopped": 0}
 
 
 @router.post("/api/operator/jobs")
