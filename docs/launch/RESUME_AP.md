@@ -1,5 +1,14 @@
 # Resume prompt
 
+## Session 6 (24 Nov 2026, late): WHERE I STOPPED
+- Queue: CLAUDE_LAUNCH_MASTER_20261124.md section 7, with 08_partZ.md items after P0, before P2.
+- Live: 3c3b5076 (if /health shows it). Done: P0-01, P0-05, P0-04, P0-06, P0-03 (export part only).
+- NEXT, in order: P0-02 (+ P0-03 receipt part), then P0c (P0-07 cold health < 1 s, P0-10 health path/graceful shutdown; owner sets
+  Render health-check/zero-downtime), P0d (P0-08, P0-09), P0e (P0-11 clean-env reds), then SW-1 (blocker), then P1a.. with Part Z.
+- Gate method unchanged (alone.sh below). Lists used this session are rebuilt by grep on touched modules.
+
+# Resume prompt
+
 Read `operator-ai/docs/launch/HANDOFF_AP.md` (top section) and the last AGENT_LOG entry.
 
 ## Session 5 (24 Nov 2026)

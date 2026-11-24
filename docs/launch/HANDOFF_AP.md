@@ -1,3 +1,21 @@
+# Handoff (current): session 6, LAUNCH_MASTER P0a + P0b (2026-11-24)
+
+- Queue: CLAUDE_LAUNCH_MASTER_20261124.md (repo root, uncommitted) is the one queue (P0 -> P6, section 7 push plan). Its PART Z
+  (= 08_partZ.md, SW-1..SW-22, LT-61..LT-69) goes after P0 and before P2 (i.e. alongside P1). Not started: SW-1 is the blocker to do first
+  after P0 (login throttle: 14 wrong passwords, no 429 on live; check buyer.client_ip behind the proxy + the swallowed login_fails.db write).
+- Push 1 (45065aba, rollback/c7d44aec-20261124-2318): P0-01 (go-ahead after a copy build returns its links at 0; _already_built reads the
+  chat's last finished assistant turn's deliverables) + P0-05 (no-charge label names the reason; "credit cap" stop only when something
+  chargeable ran). Live 23:29 GMT.
+- Push 2 (3c3b5076, rollback/45065aba-20261124-2329): P0-03 export part (history.csv shows a hold as debit / given back / in progress),
+  P0-04 (copy credits from the job's own charge box), P0-06 (/ready cache served only while the worker source is fresh).
+- Tests corrected: test_addendum_g_agent::test_credit_cap_and_step_cap_stop_the_loop asserted "credit cap" on a turn where every step
+  failed (0 charged); now asserts "nothing was charged" there and "credit cap" when a step succeeded (AG-39).
+- Open from P0: P0-02 (turn cap must cover render/upload holds, or the quote names each tool cost; the receipt for background renders),
+  P0-03 receipt part (meta.credits for renders that finish after the turn), P0-07 (cold /ready 5.1 s on live after this deploy),
+  P0-08, P0-09, P0-10 (switchover: ~1.5 min of no answer 23:27:25-23:28:58), P0-11, P0-12 watch.
+- Gate reds this session were all baseline: creative_gate, grokparity2 publish, acceptance_b S11 (order), audit_fixes2 x2, readiness_candidate.
+- Not checked live (no QA member login): every signed-in chat/ledger flow in P0-01/03/04/05.
+
 # Handoff (current): session 5, push 2: corrections C-08..C-24 + DFY A1a + A2 trust fixes (2026-11-24)
 
 - Commits: C-18/C-20/C-21, C-14/C-16/C-22, C-08/C-09/C-11/C-19 (+ hook variant), C-23 (f140 public routes), C-01 (owner grant health line

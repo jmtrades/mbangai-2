@@ -18,3 +18,12 @@ Live 19:53 GMT: /health c7d44aec (502 during the switchover from ~19:44), /ready
   bad token 400 "That link isn't complete"; signed out /api/owner/credit-grants/health + templates, /api/owner/brief, /api/source,
   /api/config 401; live_lockdown_check 0 GAPs. NOT checked live (no QA member / owner login): signed-in chat flows (C-02/03/11/12, AG-1/10/19),
   Door link-check view, connectors list, owner Launch credits health line.
+
+2026-11-24 23:18-23:40 Europe/London | Claude Code | session 6: LAUNCH_MASTER P0a (45065aba, rollback/c7d44aec-20261124-2318) + P0b (3c3b5076, rollback/45065aba-20261124-2329)
+P0-01 AG-10b, P0-05 AG-39, P0-03 (export part), P0-04 AG-40, P0-06 AG-35. New tests (red first): test_AG10_goahead_after_copy_build_no_rebuild,
+  test_AG39_no_charge_label_matches_reason, test_AG26_render_hold_settles_and_is_on_receipt, test_AG40_copy_credits_per_job_under_parallel_jobs,
+  test_AG35_ready_cache_not_served_after_leader_stale. Corrected: test_addendum_g_agent cap test (AG-39). Related files alone, clean env:
+  19 + 39 + 21 files; reds all baseline (creative_gate, grokparity2, acceptance_b S11, audit_fixes2 x2, readiness_candidate). Secret scan 0.
+Live: 45065aba at 23:29 GMT (no answer 23:27:25-23:28:58), 3c3b5076 at 23:40 GMT (no answer 23:38:35-23:39:53); /health, /readyz,
+  /ready (cold 5.1 s then 1.6 s: P0-07 open), /healthz, /, /pricing, /terms 200; signed out /api/config, /api/owner/brief,
+  /api/credits/history.csv 401. NOT checked live (no QA member login): go-ahead after copy build, no-charge labels, history.csv holds.
