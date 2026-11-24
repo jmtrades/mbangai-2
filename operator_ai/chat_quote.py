@@ -31,6 +31,15 @@ def plan_total(plan):
     return round(tot, 2)
 
 
+def _page_build(t):
+    try:
+        from . import agent
+        kind = agent._site_kind(None, t)
+        return agent.PAGE_ACTION.get(kind) if kind else None
+    except Exception:
+        return None
+
+
 def quote(text):
     t = (text or "").strip()
     from . import control_intent, identity_q
@@ -44,6 +53,13 @@ def quote(text):
             total = _cap() * 6
         return {"credits_max": total, "free": False, "asks_first": True,
                 "label": f"This is a multi-step plan: up to {total:g} credits. I'll show the plan and ask before anything runs."}
+    act = _page_build(t)
+    if act:   # C-12: a hosted page/funnel/webinar build is priced from the book, not the chat cap
+        from . import price_book
+        c = float(price_book.action_credits(act))
+        what = "hosted webinar" if act == "webinar_build" else "hosted funnel"
+        return {"credits_max": c, "free": False, "asks_first": True, "action": act,
+                "label": f"A {what} build is {c:,.0f} credits. I'll show the cost on a card and ask before anything runs."}
     cap = _cap()
     return {"credits_max": cap, "free": False, "asks_first": False,
             "label": f"Up to {cap:g} credits for this reply, never more. A question back to you is free."}

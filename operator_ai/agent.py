@@ -1314,11 +1314,34 @@ def _link_webinar_event(site, user):
     W.save(ev); W.link_site(ev, site)
     return ev
 
+PAGE_ACTION = {"vsl": "funnel_build", "webinar": "webinar_build"}
+
+def _paying():
+    from . import credits
+    try: return bool(credits._charged())
+    except Exception: return False
+
+def _priced_page_action(text):
+    """C-12: in a paying workspace a page/funnel/webinar build asked in chat is the priced hosted build (price_book funnel_build /
+    webinar_build). Returns that action so the turn goes to its builder, which quotes the book price before anything runs."""
+    if not _paying(): return None
+    kind = _site_kind(None, text or "")
+    return PAGE_ACTION.get(kind) if kind else None
+
 def _make_real(turn, sid, sk, dls, user, lock, req):
     """Builds don't stop at the document: funnel/webinar/VSL builds become real hosted pages, ad packages become rendered ads."""
     if not dls: return {}
     out = {}
     kind = _site_kind(sk, (turn.user_text or "") + " \u0001 " + (req or "")[:600])
+    if kind and _paying():   # C-12: hosted pages are the priced build from the book, never a side effect of a chat-priced turn
+        act = PAGE_ACTION[kind]
+        from . import price_book
+        out["site_priced"] = {"action": act, "note": (
+            f"The hosted pages are NOT built: a hosted {'webinar' if kind == 'webinar' else 'funnel'} is a separate priced build "
+            f"({price_book.action_credits(act):,.0f} credits from the price book), quoted on a card before anything runs. Say the copy "
+            f"above is ready, and that if they want it built and hosted they can say \"build my {'webinar' if kind == 'webinar' else 'funnel'}\". "
+            "Never say pages, links or a funnel kit were built.")}
+        kind = None
     if kind:
         from . import sites
         ssid = sid + "p"
@@ -2367,6 +2390,9 @@ def run_turn(tid, mid, user, text):
         from . import agent_lead, vslfunnel, webinarrun
         if webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
         if vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
+        _ppa = _priced_page_action(text)   # C-12: 'build me a sales page' in a paying workspace = the priced build, quoted first
+        if _ppa == "webinar_build" and webinarrun.chat_turn(turn, tid, user, text, force=True): return turn.finish()
+        if _ppa == "funnel_build" and vslfunnel.chat_turn(turn, tid, user, text, force=True): return turn.finish()
         if agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
             from . import member_memory
             got = member_memory.extract(text)

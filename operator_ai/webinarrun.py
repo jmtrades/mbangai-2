@@ -1976,7 +1976,7 @@ def intake_card(pre):
             "intro": "I'll write it, build the pages, the room and the slides, host it on your link and run it on the day. Only the first two answers are needed.",
             "fields": [{**f, "value": str(vals.get(f["key"]) or "")} for f in FIELDS], "missing": missing(pre), "submit_header": "Webinar answers"}
 
-def chat_turn(turn, tid, user, text):
+def chat_turn(turn, tid, user, text, force=False):
     try:
         t = (text or "").strip()
         if not t: return False
@@ -1993,7 +1993,7 @@ def chat_turn(turn, tid, user, text):
             turn.say(f"Your webinar is live:\n{st['live_url']}\n\nShare that link. I'll open the room {OPEN_MIN} minutes before {st['event']['starts_label']}, run it, switch to the replay "
                      f"afterwards and draft every follow-up for you to approve.")
             return True
-        host_it = bool(HOST_IT.match(t))   # A5: the answer to HOST_LINE ("host it for me") opens the hosted intake card
+        host_it = force or bool(HOST_IT.match(t))   # force: C-12 routed a paid hosted webinar build here. A5: the answer to HOST_LINE ("host it for me") opens the hosted intake card
         if not pend and not (wants_webinar(t) or ANSWERS_HDR.match(t) or host_it): return False
         if not pend and not ANSWERS_HDR.match(t) and not host_it and not wants_hosting(t):   # A5: "build my webinar" -> script + slides (the builder), no hosted hold
             return False

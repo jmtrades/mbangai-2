@@ -1928,7 +1928,7 @@ def _say_built(turn, m, qa):
     else:
         turn.say(f"Your funnel is built as a private preview, but it can't go live yet (quality check {qa['score']}/100). The card shows exactly what to fix.")
 
-def chat_turn(turn, tid, user, text):
+def chat_turn(turn, tid, user, text, force=False):
     """True when this module handled the turn. Never raises (the normal pipeline takes over on any error)."""
     try:
         t = (text or "").strip()
@@ -1945,7 +1945,7 @@ def chat_turn(turn, tid, user, text):
             turn.emit({"t": "card", "kind": "vsl_funnel", "funnel": st})
             turn.say(f"Your funnel is live:\n{st['live_url']}\n\nShare that link in your ads, bio or emails. Every application lands in your lead inbox on the card.")
             return True
-        if not pend and not wants_funnel(t): return False
+        if not pend and not (force or wants_funnel(t)): return False   # force: C-12 routed a paid page build here
         if not pend:
             pre = prefill(user, t)
             if t and len(t.split()) > 12:   # a detailed ask: pull the answers out of it too
