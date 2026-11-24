@@ -237,6 +237,8 @@ def answers(user):
             st = str((settings.get("personality", {}) or {}).get("speaking_style") or "").strip()
             from . import workers as _wk
             if _wk.is_seed(st): st = ""   # C5
+            from . import voice_style as _vs   # AG-31: the platform's stock voice is never a member's tone
+            if st in {str(getattr(_vs, n, "")).strip() for n in ("SPEAKING_STYLE", "NEUTRAL_SPEAKING_STYLE")}: st = ""
             if st: d["tone"] = st[:300]
         except Exception: pass
     return {k: ("" if d.get(k) is None else d.get(k)) for k in FIELDS}
@@ -292,6 +294,8 @@ def _completeness(user, a):
     return {"filled": len(BUILDER_FIELDS) - len(miss), "total": len(BUILDER_FIELDS), "builder_missing": miss,
             "completeness_note": "Counts every detail the builders use. Anything here can be added later on Profile."}
 
+NUM_EXAMPLE = {"timeframe_days": "like 30", "capacity": "like 10", "price": "like 1500"}
+
 def _clean(step, data):
     out, errs = {}, []
     for f in step["fields"]:
@@ -310,7 +314,10 @@ def _clean(step, data):
         if kind == "number" and v:
             v2 = v.replace(",", "").replace("£", "").replace("$", "").replace("€", "").replace("%", "").strip()
             try: float(v2)
-            except ValueError: errs.append(f"{label}: numbers only, like 1500"); continue
+            except ValueError:   # AG-31: "42 days" / "about 10 a month" -> the number in it; the example fits the field
+                mnum = _re.findall(r"\d+(?:\.\d+)?", v2)
+                if len(mnum) == 1: v2 = mnum[0]
+                else: errs.append(f"{label}: numbers only, {NUM_EXAMPLE.get(k, 'like 1500')}"); continue
             v = v2
         out[k] = v
     return out, errs
