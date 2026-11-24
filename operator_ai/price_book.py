@@ -142,6 +142,66 @@ DEFAULT_BOOK = {
 PRICE_SENTENCE = "Every action shows its price, or the most it can cost, before you start it, and nothing is charged without you."
 
 
+# MASTER_FINAL PART 4 (Junior, 23 Nov 2026): the next price-book version, shipped as a DRAFT. Junior or the verifier publishes it from the
+# owner screen (price_book.publish); code never publishes it and DEFAULT_BOOK stays as it is, so old ledger rows keep their version.
+_PAID_INCLUDED = {"coach_answer": 300, "chat_quick": 600}
+PRICE_BOOK_DRAFT_20261123 = copy.deepcopy(DEFAULT_BOOK)
+PRICE_BOOK_DRAFT_20261123.update({
+    "version": "pb-2026-11-23a",
+    "free": {**DEFAULT_BOOK["free"], "open_signup_monthly": 1500},          # 4.2: open sign-ups 200 -> 1,500 a month
+    "low_balance_pcts": [30, 10],                                            # 4.3: warnings at 70% and 90% used
+    # 4.2: included coaching per plan per month (0 credits under the cap, fair use); the normal price over it
+    "included_actions": {"free": {"coach_answer": 150, "chat_quick": 300}, "free_open": {"coach_answer": 30, "chat_quick": 60},
+                         **{k: dict(_PAID_INCLUDED) for k in ("starter", "growth", "scale", "agency")}},
+    # 4.5: the assumptions behind the worst-case margin table, kept in the book so the owner can see them
+    "margin_assumptions": {"stripe_pct": 2.9, "stripe_fixed_usd": 0.30, "autopilot_usd_per_member": 1.08,
+                           "note": "worst case: every credit spent on the costliest action (cost_basis), full included coaching and Autopilot; "
+                                   "Stripe at the US card rate; MBang revenue share on all revenue; annual spread over 12 months"},
+})
+PRICE_BOOK_DRAFT_20261123["plan_features"] = copy.deepcopy(DEFAULT_BOOK["plan_features"])
+PRICE_BOOK_DRAFT_20261123["plan_features"]["free"]["live_funnels"] = 2       # 4.2: both included funnel builds can go live
+_DEFAULT_MARGIN = PRICE_BOOK_DRAFT_20261123["margin_assumptions"]
+
+
+def worst_credit_usd(book=None):
+    """The highest provider cost of one credit, whatever it is spent on (cost_basis / credits, over every priced action)."""
+    b = book or current(); cb = b.get("cost_basis") or {}
+    return max(float(cb[k]["usd"]) / float(a["credits"]) for k, a in b["actions"].items() if (cb.get(k) or {}).get("usd") and a.get("credits"))
+
+
+def margin_table(book=None):
+    """MASTER_FINAL 4.5: worst-case monthly margin (USD) for every plan x billing period and every pack (list and member price).
+    Platform keeps = (revenue - Stripe fee) x (1 - MBang share); worst AI cost = allowance x worst credit cost + included coaching at
+    its per-answer cost + Autopilot per member (plans only). Annual and founding-annual are spread over 12 months."""
+    b = book or current(); a = {**_DEFAULT_MARGIN, **(b.get("margin_assumptions") or {})}
+    share = float((b.get("revshare") or {}).get("mbang_pct_of_net", 30)) / 100
+    wc = worst_credit_usd(b); cb = b.get("cost_basis") or {}; inc = b.get("included_actions") or {}
+    fee = lambda amt: amt * float(a["stripe_pct"]) / 100 + float(a["stripe_fixed_usd"])
+    rows = []
+    for pid, p in (b.get("plans") or {}).items():
+        usd = (p.get("prices") or {}).get("usd") or {}
+        if not usd: continue
+        coach = sum(float((cb.get(k) or {}).get("usd") or 0) * n for k, n in (inc.get(pid) or {}).items())
+        ai = float(p["monthly_credits"]) * wc + coach + float(a["autopilot_usd_per_member"])
+        for per, amt in usd.items():
+            months = 12 if per.endswith("y") else 1
+            rev = float(amt) / months; f = fee(float(amt)) / months; keeps = (rev - f) * (1 - share)
+            rows.append({"key": f"plan:{pid}:{per}", "revenue_usd": round(rev, 2), "stripe_usd": round(f, 2), "mbang_usd": round((rev - f) * share, 2),
+                         "keeps_usd": round(keeps, 2), "ai_usd": round(ai, 2), "margin_usd": round(keeps - ai, 2),
+                         "margin_pct": round(100 * (keeps - ai) / rev, 1) if rev else 0.0})
+    for pid in b.get("packs") or {}:
+        for who in ("list", "member"):
+            amt, cr = pack_price(pid, "usd", who == "member", b)
+            f = fee(amt); keeps = (amt - f) * (1 - share); ai = cr * wc
+            rows.append({"key": f"pack:{pid}:{who}", "revenue_usd": round(amt, 2), "stripe_usd": round(f, 2), "mbang_usd": round((amt - f) * share, 2),
+                         "keeps_usd": round(keeps, 2), "ai_usd": round(ai, 2), "margin_usd": round(keeps - ai, 2),
+                         "margin_pct": round(100 * (keeps - ai) / amt, 1) if amt else 0.0})
+    low = min(rows, key=lambda r: r["margin_usd"]) if rows else None
+    plans = [r for r in rows if r["key"].startswith("plan:")]
+    return {"version": b.get("version"), "worst_credit_usd": round(wc, 6), "assumptions": a, "rows": rows, "lowest": low,
+            "lowest_plan": min(plans, key=lambda r: r["margin_usd"]) if plans else None}
+
+
 def rollover_text(paid=True, book=None):
     """next-da246 F-07: the ONE rollover sentence Credits, Billing and /pricing all show (paid and free worded once, here)."""
     if not paid: return "Free credits don't roll over."

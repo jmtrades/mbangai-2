@@ -107,7 +107,8 @@ def _grant_args(p):
     p = p or {}
     return dict(name=str(p.get("name") or "Launch credits")[:80], amount=p.get("amount"), applies_to=str(p.get("applies_to") or "new_members"),
                 members=p.get("members") if isinstance(p.get("members"), list) else [], starts_at=p.get("starts_at"),
-                expires_at=p.get("expires_at"), expires_days=p.get("expires_days"), reason=str(p.get("reason") or "")[:300])
+                expires_at=p.get("expires_at"), expires_days=p.get("expires_days"), reason=str(p.get("reason") or "")[:300],
+                recurrence=str(p.get("recurrence") or "none"))
 
 
 @router.get("/api/owner/credit-grants")
@@ -126,8 +127,16 @@ def grants_preview(p: dict = Body(default={}), u=Depends(R("settings"))):
     except (TypeError, ValueError): raise HTTPException(400, "Enter the credits per member")
     import time as _t
     g = {"active": True, "amount": amount, "applies_to": a["applies_to"], "members": [str(m) for m in a["members"]],
-         "starts_at": float(a["starts_at"] or _t.time()), "expires_at": None}
+         "starts_at": float(a["starts_at"] or _t.time()), "expires_at": None, "recurrence": a["recurrence"]}
     return {"exposure": G.exposure(g)}
+
+
+@router.get("/api/owner/credit-grants/templates")
+def grants_templates(u=Depends(R("settings"))):
+    """MASTER_FINAL 4.2: ready-made grants the owner can create (never created by default)."""
+    _grants_owner(u)
+    from . import credit_grants as G
+    return {"templates": G.TEMPLATES}
 
 
 @router.post("/api/owner/credit-grants")
