@@ -52,6 +52,12 @@ def _public_host(request):
     host = (request.headers.get("host") or "").split(":")[0].strip().lower()
     return host.endswith("mbangai.com") or host.endswith("onrender.com")
 
+@router.get("/api/credits/chat-quote")
+def chat_quote_get(text: str = "", u=Depends(R("support"))):
+    """C-02 / B-2: the price shown before a chat message is sent; the turn is never charged more (free turns quote 0)."""
+    from . import chat_quote
+    return chat_quote.quote(text[:2000])
+
 @router.get("/api/credits")
 def my_credits(u=Depends(R("support"))):   # c87 U-04: every signed-in role reads the balance and prices (the credits pill)
     b = credits.balance()

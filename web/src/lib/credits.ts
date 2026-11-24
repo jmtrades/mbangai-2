@@ -11,7 +11,7 @@ export interface Credits {
   balance?: number; reserved?: number; low?: boolean; out?: boolean; cycle_start?: number; cycle_end?: number;
   topup?: { packs: Record<string, Pack> }; subscription?: { linked: boolean; status: string; renews: number | null; awaiting_renewal: boolean };
   history?: Ledger[]; orders?: Order[]; payments?: "setup" | "test" | "live" | "blocked"; rates?: Record<string, number>;
-  paid_open?: boolean; currency?: string; answer_cost?: number; answer_max?: number; rollover_pct?: number; rollover_text?: string; currency_note?: string; billing_currency?: string; answers_left?: number; out_message?: string; button?: { label: string; sub?: string; page?: string };   // F-002 / M-1
+  paid_open?: boolean; currency?: string; answer_cost?: number; answer_max?: number; chat_max?: number; rollover_pct?: number; rollover_text?: string; currency_note?: string; billing_currency?: string; answers_left?: number; out_message?: string; button?: { label: string; sub?: string; page?: string };   // F-002 / M-1
   launch_grant?: { amount: number; expires_at: number | null; label: string; covers: string } | null; build_needs?: Record<string, string>;   // L-41
   used_for?: Record<string, number>; used_for_all_time?: Record<string, number>;   // C16: counted from the ledger
   actions?: Record<string, { credits: number; unit?: string }>; estimates?: Record<string, { credits: number; unit?: string; basis?: string }>;   // A21

@@ -363,6 +363,7 @@ def _rules(plan):
     except Exception: pass
     try:
         from . import usage; out["answer_max"] = usage.answer_cap()
+        out["chat_max"] = usage.chat_cap()   # C-02: the one chat number (the composer quote and the cap _settle_one applies)
     except Exception: pass
     try:
         if _v2(): pct = 0 if plan == "free" else int(_rollover_pct(plan) or 0)

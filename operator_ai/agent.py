@@ -2402,7 +2402,7 @@ def run_turn(tid, mid, user, text):
             turn.say("OK, I've dropped that. Nothing ran and nothing was sent."); return turn.finish()
         resume = take_answer(tid, text, user) if tid and tid in _ASK and not pend else None   # P9 #14: the answer to "Who exactly is this for?"
         if pend and automation.GO.search(text or ""):
-            p, how = pend["plan"], "confirmed"; text = pend["text"]; turn.user_text = text
+            p, how = pend["plan"], "confirmed"; text = pend["text"]; turn.user_text = text; turn.confirmed = True   # C-02: the quoted plan
         elif resume:
             p, how = {"action": "tools", "calls": [resume]}, "answered"
         else:

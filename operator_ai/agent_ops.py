@@ -337,6 +337,16 @@ def build_plan(text, user):
 
 def t_plan_goal(turn, sid, c, user):
     plan = build_plan(turn.user_text, user)
+    if not getattr(turn, "confirmed", False) and getattr(turn, "tid", None):
+        # C-02 / B-2: several builds in one go: quote the total first and wait for a yes (live: 90 credits charged with no quote)
+        from . import automation, chat_quote
+        total = chat_quote.plan_total(plan)
+        if total > 0:
+            automation.hold(turn.tid, {"action": "tools", "say": "", "calls": [{"tool": "plan_goal"}]}, "fast", turn.user_text, ["build"])
+            names = ", ".join(s["label"].lower() for s in plan["steps"] if s.get("tool") in ("build", "creative"))
+            turn.question(f"That's a {len(plan['steps'])}-step plan for {plan['goal'].lower()}: {names}. It costs up to {total:g} credits in "
+                          "total, never more, and a step that doesn't finish costs nothing. Nothing has run yet. Shall I run it?", ["Run it", "Not now"])
+            return {"tool": "plan_goal", "held": True, "quote": total, "final": True}
     pid = f"plan{turn.mid}"
     for s in plan["steps"]: s["status"] = "todo"; s["detail"] = ""
     L = threading.Lock()
