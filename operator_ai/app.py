@@ -758,13 +758,21 @@ READY_MIN_MEM_MB = int(os.environ.get("OPERATOR_READY_MIN_MEM_MB", "300"))
 async def healthz():   # liveness: async, no db, answers even when the threadpool is saturated; names the running candidate
     from . import leader as _ld, readiness as _rd
     return _rd.health_report(time.time() - STATE["started"], _ld.role())
-@app.get("/readyz")
-def readyz():   # section 17: exact candidate, configuration (secret NAMES only), unavailable capabilities; 503 + reasons when not ready
+_READYZ = {"at": 0.0, "body": None}   # C-24: a 200 is cached for 5 s; a 503 is never cached
+def _readyz_compute():
     from . import readiness as _rd
     m = _sys_metrics()
     try: dbok = bool(db.q("SELECT 1 x", one=True))
     except Exception: dbok = False
-    code, body = _rd.ready_report(m, dbok, app=app)
+    return _rd.ready_report(m, dbok, app=app)
+@app.get("/readyz")
+async def readyz():   # section 17: exact candidate, configuration (secret NAMES only), unavailable capabilities; 503 + reasons when not ready
+    # C-24: async so a cached answer never waits for a threadpool slot behind page requests; the work runs in the pool only on a miss
+    hit = _READYZ["body"]
+    if hit is not None and time.time() - _READYZ["at"] < 5: return JSONResponse(hit, status_code=200)
+    from starlette.concurrency import run_in_threadpool
+    code, body = await run_in_threadpool(_readyz_compute)
+    _READYZ.update(at=time.time(), body=body if code == 200 else None)
     return JSONResponse(body, status_code=code)
 @app.get("/api/door")
 def door():   # the locked public front door (public_proxy) answers this itself with public=true; direct/local access gets false
@@ -772,10 +780,13 @@ def door():   # the locked public front door (public_proxy) answers this itself 
 
 _API_HEALTH = {}   # c87 E-18: the readiness payload (index size, model status) is cached per workspace for 15 s; uptime monitors use /healthz
 @app.get("/api/health")
-def api_health():
+async def api_health():   # C-24: async; a cache hit answers on the event loop, a miss computes in the threadpool
     from . import tenancy as _tn
     key = ((_tn.current() or {}).get("id") or "main"); hit = _API_HEALTH.get(key)
     if hit and time.time() - hit[0] < 15: return dict(hit[1])
+    from starlette.concurrency import run_in_threadpool
+    return await run_in_threadpool(_api_health_compute, key)
+def _api_health_compute(key):
     out = {"ok": True, "brand": settings.get("brand"), "chunks": index.get_index().N, "llm": "available" if llm.available() else "unavailable", "ai": llm.status(), "embeddings": STATE["embeddings"]}   # c87 P2-3: no model id
     _API_HEALTH[key] = (time.time(), out); return dict(out)
 
