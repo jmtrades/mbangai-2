@@ -5,7 +5,13 @@ Read `operator-ai/docs/launch/HANDOFF_AP.md` (top section) and the last AGENT_LO
 ## Session 5 (24 Nov 2026)
 - Order: CLAUDE_CORRECTIONS_1181be36 + _3a6585c7 (C-01..C-24; C-25 Junior-only), then CLAUDE_DONE_FOR_YOU_AUTOPILOT_20261124.md §6.2
   from push A1 (read §1, §1Q, §2 first; DFY wins over MASTER_FINAL where they overlap), then MASTER_FINAL PART 4 4c onward.
-- Corrections shipped: see HANDOFF_AP top. Open: C-12, C-24 (C-13 rides with DFY A2 / P-09).
+- Corrections: all done (C-13 rides with DFY A2 / P-09; C-25 Junior). DFY: A1a shipped. NEXT, in order:
+  1. A1 leftover: creative_jobs per-job copy credits (not the balance drop); see NEXT_PASS.
+  2. A2 = MASTER_FINAL PART 4 4c..4f (see "PART 4 status" below: P-04/P-05, P-06/P-07, P-08/P-09(=C-13)/P-10, P-12) + AG-9, AG-13,
+     NEW-56, NEW-16, NEW-45 (DFY §5.1, §5.3). Then B1.. per DFY §6.2 (§1Q quality engine first).
+- DFY file: §6.2 push table at ~line 2638; §5.1 AG list at ~2155; §5.3 PART 4 at ~2433.
+
+## Live (24 Nov 2026, session 5): 1b3da393 (push 1); push 2 (rollback/1b3da393-20261124-1942) adds the C group, C-12, C-24, A1a, A1b AG-10, A2 AG-16/17/31.
 
 ## Live (23 Nov 2026, session 4)
 - Push H + group 1a shipped as 3a6585c7 (rollback tag rollback/062cbe0b-20261123-1745). PART 4 groups 4a+4b shipped as 1181be36

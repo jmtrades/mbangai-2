@@ -1,4 +1,26 @@
-# Handoff (current): session 5, corrections group C1 + C-02 (2026-11-24)
+# Handoff (current): session 5, push 2: corrections C-08..C-24 + DFY A1a + A2 trust fixes (2026-11-24)
+
+- Commits: C-18/C-20/C-21, C-14/C-16/C-22, C-08/C-09/C-11/C-19 (+ hook variant), C-23 (f140 public routes), C-01 (owner grant health line
+  GET /api/owner/credit-grants/health + RUNBOOK "Launch credits for new members"), C-12 (chat page builds = priced funnel_build /
+  webinar_build, quoted first), C-24 (/readyz + /api/health async, cached), DFY A1a (AG-1, AG-19, AG-26, AG-27, AG-10 parallel posts),
+  DFY A2 AG-16 (empty message 400) + AG-17 (low-balance warning is an in-app notice, not an approval draft), DFY A1b AG-10 (a bare
+  go-ahead after a finished build in the same chat returns its link, no rebuild, 0 credits), A2 AG-31 (onboarding numbers + no stock tone).
+- AG-32 decision: the five routes are member-scoped by design (owner/personality and owner/connections read the member's own workspace
+  values via CLIENT_ALLOW; owner/judgement reads the member's own Autopilot rules (L-09); ops/retention/onboarding-sequence and
+  ops/sop/workflows are member features, Depends(MEMBER)). No secrets or platform data. Left as is.
+- Tests corrected (assert replaced behaviour): test_L01_control_free_at_zero (C-03: a vague goal from identity_q.is_free_text must return
+  200 at 0 credits; every other text still 402), test_launch_final_section_a (lines 24/28/29) and test_ship_fixes_20261115 (line 185):
+  C-21 wording "isn't available ... Nothing was charged" replaces "coming soon".
+- Corrections status: C-01..C-24 done except C-13 (landing numbers = DFY A2 / MASTER_FINAL P-09, done there) and C-25 (Junior: legal).
+  C-23 demo_split + CSP: pass alone at every commit here; load-only reds, in NEXT_PASS.
+- DFY status: A1a + A1b AG-10 rebuild shipped. Open from A1: creative_jobs per-job copy credits (NEXT_PASS); AG-13 0-credit path rides
+  with P-08 checkout test mode in A2. A2 open: PART 4 4c..4f (P-04..P-12), AG-9, NEW-56, NEW-16, NEW-45. AG-16/17/31/32 done.
+- Not tested on live (no QA member login, no owner login): every signed-in chat flow in this push (C-02/C-03/C-11/C-12, AG-1/AG-19 on a
+  real failed browse), email HTML rendering, OAuth callbacks, full funnel/webinar builds, images/video, owner console, paid checkout.
+- Junior/owner actions (unchanged): publish pb-2026-11-23a; create the launch grant (RUNBOOK click path; the health line says when a
+  new member is covered); legal pages (C-25).
+
+# Handoff: session 5, corrections group C1 + C-02 (2026-11-24)
 
 - Pushed 6c4136ca + ec11aa21 (+ this docs commit): CLAUDE_CORRECTIONS_3a6585c7 / _1181be36 items C-02..C-07, C-10, C-15 (B-2 chat price =
   quote cap, vague goal asks one free question, no "AI unavailable" text, /ready signed in, member data kept, board-pack single-flight,
