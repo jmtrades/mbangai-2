@@ -2552,3 +2552,24 @@ MASTER_FINAL push group 1a (ef79a1fd): F-1, F-3, F-4, F-5 PASS in code; F-2 not 
 Skipped as already live: nothing (live is still 062cbe0b).
 NOT pushed. Next: finish the gate (rerun reds alone, compare with 062cbe0b), push H + 1a with rollback tag, live checks, then PART 4.
 Blockers: none for code; S17 Gmail rendering needs a controlled test inbox (verifier).
+
+2026-11-23 Europe/London (UTC+0) | Claude Code | MASTER_FINAL session 4: push H + group 1a SHIPPED
+Live: 3a6585c7 (was 062cbe0b). Rollback tag: rollback/062cbe0b-20261123-1745 (pushed first). master and windows-local-setup fast-forwarded.
+What shipped: push H = L-01/A-01, L-02, L-41 option B (grant mechanism; Junior still picks A/B), L-03/A-02, L-04, L-05, L-06/L-31 (jobs part),
+  L-07, L-08, L-09; group 1a = F-1..F-5 (F-2 not reproduced). A-01/A-02 (v1 autonomy session) kept: their tests pass.
+Gate: the 63 files red in the 7-way parallel run were rerun alone at 07413b60 (600 s cap, ../alone_07413b60.txt): 28 green alone (load, not
+  code), 35 still red. Those 35 alone at 062cbe0b (../alone_base_062cbe0b.txt): 21 failing tests were head-only, all L-07/L-08/L-09; the rest
+  fail identically at base (list in HANDOFF_AP top). test_robustness times out at 600 s at head and base.
+Fix (3a6585c7): L-09's 200 notes for platform-owner console routes removed, so members get the server-side 403 again
+  (test_production_isolation, test_owner_command(_truth), test_master_final_d2, test_master_final_owner_b3, test_fix13_areas, test_buyer_isolation);
+  /api/autopilot/rules/{id}/reset classified (DEV_REVIEWED_ALLOWED). Tests corrected, named in HANDOFF_AP: test_L09 (guards + 403), test_L07
+  (no redirect follow), test_ship_fixes_20261115 voice status, test_agent_meta, test_meta_run_ads, test_connect_security,
+  test_connection_lifecycle, test_api_exec. All 15 touched files pass alone. Ruff: 0 new findings in operator_ai/ (new ones are the usual
+  pytest-fixture F811 in new test files; one real F401 removed). Web npm run verify: pass. secret_scan --cached: 0. Staged blobs LF.
+Live checks: /health 3a6585c7 after ~11 min; /readyz 200 (10 of 10), /ready 200; live_lockdown_check 0 GAPs; / 200, /pricing 200, /signup 302 to
+  #/signup; signed out: /api/source, /api/config, /api/voice/agent, /api/owner/brief, /api/owner/command/log, /api/autopilot/rules,
+  /api/oauth/callback/meta, /api/sending, /api/video-links/consent all 401. Live door bundle has F-4 labels (Your details / Confirm your email /
+  Choose a password), F-3 maxLength 80 + counter, F-5 mail_hint.
+NOT checked live: S17-S19 (sign-up mail in a real inbox: needs a controlled test inbox) and L-01..L-09 signed in as a member (needs a QA TEST
+  workspace; no account was created). Owed to the verifier.
+Next: MASTER_FINAL PART 4 (pricing, P-01..P-12).
