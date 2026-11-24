@@ -204,6 +204,27 @@ def member_view(tid, now=None):
     return {"amount": amount, "expires_at": ends, "label": f"Launch credits: {amount:,.0f}{until}", "covers": covers(amount)}
 
 
+def health(now=None):
+    """C-01: can a brand-new member (signed up now, free plan) afford one funnel build and one webinar build today? Counts the free
+    plan's monthly credits plus every active grant that reaches a new self-serve member (new_members / all_members). Owner only."""
+    from . import credits, price_book
+    init(); now = now or time.time()
+    need = price_book.action_credits("funnel_build") + price_book.action_credits("webinar_build")
+    try: plan = float((credits.config()["plans"].get("free") or {}).get("monthly_credits") or 0)
+    except Exception: plan = 0.0
+    gs = [g for g in (_row(r) for r in _reg("SELECT * FROM credit_grants WHERE active=1"))
+          if g["applies_to"] in ("new_members", "all_members") and now >= (g["starts_at"] or 0) and not (g["expires_at"] and now >= g["expires_at"])]
+    have = plan + sum(float(g["amount"] or 0) for g in gs)
+    ok = have >= need
+    if not gs: line = (f"No active grant reaches new members: a new member has {have:,.0f} credits, a funnel and a webinar build need {need:,.0f}. "
+                       "Create one on Credits > Launch credits (docs/launch/RUNBOOK.md).")
+    elif ok: line = f"New members get {have:,.0f} credits: covers one funnel and one webinar build ({need:,.0f})."
+    else: line = f"New members get {have:,.0f} credits: {need - have:,.0f} short of one funnel and one webinar build ({need:,.0f})."
+    return {"new_member_covered": ok, "new_member_credits": have, "needed": need, "plan_credits": plan,
+            "grants": [{"id": g["id"], "name": g["name"], "amount": g["amount"], "applies_to": g["applies_to"], "recurrence": g["recurrence"]} for g in gs],
+            "line": line}
+
+
 def covers(amount):
     """'enough for one funnel build and one webinar build', from the real prices."""
     try:

@@ -137,6 +137,14 @@ def grants_preview(p: dict = Body(default={}), u=Depends(R("settings"))):
     return {"exposure": G.exposure(g)}
 
 
+@router.get("/api/owner/credit-grants/health")
+def grants_health(u=Depends(R("settings"))):
+    """C-01: one line: can a brand-new member afford one funnel and one webinar build today? (Owner only; read-only.)"""
+    _grants_owner(u)
+    from . import credit_grants as G
+    return G.health()
+
+
 @router.get("/api/owner/credit-grants/templates")
 def grants_templates(u=Depends(R("settings"))):
     """MASTER_FINAL 4.2: ready-made grants the owner can create (never created by default)."""

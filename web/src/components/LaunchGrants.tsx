@@ -15,6 +15,7 @@ const WHO: Record<string, string> = { new_members: "New members from now", all_m
 export function LaunchGrants() {
   const g = useAsync(() => api<{ grants: Grant[] }>("/api/owner/credit-grants"), []);
   const tpl = useAsync(() => api<{ templates: Record<string, Template> }>("/api/owner/credit-grants/templates"), []);
+  const health = useAsync(() => api<{ new_member_covered: boolean; line: string }>("/api/owner/credit-grants/health"), []);   // C-01
   const [form, setForm] = React.useState({ name: "Launch credits", amount: "3000", applies_to: "new_members", members: "", days: "30", recurrence: "none" });
   const monthly = form.recurrence === "monthly";
   const [confirm, setConfirm] = React.useState<string>(""); const [err, setErr] = React.useState<unknown>(); const [note, setNote] = React.useState("");
@@ -31,16 +32,17 @@ export function LaunchGrants() {
   };
   const create = async () => {
     setErr(undefined);
-    try { await api("/api/owner/credit-grants", body()); setConfirm(""); setNote("Grant created. Members get it the next time they open Credits, and new members at sign-up."); g.reload(); }
+    try { await api("/api/owner/credit-grants", body()); setConfirm(""); setNote("Grant created. Members get it the next time they open Credits, and new members at sign-up."); g.reload(); health.reload(); }
     catch (e) { setErr(e); }
   };
   const toggle = async (x: Grant) => {
     setErr(undefined);
-    try { await api(`/api/owner/credit-grants/${x.id}/${x.active ? "pause" : "resume"}`, {}); g.reload(); } catch (e) { setErr(e); }
+    try { await api(`/api/owner/credit-grants/${x.id}/${x.active ? "pause" : "resume"}`, {}); g.reload(); health.reload(); } catch (e) { setErr(e); }
   };
   return (
     <Card>
       <CardHeader title="Launch credits" subtitle="Give members credits from you, once each, with an end date. Spent before anything they pay for. Pausing stops new members getting it; credits already given stay until their end date." />
+      {health.data && <p data-testid="grant-health" className={`mb-4 border-l-2 py-1 pl-4 text-[13.5px] ${health.data.new_member_covered ? "border-ok" : "border-warn"}`}>{health.data.line}</p>}
       {note && <p role="status" className="mb-4 border-l-2 border-ok py-1 pl-4 text-[13.5px]">{note}</p>}
       {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}
       {g.error ? <ErrorBox error={g.error} /> : !g.data ? <Skeleton className="h-24" /> : !g.data.grants.length ? <Empty title="No launch credits set" /> :
