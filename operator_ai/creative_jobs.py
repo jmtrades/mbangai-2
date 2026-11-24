@@ -386,6 +386,14 @@ def _copy_for(j):
     c, _ = I.write_copy(j["kind"], ((j.get("ask") or "") + "\nCREATIVE IDEA: " + (j.get("brief") or "")).strip(), ctx, str(prof.get("offer") or "the programme"), str(prof.get("niche") or "business owners"))
     return c
 
+def _copy_charged(j, jid):
+    """P0-04 / AG-40: write the copy inside its own charge box, so "N credits were used to write the copy" counts only this job's own
+    ledger row. The old way (balance before minus after) also counted any other job or chat spending at the same time."""
+    from . import usage
+    with usage.one_charge("copy", label=f"Ad copy ({jid})") as box:
+        copy = _copy_for(j)
+    return copy, round(float((box or {}).get("credits") or 0), 2)
+
 _INHOUSE_SEM = threading.BoundedSemaphore(max(1, int(os.environ.get("OPERATOR_INHOUSE_RENDERS", "2") or 2)))
 
 def run_inhouse(jid, reason=None):
@@ -400,10 +408,8 @@ def _run_inhouse(jid, reason=None):
     why = INHOUSE_WHY.get(reason, "the professional renderer couldn't render it")
     _set(jid, status="generating", source="inhouse", reason=reason, progress=15,
          stage=("Writing the hook and captions" if j["kind"] == "video" else "Writing the copy and laying out the ad") + " in-house")
-    b0 = _bal()
     try:
-        copy = _copy_for(j)
-        copy_cr = round(max(0.0, b0 - _bal()), 2) if b0 is not None else 0   # fix prompt v2: what writing the copy cost, itemised below
+        copy, copy_cr = _copy_charged(j, jid)   # P0-04 / AG-40: this job's own charge, never the workspace balance drop
         _set(jid, copy=copy, copy_credits=copy_cr, progress=35, stage="Rendering the motion ad, frame by frame" if j["kind"] == "video" else "Designing it in 3 sizes and 4 direct-response layouts")
         n_prev = sum(1 for x in _view().values() if x.get("source") == "inhouse" and x.get("kind") == "image" and x.get("status") == "done" and x.get("user") == j.get("user"))
         sizes = I.VIDEO_SIZES if j["kind"] == "video" else I.SIZES
@@ -413,7 +419,7 @@ def _run_inhouse(jid, reason=None):
     except Exception as e:   # fix 13 Nov: the real reason (type + plain sentence), never "hit a snag"; credits were given back by inhouse_ad.make
         code, text = I.explain(e)
         _set(jid, status="failed", stage="Stopped", progress=100, error=f"inhouse:{code}"[:80], fail={"type": code, "text": text, "charged": 0},
-             message="No ad was made: " + _itemise(text, _copy_spent(jid, b0))
+             message="No ad was made: " + _itemise(text, _copy_spent(jid))
                      + (" Press Make another to try again." if code not in ("out_of_credits", "payments_paused", "daily_limit") else ""))
         return
     _set(jid, status="done", progress=100, stage="Ready", file=out["file"], variants=out.get("variants") or [], spec=out["spec"], secs=out.get("secs"), layout=out.get("layout"),
@@ -425,11 +431,9 @@ def _run_inhouse(jid, reason=None):
                   f"Made in-house ({why}). Built from your copy with real type, ready to run."))
 
 
-def _copy_spent(jid, b0):
-    got = (_view().get(jid) or {}).get("copy_credits")
-    if got is not None: return got
-    b1 = _bal()
-    return round(max(0.0, b0 - b1), 2) if b0 is not None and b1 is not None else 0
+def _copy_spent(jid):
+    """P0-04 / AG-40: the copy write's own charge (set by _copy_charged); 0 when the copy was never written. Never a balance drop."""
+    return (_view().get(jid) or {}).get("copy_credits") or 0
 
 
 def _bal():

@@ -724,7 +724,13 @@ def ready():
     (empty) index, which made /ready 503 for every member; the checks now run with no tenant bound (the platform database and the
     owner index), and the answer is cached for 5 s so a crawl can't make it slow."""
     hit = _READY["body"]
-    if hit is not None and time.time() - _READY["at"] < 5: return JSONResponse(hit, status_code=200 if hit["ready"] else 503)
+    if hit is not None and time.time() - _READY["at"] < 5:
+        # P0-06 / AG-35: a cached "ready" is served only while the job-worker source is still fresh (a cheap heartbeat read). A leader
+        # that went stale inside the 5 s window makes the next call recompute: workers 0, not ready, not cached.
+        try: jw, src = _job_workers()
+        except Exception: jw, src = 0, "error"
+        if jw > 0: return JSONResponse({**hit, "workers": jw, "workers_source": src}, status_code=200)
+        _READY.update(at=0.0, body=None)
     from . import tenancy as _tn
     tok = _tn._CUR.set(None); dtok = db.bind(__import__("pathlib").Path(db.DB))
     try:

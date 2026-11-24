@@ -113,8 +113,16 @@ def _roi():
 
 
 def history_csv(limit=5000, action=""):
-    rows = db.q("SELECT ts, kind, amount, action, detail, reason FROM credit_ledger " + ("WHERE action=? " if action else "") +
-                "ORDER BY id DESC LIMIT ?", ((action, int(limit)) if action else (int(limit),)))
+    # P0-03 / AG-26: in billing v2 the hold row IS the debit (append-only ledger). The export shows what each hold became, the same way
+    # credits._history_rows does: a charge once the work finished, "(given back)" when released, "(in progress)" while it runs.
+    try:
+        rows = db.q("SELECT l.ts, CASE WHEN l.kind='hold' AND h.status='committed' THEN 'debit' ELSE l.kind END AS kind, l.amount, l.action, "
+                    "l.detail || CASE WHEN l.kind='hold' AND h.status='held' THEN ' (in progress)' WHEN l.kind='hold' AND h.status='released' "
+                    "THEN ' (given back)' ELSE '' END AS detail, l.reason FROM credit_ledger l LEFT JOIN credit_holds h ON h.id=l.hold_id "
+                    + ("WHERE l.action=? " if action else "") + "ORDER BY l.id DESC LIMIT ?", ((action, int(limit)) if action else (int(limit),)))
+    except Exception:   # a workspace without the holds table (billing v1): the plain ledger
+        rows = db.q("SELECT ts, kind, amount, action, detail, reason FROM credit_ledger " + ("WHERE action=? " if action else "") +
+                    "ORDER BY id DESC LIMIT ?", ((action, int(limit)) if action else (int(limit),)))
     f = io.StringIO(); wr = csv.writer(f); wr.writerow(["date_utc", "what", "credits", "action", "detail"])
     from . import credits
     for r in rows:   # fix-all P0-9: the export carries the member-readable detail, never over-cap or token diagnostics
