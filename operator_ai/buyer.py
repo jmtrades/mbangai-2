@@ -567,6 +567,22 @@ def _take_token(token, kind):
     if n != 1: raise HTTPException(403, dead)
     return row
 
+def _peek_token(token):
+    """C-16: the same checks as _take_token, never consuming. Returns the kind ("signup" | "reset")."""
+    if not isinstance(token, str) or not _TOKEN_RX.match(token.strip()): raise HTTPException(400, "That link isn't complete. Open the link from the email again.")
+    token = token.strip(); kind = "signup" if token[:2] == "SU" else "reset"; h = _th(token)
+    row = tenancy.reg_exec("SELECT revoked, consumed_at, expires FROM pending_signups WHERE token_hash=? AND kind=?", (h, kind), one=True)
+    if not row and _was_replaced(h): raise HTTPException(400, REPLACED)
+    if not row or row.get("revoked") or row.get("consumed_at") or not row.get("expires") or row["expires"] < time.time():
+        raise HTTPException(403, "That link has expired or was already used. Request a new one.")
+    return kind
+
+@router.post("/api/auth/link/check")
+def link_check(request: Request, p: dict = Body(...)):
+    """C-16: the door checks the emailed link before Step 3 says the email is verified. Read-only; the token is in the body, not the URL."""
+    _limit(request, "link_check", 60)
+    return {"ok": True, "kind": _peek_token((p or {}).get("token", ""))}
+
 def _untake_token(row):
     tenancy.reg_exec("UPDATE pending_signups SET consumed_at=NULL WHERE email_lower=? AND kind=? AND tid IS NULL", (row["email_lower"], row["kind"]), write=True)
 
@@ -976,7 +992,10 @@ def team_remove(p: dict = Body(...), u=Depends(R("team"))):
 @router.get("/api/tenant/billing")
 def billing(u=Depends(R("billing"))):
     _client()
-    return {"status": "not connected", "plan": "Early access", "charged": False,
+    from . import credits as _cr   # C-14: the same plan label and charged flag as /api/credits (one source)
+    try: b = _cr.balance()
+    except Exception: b = {"charged": False}
+    return {"status": "not connected", "plan": b.get("plan_label") or "Early access", "charged": bool(b.get("charged")), "currency": _cr.currency(),
             "note": "Payments aren't connected yet, so nothing is charged and no card is stored. When billing goes live you'll see your plan, invoices and a way to cancel here.",
             "ai": {"budget": int(settings.get("ai_token_budget", 0) or 0), "mode": "rules-only answers" if not int(settings.get("ai_token_budget", 0) or 0) else "AI answers on"}}
 

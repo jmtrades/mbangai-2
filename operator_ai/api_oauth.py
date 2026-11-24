@@ -16,9 +16,25 @@ def _owner(u):
 
 _ALIAS = {"meta_ads": "meta", "facebook": "meta", "facebook_ads": "meta", "instagram": "meta"}   # L-08: old Meta Ads link (was 404)
 
-def _member_listed(cid, status, provider=""):
+_REGISTERED = {"twilio": "sms", "voice": "sms", "whatsapp": "whatsapp"}   # C-22: carrier / Meta registration the owner records first
+
+
+def _registered(cid):
+    """C-22: SMS / voice need A2P approved, WhatsApp needs its templates approved (owner-recorded settings, see lifecycle.requirements)."""
+    ch = _REGISTERED.get(cid)
+    if not ch: return True
+    try:
+        from . import lifecycle
+        need = "a2p_registration" if ch == "sms" else "whatsapp_template_approval"
+        return all(f["met"] for f in lifecycle.requirements(ch)["fields"] if f["id"] == need)
+    except Exception: return False
+
+
+def _member_listed(cid, status, provider="", capability=None):
+    """C-22: a member list shows only what can be finished today: connected, or a connect path that works now."""
     from . import member_features as _mf
     if status == "connected": return True
+    if capability == "unsupported" or not _registered(cid): return False
     return status == "available" and not _mf.connector_hidden(cid, provider)
 
 def _not_offered(provider):
@@ -140,7 +156,7 @@ def inventory(u=Depends(R("ads"))):
         for r in rows:
             mv = _cs.member_view(r["id"])
             r.update({"member_status": mv["status"], "member_label": mv["label"], "launch_reason": mv["text"], "state_reason": "", "missing_env": []})
-        rows = [r for r in rows if _member_listed(r["id"], r.get("member_status"))]   # L-08: only connected / available
+        rows = [r for r in rows if _member_listed(r["id"], r.get("member_status"), r.get("provider") or "", r.get("capability"))]   # L-08: only connected / available
         for r in rows:   # L-08: the raw platform states (manual_only, access_blocked, pending_provider_review...) stay owner-side
             for k in ("launch_state", "state"):
                 if k in r: r[k] = r["member_status"]

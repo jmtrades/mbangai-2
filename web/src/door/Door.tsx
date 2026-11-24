@@ -21,10 +21,14 @@ const ALIAS: Record<string, View> = { login: "signin", "sign-in": "signin", regi
 /* P18/P47: the single-use link token, SU-… (finish sign-up) or PR-… (choose a new password). It arrives in the query string
    ("/?token=…#/verify") or after the hash ("#/verify?token=…"). Anything else is ignored. */
 const TOKEN_RX = /^(SU|PR)-[A-Za-z0-9_-]{20,80}$/;
-export function linkToken(params?: URLSearchParams): string {
+/** C-16: whatever arrived as token=…, valid or not (a bogus or cut-off link must not fall through to the landing page). */
+export function rawToken(params?: URLSearchParams): string {
   const fromQuery = new URLSearchParams(location.search).get("token") ?? "";
   const fromHash = new URLSearchParams(location.hash.split("?")[1] ?? "").get("token") ?? "";
-  const t = (params?.get("token") || fromHash || fromQuery).trim();
+  return (params?.get("token") || fromHash || fromQuery).trim();
+}
+export function linkToken(params?: URLSearchParams): string {
+  const t = rawToken(params);
   return TOKEN_RX.test(t) ? t : "";
 }
 
@@ -36,7 +40,7 @@ function parseHash(): { view: View; params: URLSearchParams } {
   let view = (VIEWS as string[]).includes(key) ? (key as View) : ALIAS[key] ?? "home";
   if (view === "home" && params.get("invite")) view = "signup";
   if (view === "home" && params.get("join")) view = "join";
-  if ((view === "home" || view === "signin" || view === "signup" || view === "reset") && linkToken(params)) view = "verify";   // a link token always opens the verify step
+  if ((view === "home" || view === "signin" || view === "signup" || view === "reset") && rawToken(params)) view = "verify";   // a link token always opens the verify step; C-16: a malformed one too ("isn't complete")
   return { view, params };
 }
 /* 15 Nov hydration fix: main.tsx hydrates the prerendered landing only when this is the landing route, decided here in the bundle
@@ -392,7 +396,23 @@ function Verify({ token }: { token: string }) {
   const s = useSubmit(); const st = strength(pw);
   const dead = /expired|already used|isn't complete|different step|replaced/i.test(s.err);
   const clearToken = () => history.replaceState(null, "", location.pathname);   // the single-use token leaves the address bar
+  // C-16: check the link (never consumes it) before saying the email is verified
+  const [link, setLink] = React.useState<"checking" | "ok" | string>(token ? "checking" : "ok");
+  React.useEffect(() => {
+    if (!token) return;
+    let live = true;
+    post<{ ok: boolean }>("/api/auth/link/check", { token })
+      .then(() => { if (live) setLink("ok"); })
+      .catch((e: unknown) => { if (live) setLink(e instanceof Error && e.message ? e.message : "That link has expired or was already used. Request a new one."); });
+    return () => { live = false; };
+  }, [token]);
   if (rc) return <Recovery rc={rc} />;
+  if (token && link === "checking") return <p className="text-[15px] text-[var(--muted-foreground)]" role="status" data-testid="verify-checking">Checking your link…</p>;
+  if (token && link !== "ok") return (
+    <div className="grid gap-4" data-testid="verify-dead">
+      <Alert>{/expired|already used/i.test(link) ? "This link has expired or was already used." : link}</Alert>
+      <div className="flex flex-col gap-2 sm:flex-row"><Btn type="button" onClick={() => { clearToken(); go(isReset ? "reset" : "signup"); }}>Send me a new link</Btn><Btn kind="ghost" type="button" onClick={() => { clearToken(); go("signin"); }}>Sign in</Btn></div>
+    </div>);
   if (!token) return (
     <div className="grid gap-4" data-testid="verify-missing">
       <Alert>That link isn't complete. Open the link from the email again, or ask for a new one.</Alert>

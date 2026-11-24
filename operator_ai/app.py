@@ -111,6 +111,7 @@ CLIENT_ALLOW = CLIENT_ALLOW + ("/api/auth/sessions/revoke-others", "/api/progres
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/journey", "/api/practice")
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/video-links", "/api/sending", "/api/autopilot")   # L-09: Settings consent + sending, Autopilot rules (own workspace)
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/security", "/api/operator")   # master e3: a member's own two-factor sign-in   # P9 #10/#12: the member's own journey + check-in targets, and objection/script practice
+CLIENT_ALLOW = CLIENT_ALLOW + ("/api/auth/link",)   # C-16: the door checks an emailed link (read-only) even when a session cookie is present
 CLIENT_DENY = ("/api/ops/errors", "/api/ops/grok-parity", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
 SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
 import re as _re0
@@ -404,7 +405,7 @@ _PROTECTED = ("/api/", "/mcp", "/t/", "/docs", "/redoc", "/openapi.json", "/clas
 async def _bind_db(request: Request, call_next):
     t = request.cookies.get("opai_session") or request.headers.get("x-session") or ""
     path = request.url.path
-    if isinstance(t, str) and t.startswith("T.") and path not in ("/api/auth/login", "/api/owner/view-as/end") and not path.startswith(("/api/signup", "/api/join", "/api/auth/sample", "/api/auth/reset", "/api/auth/google")):   # a stale T. cookie must not block a password reset link
+    if isinstance(t, str) and t.startswith("T.") and path not in ("/api/auth/login", "/api/owner/view-as/end") and not path.startswith(("/api/signup", "/api/join", "/api/auth/sample", "/api/auth/reset", "/api/auth/link", "/api/auth/google")):   # a stale T. cookie must not block a password reset link
         def _lookup():
             ten = client_tenant_for(t)
             if not ten: return None, None
@@ -836,6 +837,9 @@ def me(request: Request):
     try:   # addendum c87a9f85 P1-3: the member app shows money in the member's own currency (ISO code; "" when not set, never guessed)
         from . import member_context, workers
         cur = str((member_context.profile(u.get("username")) or {}).get("currency") or "").upper()
+        if cur not in workers.SYMBOL:   # C-14: not set on the profile -> the workspace currency (the one Credits shows), never ""
+            from . import credits as _cr
+            cur = str(_cr.currency() or "").upper()
         out["currency"] = cur if cur in workers.SYMBOL else ""
     except Exception: out["currency"] = ""
     return out

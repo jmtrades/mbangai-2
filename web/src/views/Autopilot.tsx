@@ -35,7 +35,8 @@ export default function AutopilotView({ me, go }: { me: Me; go: (k: string) => v
     } catch (e) { setErr(e); } finally { setBusy(0); }
   };
   const capLine = (j: Job) => {
-    const c = j.caps || {}; const cur = j.goal?.currency ? `${j.goal.currency} ` : "";
+    const c = j.caps || {}; const code = String(j.goal?.currency || "").toUpperCase();   // C-14: a symbol, not "USD 3/day cap"
+    const cur = ({ GBP: "£", USD: "$", EUR: "€", AUD: "A$", CAD: "C$", NZD: "NZ$" } as Record<string, string>)[code] ?? (code ? `${code} ` : "");
     const xs = [c.daily_budget_cap ? `${cur}${c.daily_budget_cap}/day cap` : "", c.monthly_spend_cap ? `${cur}${c.monthly_spend_cap}/month cap` : "",
       j.goal?.calls ? `goal: ${j.goal.calls} calls${j.goal.period ? ` this ${j.goal.period}` : ""}` : ""].filter(Boolean);
     return xs.join(" · ");
