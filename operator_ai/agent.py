@@ -1329,6 +1329,27 @@ def _paying():
     try: return bool(credits._charged())
     except Exception: return False
 
+GO_AHEAD = re.compile(r"^\s*(?:(?:yes|yep|yeah|ok(?:ay)?|sure|great|perfect|cool)\b[\s,!.]*)?(?:(?:please|and|then)\s+)*"
+                      r"(?:go ahead|do it|build it|make it|let'?s go|go for it)(?:\s+(?:and|then)\s+(?:build|make|do) it)?(?:\s+please)?[\s.!]*$", re.I)
+
+def _already_built(user, tid, text):
+    """AG-10 (DFY A1b): a bare go-ahead in a chat that already has a finished build, with no cost card waiting for its Go ahead, gets
+    that build's link: nothing is rebuilt or charged. Returns the reply, or None."""
+    if not tid or not GO_AHEAD.match(text or ""): return None
+    try:
+        from . import automation, paused_builds, sites
+        if automation.peek(tid) or tid in _ASK: return None   # a held plan ("Run it") or a question back owns this go-ahead
+        if any(r.get("thread_id") == tid for r in paused_builds.awaiting((user or {}).get("username")) or []): return None
+        for s in sites.mine(user):
+            m = sites._meta(s["slug"])
+            if m.get("thread_id") == tid:
+                url = m.get("url") or s.get("url") or f"/s/{s['slug']}"
+                return (f"That's already built: **{m.get('title') or 'your pages'}** is here:\n{url}\n\nI haven't built it again and nothing "
+                        "was charged. Say what to change (\"change the headline to ...\") or \"publish it\" when you're happy.")
+    except Exception:
+        traceback.print_exc()
+    return None
+
 def _priced_page_action(text):
     """C-12: in a paying workspace a page/funnel/webinar build asked in chat is the priced hosted build (price_book funnel_build /
     webinar_build). Returns that action so the turn goes to its builder, which quotes the book price before anything runs."""
@@ -2396,6 +2417,9 @@ def run_turn(tid, mid, user, text):
             else: turn.say(ig["say"])
             return turn.finish()
         from . import agent_lead, vslfunnel, webinarrun
+        _ab = _already_built(user, tid, text)   # AG-10: "yes, go ahead and build it" after a finished build: its link, no rebuild, 0 credits
+        if _ab:
+            turn.emit({"t": "plan", "how": "rules", "tools": []}); turn.say(_ab); return turn.finish()
         if webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
         if vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
         _ppa = _priced_page_action(text)   # C-12: 'build me a sales page' in a paying workspace = the priced build, quoted first
