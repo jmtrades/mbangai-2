@@ -10,7 +10,7 @@ no invented proof / income / scarcity in anything the agent says, buyer tenants 
 the AI disclosure is always on, budgets are read and never changed."""
 from . import mbang_method as _mm
 import os
-import contextvars, urllib.parse, json, re, threading, time, traceback
+import contextvars, hashlib, urllib.parse, json, re, threading, time, traceback
 from . import db, llm, mbang, threads, tenancy, guardrails, voice_style, browse, usage, member_context
 from .runtime import scrub, scrub_persona
 
@@ -495,6 +495,12 @@ class Turn:
         if box is not None:
             if status == "error": box["closed"] = True   # a turn that failed charges nothing
             elif _wrong_tool_guard(self, getattr(self, "user_text", "") or ""): box["closed"] = True   # LB-04: made by the wrong tool -> not charged
+            elif _all_steps_failed(self):   # AG-1: every step failed and nothing was made: 0 credits, a "No charge" row says why
+                box["closed"] = True
+                try:
+                    from . import credits as _crf
+                    _crf.no_charge("A step didn't finish: not charged", (getattr(self, "user", None) or {}).get("username"))
+                except Exception: pass
             elif _nothing_made(self):   # L-04: a question back, a refusal or "nothing was made": 0 credits, a "No charge" row says why
                 box["closed"] = True
                 try:
@@ -509,6 +515,8 @@ class Turn:
                 except Exception: pass
                 try: self.cost_credits = round(float(usage.settle_now(box) or 0), 2)
                 except Exception: pass
+            extra = float(box.get("extra_spent") or 0)   # AG-26: credits kept by holds settled inside this turn (browser minutes) are on the receipt
+            if extra: self.cost_credits = round(float(self.__dict__.get("cost_credits") or 0) + extra, 2)
         self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "status": status,
                    **({"credits": self.cost_credits} if self.__dict__.get("cost_credits") else {})}, save=False)
         self.done = True; self.done_at = time.time(); self.persist(status)
@@ -3088,9 +3096,29 @@ def _is_stop(text):
         from . import optout; return bool(optout.is_optout_message(text))
     except Exception: return False
 
+_RECENT_POSTS = {}; _RECENT_L = threading.Lock(); SINGLE_FLIGHT_S = 8.0
+def _single_flight_clock(): return time.time()
+def _sf_key(user, text): return (_ws_id(), (user or {}).get("username"), hashlib.sha1(" ".join(str(text or "").lower().split()).encode()).hexdigest())
+def _single_flight(user, tid, text):
+    """AG-10 (DFY A1): the same message from the same member while its first turn is still running (double-click, two tabs, a retry)
+    runs once. Returns the refusal text, or None."""
+    now = _single_flight_clock()
+    with _RECENT_L:
+        for k in [k for k, v in _RECENT_POSTS.items() if now - v[0] > SINGLE_FLIGHT_S]: _RECENT_POSTS.pop(k, None)
+        hit = _RECENT_POSTS.get(_sf_key(user, text))
+    if not hit: return None
+    t = live(hit[1])
+    if t is None or getattr(t, "done", True): return None
+    return "I'm already working on that exact message in another chat. Nothing extra was charged."
+def _single_flight_mark(user, tid, text, mid):
+    with _RECENT_L: _RECENT_POSTS[_sf_key(user, text)] = (_single_flight_clock(), mid)
+
 def post(tid, user, text, attachments=None, regen=False):
     from . import uploads
     text = scrub((text or "").strip())[:20000]
+    if not attachments and not regen:
+        _sf = _single_flight(user, tid, text)
+        if _sf: raise ValueError(_sf)
     atts = []
     for fid in (attachments or [])[:6]:
         a = uploads.load(user["username"], str(fid))
@@ -3111,6 +3139,7 @@ def post(tid, user, text, attachments=None, regen=False):
     if not regen: threads.add_message(tid, "user", text, meta={"attachments": atts} if atts else None)
     if t["title"] in ("New chat", ""): threads.auto_title(tid, smart_title(text if not atts or len(text) > 14 else f"{text} {atts[0]['name']}"))
     mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": [], "w": WORKER_ID, **({"assistant": helper["name"]} if helper else {})})
+    if not atts and not regen: _single_flight_mark(user, tid, text, mid)
     full = run_text + _att_text({"attachments": atts}) if atts else run_text
     turn = Turn(tid, mid, user); turn.user_text = full; turn.raw_text = run_text; turn.att_kinds = [a["kind"] for a in atts]; turn.atts = atts; turn.assistant = helper["name"] if helper else None
     tok = agent_assistants.ACTIVE.set(helper)
@@ -3160,7 +3189,15 @@ def _stall(mid, lease, now=None):
                 if t.text and not t.text.endswith("\n\n"): t.text += "\n\n"
                 t.text += note; t.stalled = True
                 t.events.append({"t": "stopped", "ts": round(time.time() - t.t0, 2), "stalled": True, "at": len(t.text)})
-                t.halt = True; t.persist("stopped")
+                t.halt = True
+                box = t.__dict__.get("charge_box")   # AG-27 (DFY A1): a hung turn ends with a visible note and costs 0
+                if box is not None and not box.get("closed"):
+                    box["closed"] = True
+                    try:
+                        from . import credits as _crs
+                        _crs.no_charge("A step stopped responding: not charged", (getattr(t, "user", None) or {}).get("username"))
+                    except Exception: pass
+                t.persist("stopped")
             t.done = True; t.done_at = time.time(); t.wake()
     except Exception: traceback.print_exc()
     finally: lease.release()
@@ -3231,8 +3268,22 @@ def _run_gated_inner(turn, k, queued, tid, mid, user, text, _unused):
         lease.release()
 
 NOTHING_MADE = re.compile(r"\b(?:no (?:page|deliverable|draft|file|script) was (?:made|built|written|saved)|nothing was (?:made|built|written|saved|charged)|"
-                          r"i can'?t (?:help with|do) that|i won'?t (?:write|make|build) that)\b", re.I)
+                          r"i can'?t (?:help with|do) that|i won'?t (?:write|make|build) that|"
+                          # AG-1 (DFY A1): a reply whose only content is "it didn't run" costs 0
+                          r"(?:browser|research|step|render) didn'?t finish|no (?:image|video|post|list|draft)s? (?:got|was|were) (?:made|written|found)|"
+                          r"(?:isn'?t|is not|aren'?t|are not) connected(?: yet)?, so i couldn'?t)\b", re.I)
 CLARIFY_MAX_CHARS = 400
+
+def _made_something(turn):
+    if getattr(turn, "deliverables", None): return True
+    for ev in getattr(turn, "events", None) or []:
+        if ev.get("t") == "deliverable" or (ev.get("t") == "card" and ev.get("kind") in ("site", "files", "image", "video", "deck", "ad_package", "lock")): return True
+    return False
+
+def _all_steps_failed(turn):
+    """AG-1 (DFY A1): every tool step this turn ended in error and nothing usable was made: the turn costs 0."""
+    st = list((getattr(turn, "__dict__", {}).get("_step_status") or getattr(turn, "_step_status", None) or {}).values())
+    return bool(st) and all(s == "error" for s in st) and not _made_something(turn)
 
 def _nothing_made(turn):
     """L-04: True when the turn made nothing the member can use: no deliverable, no built card, and the reply is a question back

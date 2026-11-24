@@ -274,7 +274,7 @@ class Session:
     def __init__(self, tenant=None, max_pages=SESSION_PAGES, deadline_s=SESSION_DEADLINE_S, page_timeout_s=PAGE_TIMEOUT_S, viewport=(1366, 900), wait_s=90):
         self.tenant = _tenant_key(tenant); self.max_pages, self.deadline_s, self.page_timeout_s = max_pages, deadline_s, page_timeout_s
         self.wait_s = wait_s; self._wd = None; self.killed = False
-        self.viewport = viewport; self.pages = 0; self.blocked: list[str] = []; self._pw = self._b = self._ctx = None
+        self.viewport = viewport; self.pages = 0; self.read_ok = 0; self.blocked: list[str] = []; self._pw = self._b = self._ctx = None
         self.context_id = hashlib.sha1(f"{self.tenant}{time.time()}{os.getpid()}{id(self)}".encode()).hexdigest()[:12]
 
     def __enter__(self):
@@ -325,7 +325,9 @@ class Session:
         if self._wd: self._wd.cancel()
         m, self._meter = getattr(self, "_meter", None), None
         if m:
-            try: m.stop("closed")
+            try:   # AG-19 (DFY A1): a session that read no page (browser didn't start, every page failed) costs 0
+                if getattr(self, "read_ok", 0): m.stop("closed")
+                else: m.void("nothing read")
             except Exception: pass
         for f in (lambda: self._ctx and self._ctx.close(), lambda: self._b and self._b.close(), lambda: self._pw and self._pw.stop()):
             try: f()
@@ -394,6 +396,7 @@ class Session:
                     pg.set_viewport_size({"width": 390, "height": 844}); pg.wait_for_timeout(600)
                     pg.screenshot(path=str(shots_dir() / f"{key}_phone.jpg"), type="jpeg", quality=70)
                     out["shots"]["phone"] = f"/api/assistant/agent/shots/{key}_phone.jpg"
+            self.read_ok += 1   # AG-19: only a page actually read makes the session billable
             return out
         except BrowseError: raise
         except Exception as e: raise BrowseError("I couldn't open that page just now.", "error") from e

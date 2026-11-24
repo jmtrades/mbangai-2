@@ -84,12 +84,28 @@ class BrowserRun:
                 from . import credits, price_book
                 usd = round(float((price_book.current().get("cost_basis") or {}).get(ACTION, {}).get("usd") or 0) * used, 6) or None
                 self.settled = credits.settle(self.hold, used, provider_cost_usd=usd, detail=f"{used} min, {self.stopped}")
+                try:   # AG-26 (DFY A1): the chat turn this run belongs to puts what it kept on its receipt (receipt = ledger delta)
+                    from . import usage as _u
+                    box = _u._ONE.get()
+                    if box is not None: box["extra_spent"] = float(box.get("extra_spent") or 0) + float(self.settled or 0)
+                except Exception:
+                    pass
             try:
                 from . import usage
                 usage.record("action:" + ACTION, used, f"browser run {self.stopped}", charge=False)
             except Exception:
                 pass
             return self.settled
+
+    def void(self, why="nothing read"):
+        """AG-19 (DFY A1): the run produced nothing (no page read, browser didn't start): the whole hold goes back, 0 charged."""
+        with self._lock:
+            if self.settled is not None: return self.settled
+            self.stopped = self.stopped or why; self.settled = 0
+            if self.hold:
+                from . import credits
+                credits.release(self.hold, why)
+            return 0
 
     def __enter__(self): return self.start()
 
