@@ -92,11 +92,31 @@ def test_L09_the_four_reported_calls_are_not_403(member):
         assert "Not available in your workspace" not in r.text, path
 
 
+# Platform-owner console calls that sit in files a member view imports, but only run behind a runtime guard that is false in a member
+# workspace. The guard must be in the source, and the server must still refuse the route to a member (security tests require 401/403).
+OWNER_ONLY = {
+    "/api/owner/brief": ("CommandCentre.tsx", 'if (!owner) return <WorkspaceCommand'),
+    "/api/owner/command/log": ("OwnerCommand.tsx", None),   # only mounted by CommandCentre after the same !owner return
+    "/api/evals": ("CommandCentre.tsx", 'ws ? Promise.resolve([] as Eval[]) : api<Eval[]>("/api/evals")'),
+    "/api/beyond/links": ("Coach.tsx", '!me.tenant && me.user.role === "owner" && <CaptionLinks'),
+    "/api/live/accountability": ("Accountability.tsx", '!me.tenant && me.user.role === "owner") return'),
+    "/api/live/onboarding": ("Onboarding.tsx", '!me.tenant && me.user.role === "owner" && <SkoolOnboarding'),
+    "/api/owner/members": ("Inbox.tsx", 'me.features.includes("channels") && !me.tenant && <>'),   # WhatsAppSim: platform tools only
+}
+
+
 def test_L09_member_ui_no_403(member):
-    calls = web_gets(set(member.get("/api/me").json()["features"]))
+    me = member.get("/api/me").json(); feats = set(me["features"])
+    assert me.get("tenant"), me   # a member workspace: every OWNER_ONLY guard above is false here
+    calls = web_gets(feats)
     assert len(calls) > 25, len(calls)
     bad = []
     for path, view in calls:
+        if path in OWNER_ONLY:
+            src, guard = OWNER_ONLY[path]
+            if guard: assert guard in (SRC / "views" / src).read_text(encoding="utf-8"), (path, src)
+            assert member.get(path).status_code in (401, 403, 404), path   # never served to a member, even if asked directly
+            continue
         r = member.get(path)
         if r.status_code == 403 or "Not available in your workspace" in r.text: bad.append((path, view, r.status_code, r.text[:120]))
     assert not bad, "\n".join(map(str, bad))

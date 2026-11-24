@@ -31,7 +31,8 @@ def test_auth_and_setup_card(app, net):
     assert TestClient(app).get(P + "/areas").status_code == 401
     c, _ = owner(app)
     areas = {a["id"]: a for a in c.get(P + "/areas").json()["areas"]}
-    g = areas["google_ads"]
+    assert "google_ads" not in areas   # L-08 corrected: a member lists only connected / available cards, never one that can't connect
+    g = c.get(P + "/areas/google_ads").json()   # the area itself still answers with its honest setup state
     assert g["mode"] == "setup" and not g["connected"] and g["spend"] and "launch" in g["gated_ops"]   # real workspace: nothing simulated by default
     assert "NOT CONNECTED" in g["mode_label"] and not g["practice_on"]
     assert {f["id"] for f in g["fields"]} >= {"developer_token", "refresh_token", "customer_id"} and not any(f["set"] for f in g["fields"])

@@ -150,7 +150,10 @@ def test_connect_card_shows_setup_when_env_missing(env, monkeypatch):
     with tenancy.use(tenant()):
         t = T("connect meta"); AM.t_meta_connect(t, "c", {}, OWNER)
     s = t.cards("meta_connect")[0]["status"]
-    assert not s["oauth_ready"] and "OPERATOR_META_APP_ID" in s["setup_needed"] and "access_token" not in json.dumps(s)
+    # L-07 corrected: a member workspace card says it in plain words, never an env name; the platform owner still gets the names
+    assert not s["oauth_ready"] and s["setup_needed"] == ["Meta sign-in isn't set up on this platform yet."] and "OPERATOR_" not in json.dumps(s)
+    assert "access_token" not in json.dumps(s)
+    assert "OPERATOR_META_APP_ID" in meta_ads.status()["setup_needed"]
 
 def test_creative_inputs_from_thread(env, monkeypatch):
     from operator_ai import threads

@@ -8,6 +8,14 @@ from tests.exec_fakes import net  # noqa: F401
 from tests.test_api_exec import app, owner  # noqa: F401
 from tests.test_oauth_connect import ENV, BASE, creds, _go, _cb  # noqa: F401
 
+
+@pytest.fixture(autouse=True)
+def _connectors_switched_visible(monkeypatch):
+    """L-08: Google, Calendly, HighLevel and TikTok are hidden from members at launch (member_features connect.*). This file tests the
+    OAuth plumbing they will use once unhidden, so it runs with them switched visible; hidden = 404 is covered by test_L08_*."""
+    from operator_ai import member_features as MF
+    for k in [k for k in MF.FEATURES if k.startswith("connect.")]: monkeypatch.setitem(MF.FEATURES, k, {**MF.FEATURES[k], "visible": True})
+
 def _vault_plain(tid):
     with tenancy.use(tid): return json.dumps(connections._load())
 

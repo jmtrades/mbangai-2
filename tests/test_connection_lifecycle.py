@@ -13,6 +13,14 @@ from tests.exec_fakes import net, Resp  # noqa: F401
 from tests.test_api_exec import app, owner  # noqa: F401
 from tests.test_oauth_connect import ENV, BASE, creds, _go, _cb  # noqa: F401
 
+
+@pytest.fixture(autouse=True)
+def _connectors_switched_visible(monkeypatch):
+    """L-08: Google, Calendly, HighLevel and TikTok are hidden from members at launch (member_features connect.*). This file tests the
+    OAuth plumbing they will use once unhidden, so it runs with them switched visible; hidden = 404 is covered by test_L08_*."""
+    from operator_ai import member_features as MF
+    for k in [k for k in MF.FEATURES if k.startswith("connect.")]: monkeypatch.setitem(MF.FEATURES, k, {**MF.FEATURES[k], "visible": True})
+
 CAL_TOKEN = {"access_token": "cal_a1", "refresh_token": "cal_r1", "expires_in": 7200, "owner": "https://api.calendly.com/users/U1"}
 CAL_ME = {"resource": {"uri": "https://api.calendly.com/users/U1", "email": "owner@example.com"}}
 

@@ -57,7 +57,7 @@ def test_L07_every_member_get_route_is_clean(member):
     c = member["c"]; bad = []; n = 0
     for p in _gets(member["app"]):
         url = _fill(p, member["tid"])
-        try: r = c.get(url)
+        try: r = c.get(url, follow_redirects=False)   # an /api/* redirect into the web app (e.g. an OAuth callback) is not an API body
         except Exception: continue
         n += 1
         for m in BAD.finditer(r.text):

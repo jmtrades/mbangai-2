@@ -348,8 +348,10 @@ def test_wrong_app_secret_is_rejected_by_meta(env):
 
 def test_oauth_without_app_shows_setup(env):
     with tenancy.use(tenant()):
-        s = meta_ads.status(); assert not s["oauth_ready"] and "OPERATOR_META_APP_ID" in s["setup_needed"]
+        s = meta_ads.status(); assert not s["oauth_ready"] and s["setup_needed"] == ["Meta sign-in isn't set up on this platform yet."]   # L-07: member = plain words
+        assert "OPERATOR_" not in json.dumps(s)
         with pytest.raises(meta_ads.SetupNeeded): meta_ads.oauth_start("https://app.test/cb", "boss")
+    assert "OPERATOR_META_APP_ID" in meta_ads.status()["setup_needed"]   # the platform owner still sees what to set
 
 def test_oauth_round_trip_stores_long_lived_token(env, monkeypatch):
     monkeypatch.setenv("OPERATOR_META_APP_ID", "123"); monkeypatch.setenv("OPERATOR_META_APP_SECRET", SECRET); monkeypatch.setenv("OPERATOR_META_LOGIN_CONFIG_ID", "cfg9")

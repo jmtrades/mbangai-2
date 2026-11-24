@@ -1,4 +1,22 @@
-# Handoff (current): MASTER_FINAL on top of 062cbe0b (2026-11-23, session 3)
+# Handoff (current): push H + 1a gate (2026-11-23, session 4)
+
+- Gate: the 63 files red in the parallel run were rerun alone at 07413b60 (600 s each, ../alone_07413b60.txt): 35 still red. Those 35 alone
+  at 062cbe0b (../alone_base_062cbe0b.txt): 21 failing tests were head-only, all from L-07/L-08/L-09; everything else is equal at base
+  (baseline: cm_add_c87_ub u02, db_conn_cache, demo_split owner markers, grokparity2 publish, f140 /subprocessors, launch_final_security
+  CSP on "/", live_proof, parity_v5 (2), release_prep (2), uploads_scan, v1 backup, watchdog (2), web_a11y bundles, acceptance_b S9,
+  audit_fixes2 (2), backup_restore; test_robustness times out at 600 s at both).
+- Code fix: L-09's 200 "honest note" aliases for platform-owner console routes (/api/owner/brief, /api/owner/command/log, /api/owner/members,
+  /api/live/accountability, /api/live/onboarding, /api/evals, /api/beyond/links) are removed: members get the server-side 403 again (security
+  tests require it). The web never asks for them in a member workspace (runtime guards). /api/autopilot/rules/{id}/reset added to
+  live_ops.DEV_REVIEWED_ALLOWED.
+- Tests corrected (asserted replaced behaviour or followed a redirect): test_L09_member_ui_no_403 (owner-only calls must have their runtime
+  guard in source and still get 401/403/404 from the server), test_L07 (does not follow an /api/* redirect into the web bundle),
+  test_ship_fixes_20261115 voice status (L-09: GET 200 "not available", start 403), test_agent_meta + test_meta_run_ads (L-07: member card
+  in plain words; platform owner still gets env names), test_connect_security + test_connection_lifecycle (run with connect.* switched
+  visible: they test plumbing for when unhidden), test_api_exec (L-08: google_ads card not listed to a member; area endpoint still gives
+  the setup card). test_L41 unused import removed.
+
+# Handoff: MASTER_FINAL on top of 062cbe0b (2026-11-23, session 3)
 
 - Queue: CLAUDE_MASTER_FINAL_20261123.md replaces LAUNCH_TODAY, FULL_AUTONOMY v1/v2 and MASTER_ALL (MASTER_FINAL wins where they overlap).
   Summary in my words: five stages in strict order (1 launch blockers incl. sign-up F-1..F-5 and PART 4 pricing; 2 webinar/ad quality

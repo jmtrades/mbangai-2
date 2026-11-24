@@ -218,8 +218,11 @@ def test_member_voice_status_has_no_vendor_or_stack_names(monkeypatch):
     from tests.exec_fakes import tenant
     t = tenant()
     monkeypatch.delenv("OPERATOR_VOICE_MEMBERS", raising=False)
-    with tenancy.use(t):   # J10: voice is hidden from members by default (plain 403, no vendor names)
-        try: api_v5.va_home({"role": "owner", "username": "boss", "demo": 0}); raise AssertionError("voice should be gated")
+    with tenancy.use(t):   # J10 + L-09: voice is hidden from members by default; the page load gets a plain "not available yet" (200), no vendor names
+        got = api_v5.va_home({"role": "owner", "username": "boss", "demo": 0})
+        assert got["available"] is False and got["modes"] == {} and "stt" not in got and "phone" not in got
+        assert not any(w in json.dumps(got).lower() for w in ("provider", "whisper", "polly", "twilio", "webhook"))
+        try: api_v5.va_start({}, {"role": "owner", "username": "boss", "demo": 0}); raise AssertionError("starting voice should be gated")
         except HTTPException as e: assert e.status_code == 403 and "provider" not in str(e.detail).lower()
     monkeypatch.setenv("OPERATOR_VOICE_MEMBERS", "1")   # switched on: what members see still names no vendor or stack
     with tenancy.use(t):
