@@ -2573,3 +2573,8 @@ Live checks: /health 3a6585c7 after ~11 min; /readyz 200 (10 of 10), /ready 200;
 NOT checked live: S17-S19 (sign-up mail in a real inbox: needs a controlled test inbox) and L-01..L-09 signed in as a member (needs a QA TEST
   workspace; no account was created). Owed to the verifier.
 Next: MASTER_FINAL PART 4 (pricing, P-01..P-12).
+
+2026-11-23 Europe/London | Claude Code | session 4 cont.: PART 4 4a+4b shipped as 1181be36 (rollback/3a6585c7-20261123-1829)
+P-01/P-11 (test_pb_20261123a 4) and P-02/P-03 (test_pb_grant_monthly 6) pass; 32 price-book and 21 credits/grants related files pass alone; web verify
+  ok. Live: /health 1181be36, /readyz 200, /ready 200, lockdown 0 GAPs. Draft book NOT published and monthly grant NOT created (Junior/verifier).
+hypothesis 6.122.3 installed in .venv (approved). Next: 4c (P-04/P-05). Stopped at ~80% context per the standing rule.

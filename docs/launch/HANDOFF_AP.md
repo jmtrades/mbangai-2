@@ -1,4 +1,13 @@
-# Handoff (current): push H + 1a gate (2026-11-23, session 4)
+# Handoff (current): session 4 end (2026-11-23, ~80% context)
+
+- Live 1181be36: push H + 1a (3a6585c7) and PART 4 groups 4a+4b. Rollback tags rollback/062cbe0b-20261123-1745, rollback/3a6585c7-20261123-1829.
+  Live checks: /health sha, /readyz 200 (5/5), /ready 200, live_lockdown_check 0 GAPs, /api/owner/credit-grants/templates 401 signed out.
+- Owner actions now possible (Junior / verifier, NOT Claude): publish pb-2026-11-23a from the owner price-book screen; create the
+  "Free monthly allowance" grant from Credits > Launch credits (template button; confirm shows worst-case USD a month).
+- Note: until pb-2026-11-23a is published, the live book is still pb-2026-11-11c (open sign-up 200, warnings 25/10, no included coaching).
+- Where to resume: docs/launch/RESUME_AP.md (next = PART 4 group 4c).
+
+# Handoff: push H + 1a gate (2026-11-23, session 4)
 
 - Gate: the 63 files red in the parallel run were rerun alone at 07413b60 (600 s each, ../alone_07413b60.txt): 35 still red. Those 35 alone
   at 062cbe0b (../alone_base_062cbe0b.txt): 21 failing tests were head-only, all from L-07/L-08/L-09; everything else is equal at base

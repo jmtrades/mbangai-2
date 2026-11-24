@@ -1,45 +1,45 @@
 # Resume prompt
 
-Read `operator-ai/docs/launch/HANDOFF_AP.md` (top section) and the last AGENT_LOG entry. Live is still 062cbe0b: nothing after it is pushed.
+Read `operator-ai/docs/launch/HANDOFF_AP.md` (top section) and the last AGENT_LOG entry.
 
-## Queue (Ramsey, 23 Nov 2026 evening)
-`CLAUDE_MASTER_FINAL_20261123.md` (repo root, uncommitted, 242 kB: read it in sections) is now the ONE queue. It replaces LAUNCH_TODAY,
-FULL_AUTONOMY v1/v2 and MASTER_ALL; where they overlap MASTER_FINAL wins. Work it in its own order (its section 1.0), skip what is already
-live and say so.
+## Live (23 Nov 2026, session 4)
+- Push H + group 1a shipped as 3a6585c7 (rollback tag rollback/062cbe0b-20261123-1745). PART 4 groups 4a+4b shipped as 1181be36
+  (rollback tag rollback/3a6585c7-*). Check /health before starting: it should show 1181be36 or later.
 
-## Where it stopped (23 Nov, end of session 3, ~80% context)
-Local commits on windows-local-setup, NOT pushed (oldest first):
-- 9f6d822e L-01/A-01, ad96fd35 L-02, 4d102524 L-41 (grant mechanism, option B), e963a498 L-03/A-02, 8522dd32 L-04, bbd2eb3c L-05,
-  540175fc L-06/L-31 (jobs part), 09abb51a L-07/L-08/L-09, 3 HANDOFF commits (= "push H", from LAUNCH_TODAY).
-  A-01/A-02 are the v1 autonomy session's work, kept because their tests pass (test_A01_*, test_A02_*, test_L01_*: 13/13 on 23 Nov).
-- 8b6237f2 static guard: 2 new ruff findings from push H removed (control_intent duplicate "the", office_chat unused import).
-- 72646818 push H gate fixes: LaunchGrants table overflow wrapper; test_master_final_platform_b3 voice test corrected to L-09's 200.
-- ef79a1fd MASTER_FINAL push group 1a: F-1..F-5 PASS in code (test_F1_signup_mail_links 8, test_F2_F5_signup_copy 7; related 27 files
-  green; web verify ok). F-2 = not reproduced (copy already exact). Live checks S17-S19 UNTESTED (need the push + a controlled test inbox;
-  Gmail web/iOS/Android rendering is the verifier's).
+## Queue
+`CLAUDE_MASTER_FINAL_20261123.md` (repo root, uncommitted, 242 kB: read it in sections) is the ONE queue. PART 4 is at lines ~698-887.
 
-## Next, in order
-1. Finish the gate for push H + 1a. A parallel per-file run at fbaa8b86 was started (scratchpad gate.sh, 7 jobs) writing
-   C:/Users/ramse/mbangai/gate_fbaa8b86.txt (or .part.* files if it was cut off). In parallel it showed MANY more reds than the earlier
-   sequential partial run (../gate_e963a498.txt), mostly slow files: suspect load / shared-state contention, not regressions.
-   UPDATE: it finished (597 files); 63 files had reds, listed in C:/Users/ramse/mbangai/gate_fbaa8b86_red_files.txt (use it as the
-   gate.sh file list: `gate.sh <wt> <out> 1 <list>` runs them one at a time).
-   Re-run every red file ALONE at the newest commit (worktree ../wt_gate: `git -C ../wt_gate checkout --detach <sha>`), then the
-   still-red ones alone at ../wt_base (062cbe0b). Equal red at base = baseline (L-34 / environment); red only at head = regression, fix it.
-   Known baseline reds: test_parity_v5 GHL adapter, test_audit_fixes2 (2), test_backup_restore (1); test_acceptance_b scenario is a flake.
-   Also rerun with the newest commit: ruff F811/B033/B006/F841/F401 must show 0 new vs base (base 221 findings), web `npm run verify`.
-2. Push: rollback tag `rollback/062cbe0b-<yyyymmdd-hhmm>` on 062cbe0b, push the tag, push windows-local-setup and master (ff only).
-   /health = new sha, /readyz and /ready 200 (10 signed out); live checks for F-1..F-5 (S18/S19 as far as possible without a real inbox)
-   and L-01..L-09. AGENT_LOG entry (note A-01/A-02 kept, the corrected tests listed in HANDOFF).
-3. MASTER_FINAL push group 1b, remaining in order: PART 4 with L-41 (section 4.2 monthly recurrence + included coaching counter,
-   4.3 70/90% warnings, 4.4 tiers/packs shown, 4.6 landing numbers from the price book, PRICE_BOOK_DRAFT_20261123, tests P-01..P-12),
-   then check L-01..L-09 against MASTER_FINAL's wording (L-01 wants 200 control phrasings, L-02 wants outbound_filter + migration of old
-   fallback rows), then L-32, L-11, L-12, L-19, L-20, L-31 (orphan drafts), L-37, L-34. Then the Stage 1 close checklist (section 1.5).
-   Property suites: `hypothesis` is NOT installed; ask Ramsey before installing, or use seeded generators in agentic_evals/.
-   `codespell` is not installed either (F-2 uses a known-typo + doubled-word scan instead).
-- Held: tests/test_AP08_meta_reader.py (untracked, RED by design) for L-32 / AP-08.
+## PART 4 status
+- DONE 4a: PRICE_BOOK_DRAFT_20261123 (pb-2026-11-23a, NOT published: Junior/verifier publish it from the owner screen),
+  price_book.margin_table() + worst_credit_usd(). Tests P-01, P-11 = tests/test_pb_20261123a.py.
+- DONE 4b: monthly recurring grants (credit_grants recurrence, credit_grant_cycles, applies_to programme_members, TEMPLATES
+  "free_monthly_allowance", exposure worst_case_usd, GET /api/owner/credit-grants/templates, LaunchGrants.tsx repeats + template).
+  Tests P-02, P-03 = tests/test_pb_grant_monthly.py.
+- NEXT, in order (push after each group passes; don't stack):
+  4c P-04 included coaching counter (price book included_actions, checked in credits.require(); 0 charged under the cap, ledger
+     "included", quote says "Included: N of M left this month"; free_open key for non-programme free members) + P-05 control/reads free
+     at 0 (mostly L-01; add the Autopilot read/diagnose + kill switch cases).
+  4d P-06 warnings at 70%/90% used (banner once per cycle, 90% banner + one email, idempotent per member/cycle/threshold, never an
+     approval card; current code has low_balance_pcts + credit_wallet.warned_cycle) + P-07 upgrade suggestions (4.4 triggers only).
+  4e P-08 checkout test mode only; P-09 landing numbers from the book (scripts/export_price_book.py + prerender-door.mjs, no literal
+     numbers in web/src/door/Landing.tsx; copy in 4.6); P-10 /pricing matches the book.
+  4f P-12 property suite with hypothesis (installed in .venv: hypothesis 6.122.3, approved by Ramsey; add it to the dev/test
+     requirements file, not requirements.lock for prod).
+  Then MASTER_FINAL order: L-01..L-09 vs MASTER_FINAL wording (L-01 200 phrasings, L-02 outbound_filter + migration), L-32, L-11, L-12,
+  L-19, L-20, L-31 orphan drafts, L-37, L-34, then Stage 1 close checklist (section 1.5).
+
+## Gate method (this machine)
+- scratchpad alone.sh (copy below) runs each file alone, sequential, 600 s cap, clean env with OPERATOR_KNOWLEDGE_STORE pointed at the
+  main checkout. The parallel gate.sh WITHOUT that env made test_core / test_v2 / kb files fail (corpus 0): don't use it.
+- Per group: run the new tests + every test file that imports the touched modules, alone; web `npm run verify` (it bans the brand name
+  in UI code); ruff F811/B033/B006/F841/F401/F821/E9 on touched files; scripts/secret_scan.py --cached; staged blobs LF.
+- Known baseline reds (equal at 062cbe0b): see HANDOFF_AP top. test_robustness times out at 600 s at base too.
+- Some working-tree files are CRLF while the index is LF (630 files; git doesn't show them modified). When editing one, normalise to LF.
+- Python open(path, "wb") on a test file once failed with Errno 22 (lock); the Edit tool worked.
+
+alone.sh (copy at C:/Users/ramse/mbangai/alone.sh): `bash alone.sh <worktree> <outfile> <abs filelist> [logdir]` (the list path must be absolute: the script cd's first).
 
 Same rules: failing test first, never loosen an assertion (a corrected test is named in HANDOFF); Junior's CLAUDE_*.md / .txt prompts never
 committed; no git stash; don't touch data/knowledge_store (views/current shows " D": expected); Stripe TEST only; no env flips (hide in code);
-never the real ad account or the real GHL location (sandbox only); synthetic "QA TEST" data only; no force-push; no secrets; LF line endings
-(edit with binary IO, check staged blobs for CRLF with Python); one writer.
+never the real ad account or the real GHL location (sandbox only); synthetic "QA TEST" data only; no force-push; no secrets; LF line endings;
+one writer. Rollback tag before each push.
