@@ -103,9 +103,61 @@ def _cut(v, n):
 def _art(m):
     return m if re.match(r"^(?:a|an|the|my|our|your)\b", m, re.I) or m.endswith("s") else ("an " if m[:1].lower() in "aeiou" else "a ") + m
 
+_DURATION = re.compile(r"^(?:(?:a|an|the|my|our|your)\s+)?(?:\d{1,3}[- ](?:week|day|month|minute)s?|\d{1,3}-?(?:wk|d))\s+", re.I)
+
+
+def short_topic(topic):
+    """C-08: a shorter topic that still reads naturally: leading article / duration dropped ("12-week fat loss programme" -> "fat loss
+    programme"); never cut inside the noun phrase ("loss programme" was the live failure)."""
+    t = _DURATION.sub("", (topic or "").strip()).strip()
+    t = re.sub(r"^(?:a|an|the|my|our|your)\s+", "", t, flags=re.I)
+    return t or topic
+
+
+def truncated(line, topic):
+    """C-08: True when a hook uses the end of the topic without the words in front of it ("loss programme" without "fat")."""
+    full = short_topic(topic).lower(); w = full.split()
+    if len(w) < 3: return False
+    low = (line or "").lower()
+    for k in range(2, len(w)):
+        tail = " ".join(w[-k:])
+        if tail in low and full not in low and not re.search(r"\b" + re.escape(" ".join(w[-k - 1:])) + r"\b", low): return True
+    return False
+
+
+def grade(line, b):
+    """C-08: one score per hook (0-100): the ad compliance score, 0 when a quality control fails or the topic is cut short."""
+    ok, _why = qc(line, b.get("topic"), _anchors(b))
+    if not ok or truncated(line, b.get("topic")): return 0
+    return int(AC.check(line)["score"])
+
+
+_NUMW = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "a dozen": 12, "twenty": 20, "fifty": 50}
+
+
+def requested_count(text):
+    """C-08: "Write me 3 Meta ad hooks" -> 3; None when no count was asked for."""
+    m = re.search(r"\b(\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|a dozen|twenty|fifty)\s+(?:[\w-]+\s+){0,4}?hooks?\b", text or "", re.I)
+    if not m: return None
+    v = m.group(1).lower(); n = int(v) if v.isdigit() else _NUMW.get(v)
+    return n if n and 1 <= n <= 100 else None
+
+
+def pick(hooks_, b, n):
+    """C-08: the n best hooks by grade (>= 85 only), one angle at a time so the set isn't rewordings of one idea."""
+    scored = [dict(h, grade=grade(h["hook"], b)) for h in hooks_]
+    good = sorted([h for h in scored if h["grade"] >= 85], key=lambda h: -h["grade"])
+    out, by = [], {}
+    for h in good: by.setdefault(h["angle"], []).append(h)
+    while len(out) < n and any(by.values()):
+        for a in list(by):
+            if by[a] and len(out) < n: out.append(by[a].pop(0))
+    return out
+
+
 def short_brief(b):
     s = dict(b)
-    tw = b["topic"].split(); s["topic"] = " ".join(tw[-2:]) if len(tw) > 2 else b["topic"]
+    s["topic"] = short_topic(b["topic"])   # C-08: was the last two words ("loss programme")
     s["outcome"] = _cut(b["outcome"], 4); s["goal"] = _cut(b["goal"], 4); s["problem"] = _cut(b["problem"], 3)
     mw = b["mechanism"].split(); s["mechanism"] = " ".join(mw[-2:]) if len(mw) > 2 else b["mechanism"]
     s["common_advice"] = b["common_advice"]; s["objection"] = _cut(b["objection"], 4); s["action"] = s["topic"]

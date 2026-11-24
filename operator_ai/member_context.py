@@ -295,6 +295,10 @@ def get(user, purpose="chat", client_id=None, text=""):
     if ctx["past_outputs"]: used.append("past_outputs")
     if client: used.append(f"client:{client['id']}")
     ctx["used"] = used
+    try:   # C-11: facts typed in this message win over the saved profile
+        from . import turn_facts as _tf
+        ctx["turn_line"] = _tf.prompt_line(text or current_message())
+    except Exception: ctx["turn_line"] = ""
     ctx["block"] = block(ctx)
     ctx["built_from"] = built_from(ctx)
     return ctx
@@ -326,7 +330,7 @@ def block(ctx):
     who = f"this member's client {ctx['client']['name']}" if ctx.get("client") else "this member's business"
     pub = [f"{PLAIN.get(k, k.replace('_', ' '))}: {(price_text(p, '') or _money(p, p[k])) if k == 'price' else _t(p[k], 400)}" for k in p if k not in PRIVATE]
     priv = [f"{PLAIN.get(k, k.replace('_', ' '))}: {_t(p[k], 200)}" for k in p if k in PRIVATE]
-    parts = []
+    parts = [ctx["turn_line"]] if ctx.get("turn_line") else []   # C-11: this message first; it wins over the profile
     if pub: parts.append(f"FACTS ({who}; use them exactly, never invent others): " + "; ".join(pub))
     if currency_rule(p.get("currency")): parts.append(currency_rule(p.get("currency")))   # P1-3: one currency per offer
     if ctx.get("client") and ctx["client"].get("unverified"):

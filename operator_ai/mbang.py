@@ -278,6 +278,11 @@ def _context(subject):
     d = _mc.profile(subject, settings_fallback=False)
     keys = ("business_name", "niche", "offer", "price", "tone", "mechanism", "avatar", "result", "pain", "timeframe_days", "channels", "funnel", "ad_spend", "close_rate", "show_rate", "goal_90d", "bottleneck", "proof", "brand_style", "links", "assets", "website")
     bits = [f"{k.replace('_', ' ')}: {(_mc.price_text(d, '') or str(d[k])) if k == 'price' else str(d[k])[:400]}" for k in keys if d.get(k) not in (None, "")]
+    try:   # C-11: a price typed in this message wins over the profile's
+        from . import turn_facts as _tf
+        _tl = _tf.prompt_line(_mc.current_message())
+        if _tl: bits.insert(0, _tl)
+    except Exception: pass
     _cur = _mc.offer_currency(d)   # P1-3: one currency per offer (this message's symbol, else the profile's); never converted
     if _cur: bits.append(_mc.currency_rule(_cur).replace("CURRENCY: ", "currency rule: "))
     if str(d.get("voice_samples") or "").strip():   # ux1: their own words, so copy sounds like them (style only)

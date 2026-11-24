@@ -220,8 +220,17 @@ def t_hooks(turn, sid, c, user):
         ok, _ = H.qc(line, r["brief"]["topic"], H._anchors(H.brief_from(b))) if line else (False, [])
         if ok and line.lower() not in have and sum(1 for x in r["hooks"] if x["angle"] == (h.get("angle") if isinstance(h, dict) else "")) < 5 and isinstance(h, dict) and h.get("angle") in dict(H.ANGLES):
             r["hooks"].append({"angle": h["angle"], "angle_label": dict(H.ANGLES)[h["angle"]], "framework": "ai", "structure": "AI variant (checked)", "hook": line}); have.add(line.lower()); added += 1
+    want = H.requested_count(turn.user_text or "")   # C-08: "Write me 3 hooks" gets 3, the best graded, never ~20
+    if want:
+        r["hooks"] = H.pick(r["hooks"], H.brief_from(b), want)
+        if not r["hooks"]:
+            md = (f"I couldn't write {want} hook{'s' if want != 1 else ''} for {r['brief']['topic']} that pass the quality and ad-policy checks, "
+                  "so nothing was made and nothing was charged. Tell me the one result your clients get, in your words, and I'll try again.")
+            turn.step(sid, status="done", detail="none passed the checks"); turn.say(md)
+            return {"tool": "hooks", "final": True, "count": 0}
+        r["angles"] = len({h["angle"] for h in r["hooks"]})
     r["count"] = len(r["hooks"])
-    L = [f"## {r['count']} hooks for {r['brief']['topic']}", "", f"Who it's for: {r['brief']['audience']}. Every hook names the topic, is 8-14 words and passed the ad compliance check.", ""]
+    L = [f"## {r['count']} hook{'s' if r['count'] != 1 else ''} for {r['brief']['topic']}", "", f"Who it's for: {r['brief']['audience']}. Every hook names the topic, is 8-14 words and passed the ad compliance check.", ""]
     for aid, label in H.ANGLES:
         hs = [h for h in r["hooks"] if h["angle"] == aid]
         if hs: L += [f"### {label}"] + [f"{i}. {h['hook']}" for i, h in enumerate(hs, 1)] + [""]

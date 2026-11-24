@@ -373,11 +373,46 @@ class Turn:
         self.__dict__.setdefault("_guards", []).append(g)
         return g
 
+    def _own_profile(self):
+        """C-11: the member's saved profile, read once per turn (only to swap its stale price for the one typed in this message)."""
+        if "_ownprof" not in self.__dict__:
+            try:
+                u = getattr(self, "user", None); u = u.get("username") if isinstance(u, dict) else u
+                self._ownprof = member_context.profile(u) or {}
+            except Exception: self._ownprof = {}
+        return self._ownprof
+
+    _OL = re.compile(r"(?m)^([ \t]*)(\d{1,3})([.)])(?=\s)")
+
+    def _renumber(self, out):
+        """C-19: across streamed pieces, a list that started at 1 and then skips (1, 3) is renumbered (1, 2). Only at line starts."""
+        prev = getattr(self, "text", "") or ""
+        st = self.__dict__.setdefault("_ol", {"last": None})
+        lines = out.split("\n")
+        for i, line in enumerate(lines):
+            if i == 0 and prev and not prev.endswith("\n"): continue   # mid-line piece: not a line start
+            m = Turn._OL.match(line)
+            if not m:
+                if line.strip() and not line.startswith((" ", "\t")): st["last"] = None   # prose / a heading ends the list
+                continue
+            n = int(m.group(2))
+            if n == 1: st["last"] = 1; continue
+            if st["last"] is None or n <= st["last"]: st["last"] = None; continue      # not a list we saw start at 1
+            if n > st["last"] + 1: n = st["last"] + 1; lines[i] = f"{m.group(1)}{n}{m.group(3)}" + line[m.end():]
+            st["last"] = n
+        return "\n".join(lines)
+
     def _put(self, g, out, save=True):
         """Emit guarded text; the first piece of a new say()/stream() starts a new paragraph."""
         if not getattr(g, "_started", False):
             g._started = True
             if getattr(self, "text", "") and not self.text.endswith("\n\n"): self.emit({"t": "delta", "text": "\n" if self.text.endswith("\n") else "\n\n"}, save=False)
+        try:   # C-11: after the meaning guard (which keeps every figure it was given): their typed price wins over the profile's; no orphan "_"
+            from . import turn_facts as _tf
+            out = _tf.clean(out, getattr(self, "user_text", "") or "", Turn._own_profile(self))
+        except Exception: pass
+        try: out = Turn._renumber(self, out)   # C-19: a streamed list a guard took an item out of still counts 1, 2, 3
+        except Exception: pass
         self.emit({"t": "delta", "text": out}, save=save)
 
     def say(self, text, pace=True, facts="", post=None):
@@ -408,6 +443,11 @@ class Turn:
             if not g.raw.strip(): return Turn.say(self, fallback, post=post)
         out = g.flush()
         if out: Turn._put(self, g, out)
+        try:   # C-11: a pricing question answered without any amount ends with a range worked from their own typed price
+            from . import turn_facts as _tf
+            tail = _tf.price_tail(getattr(self, "user_text", "") or "", g.out)
+            if tail: return g.out + "\n\n" + Turn.say(self, tail, pace=False)
+        except Exception: pass
         return g.out
 
     def flush_held(self):

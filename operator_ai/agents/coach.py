@@ -66,6 +66,8 @@ def _run_student(question, history=None, student=None, _started=None, no_budget=
             elif isinstance(out, dict) and out.get("not_covered_honest"):   # P0-3: a genuine "the programme doesn't cover this" answer costs 0
                 if box is not None:   # our own charge box: one labelled 0-credit ledger row (credits.no_charge), never coach_answer
                     _fb.void_charge(); _fb.void_reason(NOT_COVERED_CHARGE_NOTE)
+                elif empty_honest(out.get("answer")) or out.get("answer") in _NOT_COVERED_I18N.values():   # C-09: nothing said -> 0 in chat too
+                    _fb.void_charge(); _fb.void_reason(NOT_COVERED_CHARGE_NOTE)
                 else:   # inside a chat turn's charge (agent chat): the turn's one row is labelled a short answer, not a coach answer
                     try: usage.relabel("Short answer"); usage.cap_open(usage.chat_quick_price())   # E-11: at most the chat_quick price
                     except Exception: pass
@@ -404,6 +406,8 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         _unc = getattr(r, "not_covered", None) or not_covered_platform(question, _unc_src)
         if _unc or (covered == "no" and not getattr(r, "method_cites", None) and not _m_used and not _m_n and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL))):
             answer = honest_not_covered(answer, _unc, question)
+            if src_lang != "en" and empty_honest(answer) and not_covered_line(src_lang):   # C-09: said in their language
+                answer = not_covered_line(src_lang)
             if cites: r.note(f"Not covered ({_unc or 'covered: no'}): {len(cites)} citation(s) removed; the passages don't cover it.")
             cites = []; covered = "no"; general = True; prov = "general"; honest = True
             try: r.member_stills = []
@@ -596,6 +600,26 @@ def _on_topic(text, question, limit=3):
     return "\n".join(out).strip()
 
 
+_NOT_COVERED_I18N = {   # C-09: the honest line in the member's language (no model needed)
+    "es": "Tu programa no cubre esto todavía, así que no hay una respuesta de tu material. No se ha cobrado nada.",
+    "fr": "Ton programme ne couvre pas encore ce sujet, donc il n'y a pas de réponse tirée de ton contenu. Rien n'a été facturé.",
+    "de": "Dein Programm deckt das noch nicht ab, daher gibt es keine Antwort aus deinem Material. Es wurde nichts berechnet.",
+    "pt": "O teu programa ainda não cobre isto, por isso não há resposta do teu material. Nada foi cobrado.",
+    "it": "Il tuo programma non copre ancora questo argomento, quindi non c'è una risposta dal tuo materiale. Non è stato addebitato nulla.",
+    "nl": "Je programma behandelt dit nog niet, dus er is geen antwoord uit je materiaal. Er is niets in rekening gebracht."}
+
+
+def not_covered_line(lang):
+    """C-09: "not covered, nothing charged" in the member's language ('' for English or a language we have no line for)."""
+    return _NOT_COVERED_I18N.get(str(lang or "").lower(), "")
+
+
+def empty_honest(answer):
+    """C-09: True when an honest not-covered answer carries nothing beyond the honesty line (and the redirect)."""
+    a = (answer or "").strip()
+    return bool(a) and NOT_COVERED_BP not in a and a.startswith(NOT_COVERED_LINE.split("{")[0])
+
+
 def honest_not_covered(answer, what=None, question=None):
     """A13: honesty line first, invented UI / screen / metric descriptions removed, anything left labelled general best practice.
     For a named platform (what set) the answer is short: no sentence that names the platform or describes any screen, menu or metric,
@@ -627,7 +651,7 @@ def honest_not_covered(answer, what=None, question=None):
     a = re.sub(r"(?im)^\s*(?:your move today:.*)$", "", a).strip() if plat is not None else a
     if question: a = _on_topic(a, question)   # P1-4: nothing off-topic after the honest line
     else: a = "\n".join(ln for ln in a.split("\n") if not _GENERIC_FILLER.search(ln)).strip()
-    if plat is not None and len(re.findall(r"\w+", a)) < 8: a = ""
+    if len(re.findall(r"\w+", a)) < 8: a = ""   # C-09: never a "General best practice" heading over nothing (or over a one-line prompt)
     if plat is not None:
         return head + ("\n\n" + NOT_COVERED_BP + "\n\n" + a if a else "") + "\n\n" + NOT_COVERED_REDIRECT
     return head + ("\n\n" + NOT_COVERED_BP + "\n\n" + a if a else "")

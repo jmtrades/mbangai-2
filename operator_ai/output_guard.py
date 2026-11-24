@@ -137,6 +137,7 @@ def guard(text, profile=None, member_text=""):
     try:   # A15: never show empty headings / "Label:" items or dangling fragments. fix-all P0-4: no cut-short notice here: this pass also
         from . import completeness as _cm   # runs on streamed segments and previews, so completeness is decided once on the saved deliverable
         t, _ = _cm.tidy(_cm.hygiene(t))
+        t = _cm.repair(t)   # C-19: renumber a list a removal left with a gap; close "to and" joints
     except Exception:
         pass
     try:   # C-10 / N-1: never a claim about which AI model runs the assistant, never a model comparison

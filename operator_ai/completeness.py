@@ -174,6 +174,46 @@ def hygiene(md):
     return "\n".join(out) if len(out) != md.count("\n") + 1 else md
 
 
+_OL = re.compile(r"^(\s*)(\d{1,3})([.)])(\s+)")
+_JOINTS = ((re.compile(r"\bto\s+(?:and|or)\s+"), "to "),                       # "who want to and get strong" (a removed verb phrase)
+           (re.compile(r"\b(and|or)\s+(?:and|or)\b"), r"\1"),                    # "want and and grow"
+           (re.compile(r"[ \t]+([,.;:!?])(?=\s|$)"), r"\1"))                    # "clarity , then proof ."
+
+
+def repair(md):
+    """C-19: what a removed claim leaves behind, put right: an ordered list that starts at 1 and skips (1, 3, 4) is renumbered, and
+    empty joints ("to and", "and and", " ,") are closed. Deliberate numbering (not starting at 1, or already consecutive) and code
+    blocks are left alone."""
+    if not md or not isinstance(md, str): return md
+    lines = md.split("\n"); code = False; runs, cur = [], []
+    for i, line in enumerate(lines):
+        if line.strip().startswith("```"):
+            code = not code
+            if cur: runs.append(cur); cur = []
+            continue
+        if code: continue
+        m = _OL.match(line)
+        if m:
+            if cur and len(m.group(1)) != len(_OL.match(lines[cur[-1]]).group(1)): runs.append(cur); cur = []
+            cur.append(i)
+        elif line.strip() and not line.startswith((" ", "\t")):
+            if cur: runs.append(cur); cur = []
+    if cur: runs.append(cur)
+    for run in runs:
+        nums = [int(_OL.match(lines[i]).group(2)) for i in run]
+        if len(nums) < 2 or nums[0] != 1 or nums == list(range(1, len(nums) + 1)): continue
+        if any(b <= a for a, b in zip(nums, nums[1:])): continue
+        for k, i in enumerate(run, 1):
+            lines[i] = _OL.sub(lambda m: f"{m.group(1)}{k}{m.group(3)}{m.group(4)}", lines[i], count=1)
+    out, code = [], False
+    for line in lines:
+        if line.strip().startswith("```"): code = not code
+        if not code and not line.strip().startswith("```"):
+            for rx, rep in _JOINTS: line = rx.sub(rep, line)
+        out.append(line)
+    return "\n".join(out)
+
+
 _MARK_LINE = re.compile(r"(?m)^[^\n]*(?:" + re.escape(CUT_MARK) + r"|This isn't complete yet\. Ask me to|you were charged half for this one)[^\n]*\n?")
 
 

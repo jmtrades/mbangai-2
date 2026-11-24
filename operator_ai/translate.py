@@ -5,12 +5,12 @@ AI layer (when ai_token_budget > 0): translate the cited English answer into the
 import re
 
 STOP = {
- "fr": {"le", "la", "les", "des", "est", "comment", "pourquoi", "je", "mon", "mes", "une", "avec", "pour", "dans", "quel", "quelle", "faire", "sur", "pas", "ne", "du", "au", "mais", "vous", "nous", "qui", "de", "améliorer", "aux"},
+ "fr": {"le", "la", "les", "des", "est", "comment", "pourquoi", "je", "mon", "mes", "une", "avec", "pour", "dans", "quel", "quelle", "faire", "sur", "pas", "ne", "du", "au", "mais", "vous", "nous", "qui", "de", "améliorer", "aux", "un", "ton", "ta", "tes", "votre", "trouver", "relancer", "écrire"},   # C-09
  "es": {"el", "los", "las", "es", "cómo", "como", "por", "qué", "que", "mi", "mis", "una", "con", "para", "en", "cuál", "hacer", "pero", "usted", "del", "muy", "tengo", "puedo", "de", "mejorar", "hago", "no"},
  "de": {"der", "die", "das", "und", "ist", "wie", "warum", "ich", "mein", "meine", "mit", "für", "nicht", "ein", "eine", "auf", "zu", "kann", "soll", "sollte", "wir", "sie", "mehr", "verbessern", "meiner", "meinen", "bei"},
  "it": {"il", "lo", "gli", "è", "come", "perché", "mio", "mia", "miei", "con", "per", "una", "che", "non", "posso", "fare", "della", "delle", "nel", "sono", "migliorare", "ho", "cosa", "quale", "di"},
  "nl": {"het", "een", "hoe", "waarom", "ik", "mijn", "met", "voor", "niet", "kan", "moet", "wat", "zijn", "verbeteren", "meer", "ook", "naar", "bij", "van", "deze", "dat", "mijn"},
- "pt": {"o", "os", "as", "é", "como", "por", "que", "meu", "minha", "uma", "com", "para", "em", "qual", "fazer", "mas", "você", "do", "da", "muito", "tenho", "posso", "não", "nas", "nos", "na", "no", "de", "melhorar", "aumentar"},
+ "pt": {"o", "os", "as", "é", "como", "por", "que", "meu", "minha", "uma", "com", "para", "em", "qual", "fazer", "mas", "você", "do", "da", "muito", "tenho", "posso", "não", "nas", "nos", "na", "no", "de", "melhorar", "aumentar", "um", "eu", "devo", "faço", "escrevo", "cobrar", "seu", "sua", "teu", "tua"},   # C-09
 }
 EN = {"the", "is", "how", "why", "what", "my", "with", "for", "in", "do", "can", "i", "to", "of", "and", "should"}
 GLOSSARY = {
@@ -71,7 +71,7 @@ NAMES = {**LANG_FULL, "en": "English"}
 SCRIPTS = [("ja", r"[\u3040-\u30ff]"), ("ko", r"[\uac00-\ud7af]"), ("zh", r"[\u4e00-\u9fff]"), ("ar", r"[\u0600-\u06ff]"),
            ("ru", r"[\u0400-\u04ff]"), ("hi", r"[\u0900-\u097f]")]   # order matters: Japanese text also uses CJK ideographs
 
-MARKS = {"es": r"[¿¡ñ]", "pt": r"[ãõ]|ção|ções", "de": r"[ßäöü]", "fr": r"[èêëœ]|ç(?!ão)"}
+MARKS = {"es": r"[¿¡ñ]", "pt": r"[ãõ]|ção|ções|ço\b", "de": r"[ßäöü]", "fr": r"[èêëœ]|ç(?!ão|o\b)"}   # C-09: "faço" is Portuguese
 
 def detect(text):
     t = text or ""
