@@ -10,6 +10,12 @@ Read `operator-ai/docs/launch/HANDOFF_AP.md` (top section) and the last AGENT_LO
   2. A2 = MASTER_FINAL PART 4 4c..4f (see "PART 4 status" below: P-04/P-05, P-06/P-07, P-08/P-09(=C-13)/P-10, P-12) + AG-9, AG-13,
      NEW-56, NEW-16, NEW-45 (DFY §5.1, §5.3). Then B1.. per DFY §6.2 (§1Q quality engine first).
 - DFY file: §6.2 push table at ~line 2638; §5.1 AG list at ~2155; §5.3 PART 4 at ~2433.
+- WHERE I STOPPED (session 5 end, 24 Nov ~20:00 GMT, live c7d44aec):
+  - CLAUDE_CORRECTIONS_1181be36.md / _3a6585c7.md: finished (C-13 moves to A2/P-09, C-25 Junior).
+  - CLAUDE_DONE_FOR_YOU_AUTOPILOT_20261124.md: §6.2 row A1 done (bar the copy-credits item in NEXT_PASS); row A2 started (AG-16, 17, 31, 32
+    done); next = A2's PART 4 work (§5.3 at ~2433), AG-9, AG-13, NEW-56, NEW-16, NEW-45. §1Q / §2 read only in outline.
+  - CLAUDE_MASTER_FINAL_20261123.md: PART 4 4c not started (P-04 first). After PART 4: the MASTER_FINAL order below.
+  - The last local commit (AGENT_LOG live lines + this section) is not pushed: ship it with the next push.
 
 ## Live (24 Nov 2026, session 5): 1b3da393 (push 1); push 2 (rollback/1b3da393-20261124-1942) adds the C group, C-12, C-24, A1a, A1b AG-10, A2 AG-16/17/31.
 
