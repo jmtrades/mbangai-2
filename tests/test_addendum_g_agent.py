@@ -88,7 +88,12 @@ def test_credit_cap_and_step_cap_stop_the_loop(monkeypatch, tools):
     from operator_ai import usage
     t = FakeTurn("anything"); t.charge_box = {"tokens": 10_000_000}
     agent_loop.after_round(t, t.user_text, t.user, {}, "ai", [{"tool": "research"}], [{"tool": "research", "error": True}])
-    assert seen == [] and any("credit cap" in kw.get("label", "") for _, kw in t.steps)
+    # LAUNCH_MASTER P0-05 / AG-39 (corrected): every step failed, so nothing is charged and the stop says so, not "credit cap"
+    assert seen == [] and any("nothing was charged" in kw.get("label", "") for _, kw in t.steps)
+    tc = FakeTurn("anything"); tc.charge_box = {"tokens": 10_000_000}
+    agent_loop.after_round(tc, tc.user_text, tc.user, {}, "ai", [{"tool": "research"}, {"tool": "coach"}],
+                           [{"tool": "research", "error": True}, {"tool": "coach", "summary": "ok"}])
+    assert seen == [] and any("credit cap" in kw.get("label", "") for _, kw in tc.steps)
     t2 = FakeTurn("anything")
     many = [{"tool": "funnel_math", "n": i} for i in range(agent_loop.MAX_STEPS)]
     agent_loop.after_round(t2, "x", t2.user, {"observe": True}, "ai", many, [{"tool": "research", "error": True}] + [{"tool": "funnel_math"}] * (agent_loop.MAX_STEPS - 1))

@@ -499,13 +499,15 @@ class Turn:
                 box["closed"] = True
                 try:
                     from . import credits as _crf
-                    _crf.no_charge("A step didn't finish: not charged", (getattr(self, "user", None) or {}).get("username"))
+                    _why = _no_charge_reason(self)   # AG-39: the label names the real reason ("the page didn't open")
+                    _crf.no_charge(_why[:1].upper() + _why[1:], (getattr(self, "user", None) or {}).get("username"))
                 except Exception: pass
             elif _nothing_made(self):   # L-04: a question back, a refusal or "nothing was made": 0 credits, a "No charge" row says why
                 box["closed"] = True
                 try:
                     from . import credits as _crn
-                    _crn.no_charge("Question back to you: not charged", (getattr(self, "user", None) or {}).get("username"))
+                    _why = _no_charge_reason(self)   # AG-39: a failed browse is "page didn't open", never "question back"
+                    _crn.no_charge(_why[:1].upper() + _why[1:], (getattr(self, "user", None) or {}).get("username"))
                 except Exception: pass
             else:
                 try:   # retest 29b01706 (A15): an answer that went out cut short is charged half
@@ -1346,6 +1348,15 @@ def _already_built(user, tid, text):
                 url = m.get("url") or s.get("url") or f"/s/{s['slug']}"
                 return (f"That's already built: **{m.get('title') or 'your pages'}** is here:\n{url}\n\nI haven't built it again and nothing "
                         "was charged. Say what to change (\"change the headline to ...\") or \"publish it\" when you're happy.")
+        # P0-01 / AG-10b: copy builds (sales copy, emails, content plan, ad set) are not sites. The chat's last finished assistant turn
+        # holds its deliverables in messages.meta; when that turn made one, a bare go-ahead means "that", not "write it again".
+        last = db.q("SELECT meta FROM messages WHERE thread_id=? AND role='assistant' AND text<>'' ORDER BY id DESC LIMIT 1", (tid,), one=True)
+        dl = ((json.loads((last or {}).get("meta") or "{}") or {}).get("deliverables") or []) if last else []
+        dl = [d for d in dl if isinstance(d, dict) and d.get("id")]
+        if dl:
+            items = "\n".join(f"- **{d.get('title') or d.get('skill_title') or 'Your document'}**: [open it](#/deliverables?id={d['id']})" for d in dl[:4])
+            return (f"That's already done:\n{items}\n\nI haven't written it again and nothing was charged. Say what to change "
+                    "(\"change the headline to ...\") or \"make a new version\" if you want a fresh one (that's quoted first).")
     except Exception:
         traceback.print_exc()
     return None
@@ -3308,6 +3319,19 @@ def _all_steps_failed(turn):
     """AG-1 (DFY A1): every tool step this turn ended in error and nothing usable was made: the turn costs 0."""
     st = list((getattr(turn, "__dict__", {}).get("_step_status") or getattr(turn, "_step_status", None) or {}).values())
     return bool(st) and all(s == "error" for s in st) and not _made_something(turn)
+
+BROWSE_STEP_TOOLS = {"browse", "browser", "fetch", "web", "web_research", "research", "review_work", "ig_read", "yt_read", "read_page"}
+
+def _no_charge_reason(turn):
+    """P0-05 / AG-39: the "No charge: ..." ledger label names the real reason. A turn whose steps failed is never called a question back."""
+    failed = [e.get("tool") or "" for e in (getattr(turn, "events", None) or []) if isinstance(e, dict) and e.get("t") == "step"
+              and (getattr(turn, "_step_status", None) or getattr(turn, "__dict__", {}).get("_step_status") or {}).get(e.get("id")) == "error"]
+    if failed:
+        if any(t in BROWSE_STEP_TOOLS for t in failed): return "the page didn't open, so nothing was read: not charged"
+        return "a step didn't finish: not charged"
+    text = (getattr(turn, "text", "") or "").strip()
+    if bool(getattr(turn, "clarifying", False)) or text.endswith("?"): return "Question back to you: not charged"
+    return "nothing was made: not charged"
 
 def _nothing_made(turn):
     """L-04: True when the turn made nothing the member can use: no deliverable, no built card, and the reply is a question back

@@ -45,6 +45,12 @@ def _over_cap(turn):
         return credits.cost("tokens", int(box.get("tokens") or 0)) >= usage.chat_cap() * CAP_SHARE
     except Exception: return False
 
+def _stop_label(results):
+    """P0-05 / AG-39: the credit-cap wording only when something chargeable ran; when every step failed nothing is charged, so say that."""
+    rs = [r for r in results or [] if isinstance(r, dict)]
+    if rs and all(r.get("error") for r in rs): return "Stopped: those steps didn't work, so nothing was charged"
+    return "Stopped to stay inside this message's credit cap"
+
 def _obs(results):
     keep = ("tool", "error", "needs", "blocked", "final", "score", "title", "url", "words", "summary", "top_fixes", "count", "status", "query", "sources",
             "page_text", "read", "deliverables", "queued")
@@ -88,7 +94,7 @@ def after_round(turn, text, user, p, how, calls, results):
         if steps >= MAX_STEPS:
             turn.step(f"x{rnd}", label="Stopped at the step limit for one message", status="done", detail=f"{steps} steps"); break
         if _over_cap(turn):
-            turn.step(f"x{rnd}", label="Stopped to stay inside this message's credit cap", status="done", detail="Ask again to carry on"); break
+            turn.step(f"x{rnd}", label=_stop_label(results), status="done", detail="Ask again to carry on"); break
         turn.emit({"t": "status", "text": "Checking the results and planning the next step"})
         nxt, say = _replan(A, turn, text, user, results, rnd)
         fetched = first_fetch or _fetched(results)
