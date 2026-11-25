@@ -1,4 +1,25 @@
-# Handoff (current): session 7, ONE_PROMPT_20261125 PART 1 blockers (2026-11-25, Europe/London = GMT)
+# Handoff (current): session 8, REBUILD_MASTER v4 step 2 blockers (2026-11-25, Europe/London = GMT)
+
+- Queue: CLAUDE_REBUILD_MASTER_v4_20261125.md (uncommitted; saved to docs/launch/_private/, now in .gitignore). Start check 05:48 GMT:
+  /health 2a0f1ff1 (= origin/master), /readyz 200, /ready 200 (3.2 s cold). No half-done item. Skipped as live/verified: AG-1,
+  AG-10a, AG-16, AG-17, AG-19, AG-31, AG-32, AG-36, P0-02/AG-33, P0-03 receipt (PART 0.4 list).
+- NOT DEPLOYED: v4 says deploy only 00:00-06:00 London (P0-10 owner decision); the work was gated after 06:00, so it is on
+  windows-local-setup only (CI runs; Render deploys master). Next session deploys it in the window first (RESUME_AP session 8).
+- B1 P0-01: live saved the go-ahead reply without its "That's already done" opening (the whole-reply pass dedupes stock phrases), so
+  the next go-ahead saw no deliverables and rebuilt. Now the reply's meta has goahead_ref + deliverables_ref; the look-back reads meta.
+  Test test_B1_six_goaheads_one_build (6 go-aheads through run_turn, opening line stripped as on live).
+- B2 SW-1: FAIL_LIMIT_USER default 8 (was 100): 8 fails per username, any IP, then 429 + Retry-After. Lock message no longer says
+  "this device". The log prints once per worker which header gave client_ip ("client_ip source: ...") — check Render logs.
+- B3 P0-07: /ready, /readyz, /api/health serve the cache at any age; a refresh stuck > 60 s no longer blocks the next; caches warm
+  at boot on Render. B4 SW-2: all-blocked tool steps (status blocked/needs_fix/not_connected) cost 0; Google Ads asks for the link.
+- B5 AG-30: script asks ("30-second video ad script") go to methodlab ad_script (new cold_30 kind), never creative render.
+- N-5 quote ignores email domains; N-7 ledger "Build: <deliverable title>"; N-8 rules out only words after the negation, names the
+  dropped step; N-9 practice webhook token under practice_verify_token (older vaults read the same way), member field Not set.
+- Tests corrected (asserted replaced behaviour): test_SW1 other-visitor case, test_agentic_fixes room test, test_launch_final_security
+  F-014 test + message, test_ship_fixes_20261115 ip_a/ip_b (all B2); test_connection_lifecycle fields_set, test_chain_e2e token (N-9).
+- Gate: B group 194 related files alone + N group 72, clean env. Reds all baseline: audit_fixes2 x2 (Windows chmod, no flock),
+  grokparity2 publish, parity_v5 x2, readiness_candidate, watchdog_policy x2 (N-1), dr_gaps x11. Secret scan 0. Lint equal to base.
+- Signed-in live checks: UNTESTED (not deployed; no QA login). Owner: P0-10 still open (deploy window until storage moves).
 
 - Queue: CLAUDE_ONE_PROMPT_20261125.md (uncommitted). Start check: /health d15112ae, /readyz 200, /ready 200 (3.2 s cold), no half-done
   item in the tree. Skipped as already live: AG-1, AG-10a, AG-16, AG-17, AG-19 charging, AG-31, P0-05 (verified by the verifier).

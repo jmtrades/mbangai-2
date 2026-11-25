@@ -39,3 +39,9 @@ Push 3 (26afd53e, rollback/7d4eadd4-20261125-0451): SW-2 + P0-01 completion + P0
   load-only (acceptance_a S5 passes 3/3 alone at head and base). Live 05:01:11 GMT after 502 from 04:59:30. /ready 0.22-0.27 s, /readyz
   0.12 s after 20 s gaps; /api/health 3.6 s on its first call after boot, then 0.2 s. P0-10: Render disk service, no zero-downtime (owner).
   Stopped here at ~80% context; RESUME_AP.md session 7 has the next steps.
+
+2026-11-25 05:45-06:50 Europe/London (GMT) | Claude Code | session 8: REBUILD_MASTER v4 step 2, B1-B5 (a2614e03) + N-5/7/8/9 (4590cfdc) + 15ad2037
+Start: /health 2a0f1ff1, /readyz 200, /ready 200 (3.2 s). v4 saved to docs/launch/_private/ (gitignored).
+Red first: test_B1_six_goaheads_one_build, test_SW1 B2 case, test_B3_probes_cached_after_idle, test_B4_preflight_block_costs_0,
+  test_B5_script_ask_returns_script, test_N_group_v4. Gates alone, clean env: 194 + 72 related files; reds all baseline.
+Pushed windows-local-setup only. NOT deployed: v4 deploy window is 00:00-06:00 London; next session deploys first (RESUME_AP s8).

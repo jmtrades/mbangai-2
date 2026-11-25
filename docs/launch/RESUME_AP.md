@@ -1,5 +1,21 @@
 # Resume prompt
 
+## Session 8 (25 Nov 2026, 05:45-06:50 GMT): WHERE I STOPPED
+- Queue: CLAUDE_REBUILD_MASTER_v4_20261125.md (repo root, uncommitted; copy at docs/launch/_private/REBUILD_MASTER.md, gitignored).
+  It replaces ONE_PROMPT and every older queue. READ ME FIRST step 2 order. Rule: DEPLOY ONLY 00:00-06:00 Europe/London (P0-10).
+- Done and gated, on windows-local-setup (CI only), NOT on master / NOT live yet: a2614e03 B1 (P0-01 go-ahead meta ref), B2 (SW-1
+  username lock at 9th try), B3 (P0-07 probes cached at any age + boot warm-up), B4 (SW-2 pre-flight blocks free, Google Ads asks for
+  the link), B5 (AG-30 script asks write a timed script); 4590cfdc N-5, N-7, N-8, N-9 (= LT-176 / P0-09 verify-token part); 15ad2037
+  test correction.
+- FIRST THING NEXT SESSION, inside 00:00-06:00 London only: rollback tag rollback/2a0f1ff1-<date-time>, fast-forward master to
+  windows-local-setup, push master, then /health = new sha, /readyz, /ready, live smoke (LT-62 anon: 8x401 then 429 for one
+  throwaway username from two clients; /ready after a 5+ min idle < 0.5 s). Outside that window: keep working, push the branch only.
+- NEXT items, in order: P0-08 + card-aware go-ahead (vslfunnel intake card "Use defaults" must build the carded product or say
+  "this needs 1,100; you have N"), P0-09 rest (strip internal refs like "esbupucpql:545-615" from /api/ops/retention/onboarding-sequence),
+  P0-11, N-1, then P0-N5, P0-04, P0-12, P0-13, P1-01, P0-SEC, PART Z SW-3..SW-12, then READ ME FIRST step 3 (critic).
+- Gate method unchanged (alone.sh, clean env). Worktree ../wt_v4 (branch v4-next) exists; remove it when done (`git worktree remove`).
+- CRITIC: not built yet (step 3).
+
 ## Session 7 (25 Nov 2026, from 01:20 GMT): WHERE I STOPPED
 - Queue: CLAUDE_ONE_PROMPT_20261125.md (repo root, uncommitted; replaces the older queue files). PART 1 section 4 order, then PART 2
   (launch master) from P0-02 on, PART Z after P0 and before P2.
