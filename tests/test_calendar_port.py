@@ -261,8 +261,8 @@ def test_http_owner_only_approval_names_the_calendar_and_cancel_is_the_rollback(
     from tests.test_parity_v3 import client
     o = client("owner")
     st = o.get("/api/calendar/port").json()
-    assert st["kind"] == "demo" and st["note"] == "Demo calendar: bookings are practice only" and st["demo"] is True
-    assert len(st["slots"]) == 2 and all(s["demo"] is True and s["source"] == "Demo calendar" for s in st["slots"])
+    assert st["kind"] == "demo" and st["note"] == "Demo calendar: bookings are practice only" and st["practice"] is True and "demo" not in st
+    assert len(st["slots"]) == 2 and all(s["practice"] is True and "demo" not in s and s["source"] == "Demo calendar" for s in st["slots"])
     slot, qid = _propose()
     assert client("setter").post(f"/api/queue/{qid}/decide", json={"decision": "approved"}).status_code == 403
     assert client("setter").post(f"/api/queue/{qid}/cancel-booking").status_code == 403

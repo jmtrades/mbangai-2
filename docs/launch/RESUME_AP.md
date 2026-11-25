@@ -1,5 +1,19 @@
 # Resume prompt
 
+## Session 10 (25 Nov 2026, 19:38 GMT on): WHERE I STOPPED
+- ONE queue now: PASTE_INTO_CLAUDE.md (repo root, uncommitted). Branch `claude/operator-ai-100` (push the branch after each group;
+  never master / main; no deploys). `git switch claude/operator-ai-100` first. No stash.
+- Read PROGRESS_100_PERCENT.md: its "Next action" line is where to start. HANDOFF_AP top has the detail.
+- Done: W1.1 calendar port, W1.8 no-placeholder gate, W1.2 contract module, W1.3 Loom review module (63 new tests).
+- NEXT, in order: (1) resume the W0 baseline (641 files, 48 done; see HANDOFF) and fix every red with a T0 triage row; W0.3 socket guard
+  in tests/conftest.py. (2) W1.2 adapters: the seven review modules return / embed a ReviewResult. (3) W1.3 wiring (chat + uploads + STT
+  hook; drop the yt-dlp Loom pull). (4) W1.4 check-in engine. (5) W1.5, W1.6, W1.7. Then W2 ... W8.
+- Still owed from v4 (needs Ramsey's OK against the file's "no deploys"): the 00:00-06:00 fast-forward of master to windows-local-setup.
+- Fast loop: `bash ../t1.sh tests/test_x.py` (clean env). Gate: `bash ../alone.sh <worktree> <out> <abs list>`; never run the gate and a
+  baseline at once (the machine saturates: ~2 min per file).
+
+# Resume prompt
+
 ## Session 8 (25 Nov 2026, 05:45-06:50 GMT): WHERE I STOPPED
 - Queue: CLAUDE_REBUILD_MASTER_v4_20261125.md (repo root, uncommitted; copy at docs/launch/_private/REBUILD_MASTER.md, gitignored).
   It replaces ONE_PROMPT and every older queue. READ ME FIRST step 2 order. Rule: DEPLOY ONLY 00:00-06:00 Europe/London (P0-10).

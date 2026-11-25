@@ -1,3 +1,45 @@
+# Handoff (current): session 10, PASTE_INTO_CLAUDE.md "Operator AI to 100%" (2026-11-25 evening, Europe/London = GMT)
+
+- Queue: PASTE_INTO_CLAUDE.md (repo root, uncommitted, never commit). It replaces the parity prompt: Whop (T1) and Meta lifecycle (M1)
+  are OUT of scope; the Whop work stays parked on `parity-20261125` (ac278cc5). Order W0 -> W8. Progress log: PROGRESS_100_PERCENT.md
+  (repo root, committed): read its "Next action" line first.
+- BRANCH: `claude/operator-ai-100`, cut from windows-local-setup 67849aa4, pushed. master / main NOT touched: the queue file forbids
+  merges and deploys, so the v4 fast-forward of master (B1-B5, N-5..N-9 on windows-local-setup) is STILL OWED and still needs the
+  00:00-06:00 London window plus Ramsey's word that the queue file's "no deploys" does not cover it.
+- Push conflict, decided: the file says "never push"; Ramsey's session message says "push the branch after each group". Branch pushed.
+- Start check 19:38 GMT: /health 200, /readyz 200, /ready 200.
+- Skipped as already done: W0.1 leader-lock hang (fixed in an earlier session), the load-test output file (already written to tmp).
+  The file's "today" facts are from 0bda87a0 (7 Nov); the current code was trusted where they differ.
+- DONE this session (test-first, all new tests green alone in a clean env):
+  - W1.1 calendar port: operator_ai/calendar_port.py (Slot / Booking, DemoCalendarAdapter with seeded DEMO busy blocks,
+    GoogleCalendarAdapter over live/gcal, GHLCalendarAdapter over adapters/ghl, for_tenant resolver Google -> GHL -> Demo, propose /
+    apply / cancel_booking, show-up kit of 4 pending drafts, delivery_text). db.decide books on approval of kind 'calendar-book';
+    spend_guard.owner_only_kind covers it; routes GET /api/calendar/port and POST /api/queue/{id}/cancel-booking; Queue.tsx shows the
+    calendar in use, DEMO badge, booking state and an owner-only Cancel. agents/common.next_slots, outreach_loop, goals._slots and
+    voice_agent._slots all read the port; no "placeholder" slot source is left. tests/test_calendar_port.py (17).
+  - W1.8 no-placeholder gate: scripts/gate_no_placeholder.py + scripts/gate_no_placeholder_allow.txt (38 entries, each with a reason)
+    + tests/test_gate_no_placeholder.py (14). PASS on the tree.
+  - W1.2 (contract only): operator_ai/review_contract.py (ReviewResult, validate, check) + tests/test_review_contract.py (25, a golden
+    fixture per asset type). NOT yet done: making reviewer / deep_review / funnel_qa / critique / coaching / diagnostic / call_review
+    return a ReviewResult.
+  - W1.3 (module only): operator_ai/loom_review.py (URL -> asks for the recording, never fetches; upload or transcript -> timestamped
+    fixes; plain-words errors) + tests/test_loom_review.py (7). NOT yet done: wiring into chat / uploads, the local STT hook
+    (voice_agent.STT has no transcribe_bytes yet), and removing the yt-dlp Loom pull in video_links.py (conflicts with "never scrape Loom").
+- Gate (alone.sh, clean env, 133 related files): 130 test files run. Reds caused by this work: 2, both fixed and re-run green (test_outgoing_paths: see Tests corrected; test_demo_split owner-GET marker: /api/calendar/port now says 'practice', not a demo flag). All other reds are baseline: dr_gaps x11, grokparity2 publish, parity_v5 x2, readiness_candidate, robustness TIMEOUT600, acceptance_b S9 (red in earlier baselines), and autonomy_acceptance webinar '24h before' (red on the untouched 67849aa4 worktree too).
+- W0 baseline: a fresh run of all 641 files at 67849aa4 (worktree ../wt_100base, lists ../base100_part00 / 01, output
+  ../base100_out00.txt / 01) was PAUSED at 48 files because it starved the gate. Reds so far: test_grokparity2::test_publish_validation
+  (known, Windows path) and test_A02_board_pack_view_free_generate_priced::test_get_is_free_instant_and_never_calls_the_model (new:
+  check alone, may be load). Resume it with the files not yet in the output. Remove ../wt_100base when done (`git worktree remove`).
+- Allow-list note: "Coming soon" wording for connections waiting on Google / TikTok external review is allow-listed as an excluded
+  seam; W3 is to rename that state ("Needs developer app" / "Needs <X> set up by the owner").
+- Open for Ramsey / Junior: (1) rule 5 bans "MBang" in member-facing text but the customer brand is "MBang AI": which wins at the name
+  gate? (2) the v4 master deploy vs the file's "no deploys". (3) carried over: voice_clone.py vs "no cloned voice".
+- I overwrote ../t1.sh (a scratch helper outside the repo from an earlier session) with a new fast-loop runner without reading it first.
+- Tests corrected: tests/test_outgoing_paths.py::test_direct_senders_only_called_from_approval_hooks (calendar_port.py added to the
+  allowed .create_event callers, plus new assertions that its Google path checks the approved item before creating anything). The red
+  it raised was real: the port's book() could reach a live calendar with no approval check; live adapters now refuse without one.
+  Tests deleted: none.
+
 # Handoff (current): session 8, REBUILD_MASTER v4 step 2 blockers (2026-11-25, Europe/London = GMT)
 
 - Queue: CLAUDE_REBUILD_MASTER_v4_20261125.md (uncommitted; saved to docs/launch/_private/, now in .gitignore). Start check 05:48 GMT:

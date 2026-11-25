@@ -1,8 +1,8 @@
 # Operator AI → 100%: progress log
 Branch: claude/operator-ai-100 (cut from windows-local-setup 67849aa4; Whop work stays parked on parity-20261125)
 Started: 2026-11-25 19:38 Europe/London   Last update: 2026-11-25 21:05
-Current item/task: W1.1 calendar port (code + tests done, gate running) ; W0 baseline run in progress
-Next action: read the W1.1 gate output (C:/Users/ramse/mbangai/g1_out0*.txt), fix any red it caused, commit + push the branch, then W1.8 gate script, then W1.2 review contract.
+Current item/task: W0 baseline (paused at 48 of 641 files) ; W1.2 adapters next
+Next action: resume the baseline in ../wt_100base with the files not yet in ../base100_out00.txt / 01 (never alongside a gate), give every red a T0 row and fix it; then make the seven review modules return a ReviewResult (W1.2), then wire loom_review into chat + uploads (W1.3).
 
 Queue file: PASTE_INTO_CLAUDE.md (repo root, uncommitted, never committed). It supersedes the parity prompt; T1 Whop and M1 Meta are out of scope.
 
@@ -26,14 +26,14 @@ Queue file: PASTE_INTO_CLAUDE.md (repo root, uncommitted, never committed). It s
 | W0.2 name leak in /api/coaching | todo (verify in the baseline run) | tests/test_coaching.py | - | |
 | W0.3 network guard + isolation | todo | - | - | alone.sh already points HTTP(S)_PROXY at 127.0.0.1:9; the autouse socket guard is still to add |
 | W0.4 every other red | todo | - | - | Waiting for the baseline list |
-| W1.1 calendar port | doing (gate running) | tests/test_calendar_port.py (17) | operator_ai/calendar_port.py (new), agents/common.py, outreach_loop.py, goals.py, voice_agent.py, db.py, spend_guard.py, app.py, web/src/views/Queue.tsx | See Decisions 1-3 |
-| W1.2 review contract | todo | | | |
-| W1.3 Loom review | todo | | | video_links.py can pull Loom audio with yt-dlp when OPERATOR_YTDLP is set: must go (never scrape Loom) |
+| W1.1 calendar port | done (gated, pushed) | tests/test_calendar_port.py (17) | operator_ai/calendar_port.py (new), agents/common.py, outreach_loop.py, goals.py, voice_agent.py, db.py, spend_guard.py, app.py, web/src/views/Queue.tsx | See Decisions 1-3 |
+| W1.2 review contract | doing | tests/test_review_contract.py (25) | operator_ai/review_contract.py | Contract + validate done; the 7 review modules do not return it yet |
+| W1.3 Loom review | doing | tests/test_loom_review.py (7) | operator_ai/loom_review.py | Module done; not wired into chat / uploads; STT hook missing; video_links.py can pull Loom audio with yt-dlp when OPERATOR_YTDLP is set: must go (never scrape Loom) |
 | W1.4 check-in engine | todo | | | |
 | W1.5 fulfilment flows | todo | | | |
 | W1.6 citations | todo | | | |
 | W1.7 lead grades | todo | | | |
-| W1.8 no-placeholder gate | todo | | | |
+| W1.8 no-placeholder gate | done | tests/test_gate_no_placeholder.py (14) | scripts/gate_no_placeholder.py, scripts/gate_no_placeholder_allow.txt | 38 allow-list entries, each with a reason |
 
 ## T0 triage table (one row per baseline failure)
 Known reds at 67849aa4 before the fresh baseline finishes (from the session 8 gate):
@@ -48,6 +48,9 @@ Known reds at 67849aa4 before the fresh baseline finishes (from the session 8 ga
 | test_watchdog_policy x2 | slow waits (N-1) | todo | |
 | test_dr_gaps x11 | Linux desktop binaries (Xvfb, xauth, xdotool) absent on Windows | todo | |
 | test_robustness | 600 s timeout | todo | |
+| test_autonomy_acceptance::test_a_webinar_plan_launch_run_and_follow_through | '24h before' reminder missing; red at 67849aa4 too (looks time-of-day dependent) | todo | |
+| test_acceptance_b::TestScenario9Content | red in earlier baselines (order / flaky) | todo | |
+| test_outgoing_paths::test_direct_senders_only_called_from_approval_hooks | new caller of .create_event (calendar_port) | stale test + code: live adapters now require an approved item; allowed-caller set extended with new assertions | this commit |
 
 ## Decisions (choices made without asking)
 1. Branch: claude/operator-ai-100 from windows-local-setup, not from parity-20261125, so the parked Whop work is not in it.
@@ -67,4 +70,5 @@ Known reds at 67849aa4 before the fresh baseline finishes (from the session 8 ga
   (web check already bans the name in UI code). To settle at the name gate (W8 / §9.4): flag for Ramsey/Junior, do not guess.
 
 ## Full-suite runs (timestamp, summary line, log path)
-- 2026-11-25 20:20 baseline at 67849aa4: running (2 shards, alone.sh).
+- 2026-11-25 20:20 baseline at 67849aa4: paused at 48 of 641 files (it starved the gate).
+- 2026-11-25 group 1 gate: 130 related files alone, clean env; only baseline reds left (see HANDOFF_AP top).

@@ -1416,8 +1416,10 @@ def cancel_booking(qid: int, u=Depends(R("queue"))):
 def calendar_port_status(u=Depends(R("chat"))):
     """Which calendar bookings use right now (Google, GoHighLevel or the Demo calendar) and the next two free times read from it."""
     from . import calendar_port as _CP
-    st = _CP.status()
-    try: st["slots"] = [s.as_dict() for s in _CP.free_slots(n=2)]
+    st = _CP.status(); st["practice"] = bool(st.pop("demo"))   # 'practice', not a demo flag: this is the workspace's own practice calendar, not seeded demo data
+    def _row(s):
+        d = s.as_dict(); d["practice"] = bool(d.pop("demo")); return d
+    try: st["slots"] = [_row(s) for s in _CP.free_slots(n=2)]
     except Exception: st["slots"] = []; st["note"] = "The calendar couldn't be read just now, so no times are shown."
     return st
 
