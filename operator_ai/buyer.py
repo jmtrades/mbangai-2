@@ -44,10 +44,11 @@ def client_ip(request):
     """The connecting IP. X-Forwarded-For is only believed from loopback (the public proxy, which strips any client-sent value and adds
     the real one); a direct caller can't pick its own rate-limit bucket by sending the header."""
     ip = request.client.host if request.client else "?"
-    hdr = _ip_header()
-    if hdr:
+    for hdr in _ip_headers():
         # G2: on Render every request passes Cloudflare's edge, which OVERWRITES CF-Connecting-IP with the visitor's address (also when
         # the owner's own Cloudflare sits in front), so a client can't pick it and no proxy-hop count has to be guessed.
+        # SW-1: Render does not always pass CF-Connecting-IP on; its edge sets True-Client-IP instead. Without it the hop rule below took
+        # the last X-Forwarded-For entry, which is the edge hop (it rotates per request), so the sign-in lock never filled up.
         v = (request.headers.get(hdr) or "").strip()
         if v: return v[:64]
     hops = _trusted_hops()
@@ -61,14 +62,17 @@ def client_ip(request):
         fwd = (request.headers.get("x-forwarded-for") or "").split(",")[-1].strip()
         if fwd: return fwd[:64]
     return ip
-def _ip_header():
-    """G2: the edge-set client-IP header to trust. OPERATOR_CLIENT_IP_HEADER wins ("off" disables); on Render it defaults to
-    cf-connecting-ip (Render's edge is Cloudflare); elsewhere none."""
+def _ip_headers():
+    """G2 / SW-1: the edge-set client-IP headers to trust, in order. OPERATOR_CLIENT_IP_HEADER wins ("off" disables); on Render it
+    defaults to cf-connecting-ip then true-client-ip (both written by Render's edge); elsewhere none."""
     import os as _o
     v = (_o.environ.get("OPERATOR_CLIENT_IP_HEADER") or "").strip().lower()
-    if v in ("off", "none", "0"): return ""
-    if v: return v
-    return "cf-connecting-ip" if _o.environ.get("RENDER") else ""
+    if v in ("off", "none", "0"): return ()
+    if v: return tuple(x.strip() for x in v.split(",") if x.strip())
+    return ("cf-connecting-ip", "true-client-ip") if _o.environ.get("RENDER") else ()
+def _ip_header():
+    """Kept for callers that want one name: the first trusted header (or "")."""
+    h = _ip_headers(); return h[0] if h else ""
 def _trusted_hops():
     """G2: how many proxies in front of the app append to X-Forwarded-For. OPERATOR_TRUSTED_PROXY_HOPS wins (e.g. 2 with Cloudflare
     proxying in front of Render); on Render it defaults to 1 (Render's edge); elsewhere 0 (only the local public proxy, below)."""

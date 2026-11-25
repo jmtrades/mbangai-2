@@ -141,7 +141,10 @@ def _counts(keys, now):
             c.execute("DELETE FROM fails WHERE t < ?", (now - FAIL_WINDOW,))
             return {k: [r[0] for r in c.execute("SELECT t FROM fails WHERE k=? AND t>=? ORDER BY t", (_key(k), now - FAIL_WINDOW))] for k in keys}
         finally: c.close()
-    except Exception:
+    except Exception as e:
+        try:
+            from . import ops_alerts; ops_alerts.report("auth.login_fails_read", e)
+        except Exception: print("login_fails read:", type(e).__name__)
         return {k: [x for x in _MEM.get(k, []) if now - x < FAIL_WINDOW] for k in keys}
 def throttled(ip, username):
     """Seconds to wait before another attempt (0 = go ahead)."""
@@ -156,7 +159,11 @@ def note_failure(ip, username):
             c = _fdb()
             try: c.executemany("INSERT INTO fails (k, t) VALUES (?, ?)", [(_key(k), now) for k in keys])
             finally: c.close()
-        except Exception:
+        except Exception as e:
+            # SW-1: no longer silent. Memory is per worker, so the lock is weaker until the file works again: tell the owner.
+            try:
+                from . import ops_alerts; ops_alerts.report("auth.login_fails_write", e)
+            except Exception: print("login_fails write:", type(e).__name__)
             for k in keys: _MEM.setdefault(k, []).append(now)
             if len(_MEM) > 10000: _MEM.clear()
 def clear_failures(ip, username):
