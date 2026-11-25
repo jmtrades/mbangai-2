@@ -356,7 +356,8 @@ def test_bad_attempts_from_ip_a_do_not_block_ip_b():
     try:
         for _ in range(20): auth.note_failure("203.0.113.10", "cap18-test")
         assert auth.throttled("203.0.113.10", "cap18-test") > 0          # the hammering device is slowed down
-        assert auth.throttled("198.51.100.7", "cap18-test") == 0         # the member's own device signs in normally
+        assert auth.throttled("198.51.100.7", "cap18-test") > 0          # v4 B2: 8+ fails lock the username on every device
+        assert auth.throttled("198.51.100.7", "cap18-other") == 0        # other members on that device are not locked
     finally:
         auth._FAILS.clear()
 
