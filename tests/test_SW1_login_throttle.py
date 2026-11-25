@@ -57,8 +57,10 @@ def test_ninth_wrong_password_is_429_with_retry_after_and_success_clears(app, mo
     assert codes == [401] * 8
     r = c.post("/api/auth/login", json={"username": name, "password": "wrong-pass-1"}, headers=_render_headers())
     assert r.status_code == 429 and int(r.headers.get("retry-after", "0")) > 0
-    # another visitor is not locked out by this one
+    # v4 B2: the lock is on the username, so another visitor trying the same name is locked too; a different name is not
     other = c.post("/api/auth/login", json={"username": name, "password": "wrong-pass-1"}, headers=_render_headers("192.0.2.200"))
+    assert other.status_code == 429
+    other = c.post("/api/auth/login", json={"username": "qa-test-sw1-other", "password": "wrong-pass-1"}, headers=_render_headers("192.0.2.200"))
     assert other.status_code == 401
     # a successful sign-in clears this visitor's count
     auth.clear_failures("198.51.100.77", name)
@@ -78,3 +80,24 @@ def test_fails_db_write_error_is_reported_not_swallowed(monkeypatch):
     for _ in range(8): auth.note_failure("192.0.2.1", "qa-test-sw1-x")
     assert auth.throttled("192.0.2.1", "qa-test-sw1-x") > 0
     auth._MEM.clear()
+
+
+def test_B2_username_lock_at_ninth_try_from_two_clients(app, monkeypatch):  # noqa: F811
+    """v4 B2 (26afd53e live: 17 x 401, then 429 on the 18th from another client): 8 wrong passwords for ONE username lock it at the
+    9th try, whatever IP each try came from (two different clients alternating here, and one with no edge header at all)."""
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.delenv("OPERATOR_CLIENT_IP_HEADER", raising=False); monkeypatch.delenv("OPERATOR_TRUSTED_PROXY_HOPS", raising=False)
+    monkeypatch.delenv("OPERATOR_LOGIN_FAILS_PER_USER", raising=False)
+    auth._FAILS.clear(); buyer._RL.clear()
+    c = TestClient(app)
+    name = "qa-test-b2-nobody"
+    n = itertools.count(1)
+    def hdrs():   # client A has True-Client-IP; client B has only a rotating edge hop in X-Forwarded-For (no edge header)
+        i = next(n)
+        return _render_headers("198.51.100.31") if i % 2 else {"x-forwarded-for": f"203.0.113.{i}, 172.70.{i}.9"}
+    codes = [c.post("/api/auth/login", json={"username": name, "password": "wrong-pass-1"}, headers=hdrs()).status_code for _ in range(8)]
+    assert codes == [401] * 8, codes
+    r = c.post("/api/auth/login", json={"username": name, "password": "wrong-pass-1"}, headers=hdrs())
+    assert r.status_code == 429 and int(r.headers.get("retry-after", "0")) > 0, r.status_code
+    assert "device" not in r.json().get("detail", "").lower()   # the lock is on the account, so the message doesn't blame a device
+    auth._FAILS.clear()

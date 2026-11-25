@@ -109,9 +109,10 @@ def _session(u, prefix=""):
 # error with that file falls back to the old per-process memory store (fail-safe for sign-in, never fail-open to zero). ----
 import threading as _th, os as _os, sqlite3 as _sq
 _FLOCK, FAIL_WINDOW, FAIL_LIMIT = _th.Lock(), 900, 8
-# F-014 / NR-29: the 8-try lock is on the (device IP, username) PAIR, so someone hammering a member's name from elsewhere can't lock
-# that member out. A much higher per-username ceiling (OPERATOR_LOGIN_FAILS_PER_USER, default 100) still slows guessing spread over many IPs.
-FAIL_LIMIT_USER = max(FAIL_LIMIT, int(_os.environ.get("OPERATOR_LOGIN_FAILS_PER_USER", "100") or 100))
+# v4 B2 (SW-1 / LT-62, replaces F-014 / NR-29's 100-try ceiling): 8 failed tries for one USERNAME in 15 minutes lock it, whatever IP
+# they came from. On live the client IP is not always stable (edge headers vary by client), so the (IP, username) pair alone never filled.
+# The pair and the per-IP cap stay. OPERATOR_LOGIN_FAILS_PER_USER can raise it (never below 8).
+FAIL_LIMIT_USER = max(FAIL_LIMIT, int(_os.environ.get("OPERATOR_LOGIN_FAILS_PER_USER", "8") or 8))
 def _keys(ip, username):
     u = username.lower(); return {("ip", ip): FAIL_LIMIT_IP, ("pair", f"{ip}|{u}"): FAIL_LIMIT, ("user", u): FAIL_LIMIT_USER}
 FAIL_LIMIT_IP = max(FAIL_LIMIT, int(_os.environ.get("OPERATOR_LOGIN_FAILS_PER_IP", "20") or 20))   # stress test 12 Nov 2026: 25 wrong passwords got no 429 at 40
@@ -175,7 +176,7 @@ def clear_failures(ip, username):
             try: c.executemany("DELETE FROM fails WHERE k=?", [(_key(k),) for k in keys])
             finally: c.close()
         except Exception: pass
-LOCKED_MSG = "Too many attempts from this device. Try again in {m} minute(s), or reset your password."
+LOCKED_MSG = "Too many sign-in attempts. Try again in {m} minute(s), or reset your password."   # v4 B2: the lock is per account too
 def end_session(t):
     if isinstance(t, str) and t: db.x("DELETE FROM sessions WHERE token=?", (th(t),))
 

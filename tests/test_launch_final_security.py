@@ -130,13 +130,14 @@ def test_member_coach_run_is_an_allow_list():
     other = {"id": 8, "agent": "webinar_ops", "output": {"title": "T", "method": "x"}}; assert A.member_run_view(other) is other   # only coach answers are narrowed here
 
 
-# ---- F-014: a lockout can't be used against a member ----
+# ---- F-014, replaced by v4 B2 (SW-1 / LT-62): 8 fails lock the username everywhere for 15 minutes; reset password still works ----
 def test_bad_attempts_from_one_ip_do_not_lock_the_member_out_elsewhere():
     auth._FAILS.clear()
     for _ in range(20): auth.note_failure("198.51.100.20", "Member@Shop.example")
     assert auth.throttled("198.51.100.20", "member@shop.example") > 0     # the hammering device waits
-    assert auth.throttled("198.51.100.21", "member@shop.example") == 0    # the member, anywhere else, signs in
-    assert "from this device" in auth.LOCKED_MSG and "reset your password" in auth.LOCKED_MSG
+    assert auth.throttled("198.51.100.21", "member@shop.example") > 0     # v4 B2: the username is locked on every device
+    assert auth.throttled("198.51.100.21", "other@shop.example") == 0     # other members are not
+    assert "too many sign-in attempts" in auth.LOCKED_MSG.lower() and "reset your password" in auth.LOCKED_MSG   # v4 B2: per account too
     for i in range(auth.FAIL_LIMIT_USER): auth.note_failure(f"203.0.113.{i % 250}", "spread@shop.example")
     assert auth.throttled("192.0.2.99", "spread@shop.example") > 0        # guessing spread over many addresses is still slowed
     auth._FAILS.clear()

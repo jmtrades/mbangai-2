@@ -325,7 +325,8 @@ class Turn:
         db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (self.text[:20000], json.dumps({"agent": 1, "status": status, "events": evs,
              "deliverables": self.deliverables, "ms": int((time.time() - self.t0) * 1000),
              "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "w": WORKER_ID,
-             **({"credits": self.cost_credits} if self.__dict__.get("cost_credits") else {}), **({"assistant": self.assistant} if getattr(self, "assistant", None) else {}),
+             **({"credits": self.cost_credits} if self.__dict__.get("cost_credits") else {}),
+             **({"goahead_ref": True, "deliverables_ref": self.goahead_ref} if self.__dict__.get("goahead_ref") is not None else {}), **({"assistant": self.assistant} if getattr(self, "assistant", None) else {}),
              **({"memory": self.memory_meta()} if self.__dict__.get("memory_rule_ids") or self.__dict__.get("memory_ids") else {})}, default=str)[:400000], self.mid))
 
     def memory_meta(self):
@@ -495,7 +496,7 @@ class Turn:
         if box is not None:
             if status == "error": box["closed"] = True   # a turn that failed charges nothing
             elif _wrong_tool_guard(self, getattr(self, "user_text", "") or ""): box["closed"] = True   # LB-04: made by the wrong tool -> not charged
-            elif _all_steps_failed(self):   # AG-1: every step failed and nothing was made: 0 credits, a "No charge" row says why
+            elif _all_steps_failed(self) or _all_steps_blocked(self):   # AG-1 / v4 B4: every step failed or was blocked before it ran: 0 credits, a "No charge" row says why
                 box["closed"] = True
                 try:
                     from . import credits as _crf
@@ -638,6 +639,7 @@ REVIEW_INTENT = re.compile(r"\b(?:review|critique|score|rate|audit|tear down|fee
 CALL_INTENT = re.compile(r"\b(?:sales call|discovery call|closing call|call transcript|my call|this call|the call|call recording)\b", re.I)
 LEADS_INTENT = re.compile(r"\b(?:find|get|pull|give me)\b[^.?!\n]{0,20}\b(?:\d+\s+)?(?:leads|prospects)\b", re.I)
 CREATIVE_INTENT = re.compile(r"\b(?:generate|make|create|render|produce|do|give me|need|want)\b[^.?!\n]{0,30}\b(?:image|picture|photo|video|creative|visual|graphic|thumbnail)s?\b", re.I)
+RENDER_TOO = re.compile(r"\b(?:render|film it|(?:make|turn) (?:it|the script|that) into (?:a|the) video|(?:and|then) (?:make|render|produce|create) (?:it|the video|the ad))\b", re.I)
 MEDIA_AD = re.compile(r"\b(?:video|image|picture|photo|visual|graphic|static|creative)\s+ads?\b|\bads?\s+(?:video|image|creative|visual)s?\b", re.I)
 BROWSE_INTENT = re.compile(r"\b(?:open|read|look at|visit|check out|go to|pull up|screenshot|view|see)\b", re.I)
 RESEARCH_INTENT = re.compile(r"^\s*(?:please\s+|can you\s+)?(?:research|look up|search(?: the web)?(?: for)?|google|find out|what are (?:people|competitors) (?:saying|doing|running))\b|\b(?:on the web|online research|competitor research|market research)\b", re.I)
@@ -654,6 +656,8 @@ def creative_intent(t):
     """A request for an actual generated image/video (not the written ads package)."""
     t = t or ""
     if re.search(r"\b(?:package|hooks?|scripts?|copy|briefs?|campaign)\b", t, re.I) and not MEDIA_AD.search(t): return None
+    # v4 B5 (AG-30): "write a 30-second video ad script" is a script ask, not a render, unless the render is asked for in words
+    if re.search(r"\bscripts?\b", t, re.I) and not RENDER_TOO.search(t): return None
     if MEDIA_AD.search(t) or (CREATIVE_INTENT.search(t) and not re.search(r"\bads\b", t, re.I)):
         return "video" if re.search(r"\b(?:video|clip|reel|motion|animated)\b", t, re.I) else "image"
     return None
@@ -1342,34 +1346,44 @@ ALREADY_REPLY = ("That's already done", "That's already built")
 def _already_built(user, tid, text):
     """AG-10 (DFY A1b): a bare go-ahead in a chat that already has a finished build, with no cost card waiting for its Go ahead, gets
     that build's link: nothing is rebuilt or charged. Returns the reply, or None."""
-    if not tid or not GO_AHEAD.match(text or ""): return None
+    return _already_built_ref(user, tid, text)[0]
+
+def _already_built_ref(user, tid, text):
+    """v4 B1: (reply or None, the deliverables it points at). run_turn saves those on the reply's meta (goahead_ref + deliverables_ref),
+    so the next go-ahead finds them from meta, whatever the whole-reply pass did to the reply's opening words."""
+    if not tid or not GO_AHEAD.match(text or ""): return None, []
     try:
         from . import automation, paused_builds, sites
-        if automation.peek(tid) or tid in _ASK: return None   # a held plan ("Run it") or a question back owns this go-ahead
-        if any(r.get("thread_id") == tid for r in paused_builds.awaiting((user or {}).get("username")) or []): return None
+        if automation.peek(tid) or tid in _ASK: return None, []   # a held plan ("Run it") or a question back owns this go-ahead
+        if any(r.get("thread_id") == tid for r in paused_builds.awaiting((user or {}).get("username")) or []): return None, []
         for s in sites.mine(user):
             m = sites._meta(s["slug"])
             if m.get("thread_id") == tid:
                 url = m.get("url") or s.get("url") or f"/s/{s['slug']}"
-                return (f"That's already built: **{m.get('title') or 'your pages'}** is here:\n{url}\n\nI haven't built it again and nothing "
-                        "was charged. Say what to change (\"change the headline to ...\") or \"publish it\" when you're happy.")
+                return ((f"That's already built: **{m.get('title') or 'your pages'}** is here:\n{url}\n\nI haven't built it again and nothing "
+                         "was charged. Say what to change (\"change the headline to ...\") or \"publish it\" when you're happy."), [])
         # P0-01 / AG-10b: copy builds (sales copy, emails, content plan, ad set) are not sites. The chat's last finished assistant turn
         # holds its deliverables in messages.meta; when that turn made one, a bare go-ahead means "that", not "write it again".
         # P0-01 completion: an earlier "That's already done" reply is skipped, so a second go-ahead still finds the build it was about
         dl = []
         for last in db.q("SELECT text, meta FROM messages WHERE thread_id=? AND role='assistant' AND text<>'' ORDER BY id DESC LIMIT 8", (tid,)) or []:
+            _lm = json.loads(last.get("meta") or "{}") or {}
+            if _lm.get("goahead_ref"):   # v4 B1: an earlier go-ahead reply is known by its meta flag, never by its (rewritable) text
+                if _lm.get("deliverables_ref"): dl = _lm["deliverables_ref"]; break
+                continue
             if str(last.get("text") or "").startswith(ALREADY_REPLY): continue
-            dl = ((json.loads(last.get("meta") or "{}") or {}).get("deliverables") or [])
+            dl = _lm.get("deliverables") or []
             break
         dl = [d for d in dl if isinstance(d, dict) and d.get("id")]
         if dl:
             def _t(d): return re.sub(r"[*_`\[\]]+", "", str(d.get("title") or d.get("skill_title") or "Your document")).strip() or "Your document"
             items = "\n".join(f"- {_t(d)}: [open it](#/deliverables?id={d['id']})" for d in dl[:4])   # no bold: a scrub ate the opening ** on live
-            return (f"That's already done:\n{items}\n\nI haven't written it again and nothing was charged. Say what to change "
-                    "(\"change the headline to ...\") or \"make a new version\" if you want a fresh one (that's quoted first).")
+            return ((f"That's already done:\n{items}\n\nI haven't written it again and nothing was charged. Say what to change "
+                     "(\"change the headline to ...\") or \"make a new version\" if you want a fresh one (that's quoted first)."),
+                    [{k: d.get(k) for k in ("id", "title", "skill", "skill_title") if d.get(k) is not None} for d in dl[:4]])
     except Exception:
         traceback.print_exc()
-    return None
+    return None, []
 
 def _priced_page_action(text):
     """C-12: in a paying workspace a page/funnel/webinar build asked in chat is the priced hosted build (price_book funnel_build /
@@ -2464,8 +2478,9 @@ def run_turn(tid, mid, user, text):
             else: turn.say(ig["say"])
             return turn.finish()
         from . import agent_lead, vslfunnel, webinarrun
-        _ab = _already_built(user, tid, text)   # AG-10: "yes, go ahead and build it" after a finished build: its link, no rebuild, 0 credits
+        _ab, _abref = _already_built_ref(user, tid, text)   # AG-10: "yes, go ahead and build it" after a finished build: its link, no rebuild, 0 credits
         if _ab:
+            turn.goahead_ref = _abref   # v4 B1: saved on this reply's meta, so the next go-ahead finds the same build
             turn.emit({"t": "plan", "how": "rules", "tools": []}); turn.say(_ab); return turn.finish()
         if webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
         if vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
@@ -3364,6 +3379,14 @@ def _all_steps_failed(turn):
     st = list((getattr(turn, "__dict__", {}).get("_step_status") or getattr(turn, "_step_status", None) or {}).values())
     return bool(st) and all(s == "error" for s in st) and not _made_something(turn)
 
+BLOCKED_STEP = ("blocked", "needs_fix", "not_connected", "preflight_blocked")
+
+def _all_steps_blocked(turn):
+    """v4 B4 (SW-2 / LT-61): every tool step this turn stopped at a pre-flight block or a connect state (none ran) and nothing usable
+    was made: the turn costs 0. The step status decides, never the reply's wording."""
+    st = list((getattr(turn, "__dict__", {}).get("_step_status") or getattr(turn, "_step_status", None) or {}).values())
+    return bool(st) and all(s in BLOCKED_STEP or s == "error" for s in st) and any(s in BLOCKED_STEP for s in st) and not _made_something(turn)
+
 BROWSE_STEP_TOOLS = {"browse", "browser", "fetch", "web", "web_research", "research", "review_work", "ig_read", "yt_read", "read_page"}
 
 def _no_charge_reason(turn):
@@ -3373,6 +3396,7 @@ def _no_charge_reason(turn):
     if failed:
         if any(t in BROWSE_STEP_TOOLS for t in failed): return "the page didn't open, so nothing was read: not charged"
         return "a step didn't finish: not charged"
+    if _all_steps_blocked(turn): return "not connected or blocked, so nothing ran: not charged"   # v4 B4: the step status decides
     text = (getattr(turn, "text", "") or "").strip()
     if CONNECT_OR_BLOCK.search(text) and re.search(r"\bnothing (?:ran|was (?:sent|run|charged))|so i couldn'?t", text, re.I):
         return "not connected or blocked, so nothing ran: not charged"   # SW-2 / LT-61

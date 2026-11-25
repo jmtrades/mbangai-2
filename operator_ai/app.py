@@ -718,22 +718,23 @@ def _job_workers():
         return 0, "leader_stale"
     except Exception: return jobs.alive(), "self"
 _READY = {"at": 0.0, "body": None}
-# P0-07 / C-24: probes never wait on their slow checks. Once an answer exists it is served at once; when it is older than its window a
-# background thread refreshes it (stale-while-revalidate). Past PROBE_HARD_S the probe computes inline again (a stuck refresh can't
-# keep an old "ready" forever).
+# P0-07 / C-24 / v4 B3: probes never wait on their slow checks. Once an answer exists it is served at once, at ANY age (live: the first
+# /ready after a 5 minute idle recomputed inline, 3.6-4.6 s); when it is older than its window a background thread refreshes it
+# (stale-while-revalidate). Only the refresh is time-limited: one running longer than PROBE_HARD_S no longer blocks the next one. A
+# refresh that finds the box not ready clears the cache, so the next probe computes and says so.
 PROBE_HARD_S = 60
-_REFRESHING = set()
+_REFRESHING = {}
 def _refresh_bg(name, fn, *a):
     with _REFRESH_L:
-        if name in _REFRESHING: return
-        _REFRESHING.add(name)
+        if name in _REFRESHING and time.time() - _REFRESHING[name] < PROBE_HARD_S: return
+        _REFRESHING[name] = time.time()
     import contextvars as _cv
     ctx = _cv.copy_context()   # the same workspace binding as the probe that asked (a member's /api/health stays that member's)
     def run():
         try: ctx.run(fn, *a)
         except Exception: pass
         finally:
-            with _REFRESH_L: _REFRESHING.discard(name)
+            with _REFRESH_L: _REFRESHING.pop(name, None)
     threading.Thread(target=run, name=f"probe-refresh-{name}", daemon=True).start()
 _REFRESH_L = threading.Lock()
 @app.get("/ready")
@@ -745,7 +746,7 @@ async def ready_route():   # P0-07: answers on the event loop from the last "rea
     return JSONResponse(body, status_code=code)
 def _ready_cached():
     hit = _READY["body"]; age = time.time() - _READY["at"]
-    if hit is not None and age < PROBE_HARD_S:
+    if hit is not None:   # v4 B3: any age
         try: jw, src = _job_workers()
         except Exception: jw, src = 0, "error"
         if jw > 0:
@@ -758,7 +759,7 @@ def ready():
     (empty) index, which made /ready 503 for every member; the checks now run with no tenant bound (the platform database and the
     owner index). P0-07: served from the last "ready" answer while a background refresh runs (route: ready_route)."""
     hit = _READY["body"]; age = time.time() - _READY["at"]
-    if hit is not None and age < PROBE_HARD_S:
+    if hit is not None:   # v4 B3: any age
         # P0-06 / AG-35: a cached "ready" is served only while the job-worker source is still fresh (a cheap heartbeat read). A stale
         # leader makes this call recompute: workers 0, not ready, not cached.
         try: jw, src = _job_workers()
@@ -814,7 +815,7 @@ def _readyz_compute():
 async def readyz():   # section 17: exact candidate, configuration (secret NAMES only), unavailable capabilities; 503 + reasons when not ready
     # C-24: async so a cached answer never waits for a threadpool slot behind page requests; the work runs in the pool only on a miss
     hit = _READYZ["body"]; age = time.time() - _READYZ["at"]
-    if hit is not None and age < PROBE_HARD_S:   # P0-07: serve the last 200, refresh it in the background once it's 5 s old
+    if hit is not None:   # P0-07 / v4 B3: serve the last 200 at any age, refresh it in the background once it's 5 s old
         if age >= 5: _refresh_bg("readyz", _readyz_refresh)
         return JSONResponse(hit, status_code=200)
     from starlette.concurrency import run_in_threadpool
@@ -833,7 +834,7 @@ _API_HEALTH = {}   # c87 E-18: the readiness payload (index size, model status) 
 async def api_health():   # C-24: async; a cache hit answers on the event loop, a miss computes in the threadpool
     from . import tenancy as _tn
     key = ((_tn.current() or {}).get("id") or "main"); hit = _API_HEALTH.get(key)
-    if hit and time.time() - hit[0] < 15 * 20:   # P0-07: serve the last answer; refresh in the background once it's 15 s old
+    if hit:   # P0-07 / v4 B3: serve the last answer at any age; refresh in the background once it's 15 s old
         if time.time() - hit[0] >= 15: _refresh_bg(f"api_health:{key}", _api_health_compute, key)
         return dict(hit[1])
     from starlette.concurrency import run_in_threadpool
@@ -1763,6 +1764,8 @@ async def _threads():
     try:
         from . import readiness as _rd; _rd.persistence_marker(boot=True)   # P1: redeploy-survival marker on the data disk
     except Exception: pass
+    if os.environ.get("RENDER"):   # v4 B3: warm the probe caches in each worker at boot, so the first /ready, /readyz, /api/health hit
+        _refresh_bg("ready", _ready_compute); _refresh_bg("readyz", _readyz_refresh); _refresh_bg("api_health:main", _api_health_compute, "main")
     try:
         from . import env_selfcheck as _es; _es.log_startup()   # P2: names-only self-check in the log
     except Exception: pass

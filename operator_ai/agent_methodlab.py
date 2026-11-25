@@ -51,7 +51,10 @@ R = {
     "sop": re.compile(r"\b(?:sop|standard operating procedure)s?\b[^.?!\n]{0,50}\b(?:from|out of|based on)\b|\b(?:turn|make|convert)\b[^.?!\n]{0,40}\binto (?:an? )?(?:sop|standard operating procedure|process doc)\b|\bupdate (?:my|our|the|this) sop\b", re.I),
     "prompts": re.compile(r"\b(?:prompt library|your prompts|best prompts|prompt (?:templates?|pack)|what (?:should|do) i ask (?:you|the ai)|90[- ]day (?:prompt|ai|question) guide|export\b[^?!\n]{0,50}\bas an? (?:agent |claude |ai )?skill|as an? (?:agent|claude|ai) skill)\b", re.I),
     "copy_check": re.compile(r"\b(?:review|check|grade|score|critique|audit|improve|tighten|look at)\b[^.?!\n]{0,30}\b(?:my|this|our|the)\s+(?:(?:ad|facebook ad|sales page|landing page|page|email|video|vsl|webinar|opt-?in page)\s+)?copy\b|\bdirect[- ]response (?:copy )?checklist\b|\bscan test\b", re.I),
-    "ad_script": re.compile(r"\b(?:cold[- ]traffic (?:video |ad )*script|(?:video |ad )*script\b[^.?!\n]{0,25}\bfor cold[- ]traffic|(?:2|two)[- ]minute (?:video |ad )*script|expert (?:gap )?ad script|contrarian (?:video |ad )?script|(?:risk )?scenario (?:ad )?script|(?:ad|video) script (?:template|framework|structure)s?)\b", re.I),
+    "ad_script": re.compile(r"\b(?:cold[- ]traffic (?:video |ad )*script|(?:video |ad )*script\b[^.?!\n]{0,25}\bfor cold[- ]traffic|(?:2|two)[- ]minute (?:video |ad )*script|expert (?:gap )?ad script|contrarian (?:video |ad )?script|(?:risk )?scenario (?:ad )?script|(?:ad|video) script (?:template|framework|structure)s?|"
+                            # v4 B5 (AG-30): "a 30-second video ad script", "write me a video ad script", "a script for a video ad"
+                            r"(?:\d{1,3}|fifteen|thirty|sixty|ninety)[- ]?(?:seconds?|secs?|s)\b[^.?!\n]{0,20}\b(?:video |ad )*script|"
+                            r"(?:write|draft|give me|need|make|create)\b[^.?!\n]{0,30}\b(?:video |ad )+script|script for (?:an? |my |the )?(?:video |ad )+(?:ad|video))\b", re.I),
     "angles": re.compile(r"\b(?:message|messaging|ad|marketing|creative|emotional) angles?\b|\bangles? (?:to|should i|i should|we should|for my)\b|\bbuying fears\b", re.I),
     "creative_plan": re.compile(r"\bcreative (?:and|&) placement\b|\b(?:creative|ad) (?:testing |production )?(?:plan|tracker|matrix|calendar)\b|\bplacement plan\b", re.I),
     "media_check": re.compile(r"\bmedia(?:[- ]buying)? rules?\b|\bad[- ]set structure\b|\bbrand (?:vs\.?|versus) direct[- ]response\b|\b(?:priority|aggregated) events?\b|\bone event per domain\b|\bcreative fatigue\b", re.I),
@@ -396,7 +399,7 @@ def t_copy_check(turn, sid, c, user):
 def _kind(t, c):
     k = c.get("kind")
     if k: return k
-    for rx, v in ((r"(?:2|two)[- ]minute|120", "cold_120"), (r"\bexpert|high[- ]ticket", "expert"), (r"contrarian", "contrarian"), (r"scenario|risk", "scenario"),
+    for rx, v in ((r"\b(?:30|thirty)[- ]?(?:seconds?|secs?|s)\b", "cold_30"), (r"(?:2|two)[- ]minute|120", "cold_120"), (r"\bexpert|high[- ]ticket", "expert"), (r"contrarian", "contrarian"), (r"scenario|risk", "scenario"),
                   (r"stor(?:y|ies)|reel|short|under 60", "story")):
         if re.search(rx, t, re.I): return v
     return "cold_60"

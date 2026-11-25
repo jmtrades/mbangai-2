@@ -148,7 +148,10 @@ def t_gads_run(turn, sid, c, user):
     spec = gads_spec(user, turn.user_text); errs = GA.validate(spec)
     if errs:
         turn.step(sid, label="Google Ads plan needs a fix first", status="blocked", detail=errs[0]); connect_card(turn, "google_ads", user)
-        turn.say("Before I can launch: " + " ".join(errs)); return {"tool": "gads_run", "status": "needs_fix", "final": True}
+        ask = (" What's the https:// link of the page the ad should send people to? Send it and I'll set the campaign up."
+               if any("landing page" in e.lower() for e in errs) else "")   # v4 B4: ask for what's missing, don't just stop
+        turn.say("Before I can launch: " + " ".join(errs) + ask + "\n\nNothing ran and nothing was charged.")
+        return {"tool": "gads_run", "status": "needs_fix", "final": True}
     a = propose_and_report(turn, sid, user, "google_ads", "launch", spec, "Google Ads launch",
                            lambda a: f"Launched under your standing permission: {a['summary']['text']}. {mode_line('google_ads')}")
     return {"tool": "gads_run", "status": a["status"], "action": a["id"], "final": True}

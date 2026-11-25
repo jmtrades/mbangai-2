@@ -92,7 +92,7 @@ FORMAT = {"main": "Vertical 9:16 (also export 4:5 for feeds), 60-120 seconds; an
           "story": "Under-60-second vertical cut for stories and reels, same message, fewer beats.",
           "film": "First 3-5 seconds decide the view: start mid-sentence on the hook, face and captions on screen, no logo intro.",
           "set": "Match the setting to the price: a clean, professional set and direct tone for high-ticket calls; brighter and more casual for low-ticket offers."}
-KINDS = {"cold_60": "Cold traffic, 60 seconds", "cold_120": "Cold traffic, 2 minutes", "expert": "Expert gap (high-ticket call)", "contrarian": "Contrarian",
+KINDS = {"cold_30": "Cold traffic, 30 seconds", "cold_60": "Cold traffic, 60 seconds", "cold_120": "Cold traffic, 2 minutes", "expert": "Expert gap (high-ticket call)", "contrarian": "Contrarian",
          "scenario": "Risk scenario", "story": "Short story cut (under 60s)"}
 
 def script(d, kind="cold_60"):
@@ -106,6 +106,9 @@ def script(d, kind="cold_60"):
     hook = next((h["hook"] for h in HL.hooks(d, per_angle=2)["hooks"] if h["angle"] in ("problem", "contrarian", "curiosity") and any(a in h["hook"].lower() for a in r_anchors)),
                 f"Still dealing with {prob}? Here's what changes for {aud}.")
     beats = {
+     "cold_30": [(0, 3, "Hook", hook), (3, 10, "Problem", f"If you're one of the {aud} dealing with {prob}, it's the setup, not the effort."),
+                 (10, 22, "What changes", f"The fix is {HL._art(mech)}, so your effort moves {out}."),
+                 (22, 30, "Call to action", f"{cta}.")],   # v4 B5: a 30-second ask gets a 30-second script
      "cold_60": [(0, 5, "Hook", hook), (5, 15, "Problem", f"If you're one of the {aud} dealing with {prob}, it's usually not effort. It's the setup behind your {top}."),
                  (15, 35, "What changes", f"The fix is {HL._art(mech)}: you stop {adv} and put the effort where it moves {out}."),
                  (35, 50, "What they get", f"On a short call we'll look at your {top} and map the first three changes for you."),
@@ -128,7 +131,7 @@ def script(d, kind="cold_60"):
                   (25, 45, "The simple safeguard", f"With {HL._art(mech)} in place, you already know what to do, and {out} stays on track."),
                   (45, 60, "Call to action", f"{cta} and set yours up before you need it.")],
      "story": [(0, 4, "Hook", hook), (4, 25, "Turn", f"Most {aud} try {adv}. The better route is {HL._art(mech)}."), (25, 45, "Call to action", f"{cta}.")]}[kind]
-    if proof and kind in ("cold_60", "cold_120", "expert"):
+    if proof and kind in ("cold_30", "cold_60", "cold_120", "expert"):
         beats.insert(-1, (beats[-1][0] - 1, beats[-1][0], "Proof (yours)", proof))
     lines = []
     for s, e, name, line in beats:

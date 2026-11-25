@@ -43,6 +43,18 @@ _RL, _RLL = {}, threading.Lock()
 def client_ip(request):
     """The connecting IP. X-Forwarded-For is only believed from loopback (the public proxy, which strips any client-sent value and adds
     the real one); a direct caller can't pick its own rate-limit bucket by sending the header."""
+    ip, src = _client_ip_src(request)
+    _note_ip_source(src)
+    return ip
+
+_IP_SRC_LOGGED = set()
+def _note_ip_source(src):
+    """v4 B2: say once per worker (in the server log) which header gave client_ip, so it can be read on live."""
+    if src in _IP_SRC_LOGGED: return
+    _IP_SRC_LOGGED.add(src)
+    print(f"client_ip source: {src}", flush=True)
+
+def _client_ip_src(request):
     ip = request.client.host if request.client else "?"
     for hdr in _ip_headers():
         # G2: on Render every request passes Cloudflare's edge, which OVERWRITES CF-Connecting-IP with the visitor's address (also when
@@ -50,18 +62,18 @@ def client_ip(request):
         # SW-1: Render does not always pass CF-Connecting-IP on; its edge sets True-Client-IP instead. Without it the hop rule below took
         # the last X-Forwarded-For entry, which is the edge hop (it rotates per request), so the sign-in lock never filled up.
         v = (request.headers.get(hdr) or "").strip()
-        if v: return v[:64]
+        if v: return v[:64], hdr
     hops = _trusted_hops()
     if hops:
         # G2: Render's edge proxy (and any proxy in front of it, counted by OPERATOR_TRUSTED_PROXY_HOPS) APPENDS the address it saw.
         # Only those last N entries were written by proxies we trust; everything to their left is whatever the client sent. uvicorn's
         # --forwarded-allow-ips * makes request.client.host the LEFTMOST (forgeable) entry, so it is never used for limits here.
         parts = [p.strip() for p in (request.headers.get("x-forwarded-for") or "").split(",") if p.strip()]
-        if parts: return parts[-min(hops, len(parts))][:64]
+        if parts: return parts[-min(hops, len(parts))][:64], f"x-forwarded-for hop {hops}"
     if ip in ("127.0.0.1", "::1", "testclient"):
         fwd = (request.headers.get("x-forwarded-for") or "").split(",")[-1].strip()
-        if fwd: return fwd[:64]
-    return ip
+        if fwd: return fwd[:64], "x-forwarded-for via loopback"
+    return ip, "socket"
 def _ip_headers():
     """G2 / SW-1: the edge-set client-IP headers to trust, in order. OPERATOR_CLIENT_IP_HEADER wins ("off" disables); on Render it
     defaults to cf-connecting-ip then true-client-ip (both written by Render's edge); elsewhere none."""
