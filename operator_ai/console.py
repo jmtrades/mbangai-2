@@ -5,7 +5,7 @@ Identity: the brand is shared (Kajabi Live #47 suggests two brothers present as 
 The name shown to members comes from settings.owner_display_name (default "MBang")."""
 import hashlib, hmac, json, re, secrets, statistics, time
 from pathlib import Path
-from . import db, settings, config, kb_sources, index, auth
+from . import db, settings, config, kb_sources, index
 from .runtime import scrub
 
 from . import voice_style as _vs
@@ -179,29 +179,14 @@ def payment_webhook(body: bytes, signature: str, stripe_signature: str = ""):
     if db.q("SELECT id FROM payment_events WHERE event_id=?", (ev.get("id"),), one=True): return {"duplicate": True}
     res = {}
     if typ == "checkout.session.completed":
-        u = db.q("SELECT * FROM users WHERE username=?", (email,), one=True)
-        if u: res = {"member": email, "already": True}
-        else:
-            sid = db.x("INSERT INTO students(name,email,niche,offer,joined,stage,goal,demo,profile) VALUES(?,?,?,?,date('now'),'onboarding',?,?,?)",
-                       (name if real or "(DEMO)" in name else f"{name} (DEMO)", email, obj.get("niche", ""), "", "", int(not real), json.dumps({"source": "stripe" if real else "mock payment"})))
-            code = secrets.token_urlsafe(9)
-            auth.create_user(email, "student", name, pw=code, student_id=sid, demo=not real)
-            from .runtime import launch
-            from .agents import onboarding
-            launch(onboarding.run, {"student_id": sid, "name": name, "email": email, "niche": obj.get("niche", ""), "goal": "", "demo": int(not real)})
-            from . import db as _d
-            _d.enqueue(None, "members", "welcome", "email (draft)", email, "Your access", f"Hi {name.split()[0]},\n\nYou're in. Sign in at the app with this email and your one-time code: {code}\n\n{owner_name()}",
-                       {"invite": True, "prospect_facing": False}, not real)
-            res = {"member": email, "student_id": sid, "onboarding": "started", "welcome": "drafted (not sent)"}
+        from . import members   # parity T1: one provider-neutral grant path (members.grant)
+        res = members.grant(email, obj.get("product") or "", "stripe" if real else "mock", not real, name=name, niche=obj.get("niche", ""), source="stripe" if real else "mock payment")
     elif typ == "charge.refunded" and obj.get("refunded") is False:
         # Partial refund (Stripe sets refunded=true only when the whole charge is refunded): the member keeps access; the owner decides.
         res = {"member": email, "partial_refund": int(obj.get("amount_refunded") or 0), "access": "kept"}
     elif typ in ("customer.subscription.deleted", "charge.refunded"):
-        u = db.q("SELECT id FROM users WHERE username=?", (email,), one=True)
-        if u:
-            db.x("DELETE FROM sessions WHERE user_id=?", (u["id"],)); db.x("UPDATE users SET role='student', pw='disabled$x' WHERE id=?", (u["id"],))
-            db.x("UPDATE students SET stage='cancelled' WHERE email=?", (email,)); res = {"member": email, "access": "revoked"}
-        else: res = {"member": email, "unknown": True}
+        from . import members
+        res = members.revoke(email)
     else: res = {"ignored": typ}
     db.x("INSERT INTO payment_events(event_id,type,email,product,amount,created,result) VALUES(?,?,?,?,?,?,?)",
          (ev.get("id"), typ, email, obj.get("product"), obj.get("amount_total"), time.time(), json.dumps(res)))
@@ -215,9 +200,11 @@ def simulate_payment(email, name, typ="checkout.session.completed", product="pro
 
 def members():
     db.x("CREATE TABLE IF NOT EXISTS payment_events(id INTEGER PRIMARY KEY, event_id TEXT UNIQUE, type TEXT, email TEXT, product TEXT, amount INTEGER, created REAL, result TEXT)")
-    rows = db.q("SELECT u.username, u.display, u.role, u.student_id, u.pw LIKE 'disabled$%' AS revoked, s.stage, s.joined FROM users u LEFT JOIN students s ON s.id=u.student_id WHERE u.role='student' ORDER BY u.id DESC LIMIT 500")
+    rows = db.q("SELECT u.username, u.display, u.role, u.student_id, u.demo, u.pw LIKE 'disabled$%' AS revoked, s.stage, s.joined FROM users u LEFT JOIN students s ON s.id=u.student_id WHERE u.role='student' ORDER BY u.id DESC LIMIT 500")
     ev = db.q("SELECT * FROM payment_events ORDER BY id DESC LIMIT 50")
-    return {"members": rows, "payments": ev, "mode": "MOCK payments only (no Stripe/Whop account connected): needs credentials + approval",
+    from . import whop_billing
+    rows = whop_billing.member_rows(rows)
+    return {"members": rows, "payments": ev, "mode": whop_billing.status_line(),
             "invites_csv_note": "CSV invite: POST rows to /api/owner/members/invite; each becomes a drafted invite (not sent)."}
 
 def invite(rows, by):

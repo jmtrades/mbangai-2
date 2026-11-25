@@ -162,3 +162,12 @@ POST /api/public/unsubscribe
 POST /api/owner/view-as/end
 GET /subprocessors
 POST /api/auth/link/check
+# parity T1 (25 Nov 2026): embedded membership checkout. The webhook verifies a Standard Webhooks signature and is the only path
+# that grants access; config returns no secret; an order is a note of intent; return and analytics never grant; two display pages.
+POST /api/payments/whop/webhook
+GET /api/billing/whop/config
+POST /api/billing/whop/order
+GET /api/billing/whop/return
+POST /api/billing/whop/analytics
+GET /billing/checkout
+GET /billing/return

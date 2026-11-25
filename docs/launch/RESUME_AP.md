@@ -1,5 +1,15 @@
 # Resume prompt
 
+## Session 9 (25 Nov 2026, 16:24 GMT on): WHERE I STOPPED
+- Two queues. (A) CLAUDE_OPERATOR_AI_PARITY_PROMPT.md on branch `parity-20261125` (push the branch; never master; Builder verifies).
+  (B) REBUILD_MASTER v4 on windows-local-setup (session 8 below: deploy in the 00:00-06:00 London window first, then P0-08 ...).
+- Parity done: T0 skipped (already fixed), T1 Whop checkout server + components (tests/test_whop_billing.py 26). See HANDOFF_AP top
+  for the T1 open list and the survey of every other task.
+- NEXT on parity, in order: T1b (state machine in connections.py, refresh + liveness sweep via ops_worker.tick_here, Meta
+  debug_token, banner, new providers), M1, A1 (T2-T7), T8/T9, U1, V1, T10. Test-first; gate = alone.sh on related files.
+- Needs Ramsey: OK to `npm install @whop/elements-react @whop/elements`; decision on voice_clone.py vs parity rule 5.
+- `git checkout windows-local-setup` before any v4 work; `git checkout parity-20261125` for parity. No stash (memory rule).
+
 ## Session 8 (25 Nov 2026, 05:45-06:50 GMT): WHERE I STOPPED
 - Queue: CLAUDE_REBUILD_MASTER_v4_20261125.md (repo root, uncommitted; copy at docs/launch/_private/REBUILD_MASTER.md, gitignored).
   It replaces ONE_PROMPT and every older queue. READ ME FIRST step 2 order. Rule: DEPLOY ONLY 00:00-06:00 Europe/London (P0-10).

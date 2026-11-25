@@ -572,6 +572,7 @@ app.include_router(_support.router)   # attribution-v1: member help requests + t
 import operator_ai.webinar_system as _webinar
 app.include_router(_webinar.router)   # webinar system: plan/build/run, evergreen watch room, ics, deck (webinar_system.py)
 from . import api_credits as _credits_api
+from . import whop_billing as _whop_billing; app.include_router(_whop_billing.router)   # parity T1: embedded Whop checkout (sandbox by default), webhook grants access
 app.include_router(_credits_api.router)   # credits billing: balance, top-ups, owner plans/packs/rates (credits.py)
 from . import legal as _legal
 from . import public_pages as _public_pages

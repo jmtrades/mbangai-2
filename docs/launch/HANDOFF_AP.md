@@ -1,4 +1,56 @@
-# Handoff (current): session 8, REBUILD_MASTER v4 step 2 blockers (2026-11-25, Europe/London = GMT)
+# Handoff (current): session 9, OPERATOR_AI_PARITY prompt (2026-11-25 afternoon, Europe/London = GMT)
+
+- Queue: CLAUDE_OPERATOR_AI_PARITY_PROMPT.md (repo root, uncommitted), order T0 -> T1 + T1b -> M1 -> A1 (T2-T7) -> T8/T9 -> U1 -> V1 -> T10,
+  then back to REBUILD_MASTER v4 (see "v4 still owed" below). Start check 16:24 GMT: /health 2a0f1ff1, /readyz 200, /ready 200.
+- BRANCH: parity work is on `parity-20261125` (cut from windows-local-setup 67849aa4), pushed, NEVER merged to master by Claude: the
+  parity file (rule 8 + CLAUDE_CODE_LANE.md) says Operator AI Builder verifies before any merge. windows-local-setup stays v4-only so
+  the 00:00-06:00 fast-forward of master carries v4 B1-B5/N-5..N-9 and nothing from parity.
+- The parity file was written against 0bda87a0 (7 Nov, 428 commits behind). Its "today" facts are stale; its inputs
+  (/workspace/review/jeremy-ai/JEREMY_AI_FEATURE_INVENTORY.md, testrun/SUMMARY.md) are NOT on this machine. Baseline = our own gate.
+- T0 SKIPPED as already done: leader-lock test no longer hangs (test_audit_fixes2 releases the leader, holder sleeps 30 s, readline in a
+  thread with join(20)); tests write load_test output to tmp (OPERATOR_LOAD_OUT). Baseline reds = the list in the session 8 section.
+- T1 DONE in code (sandbox only, nothing live): operator_ai/whop_billing.py (Standard Webhooks verify, idempotent on webhook-id,
+  payment_events.provider, orders, member_billing, sweep at period end, simulate), operator_ai/members.py (grant / revoke; console's
+  Stripe/mock path now calls it), routes POST /api/payments/whop/webhook, GET /api/billing/whop/config, POST .../order, GET .../return,
+  POST .../analytics, GET /billing/checkout, GET /billing/return, POST /api/owner/members/simulate-whop; settings BOX_ONLY
+  live_whop_enabled + live_whop_approval; console.members() shows provider/plan/billing_status/renews_at and the Whop status line;
+  web/src/components/WhopCheckout.tsx + web/src/door/BillingReturn.tsx + web/src/whop-elements.d.ts (type shim).
+  Tests: tests/test_whop_billing.py (26).
+- T1 OPEN: (1) `npm install @whop/elements-react @whop/elements` needs Ramsey's OK (standing rule: ask before installs); until then
+  the component is typed by the shim and NOT mounted, and /billing/checkout shows price + terms + sandbox banner with an honest
+  "card entry opens once the checkout element is installed" line. (2) CSP frame-src/script-src for the Whop domains: the docs name
+  only cdn.whop.com; add once the element is mounted and the iframe host is seen. (3) Key derivation: verify() uses the full ws_
+  string as raw bytes (docs: "don't strip the prefix, don't base64-encode"); confirm with one real sandbox event. (4) Payload field
+  names for email / plan / period end are read tolerantly from several candidates (docs schema pages were cut off): confirm on a
+  sandbox event. (5) Console.tsx columns + the simulate button are not in the UI yet (API only). (6) No vitest in web/: the
+  onComplete rule is a Python source test.
+- Parity status from the survey (file:line detail was in the session, key gaps here):
+  - T1b PARTIAL: have refresh-before-use (oauth_connect.fresh, 300 s), in-process single-flight, invalid_grant -> revoked, 3-try
+    back-off -> refresh_failed, exec_hub.conn_block. MISSING: the 7-state machine (connections.STATES has 5 other names), last_ok_at /
+    last_check_at / fail_streak / error_code, scheduled refresh worker (24 h) + cross-process lock + refresh token saved first,
+    6-hourly liveness (connections.test is on demand only), Meta debug_token + expiry warnings, Meta 190 -> needs_reconnect, banner on
+    Home/Integrations (server has /api/oauth/inventory notices; no web code reads them), providers GA / HubSpot OAuth / Zoom / Fathom /
+    Fireflies / Whop key+webhook-secret fields, honesty copy, token-grep test over logs/audit/meta_calls. Hook point: ops_worker.tick_here part().
+  - M1 PARTIAL: approval + spend_guard + audit + meta_calls strong. MISSING: SCOPES has 11 not the 6; granted scopes not stored for
+    Meta; no scope refusal; no OPERATOR_META_SANDBOX_ONLY / DEMO-name check (meta_ads.select auto-allowlists); lifecycle kinds beyond
+    launch/scale/pause/resume/delete (targeting, lifetime budget, bid, schedule, placements, creative swap, duplicate, archive) as
+    meta_ads approval kinds; readback after every write + `unverified`; budget-pacing rule; owner-configurable thresholds.
+  - A1 PARTIAL: agents/common.next_slots still reached from outreach_loop.py:268/631 and goals.py:835-852; no placeholder test; no
+    cross-agent citation contract test; six demo scenarios missing. Booking engine itself is real (areas/booking, live/gcal, member_booking).
+  - T2 MISSING (no ReviewResult); video_links.py can pull Loom audio with yt-dlp when OPERATOR_YTDLP is set (conflicts with "never
+    scrape Loom"). T3 PARTIAL (prompt library done; generator, private skills, gap rows missing; member text hides [S#] by design).
+    T4 PARTIAL (no A/B/C grade; booking approval/cancel done). T5 PARTIAL (checklist has 6 steps not 3; 7 profile sections; no
+    Approve / Not now card; no 7-mail sequence). T6 MISSING (no check-in engine). T7 mostly MISSING.
+  - T8 PARTIAL (weekly_report Monday 08:00 London, no Meta numbers, no PDF, demo rows dropped not badged; Sheets mock done).
+    T9 mostly MISSING in owner_command.py (403 for members done). U1 PARTIAL (no nav cap / one-primary lint; 19 views have > 1 primary).
+    V1 PARTIAL (reconnect, barge-in, consent, fixture harness done; no websocket, no timer, MemberCall transcript not saved to chat).
+    T10 mostly MISSING.
+  - RULE 5 CONFLICT for Ramsey/Junior: operator_ai/voice_clone.py + the Clone tab in VoiceAgent.tsx (owner voice, consent-gated)
+    exist; the parity file says no cloned voice of any real person. Not touched.
+- v4 still owed (unchanged from session 8): in the 00:00-06:00 window, rollback tag rollback/2a0f1ff1-<date-time>, fast-forward master
+  to windows-local-setup, push, /health sha + /readyz + /ready + LT-62 smoke. Then P0-08 + card-aware go-ahead, P0-09 rest, P0-11, N-1, ...
+
+# Handoff: session 8, REBUILD_MASTER v4 step 2 blockers (2026-11-25, Europe/London = GMT)
 
 - Queue: CLAUDE_REBUILD_MASTER_v4_20261125.md (uncommitted; saved to docs/launch/_private/, now in .gitignore). Start check 05:48 GMT:
   /health 2a0f1ff1 (= origin/master), /readyz 200, /ready 200 (3.2 s cold). No half-done item. Skipped as live/verified: AG-1,
@@ -312,7 +364,7 @@ Causes found so far, both from the new safe defaults, which are correct and stay
 10. Wait up to 15 minutes for `/health` to show the new sha and `/readyz` to return 200.
 
 ## Windows notes
-- Write LF only, with binary IO, and check for `\r\n`. Bash heredocs turn `\b` into the byte 0x08, so write patch scripts with the Write tool.
+- Write LF only, with binary IO, and check for `\n`. Bash heredocs turn `\b` into the byte 0x08, so write patch scripts with the Write tool.
 - Never use `git stash`.
 - A scratch worktree `wt_head` is still registered and locked. Windows wouldn't delete it; leave it.
 - `test_fix3_funnel` and `test_fix4_answers` fail on Windows cp1252 unless you run with `PYTHONUTF8=1`. They pass on Linux.

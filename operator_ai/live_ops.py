@@ -57,6 +57,7 @@ DEV_ONLY = [   # (methods, path regex, what it would fabricate)
     ({"POST"}, r"/api/channels/[a-z]+/simulate", "injects simulated inbound channel messages"),
     ({"POST"}, r"/api/voice/phone/simulate", "injects a simulated phone call"),
     ({"POST"}, r"/api/owner/members/simulate-payment", "creates a member from a simulated payment"),
+    ({"POST"}, r"/api/owner/members/simulate-whop", "creates a DEMO member from a locally signed sandbox payment event"),
     ({"POST"}, r"/api/payments/mock/webhook", "accepts mock-signed payment events (fictional revenue/members)"),
     ({"GET"}, r"/api/mbang/ads-analysis/demo-thumb/[^/]+\.svg", "serves generated DEMO creative thumbnails of the fixture ad account"),
 ]

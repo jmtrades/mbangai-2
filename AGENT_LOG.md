@@ -2578,3 +2578,25 @@ Next: MASTER_FINAL PART 4 (pricing, P-01..P-12).
 P-01/P-11 (test_pb_20261123a 4) and P-02/P-03 (test_pb_grant_monthly 6) pass; 32 price-book and 21 credits/grants related files pass alone; web verify
   ok. Live: /health 1181be36, /readyz 200, /ready 200, lockdown 0 GAPs. Draft book NOT published and monthly grant NOT created (Junior/verifier).
 hypothesis 6.122.3 installed in .venv (approved). Next: 4c (P-04/P-05). Stopped at ~80% context per the standing rule.
+
+2026-11-25 16:24-18:10 Europe/London (GMT) | Claude Code | session 9: OPERATOR_AI_PARITY prompt, T0 skipped + T1 Whop checkout (branch parity-20261125, not master)
+Start: /health 2a0f1ff1, /readyz 200, /ready 200. Parity file is 428 commits stale (0bda87a0) and its inventory inputs aren't on this machine.
+Branch: parity work on parity-20261125 so tonight's v4 fast-forward of master (windows-local-setup) carries none of it; Builder verifies first.
+T0: skipped as already done (leader-lock test no longer hangs; load-test output goes to tmp). No test deleted.
+T1 files: operator_ai/whop_billing.py (new), operator_ai/members.py (new: grant / revoke), console.py (uses members.grant / revoke; member
+  list shows provider, plan, billing_status, renews_at; Whop status line replaces the MOCK string), api_v3.py (owner simulate-whop),
+  app.py (router), ops_worker.py (period-end sweep), settings.py (BOX_ONLY live_whop_enabled, live_whop_approval), live_ops.py (simulate
+  route dev-only), tests/public_routes_reviewed.txt (7 routes), web/src/components/WhopCheckout.tsx, web/src/door/BillingReturn.tsx,
+  web/src/whop-elements.d.ts.
+Tests added: tests/test_whop_billing.py (26; red first: module missing). Gate alone, clean env: 47 related files; reds = baseline only
+  (audit_fixes2 x2, grokparity2 publish, parity_v5 x2). f140 route review + production_isolation were red on the new routes, fixed by
+  classifying them; both green. Web npm run verify: pass. Lint: 0 new.
+Mock / sandbox only: everything. No Whop account, plan or key exists here; no event has come from Whop. Signature key derivation and
+  payload field names follow the docs as read on 25 Nov and need one real sandbox event to confirm. Checkout element not installed
+  (npm install needs Ramsey's OK), so the component is not mounted and /billing/checkout says so. CSP for Whop hosts not added yet.
+Whop assumption: "WAP" by voice is treated as Whop (whop.com).
+Launch items: Whop partial (server done, element + CSP + console UI open); OAuth/liveness not started this session (survey: partial);
+  agentic core not started (partial); Meta lifecycle not started (partial); UI/UX not started; call not started (partial); dashboard
+  not started; owner command centre not started. Detail per task: docs/launch/HANDOFF_AP.md top.
+Open questions: npm install OK? voice_clone.py (owner voice, consent-gated) vs parity rule 5 "no cloned voice"; video_links yt-dlp Loom
+  pull vs "never scrape Loom"; member text hides [S#] by design vs T3 "every answer carries [S#]".

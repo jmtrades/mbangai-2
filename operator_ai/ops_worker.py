@@ -70,6 +70,8 @@ def tick_here(now=None):
             traceback.print_exc(); out[name] = {"error": type(e).__name__}
     from . import lifecycle as LC
     part("lifecycle", lambda: LC.tick(now))
+    from . import whop_billing as WB
+    part("whop_access_ended", lambda: WB.sweep(now))   # parity T1: access ends at the paid period end
     part("eod_checked", lambda: _eod(now))
     part("retention_checked", lambda: _retention(now))
     part("practice_stale_flagged", lambda: _practice(now))

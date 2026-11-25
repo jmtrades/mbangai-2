@@ -324,6 +324,12 @@ def _no_mock_payments():
 def sim_pay(p: dict = Body(...), u=Depends(R("console"))):
     _no_mock_payments()
     return _e(console.simulate_payment, V.s(p, "email", maxlen=200).strip().lower(), V.s(p, "name", maxlen=200) or "New member", V.s(p, "type", "checkout.session.completed", maxlen=80))
+@router.post("/api/owner/members/simulate-whop")
+def sim_whop(p: dict = Body(...), u=Depends(R("console"))):
+    """Owner demo button: a locally signed sandbox event; DEMO members only."""
+    _no_mock_payments()
+    from . import whop_billing
+    return _e(whop_billing.simulate, V.s(p, "email", maxlen=200).strip().lower(), V.s(p, "name", maxlen=200) or "New member")
 @router.post("/api/payments/mock/webhook")
 async def pay_webhook(request: Request):
     _no_mock_payments()
