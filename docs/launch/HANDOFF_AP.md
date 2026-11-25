@@ -1,4 +1,22 @@
-# Handoff (current): session 6, LAUNCH_MASTER P0a + P0b (2026-11-24)
+# Handoff (current): session 7, ONE_PROMPT_20261125 PART 1 blockers (2026-11-25, Europe/London = GMT)
+
+- Queue: CLAUDE_ONE_PROMPT_20261125.md (uncommitted). Start check: /health d15112ae, /readyz 200, /ready 200 (3.2 s cold), no half-done
+  item in the tree. Skipped as already live: AG-1, AG-10a, AG-16, AG-17, AG-19 charging, AG-31, P0-05 (verified by the verifier).
+- Push 1 (96b80820, rollback/d15112ae-20261125-0140, live 01:51 GMT): SW-1. Cause: on Render the edge does not always pass
+  CF-Connecting-IP, so client_ip fell to the last X-Forwarded-For hop (the edge, different per request) and the pair lock never filled.
+  client_ip now trusts True-Client-IP after CF-Connecting-IP (Render only); login_fails.db read/write errors go to ops_alerts.
+  LT-62 PASS on live (throwaway username qa-test-sw1-*, 8x401 then 429, Retry-After 897).
+- Push 2 (7d4eadd4, rollback/96b80820-20261125-0155, live 02:06 GMT after ~2 min of 502 = P0-10): P0-02 + P0-03 receipt.
+  chat_quote names the render (cap + ad copy + render) for a picture/video ask and 2 browser minutes for a site/profile ask; the turn's
+  charge box carries that quote (usage.turn_budget); a render past it is not started and its price is said (0 charged); browser holds
+  are capped to what is left; the chat part is charged at most what side spends left; a render is on the turn receipt at once and
+  creative_jobs.reconcile_turn moves the receipt to the job's real cost. Signed-in live check: UNTESTED (no QA member login).
+- Gate reds this session, all equal at d15112ae (wt_d151) or flaky and green on rerun: audit_fixes2 x2 (0o600 on Windows, backup
+  catch-up), watchdog_policy x2 (N-1), robustness timeout (N-1), acceptance_b S9 + S11, creative_gate, grokparity2 publish,
+  acceptance_a (S4 at base / S5 at head, both pass on rerun), cm_add_c87_ub u02 (red at base, green on rerun).
+- Tests corrected: none.
+
+# Handoff: session 6, LAUNCH_MASTER P0a + P0b (2026-11-24)
 
 - Queue: CLAUDE_LAUNCH_MASTER_20261124.md (repo root, uncommitted) is the one queue (P0 -> P6, section 7 push plan). Its PART Z
   (= 08_partZ.md, SW-1..SW-22, LT-61..LT-69) goes after P0 and before P2 (i.e. alongside P1). Not started: SW-1 is the blocker to do first

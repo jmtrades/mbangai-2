@@ -718,19 +718,58 @@ def _job_workers():
         return 0, "leader_stale"
     except Exception: return jobs.alive(), "self"
 _READY = {"at": 0.0, "body": None}
+# P0-07 / C-24: probes never wait on their slow checks. Once an answer exists it is served at once; when it is older than its window a
+# background thread refreshes it (stale-while-revalidate). Past PROBE_HARD_S the probe computes inline again (a stuck refresh can't
+# keep an old "ready" forever).
+PROBE_HARD_S = 60
+_REFRESHING = set()
+def _refresh_bg(name, fn, *a):
+    with _REFRESH_L:
+        if name in _REFRESHING: return
+        _REFRESHING.add(name)
+    import contextvars as _cv
+    ctx = _cv.copy_context()   # the same workspace binding as the probe that asked (a member's /api/health stays that member's)
+    def run():
+        try: ctx.run(fn, *a)
+        except Exception: pass
+        finally:
+            with _REFRESH_L: _REFRESHING.discard(name)
+    threading.Thread(target=run, name=f"probe-refresh-{name}", daemon=True).start()
+_REFRESH_L = threading.Lock()
 @app.get("/ready")
+async def ready_route():   # P0-07: answers on the event loop from the last "ready"; only a miss computes in the threadpool
+    r = _ready_cached()
+    if r is not None: return r
+    from starlette.concurrency import run_in_threadpool
+    code, body = await run_in_threadpool(_ready_compute)
+    return JSONResponse(body, status_code=code)
+def _ready_cached():
+    hit = _READY["body"]; age = time.time() - _READY["at"]
+    if hit is not None and age < PROBE_HARD_S:
+        try: jw, src = _job_workers()
+        except Exception: jw, src = 0, "error"
+        if jw > 0:
+            if age >= 5: _refresh_bg("ready", _ready_compute)
+            return JSONResponse({**hit, "workers": jw, "workers_source": src}, status_code=200)
+        _READY.update(at=0.0, body=None)
+    return None
 def ready():
     """C-05 / B-5: readiness is the PROCESS's, never the caller's. A signed-in member's request is bound to their own database and
     (empty) index, which made /ready 503 for every member; the checks now run with no tenant bound (the platform database and the
-    owner index), and the answer is cached for 5 s so a crawl can't make it slow."""
-    hit = _READY["body"]
-    if hit is not None and time.time() - _READY["at"] < 5:
-        # P0-06 / AG-35: a cached "ready" is served only while the job-worker source is still fresh (a cheap heartbeat read). A leader
-        # that went stale inside the 5 s window makes the next call recompute: workers 0, not ready, not cached.
+    owner index). P0-07: served from the last "ready" answer while a background refresh runs (route: ready_route)."""
+    hit = _READY["body"]; age = time.time() - _READY["at"]
+    if hit is not None and age < PROBE_HARD_S:
+        # P0-06 / AG-35: a cached "ready" is served only while the job-worker source is still fresh (a cheap heartbeat read). A stale
+        # leader makes this call recompute: workers 0, not ready, not cached.
         try: jw, src = _job_workers()
         except Exception: jw, src = 0, "error"
-        if jw > 0: return JSONResponse({**hit, "workers": jw, "workers_source": src}, status_code=200)
+        if jw > 0:
+            if age >= 5: _refresh_bg("ready", _ready_compute)
+            return JSONResponse({**hit, "workers": jw, "workers_source": src}, status_code=200)
         _READY.update(at=0.0, body=None)
+    code, body = _ready_compute()
+    return JSONResponse(body, status_code=code)
+def _ready_compute():
     from . import tenancy as _tn
     tok = _tn._CUR.set(None); dtok = db.bind(__import__("pathlib").Path(db.DB))
     try:
@@ -740,7 +779,7 @@ def ready():
     finally: db.unbind(dtok); _tn._CUR.reset(tok)
     ok = checks["db"] and checks["index"] and checks["workers"] > 0
     body = {"ready": ok, **checks}; _READY.update(at=time.time(), body=body if ok else None)   # only "ready" is cached
-    return JSONResponse(body, status_code=200 if ok else 503)
+    return (200 if ok else 503), body
 def _sys_metrics():
     """Box disk/memory, job queue depth and this process's role (ent-v1 /readyz and the owner command centre tiles)."""
     import shutil as _sh, os as _os
@@ -774,12 +813,17 @@ def _readyz_compute():
 @app.get("/readyz")
 async def readyz():   # section 17: exact candidate, configuration (secret NAMES only), unavailable capabilities; 503 + reasons when not ready
     # C-24: async so a cached answer never waits for a threadpool slot behind page requests; the work runs in the pool only on a miss
-    hit = _READYZ["body"]
-    if hit is not None and time.time() - _READYZ["at"] < 5: return JSONResponse(hit, status_code=200)
+    hit = _READYZ["body"]; age = time.time() - _READYZ["at"]
+    if hit is not None and age < PROBE_HARD_S:   # P0-07: serve the last 200, refresh it in the background once it's 5 s old
+        if age >= 5: _refresh_bg("readyz", _readyz_refresh)
+        return JSONResponse(hit, status_code=200)
     from starlette.concurrency import run_in_threadpool
     code, body = await run_in_threadpool(_readyz_compute)
     _READYZ.update(at=time.time(), body=body if code == 200 else None)
     return JSONResponse(body, status_code=code)
+def _readyz_refresh():
+    code, body = _readyz_compute()
+    _READYZ.update(at=time.time(), body=body if code == 200 else None)
 @app.get("/api/door")
 def door():   # the locked public front door (public_proxy) answers this itself with public=true; direct/local access gets false
     return {"public": False}
@@ -789,7 +833,9 @@ _API_HEALTH = {}   # c87 E-18: the readiness payload (index size, model status) 
 async def api_health():   # C-24: async; a cache hit answers on the event loop, a miss computes in the threadpool
     from . import tenancy as _tn
     key = ((_tn.current() or {}).get("id") or "main"); hit = _API_HEALTH.get(key)
-    if hit and time.time() - hit[0] < 15: return dict(hit[1])
+    if hit and time.time() - hit[0] < 15 * 20:   # P0-07: serve the last answer; refresh in the background once it's 15 s old
+        if time.time() - hit[0] >= 15: _refresh_bg(f"api_health:{key}", _api_health_compute, key)
+        return dict(hit[1])
     from starlette.concurrency import run_in_threadpool
     return await run_in_threadpool(_api_health_compute, key)
 def _api_health_compute(key):

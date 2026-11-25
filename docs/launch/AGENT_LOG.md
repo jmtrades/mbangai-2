@@ -27,3 +27,11 @@ P0-01 AG-10b, P0-05 AG-39, P0-03 (export part), P0-04 AG-40, P0-06 AG-35. New te
 Live: 45065aba at 23:29 GMT (no answer 23:27:25-23:28:58), 3c3b5076 at 23:40 GMT (no answer 23:38:35-23:39:53); /health, /readyz,
   /ready (cold 5.1 s then 1.6 s: P0-07 open), /healthz, /, /pricing, /terms 200; signed out /api/config, /api/owner/brief,
   /api/credits/history.csv 401. NOT checked live (no QA member login): go-ahead after copy build, no-charge labels, history.csv holds.
+
+2026-11-25 01:20-02:10 Europe/London (GMT) | Claude Code | session 7: ONE_PROMPT_20261125 PART 1, SW-1 (96b80820) + P0-02/P0-03 receipt (7d4eadd4)
+Start: /health d15112ae, /readyz 200, /ready 200 (3.2 s). Skipped as already live: AG-1, AG-10a, AG-16, AG-17, AG-19 charging, AG-31, P0-05.
+SW-1: test_SW1_login_throttle (red 3/5 first). client_ip trusts True-Client-IP on Render after CF-Connecting-IP; fails-db errors reported.
+  62 related files alone, clean env; reds equal at d15112ae or green on rerun. Live 01:51 GMT; LT-62 PASS on live (8x401, then 429 Retry-After 897).
+P0-02 + P0-03 receipt: test_AG33_turn_total_le_quote (red 5/5 first). 85 related files alone; reds all baseline. Live 02:06:29 GMT after
+  502 from ~02:04 to 02:06:22 (P0-10). Signed-in checks UNTESTED (no QA member login); signed out chat-quote 401.
+Gated, not pushed yet: SW-2 + P0-01 completion (15 related files green), P0-07 (gate running).

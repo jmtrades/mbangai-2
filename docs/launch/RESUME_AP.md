@@ -1,5 +1,18 @@
 # Resume prompt
 
+## Session 7 (25 Nov 2026, from 01:20 GMT): WHERE I STOPPED
+- Queue: CLAUDE_ONE_PROMPT_20261125.md (repo root, uncommitted; replaces the older queue files). PART 1 section 4 order, then PART 2
+  (launch master) from P0-02 on, PART Z after P0 and before P2.
+- Shipped this session: SW-1 (96b80820, LT-62 PASS on live: 8x401 then 429 Retry-After), P0-02 + P0-03 receipt (7d4eadd4).
+- In the working tree, gated alone, not yet pushed: SW-2 + P0-01 completion (agent.py GO_AHEAD / ALREADY_REPLY / NOTHING_MADE /
+  CONNECT_OR_BLOCK, test_SW2_P001_goahead_and_blocked_free.py) and P0-07 (app.py ready_route / _ready_cached / _refresh_bg,
+  test_C24_health_endpoints_never_block.py). Push them together after their gate lists (scratchpad l8 / l10) finish.
+- NEXT after that: N-1 (watchdog waits, robustness < 300 s), P0-10 (switchover: 502 from ~02:04 to 02:06:22 GMT on the 7d4eadd4
+  deploy; health path ready only when serving + graceful shutdown in code, Render setting for the owner), P0-08 (+ card-aware go-ahead:
+  "Use defaults" on the 1,100 card then "go ahead" must act on that card), P0-09, P0-11, then P1 with SW-3..SW-12.
+- Not done in P0-02: upload-analysis charges (the "+30" on a photo upload turn) are not yet inside the turn budget; research via
+  usage.billed actions has its own quote. Check both on live.
+
 ## Session 6 (24 Nov 2026, late): WHERE I STOPPED
 - Queue: CLAUDE_LAUNCH_MASTER_20261124.md section 7, with 08_partZ.md items after P0, before P2.
 - Live: 3c3b5076 (if /health shows it). Done: P0-01, P0-05, P0-04, P0-06, P0-03 (export part only).

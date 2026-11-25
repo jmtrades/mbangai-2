@@ -1333,8 +1333,11 @@ def _paying():
     try: return bool(credits._charged())
     except Exception: return False
 
-GO_AHEAD = re.compile(r"^\s*(?:(?:yes|yep|yeah|ok(?:ay)?|sure|great|perfect|cool)\b[\s,!.]*)?(?:(?:please|and|then)\s+)*"
-                      r"(?:go ahead|do it|build it|make it|let'?s go|go for it)(?:\s+(?:and|then)\s+(?:build|make|do) it)?(?:\s+please)?[\s.!]*$", re.I)
+# P0-01 completion: every plain go-ahead ("Great, go ahead.", "ok do it", "yes please", "build it", a bare "yes") is caught, not one phrase
+GO_AHEAD = re.compile(r"^\s*(?=\S)(?:(?:yes|yep|yeah|yup|ok(?:ay)?|sure|great|perfect|cool|alright|fine)\b[\s,!.]*)?(?:(?:please|and|then)\s+)*"
+                      r"(?:(?:go ahead|do it|build it|make it|write it|let'?s go|go for it|let'?s do it|sounds good)(?:\s+(?:and|then)\s+(?:build|make|do|write) it)?)?"
+                      r"(?:[\s,]*please)?[\s.!]*$", re.I)
+ALREADY_REPLY = ("That's already done", "That's already built")
 
 def _already_built(user, tid, text):
     """AG-10 (DFY A1b): a bare go-ahead in a chat that already has a finished build, with no cost card waiting for its Go ahead, gets
@@ -1352,11 +1355,16 @@ def _already_built(user, tid, text):
                         "was charged. Say what to change (\"change the headline to ...\") or \"publish it\" when you're happy.")
         # P0-01 / AG-10b: copy builds (sales copy, emails, content plan, ad set) are not sites. The chat's last finished assistant turn
         # holds its deliverables in messages.meta; when that turn made one, a bare go-ahead means "that", not "write it again".
-        last = db.q("SELECT meta FROM messages WHERE thread_id=? AND role='assistant' AND text<>'' ORDER BY id DESC LIMIT 1", (tid,), one=True)
-        dl = ((json.loads((last or {}).get("meta") or "{}") or {}).get("deliverables") or []) if last else []
+        # P0-01 completion: an earlier "That's already done" reply is skipped, so a second go-ahead still finds the build it was about
+        dl = []
+        for last in db.q("SELECT text, meta FROM messages WHERE thread_id=? AND role='assistant' AND text<>'' ORDER BY id DESC LIMIT 8", (tid,)) or []:
+            if str(last.get("text") or "").startswith(ALREADY_REPLY): continue
+            dl = ((json.loads(last.get("meta") or "{}") or {}).get("deliverables") or [])
+            break
         dl = [d for d in dl if isinstance(d, dict) and d.get("id")]
         if dl:
-            items = "\n".join(f"- **{d.get('title') or d.get('skill_title') or 'Your document'}**: [open it](#/deliverables?id={d['id']})" for d in dl[:4])
+            def _t(d): return re.sub(r"[*_`\[\]]+", "", str(d.get("title") or d.get("skill_title") or "Your document")).strip() or "Your document"
+            items = "\n".join(f"- {_t(d)}: [open it](#/deliverables?id={d['id']})" for d in dl[:4])   # no bold: a scrub ate the opening ** on live
             return (f"That's already done:\n{items}\n\nI haven't written it again and nothing was charged. Say what to change "
                     "(\"change the headline to ...\") or \"make a new version\" if you want a fresh one (that's quoted first).")
     except Exception:
@@ -3339,7 +3347,10 @@ NOTHING_MADE = re.compile(r"\b(?:no (?:page|deliverable|draft|file|script) was (
                           r"i can'?t (?:help with|do) that|i won'?t (?:write|make|build) that|"
                           # AG-1 (DFY A1): a reply whose only content is "it didn't run" costs 0
                           r"(?:browser|research|step|render) didn'?t finish|no (?:image|video|post|list|draft)s? (?:got|was|were) (?:made|written|found)|"
-                          r"(?:isn'?t|is not|aren'?t|are not) connected(?: yet)?, so i couldn'?t)\b", re.I)
+                          r"(?:isn'?t|is not|aren'?t|are not) connected(?: yet)?, so i couldn'?t|"
+                          # SW-2: a connect state or a pre-flight block ("... isn't connected yet, so nothing ran") costs 0
+                          r"nothing ran|(?:isn'?t|is not|aren'?t|are not) (?:connected|set up)(?: yet)?, so nothing)\b", re.I)
+CONNECT_OR_BLOCK = re.compile(r"\b(?:(?:isn'?t|is not|aren'?t|are not) (?:connected|set up)|not connected|blocked|needs your approval first)\b", re.I)
 CLARIFY_MAX_CHARS = 400
 
 def _made_something(turn):
@@ -3363,6 +3374,8 @@ def _no_charge_reason(turn):
         if any(t in BROWSE_STEP_TOOLS for t in failed): return "the page didn't open, so nothing was read: not charged"
         return "a step didn't finish: not charged"
     text = (getattr(turn, "text", "") or "").strip()
+    if CONNECT_OR_BLOCK.search(text) and re.search(r"\bnothing (?:ran|was (?:sent|run|charged))|so i couldn'?t", text, re.I):
+        return "not connected or blocked, so nothing ran: not charged"   # SW-2 / LT-61
     if bool(getattr(turn, "clarifying", False)) or text.endswith("?"): return "Question back to you: not charged"
     return "nothing was made: not charged"
 
