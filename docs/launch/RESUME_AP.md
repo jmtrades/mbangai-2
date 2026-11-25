@@ -8,6 +8,9 @@
 - NEXT, in order: (1) resume the W0 baseline (641 files, 48 done; see HANDOFF) and fix every red with a T0 triage row; W0.3 socket guard
   in tests/conftest.py. (2) W1.2 adapters: the seven review modules return / embed a ReviewResult. (3) W1.3 wiring (chat + uploads + STT
   hook; drop the yt-dlp Loom pull). (4) W1.4 check-in engine. (5) W1.5, W1.6, W1.7. Then W2 ... W8.
+- v4 deploy APPROVED by Ramsey in chat at 21:14 GMT 25 Nov ("Yes, deploy v4") for the 26 Nov 00:00-06:00 London window; it was outside
+  the window when he said it, so it was NOT done. In the window: rollback tag rollback/2a0f1ff1-<date-time>, push windows-local-setup
+  (67849aa4) to master as a fast-forward, then /health sha, /readyz, /ready, LT-62 smoke. Confirm with Ramsey if it is a later night.
 - Still owed from v4 (needs Ramsey's OK against the file's "no deploys"): the 00:00-06:00 fast-forward of master to windows-local-setup.
 - Fast loop: `bash ../t1.sh tests/test_x.py` (clean env). Gate: `bash ../alone.sh <worktree> <out> <abs list>`; never run the gate and a
   baseline at once (the machine saturates: ~2 min per file).
