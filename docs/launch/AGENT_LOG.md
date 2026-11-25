@@ -35,3 +35,7 @@ SW-1: test_SW1_login_throttle (red 3/5 first). client_ip trusts True-Client-IP o
 P0-02 + P0-03 receipt: test_AG33_turn_total_le_quote (red 5/5 first). 85 related files alone; reds all baseline. Live 02:06:29 GMT after
   502 from ~02:04 to 02:06:22 (P0-10). Signed-in checks UNTESTED (no QA member login); signed out chat-quote 401.
 Gated, not pushed yet: SW-2 + P0-01 completion (15 related files green), P0-07 (gate running).
+Push 3 (26afd53e, rollback/7d4eadd4-20261125-0451): SW-2 + P0-01 completion + P0-07. Gates: 15 + 36 related files alone; reds baseline or
+  load-only (acceptance_a S5 passes 3/3 alone at head and base). Live 05:01:11 GMT after 502 from 04:59:30. /ready 0.22-0.27 s, /readyz
+  0.12 s after 20 s gaps; /api/health 3.6 s on its first call after boot, then 0.2 s. P0-10: Render disk service, no zero-downtime (owner).
+  Stopped here at ~80% context; RESUME_AP.md session 7 has the next steps.

@@ -14,6 +14,16 @@
 - Gate reds this session, all equal at d15112ae (wt_d151) or flaky and green on rerun: audit_fixes2 x2 (0o600 on Windows, backup
   catch-up), watchdog_policy x2 (N-1), robustness timeout (N-1), acceptance_b S9 + S11, creative_gate, grokparity2 publish,
   acceptance_a (S4 at base / S5 at head, both pass on rerun), cm_add_c87_ub u02 (red at base, green on rerun).
+- Push 3 (26afd53e, rollback/7d4eadd4-20261125-0451, live 05:01:11 GMT; 502 04:59:30-05:01:11): SW-2 (a reply ending at a connect
+  state or pre-flight block costs 0, label "Not connected or blocked, so nothing ran: not charged"), P0-01 completion (every plain
+  go-ahead phrasing, also after an earlier "already done" reply; no bold in that reply), P0-07 (/ready, /readyz, /api/health
+  stale-while-revalidate, refresh in a background thread in the caller's context, 60 s hard limit; stale leader still checked on
+  every /ready). Live: /ready 0.22-0.27 s, /readyz 0.12 s after 20 s gaps (PASS on live); /api/health first call after boot 3.6 s,
+  then 0.2 s. SW-2 / P0-01 signed-in checks UNTESTED (no QA member login).
+- Owner item (P0-10): Render can't do zero-downtime deploys for a service with a persistent disk; every deploy has ~100 s of 502.
+  Options: deploy at quiet hours and accept the window, or move state off the disk. Code can shorten boot, not remove the gap.
+- Open from PART 1: P0-08 + the card-aware go-ahead, P0-09, P0-11, N-1, then P1 with SW-3..SW-12. P0-02 not covered yet: the
+  upload-analysis charge on a photo upload turn, and research run as a usage.billed action (its own quote): check on live.
 - Tests corrected: none.
 
 # Handoff: session 6, LAUNCH_MASTER P0a + P0b (2026-11-24)

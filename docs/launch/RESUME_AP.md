@@ -3,13 +3,16 @@
 ## Session 7 (25 Nov 2026, from 01:20 GMT): WHERE I STOPPED
 - Queue: CLAUDE_ONE_PROMPT_20261125.md (repo root, uncommitted; replaces the older queue files). PART 1 section 4 order, then PART 2
   (launch master) from P0-02 on, PART Z after P0 and before P2.
-- Shipped this session: SW-1 (96b80820, LT-62 PASS on live: 8x401 then 429 Retry-After), P0-02 + P0-03 receipt (7d4eadd4).
-- In the working tree, gated alone, not yet pushed: SW-2 + P0-01 completion (agent.py GO_AHEAD / ALREADY_REPLY / NOTHING_MADE /
-  CONNECT_OR_BLOCK, test_SW2_P001_goahead_and_blocked_free.py) and P0-07 (app.py ready_route / _ready_cached / _refresh_bg,
-  test_C24_health_endpoints_never_block.py). Push them together after their gate lists (scratchpad l8 / l10) finish.
-- NEXT after that: N-1 (watchdog waits, robustness < 300 s), P0-10 (switchover: 502 from ~02:04 to 02:06:22 GMT on the 7d4eadd4
-  deploy; health path ready only when serving + graceful shutdown in code, Render setting for the owner), P0-08 (+ card-aware go-ahead:
-  "Use defaults" on the 1,100 card then "go ahead" must act on that card), P0-09, P0-11, then P1 with SW-3..SW-12.
+- Shipped this session (all live): SW-1 (96b80820, LT-62 PASS on live), P0-02 + P0-03 receipt (7d4eadd4), SW-2 + P0-01 completion +
+  P0-07 (26afd53e, live 05:01 GMT; /ready 0.22-0.27 s and /readyz 0.12 s after 20 s gaps on live).
+- Last live sha: 26afd53e (+ this docs commit). Working tree clean apart from the uncommitted prompt files and knowledge_store " D".
+- NEXT, in order: P0-08 (one ask, one product, one quote) together with the card-aware go-ahead ("Use defaults" on the 1,100 funnel
+  card, then "go ahead", must act on that card: build the funnel or say "this needs 1,100; you have N"), P0-09, P0-11, N-1 (watchdog
+  waits, robustness < 300 s), then P1 with SW-3..SW-12 and LT-61..LT-66.
+- P0-10 finding: the service has a persistent disk (/data), and Render can't do zero-downtime deploys for disk-backed services (the
+  old instance stops before the new one boots). Measured gaps: 02:04-02:06:22 and 04:59:30-05:01:11 GMT (~100 s). Code can only shorten
+  boot (profile ks_hydration_check + startup); removing the gap needs an owner decision (accept a short window at quiet hours, or move
+  state off the disk). Listed in HANDOFF as an owner item. Also: warm /api/health at startup (its first call after boot took 3.6 s).
 - Not done in P0-02: upload-analysis charges (the "+30" on a photo upload turn) are not yet inside the turn budget; research via
   usage.billed actions has its own quote. Check both on live.
 
