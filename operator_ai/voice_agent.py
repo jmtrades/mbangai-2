@@ -332,19 +332,16 @@ def _setter_llm(line, st, said):
         return line
 
 def _slots():
-    try:
-        from .adapters import ghl
-        return ghl.adapter().free_slots(n=2)
-    except Exception:
-        from .live import gcal
-        return gcal.offer_slots(gcal.LocalCalendar(), n=2)
+    from . import calendar_port
+    return [{"start": s.start, "end": s.end, "tz": s.tz, "label": s.label, "calendarId": s.calendar_id, "demo": s.demo, "source": s.source}
+            for s in calendar_port.free_slots(n=2)]
 
 def _booking_draft(st, user):
     f, pick = st["fields"], st["booked"]
     body = (f"Booking request from the AI voice setter (DEMO caller).\n\nSlot: {pick['label']}\n\nWhat they said:\n"
             + "\n".join(f"- {k}: {v[:200]}" for k, v in f.items())
             + "\n\nApproving books the slot on the calendar adapter (mock unless live is switched on). No invite is sent before approval.")
-    qid = db.enqueue(None, "voice_setter", "ghl-change", "calendar (approval first)", "DEMO caller", f"Book call: {pick['label']}", body,
+    qid = db.enqueue(None, "voice_setter", "ghl-change", (pick.get("source") or "Calendar") + " (approval first)", "DEMO caller", f"Book call: {pick['label']}", body,
                      {"slot": pick, "fields": f, "prospect_facing": False}, True)
     db.audit(user["username"], "voice_setter_booking_draft", f"queue:{qid}", pick["label"])
     return {"queue_id": qid, "slot": pick}

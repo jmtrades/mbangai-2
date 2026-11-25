@@ -288,7 +288,7 @@ def owner_only_kind(kind) -> bool:
     """hardening3: queue cards only the workspace owner may approve: anything outgoing, spending or account-affecting
     (ad writes, every executor-hub action ex-*, external-system changes, calendar invites)."""
     k = kind or ""
-    return (ad_kind(k) or k.startswith("ex-") or k.endswith("-change") or k == "calendar-invite"
+    return (ad_kind(k) or k.startswith("ex-") or k.endswith("-change") or k in ("calendar-invite", "calendar-book")
             or k in ("flow-publish", "flow-activate", "flow-crm-proposal") or k.startswith("brain-"))   # OB-5: operator brain changes   # automation flows touching outside accounts
 
 def ad_kind(kind) -> bool:

@@ -291,6 +291,9 @@ def decide(qid, decision, by="owner", note="", body=None):
     if (item.get("kind") or "").endswith("-change"):   # external-system action: approval executes it (mock adapter by default)
         from . import actions
         actions.on_queue_decision(item, decision)
+    if (item.get("kind") or "") == "calendar-book":   # one calendar port: the approval tap books (Demo calendar unless a real one is live)
+        from . import calendar_port
+        calendar_port.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)
     if (item.get("kind") or "").startswith("meta-"):   # Meta ads spend: approving here is the same owner tap as the chat card
         from . import meta_ads
         meta_ads.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)

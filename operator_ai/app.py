@@ -1358,6 +1358,9 @@ def _delivery_fn(r):
 def _run_delivery(r, by):
     from . import action_safety as _AS
     label, fn = _delivery_fn(r)
+    if r["kind"] == "calendar-book":   # one calendar port: db.decide already booked it (or re-proposed a taken slot); say exactly what happened
+        from . import calendar_port as _CP
+        r["delivery"], r["delivery_ok"] = _CP.delivery_text(r["id"]); r["delivery_retry"] = False; return r
     if fn is None:
         if r["kind"] == "brain-draft":   # NEW-02: the card said exactly this; nothing is published or sent by approving it
             from . import operator_brain as _OB; r["delivery"] = _OB.DRAFT_APPROVED; r["delivery_ok"] = True; return r
@@ -1398,6 +1401,25 @@ def cancel_send(qid: int, u=Depends(R("queue"))):
     if not db.q("SELECT id FROM queue WHERE id=?", (qid,), one=True): raise HTTPException(404)
     if not delivery_bridge.cancel_scheduled(qid, u["username"]): raise HTTPException(409, "Nothing is waiting to send for this item.")
     return {"ok": True, "detail": "Cancelled. This email won't be sent."}
+
+@app.post("/api/queue/{qid}/cancel-booking")
+def cancel_booking(qid: int, u=Depends(R("queue"))):
+    """The rollback for an approved booking made through the calendar port: removes it from the calendar it was booked on. Owner only."""
+    from . import calendar_port as _CP
+    if u["role"] != "owner": raise HTTPException(403, "Only the workspace owner can cancel a booking.")
+    if not db.q("SELECT id FROM queue WHERE id=?", (qid,), one=True): raise HTTPException(404)
+    try: out = _CP.cancel_booking(qid, by=u["username"])
+    except ValueError as e: raise HTTPException(409, str(e))
+    return {"ok": True, "status": out["status"], "detail": "Cancelled. The booking was removed from the calendar."}
+
+@app.get("/api/calendar/port")
+def calendar_port_status(u=Depends(R("chat"))):
+    """Which calendar bookings use right now (Google, GoHighLevel or the Demo calendar) and the next two free times read from it."""
+    from . import calendar_port as _CP
+    st = _CP.status()
+    try: st["slots"] = [s.as_dict() for s in _CP.free_slots(n=2)]
+    except Exception: st["slots"] = []; st["note"] = "The calendar couldn't be read just now, so no times are shown."
+    return st
 
 @app.post("/api/queue/{qid}/retry-delivery")
 def retry_delivery(qid: int, u=Depends(R("queue"))):
