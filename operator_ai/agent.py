@@ -1151,6 +1151,12 @@ def take_answer(tid, text, user):
 
 BUILD_ROW = {"webinar": "Webinar build: script", "ads": "Ad pack", "funnel": "Funnel build", "vsl": "VSL build", "copy": "Sales copy build"}
 
+def _build_row_label(sk, title, dls):
+    """v4 N-7: the ledger row names the deliverable that was built (a welcome sequence was billed "Build: Client onboarding plan",
+    the routed skill's title). Without a titled deliverable: the skill's row name, else its title."""
+    t = next((re.sub(r"[*_`\[\]]+", "", str(d.get("title") or "")).strip() for d in dls or [] if isinstance(d, dict) and d.get("title")), "")
+    return f"Build: {t[:80]}" if t else (BUILD_ROW.get(sk) or f"Build: {title}")
+
 def t_build(turn, sid, c, user):
     sk = c["skill"]; title = mbang.BY[sk]["title"]
     req = scrub(str(c.get("request") or "").strip())[:1900] or turn.user_text
@@ -1200,7 +1206,7 @@ def t_build(turn, sid, c, user):
     except Stopped: raise
     except Exception: traceback.print_exc()
     show = build_inline(dls, extra, out.get("ai"), ask=turn.user_text)
-    try: usage.relabel(BUILD_ROW.get(sk) or f"Build: {title}")   # C16: the ledger row names what was built
+    try: usage.relabel(_build_row_label(sk, title, dls))   # C16 / v4 N-7: the ledger row names what was built
     except Exception: pass
     from . import webinarrun as _wr   # A5: a webinar script build offers hosting in one priced line; it never starts it
     _ho = {"host_offer": _wr.HOST_LINE} if sk == "webinar" and not _wr.wants_hosting(turn.user_text or "") else {}

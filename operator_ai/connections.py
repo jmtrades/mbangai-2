@@ -74,7 +74,17 @@ def _load():
         if sc not in _KEY_WARNED:
             _KEY_WARNED.add(sc); logging.getLogger("operator.connections").error("vault key missing for scope %s: stored connections are unavailable until it is restored", sc)
         return {}
-    return _open(p.read_bytes())
+    return _practice_migrate(_open(p.read_bytes()))
+
+def _practice_migrate(v):
+    """v4 N-9 (LT-176): provisioning used to store the per-tenant practice webhook token as meta_ads.verify_token, so the member's
+    "you choose it" field read Saved. In a workspace that never connected Meta (no app secret, no access token), that token is read
+    as practice_verify_token; the webhook falls back to it (chain.webhook_secrets), so nothing changes for signing."""
+    m = (v or {}).get("meta_ads")
+    if isinstance(m, dict) and m.get("practice_app_secret") and m.get("verify_token") and not m.get("practice_verify_token") \
+            and not m.get("app_secret") and not m.get("access_token"):
+        m["practice_verify_token"] = m.pop("verify_token")
+    return v
 def _save(v):
     p = _path(); tmp = p.with_suffix(".tmp"); tmp.write_bytes(_seal(v)); os.chmod(tmp, 0o600); os.replace(tmp, p)
 

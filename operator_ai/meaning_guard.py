@@ -608,8 +608,11 @@ def _conflicts(sentence, c):
     if cap:
         lim, cur = _per_day(cap)
         if any(cu == cur and v > lim * 1.0001 for v, cu in (_per_day(m) for m in _MONEY_PER.finditer(s))): return True
-    if not _CNEG.search(c): return False
-    obj = _cwords(c)
+    neg = _CNEG.search(c)
+    if not neg: return False
+    # v4 N-8: only what the negation rules out counts. "Who you help: busy dads over 40, not athletes" rules out athletes; a
+    # sentence about busy dads over 40 is the rule followed, not broken.
+    obj = _cwords(re.split(r"[.;\n]", c[neg.end():], maxsplit=1)[0]) or _cwords(c)
     if not obj: return False
     need = 1 if len(obj) == 1 else max(2, -(-len(obj) * 6 // 10))
     return len(obj & _cwords(s)) >= need
@@ -630,7 +633,8 @@ def honour(text, constraints):
             c = next((c for c in cs if _conflicts(s, c)), None)
             if not c: new.append(s); continue
             changed = True; hits.append({"sentence": s.strip(), "constraint": c})
-            note = f"{HONOUR_LEAD} that step goes against your saved rule \"{c.rstrip('.')}\"."
+            _step = " ".join(s.strip().rstrip(".!").split()[:8])   # v4 N-8: name the step that was left out
+            note = f"{HONOUR_LEAD} \"{_step}\" goes against your saved rule \"{c.rstrip('.')}\"."
             if note not in new: new.append(note)
         out.append(lead + " ".join(x.strip() for x in new if x.strip()) if changed else line)
     return "\n".join(out), hits

@@ -63,8 +63,10 @@ def _browse_part():
         return 0.0
 
 
+EMAIL_ADDR = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", re.I)
 def asks_browse(t):
-    return bool(BROWSE_ASK.search(t or ""))
+    # v4 N-5: "email test-lead@example.com" names an address, not a site to open: no browser minutes in the quote
+    return bool(BROWSE_ASK.search(EMAIL_ADDR.sub(" ", t or "")))
 
 
 def asks_render(t):

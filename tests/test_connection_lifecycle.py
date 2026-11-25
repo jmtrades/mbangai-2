@@ -44,7 +44,7 @@ def test_inventory_lists_every_integration_with_exact_scopes_and_no_values(app, 
         for x in inv.values():
             assert x["state"] in connections.STATES and x["capability"] in connections.CAPABILITIES
             assert x["state"] == "not_configured" and x["account"] == "unknown" and x["generation"] == 0, x
-            assert x["fields_set"] == (["verify_token"] if x["id"] == "meta_ads" else []), x   # provisioning seeds a practice verify token (optional field): not a configuration
+            assert x["fields_set"] == [], x   # v4 N-9: the practice verify token is kept under practice_*, so no member field reads set
         assert inv["sheets"]["scopes_requested"] == [oc.G + "spreadsheets", "openid", "email"]
         assert inv["email_send"]["scopes_requested"] == [oc.G + "gmail.send", oc.G + "gmail.metadata", "openid", "email"]
         assert inv["ghl_full"]["scopes_requested"] == oc.PROV["leadconnector"]["scopes"] and inv["notify"]["scopes_requested"] == ["chat:write", "incoming-webhook"]

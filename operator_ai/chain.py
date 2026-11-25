@@ -65,7 +65,7 @@ def webhook_secrets():
     secret, so signature checking is never switched off."""
     from . import connections
     m = connections.get("meta_ads")
-    return (m.get("app_secret") or m.get("practice_app_secret"), m.get("verify_token"))
+    return (m.get("app_secret") or m.get("practice_app_secret"), m.get("verify_token") or m.get("practice_verify_token"))   # v4 N-9
 
 def verify_subscription(mode, token, challenge):
     return meta.verify_subscription(mode, token, challenge, webhook_secrets()[1])

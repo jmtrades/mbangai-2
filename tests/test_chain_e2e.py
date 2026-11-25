@@ -51,7 +51,8 @@ def setup_tenant(wire, kind="client", scope=None, live=True, kb_text=None):
         # the box-side 'Junior said yes' step (scripts/tenant_admin.py); never reachable over HTTP
         settings.put("meta_allowlist", [f"act_{tid}"], "test"); settings.put("live_meta_enabled", live, "test"); settings.put("live_calendar_enabled", live, "test")
         if not auth.db.q("SELECT 1 FROM users WHERE username='setter1'", one=True): auth.create_user("setter1", "setter", "Setter", pw=PW, demo=False)
-        vt = connections.get("meta_ads", "verify_token")
+        from operator_ai import chain as _chain
+        vt = _chain.webhook_secrets()[1]   # v4 N-9: the practice token lives under practice_verify_token; the webhook uses it
     return {"id": tid, "secret": secret, "vt": vt, "leadgen": leadgen, "email": email, "rt": rt, "page": f"page-{tid}", "token": token}
 
 def login(http, tid, user="boss"):
