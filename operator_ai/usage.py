@@ -178,6 +178,49 @@ def cap_open(credits_max):
         box["cap"] = min(float(box.get("cap") or n), n)
     return True
 
+# ---- P0-02 / AG-33: one quote per chat turn covers EVERY spend the turn starts (the chat part, renders, browser minutes). The agent
+# sets the quoted total on the open one_charge() box (turn_budget); a side step asks turn_reserve() before it holds anything and is
+# refused (the agent asks first, at 0) when it would go past the quote; the chat part is then charged at most what is left.
+def turn_budget(n):
+    box = _ONE.get()
+    try: n = float(n)
+    except (TypeError, ValueError): return False
+    if box is None or n <= 0: return False
+    with _ONE_LOCK: box["budget"] = n
+    return True
+
+def _tok_cost(box):
+    try:
+        from . import credits
+        return float(credits.cost("tokens", int(box.get("tokens") or 0))) if int(box.get("tokens") or 0) > 0 else 0.0
+    except Exception: return 0.0
+
+def turn_remaining():
+    """Credits the open turn can still start (None: no turn budget open). Chat tokens so far count at their real price."""
+    box = _ONE.get()
+    if box is None or box.get("budget") is None: return None
+    spent = float(box.get("side") or 0) + float(box.get("extra_spent") or 0) + min(_tok_cost(box), float(box.get("cap") or 1e18))
+    return max(0.0, round(float(box["budget"]) - spent, 4))
+
+def turn_reserve(n, what=""):
+    """True when the open turn's quote still covers n more credits (and books them on the turn); False: ask the member first."""
+    box = _ONE.get()
+    try: n = float(n or 0)
+    except (TypeError, ValueError): return False
+    if box is None or box.get("budget") is None or n <= 0: return True
+    with _ONE_LOCK:
+        left = turn_remaining()
+        if left is not None and n > left + 1e-9: return False
+        box["side"] = float(box.get("side") or 0) + n
+        box.setdefault("side_items", []).append((str(what)[:40], n))
+    return True
+
+def turn_side_spent(n):
+    """A side spend already settled inside this turn (counted once, not reserved first)."""
+    box = _ONE.get()
+    if box is None: return
+    with _ONE_LOCK: box["side"] = float(box.get("side") or 0) + float(n or 0)
+
 def chat_quick_price():
     try:
         from . import price_book
@@ -209,6 +252,10 @@ def _settle_one(box, what):
     cap = box.get("cap") or answer_cap()
     rule = _BOX_CAP.get(box.get("what") or what)
     if rule: cap = min(cap, globals()[rule]())   # fix-all P0-9: the cap Billing publishes ("up to N") is the cap enforced here
+    if box.get("budget") is not None:   # P0-02 / AG-33: renders and browser minutes this turn started come out of the same quote
+        left = float(box["budget"]) - float(box.get("side") or 0) - float(box.get("extra_spent") or 0)
+        if left <= 0: return 0
+        cap = min(cap, left) if cap and cap > 0 else left
     full = credits.cost("tokens", tok); qty = tok; note = ""
     if full > cap > 0:
         qty = max(1, int(tok * cap / full))

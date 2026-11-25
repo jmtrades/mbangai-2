@@ -31,6 +31,47 @@ def plan_total(plan):
     return round(tot, 2)
 
 
+# P0-02 / AG-33: a message that asks for a picture or a video starts a render (and its ad copy) inside the same turn, so the quote
+# names that cost up front. A script, copy, caption or hook request never renders, so it never quotes one.
+RENDER_ASK = re.compile(r"\b(?:make|create|generate|render|design|produce|enhance|edit|turn|build|give\s+me|i\s+want|need)\b[^.?!\n]{0,80}?"
+                        r"\b(?:image|images|picture|pic|photo|graphic|visual|video|clip|reel|thumbnail|banner|static|instagram\s+ad|square\s+(?:\w+\s+)?ad)\b"
+                        r"|\b(?:yes,?\s+)?(?:make|render)\s+the\s+(?:image|video|picture|ad)\b", re.I)
+NOT_RENDER = re.compile(r"\b(?:script|scripts|copy|caption|captions|hook|hooks|headline|headlines|brief|outline|storyboard|text)\b", re.I)
+
+
+def _render_parts():
+    """(render credits, ad-copy cap) for one in-house render this workspace pays for; (0, 0) where renders aren't charged."""
+    try:
+        from . import credits, usage
+        if not (credits._charged() and credits._v2()): return 0.0, 0.0
+        return float(credits.cost("media_render", 1)), float(usage.answer_cap())
+    except Exception:
+        return 0.0, 0.0
+
+
+BROWSE_ASK = re.compile(r"https?://|\bwww\.\w|\b[\w-]+\.(?:com|co\.uk|uk|io|net|org|ai|app)\b|(?:^|\s)@[A-Za-z0-9_.]{3,}"
+                        r"|\b(?:research|look\s+at|open|read|check|review|browse|visit)\b[^.?!\n]{0,60}\b(?:site|website|page|instagram|youtube|channel|profile|tiktok)\b", re.I)
+BROWSE_MINUTES = 2   # the browser hold inside a chat turn is capped to what the quote names (browser_meter reads turn_remaining)
+
+
+def _browse_part():
+    try:
+        from . import credits
+        if not (credits._charged() and credits._v2()): return 0.0
+        return float(credits.cost("browser_minute", 1)) * BROWSE_MINUTES
+    except Exception:
+        return 0.0
+
+
+def asks_browse(t):
+    return bool(BROWSE_ASK.search(t or ""))
+
+
+def asks_render(t):
+    t = t or ""
+    return bool(RENDER_ASK.search(t)) and not (NOT_RENDER.search(t) and not re.search(r"\brender\b", t, re.I))
+
+
 def _page_build(t):
     try:
         from . import agent
@@ -61,5 +102,19 @@ def quote(text):
         return {"credits_max": c, "free": False, "asks_first": True, "action": act,
                 "label": f"A {what} build is {c:,.0f} credits. I'll show the cost on a card and ask before anything runs."}
     cap = _cap()
+    if asks_render(t):
+        rc, cp = _render_parts()
+        if rc:
+            tot = round(cap + cp + rc, 2)
+            return {"credits_max": tot, "free": False, "asks_first": False, "render": rc,
+                    "label": f"Up to {tot:g} credits: up to {cap:g} for this reply, up to {cp:g} to write the ad copy and {rc:g} for the render. "
+                             "Never more; a render that fails is given back. A question back to you is free."}
+    if asks_browse(t):
+        bc = _browse_part()
+        if bc:
+            tot = round(cap + bc, 2)
+            return {"credits_max": tot, "free": False, "asks_first": False, "browse": bc,
+                    "label": f"Up to {tot:g} credits: up to {cap:g} for this reply and up to {bc:g} for {BROWSE_MINUTES} minutes in the browser. "
+                             "Never more; a page that doesn't open is free. A question back to you is free."}
     return {"credits_max": cap, "free": False, "asks_first": False,
             "label": f"Up to {cap:g} credits for this reply, never more. A question back to you is free."}

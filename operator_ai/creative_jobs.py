@@ -143,7 +143,7 @@ INHOUSE_WHY = {"xai": "this one is an AI image", "no_credits": "the professional
                "xai_video_cap": "today's AI video limit is reached", "xai_video_failed": "the AI video didn't come through"}
 
 def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallback=False, ask=None, inhouse=False, defer=False, ai=False,
-          quality=None):
+          quality=None, turn=None):
     """ai=True (a picture the member asked for in chat / the Generate button): when the owner has switched on xAI images
     (media_providers.xai_image_on) and Higgsfield can't render it, it's made as a real AI image on xAI; otherwise unchanged.
     fallback=True: if Higgsfield can't render (no credits, cap, no key, failed), make the ad in-house instead (operator_ai/inhouse_ad.py)."""
@@ -162,7 +162,8 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     base = {"id": jid, "kind": ck, "aspect": want if ck == "carousel" else aspect, "brief": C._BANNED.sub("", brief)[:900], "user": user, "created": time.time(), "fallback": bool(fallback),
             "copy": copy if isinstance(copy, dict) else None, "want_aspect": want, "ask": C._BANNED.sub("", str(ask or ""))[:600],
             "settings": {k: v for k, v in (C.locked(kind, aspect, profile) if kind == "video" else C.locked(kind, aspect)).items() if k != "use_unlim"},
-            "attempts_made": 0, "progress": 0, "tenant": _tenant_id(), **({"profile": profile} if profile else {})}
+            "attempts_made": 0, "progress": 0, "tenant": _tenant_id(), **({"profile": profile} if profile else {}),
+            **({"turn_mid": turn.get("mid"), "turn_credits": float(turn.get("credits") or 0)} if isinstance(turn, dict) and turn.get("mid") else {})}
     with _LOCK:
         d = _load(); today = time.strftime("%Y-%m-%d")
         if not M.configured():
@@ -399,7 +400,11 @@ _INHOUSE_SEM = threading.BoundedSemaphore(max(1, int(os.environ.get("OPERATOR_IN
 def run_inhouse(jid, reason=None):
     """At most OPERATOR_INHOUSE_RENDERS (default 2) in-house renders at once box-wide: each is a headless Chrome (+ ffmpeg), so a launch-night
     burst queues instead of exhausting memory. Waiting jobs show 'Queued to render in-house'."""
-    with _INHOUSE_SEM: return _run_inhouse(jid, reason)
+    try:
+        with _INHOUSE_SEM: return _run_inhouse(jid, reason)
+    finally:
+        try: reconcile_turn(jid)   # P0-03: the turn's receipt now equals what this render really cost
+        except Exception: pass
 
 def _run_inhouse(jid, reason=None):
     """Higgsfield couldn't render: lay the ad out in-house (designed templates + headless Chrome; ffmpeg for motion). Honest label, never 'Higgsfield'."""
@@ -430,6 +435,26 @@ def _run_inhouse(jid, reason=None):
                   f"{(j.get('cap_note') or why)[:1].upper() + (j.get('cap_note') or why)[1:]}, so this is the free in-house motion ad instead: built from your copy with real type, ready to run." if reason in ("xai_video_cap", "xai_video_failed") else
                   f"Made in-house ({why}). Built from your copy with real type, ready to run."))
 
+
+def reconcile_turn(jid):
+    """P0-03 / AG-26: the chat turn that started this render put turn_credits on its receipt. Once the job has ended, move that receipt
+    to what the job really cost (its own copy charge + the render if it was charged), so receipt = ledger. Runs once per job."""
+    j = _view().get(jid) or {}
+    mid, booked = j.get("turn_mid"), float(j.get("turn_credits") or 0)
+    if not mid or j.get("turn_reconciled") or j.get("status") not in ("done", "failed", "needs_key", "busy", "cap", "no_credits"): return False
+    actual = float(j.get("copy_credits") or 0)
+    if j.get("status") == "done" and j.get("charged", 1):
+        try:
+            from . import credits as _cr
+            actual += float(_cr.cost("media_render", 1)) if (_cr._charged() and _cr._v2()) else 0.0
+        except Exception: pass
+    _set(jid, turn_reconciled=True)
+    try:
+        from . import agent
+        agent.receipt_adjust(mid, round(actual - booked, 2))
+    except Exception as e:
+        from . import ops_alerts; ops_alerts.report("creative_jobs.reconcile_turn", e)
+    return True
 
 def _copy_spent(jid):
     """P0-04 / AG-40: the copy write's own charge (set by _copy_charged); 0 when the copy was never written. Never a balance drop."""

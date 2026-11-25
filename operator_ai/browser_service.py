@@ -290,6 +290,7 @@ class Session:
         except Exception as e:
             _GLOBAL.release(); lk.release()
             if type(e).__name__ in ("OutOfCredits", "UsageLimit"): raise BrowseError(str(e), "credits") from None
+            if type(e).__name__ == "Stop": raise BrowseError(str(e), "credits") from None   # P0-02: no room left in this message's quote
             raise
         try:
             from playwright.sync_api import sync_playwright

@@ -61,6 +61,15 @@ class BrowserRun:
         self.held_minutes = max(1, self.held_minutes)
         cap = _HOLD_CAP.get()
         if cap is not None and cap < self.held_minutes: self.held_minutes = cap   # LB-07: never more than the estimate the member saw
+        try:   # P0-02 / AG-33: inside a chat turn the hold is never more than what the turn's quote has left
+            from . import usage as _u
+            left = _u.turn_remaining()
+            if left is not None and per > 1e-9: self.held_minutes = min(self.held_minutes, int(left // per))
+        except Exception:
+            pass
+        if self.held_minutes < 1:   # no room left in this message's quote: nothing is held, nothing is spent
+            self.stopped = "cap"; self.settled = 0
+            raise Stop("This message's quote has no room left for a web visit. Ask again and I'll quote the research first.", "cap")
         # Phase 2: hold only what the balance covers (a member with 1,000 credits can still run ~14 minutes). When that runs out the
         # run stops with why='credits': the minutes used are billed, the rest released, everything found so far is kept.
         aff = _affordable_minutes(per)

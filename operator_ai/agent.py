@@ -518,6 +518,8 @@ class Turn:
                 try: self.cost_credits = round(float(usage.settle_now(box) or 0), 2)
                 except Exception: pass
             extra = float(box.get("extra_spent") or 0)   # AG-26: credits kept by holds settled inside this turn (browser minutes) are on the receipt
+            extra += float(box.get("side") or 0)            # P0-03: renders this turn started are on its receipt now; reconcile_turn corrects it at the end
+            extra += float(self.__dict__.get("receipt_delta") or 0)   # a render that finished (or failed) before this turn did
             if extra: self.cost_credits = round(float(self.__dict__.get("cost_credits") or 0) + extra, 2)
         self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "status": status,
                    **({"credits": self.cost_credits} if self.__dict__.get("cost_credits") else {})}, save=False)
@@ -2182,6 +2184,23 @@ def _watch_creative(mid, card, at):
     m = json.loads(row["meta"] or "{}"); m.setdefault("events", []).append(ev)
     db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str)[:400000], mid))
 
+def receipt_adjust(mid, delta):
+    """P0-03 / AG-26: a render this turn started finished (or failed) later: move the turn's receipt (meta.credits) by delta so it equals
+    the ledger lines for the turn. A turn still running takes it at done; a saved one is corrected in place."""
+    try: delta = round(float(delta or 0), 2)
+    except (TypeError, ValueError): return False
+    if not delta or not mid: return False
+    t = live(mid)
+    if t is not None and not getattr(t, "done", False):
+        t.receipt_delta = float(t.__dict__.get("receipt_delta") or 0) + delta; return True
+    r = db.q("SELECT meta FROM messages WHERE id=?", (mid,), one=True)
+    if not r: return False
+    try: m = json.loads(r.get("meta") or "{}")
+    except Exception: m = {}
+    m["credits"] = round(max(0.0, float(m.get("credits") or 0) + delta), 2)
+    db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str)[:400000], mid))
+    return True
+
 def t_creative(turn, sid, c, user):
     from . import creative_jobs
     kind = "video" if c.get("kind") == "video" else "image"
@@ -2208,7 +2227,14 @@ def t_creative(turn, sid, c, user):
             cut = creative_cut.new_cut(cp, user["username"])
             turn.emit({"t": "card", "kind": "cut_plan", "cut": creative_cut.public(cut), "credits_per_shot": creative_jobs.C.HIGGSFIELD_QUALITY["video"]["credits"]})
         except Exception: traceback.print_exc()
-    j = creative_jobs.start(kind, aspect, prompt, user=user["username"], fallback=True, ask=req, inhouse=member, ai=True)
+    rc = _render_credits(); need = round(rc + (usage.answer_cap() if rc else 0), 2)
+    if need and not usage.turn_reserve(need, "render"):   # P0-02 / AG-33: past this message's quote -> ask first, nothing rendered or charged
+        turn.step(sid, label="Render not started: it needs its own price first", status="blocked")
+        return {"tool": "creative", "kind": kind, "status": "needs_quote", "credits": 0,
+                "message": f"Making the {kind} is a render: up to {need:g} credits ({rc:g} for the render, up to {need - rc:g} to write its copy). "
+                           f"That's more than this message's price, so nothing was rendered or charged. Say \"make the {kind}\" and I'll render it."}
+    j = creative_jobs.start(kind, aspect, prompt, user=user["username"], fallback=True, ask=req, inhouse=member, ai=True,
+                            turn={"mid": turn.mid, "credits": need} if need else None)
     inh = (j or {}).get("source") == "inhouse"
     if (j or {}).get("source") == "xai_video":
         spec = "xAI video · 480p · short clip"
@@ -2228,6 +2254,8 @@ def t_creative(turn, sid, c, user):
     ev = turn.emit(card)
     st = (j or {}).get("status")
     if st in ("needs_key", "cap", "busy", "no_credits"):
+        try: creative_jobs.reconcile_turn((j or {}).get("id"))   # P0-03: nothing rendered -> off the receipt again
+        except Exception: pass
         turn.step(sid, label="Higgsfield has no credits" if st == "no_credits" else "Generation not started", status="blocked", detail=(j or {}).get("message", "")[:200])
         return {"tool": "creative", "kind": kind, "status": st, "message": (j or {}).get("message")}
     t0 = time.time()
@@ -3294,6 +3322,11 @@ def _run_gated_inner(turn, k, queued, tid, mid, user, text, _unused):
         with _LEASE_L: _LEASES[mid] = lease
         with usage.one_charge("AI chat", label=chat_label(text, tid, mid), cap=usage.chat_cap()) as box:   # F-141: ONE row per chat turn
             turn.charge_box = box
+            try:   # P0-02 / AG-33: the quote shown for this message is the most the WHOLE turn can start (chat, renders, browser minutes)
+                from . import chat_quote as _cq
+                _q = _cq.quote(text)
+                if not _q.get("asks_first") and float(_q.get("credits_max") or 0) > 0: usage.turn_budget(_q["credits_max"])
+            except Exception: pass
             if _demo_ai_pass():   # the pitch DEMO database has no AI budget of its own: the turn runs on the owner's approved budget (capped, deadline)
                 with llm.demo_pass(60.0): out = run_turn(tid, mid, user, text)
             else: out = run_turn(tid, mid, user, text)
