@@ -453,7 +453,9 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         rel = related_lessons_line(locals().get("ev") or [])   # addendum c87a9f85 P0-3: a core-topic answer always names a lesson (neutral title)
         if rel: answer = answer.rstrip() + "\n\n" + rel; r.note("No citation survived verification: the nearest lessons are named by neutral title.")
     answer = _cgate.scrub_names(answer)   # P0-3 (R5): no source person or platform name in the answer text, whatever path wrote it
-    return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
+    from .. import coach_actions as _ca   # P1-1: a covered, sourced answer may offer the next job; a refusal offers none
+    _actions = _ca.offer(question, {"covered": covered, "citations": cites, "not_covered_honest": honest, "general_advice": bool(general)})
+    return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites, "actions": _actions,
                      **({"memory": {"ids": mem["ids"][:40], "rules": len(mem["rules"]), "honoured": len(honoured)}} if (mem["ids"] or mem["rules"]) else {}),
                      "provenance": prov, "grounding_mode": _mode, **bp_flags, "general_advice": bool(general), **({"label": GENERAL_LABEL} if general else {}),
                      "charge": "no_charge" if honest else "coach_answer", **({"not_covered_honest": True} if honest else {}),

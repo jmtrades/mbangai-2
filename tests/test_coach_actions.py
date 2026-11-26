@@ -1,0 +1,99 @@
+"""Delphi-parity section 4 / P1-1, P1-2: a grounded coach answer offers the next job; starting it uses the agent path and sends nothing.
+
+- a covered, cited webinar answer carries a "Build this webinar" action; the text never says it was launched or sent;
+- a refused question carries no action;
+- starting the action opens an agent chat with the build request and leaves nothing sent in the queue;
+- an action the answer did not offer, an unknown answer, or someone else's answer cannot be started;
+- no banned name in the action cards.
+Offline: the model is a fixture and the agent turn itself is not run."""
+import json
+
+import pytest
+
+from operator_ai import agent, cite_gate, coach_actions, db, index, llm
+from operator_ai.agents import coach
+
+OWNER = {"username": "owner", "role": "owner"}
+Q = "How should I structure a webinar funnel?"
+
+
+@pytest.fixture(scope="module")
+def corpus_ready():
+    from operator_ai import seed
+    db.init(); seed.seed(); index.get_index(rebuild=True)
+
+
+@pytest.fixture
+def grounded(monkeypatch):
+    monkeypatch.setenv("OPERATOR_NO_REPLAY", "1")
+    monkeypatch.setattr(llm, "available", lambda: True)
+
+    def chat(system, user, **k):   # the first source's own words, cited
+        if "SOURCES:\n" not in user: raise llm.LLMError("fixture: only the grounded answer is planted")
+        first = user.split("SOURCES:\n", 1)[1].split("\n", 1)[-1].replace("\n", " ")
+        sent = next((s.strip() for s in first.split(". ") if len(s.split()) >= 8), first[:160])
+        return {"covered": "yes", "answer": f"{sent}. [S1]"}, 0.0
+    monkeypatch.setattr(llm, "chat", chat)
+
+
+def _covered(out):
+    if out["covered"] not in ("yes", "partial") or not out["citations"]:
+        pytest.skip("this index has no direct passage for the question")
+
+
+def test_offer_rules():
+    cited = {"covered": "yes", "citations": [{"ref": "S1"}]}
+    acts = coach_actions.offer(Q, cited)
+    assert [a["id"] for a in acts][0] == "build_webinar" and len(acts) <= coach_actions.MAX_ACTIONS
+    assert all(a["needs_approval"] is True and a["payload"]["brief"] for a in acts)
+    assert coach_actions.offer(Q, {"covered": "no", "citations": []}) == []
+    assert coach_actions.offer(Q, {**cited, "not_covered_honest": True}) == []
+    assert coach_actions.offer(Q, {"covered": "yes", "citations": []}) == [], "no source left, no action"
+    assert coach_actions.offer("What mindset should I have?", cited) == [], "nothing the agent builds"
+    assert not cite_gate.BANNED.search(json.dumps(coach_actions.KINDS)) and not cite_gate.BANNED.search(coach_actions.NOTE)
+
+
+def test_covered_answer_offers_the_build_and_never_claims_it_ran(corpus_ready, grounded):
+    out = coach.run(Q, student="owner")
+    _covered(out)
+    assert any(a["id"] == "build_webinar" and a["label"] == "Build this webinar" for a in out["actions"]), out["actions"]
+    low = out["answer"].lower()
+    assert "i've launched" not in low and "i've sent" not in low and "i have sent" not in low
+    assert not cite_gate.BANNED.search(json.dumps(out["actions"]))
+
+
+def test_refused_question_offers_nothing(corpus_ready):
+    out = coach.run("How do I deploy a Kubernetes cluster?", student="owner")
+    assert out["covered"] == "no" and out.get("actions") == []
+
+
+def test_start_opens_the_agent_chat_and_sends_nothing(corpus_ready, grounded, monkeypatch):
+    out = coach.run(Q, student="owner")
+    _covered(out)
+    monkeypatch.setattr(agent, "_run_gated", lambda *a, **k: None)   # the agent turn itself is covered by the agent's own tests
+    before = db.q("SELECT COUNT(*) n FROM queue", one=True)["n"]
+    got = coach_actions.start(out["_run_id"], "build_webinar", OWNER)
+    assert got["sent"] is False and got["kind"] == "webinar" and got["thread_id"]
+    msgs = db.q("SELECT role, text FROM messages WHERE thread_id=? ORDER BY id", (got["thread_id"],))
+    assert msgs and msgs[0]["role"] == "user" and "Build my webinar" in msgs[0]["text"] and "wait for my approval" in msgs[0]["text"]
+    assert Q in msgs[0]["text"]
+    assert db.q("SELECT COUNT(*) n FROM queue", one=True)["n"] == before, "starting the action queues and sends nothing by itself"
+    assert not db.q("SELECT id FROM queue WHERE status IN ('sent', 'approved', 'executed')")
+
+
+def test_start_is_refused_when_the_answer_did_not_offer_it(corpus_ready, grounded, monkeypatch):
+    monkeypatch.setattr(agent, "_run_gated", lambda *a, **k: None)
+    refused = coach.run("How do I deploy a Kubernetes cluster?", student="owner")
+    with pytest.raises(ValueError): coach_actions.start(refused["_run_id"], "build_webinar", OWNER)
+    with pytest.raises(ValueError): coach_actions.start(refused["_run_id"], "wire_money", OWNER)
+    with pytest.raises(ValueError): coach_actions.start(99999999, "build_webinar", OWNER)
+    out = coach.run(Q, student="owner")
+    _covered(out)
+    with pytest.raises(PermissionError): coach_actions.start(out["_run_id"], "build_webinar", {"username": "someone_else", "role": "student"})
+
+
+def test_route_uses_the_coach_permission():
+    from pathlib import Path
+    src = (Path(__file__).resolve().parent.parent / "operator_ai" / "api_v3.py").read_text(encoding="utf-8")
+    i = src.index('@router.post("/api/coach/actions/{action_id}/start")')
+    assert 'R("coach")' in src[i:i + 260]

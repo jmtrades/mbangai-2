@@ -301,6 +301,13 @@ def get_pers(u=Depends(R("chat"))):
     return p if u["role"] == "owner" else {k: p[k] for k in ("owner_display_name", "assistant_name")}
 @router.put("/api/owner/personality")
 def put_pers(p: dict = Body(...), u=Depends(R("console"))): return _e(console.set_personality, p, u["username"])
+@router.post("/api/coach/actions/{action_id}/start")
+def coach_action_start(action_id: str, p: dict = Body(...), u=Depends(R("coach"))):
+    """P1-2: start the job a coach answer offered, on the agent path. Nothing is sent or spent here; outbound waits in the queue."""
+    from . import coach_actions
+    rid = p.get("run_id")
+    if not isinstance(rid, int) or isinstance(rid, bool): raise HTTPException(400, "run_id is required")
+    return _e(coach_actions.start, rid, action_id[:60], u)
 @router.get("/api/owner/coach/settings")
 def get_coach_settings(u=Depends(R("console"))): return console.coach_settings()
 @router.put("/api/owner/coach/settings")

@@ -6,6 +6,21 @@ Branch: claude/delphi-parity-20261126, rebased onto origin/master 5b679e4d (no c
 Worktree: ../wt_100base. The main checkout was not touched. The other session's gate was still running; all tests here ran in
 this worktree only.
 
+Session 2b (same day, after Ramsey chose "continue model-off"), all run here, one file per process, all passed:
+- evals/coaching/test_grounding_gates.py 4; tests/test_final_a3_figures_claims.py 14 (P0-6 figures / claims guard).
+- tests/test_coach_modes_member.py 15 (new): the member-workspace core-topic tests with strict forced. The same older files were also
+  run once with OPERATOR_COACH_MODE=strict and passed: test_fixall_core_topics_cited, test_final_a2_citations, test_coach_accuracy,
+  test_coach_failsafe, test_coach_single_charge, test_voice_binding, test_fixall_quick_answer_names.
+- Phase 1 first slice: operator_ai/coach_actions.py (offer / start), "actions" on the coach payload, POST
+  /api/coach/actions/{action_id}/start. tests/test_coach_actions.py 6 (new). Re-run alongside: test_cite_gate 17, test_coach_modes 36,
+  test_grounding_gates_a 3, test_hf_members 40, test_coach_failsafe 5, test_coach_single_charge 6, test_final_a2_citations 6,
+  test_fixall_quick_answer_names 4, test_voice_binding 13, test_exec_activecampaign 3, _airtable 4, _asana 4, _booking 16,
+  _calendly 4, _canva 4, _clickfunnels 3, _clickup 4.
+- Phase 1 NOT done: no web card (Coach.tsx / agent chat) renders actions[]; the start test stubs the agent turn, so "a builder run or
+  queue draft appears" is not proven end to end; P1-3 (ads action through the member render caps and presenter consent) and P1-4
+  (book / tag / send-link / webhook action types) not started. The full suite is still not run (the other gate was still running at
+  20:27 GMT).
+
 What is green (all run in this worktree on the REAL lesson index, 4,295 chunks, model off):
 - tests/test_cite_gate.py 17 passed; tests/test_grounding_gates_a 3, _b 1, _c 1, _d 1; evals/coaching/test_grounding_gates.py 4
   (run before the strict change; its rows are the same as a..d); tests/test_coach_modes.py 36 (new); tests/test_hf_members.py 40.
@@ -91,7 +106,9 @@ AnswerView after StillStrip; reuse ExecCards.tsx ExActionCard and the queue link
 | P0-1 pin adversarial 60 + Haynes 300 | done | evals/coaching/test_grounding_gates.py | original frozen sets |
 | P0-2 one citation gate on every coach path | done for coach.run, voice coach_brain, quick answer, channels, minis | tests/test_cite_gate.py | not yet on the gate: app.member_run_view, agent.t_coach sources card, translate |
 | P0-3 member-facing name scrub | done for the paths above | tests/test_cite_gate.py, gates a..d | t_coach card and /api/runs member view still to do |
-| P0-4 strict default, unsupported questions refuse | done on the owner instance | tests/test_coach_modes.py | member-workspace path untested; no web control for the setting yet |
+| P0-4 strict default, unsupported questions refuse | done | tests/test_coach_modes.py, tests/test_coach_modes_member.py | no web control for the setting yet |
 | P0-5 run G1-G4 | model off: 0 fabrication on both sets; model on: BLOCKED (ledger activation) | gates a..d | see numbers above |
-| P0-6 verbatim + income / testimonial guards | partly checked | exit list above | test_final_a3_figures_claims.py not run |
-| P1-1 .. P7-4 | todo | | not started |
+| P0-6 verbatim + income / testimonial guards | existing tests pass | exit list above + test_final_a3_figures_claims.py | no separate verbatim-gate test file exists by name |
+| P1-1 actions[] on coach answers | payload done, web card todo | tests/test_coach_actions.py | webinar, VSL, funnel, ads, outreach, booking |
+| P1-2 start-action path | route done; end-to-end queue proof todo | tests/test_coach_actions.py | starts the agent chat; sends nothing itself |
+| P1-3, P1-4, P2-1 .. P7-4 | todo | | not started |
