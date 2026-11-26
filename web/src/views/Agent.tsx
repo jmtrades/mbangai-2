@@ -761,7 +761,7 @@ function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
         <div className={cn("grid place-items-center rounded-[12px] border border-dashed border-border bg-background/60 px-4 text-center", j.kind === "video" ? "aspect-[9/12] max-h-[360px]" : "aspect-square max-h-[320px]")}>
           <div>
             <Loader2 size={22} className="mx-auto animate-spin text-signal" />
-            <p className="mt-3 text-[13.5px] font-medium">{j.source === "inhouse" ? (j.kind === "video" ? "Building your motion ad in-house" : "Laying out your ad in-house") : j.kind === "video" ? "Rendering your 4K video" : "Generating your image"} · <Elapsed from={j.created} /></p>
+            <p className="mt-3 text-[13.5px] font-medium">{j.source === "inhouse" ? (j.kind === "video" ? "Building your motion ad in-house" : "Laying out your ad in-house") : j.kind === "video" ? (j.source === "pro" ? "Rendering your professional video" : "Rendering your 4K video") : "Generating your image"} · <Elapsed from={j.created} /></p>
             <p className="mt-1 text-[12px] text-muted-foreground">{j.stage || "Queued"}{j.kind === "video" ? (j.source === "inhouse" ? ". About a minute; keep chatting, it lands here." : ". Videos take a few minutes; keep chatting, it lands here.") : ""}</p>
             <div className="mx-auto mt-3 h-1 w-48 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-signal transition-all duration-700" style={{ width: `${Math.max(6, Math.min(100, Number(j.progress ?? 5)))}%` }} /></div>
           </div>
