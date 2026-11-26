@@ -104,3 +104,10 @@ Branch work (not deployed): socket guard in tests/conftest.py (test_socket_guard
   name_scrub keeps "MBang AI", web checks share the rule; scripts/gate_names.py (test_gate_names 12, test_brand_rule_v5 35); coaching /
   critique labels neutral for non-owners; eight smaller name leaks fixed at the source. Corrected: test_parity_v3 personality line.
 Gate (alone.sh, clean env): 79 related test files alone (47 + 32). Reds, all known baseline: test_acceptance_b S11 (flaky / order), test_parity_v5 x2, test_dr_gaps x11 (Windows). One red was mine and is fixed: test_knowledge_store (the rule file must not live in method_data; it is operator_ai/brand_rule.json). Web verify pass. Lint equal to base. No-placeholder gate pass. Not run: the full suite at this head.
+
+Session 14 (26 Nov, corrections session, sole writer from 15:45 GMT). Found session 13 writing the same branch; Ramsey chose this
+session as owner. 77208910 classic page sends the CSRF token (P0-09 gap, red-first source test). Live had moved to 5b679e4d (member
+pro renders, another session): merged as e5887a63 (api_mbang.py CRLF -> LF only), lint fix 99e8d4cf. Full suite at 99e8d4cf: 649
+files, 8,150 passed, 6 failed, 6 timeouts, 97 skipped, under heavy load from another session; reds re-run alone: 5 baseline / Windows,
+6 load or timing, test_acceptance_b flake NOT explained. Branch pushed. No deploy: the bundle (HSTS includeSubDomains, CSRF) waits for
+the owner's go. Detail: HANDOFF_AP top.

@@ -1,3 +1,49 @@
+# Handoff (current): session 14, one writer again: corrections + launch-day Window A + live master merged (2026-11-26, Europe/London = GMT)
+
+Branch: windows-local-setup @ 99e8d4cf + this docs commit. Live: 5b679e4d (NOT 67849aa4 any more). Nothing deployed by this session.
+- Who wrote what: session 12 (corrections 67849aa4) and session 13 (launch day Window A) ran at the same time on this branch for
+  about two hours. Ramsey then made the corrections session the only writer. Sessions on other branches (claude/delphi-parity-20261126
+  in ../wt_100base) still run tests on this machine; their load makes timeouts here unreliable.
+- Live moved under us: master = 5b679e4d ("member pro renders + AI presenter", merged from hf-members-20261126 by another session,
+  Junior approval 26 Nov 12:14 UK in its message). Merged into this branch as e5887a63. operator_ai/api_mbang.py conflicted only
+  because master converted it CRLF -> LF; merged after normalising, no real conflict. The file is LF now.
+- 77208910: the P0-09 CSRF guard refused every signed-in write from the classic page (operator_ai/static/index.html, served at
+  /classic/ and as the fallback for / without a web bundle): it has its own request helper and sent no X-CSRF-Token. Fixed; new
+  tests/test_p0_09_csrf_classic.py (red first). No behavioural test can see this kind of gap because tests/conftest.py echoes the
+  token for every test client: any NEW page with its own fetch must be checked by hand or by a source test like this one.
+- 99e8d4cf: one unused import in tests/test_hf_members.py (lint back to 0).
+
+Full suite at 99e8d4cf (Windows, 649 files, one per process, 300 s, 4 streams; ../kx_out0..3.txt, logs ../kx_logs): 8,150 passed,
+6 failed, 6 timeouts, 97 skipped, 20 xfailed. The machine was heavily loaded by another session during this run
+(test_acceptance_a alone: 4,727 s; 81 s on a quiet machine at 77208910), so every red was re-run alone afterwards:
+  - Known Windows / baseline, red at 67849aa4 too (earlier gates): test_uploads_scan (scanned PDF vision), test_backup_restore round
+    trip, test_creative_gate::test_video_low_res_fails (KeyError 'duration'), test_live_proof (file mode), test_robustness (300 s).
+  - Pass alone at 99e8d4cf: test_cm_add_c87_ub (u02), test_goal_scenarios (225 s), test_outgoing_binding (187 s), test_acceptance_a
+    (34 passed, 398 s), test_L04_charge_le_shown (4 passed, 465 s: over the 300 s cap even alone today).
+  - test_A02_board_pack ... ::test_get_is_free_instant: asserts a GET takes < 0.5 s; took 0.53 s in the suite, failed once alone and
+    passed on the next run. Timing only.
+  - NOT explained: test_acceptance_b fails one different test per run (S9 licensed asset, or S11 prompt injection / provider
+    errors). 72 of 72 passed alone at 77208910 on a quiet machine; 1 failed alone at 99e8d4cf (S9) on a slow one. It was flaky at
+    67849aa4 as well. Treat as open.
+  - Skips: 97 against a baseline of 52. Nine are the skipif(win32) added in ce3e84ea; the rest are still to be listed and justified.
+Suite at 77208910 (before the master merge, 648 files): 8,092 passed, 5 failed, 6 timeouts, 97 skipped; same triage.
+Suite at 1652e6df (corrections only, 635 files): 22 red files, all baseline or load; the two regressions of 74f8e6e8 gone.
+
+NOT deployed, and why it needs Junior / Ramsey before the window
+- The branch is now one bundle: corrections 67849aa4 + v5 G1.2 / G1.3 / G1.12 part + launch-day P0-04..P0-12 + live 5b679e4d.
+  It cannot be deployed piece by piece any more.
+- P0-10 turns on HSTS includeSubDomains by default. Browsers remember it; every subdomain of mbangai.com must already serve HTTPS.
+  That is an owner check (HANDOFF session 13 "Owner items") and is not confirmed.
+- P0-09: a tab opened before the deploy gets 403 "Refresh the page" on its first write; scripts that sign in with a cookie and
+  then post must echo opai_csrf in X-CSRF-Token.
+- Session 13's own conditions are not met: P0-04 / P0-05 not closed, no second (2-stream) run, no Linux run.
+- When it does go: tag rollback/5b679e4d-<ts> first (NOT 67849aa4), fast-forward master to the gated sha, then /health sha, /readyz,
+  /ready (age_s), LT-62 smoke, HSTS header, cross-site POST = 403, a signed-in write from the web app and from /classic/.
+
+Still open from the corrections file: NEW-28 (session 13's P0-11 adds a 60 s / 120 s grace; AG-35 unchanged; not reproduced on live);
+/api/health has no age or ceiling; Google sign-in and sign-up don't mark a known device; buyer.team_remove forget has no test.
+Then v5: G1.12 rest, G1.4 onward (the v5 branch is merged here; work on windows-local-setup).
+
 # Handoff (current): session 13, LAUNCH_DAY_MASTER_20261126 Window A (2026-11-26, Europe/London = GMT)
 
 Branch: windows-local-setup @ ce3e84ea + the docs / CI commit after it. Live: 67849aa4 (nothing deployed; outside the window all session).

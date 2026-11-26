@@ -1,5 +1,16 @@
 # Resume prompt
 
+## Session 14 (26 Nov 2026, 15:45 GMT on): WHERE I STOPPED
+- One writer again: this (corrections) session owns operator-ai. Before anything else run `git fetch` and check `git log -5`,
+  origin/master and https://mbangai.com/health: other sessions have pushed to this branch and to master twice today.
+- Branch windows-local-setup @ 99e8d4cf + docs commit, pushed. Live = master = 5b679e4d (merged into the branch as e5887a63).
+- Full suite at 99e8d4cf read and triaged (HANDOFF_AP top). Open: test_acceptance_b flake, 97 skips to justify, Linux run.
+- NOT deployed. The deploy needs Ramsey / Junior's go for the bundle (HSTS includeSubDomains + CSRF + launch-day P0s). If given, in
+  00:00-05:45 London only: tag rollback/5b679e4d-<ts>, fast-forward master, live checks listed in HANDOFF_AP top, Deploys row.
+- Then: corrections leftovers (NEW-28, /api/health age, known-device gaps), then v5 G1.12 rest and G1.4 onward.
+- Gate: `bash ../regate3.sh` (edit the sha; ../wt_fix, lists rebuilt each run, output ../kx_out0..3.txt). Run it only when no other
+  session is running tests; re-run every red alone with `bash ../one_at.sh /c/Users/ramse/mbangai/wt_fix tests/<file>.py`.
+
 ## Session 13 (26 Nov 2026, 09:00 GMT on): WHERE I STOPPED
 - Queue: LAUNCH_DAY_MASTER_PROMPT_20261126.txt (repo root, uncommitted; copy in docs/launch/_private/). It replaces the older queues.
 - Branch windows-local-setup @ ce3e84ea (+ docs / CI commit). claude/operator-ai-100 is merged in. Live is still 67849aa4.
