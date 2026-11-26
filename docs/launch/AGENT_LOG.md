@@ -13,6 +13,15 @@ Section 2: B2 known-device way-through + owner alert (auth.device_known / rememb
   B3 age_s + stale ceiling (app.PROBE_MAX_AGE_S 600 s, PROBE_STALE_GRACE_S 30 s), N-9 marker (practice_token_sha at provisioning).
 Tests corrected under R14: tests/test_master_final_c16.py::test_chat_build_relabels_its_row (pinned an old source string) and
   tests/test_N_group_v4.py::test_N8_a_real_conflict_is_named (my own v4 assertion pinned the re-quote that NEW-57 forbids). Deleted: none.
+Full suite at 74f8e6e8 (634 files, one per process, 300 s, 4 streams): 22 files red + test_robustness timeout. Each red file re-run
+  alone at 67849aa4: all red there too except two that were MINE, fixed in 64acd678:
+  - tests/test_ux1_auth.py (the known-device cookie was persistent with "keep me signed in" off; now a browser-session cookie then);
+  - tests/test_addendum_g_sales.py g22 (rewritten member answers copied headers through a dict in 5 places, so a second Set-Cookie
+    replaced the session cookie; member_surface.rebuilt() keeps every header).
+  Load-only (green alone at both shas): test_acceptance_a S4, test_acceptance_b S9.
+  Also 64acd678: a password reset / member removal forgets the account's known devices. 1652e6df: the boot probe warm-up never runs
+  under pytest (app._boot_warm), Junior's lead on the 5 load-timeout files. In the 4-stream run none of the 5 timed out
+  (L04 215 s, acceptance_b 263 s, L07 73 s, SW1 14 s, a5 1.5 s): they are slow under shared disk, not hung.
 Rollback tag for the 67849aa4 deploy: it IS on origin (git ls-remote --tags origin "rollback/2a0f1ff1*" -> 2a0f1ff1). The deploy
   record was only on claude/operator-ai-100; it is in the table above now.
 
