@@ -126,7 +126,7 @@ def creatives_list(u=Depends(R("mbang"))):
     done = [j for j in mine if j.get("status") == "done" and j.get("url")]
     queued = [j for j in mine if j.get("status") in ("queued", "generating", "checking", "paused")]
     if tenancy.is_client() or u.get("role") not in ("owner", "coach"):
-        return {"label": "Your ad creatives", "done": done, "queued": queued, "jobs": done, "render_credits": rc}
+        return {"label": "Your ad creatives", "done": done, "queued": queued, "jobs": done, "render_credits": rc, "limits": _member_limits()}
     demo = u.get("role") == "owner"
     more_done, more_queued = creatives.done(demo=demo), creatives.pending()
     if not demo:   # v5 G1.12: a non-owner's JSON never carries the render provider's name, not even as a key (the app doesn't read it)
@@ -138,7 +138,11 @@ def creatives_list(u=Depends(R("mbang"))):
 def creatives_live(u=Depends(R("mbang"))):
     """Recent in-app Higgsfield jobs + whether the key is set (never the key itself)."""
     from . import creative_jobs, media_providers
-    if tenancy.is_client(): return {"configured": False, "jobs": [], "locked": {}, "message": "Professional renders aren't switched on; ads are made in-house."}   # owner jobs never leak; no env names (I-4)
+    if tenancy.is_client():   # owner jobs never leak; no env names or vendor names (I-4)
+        lim = _member_limits()
+        return {"configured": bool(lim.get("on")), "jobs": [], "locked": {}, "limits": lim,
+                "message": "Professional renders are on: up to {limit} a day for this workspace, {credits} credits each, resetting at 00:00 UTC.".format(
+                    limit=lim.get("limit"), credits=lim.get("credits_per_render")) if lim.get("on") else "Professional renders aren't switched on; ads are made in-house."}
     return {"configured": media_providers.configured(), "key_name": "HIGGSFIELD_API_KEY", "jobs": creative_jobs.recent(8),
             "locked": {k: creative_jobs.C.HIGGSFIELD_QUALITY[k]["model"] for k in ("image", "video")}}
 
@@ -154,11 +158,50 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
     if not member and u["role"] not in ("owner", "coach"): raise HTTPException(403, "Only the owner or a coach can generate ad creatives (it uses Higgsfield credits).")
     kind = str(body.get("kind", "image")).lower().strip()
     if kind in ("static", "still"): kind = "image"
+    if kind in ("presenter", "ai_presenter", "ugc_ai"):   # 26 Nov: AI UGC presenter ad (AI-generated person only, consent step, script rules)
+        if not member: raise HTTPException(404, "AI presenter ads are made in member workspaces.")
+        return creative_jobs.start_presenter(str(body.get("script") or body.get("prompt") or "")[:400], str(body.get("look") or "friendly"), user=u["username"])
     if kind not in ("image", "video", "carousel"): return creative_jobs.not_offered(kind)   # fix 13 Nov v2: a plain answer, no render, no charge
     cp = body.get("copy") if isinstance(body.get("copy"), dict) else None
+    pro = bool(member) and kind != "carousel" and _pro_on()   # 26 Nov: Junior's member media approval (operator_ai/media_approval.json)
     try: return creative_jobs.start(kind, body.get("aspect"), str(body.get("prompt") or "")[:900], user=u["username"], copy=cp,
-                                    fallback=body.get("fallback", True) is not False, inhouse=member, ask=str(body.get("prompt") or "")[:600] if member else None)
+                                    fallback=body.get("fallback", True) is not False, inhouse=member and not pro, ask=str(body.get("prompt") or "")[:600] if member else None,
+                                    pro=pro)
     except creative_jobs.NeedBrief as e: raise HTTPException(400, str(e))
+
+def _pro_on():
+    try:
+        from . import media_approval, media_providers
+        return media_approval.active() and media_providers.configured()
+    except Exception: return False
+
+def _member_limits():
+    """A member's professional-render allowance today (no vendor or env names). Owner workspace: not covered by the member approval."""
+    from . import media_approval
+    if not tenancy.is_client(): return {"on": False}
+    from . import creative_jobs
+    u = media_approval.usage(creative_jobs._tenant_id()) if _pro_on() else {"on": False}
+    return {k: u.get(k) for k in ("on", "used", "limit", "left", "global_left", "credits_per_render", "resets") if k in u}
+
+@router.get("/api/mbang/creatives/limits")
+def creatives_limits(u=Depends(R("mbang"))):
+    """26 Nov: today's professional renders used / left for this workspace, the price per render and when it resets."""
+    from . import creative_jobs
+    lim = _member_limits()
+    if tenancy.is_client():
+        lim["presenter"] = {"consented": bool(creative_jobs.presenter_consent()), "consent_text": creative_jobs.PRESENTER_CONSENT,
+                            "looks": list(creative_jobs.PRESENTER_LOOKS), "max_words": creative_jobs.PRESENTER_MAX_WORDS, "label": creative_jobs.PRESENTER_LABEL}
+    return lim
+
+@router.post("/api/mbang/creatives/presenter-consent")
+def presenter_consent(body: dict, u=Depends(R("mbang"))):
+    """26 Nov: the workspace owner records the AI-presenter terms once (exact text) before the first AI presenter ad."""
+    from . import creative_jobs
+    if not tenancy.is_client(): raise HTTPException(404, "not found")
+    if u.get("role") != "owner": raise HTTPException(403, "Only the workspace owner can confirm the presenter terms.")
+    try: rec = creative_jobs.record_presenter_consent(str(body.get("text") or ""), user=u["username"])
+    except ValueError as e: raise HTTPException(400, str(e))
+    return {"ok": True, "at": rec["at"]}
 
 @router.get("/api/mbang/render/panel")
 @router.get("/api/mbang/higgsfield/panel")

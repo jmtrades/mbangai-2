@@ -1,0 +1,26 @@
+{
+  "id": "hf-members-20261126",
+  "enabled": true,
+  "approver": "Junior (owner)",
+  "approved_at": "2026-11-26T12:14:00+00:00",
+  "approval_text": "Yes, use Higgsfield for member ads with starter caps: 5 per member per day, 30 total per day. Member price stays at the existing 60 credits per image or video render.",
+  "approval_source": "Junior's written answer in chat, 26 Nov 2026 12:14 UK (question t791s3996)",
+  "provider": "higgsfield",
+  "scope": "member_workspaces",
+  "day_boundary": "00:00 UTC",
+  "per_member_daily_ads": 5,
+  "global_daily_ads": 30,
+  "max_attempts_per_ad": 2,
+  "daily_usd_ceiling": 15.0,
+  "member_credit_price": {"action": "media_render", "qty": 1, "credits": 60},
+  "models": {
+    "higgsfield:/marketing-studio/image/flare": {"purpose": ["image"], "est_usd": 0.10, "max_cost_usd": 0.10,
+      "params": {"resolution": "2k", "quality": "high"}, "basis": "Higgsfield default 2k tier; list price from $0.0126, $0.10 upper estimate (ai_pricing.json)"},
+    "higgsfield:/marketing-studio/image/sunburst": {"purpose": ["image"], "est_usd": 0.10, "max_cost_usd": 0.10,
+      "params": {"resolution": "2k", "quality": "high"}, "basis": "retry-ladder variant, same tier and estimate as flare"},
+    "higgsfield:/kling-video/v3.0/std/text-to-video": {"purpose": ["video"], "est_usd": 0.357, "max_cost_usd": 0.36,
+      "params": {"mode": "std", "duration": 5, "sound": "off"}, "basis": "Kling 3.0 std (1080p) $0.0714/s x 5 s, sound off (Higgsfield pricing page, 26 Nov)"},
+    "higgsfield:/kling-video/v3.0/std/text-to-video#presenter": {"purpose": ["ugc"], "est_usd": 0.48, "max_cost_usd": 0.50,
+      "params": {"mode": "std", "duration": 5, "sound": "on"}, "basis": "AI presenter clip: Kling 3.0 std 5 s with native speech; Higgsfield quote 26 Nov: sound on = 1.33x sound off (10 vs 7.5 credits)"}
+  }
+}

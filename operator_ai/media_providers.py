@@ -267,7 +267,7 @@ def job_action(kind, locked):
     return ("video_4k" if str(locked.get("mode")) == "4k" else "video_1080p"), int(locked.get("duration") or 5)
 
 
-def submit(kind, locked, prompt, idem, member=None):
+def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, ledger_model=None):
     """Submit one Higgsfield job. Package 42: the job is a paid provider call, so it is reserved in the authoritative ledger
     first (verified per-job pricing for this exact endpoint, a bound approval, room under the caps) and fails closed otherwise.
     Billing v2 (B3): the member's worst-case credits are held first (credits.reserve_action, one hold per idempotency key) and the
@@ -278,13 +278,18 @@ def submit(kind, locked, prompt, idem, member=None):
     path, body = body_for(kind, locked, prompt)
     hdr = _hdr({"Idempotency-Key": idem})   # NoKey before anything is reserved or sent
     action, qty = job_action(kind, locked); hid = None
-    if _cr._v2():
+    model = ledger_model or ("higgsfield:" + path)
+    if credit:   # 26 Nov member renders: the approved member price (media_render x 1 = 60 credits), held first, settled only on a passing file
+        action, qty = credit
+        _um._check_limit("media_render", 1)
+        hid = _cr.reserve_action(action, qty, job_id=idem, detail="professional render")
+    elif _cr._v2():
         _um._check_limit("media_render", 1)
         hid = _cr.reserve_action(action, qty, job_id=idem, detail=f"higgsfield {kind} {locked.get('profile') or ''}".strip())
     else:
         _um.record("media_render", 1, f"higgsfield {kind}", enforce=True)
     try:
-        with ai_ledger.charge("higgsfield", "higgsfield:" + path, "job", 1, purpose=kind, member=member, meta={"idem": idem}) as ch:
+        with ai_ledger.charge("higgsfield", model, "job", 1, purpose=purpose or kind, member=member, meta={"idem": idem}) as ch:
             ch.sent()
             r = net.request("POST", API + path, json=body, headers=hdr, timeout=60, idempotent=True, rate=1.0)
             d = r.json()
@@ -297,8 +302,13 @@ def submit(kind, locked, prompt, idem, member=None):
     except BaseException:
         if hid: _cr.release(hid, "submit failed")
         raise
-    if _cr._v2(): _um.record("media_render", 1, f"higgsfield {kind}", charge=False)
-    return {**d, "_hold": hid, "_action": action, "_qty": qty, "_cost": ai_ledger.estimate_units("higgsfield:" + path, 1)}
+    if credit or _cr._v2(): _um.record("media_render", 1, f"higgsfield {kind}", charge=False)
+    est = ai_ledger.estimate_units("higgsfield:" + path, 1)
+    try:
+        from . import media_approval as _ma
+        est = _ma.estimate(model, 1) if _ma.estimate(model, 1) is not None else est
+    except Exception: pass
+    return {**d, "_hold": hid, "_action": action, "_qty": qty, "_cost": est}
 
 
 def finish_job(sub, ok, why=""):

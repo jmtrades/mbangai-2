@@ -826,7 +826,7 @@ def _state():
             res[rid] = {"rid": rid, "purpose": e.get("purpose", ""), "est_usd": float(e.get("est_usd", 0)), "state": "open",
                         "actual_usd": None, "meta": e.get("meta") or {}, "owner": e.get("owner"), "approval_id": b.get("approval_id"),
                         "tenant": b.get("tenant"), "member": b.get("member"), "provider": b.get("provider"), "model": b.get("model"),
-                        "unit": b.get("unit"), "run": b.get("run"), "ts": e.get("ts")}
+                        "unit": b.get("unit"), "run": b.get("run"), "ad": b.get("ad"), "ts": e.get("ts")}
         elif op == "commit" and rid in res:
             res[rid].update(state="committed", actual_usd=float(e.get("actual_usd", 0)))
         elif op == "release" and rid in res:
@@ -921,6 +921,7 @@ def current_binding(purpose_default="chat", tenant=None, member=None, purpose=No
     p = purpose or (purpose_default if purpose_default == PROBE_PURPOSE else (b.get("purpose") or purpose_default))
     out = {"tenant": str(t), "member": str(m), "purpose": str(p)}
     if b.get("run"): out["run"] = str(b["run"])   # run id for single-use approvals (eval runners set it)
+    if b.get("ad"): out["ad"] = str(b["ad"])[:80]   # 26 Nov: the creative job a media render belongs to (member caps count ads, not attempts)
     return out
 
 
@@ -940,7 +941,7 @@ def _find_approval(approvals, tenant, member, purpose, provider, model):
 
 
 # ---------------------------------------------------------------- the gate
-def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant=None, member=None, parts=None, run=None) -> dict:
+def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant=None, member=None, parts=None, run=None, ad=None) -> dict:
     """Raise LedgerHeld (with .code / .reason) unless every condition in the module docstring holds for this call. Returns
     the matching approval. parts: extra (model, unit) pairs priced into the same call (e.g. an image-edit input)."""
     model = model or config.LLM_MODEL
@@ -949,6 +950,10 @@ def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant
         if not h["ok"]: raise LedgerHeld(h["reason"], h["code"])
         hs = hold_state()
         if hs["active"]: raise LedgerHeld(f"spend ledger on hold: {hs['reason']}", "on_hold")
+        if provider == "higgsfield":   # 26 Nov: Junior's member media approval (operator_ai/media_approval.json); None = not covered
+            from . import media_approval as _ma
+            mp = _ma.check(est_usd, purpose, provider, model, tenant, member, ad, _state())
+            if mp: return mp
         act = activation()
         st = standing() if str(purpose) in STANDING_PURPOSES else {"state": "OFF", "reasons": []}
         if act["state"] != "ACTIVE" and st["state"] != "ACTIVE":
@@ -1082,14 +1087,14 @@ def reserve(purpose, est_usd, meta=None, *, provider=PROVIDER, model=None, unit=
         if not h["ok"]: raise LedgerHeld(h["reason"], h["code"])
         recover()
         ap = check(est_usd, b["purpose"], provider=provider, model=model, unit=unit, tenant=b["tenant"], member=b["member"], parts=parts,
-                   run=b.get("run"))
+                   run=b.get("run"), ad=b.get("ad"))
         owner = _ensure_owner()
         rid = "r-" + uuid.uuid4().hex[:16]
         act = activation()
         _append({"op": "reserve", "rid": rid, "purpose": b["purpose"], "est_usd": _usd(est_usd), "meta": _public_meta(meta), "owner": owner,
                  "binding": {"approval_id": ap["id"], "tenant": b["tenant"], "member": b["member"], "provider": provider, "model": model,
                              "unit": unit, "max_cost_usd": float(ap["max_cost_usd"]), "activation": act["record"],
-                             **({"run": b["run"]} if b.get("run") else {})}})
+                             **({"run": b["run"]} if b.get("run") else {}), **({"ad": b["ad"]} if b.get("ad") else {})}})
         return rid
 
 
@@ -1205,6 +1210,10 @@ def charge(provider, model, unit, units=1, purpose="media", tenant=None, member=
     """Reserve, run the block, settle. parts: extra (model, unit, units) priced into the same call, all must be verified.
     Raises LedgerHeld BEFORE the block runs when the gate denies."""
     est = estimate_units(model, units)
+    if provider == "higgsfield":   # 26 Nov: the member media approval's own worst-case price per job, when it names this model
+        from . import media_approval as _ma
+        e_ma = _ma.estimate(model, units)
+        if e_ma is not None: est = e_ma
     extra = []
     for pm, pu, pn in (parts or []):
         e2 = estimate_units(pm, pn)
