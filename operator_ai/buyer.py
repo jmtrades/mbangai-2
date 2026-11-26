@@ -666,6 +666,7 @@ def reset_verify(request: Request, resp: Response, p: dict = Body(...)):
         if not u: raise HTTPException(403, "That account isn't available. Ask the programme owner.")
         db.x("UPDATE users SET pw=? WHERE id=?", (auth.hashpw(password), u["id"])); db.x("DELETE FROM sessions WHERE user_id=?", (u["id"],))
         db.audit(email, "password_reset", f"user:{email}", "email_link")
+        auth.forget_devices(email)   # B2: a reset also ends every device's way round the account lock
         from . import mfa as _mfa   # master e3: a password reset never skips the second factor; sign in again with the code
         tok = None if _mfa.enabled(u) else auth._session(u, prefix=f"T.{t['id']}.")
     auth.clear_failures(client_ip(request), email)
@@ -728,6 +729,7 @@ def reset_password(request: Request, resp: Response, p: dict = Body(...)):
         if not u: raise HTTPException(403, "That username and recovery code don't match.")
         db.x("UPDATE users SET pw=? WHERE id=?", (auth.hashpw(password), u["id"])); db.x("DELETE FROM sessions WHERE user_id=?", (u["id"],))
         db.audit(username, "password_reset", f"user:{username}", row["kind"])
+        auth.forget_devices(username)   # B2: a reset also ends every device's way round the account lock
         from . import mfa as _mfa   # master e3: a password reset never skips the second factor; sign in again with the code
         tok = None if _mfa.enabled(u) else auth._session(u, prefix=f"T.{t['id']}.")
     if row["kind"] == "owner": tenancy.reg_exec("DELETE FROM recovery WHERE username=? AND kind='owner'", (username,), write=True)
@@ -1000,7 +1002,7 @@ def team_remove(p: dict = Body(...), u=Depends(R("team"))):
     m = db.q("SELECT id, role FROM users WHERE username=? AND demo=0", (name,), one=True)
     if not m: raise HTTPException(404, "not found")
     if m["role"] == "owner": raise HTTPException(400, "Owners can't be removed here")
-    db.x("DELETE FROM sessions WHERE user_id=?", (m["id"],)); db.x("DELETE FROM users WHERE id=?", (m["id"],))
+    db.x("DELETE FROM sessions WHERE user_id=?", (m["id"],)); db.x("DELETE FROM users WHERE id=?", (m["id"],)); auth.forget_devices(name)
     tenancy.reg_exec("DELETE FROM logins WHERE username=? AND tid=?", (name, _client()["id"]), write=True)
     db.audit(u["username"], "team_removed", f"user:{name}", m["role"]); return team(u)
 

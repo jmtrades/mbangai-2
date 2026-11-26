@@ -100,8 +100,7 @@ async def middleware(request, call_next):
     except Exception:
         return r
     body = b"".join([c async for c in r.body_iterator])
-    from starlette.responses import Response
     try: out = json.dumps(neutral(json.loads(body or b"null"))).encode()
     except ValueError: out = body
-    h = {k: v for k, v in r.headers.items() if k.lower() not in ("content-length",)}
-    return Response(out, status_code=r.status_code, headers=h, media_type="application/json")
+    from .member_surface import rebuilt
+    return rebuilt(r, out)   # every header kept, repeated Set-Cookie lines included

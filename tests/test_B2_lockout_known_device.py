@@ -92,6 +92,19 @@ def test_a_device_cookie_only_counts_for_its_own_account_and_cannot_be_forged(me
     assert not auth.device_known(name, "x" * 5000)
 
 
+def test_keep_me_signed_in_off_leaves_nothing_that_outlives_the_browser(member):
+    """Full-suite red at 74f8e6e8 (test_ux1_auth): the device mark was always persistent, so a sign-in on a shared computer with
+    "keep me signed in" off still left a 180-day cookie behind."""
+    app, name = member
+    c = TestClient(app)
+    r = c.post("/api/auth/login", json={"username": name, "password": PW, "remember": False}, headers=_h("198.51.100.15"))
+    assert r.status_code == 200 and auth.DEVICE_COOKIE in r.headers["set-cookie"]
+    assert "max-age" not in r.headers["set-cookie"].lower() and "expires" not in r.headers["set-cookie"].lower()
+    c2 = TestClient(app)
+    r = c2.post("/api/auth/login", json={"username": name, "password": PW}, headers=_h("198.51.100.16"))
+    assert f"max-age={auth.DEVICE_TTL}" in r.headers["set-cookie"].lower()
+
+
 def test_a_wrong_password_never_marks_a_device_as_known(member):
     app, name = member
     c = TestClient(app)

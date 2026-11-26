@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from . import config, db, index, corpus, llm, guardrails, seed, auth, jobs, pipeline, actions, settings, evaluation
 from . import validate as V
 from .runtime import launch as _launch, scrub, scrub_ref
+from .member_surface import rebuilt as _rebuilt   # a rewritten answer keeps every header, repeated Set-Cookie lines included
 
 def ai_budget():
     """Approved AI token budget (settings.ai_token_budget, default 0 = no AI spend approved). Not editable via /api/settings."""
@@ -261,8 +262,7 @@ async def _idem_mw(request: Request, call_next):
         return resp
     chunks = [c async for c in resp.body_iterator]; body = b"".join(c if isinstance(c, bytes) else c.encode() for c in chunks)
     await asyncio.to_thread(_AS.idem_finish, k, resp.status_code, body, ct)
-    hdrs = {h: v for h, v in resp.headers.items() if h.lower() not in ("content-length",)}
-    return Response(body, status_code=resp.status_code, headers=hdrs, media_type=None)
+    return _rebuilt(resp, body)
 
 from .connections import ConnValueError as _ConnValueError
 from .action_safety import ActionError as _ActionError
@@ -465,8 +465,7 @@ async def _bind_db(request: Request, call_next):
                 else: raw = await asyncio.to_thread(lambda: _at.member_text(raw) if _at.needs_pass(raw) else raw)
                 txt = member_json_text(raw, _pg) if len(raw) < 20000 else await asyncio.to_thread(member_json_text, raw, _pg)
                 txt = _msurface.unmask(txt, _keep)
-                hdrs = {k: v for k, v in resp.headers.items() if k.lower() not in ("content-length", "content-type")}
-                return Response(txt.encode(), status_code=resp.status_code, headers=hdrs, media_type="application/json")
+                return _rebuilt(resp, txt.encode(), "application/json")
             return resp
         finally: _ss.SV.reset(_svt)
     tok = db.bind(_db_for(request))
@@ -499,8 +498,7 @@ async def _student_json(resp):
         x = _at.member_text(x) if _at.needs_pass(x) else x
         return member_json_text(x, True)   # programme member: MBang stays, outside authors / paths / owner name / vendors go
     txt = _clean(raw) if len(raw) < 20000 else await asyncio.to_thread(_clean, raw)
-    hdrs = {k: v for k, v in resp.headers.items() if k.lower() not in ("content-length", "content-type")}
-    return Response(txt.encode(), status_code=resp.status_code, headers=hdrs, media_type="application/json")
+    return _rebuilt(resp, txt.encode(), "application/json")
 
 from . import api_v3 as _v3
 app.include_router(_v3.router)
@@ -895,7 +893,8 @@ def login(request: Request, resp: Response, p: dict = Body(...)):
         auth.note_failure(ip, username, dev); raise HTTPException(401, "Wrong username or password")
     auth.clear_failures(ip, username, dev); _set_session_cookie(resp, t, remember)
     kd = auth.remember_device(username, dev)   # only after the whole sign-in (password and any code) succeeded
-    if kd: resp.set_cookie(auth.DEVICE_COOKIE, kd, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE, max_age=auth.DEVICE_TTL)
+    if kd:   # "keep me signed in" off (a shared computer): the mark goes when the browser closes, like the session
+        resp.set_cookie(auth.DEVICE_COOKIE, kd, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE, max_age=auth.DEVICE_TTL if remember else None)
     return {"ok": True}
 @app.post("/api/auth/logout")
 def logout(request: Request, resp: Response):
