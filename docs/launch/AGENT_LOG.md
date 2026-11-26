@@ -4,6 +4,17 @@
 |---|---|---|---|---|---|
 | 67849aa4 (v4 B1-B5, N-5..N-9) | rollback/2a0f1ff1-20261126-0431 | 26 Nov 2026 04:31 | 04:40:42-04:42:20 | 04:42:31 | /health 67849aa4; /readyz 200 0.19 s; /ready 200 0.20 s (0.34 s after 14 min idle); /api/health 200 0.26 s; LT-62 anonymous 8x401 then 429 |
 
+2026-11-26 Europe/London | Claude Code | session 13: LAUNCH_DAY_MASTER_20261126 Window A on windows-local-setup (NOT deployed)
+Start 09:02 GMT: /health 67849aa4, /readyz 200, /ready 200. Merged claude/operator-ai-100 as 55822537.
+ce3e84ea: P0-04 (baseline reds by code or self-provisioning; 9 win32 skipif), P0-07 (ruff = 0; 2 real closure bugs in
+  creative_jobs / paused_builds resume), P0-08 (index = numpy file, restricted one-time legacy read, .bak kept), P0-09 (CSRF guard:
+  origin + double-submit token; web sends it; webhooks exempt), P0-10 (HSTS includeSubDomains default), P0-11 (leader heartbeat
+  blip keeps the cached ready), P0-12 (reset link works while locked and marks the device). Next commit: P0-06 workflow.
+Gate: each new / touched test file green alone; 26 related files green alone; web verify green; ruff 0; secret scan 0.
+  FULL suite at ce3e84ea started (647 files, 4 streams): result not read at handoff. Linux run BLOCKED (no WSL / Docker; CI billing).
+Skipped as already done: P0-01, P0-02, P0-03, P0-13. Live checks: none (nothing deployed). Signed-in smoke: UNTESTED, no QA login.
+Verdict: nothing is ready for retest on live; Window A is ready to deploy in the window once the full suite is read and clean.
+
 2026-11-26 Europe/London | Claude Code | session 12: CLAUDE_CORRECTIONS_67849aa4 sections 1-2 on windows-local-setup (NOT deployed: the 00:00-06:00 window had closed)
 Section 1: NEW-57 (meaning_guard.step_label: the "Left out on purpose" note names the step by a label built from the member's rule,
   never the step's words), NEW-58 (chat_quote.renders_from_script; agent.creative_intent, agent_general.wants, agent_methodlab

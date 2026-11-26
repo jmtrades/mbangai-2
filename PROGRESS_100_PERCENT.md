@@ -1,4 +1,34 @@
-# MBang AI v5 → launch: progress log
+# MBang AI launch day → 100%: progress log
+Queue: docs/launch/_private/LAUNCH_DAY_MASTER_20261126.md (gitignored copy of LAUNCH_DAY_MASTER_PROMPT_20261126.txt; never committed). It sits on top of v5 and the 67849aa4 corrections.
+Branch: windows-local-setup (claude/operator-ai-100 merged in at 55822537). Last update: 2026-11-26 session 13.
+Live: 67849aa4 (unchanged; nothing deployed in session 13). Not pushed to master. First allowed window: 27 Nov 00:00-05:45 London.
+Next action: read ../hx_out0..3.txt (FULL suite at ce3e84ea, 647 files, 4 streams, started 26 Nov session 13; "ALONE DONE" x4 = finished), re-run every red alone at 67849aa4 to sort mine from baseline, fix mine, then deploy Window A in the window by section 8 of the launch file.
+
+## Phase 0 (soft-launch cut line): one row per item
+"PASS in code" = its tests are green when the file is run alone. Nothing below is PASS on live: nothing is deployed.
+| Item | Status | Tests | Notes |
+|---|---|---|---|
+| P0-01 note repeats the banned step | PASS in code (74f8e6e8) | test_member_memory_context, test_meaning_stream, test_N_group_v4 | skipped this session: already done |
+| P0-02 render from a supplied script | PASS in code (74f8e6e8) | test_B5 | skipped: already done |
+| P0-03 test pinned old source text | PASS in code (74f8e6e8) | test_master_final_c16 | skipped: already done; listed under Tests corrected |
+| P0-04 older reds | PASS in code alone (ce3e84ea); full-suite result not read yet | see HANDOFF_AP top | 9 Windows-only skipif added; Linux run BLOCKED (no WSL / Docker here, CI refused for billing) |
+| P0-05 5 files slow under load | part (1652e6df: boot warm-up never runs under pytest) | hx_out* will show | two full parallel runs (4 then 2 streams) still owed |
+| P0-06 CI | code done (workflow: one file per process, 300 s cap, web verify job, lint job) | - | never run: BLOCKED-OWNER GitHub billing |
+| P0-07 lint | PASS in code (ce3e84ea) | test_p0_07_loop_closures (3) | ruff command = 0; 2 real closure bugs fixed |
+| P0-08 pickle index | PASS in code (ce3e84ea) | test_p0_08_index_no_pickle (27) | live box migrates only if it has a pickle and no pack |
+| P0-09 CSRF | PASS in code (ce3e84ea) | test_p0_09_csrf (42) | open tabs from before the deploy must refresh once |
+| P0-10 HSTS includeSubDomains | PASS in code (ce3e84ea) | test_master_final_platform_b3 | Junior: confirm every subdomain serves HTTPS |
+| P0-11 stale health | PASS in code (B3 in 74f8e6e8; leader blip in ce3e84ea) | test_B3_probes_cached_after_idle, test_p0_11_ready_leader_blip (10) | |
+| P0-12 lockout as a weapon | PASS in code (74f8e6e8, 64acd678, ce3e84ea) | test_B2_lockout_known_device, test_p0_12_locked_email_link (6) | |
+| P0-13 rollback tag | done | git ls-remote: rollback/2a0f1ff1-20261126-0431 | skipped: the tag was already on origin |
+| P0-14 .. P0-20 (Window B) | todo | | |
+| P0-21 unmerged branch | merged (55822537); G2.1 / G2.2 wiring still todo | test_review_contract, test_loom_review | |
+| P0-22 .. P0-27 (Window C) | todo | | P0-22 QA logins first |
+| P0-28 key rotation support, P0-29 backups + restore drill | todo (code parts) | | |
+| P0-30 two-IP login limit on live | verifier | test_B2 green | |
+| Phases 1-7 | todo | | old G rows below are mapped by the table in section 2 of the launch file |
+
+## Older log (v5 groups; kept as "mapped to Px")
 Branch: claude/operator-ai-100 (cut from windows-local-setup 67849aa4; Whop work stays parked on parity-20261125)
 Started: 2026-11-25 19:38 Europe/London   Last update: 2026-11-26 05:40
 Queue: docs/launch/_private/PASTE_INTO_CLAUDE_v5.md (gitignored copy of PASTE_INTO_CLAUDE_v5_CONTINUATION.md; never committed). It replaces PASTE_INTO_CLAUDE.md.

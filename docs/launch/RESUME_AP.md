@@ -1,5 +1,19 @@
 # Resume prompt
 
+## Session 13 (26 Nov 2026, 09:00 GMT on): WHERE I STOPPED
+- Queue: LAUNCH_DAY_MASTER_PROMPT_20261126.txt (repo root, uncommitted; copy in docs/launch/_private/). It replaces the older queues.
+- Branch windows-local-setup @ ce3e84ea (+ docs / CI commit). claude/operator-ai-100 is merged in. Live is still 67849aa4.
+- Window A code is done in ce3e84ea (P0-04, 07, 08, 09, 10, 11, 12; P0-01..03 and P0-13 were already done). Detail: HANDOFF_AP top
+  and the Phase 0 table at the top of PROGRESS_100_PERCENT.md.
+- RUNNING when I stopped: FULL suite at ce3e84ea in ../wt_fix (lists ../hx_p0..3.txt, output ../hx_out0..3.txt, logs ../hx_logs).
+- NEXT, in order: (1) read ../hx_out*.txt; re-run each red alone, then alone at 67849aa4 (`GIT_LFS_SKIP_SMUDGE=1 git checkout -q
+  --detach 67849aa4` in ../wt_fix, copy web/dist in first) to sort mine from baseline; fix mine. (2) Second full run with 2 streams
+  (P0-05). (3) In 00:00-05:45 London only: section 8 of the launch file (tag rollback/67849aa4-<ts>, fast-forward master, /health
+  sha, /readyz, /ready with age_s, LT-62 smoke, `curl -sI https://mbangai.com | grep -i strict`, cross-site POST = 403), then the
+  section 10 report. (4) Window B from P0-14; P0-22 (QA logins) early because it unblocks every signed-in live check.
+- Linux run is BLOCKED (no WSL / Docker; CI refused for billing): ask Ramsey before installing either.
+- Run one test file with the gate env: `bash ../one.sh tests/<file>.py`. Never write backslashes through a bash heredoc here.
+
 ## Session 12 (26 Nov 2026, 06:30 GMT on): WHERE I STOPPED
 - Queue: CLAUDE_CORRECTIONS_67849aa4.md (repo root, uncommitted) FIRST, then v5 (docs/launch/_private/PASTE_INTO_CLAUDE_v5.md).
 - Branch for the corrections: `windows-local-setup` @ 74f8e6e8 + this docs commit (LOCAL, not pushed; live is still 67849aa4). The

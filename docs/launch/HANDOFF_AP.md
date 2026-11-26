@@ -1,3 +1,64 @@
+# Handoff (current): session 13, LAUNCH_DAY_MASTER_20261126 Window A (2026-11-26, Europe/London = GMT)
+
+Branch: windows-local-setup @ ce3e84ea + the docs / CI commit after it. Live: 67849aa4 (nothing deployed; outside the window all session).
+Start check 09:02 GMT: /health 67849aa4, /readyz 200 0.21 s, /ready 200 0.35 s.
+- Merged claude/operator-ai-100 (efb6683d) into windows-local-setup as 55822537 (only HANDOFF / RESUME conflicted; both sides kept).
+- Skipped as already done: P0-01, P0-02, P0-03 (74f8e6e8), the warm-up part of P0-05 (1652e6df), P0-13 (tag on origin), B2 / B3 parts
+  of P0-11 / P0-12 done in session 12.
+- Done in ce3e84ea (each green when its file is run alone; the FULL suite at ce3e84ea was started and its result is NOT read yet:
+  ../hx_out0..3.txt, logs ../hx_logs): P0-04, P0-07, P0-08, P0-09, P0-10, P0-11, P0-12. P0-06 workflow in the commit after it.
+- Web: npm run verify green at ce3e84ea. ruff (the launch file's command): 0. secret scan --cached: 0.
+- Linux full-suite run: BLOCKED. This machine has no WSL and no Docker, and GitHub Actions is refused for billing. Installing WSL or
+  Docker needs Ramsey's OK (standing rule: ask before installs).
+
+Things the next session and the verifier must know
+- P0-09 CSRF (operator_ai/csrf_guard.py): a POST / PUT / PATCH / DELETE under /api/, /t/ or /mcp that carries a session cookie needs
+  (1) Origin or Referer = the app's own origin / https://mbangai.com / https://www.mbangai.com and no Sec-Fetch-Site: cross-site, and
+  (2) header X-CSRF-Token = cookie opai_csrf. The cookie is set with the session (not HttpOnly). web/src/lib/csrf.ts adds the header
+  to every same-origin write. A script that signs in with a cookie jar and then posts (the verifier's tools included) must echo the
+  cookie in that header, or send the session in x-session with no cookie. Exempt: signed webhooks, /api/public/, /api/widget/,
+  /api/mini/. /api/browser/ keeps its own stricter source check (token still required). A browser tab opened before the deploy
+  gets 403 "Refresh the page" on its first write.
+- P0-10: includeSubDomains is now the default (public_edge.HSTS_INCLUDE_SUBDOMAINS). OPERATOR_HSTS_INCLUDE_SUBDOMAINS=0 is the off switch.
+- P0-08: index file is index_<sig>.ix1.npz. A legacy .pkl is converted once and kept as .bak (about 300 MB at owner size; nothing
+  prunes it). Old code after a rollback without a pack rebuilds from the corpus unless the .bak is renamed back.
+- P0-11: a follower keeps serving its cached ready while the leader holds the lock, the heartbeat is at most 60 s past stale and the
+  cache is under 120 s old (app.LEADER_BLIP_GRACE_S / LEADER_BLIP_CACHE_S). AG-35 unchanged.
+- P0-12: /api/auth/reset/verify marks the browser as the account's known device.
+
+Tests corrected under R14 (each because it pinned behaviour this file changes, or to provide its own precondition)
+- test_master_final_platform_b3 (2 HSTS tests: default is now includeSubDomains).
+- test_index_compact::test_legacy_pickle_compacted_beside_original (new file format; score assertions unchanged).
+- tests/conftest.py: the test client echoes the CSRF token as the web app does (never touches Origin; csrf_raw=True switches it off).
+- Self-provisioning: test_demo_split and test_web_a11y_static (build the web bundle when missing, tests/_web_build.py),
+  test_parity_v5 (GHL test id by monkeypatch; tone made with stdlib wave), test_release_prep (temp hydrated store; git found off
+  PATH), test_readiness_candidate and test_image_includes_evals (git found off PATH, tests/_tools.py), test_backup_restore (closes
+  its connection).
+- skipif(sys.platform == "win32") added (9): test_grokparity2::test_publish_refuses_a_symlink (symlink privilege);
+  test_audit_fixes2::test_login_limiter_file_is_owner_only (mode 0o600) and ::test_backup_catchup_runs_only_when_stale (flock);
+  test_db_conn_cache x2 (cannot replace an open SQLite file); test_backup_restore::test_backup_archive_is_private (mode 0o600);
+  test_v1::test_backup_restore_roundtrip (.sh exec); test_watchdog_policy x2 (Linux supervisor). None of these has been seen green
+  on Linux yet.
+- Deleted: none. xfail added: none.
+
+Decisions taken (launch file section 13)
+1. test_demo_split is fixed by building the bundle first, not at the source: the markers are in the legacy pitch page that / falls
+   back to without a bundle. A source fix would be "no pitch-page fallback for a real owner".
+2. HSTS: constant on, env name kept as the off switch.
+3. Lint clean-up removed about 20 unused bindings; five were bare subscripts that raised KeyError on malformed data
+   (mbang_method d["style"], capacity_model model["stages"], sites c["how"], ads_analysis g["id"], vslfunnel m["copy"]). Left removed.
+4. tests/** ignore F811 in ruff.toml (pytest fixture pattern). No ignore for product code.
+5. Three helpers (subagents of this one session) did P0-04, P0-07 and P0-08; their work was reviewed by test results, not line by line.
+
+Not verified
+- Full suite at ce3e84ea (running). Linux. Anything on live. The /classic page in a browser under its new CSP. Whether the live box
+  has a pack for its signature (decides if the index migration runs on boot). test_acceptance_b showed two unidentified failures in
+  one loaded run and none alone.
+
+Owner items (new or changed)
+- GitHub billing (CI has never run the new workflow). Confirm every subdomain of mbangai.com serves HTTPS (HSTS now covers them).
+- A Linux runner for the second full-suite run: fix billing, or allow WSL / Docker on this machine.
+
 # Handoff (current): session 12, CLAUDE_CORRECTIONS_67849aa4 (2026-11-26, Europe/London = GMT)
 
 Branch: windows-local-setup @ 74f8e6e8 (local, NOT pushed, NOT live). Live: 67849aa4. Outside the 00:00-06:00 window all session.
