@@ -86,12 +86,16 @@ def check(path, kind, aspect=None, job_status=None, **mins):
     reasons += r; stats.update(st)
     return {"ok": not reasons, "reasons": reasons, "stats": stats}
 
-def run_with_retries(generate, kind, aspect=None, profile=None):
+def run_with_retries(generate, kind, aspect=None, profile=None, base_extra=None, mins_extra=None, max_retries=None):
     """generate(params) -> (path, job_status, job_id). Tries locked params, then each retry-ladder step (max_retries).
-    Returns {"ok": True, "path", "attempts"} or an honest {"ok": False, "attempts": [...reasons...]} without any file."""
+    Returns {"ok": True, "path", "attempts"} or an honest {"ok": False, "attempts": [...reasons...]} without any file.
+    26 Nov member renders: base_extra pins the approved tier (image 2k/high, presenter sound on), mins_extra the gate minimums that
+    match that tier, max_retries the approval's attempts per ad minus one."""
     q = C.HIGGSFIELD_QUALITY; base = C.locked(kind, aspect, profile) if kind == "video" else C.locked(kind, aspect); attempts = []
+    if base_extra: base = {**base, **base_extra}
     mins = {"min_short": C.VIDEO_PROFILES[base["profile"]]["min_short_side"]} if kind == "video" else {}
-    ladder = [{}] + q[kind]["retry_ladder"][: q["max_retries"]]
+    if mins_extra: mins.update(mins_extra)
+    ladder = [{}] + q[kind]["retry_ladder"][: q["max_retries"] if max_retries is None else max(0, int(max_retries))]
     for step in ladder:
         params = {**base, **step}
         try: path, status, jid = generate(params)
