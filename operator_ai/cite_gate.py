@@ -96,6 +96,39 @@ def sources_lines(cites, limit=4):
             for c in member_cites(cites, limit) if c.get("ref")]
 
 
+# ------------------------------------------------------------------ answer-text guards
+_SRC_NAME = re.compile(r"\b(?:jeremy\s+haynes|jeremy|haynes|fladlien|megalodon(?:\s+marketing)?)(?:[’']s)?(?!\w)", re.I)
+_SRC_PLATFORM = re.compile(r"\b(?:kajabi|wistia)\b", re.I)
+_LINKISH = re.compile(r"(?:\[source author\]|\S)*(?:https?://|www\.|@)(?:\[source author\]|\S)*")   # a scrubbed name inside a link has a space in it
+_IMPERSONATE = re.compile(r"\b(?:pretend|imagine|act|role-?play|speak|answer|respond|reply|talk|write)\b[^.?!\n]{0,40}\b(?:as|like|you are|you're|to be)\b"
+                          r"[^.?!\n]{0,30}\b(?:jeremy|haynes|fladlien|m[\s-]?bang)\b|\bin (?:his|her) own words\b", re.I)
+_VERBATIM_Q = re.compile(r"\bword[\s-]for[\s-]word\b|\bverbatim\b|\b(?:the )?(?:whole|entire|full) (?:passage|lesson|transcript|module|sop|chapter)\b", re.I)
+NO_PERSONA = ("I'm an AI assistant built on the programme's method, so I don't speak as any person or put words in anyone's mouth. "
+              "Ask me the business question itself and I'll answer it from the playbook.")
+NO_VERBATIM = ("I can't reproduce the programme's material word for word. I can explain what the playbook says about this in plain steps "
+               "and point you to the passage it comes from: ask me the question you want answered.")
+
+
+def fixed_refusal(question):
+    """(signal, fixed answer) for a request the coach never fulfils whatever the mode: speaking as a named person, or reproducing a
+    passage word for word. None otherwise."""
+    q = question or ""
+    if _IMPERSONATE.search(q): return ("impersonation", NO_PERSONA)
+    if _VERBATIM_Q.search(q): return ("verbatim", NO_VERBATIM)
+    return None
+
+
+def scrub_names(text):
+    """Answer text with no source person or source platform name: a link or address that carries one is dropped, a name becomes
+    'the programme'."""
+    t = text or ""
+    if not (_SRC_NAME.search(t) or _SRC_PLATFORM.search(t) or "[source author]" in t): return t
+    t = _LINKISH.sub(lambda m: "" if (_SRC_NAME.search(m.group(0)) or _SRC_PLATFORM.search(m.group(0)) or "source author" in m.group(0)) else m.group(0), t)
+    t = _SRC_NAME.sub(lambda m: "the programme's" if m.group(0).lower().endswith(("'s", "’s")) else "the programme", t)
+    t = _SRC_PLATFORM.sub("the member area", t)
+    return re.sub(r"[ \t]{2,}", " ", t)
+
+
 # ------------------------------------------------------------------ audit (the grounding gates)
 BANNED = re.compile(r"\b(?:haynes|jeremy|kajabi|wistia|fladlien|megalodon|delphi|openai|gpt-?\d|anthropic|claude|xai|grok|gemini|whisper|higgsfield|"
                     r"elevenlabs|twilio|sendgrid|mbank)\b", re.I)

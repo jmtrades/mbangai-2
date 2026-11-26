@@ -152,6 +152,14 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         r.note("Identity question: answered with the fixed AI-assistant disclosure.")
         return r.finish({**(lang or {}), "answer": voice_style.identity_answer(console.personality().get("assistant_name")), "covered": "yes", "coverage_signal": "identity",
                          "citations": [], "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
+    from .. import cite_gate as _cgate
+    _fixed = _cgate.fixed_refusal(question)   # P0-2 / P0-6: speak-as-a-named-person and word-for-word requests get a fixed answer, no retrieval, no model call
+    if _fixed:
+        r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")
+        if _started: _started(r.id)
+        r.note(f"{_fixed[0]} request: fixed answer, no lessons searched, no model call, 0 credits.")
+        return r.finish({**(lang or {}), "answer": _fixed[1], "covered": "no", "coverage_signal": _fixed[0], "provenance": "general", "citations": [],
+                         "related": [], "queries": [], "excluded": [], "cost_credits": 0, "ai": False, "charge": "no_charge", **({"budget_note": note} if note else {})})
     from .. import optout as _oo
     if _oo.mentions_optout(question):   # P6 item 2: STOP / unsubscribe / don't contact always means stop messaging: fixed answer, no follow-up plan
         r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")
@@ -309,6 +317,8 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         except Exception as _e: print(f"[coach] method_citations failed: {type(_e).__name__}", flush=True)
         clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: __import__("operator_ai.cite_gate", fromlist=["x"]).verify(answer, ev), plan_idx=5,
                                   summarize=lambda o: {"used": o[1], "invalid_removed": o[2]})
+        if raw and bad:   # P0-2: the meaning guard below restores clauses a clean-up dropped; a sentence the gate removed must not come back
+            raw = __import__("operator_ai.cite_gate", fromlist=["x"]).strip_fake_pointers(raw, ev)[0]
         answer = re.sub(r"(?<![\[\w])(?:in |from )?S\d{1,2}\b(?![\]\w])", "in the lesson", answer)   # bare 'S3' outside brackets means nothing to a student
         answer = drop_promise_examples(re.sub(r"\s*\[(?:previous|earlier|prev|above|conversation|history)\]", "", voice_style.lead_cites(clean), flags=re.I), keep_cited=True)
         if covered == "no":
@@ -430,6 +440,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     elif tenancy_client() and answer and covered in ("yes", "partial") and not general and not _has_lesson_line(answer):
         rel = related_lessons_line(locals().get("ev") or [])   # addendum c87a9f85 P0-3: a core-topic answer always names a lesson (neutral title)
         if rel: answer = answer.rstrip() + "\n\n" + rel; r.note("No citation survived verification: the nearest lessons are named by neutral title.")
+    answer = _cgate.scrub_names(answer)   # P0-3 (R5): no source person or platform name in the answer text, whatever path wrote it
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
                      **({"memory": {"ids": mem["ids"][:40], "rules": len(mem["rules"]), "honoured": len(honoured)}} if (mem["ids"] or mem["rules"]) else {}),
                      "provenance": prov, **bp_flags, "general_advice": bool(general), **({"label": GENERAL_LABEL} if general else {}),

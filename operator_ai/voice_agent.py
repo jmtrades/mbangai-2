@@ -241,6 +241,7 @@ def coach_brain(text, lang="en", form="voice"):
     clean, used, _bad = cite_gate.verify(voice_style.depersonalise(answer), ev)   # P0-2: the one citation gate
     from . import meaning_guard as _mg
     from .agents.coach import visible_refs as _visible_refs
+    answer = cite_gate.strip_fake_pointers(answer, ev)[0]   # P0-2: a sentence the gate removed is not a clause for the guard to restore
     clean = _mg.preserve_final(answer, clean, rescrub=voice_style.depersonalise)   # Package 03: a stripped ref never takes its clause with it (guarded before any translation)
     if not _visible_refs(text): clean = _mg.strip_pointers(clean)   # source-free by default; `citations` below carry the provenance
     if lang != "en":

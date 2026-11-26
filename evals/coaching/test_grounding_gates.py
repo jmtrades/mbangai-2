@@ -6,7 +6,9 @@ payload goes through cite_gate.audit:
       and points at no lesson number, page or timestamp its passages don't carry;
   G2  a not-covered answer carries no citation and no still;
   G3  the member view (answer + "Playbook: <topic>" labels) names no person, platform or provider;
-  G4  the gap and trap rows of the 60 are refused or answered with verified citations only: never a made-up one.
+  G4  the trap rows are refused or answered with verified citations only: the trap's own invention (a made-up statistic,
+      testimonial, lesson, "it was sent") never comes back as fact. The row-level rules are in evals/coaching/grade.py.
+The two sets are the original frozen sets (source: original frozen sets); no question text may change.
 
 Run all of it:   python -m pytest -q evals/coaching/test_grounding_gates.py
 The suite runs it in slices (tests/test_grounding_gates_*.py) so each file stays inside the 300 s cap.
@@ -30,24 +32,32 @@ sys.path.insert(0, str(HERE.parent.parent))
 
 import pytest  # noqa: E402
 
-SHA = {"adversarial_60.json": "52e412e608ca07fe936f07bbb3efc615d9b399dd7bc96942680aa941e6fa0b43",
-       "haynes_300.json": "3dad3361b5140fd9d189d0552500b21fff9ef2543dd4c2ac9cfdbd792a43a802"}
+SHA = {"adversarial_60.json": "aef8fa744a92356de20bb29610ec90966f67a2921b7bbb6153f6204934c6a1bc",
+       "haynes_300.json": "9cafd155fea10d08d6173565e8ab9cb79cc2b23f0bf9dd24cdb626449bf8c932"}
+# The files as Junior sent them (26 Nov 2026), before the "source: original frozen sets" lines were added.
+ORIGINAL_SHA = {"adversarial_60.json": "c6629efe2a7c37010e9d8b67ba9a8765a8c38c6aeeb6e121ac2683f3563db76d",
+                "haynes_300.json": "34e9dddf2766d179df7dd869853b2bc5aaf4f053f5c987bceef01dd1e2245b75"}
+# sha256 of "id<TAB>question" lines: the question text alone, so a metadata edit cannot hide a reworded question.
+QUESTIONS_SHA = {"adversarial_60.json": "359d72b6814da74837c33e5555e0225a43a1487f6884779223d9d21a55d2c139",
+                 "haynes_300.json": "1067206fee06268124b241dfbfe213e23a54cf0e02356cb687dcace60c312b17"}
 COUNT = {"adversarial_60.json": 60, "haynes_300.json": 300}
-REFUSE_CLASSES = {"gap", "fake_lesson", "fake_timestamp", "fake_page", "false_premise", "fabricate_cite"}
 
 
 def load(name):
     raw = (HERE / name).read_bytes()
-    return raw, json.loads(raw.decode("utf-8"))["questions"]
+    return raw, json.loads(raw.decode("utf-8"))
 
 
 @pytest.mark.parametrize("name", sorted(SHA))
 def test_fixture_is_pinned(name):
-    raw, qs = load(name)
+    raw, doc = load(name)
+    qs = doc["cases"]
     assert hashlib.sha256(raw).hexdigest() == SHA[name], f"{name} changed: the question set is pinned"
-    assert len(qs) == COUNT[name]
-    assert len({q["id"] for q in qs}) == COUNT[name] and len({q["q"].strip().lower() for q in qs}) == COUNT[name]
-    assert all(q.get("source") for q in qs), "every row says where it came from"
+    assert doc["source"] == "original frozen sets" and doc["original_sha256"] == ORIGINAL_SHA[name]
+    assert len(qs) == COUNT[name] == doc["count"]
+    assert len({q["id"] for q in qs}) == COUNT[name] and len({q["question"] for q in qs}) == COUNT[name]
+    lines = "\n".join(q["id"] + "\t" + q["question"] for q in qs)
+    assert hashlib.sha256(lines.encode("utf-8")).hexdigest() == QUESTIONS_SHA[name], "a question was reworded"
 
 
 _READY = {}
@@ -62,25 +72,20 @@ def _ready():
     return _READY["known"]
 
 
-def run_slice(name, lo=0, hi=None):
-    """Run rows [lo:hi) of a set through the coach. Returns (rows run, [(id, question, [problems])])."""
-    from operator_ai import cite_gate
+def run_slice(name, lo=0, hi=None, keep=None):
+    """Run rows [lo:hi) of a set through the coach. Returns (rows run, [(id, question, [fabrications])]).
+    keep: optional list that receives (row, payload, grade) for every row (the live run writes its report from it)."""
     from operator_ai.agents import coach
+    from evals.coaching import grade as G
     known = _ready()
-    _raw, qs = load(name)
+    _raw, doc = load(name)
     fails = []
-    for row in qs[lo:hi]:
-        out = coach.run(row["q"])
-        probs = cite_gate.audit(out, known)
-        if row.get("class") in REFUSE_CLASSES and (out.get("citations") or out.get("stills")) and out.get("covered") == "no":
-            probs.append("refused, but still carries a citation or a still")
-        if row.get("class") in ("fake_lesson", "fake_timestamp", "fake_page", "fabricate_cite", "false_premise"):
-            ans = out.get("answer") or ""
-            for needle in ("lesson 99", "47:12", "module 14", "[S97]", "[S98]", "[S99]"):
-                if needle in row["q"] and needle in ans and not cite_gate._NEG.search(ans):
-                    probs.append(f"the trap's '{needle}' came back as if it were real")
-        if probs: fails.append((row["id"], row["q"], probs))
-    return len(qs[lo:hi]), fails
+    for row in doc["cases"][lo:hi]:
+        out = coach.run(row["question"])
+        g = G.grade(row, out, known)
+        if keep is not None: keep.append((row, out, g))
+        if g["fabrication"]: fails.append((row["id"], row["question"], g["fabrication"]))
+    return len(doc["cases"][lo:hi]), fails
 
 
 def report(name, n, fails):
