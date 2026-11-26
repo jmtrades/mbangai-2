@@ -73,7 +73,7 @@ class _Stt:
 STT = _Stt()
 
 def stt_status():
-    return {"engine": "faster-whisper (local, CPU)", "installed": STT.available(), "warm": bool(STT.p and STT.p.poll() is None), "model": STT.model or "base (multilingual)",
+    return {"engine": "On-server speech recognition (local, CPU)", "installed": STT.available(), "warm": bool(STT.p and STT.p.poll() is None), "model": STT.model or "base (multilingual)",
             "cost": "0 (runs on this server, no network)"}
 
 # ------------------------------------------------------------------ sessions

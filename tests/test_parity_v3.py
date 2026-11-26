@@ -214,7 +214,8 @@ def test_owner_console_kb_personality_members_queries_alerts(monkeypatch):
     p = o.put("/api/owner/personality", json={"owner_display_name": "The MBang team", "rules": ["Be direct"], "no_answer_message": "Not in the course yet."}).json()
     assert p["owner_display_name"] == "The MBang team" and "needs AI budget" in p["style_note"]
     assert o.put("/api/owner/personality", json={"rules": [str(i) for i in range(21)]}).status_code == 400
-    assert st.get("/api/owner/personality").json() == {"owner_display_name": "The MBang team", "assistant_name": "MBang AI"}
+    # v5 decision 1 (brand rule): a non-owner never reads the programme owner as a person; the product name stands in
+    assert st.get("/api/owner/personality").json() == {"owner_display_name": "MBang AI", "assistant_name": "MBang AI"}
     r = o.post("/api/owner/members/simulate-payment", json={"email": "new.member@example.test", "name": "New Member"}).json()
     assert r["onboarding"] == "started" and r["welcome"].startswith("drafted")
     assert any(m["username"] == "new.member@example.test" for m in o.get("/api/owner/members").json()["members"])

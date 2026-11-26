@@ -143,7 +143,7 @@ function LeadAutoAdd() {
   return (
     <Card className="mb-4" data-testid="lead-auto-add">
       <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={s.data.on} onChange={() => void flip()} />
-        Add found leads automatically (needs Junior's sign-off)</label>
+        Add found leads automatically (needs the owner's sign-off)</label>
       <p className="mt-1 text-[12px] text-muted-foreground">{s.data.note}</p>
       {err !== undefined && <ErrorBox error={err} />}
     </Card>

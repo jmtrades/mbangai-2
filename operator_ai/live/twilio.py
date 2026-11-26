@@ -35,7 +35,7 @@ def gates(kind="phone"):
     r = []
     if settings.get(key, False) is not True: r.append(f"owner switch {key} is OFF")
     try:
-        if not connections.has("twilio"): r.append("no Twilio account SID + auth token in this tenant's vault")
+        if not connections.has("twilio"): r.append("no SMS and phone provider account SID + auth token in this tenant's vault")
         elif kind == "sms" and not connections.get("twilio", "phone_number"): r.append("no Twilio phone number in the vault (a number is a paid item: Junior's OK)")
     except Exception: r.append("tenant vault unavailable")
     return {"ok": not r, "reasons": r}

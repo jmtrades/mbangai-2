@@ -59,3 +59,11 @@ Mock / demo only: every booking in tests is on the Demo calendar; the Google ada
 Not done: W0 fresh baseline (paused at 48 of 641), W0.3 socket guard, W1.2 adapters for the 7 review modules, W1.3 wiring, W1.4-W1.7, W2-W8.
 Not deployed. master untouched; the v4 fast-forward is still owed (the new file says no deploys: needs Ramsey's word).
 Open questions: "MBang" banned in member text vs brand "MBang AI"; v4 deploy vs "no deploys"; voice_clone.py vs "no cloned voice".
+
+2026-11-26 05:45 Europe/London | Claude Code | session 11: v5 G0 deployed (67849aa4, rollback/2a0f1ff1-20261126-0431); G1.3, G1.2, G1.12 (non-owner) on the branch
+Deploy 04:31 push, 502 04:40:42-04:42:20, live 04:42:31: /health 67849aa4, /readyz 200 0.19 s, /ready 200 0.20 s (0.34 s after 14 min idle),
+  LT-62 anonymous PASS (8x401, 429 Retry-After 896). Signed-in smoke UNTESTED (no QA login).
+Branch work (not deployed): socket guard in tests/conftest.py (test_socket_guard 6); one brand rule (brand_rule.json / brand_rule.py),
+  name_scrub keeps "MBang AI", web checks share the rule; scripts/gate_names.py (test_gate_names 12, test_brand_rule_v5 35); coaching /
+  critique labels neutral for non-owners; eight smaller name leaks fixed at the source. Corrected: test_parity_v3 personality line.
+Gate (alone.sh, clean env): 79 related test files alone (47 + 32). Reds, all known baseline: test_acceptance_b S11 (flaky / order), test_parity_v5 x2, test_dr_gaps x11 (Windows). One red was mine and is fixed: test_knowledge_store (the rule file must not live in method_data; it is operator_ai/brand_rule.json). Web verify pass. Lint equal to base. No-placeholder gate pass. Not run: the full suite at this head.

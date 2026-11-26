@@ -49,7 +49,8 @@ def start_scheduler(interval=60):
 
 @router.get("/api/v3/status")
 def status(u=Depends(R("chat"))):
-    return {"ai": "off (budget 0): rules + replay, needs AI budget" if _budget_off() else "on", "owner_display_name": console.owner_name(),
+    return {"ai": "off (budget 0): rules + replay, needs AI budget" if _budget_off() else "on",
+            "owner_display_name": console.owner_name() if u["role"] == "owner" else console.member_owner_name(),
             "assistant_name": console.personality()["assistant_name"],
             "go_live": {"telegram": channels.GO_LIVE["telegram"], "voice": channels.GO_LIVE["voice"], "connectors": connectors.GO_LIVE, "payments": "needs credentials + approval"}}
 
@@ -298,7 +299,7 @@ def v_end(sid: int, u=Depends(R("voice"))): return _e(channels.voice_end, sid, u
 @router.get("/api/owner/personality")
 def get_pers(u=Depends(R("chat"))):
     p = console.personality()
-    return p if u["role"] == "owner" else {k: p[k] for k in ("owner_display_name", "assistant_name")}
+    return p if u["role"] == "owner" else {"owner_display_name": console.member_owner_name(), "assistant_name": p["assistant_name"]}
 @router.put("/api/owner/personality")
 def put_pers(p: dict = Body(...), u=Depends(R("console"))): return _e(console.set_personality, p, u["username"])
 @router.get("/api/owner/kb")

@@ -133,7 +133,7 @@ def tw_simulate(p: dict = Body(default={}), request: Request = None, u=Depends(R
         if not twilio.verify(base + s["to"], s["form"], twilio.signature(base + s["to"], s["form"], twilio.DEMO_TOKEN)): raise HTTPException(500, "signature check")
         fn = twilio.inbound_call if s["to"].endswith("/voice") else twilio.call_turn
         out.append({"caller": s["form"].get("SpeechResult") or s["form"].get("Digits") or "(rings)", "twiml": fn(s["form"], base)})
-    return {"call_sid": sid, "steps": out, "label": "DEMO: signed Twilio webhooks through the real handlers; no phone network"}
+    return {"call_sid": sid, "steps": out, "label": "DEMO: signed provider webhooks through the real handlers; no phone network"}
 
 # ---------------------------------------------------------------- GoHighLevel CRM
 @router.get("/api/crm/ghl")

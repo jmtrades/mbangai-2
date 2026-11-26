@@ -1,5 +1,22 @@
 # Resume prompt
 
+## Session 11 (26 Nov 2026, 04:30-05:45 GMT): WHERE I STOPPED
+- Queue: docs/launch/_private/PASTE_INTO_CLAUDE_v5.md (v5; read its sections 1-5, then PROGRESS_100_PERCENT.md "Next action").
+  Branch `claude/operator-ai-100` (pushed). Live 67849aa4. Deploy owed: NO (v4 is live). The v5 branch is not deployed and must not be
+  deployed without Ramsey's word ("branch pushes only").
+- Done: G0 (v4 deploy + live checks, LT-62 PASS), G1.3 socket guard, G1.2 coaching name leak, G1.12 for non-owner roles (brand rule,
+  scrubber, web checks, name gate at 0 hits for anonymous / student / setter / closer / coach).
+- NEXT, in order: (1) G1.1: read ../b5_out0.txt + ../b5_out1.txt (baseline at ffb2b2f8; resume with the missing files if no
+  "ALONE DONE"), re-run every red alone, T0 row each, fix; then one full run at the head with the socket guard on. (2) G1.12 rest:
+  owner-role names (34 hits; "Junior" in about 40 files, tests pin some), member-workspace + client-viewer users in the sweep, bundle
+  pass, scrub.ts. (3) G1.4, G1.5, G1.6, G1.10, then G1.7-G1.9, G1.11, G1.13, then G2.
+- Worktree ../wt_100base (detached at ffb2b2f8) is in use by the baseline; remove it with `git worktree remove` when done.
+- Fast loop `bash ../t1.sh tests/test_x.py`; gate `bash ../alone.sh <worktree> <out> <abs list> [logdir]`. Don't run a gate beside the
+  baseline: "did not finish" reds appear under load.
+- Never use an inline heredoc for text with backslashes on this machine (they are halved): use Edit / Write or a script file.
+
+# Resume prompt
+
 ## Session 10 (25 Nov 2026, 19:38 GMT on): WHERE I STOPPED
 - ONE queue now: PASTE_INTO_CLAUDE.md (repo root, uncommitted). Branch `claude/operator-ai-100` (push the branch after each group;
   never master / main; no deploys). `git switch claude/operator-ai-100` first. No stash.

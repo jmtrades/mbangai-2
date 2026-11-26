@@ -193,7 +193,7 @@ def live_state(ch):
     if not live_ops.real(): r.append("pitch demo: mock transport only")
     if settings.get(SWITCH[ch], False) is not True: r.append(f"owner switch {SWITCH[ch]} is OFF")
     try:
-        if not connections.has(VAULT[ch]): r.append(f"no {VAULT[ch]} keys in this tenant's vault")
+        if not connections.has(VAULT[ch]): r.append(f"no {ch} keys in this tenant's vault")   # the channel, never the provider's name (v5 G1.12)
     except Exception: r.append("tenant vault unavailable")
     return {"live": not r, "reasons": r}
 
