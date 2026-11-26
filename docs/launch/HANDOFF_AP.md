@@ -1,4 +1,36 @@
-# Handoff (current): session 8, REBUILD_MASTER v4 step 2 blockers (2026-11-25, Europe/London = GMT)
+# Handoff (current): session 12, CLAUDE_CORRECTIONS_67849aa4 (2026-11-26, Europe/London = GMT)
+
+Branch: windows-local-setup @ 74f8e6e8 (local, NOT pushed, NOT live). Live: 67849aa4. Outside the 00:00-06:00 window all session.
+- In-flight v5 item at the start: none uncommitted (efb6683d on claude/operator-ai-100 already held G1.3 / G1.12 part / G1.2).
+  The baseline run at ffb2b2f8 was paused at 321 of 643 files to free the machine (outputs kept: ../b5_out0.txt, ../b5_out1.txt).
+- Where I stopped in each file:
+  - operator_ai/meaning_guard.py: NEW-57 done (STEP_LABELS, _over_cap, _rule_obj, step_label; honour() writes the label).
+  - operator_ai/chat_quote.py: NEW-58 done (SCRIPT_SUPPLIED, SCRIPT_WORK, renders_from_script; asks_render reads it).
+  - operator_ai/agent.py: NEW-58 done (creative_intent; _wrap lists needs_quote so a held render says so). Nothing half-done.
+  - operator_ai/agent_general.py, agent_methodlab.py: yield to a render-from-script ask. Done.
+  - operator_ai/auth.py: B2 done (known table in login_fails.db; device_known, remember_device, forget_devices; throttled /
+    note_failure / clear_failures take the device; LOCK_ALERT_IPS alert). NOT done: forget_devices is not yet called on password
+    reset or "sign out everywhere"; Google sign-in, the email sign-in link and sign-up do not yet mark the device as known
+    (only /api/auth/login and /t/{tid}/auth/login do).
+  - operator_ai/app.py: B2 login wiring done; B3 done (PROBE_MAX_AGE_S, PROBE_STALE_GRACE_S, _PENDING, _probe_stale; age_s on
+    /ready, ready() and /readyz). /api/health has no age or ceiling yet (the corrections name /ready and /readyz).
+  - operator_ai/connections.py, tenancy.py: N-9 marker done.
+  - operator_ai/legal.py: opai_known listed on /cookies.
+- Tests: new tests/test_B2_lockout_known_device.py (6); added to test_N_group_v4 (NEW-57 x2, N-9 x2), test_B5 (NEW-58: 5 render
+  phrasings, 7 script asks, 4 run_turn), test_B3 (5 frozen-clock). Corrected under R14: test_master_final_c16 ::
+  test_chat_build_relabels_its_row, test_N_group_v4 :: test_N8_a_real_conflict_is_named. Deleted: none.
+- Honest notes: (1) for NEW-57 the red was the 4 existing tests; my 2 new NEW-57 tests were written in the same step as the fix,
+  so they were never seen red. (2) NEW-58 was wider than the verifier's local check: besides creative_intent, the general-answer
+  route claimed "this script" as a code question and the method tools matched words inside a pasted script, so the 3 phrasings did
+  not reach the render through agent.plan even at 2a0f1ff1. (3) B3 ceiling is "older than 600 s AND refresh outstanding > 30 s",
+  not age alone: age alone would 503 the first probe after an idle, which is the thing v4 B3 fixed. (4) The verifier's "no rollback
+  tag" finding: rollback/2a0f1ff1-20261126-0431 is on origin (ls-remote). (5) NEW-28 not changed. (6) The 5 load-timeout files
+  not yet investigated; the gate logs a stack dump at 240 s for each.
+- Gate: FULL suite at 74f8e6e8 running (see RESUME_AP.md session 12). No result yet: nothing here may be called PASS until it is read.
+- Known baseline red seen in the related run: test_audit_fixes2::test_login_limiter_is_shared_across_processes (file mode 0o600 on
+  Windows; red at ffb2b2f8 too).
+
+# Handoff: session 8, REBUILD_MASTER v4 step 2 blockers (2026-11-25, Europe/London = GMT)
 
 - Queue: CLAUDE_REBUILD_MASTER_v4_20261125.md (uncommitted; saved to docs/launch/_private/, now in .gitignore). Start check 05:48 GMT:
   /health 2a0f1ff1 (= origin/master), /readyz 200, /ready 200 (3.2 s cold). No half-done item. Skipped as live/verified: AG-1,

@@ -1,5 +1,27 @@
 # Resume prompt
 
+## Session 12 (26 Nov 2026, 06:30 GMT on): WHERE I STOPPED
+- Queue: CLAUDE_CORRECTIONS_67849aa4.md (repo root, uncommitted) FIRST, then v5 (docs/launch/_private/PASTE_INTO_CLAUDE_v5.md).
+- Branch for the corrections: `windows-local-setup` @ 74f8e6e8 + this docs commit (LOCAL, not pushed; live is still 67849aa4). The
+  main checkout is on windows-local-setup; the v5 branch `claude/operator-ai-100` @ efb6683d does NOT have these fixes yet.
+- Done in 74f8e6e8 (green alone): section 1 items 1-3 (NEW-57, NEW-58, c16 test); section 2 B2 known-device way-through + owner
+  alert, B3 age_s + stale ceiling, N-9 marker, Deploys table. Detail and "where I stopped in each file": HANDOFF_AP.md top.
+- RUNNING when I stopped: the FULL suite at 74f8e6e8 in worktree ../wt_fix, 634 files, 4 streams, 300 s cap
+  (`bash ../alone300.sh`; lists ../fx_p0..3.txt, output ../fx_out0..3.txt, logs of every non-zero file in ../fx_logs with a stack
+  dump at 240 s). "ALONE DONE" at the end of each output means finished. If a stream died, re-run only its missing files.
+- NEXT, in order: (1) triage every red in ../fx_out*.txt against the baseline (../b5_out0.txt, ../b5_out1.txt at ffb2b2f8, 321 of
+  643 files; known: test_demo_split, test_ji07_ytdlp_gate, test_parity_v5, dr_gaps x11 Windows, audit_fixes2 x2 Windows,
+  backup_restore Windows) and fix any that are mine. (2) Push windows-local-setup (branch only). (3) master ONLY 00:00-06:00
+  Europe/London: push tag rollback/67849aa4-<date-time> first, fast-forward master, then /health sha, /readyz, /ready (age_s
+  present), LT-62 smoke; add the row to the AGENT_LOG "Deploys" table. (4) Section 2 leftovers: the 5 files that time out under
+  parallel load (stack dumps in ../fx_logs for L04, L07, SW1, a5_hosted, acceptance_b), NEW-28, forget_devices on password reset.
+  (5) Merge windows-local-setup into claude/operator-ai-100, then v5: finish the baseline (the files of ../b5_p0.txt / ../b5_p1.txt
+  not in the outputs, in ../wt_100base), re-run reds alone, full suite at head with the socket guard, G1.12 rest, G1.4 onward.
+- Owner decisions from Junior (26 Nov): /privacy and /subprocessors may name vendors (keep the allow-list); owner-only source-admin
+  pages may show outside authors' names (members, staff, client viewers never); window deploys are approved for green, gated v5 groups.
+- Worktrees: ../wt_fix (this gate; remove when done), ../wt_100base (baseline at ffb2b2f8, paused at 321 files).
+- Never use an inline heredoc for text with backslashes on this machine (they are halved): use Edit / Write.
+
 ## Session 8 (25 Nov 2026, 05:45-06:50 GMT): WHERE I STOPPED
 - Queue: CLAUDE_REBUILD_MASTER_v4_20261125.md (repo root, uncommitted; copy at docs/launch/_private/REBUILD_MASTER.md, gitignored).
   It replaces ONE_PROMPT and every older queue. READ ME FIRST step 2 order. Rule: DEPLOY ONLY 00:00-06:00 Europe/London (P0-10).
