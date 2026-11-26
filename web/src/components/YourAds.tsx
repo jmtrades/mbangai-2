@@ -6,11 +6,15 @@ import { api } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, ErrorBox } from "@/components/ui";
 
 interface Job { id: string; kind: string; aspect: string; status: string; stage?: string; progress?: number; message?: string; url?: string; brief?: string;
-  renderer?: string; spec?: string; variants?: { label: string; url: string }[]; charged?: number; error?: { type?: string; text?: string } }
-interface List { done: Job[]; queued: Job[]; render_credits?: number | null }
+  renderer?: string; spec?: string; variants?: { label: string; url: string }[]; charged?: number; error?: { type?: string; text?: string };
+  label?: string; ai_generated?: boolean; script?: string; consent_text?: string }
+interface Limits { on?: boolean; used?: number; limit?: number; left?: number; global_left?: number; credits_per_render?: number; resets?: string;
+  presenter?: { consented: boolean; consent_text: string; looks: string[]; max_words: number; label: string } }
+interface List { done: Job[]; queued: Job[]; render_credits?: number | null; limits?: Limits }
 const LIVE = ["queued", "generating", "checking"];
 const KINDS: [string, string, string[]][] = [["image", "Image", ["1:1", "4:5", "9:16"]], ["video", "Video", ["9:16", "1:1", "4:5", "16:9"]],
-  ["carousel", "Carousel", ["1:1", "4:5"]], ["ugc", "UGC (person on camera)", []]];
+  ["carousel", "Carousel", ["1:1", "4:5"]], ["ugc", "UGC (person on camera)", []], ["presenter", "AI presenter (AI-generated person)", ["9:16"]]];
+const VIDEO = ["video", "presenter"];
 
 export default function YourAds() {
   const [list, setList] = React.useState<List | null>(null);
@@ -21,7 +25,14 @@ export default function YourAds() {
   const [confirm, setConfirm] = React.useState(false);
   const [note, setNote] = React.useState<string | null>(null);
   const [err, setErr] = React.useState<unknown>();
-  const load = React.useCallback(() => { api<List>(`${ASK_API}/creatives`).then(setList, setErr); }, []);
+  const [lim, setLim] = React.useState<Limits | null>(null);
+  const [script, setScript] = React.useState("");
+  const [look, setLook] = React.useState("friendly");
+  const [agree, setAgree] = React.useState(false);
+  const load = React.useCallback(() => {
+    api<List>(`${ASK_API}/creatives`).then(setList, setErr);
+    api<Limits>(`${ASK_API}/creatives/limits`).then(setLim, () => setLim(null));
+  }, []);
   React.useEffect(() => { load(); }, [load]);
   React.useEffect(() => {
     const run = live.filter((j) => LIVE.includes(j.status));
@@ -39,11 +50,18 @@ export default function YourAds() {
     setNote(null); setErr(undefined); setConfirm(false);
     try {
       const j = await api<Job>(`${ASK_API}/creatives/generate`, body);
-      if (j.status === "not_offered" || j.status === "use_footage") { setNote(j.message ?? "That format isn't offered yet. Nothing was charged."); return; }
-      setLive((cur) => [j, ...cur].slice(0, 6));
+      if (["not_offered", "use_footage", "refused", "needs_consent", "not_available", "cap", "busy"].includes(j.status) && !j.id) {
+        setNote(j.message ?? "That format isn't offered yet. Nothing was charged."); load(); return;
+      }
+      setLive((cur) => [j, ...cur].slice(0, 6)); load();
     } catch (e) { setErr(e); }
   };
   const done = (list?.done ?? []).filter((j) => j.url);
+  const pres = lim?.presenter;
+  const consent = async () => {
+    setErr(undefined);
+    try { await api(`${ASK_API}/creatives/presenter-consent`, { text: pres?.consent_text ?? "" }); setAgree(false); load(); } catch (e) { setErr(e); }
+  };
   return (
     <Card className="mb-4">
       <CardHeader title="Your ads" subtitle="Every ad you've made here. Open, download or make another cut. Nothing is uploaded to any ad account." />
@@ -55,10 +73,26 @@ export default function YourAds() {
           </select>
           {aspects.length > 0 && <select aria-label="Aspect ratio" className="rounded border px-1 py-1" value={aspect} onChange={(e) => setAspect(e.target.value)}>{aspects.map((a) => <option key={a}>{a}</option>)}</select>}
           {!confirm
-            ? <Button onClick={() => (kind === "ugc" ? make({ kind }) : setConfirm(true))}>Make it</Button>
-            : <><Button variant="primary" onClick={() => make({ kind, aspect, prompt: brief })}>Confirm{cost ? ` (${cost} credits)` : ""}</Button><Button variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button></>}
+            ? <Button disabled={kind === "presenter" && (!pres?.consented || !script.trim())} onClick={() => (kind === "ugc" ? make({ kind }) : setConfirm(true))}>Make it</Button>
+            : <><Button variant="primary" onClick={() => make(kind === "presenter" ? { kind, script, look } : { kind, aspect, prompt: brief })}>Confirm{cost ? ` (${cost} credits)` : ""}</Button><Button variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button></>}
+          {kind === "presenter" && pres?.looks?.length ? <select aria-label="Presenter look" className="rounded border px-1 py-1" value={look} onChange={(e) => setLook(e.target.value)}>{pres.looks.map((l) => <option key={l}>{l}</option>)}</select> : null}
         </div>
-        <textarea aria-label="What the ad is about (optional)" rows={2} className="w-full rounded-md border p-2" placeholder="Optional: what this ad is about. Blank uses your saved offer." value={brief} onChange={(e) => setBrief(e.target.value)} />
+        {lim?.on ? <p className="text-muted-foreground">Professional renders today: {lim.used ?? 0} of {lim.limit} used{(lim.global_left ?? 1) <= 0 ? " (today's shared limit is reached, so ads are designed in-house)" : ""}. Resets {lim.resets ?? "00:00 UTC"}.</p>
+          : lim ? <p className="text-muted-foreground">Ads are designed in-house (simple layouts set in real type).</p> : null}
+        {kind === "presenter" ? (
+          <div className="grid gap-2">
+            {!lim?.on ? <p className="text-muted-foreground">AI presenter ads aren't switched on for this workspace yet.</p> : null}
+            {pres && !pres.consented ? (
+              <div className="rounded-md border p-2">
+                <label className="flex items-start gap-2"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>{pres.consent_text}</span></label>
+                <Button className="mt-2" disabled={!agree} onClick={consent}>Confirm the presenter terms</Button>
+              </div>
+            ) : null}
+            <textarea aria-label="What the AI presenter says" rows={2} maxLength={140} className="w-full rounded-md border p-2"
+              placeholder={`One short line about your offer, up to ${pres?.max_words ?? 16} words. No testimonials, results or income claims.`} value={script} onChange={(e) => setScript(e.target.value)} />
+            <p className="text-muted-foreground">The presenter is an AI-generated person, never a real or named one. The clip is labelled as AI; say so in your ad too.</p>
+          </div>
+        ) : <textarea aria-label="What the ad is about (optional)" rows={2} className="w-full rounded-md border p-2" placeholder="Optional: what this ad is about. Blank uses your saved offer." value={brief} onChange={(e) => setBrief(e.target.value)} />}
         <p className="text-muted-foreground">{cost ? `One render is ${cost} credits. ` : ""}Credits are only taken when a file is delivered. A failed render, or one identical to an ad you already have, is not charged.</p>
       </div>
       {note && <p role="status" className="mb-3 border-l-2 border-warn py-1 pl-3 text-[13px]">{note}</p>}
@@ -72,11 +106,11 @@ export default function YourAds() {
         ))}
         {done.map((j) => (
           <div key={j.id} className="rounded-md border p-2 text-[13px]">
-            <div className="mb-1 flex flex-wrap items-center gap-1.5"><Badge tone="ok">{j.kind} · {j.aspect}</Badge>{j.renderer === "basic" && <Badge tone="warn">simple layout</Badge>}</div>
-            {j.kind === "video" ? <video src={j.url} controls className="w-full rounded" /> : <img src={j.url} alt={`Your ${j.kind} ad`} className="w-full rounded" />}
+            <div className="mb-1 flex flex-wrap items-center gap-1.5"><Badge tone="ok">{j.kind} · {j.aspect}</Badge>{j.renderer === "basic" && <Badge tone="warn">simple layout</Badge>}{j.ai_generated && <Badge tone="warn">{j.label ?? "AI-generated presenter"}</Badge>}</div>
+            {VIDEO.includes(j.kind) ? <video src={j.url} controls className="w-full rounded" /> : <img src={j.url} alt={`Your ${j.kind} ad`} className="w-full rounded" />}
             {j.variants?.length ? <p className="mt-1 text-muted-foreground">{j.variants.length} more {j.kind === "carousel" ? "slides" : "files"}: {j.variants.slice(0, 6).map((v, i) => <a key={i} className="mr-2 underline" href={v.url} target="_blank" rel="noreferrer">{v.label}</a>)}</p> : null}
             <div className="mt-2 flex gap-3"><a className="underline" href={j.url} download>Download</a>
-              <button type="button" className="underline" onClick={() => make({ kind: j.kind, aspect: j.aspect, prompt: j.brief ?? "" })}>Make another</button></div>
+              {j.kind !== "presenter" && <button type="button" className="underline" onClick={() => make({ kind: j.kind, aspect: j.aspect, prompt: j.brief ?? "" })}>Make another</button>}</div>
           </div>
         ))}
         {!done.length && !live.length && <p className="text-[13px] text-muted-foreground">No ads yet. Pick a format and press Make it.</p>}
