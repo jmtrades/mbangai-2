@@ -75,7 +75,7 @@ def _set(jid, **kw):
 def public(j):
     """What the UI sees: no prompt internals beyond the brief, never credentials."""
     keep = ("id", "kind", "aspect", "status", "stage", "progress", "message", "file", "created", "updated", "attempts_made", "brief", "settings",
-            "source", "reason", "spec", "layout", "need_credits", "fail", "renderer", "charged", "duplicate_of", "secs", "slides")
+            "source", "reason", "spec", "layout", "need_credits", "fail", "renderer", "charged", "duplicate_of", "secs", "slides", "label", "ai_generated", "script")
     out = {k: j.get(k) for k in keep if k in j}
     if j.get("file"): out["url"] = f"/api/assistant/creatives/{j['file']}"
     if isinstance(j.get("fail"), dict): out["error"] = {"type": j["fail"].get("type"), "text": j["fail"].get("text")}   # fix 13 Nov: why it failed, plainly
@@ -113,16 +113,29 @@ NOT_OFFERED = {
 # Nothing renders from this answer and nothing is charged; the chat shows the credit cost before any render. No AI person is generated.
 UGC = ("UGC ads are made from your own footage. Open Chat, use Attach a file to upload a clip of you talking to camera (MP4 or MOV with sound, "
        "up to 1 GB; the first 15 minutes are used), then ask for UGC ads. You'll see the credit cost before anything is made: hook-first "
-       "15, 30 and 60 second cuts in 9:16, 4:5 and 1:1, with captions from your own words. We never generate a person or put words in "
-       "anyone's mouth; a clearly labelled AI presenter isn't available yet. Nothing was charged.")
+       "15, 30 and 60 second cuts in 9:16, 4:5 and 1:1, with captions from your own words. We never generate a real person or put words in "
+       "a real person's mouth; a clearly labelled AI presenter isn't available yet. Nothing was charged.")
+UGC_PRESENTER = (" Or pick \"AI presenter\" in Your ads: an AI-generated person (never a real one) says one short line of your own script in a 5 second "
+                 "9:16 clip, labelled as AI. It counts as one professional render.")
 
 def ugc_answer():
     from . import footage_ads as FA
     if not FA.renders_enabled():
         return {"status": "use_footage", "kind": "ugc", "charged": 0, "where": "#/agent",
                 "message": "UGC ads from your own footage aren't available in this workspace. Nothing was charged."}
-    return {"status": "use_footage", "kind": "ugc", "charged": 0, "message": UGC, "where": "#/agent", "limits": FA.LIMITS,
-            "credits_per_ad": FA_price()}
+    return {"status": "use_footage", "kind": "ugc", "charged": 0, "message": _ugc_text(), "where": "#/agent", "limits": FA.LIMITS,
+            "credits_per_ad": FA_price(), "presenter": _presenter_on()}
+
+def _presenter_on():
+    """26 Nov: the AI presenter is offered in a member workspace once the member media approval is active and the renderer is configured."""
+    try:
+        from . import media_approval as MA
+        return bool(_tenant_id()) and MA.active() and M.configured()
+    except Exception: return False
+
+def _ugc_text():
+    if not _presenter_on(): return UGC
+    return UGC.replace("; a clearly labelled AI presenter isn't available yet. Nothing was charged.", ".") + UGC_PRESENTER + " Nothing was charged."
 
 def FA_price():
     try:
@@ -140,10 +153,124 @@ def not_offered(kind):
 INHOUSE_WHY = {"xai": "this one is an AI image", "no_credits": "the professional renderer isn't available", "cap": "today's render limit is reached", "needs_key": "the professional renderer isn't switched on",
                "failed": "the professional render didn't pass the quality check", "timeout": "the professional render took too long", "inhouse": "this one is designed in-house",
                "xai_cap": "today's AI image limit is reached", "xai_failed": "the AI image didn't come through",
-               "xai_video_cap": "today's AI video limit is reached", "xai_video_failed": "the AI video didn't come through"}
+               "xai_video_cap": "today's AI video limit is reached", "xai_video_failed": "the AI video didn't come through",
+               # 26 Nov member professional renders (media_approval.json): plain reasons, no vendor names
+               "member_cap": "you've used today's professional renders for this workspace (they reset at 00:00 UTC)",
+               "global_cap": "today's professional renders across the platform are all used (they reset at 00:00 UTC)",
+               "approval_off": "professional renders aren't switched on", "spend_blocked": "today's professional render budget is used",
+               "attempts": "the professional render didn't pass the quality check"}
+INHOUSE_SETTINGS = {"renderer": "in-house designer", "quality": "designed layout"}   # never a 'pro'/'4K' label on in-house output
+
+def _inhouse_settings(aspect=None):
+    return {**INHOUSE_SETTINGS, **({"aspect_ratio": aspect} if aspect else {})}
+
+def _cap1(t): return t[:1].upper() + t[1:]
+
+def _ledger_reason(code):
+    """ai_ledger / media_approval denial code -> the in-house reason shown to the member."""
+    return {"over_member_daily": "member_cap", "over_global_daily": "global_cap", "over_attempts": "attempts"}.get(str(code or ""), "spend_blocked")
+
+# ---------------------------------------------------------------- 26 Nov: AI UGC presenter ads (member workspaces)
+# A short vertical clip of a clearly AI-generated, fictional presenter saying one line of the member's script, rendered with native
+# speech. Only AI-generated, non-real people: never a real, named or famous person, never "in the style of" anyone. Using the member's
+# own face is not offered here (it would need their recorded likeness consent and a reference photo). The member records consent to
+# the AI-presenter terms once per workspace (exact text below) before the first render. Scripts can't carry testimonials, results,
+# income or guarantee claims. The clip is labelled AI-generated wherever it's shown.
+PRESENTER_CONSENT = ("I understand this presenter is an AI-generated person, not a real one, and that my ad must say so. "
+                     "The words are my own claims about my offer, with no testimonials, results or income claims.")
+PRESENTER_LABEL = "AI-generated presenter"
+LIMIT_TEXT = "today's limit is reached"
+PRESENTER_MAX_CHARS = 140
+PRESENTER_MAX_WORDS = 16   # about 5 seconds of natural speech
+PRESENTER_LOOKS = {
+    "friendly": "a friendly person in their thirties with a warm smile, casual knit sweater, bright home kitchen behind",
+    "professional": "a confident person in their forties in a smart blazer, modern office with soft daylight behind",
+    "energetic": "an upbeat person in their twenties in a simple t-shirt, sunny living room behind",
+}
+_PRESENTER_CLAIMS = re.compile(
+    r"testimonial|review|5[- ]star|\bclients? (?:of mine )?(?:say|said)|changed my life|before (?:and|&) after|\bresults?\b|guarantee|"
+    r"\bearn(?:ed|s|ing)?\b|\bincome\b|\bprofit|\brevenue\b|\bmillion|\b\d+\s*k\b|[$£€]\s?\d|\d+\s?(?:dollars|pounds|euros)|"
+    r"per (?:month|week|day)|a (?:month|week|day)\b|\bmade me\b|\bi made\b|\bquit my job|\bget rich|\bpassive", re.I)
+SAFE_PRESENTER = (" The presenter is a fictional, AI-generated person who does not resemble any real or famous person. No on-screen text, "
+                  "no logos, no other people, no captions. Natural, unscripted-feeling delivery, handheld selfie framing.")
+
+def _consent_path(): return C.ROOT / "presenter_consent.json"
+
+def presenter_consent(tenant=None):
+    try: return json.loads(_consent_path().read_text()).get(str(tenant or _tenant_id() or "owner"))
+    except Exception: return None
+
+def record_presenter_consent(text, user="-", tenant=None):
+    if str(text or "").strip() != PRESENTER_CONSENT: raise ValueError("Tick the presenter terms exactly as shown to continue.")
+    t = str(tenant or _tenant_id() or "owner")
+    with _LOCK:
+        try: d = json.loads(_consent_path().read_text())
+        except Exception: d = {}
+        d[t] = {"at": time.time(), "by": str(user), "text": PRESENTER_CONSENT}
+        C.ROOT.mkdir(parents=True, exist_ok=True); _consent_path().write_text(json.dumps(d))
+    try:
+        from . import db as _db; _db.audit("creatives", "presenter_consent", f"tenant:{t}", str(user))
+    except Exception: pass
+    return d[t]
+
+def check_presenter_script(line):
+    """-> (ok, reason). One spoken line, the member's own claim: no real or named people, no lookalikes, no testimonials, results,
+    income or guarantee claims."""
+    from . import higgsfield as H
+    t = re.sub(r"\s+", " ", str(line or "")).strip()
+    if not t: return False, "Write the line the presenter should say (one or two short sentences)."
+    if len(t) > PRESENTER_MAX_CHARS or len(t.split()) > PRESENTER_MAX_WORDS:
+        return False, f"Keep it to about {PRESENTER_MAX_WORDS} words, which is what fits in a 5-second clip."
+    if H._DENY.search(t) or C._BANNED.search(t): return False, "The presenter can't name or speak as a real person."
+    if H._STYLE_OF.search(t): return False, "The presenter can't copy a real person's look, voice or style."
+    names = [m.group(0) for m in H._PERSON.finditer(t) if m.group(0).split()[0] not in H._SAFE_CAPS]
+    if names: return False, f"The script can't name people ({names[0]})."
+    if _PRESENTER_CLAIMS.search(t): return False, "The script can't include testimonials, results, income or guarantee claims. Say what the offer is and who it's for."
+    return True, ""
+
+def presenter_prompt(line, look="friendly"):
+    who = PRESENTER_LOOKS.get(str(look or "").lower(), PRESENTER_LOOKS["friendly"])
+    clean = str(line).replace('"', "'").strip()
+    return (f"Vertical UGC-style ad clip. {who[:1].upper() + who[1:]}, speaking directly to the camera in a natural, conversational tone. "
+            f"They say clearly, in English: \"{clean}\". Lip movements match the words." + SAFE_PRESENTER)
+
+def start_presenter(line, look="friendly", user="-", sync=False, turn=None):
+    """Queue one AI presenter clip for a member workspace. Fails closed with a plain answer (never charged) when consent is missing,
+    the script breaks a rule, professional renders aren't on, or a cap is reached. There is no in-house stand-in for a presenter."""
+    from . import media_approval as MA
+    tid = _tenant_id()
+    ok, why = check_presenter_script(line)
+    base = {"status": "refused", "kind": "presenter", "charged": 0}
+    if not ok: return {**base, "message": why + " Nothing was charged."}
+    if tid and not presenter_consent(tid):
+        return {**base, "status": "needs_consent", "consent_text": PRESENTER_CONSENT,
+                "message": "Before the first AI presenter ad, confirm the presenter terms once. Nothing was charged."}
+    if not M.configured() or not MA.active():
+        return {**base, "status": "not_available", "message": "AI presenter ads aren't switched on for this workspace yet. Nothing was charged."}
+    can, code = MA.can_start(tid) if tid else (True, None)
+    if not can:
+        return {**base, "status": "cap", "message": f"{_cap1(INHOUSE_WHY.get(code, LIMIT_TEXT))}. Nothing was charged."}
+    jid = f"ad-{int(time.time()*1000)}{random.randint(100, 999)}"
+    prm = MA.params("ugc") or {"mode": "std", "duration": 5, "sound": "on"}
+    j = {"id": jid, "kind": "presenter", "aspect": "9:16", "brief": presenter_prompt(line, look), "script": str(line).strip()[:PRESENTER_MAX_CHARS],
+         "look": look if look in PRESENTER_LOOKS else "friendly", "user": user, "created": time.time(), "updated": time.time(), "fallback": False,
+         "status": "queued", "stage": "Queued", "message": "Making your AI presenter clip…", "progress": 5, "attempts_made": 0,
+         "tenant": tid, "route": "member_pro" if tid else "owner", "source": "pro", "label": PRESENTER_LABEL, "ai_generated": True,
+         "settings": {"profile": "1080p", "duration": int(prm.get("duration") or 5), "voice": "AI speech", "aspect_ratio": "9:16"},
+         **({"turn_mid": turn.get("mid"), "turn_credits": float(turn.get("credits") or 0)} if isinstance(turn, dict) and turn.get("mid") else {})}
+    with _LOCK:
+        d = _load()
+        if any(x.get("kind") == "presenter" and x.get("tenant") == tid and x.get("status") in ("queued", "generating", "checking")
+               and time.time() - x.get("updated", 0) < TIMEOUT["video"] * 3 for x in d.values()):
+            return {**base, "status": "busy", "message": FRIENDLY["busy"]}
+        d[jid] = j; _save(d)
+    if sync: run(jid)
+    else: _ctx = contextvars.copy_context(); threading.Thread(target=lambda: _ctx.run(run, jid), daemon=True, name=f"presenter-{jid}").start()
+    return get(jid)
+
 
 def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallback=False, ask=None, inhouse=False, defer=False, ai=False,
-          quality=None, turn=None):
+          quality=None, turn=None, pro=False):
     """ai=True (a picture the member asked for in chat / the Generate button): when the owner has switched on xAI images
     (media_providers.xai_image_on) and Higgsfield can't render it, it's made as a real AI image on xAI; otherwise unchanged.
     fallback=True: if Higgsfield can't render (no credits, cap, no key, failed), make the ad in-house instead (operator_ai/inhouse_ad.py)."""
@@ -159,20 +286,32 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     want = asked if asked in (("1:1", "4:5") if ck == "carousel" else ("1:1", "4:5", "9:16") if kind == "image" else ("9:16", "1:1", "4:5", "16:9")) else         ("1:1" if ck == "carousel" else aspect)
     profile = C.pick_video_profile(quality or ("4k" if re.search(r"\b(?:4k|2160p|uhd)\b", f"{ask or ''} {prompt or ''}", re.I) else None)) \
         if kind == "video" else None
+    tid0 = _tenant_id()
+    pro_code = None
+    if pro and ck != "carousel" and tid0 and not inhouse:   # 26 Nov: a member workspace's professional render (media_approval.json)
+        from . import media_approval as MA
+        can, pro_code = MA.can_start(tid0)
+        if can: profile = "1080p" if kind == "video" else None   # the approved tier: 1080p std 5 s video, 2k image; never 4K
+        else: inhouse = True
+    member_pro = bool(pro and tid0 and not inhouse and ck != "carousel")
     base = {"id": jid, "kind": ck, "aspect": want if ck == "carousel" else aspect, "brief": C._BANNED.sub("", brief)[:900], "user": user, "created": time.time(), "fallback": bool(fallback),
             "copy": copy if isinstance(copy, dict) else None, "want_aspect": want, "ask": C._BANNED.sub("", str(ask or ""))[:600],
-            "settings": {k: v for k, v in (C.locked(kind, aspect, profile) if kind == "video" else C.locked(kind, aspect)).items() if k != "use_unlim"},
+            "settings": _inhouse_settings(want) if inhouse else
+                        ({k: v for k, v in (C.locked(kind, aspect, profile) if kind == "video" else C.locked(kind, aspect)).items() if k != "use_unlim" and not (member_pro and k == "model")}
+                         | (_pro_settings(kind) if member_pro else {})),
+            **({"route": "member_pro", "source": "pro"} if member_pro else {}),
             "attempts_made": 0, "progress": 0, "tenant": _tenant_id(), **({"profile": profile} if profile else {}),
             **({"turn_mid": turn.get("mid"), "turn_credits": float(turn.get("credits") or 0)} if isinstance(turn, dict) and turn.get("mid") else {})}
     with _LOCK:
         d = _load(); today = time.strftime("%Y-%m-%d")
+        same_ws = (lambda x: x.get("tenant") == base["tenant"]) if member_pro else (lambda x: x.get("route") != "member_pro")   # 26 Nov: members don't block each other
         if not M.configured():
             j = {**base, "status": "needs_key", "stage": "Ad generation not switched on", "message": FRIENDLY["needs_key"]}
-        elif any(x.get("kind") == kind and x.get("source") != "inhouse" and x.get("status") in ("queued", "generating", "checking") and time.time() - x.get("updated", 0) < TIMEOUT[kind] * 3 for x in d.values()):
+        elif any(same_ws(x) and x.get("kind") == kind and x.get("source") != "inhouse" and x.get("status") in ("queued", "generating", "checking") and time.time() - x.get("updated", 0) < TIMEOUT[kind] * 3 for x in d.values()):
             j = {**base, "status": "busy", "stage": "Already generating", "message": FRIENDLY["busy"]}
         elif any(x.get("status") == "no_credits" and time.time() - x.get("updated", 0) < NOCRED_COOLDOWN for x in d.values()):
             j = {**base, "status": "no_credits", "stage": "Renderer unavailable", "message": FRIENDLY["no_credits"], "updated": time.time()}
-        elif sum(1 for x in d.values() if time.strftime("%Y-%m-%d", time.localtime(x.get("created", 0))) == today and x.get("source") != "inhouse" and x.get("status") not in ("needs_key", "busy", "cap", "no_credits")) >= int(os.environ.get("HIGGSFIELD_DAILY_MAX", "12")):
+        elif not member_pro and sum(1 for x in d.values() if x.get("route") != "member_pro" and time.strftime("%Y-%m-%d", time.localtime(x.get("created", 0))) == today and x.get("source") != "inhouse" and x.get("status") not in ("needs_key", "busy", "cap", "no_credits")) >= int(os.environ.get("HIGGSFIELD_DAILY_MAX", "12")):
             j = {**base, "status": "cap", "stage": "Daily limit reached", "message": FRIENDLY["cap"]}
         else:
             j = {**base, "status": "queued", "stage": "Queued", "message": "Generating…", "updated": time.time()}
@@ -182,11 +321,14 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
         elif ai and kind == "video" and _video_on() and (inhouse or j["status"] != "queued"):   # gp2: owner-enabled AI video (xAI), capped
             j = {**base, "status": "queued", "source": "xai_video", "reason": "xai_video", "stage": "Queued for an AI video", "message": "Generating…", "progress": 5,
                  "updated": time.time(), "fallback": True}
+        elif inhouse and pro_code:   # 26 Nov: a member asked for a professional render but a cap / the approval says no: honest in-house label
+            j = {**base, "status": "queued", "source": "inhouse", "reason": pro_code, "stage": f"{INHOUSE_WHY[pro_code][:1].upper() + INHOUSE_WHY[pro_code][1:]}, so I'm making it in-house",
+                 "message": "Making it in-house…", "progress": 5, "updated": time.time()}
         elif inhouse:   # built in-house by design (ad-set renders beyond the hero image, and every buyer render): free, no Higgsfield credits
             j = {**base, "status": "queued", "source": "inhouse", "reason": "inhouse", "stage": "Queued to render in-house", "message": "Making it in-house…", "progress": 5, "updated": time.time()}
         elif fallback and j["status"] in ("needs_key", "no_credits", "cap"):
             j = {**j, "status": "queued", "source": "inhouse", "reason": j["status"], "stage": f"{INHOUSE_WHY[j['status']].capitalize()}, so I'm making it in-house",
-                 "message": "Making it in-house…", "progress": 5, "updated": time.time()}
+                 "settings": _inhouse_settings(want), "message": "Making it in-house…", "progress": 5, "updated": time.time()}
         d[jid] = j; _save(d)
     if j["status"] == "queued" and j.get("source") == "xai":
         if sync: run_xai(jid)
@@ -256,9 +398,19 @@ def _poll(jid, kind, request_id, n):
         if el > TIMEOUT[kind]: return {"status": "timeout"}
         _SLEEP(delay + random.uniform(0, 0.5)); delay = min(delay * 1.5, 10.0)
 
+def _pro_settings(kind):
+    """The approved member tier, shown on the job (no vendor names): image 2k/high, video 1080p std 5 s."""
+    from . import media_approval as MA
+    p = MA.params("image" if kind == "image" else "video")
+    return {"tier": "professional", **({"resolution": p.get("resolution", "2k"), "quality": p.get("quality", "high")} if kind == "image"
+                                       else {"profile": "1080p", "mode": p.get("mode", "std"), "duration": int(p.get("duration") or 5)})}
+
 def run(jid):
-    j = _load()[jid]; kind, aspect, n = j["kind"], j["aspect"], {"i": 0}
-    prompt = j["brief"] + C.SAFE
+    j = _load()[jid]
+    presenter = j["kind"] == "presenter"
+    kind, aspect, n = ("video" if presenter else j["kind"]), j["aspect"], {"i": 0}
+    pro = j.get("route") == "member_pro"
+    prompt = j["brief"] if presenter else j["brief"] + C.SAFE
     C.FILES.mkdir(parents=True, exist_ok=True)
     from .creative_gate import run_with_retries
 
@@ -267,7 +419,16 @@ def run(jid):
     def gen(params):
         n["i"] += 1
         _set(jid, status="generating", stage=f"Submitting (attempt {n['i']})", attempts_made=n["i"], progress=5)
-        try: sub = M.submit(kind, params, prompt, idem=str(uuid.uuid4()))
+        try:
+            from . import ai_ledger as _L
+            with _L.binding(ad=jid, **({"tenant": j["tenant"]} if j.get("tenant") else {})):
+                if pro or presenter:
+                    purpose = "ugc" if presenter else kind
+                    lm = ("higgsfield:" + M.ENDPOINTS[("video", params.get("mode", "std"))] + "#presenter") if presenter else None
+                    sub = M.submit(kind, params, prompt, idem=str(uuid.uuid4()), credit=("media_render", 1) if pro else None,
+                                   purpose=purpose, ledger_model=lm)
+                else:
+                    sub = M.submit(kind, params, prompt, idem=str(uuid.uuid4()))
         except Exception as e:
             if _member_out(e): raise MemberOutOfCredits(getattr(e, "cost", 0)) from None
             raise
@@ -293,7 +454,20 @@ def run(jid):
 
     r = None
     try:
-        r = run_with_retries(gen, kind, aspect, j.get("profile")) if kind == "video" else run_with_retries(gen, kind, aspect)
+        if pro or presenter:   # 26 Nov: the approved tier and attempts per ad (media_approval.json)
+            from . import media_approval as MA
+            rec = MA.record() or {}
+            mr = max(0, int(rec.get("max_attempts_per_ad") or 1) - 1)
+            if presenter:
+                r = run_with_retries(gen, "video", "9:16", "1080p", base_extra={k: v for k, v in (MA.params("ugc") or {"sound": "on"}).items() if k in ("mode", "duration", "sound")},
+                                     max_retries=mr)
+            elif kind == "video":
+                r = run_with_retries(gen, kind, aspect, "1080p", base_extra={k: v for k, v in MA.params("video").items() if k in ("mode", "duration", "sound")}, max_retries=mr)
+            else:
+                r = run_with_retries(gen, kind, aspect, base_extra={k: v for k, v in MA.params("image").items() if k in ("resolution", "quality")},
+                                     mins_extra={"min_long": 1900}, max_retries=mr)
+        else:
+            r = run_with_retries(gen, kind, aspect, j.get("profile")) if kind == "video" else run_with_retries(gen, kind, aspect)
     except MemberOutOfCredits as e:
         _set(jid, status="paused_for_credits", stage="Paused: out of credits", progress=0, need_credits=e.need, paused_at=time.time(),
              message=f"Paused, nothing lost. About {e.need:g} credits to finish. Top up or upgrade and it resumes by itself.")
@@ -311,7 +485,10 @@ def run(jid):
         _set(jid, status="needs_key", stage="Ad generation not switched on", message=FRIENDLY["needs_key"]); return
     except M.SpendBlocked as e:              # Package 42: say plainly that paid generation is blocked and why
         _set(jid, spend_blocked=str(e)[:300])
-        if j.get("fallback"): return run_inhouse(jid, "spend_blocked")
+        if presenter:   # no in-house stand-in for a presenter: a plain final state, the credit hold was already given back
+            _set(jid, status="cap" if _ledger_reason(getattr(e, "code", "")) in ("member_cap", "global_cap") else "spend_blocked", stage="Not made", progress=100,
+                 message=f"{_cap1(INHOUSE_WHY[_ledger_reason(getattr(e, 'code', ''))])}. Nothing was charged."); return
+        if j.get("fallback"): return run_inhouse(jid, _ledger_reason(getattr(e, "code", "")) if pro else "spend_blocked")
         _set(jid, status="spend_blocked", stage="AI spend blocked", progress=100, message=str(e)[:300]); return
     except Exception as e:                       # never a blank page: always a final, friendly state
         if j.get("fallback"): return run_inhouse(jid, "failed")
@@ -323,7 +500,9 @@ def run(jid):
         _set(jid, status="needs_key", stage="Ad generation not switched on", message=FRIENDLY["needs_key"]); return
     gate_log = [{"job_id": a.get("job_id"), "ok": a.get("ok"), "reasons": a.get("reasons", [])[:4]} for a in r["attempts"]]
     if r["ok"]:
-        _set(jid, status="done", stage="Ready", progress=100, file=Path(r["path"]).name, message="Ready. Passed the quality gate.", gate=gate_log)
+        _set(jid, status="done", stage="Ready", progress=100, file=Path(r["path"]).name, gate=gate_log, charged=1 if pro else j.get("charged"),
+             message=("Ready: your AI presenter clip passed the quality check. It shows an AI-generated person, so label it as AI in your ad." if presenter
+                      else "Ready. Passed the quality gate."))
     elif j.get("fallback"):
         _set(jid, gate=gate_log); return run_inhouse(jid, "failed")
     else:
@@ -411,7 +590,7 @@ def _run_inhouse(jid, reason=None):
     from . import inhouse_ad as I
     j = _load()[jid]; reason = reason or j.get("reason") or "no_credits"
     why = INHOUSE_WHY.get(reason, "the professional renderer couldn't render it")
-    _set(jid, status="generating", source="inhouse", reason=reason, progress=15,
+    _set(jid, status="generating", source="inhouse", reason=reason, progress=15, settings=_inhouse_settings(j.get("want_aspect") or j.get("aspect")),
          stage=("Writing the hook and captions" if j["kind"] == "video" else "Writing the copy and laying out the ad") + " in-house")
     try:
         copy, copy_cr = _copy_charged(j, jid)   # P0-04 / AG-40: this job's own charge, never the workspace balance drop

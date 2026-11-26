@@ -2261,8 +2261,15 @@ def t_creative(turn, sid, c, user):
         return {"tool": "creative", "kind": kind, "status": "needs_quote", "credits": 0,
                 "message": f"Making the {kind} is a render: up to {need:g} credits ({rc:g} for the render, up to {need - rc:g} to write its copy). "
                            f"That's more than this message's price, so nothing was rendered or charged. Say \"make the {kind}\" and I'll render it."}
-    j = creative_jobs.start(kind, aspect, prompt, user=user["username"], fallback=True, ask=req, inhouse=member, ai=True,
-                            turn={"mid": turn.mid, "credits": need} if need else None)
+    pro = False
+    if member:   # 26 Nov: Junior's member media approval (operator_ai/media_approval.json): a professional render, capped per workspace per day
+        try:
+            from . import media_approval as _ma
+            pro = _ma.active() and creative_jobs.M.configured()
+        except Exception: pro = False
+        if pro: spec = "Professional render · 1080p · 5 s" if kind == "video" else "Professional render · 2K image"
+    j = creative_jobs.start(kind, aspect, prompt, user=user["username"], fallback=True, ask=req, inhouse=member and not pro, ai=True,
+                            turn={"mid": turn.mid, "credits": need} if need else None, pro=pro)
     inh = (j or {}).get("source") == "inhouse"
     if (j or {}).get("source") == "xai_video":
         spec = "xAI video · 480p · short clip"
@@ -2270,15 +2277,17 @@ def t_creative(turn, sid, c, user):
     elif (j or {}).get("source") == "xai":
         turn.step(sid, label="Generating a real AI image", status="running", detail=safe(brief.get("angle") or "")[:160])
     elif inh:
-        turn.step(sid, label=f"{creative_jobs.INHOUSE_WHY.get(j.get('reason'), 'Higgsfield is unavailable').capitalize()}, so I'm making the ad {kind} in-house", status="running",
+        turn.step(sid, label=f"{creative_jobs._cap1(creative_jobs.INHOUSE_WHY.get(j.get('reason'), 'Higgsfield is unavailable'))}, so I'm making the ad {kind} in-house", status="running",
                   detail="Your copy, set in real type" + (f": a {_secs(req):g}-second 9:16 motion ad with captions" if kind == "video" else ": 3 sizes, 4 layouts"))
+    elif (j or {}).get("route") == "member_pro":
+        turn.step(sid, label=f"Making a professional render of the ad {kind} ({spec}, {aspect}). If it can't, I build it in-house", status="running", detail=safe(brief.get("angle") or "")[:160])
     else:
         turn.step(sid, label=f"Generating the ad {kind} on Higgsfield ({spec}, {aspect}). If it can't, I build it in-house", status="running", detail=safe(brief.get("angle") or "")[:160])
     from . import copy_gate
     _hl = str(brief.get("headline") or "")
     if copy_gate.broken_line(_hl): _hl = ""   # F-145 (c): no half-sentence headline on the card
     card = {"t": "card", "kind": "creative", "job": j, "headline": safe(_hl), "angle": safe(brief.get("angle") or ""), "spec": spec,
-            "credits": _render_credits() if (j or {}).get("source") in ("inhouse", "xai", "xai_video") else creative_jobs.C.HIGGSFIELD_QUALITY[kind]["credits"]}
+            "credits": _render_credits() if (j or {}).get("source") in ("inhouse", "xai", "xai_video", "pro") else creative_jobs.C.HIGGSFIELD_QUALITY[kind]["credits"]}
     ev = turn.emit(card)
     st = (j or {}).get("status")
     if st in ("needs_key", "cap", "busy", "no_credits"):
@@ -2297,7 +2306,7 @@ def t_creative(turn, sid, c, user):
         if j.get("status") not in LIVE_JOB: break
     turn.emit({**card, "job": j})
     st = j.get("status"); msg = j.get("message") or ""; inh = j.get("source") == "inhouse"
-    where = "in-house" if inh else "as an AI image" if j.get("source") == "xai" else "as an AI video" if j.get("source") == "xai_video" else "on Higgsfield"
+    where = "in-house" if inh else "as an AI image" if j.get("source") == "xai" else "as an AI video" if j.get("source") == "xai_video" else "as a professional render" if j.get("source") == "pro" else "on Higgsfield"
     nocred = st == "no_credits" or (st not in LIVE_JOB and st != "done" and bool(re.search(r"credit balance|402|insufficient", str(j.get("error") or "") + str(j.get("message") or ""), re.I)))
     if st in LIVE_JOB:
         _wctx = __import__("contextvars").copy_context()   # the watcher patches the message in THIS workspace's database, never the owner's
