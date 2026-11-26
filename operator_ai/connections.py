@@ -79,12 +79,22 @@ def _load():
 def _practice_migrate(v):
     """v4 N-9 (LT-176): provisioning used to store the per-tenant practice webhook token as meta_ads.verify_token, so the member's
     "you choose it" field read Saved. In a workspace that never connected Meta (no app secret, no access token), that token is read
-    as practice_verify_token; the webhook falls back to it (chain.webhook_secrets), so nothing changes for signing."""
+    as practice_verify_token; the webhook falls back to it (chain.webhook_secrets), so nothing changes for signing.
+    Corrections 67849aa4: only the token PROVISIONING made is moved, never one the member typed before finishing the Meta connect.
+    Provisioning now records the hash of its token (practice_token_sha); a workspace older than that marker has only the token's
+    shape to go on (secrets.token_urlsafe(24): exactly 32 url-safe characters)."""
     m = (v or {}).get("meta_ads")
     if isinstance(m, dict) and m.get("practice_app_secret") and m.get("verify_token") and not m.get("practice_verify_token") \
-            and not m.get("app_secret") and not m.get("access_token"):
+            and not m.get("app_secret") and not m.get("access_token") and _is_practice_token(m):
         m["practice_verify_token"] = m.pop("verify_token")
     return v
+def practice_token_sha(tok):
+    import hashlib as _hl
+    return _hl.sha256(str(tok).encode("utf-8", "ignore")).hexdigest()
+def _is_practice_token(m):
+    tok, mark = str(m.get("verify_token") or ""), m.get("practice_token_sha")
+    if mark: return practice_token_sha(tok) == str(mark)
+    return len(tok) == 32 and all(ch.isascii() and (ch.isalnum() or ch in "_-") for ch in tok)
 def _save(v):
     p = _path(); tmp = p.with_suffix(".tmp"); tmp.write_bytes(_seal(v)); os.chmod(tmp, 0o600); os.replace(tmp, p)
 

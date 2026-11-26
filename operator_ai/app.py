@@ -723,19 +723,38 @@ _READY = {"at": 0.0, "body": None}
 # (stale-while-revalidate). Only the refresh is time-limited: one running longer than PROBE_HARD_S no longer blocks the next one. A
 # refresh that finds the box not ready clears the cache, so the next probe computes and says so.
 PROBE_HARD_S = 60
+# Corrections 67849aa4 (B3 stale serve): "any age" has a ceiling. A wedged refresh thread must not let a worker report ready for as
+# long as it hangs. _PENDING[name] is when a refresh was first asked for and has not yet RETURNED. A cached answer older than
+# PROBE_MAX_AGE_S whose refresh has been outstanding for longer than PROBE_STALE_GRACE_S is answered 503 "stale". An idle box is not
+# a wedged one: the first probe after a long quiet spell still gets the cached 200 (with its age_s) and starts the refresh, which
+# normally answers in a few seconds.
+PROBE_MAX_AGE_S = max(60, int(os.environ.get("OPERATOR_PROBE_MAX_AGE_S", "600") or 600))
+PROBE_STALE_GRACE_S = 30
 _REFRESHING = {}
+_PENDING = {}
 def _refresh_bg(name, fn, *a):
     with _REFRESH_L:
+        _PENDING.setdefault(name, time.time())
         if name in _REFRESHING and time.time() - _REFRESHING[name] < PROBE_HARD_S: return
         _REFRESHING[name] = time.time()
     import contextvars as _cv
     ctx = _cv.copy_context()   # the same workspace binding as the probe that asked (a member's /api/health stays that member's)
     def run():
-        try: ctx.run(fn, *a)
+        done = False
+        try: ctx.run(fn, *a); done = True
         except Exception: pass
         finally:
-            with _REFRESH_L: _REFRESHING.pop(name, None)
+            with _REFRESH_L:
+                _REFRESHING.pop(name, None)
+                if done: _PENDING.pop(name, None)   # it answered (ready or not); a refresh that raised or hangs stays outstanding
     threading.Thread(target=run, name=f"probe-refresh-{name}", daemon=True).start()
+def _probe_stale(name, age):
+    """None, or the 503 for a cached probe answer past the ceiling whose refresh is not coming back."""
+    if age <= PROBE_MAX_AGE_S: return None
+    since = _PENDING.get(name)
+    if since is None or time.time() - since <= PROBE_STALE_GRACE_S: return None
+    return JSONResponse({"ready": False, "status": "stale", "age_s": round(age, 1),
+                         "reason": f"the last check is {int(age)} s old and its refresh has not answered for {int(time.time() - since)} s"}, status_code=503)
 _REFRESH_L = threading.Lock()
 @app.get("/ready")
 async def ready_route():   # P0-07: answers on the event loop from the last "ready"; only a miss computes in the threadpool
@@ -751,7 +770,7 @@ def _ready_cached():
         except Exception: jw, src = 0, "error"
         if jw > 0:
             if age >= 5: _refresh_bg("ready", _ready_compute)
-            return JSONResponse({**hit, "workers": jw, "workers_source": src}, status_code=200)
+            return _probe_stale("ready", age) or JSONResponse({**hit, "workers": jw, "workers_source": src, "age_s": round(age, 1)}, status_code=200)
         _READY.update(at=0.0, body=None)
     return None
 def ready():
@@ -766,7 +785,7 @@ def ready():
         except Exception: jw, src = 0, "error"
         if jw > 0:
             if age >= 5: _refresh_bg("ready", _ready_compute)
-            return JSONResponse({**hit, "workers": jw, "workers_source": src}, status_code=200)
+            return _probe_stale("ready", age) or JSONResponse({**hit, "workers": jw, "workers_source": src, "age_s": round(age, 1)}, status_code=200)
         _READY.update(at=0.0, body=None)
     code, body = _ready_compute()
     return JSONResponse(body, status_code=code)
@@ -817,7 +836,7 @@ async def readyz():   # section 17: exact candidate, configuration (secret NAMES
     hit = _READYZ["body"]; age = time.time() - _READYZ["at"]
     if hit is not None:   # P0-07 / v4 B3: serve the last 200 at any age, refresh it in the background once it's 5 s old
         if age >= 5: _refresh_bg("readyz", _readyz_refresh)
-        return JSONResponse(hit, status_code=200)
+        return _probe_stale("readyz", age) or JSONResponse({**hit, "age_s": round(age, 1)}, status_code=200)
     from starlette.concurrency import run_in_threadpool
     code, body = await run_in_threadpool(_readyz_compute)
     _READYZ.update(at=time.time(), body=body if code == 200 else None)
@@ -858,7 +877,8 @@ def login(request: Request, resp: Response, p: dict = Body(...)):
     remember = p.get("remember", True) is not False
     from .buyer import client_ip
     ip = client_ip(request)   # the real visitor behind the public proxy, so one member's typos can't lock everyone out
-    wait = auth.throttled(ip, username)
+    dev = request.cookies.get(auth.DEVICE_COOKIE)   # a device this account has signed in on before is not shut out by someone else's wrong guesses
+    wait = auth.throttled(ip, username, dev)
     if wait: raise HTTPException(429, auth.LOCKED_MSG.format(m=max(1, wait // 60)), headers={"Retry-After": str(wait)})
     from . import tenancy, mfa
     code = p.get("code") if isinstance(p.get("code"), str) and len(p.get("code") or "") <= 40 else None
@@ -869,11 +889,14 @@ def login(request: Request, resp: Response, p: dict = Body(...)):
         u, need = mfa.gate_login(username, password, code)   # master e3: a right password on a two-factor account still needs the code
         t = auth._session(u, f"T.{ten['id']}." if client else "") if u else None
     if not t and need:
-        if code: auth.note_failure(ip, username)   # a wrong code counts toward the same lockout as a wrong password
+        if code: auth.note_failure(ip, username, dev)   # a wrong code counts toward the same lockout as a wrong password
         raise HTTPException(401, mfa.NEED_CODE, headers={"X-MFA-Required": "1"})
     if not t:
-        auth.note_failure(ip, username); raise HTTPException(401, "Wrong username or password")
-    auth.clear_failures(ip, username); _set_session_cookie(resp, t, remember); return {"ok": True}
+        auth.note_failure(ip, username, dev); raise HTTPException(401, "Wrong username or password")
+    auth.clear_failures(ip, username, dev); _set_session_cookie(resp, t, remember)
+    kd = auth.remember_device(username, dev)   # only after the whole sign-in (password and any code) succeeded
+    if kd: resp.set_cookie(auth.DEVICE_COOKIE, kd, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE, max_age=auth.DEVICE_TTL)
+    return {"ok": True}
 @app.post("/api/auth/logout")
 def logout(request: Request, resp: Response):
     auth.end_session(request.cookies.get("opai_session") or request.headers.get("x-session")); resp.delete_cookie("opai_session", httponly=True, samesite="lax", secure=auth.COOKIE_SECURE)   # C15: same flags as login; return {"ok": True}

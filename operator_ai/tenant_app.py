@@ -67,7 +67,8 @@ def login(tid: str, request: Request, resp: Response, p: dict = Body(...)):
         raise HTTPException(400, "Enter a username and password")
     from .buyer import client_ip   # G2: the one trusted-hop helper, never the forgeable leftmost X-Forwarded-For
     ip, key = client_ip(request), f"{tid}:{username}"
-    wait = auth.throttled(ip, key)
+    dev = request.cookies.get(f"{auth.DEVICE_COOKIE}_{tid}")
+    wait = auth.throttled(ip, key, dev)
     if wait: raise HTTPException(429, auth.LOCKED_MSG.format(m=max(1, wait // 60)), headers={"Retry-After": str(wait)})
     with tenancy.use(_tenant(tid)):
         from . import mfa
@@ -75,10 +76,12 @@ def login(tid: str, request: Request, resp: Response, p: dict = Body(...)):
         u, need = mfa.gate_login(username, password, code)   # master e3
         tok = auth._session(u) if u else None
         if not tok and need:
-            if code: auth.note_failure(ip, key)
+            if code: auth.note_failure(ip, key, dev)
             raise HTTPException(401, mfa.NEED_CODE, headers={"X-MFA-Required": "1"})
-        if not tok: auth.note_failure(ip, key); raise HTTPException(401, "Wrong username or password")
-        auth.clear_failures(ip, key)
+        if not tok: auth.note_failure(ip, key, dev); raise HTTPException(401, "Wrong username or password")
+        auth.clear_failures(ip, key, dev)
+        kd = auth.remember_device(key, dev)
+        if kd: resp.set_cookie(f"{auth.DEVICE_COOKIE}_{tid}", kd, httponly=True, samesite="lax", path=f"/t/{tid}", secure=auth.COOKIE_SECURE, max_age=auth.DEVICE_TTL)
         resp.set_cookie(f"opai_t_{tid}", tok, httponly=True, samesite="lax", path=f"/t/{tid}", secure=auth.COOKIE_SECURE, max_age=int(auth.SESSION_TTL))
         return {"ok": True}
 @router.post("/{tid}/auth/logout")

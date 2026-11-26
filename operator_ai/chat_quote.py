@@ -69,9 +69,26 @@ def asks_browse(t):
     return bool(BROWSE_ASK.search(EMAIL_ADDR.sub(" ", t or "")))
 
 
+# NEW-58: "script" in a message means two different asks. Script work (write / draft / tighten ... script): the script is the thing to
+# make, nothing renders. A render from a script: the script is supplied or pointed at ("using this script: ...", "turn this script into
+# a video ad", "here is the script") and the thing to make is the video or ad.
+SCRIPT_SUPPLIED = re.compile(r"\b(?:this|that|the\s+attached|the\s+following|the\s+above|attached)\s+script\b|\bscript\s*:"
+                             r"|\bhere(?:'s|\s+is)\s+(?:the|my|a)\s+script\b|\b(?:from|using|out\s+of|based\s+on)\s+(?:the|my|our|a)\s+script\b"
+                             r"|\bscript\s+(?:is\s+)?(?:below|above|attached)\b", re.I)
+SCRIPT_WORK = re.compile(r"\b(?:write|rewrite|draft|edit|improve|shorten|tighten|review|critique|fix|polish|punch\s+up|score|rate|check|translate|simplify)\b"
+                         r"[^.?!\n]{0,25}\bscripts?\b", re.I)
+def renders_from_script(t):
+    """True when the message supplies or points at a script as the SOURCE (so a video / ad asked for beside it is a render), and the
+    words before it are not script work. Only the words up to the script reference are read: a pasted script may say anything."""
+    t = t or ""
+    m = SCRIPT_SUPPLIED.search(t)
+    return bool(m) and not SCRIPT_WORK.search(t[:m.end()])
+
+
 def asks_render(t):
     t = t or ""
-    return bool(RENDER_ASK.search(t)) and not (NOT_RENDER.search(t) and not re.search(r"\brender\b", t, re.I))
+    if not RENDER_ASK.search(t): return False
+    return not NOT_RENDER.search(t) or bool(re.search(r"\brender\b", t, re.I)) or renders_from_script(t)
 
 
 def _page_build(t):

@@ -656,8 +656,11 @@ def creative_intent(t):
     """A request for an actual generated image/video (not the written ads package)."""
     t = t or ""
     if re.search(r"\b(?:package|hooks?|scripts?|copy|briefs?|campaign)\b", t, re.I) and not MEDIA_AD.search(t): return None
-    # v4 B5 (AG-30): "write a 30-second video ad script" is a script ask, not a render, unless the render is asked for in words
-    if re.search(r"\bscripts?\b", t, re.I) and not RENDER_TOO.search(t): return None
+    # v4 B5 (AG-30): "write a 30-second video ad script" is a script ask, not a render, unless the render is asked for in words.
+    # NEW-58: a video / ad to make FROM a script that is supplied or pointed at ("turn this script into a video ad") is a render.
+    if re.search(r"\bscripts?\b", t, re.I) and not RENDER_TOO.search(t):
+        from . import chat_quote as _cq
+        if not _cq.renders_from_script(t): return None
     if MEDIA_AD.search(t) or (CREATIVE_INTENT.search(t) and not re.search(r"\bads\b", t, re.I)):
         return "video" if re.search(r"\b(?:video|clip|reel|motion|animated)\b", t, re.I) else "image"
     return None
@@ -2874,7 +2877,7 @@ def unbacked_claims(text, results, user=None):
 def _wrap(turn, results, locked=None):
     built = [r for r in results if r.get("tool") == "build" and r.get("deliverables")]
     fails = [r for r in results if r.get("error")]
-    cred = [r for r in results if r.get("tool") == "creative" and r.get("status") in ("no_credits", "needs_key", "cap", "failed", "busy", "not_allowed")]
+    cred = [r for r in results if r.get("tool") == "creative" and r.get("status") in ("no_credits", "needs_key", "cap", "failed", "busy", "not_allowed", "needs_quote")]   # NEW-58: a render held for its own price says so (it read "Done.")
     fb = []
     if len(built) > 1:   # several pieces (launch): one line, not "...is ready below with the downloads" repeated per piece
         names = [d['title'] for r in built for d in r['deliverables']]; q = sum(int(r.get("queued") or 0) for r in built)

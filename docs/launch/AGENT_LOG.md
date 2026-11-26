@@ -1,4 +1,21 @@
 
+## Deploys
+| Sha live | Rollback tag (on origin) | Push to master | 502 window (GMT) | Live at | Checks |
+|---|---|---|---|---|---|
+| 67849aa4 (v4 B1-B5, N-5..N-9) | rollback/2a0f1ff1-20261126-0431 | 26 Nov 2026 04:31 | 04:40:42-04:42:20 | 04:42:31 | /health 67849aa4; /readyz 200 0.19 s; /ready 200 0.20 s (0.34 s after 14 min idle); /api/health 200 0.26 s; LT-62 anonymous 8x401 then 429 |
+
+2026-11-26 Europe/London | Claude Code | session 12: CLAUDE_CORRECTIONS_67849aa4 sections 1-2 on windows-local-setup (NOT deployed: the 00:00-06:00 window had closed)
+Section 1: NEW-57 (meaning_guard.step_label: the "Left out on purpose" note names the step by a label built from the member's rule,
+  never the step's words), NEW-58 (chat_quote.renders_from_script; agent.creative_intent, agent_general.wants, agent_methodlab
+  strong / fast / strong_text and chat_quote.asks_render all read it; a render held for its own price now says so instead of "Done."),
+  item 3 test_master_final_c16 corrected under R14, item 4: the gate is the FULL suite from this push on.
+Section 2: B2 known-device way-through + owner alert (auth.device_known / remember_device, cookie opai_known, listed on /cookies),
+  B3 age_s + stale ceiling (app.PROBE_MAX_AGE_S 600 s, PROBE_STALE_GRACE_S 30 s), N-9 marker (practice_token_sha at provisioning).
+Tests corrected under R14: tests/test_master_final_c16.py::test_chat_build_relabels_its_row (pinned an old source string) and
+  tests/test_N_group_v4.py::test_N8_a_real_conflict_is_named (my own v4 assertion pinned the re-quote that NEW-57 forbids). Deleted: none.
+Rollback tag for the 67849aa4 deploy: it IS on origin (git ls-remote --tags origin "rollback/2a0f1ff1*" -> 2a0f1ff1). The deploy
+  record was only on claude/operator-ai-100; it is in the table above now.
+
 2026-11-24 18:20 Europe/London | Claude Code | session 5: corrections group C1 + C-02 (6c4136ca, ec11aa21), rollback/1181be36-20261124-1820
 C-02..C-07, C-10, C-15 from CLAUDE_CORRECTIONS_3a6585c7/_1181be36. New tests test_C02..C07, C10, C15 (red at 3bd166dd, green here). Corrected:
   test_L02_no_fallback_outbound ("runs": 0). Gate 603 files x6 parallel: reds are baseline, red at 3bd166dd too, load-only (pass alone), or
