@@ -140,3 +140,21 @@ def test_end_to_end_message_drafts_about_a_webinar_do_not_start_a_webinar_build(
     text, meta = _finish(got["message_id"])
     assert meta.get("status") == "done" and "webinar_run" not in _kinds(meta) and "webinar_intake" not in _kinds(meta), _kinds(meta)
     assert not db.q("SELECT id FROM queue WHERE status IN ('sent', 'approved', 'executed')")
+
+
+# ------------------------------------------------------------------ P1-3: the ads action never renders by itself
+def test_ads_action_drafts_in_the_chat_and_starts_no_render(corpus_ready, monkeypatch):
+    from pathlib import Path
+    from operator_ai import creative_jobs
+    src = (Path(__file__).resolve().parent.parent / "operator_ai" / "coach_actions.py").read_text(encoding="utf-8")
+    for word in ("creative_jobs", "media_providers", "media_approval", "httpx", "requests"):
+        assert word not in src, f"coach_actions must not reach {word}: renders go through the agent's capped, consent-gated job path"
+    calls = []
+    monkeypatch.setattr(creative_jobs, "start", lambda *a, **k: calls.append(("start", a, k)) or {"id": "x", "status": "queued"})
+    monkeypatch.setattr(creative_jobs, "start_presenter", lambda *a, **k: calls.append(("presenter", a, k)) or {"id": "x", "status": "queued"})
+    got = coach_actions.start(_seed_run("What hook should my dentist ad open with?"), "build_ads", OWNER)
+    assert got["kind"] == "ads" and got["sent"] is False
+    text, meta = _finish(got["message_id"])
+    assert meta.get("status") == "done"
+    assert not calls, "starting the ads action does not start a render or a presenter clip"
+    assert not db.q("SELECT id FROM queue WHERE status IN ('sent', 'approved', 'executed')")

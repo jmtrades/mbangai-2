@@ -6,6 +6,21 @@ Branch: claude/delphi-parity-20261126, rebased onto origin/master 5b679e4d (no c
 Worktree: ../wt_100base. The main checkout was not touched. The other session's gate was still running; all tests here ran in
 this worktree only.
 
+Session 2c (same day, "yes, continue"), tests/test_coach_actions.py now 9 passed:
+- End to end through the REAL agent turn (offline, nothing stubbed): the webinar action opens the webinar intake card and queues or
+  sends nothing; the message-draft action for a question about webinar no-shows no longer starts a webinar build (it did: the
+  agent routes on the word, so the hand-off text now says "live session"). Offline the agent turns that request into its
+  four-piece draft pack, not message drafts only; with the model on it may differ. Not checked.
+- P1-3: the ads action hands off to the agent chat and starts no render and no presenter clip (creative_jobs.start /
+  start_presenter are not called; coach_actions imports no provider or job module). Any render the member then asks for in that
+  chat goes through creative_jobs, which tests/test_hf_members.py covers (40 passed earlier today, not re-run after this commit;
+  none of its files changed).
+- P1-1 web card: NOT built. web/node_modules is not installed in this worktree, so a change to Coach.tsx could not be type-checked
+  or built here. Needs Ramsey's OK for `npm ci` in ../wt_100base/web.
+- P1-4: NOT built. Two owner decisions first: (1) there is no "tag contact" action in adapters/ghl.py (create_contact, move_stage,
+  add_note, book only), so tagging is a new outbound CRM capability, not a reuse; (2) book / send-link / webhook need a contact, a
+  slot or a configured webhook that a coach answer does not carry, so each needs a small form: which fields, and where it lives.
+
 Session 2b (same day, after Ramsey chose "continue model-off"), all run here, one file per process, all passed:
 - evals/coaching/test_grounding_gates.py 4; tests/test_final_a3_figures_claims.py 14 (P0-6 figures / claims guard).
 - tests/test_coach_modes_member.py 15 (new): the member-workspace core-topic tests with strict forced. The same older files were also
@@ -109,6 +124,8 @@ AnswerView after StillStrip; reuse ExecCards.tsx ExActionCard and the queue link
 | P0-4 strict default, unsupported questions refuse | done | tests/test_coach_modes.py, tests/test_coach_modes_member.py | no web control for the setting yet |
 | P0-5 run G1-G4 | model off: 0 fabrication on both sets; model on: BLOCKED (ledger activation) | gates a..d | see numbers above |
 | P0-6 verbatim + income / testimonial guards | existing tests pass | exit list above + test_final_a3_figures_claims.py | no separate verbatim-gate test file exists by name |
-| P1-1 actions[] on coach answers | payload done, web card todo | tests/test_coach_actions.py | webinar, VSL, funnel, ads, outreach, booking |
-| P1-2 start-action path | route done; end-to-end queue proof todo | tests/test_coach_actions.py | starts the agent chat; sends nothing itself |
-| P1-3, P1-4, P2-1 .. P7-4 | todo | | not started |
+| P1-1 actions[] on coach answers | payload done; web card BLOCKED (npm ci needs an OK) | tests/test_coach_actions.py | webinar, VSL, funnel, ads, outreach, booking |
+| P1-2 start-action path | done | tests/test_coach_actions.py | end to end through the real agent turn, offline |
+| P1-3 ads actions honour caps + consent | done for the hand-off | tests/test_coach_actions.py, tests/test_hf_members.py | the action starts no render itself |
+| P1-4 book / tag / send-link / webhook | BLOCKED on two owner decisions | | see session 2c |
+| P2-1 .. P7-4 | todo | | not started |
