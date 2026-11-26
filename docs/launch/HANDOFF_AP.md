@@ -50,8 +50,19 @@ Decisions taken (launch file section 13)
 4. tests/** ignore F811 in ruff.toml (pytest fixture pattern). No ignore for product code.
 5. Three helpers (subagents of this one session) did P0-04, P0-07 and P0-08; their work was reviewed by test results, not line by line.
 
+Full suite at ce3e84ea (Windows, 647 files, one per process, 300 s, 4 streams; ../hx_out0..3.txt, logs ../hx_logs):
+  8,259 passed, 7 failed in 7 files, 0 errors, 1 timeout, 97 skipped (baseline 52: NOT yet explained, each skip still to be
+  justified), 20 xfailed.
+  - Mine, fixed in the commit after bacb9607: test_cm_add_c87_e3_mfa::test_password_reset_does_not_skip_the_second_factor (it pins
+    the line `if tok: _set_cookie(resp, tok)`; my P0-12 edit had reshaped it. Code put back in that shape; test untouched).
+  - Not re-run at 67849aa4 this session, so "baseline" below is from earlier gates, not proven today: test_live_proof (file mode on
+    Windows), test_creative_gate::test_video_low_res_fails (KeyError 'duration'), test_uploads_scan (scanned PDF vision),
+    test_backup_restore round trip (backup.sh exit 127 under the gate PATH; green in the main checkout's env),
+    test_acceptance_a S5 and test_acceptance_b S11 (a different single test fails per run under load), test_robustness (300 s).
+  These 7 are still red: P0-04 / P0-05 are NOT closed. No second run (2 streams) yet.
+
 Not verified
-- Full suite at ce3e84ea (running). Linux. Anything on live. The /classic page in a browser under its new CSP. Whether the live box
+- Linux. Anything on live. The /classic page in a browser under its new CSP. Whether the live box
   has a pack for its signature (decides if the index migration runs on boot). test_acceptance_b showed two unidentified failures in
   one loaded run and none alone.
 

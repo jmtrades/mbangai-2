@@ -666,9 +666,9 @@ def reset_verify(request: Request, resp: Response, p: dict = Body(...)):
         from . import mfa as _mfa   # master e3: a password reset never skips the second factor; sign in again with the code
         tok = None if _mfa.enabled(u) else auth._session(u, prefix=f"T.{t['id']}.")
     auth.clear_failures(client_ip(request), email)
-    if tok:
-        _set_cookie(resp, tok)
-        kd = auth.remember_device(email)   # P0-12: the browser that proved the mailbox is this account's one known device now
+    if tok: _set_cookie(resp, tok)
+    if tok:   # P0-12: the browser that proved the mailbox is this account's one known device now (never without a session: e3)
+        kd = auth.remember_device(email)
         if kd: resp.set_cookie(auth.DEVICE_COOKIE, kd, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE, max_age=auth.DEVICE_TTL)
     return {"ok": True, "signed_in": bool(tok), "recovery_code": _new_recovery(email),
             "recovery_note": "Your password is changed and other devices are signed out. Here's a NEW recovery code (the old one no longer works). Save it; it's shown only now."}
