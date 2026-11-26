@@ -182,7 +182,8 @@ def handle_update(update, bot_username=None):
     q = re.sub(r"^/ask(?:@\w+)?\s*", "", clean, flags=re.I).strip()
     if not q: return {"action": "empty", "reply": _reply(chat, frm, user, HELP)}
     out, label = ask_coach(q, user["username"], private=not group)
-    cites = [f"[{c.get('ref')}] {c.get('title')}" + (f" at {c['at']}" if c.get("at") else f", lines {c['lines']}" if c.get("lines") else "") for c in (out.get("citations") or []) if c.get("title")][:4]
+    from . import cite_gate   # P0-2 / P0-3: neutral labels only (no title, author, platform or line range)
+    cites = cite_gate.sources_lines(out.get("citations"))
     body = _plain(out.get("answer", "")) + (("\n\nSources:\n" + "\n".join(cites)) if cites else "") + (f"\n\n({label})" if label else "")
     return {"action": "answer", "covered": out.get("covered"), "run_id": out.get("_run_id"), "reply": _reply(chat, frm, user, body, run_id=out.get("_run_id"), coaching=True)}
 

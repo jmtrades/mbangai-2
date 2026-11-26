@@ -295,16 +295,14 @@ def t_quick_answer(turn, sid, c, user):
         x, _red = guardrails.redact_deceptive(x)
         x = voice_style.depersonalise(x)
         try:
-            x, _used, _bad = tools.verify_citations(x, ev); cited.update(_used or [])
-        except Exception: cited.update(e["ref"] for e in ev)
+            x, _used, _bad = __import__("operator_ai.cite_gate", fromlist=["x"]).verify(x, ev); cited.update(_used or [])   # P0-2: the one citation gate
+        except Exception: x = tools.REF.sub("", x)   # P0-2: the gate failed, so nothing in this segment may look sourced
         return agent._no_invented_deadline(x, q)   # fix7: no made-up day-count window or past close date here either
     got = turn.stream(tools.persona() + QUICK_SYS, f"QUESTION: {q}\n\n" + (mem + "\n\n" if mem else "") + f"SOURCES:\n{src}", "", max_tokens=340, model=config.FAST_MODEL, post=_post)
     if not (got or "").strip():
         turn.text = turn.text[:start]
         return agent.t_coach(turn, sid, {"question": q}, user)
-    if ev and not any(f"[{e['ref']}]" in got for e in ev):   # model skipped inline markers: say which passages it was given, after the answer
-        turn.say("Sources: " + " ".join(f"[{e['ref']}]" for e in ev[:2]), pace=False)
-    used = cited or {e["ref"] for e in ev}
+    used = cited   # P0-2: only what the answer cited and the gate kept; passages it was merely given are not its sources
     cites = [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote", "method", "kind")} for e in ev if e["ref"] in used][:6]
     agent.append_build_offer(turn, q)   # capmap: "how do I set up X?" ends with an offer to build X now
     if cites: turn.emit({"t": "card", "kind": "sources", "items": [{**x, "title": agent.safe(x.get("title") or ""), "quote": agent.safe((x.get("quote") or "")[:400])} for x in cites], "covered": "yes"})

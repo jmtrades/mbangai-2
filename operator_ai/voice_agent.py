@@ -237,7 +237,8 @@ def coach_brain(text, lang="en", form="voice"):
         gap = _gap(q, form)
         if gap: return gap
         return {"answer": "Good one to put to the team directly. I've flagged it so someone comes back to you on it.", "covered": "no", "citations": [], "label": "flagged for the team"}
-    clean, used, _bad = tools.verify_citations(voice_style.depersonalise(answer), ev)
+    from . import cite_gate
+    clean, used, _bad = cite_gate.verify(voice_style.depersonalise(answer), ev)   # P0-2: the one citation gate
     from . import meaning_guard as _mg
     from .agents.coach import visible_refs as _visible_refs
     clean = _mg.preserve_final(answer, clean, rescrub=voice_style.depersonalise)   # Package 03: a stripped ref never takes its clause with it (guarded before any translation)
@@ -246,7 +247,8 @@ def coach_brain(text, lang="en", form="voice"):
         try: tr, ok = _ai_call(lambda: translate.translate_answer(lang, clean), demo_ai) if ai else (clean, False)
         except Exception: tr, ok = clean, False
         clean = tr if ok else clean; label += f" · {'answered in ' + translate.NAMES.get(lang, lang) if ok else translate.NAMES.get(lang, lang) + ' detected; translation needs AI budget'}"
-    cites = [{k: e[k] for k in ("ref", "title", "lines", "kind") if k in e} | ({"method": e["method"]} if e.get("method") else {}) for e in ev if e["ref"] in used]
+    cites = [{k: e[k] for k in ("ref", "title", "lines", "kind", "chunk_id", "doc_id", "quote", "at") if k in e} | ({"method": e["method"]} if e.get("method") else {})
+             | {"label": cite_gate.neutral_label(e)} for e in ev if e["ref"] in used]
     return {"answer": clean, "covered": covered, "citations": cites, "label": label}
 
 def _gap(q, form):

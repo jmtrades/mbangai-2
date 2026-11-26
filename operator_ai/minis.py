@@ -84,7 +84,7 @@ def ask(slug, visitor, question, net=None):
     db.x("UPDATE mini_sessions SET questions=questions+1 WHERE id=?", (s["id"],))
     if net is not None: _NET[nk] = _NET.get(nk, 0) + 1
     label = (out.get("replayed") or {}).get("label") or out.get("budget_note") or ""
-    return {"visitor": s["visitor"], "answer": scrub(ans), "citations": [{k: c.get(k) for k in ("ref", "title", "lines", "at")} for c in (out.get("citations") or [])[:4]],
+    return {"visitor": s["visitor"], "answer": scrub(ans), "citations": __import__("operator_ai.cite_gate", fromlist=["x"]).member_cites(out.get("citations")),
             "label": label, "left": left - 1, "cta": m["cta"] if left - 1 <= 0 else ""}
 
 def capture(slug, visitor, name, email, consent):

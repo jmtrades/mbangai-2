@@ -274,6 +274,9 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                 rid, ts, prev = rep
                 prev = dict(prev); prev["citations"], ex2 = guardrails.screen_cites(prev.get("citations")); prev["related"], ex3 = guardrails.screen_cites(prev.get("related"))
                 prev["answer"], red = guardrails.redact_deceptive(prev.get("answer") or "")
+                from .. import cite_gate as _cg   # P0-2: a replayed answer goes through the same gate as a fresh one
+                prev["answer"], _ru, _rb = _cg.verify(prev["answer"], prev["citations"] or [])
+                if _rb: r.note(f"Replay: removed {len(_rb)} citation(s) or pointer(s) the saved passages don't carry.")
                 _hh = []
                 if mem["rules"] and prev["answer"]: prev["answer"], _hh = _mg.honour(prev["answer"], mem["rules"])   # today's rules, even on a replay
                 if (mem["facts"] or mem["rules"]) and prev["answer"]:
@@ -304,7 +307,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         try:   # polish1: a clear framework match cites the framework's own lessons/SOPs when they state the claim
             answer = tools.method_citations(answer, ev, question, _mm.source_docs(question))
         except Exception as _e: print(f"[coach] method_citations failed: {type(_e).__name__}", flush=True)
-        clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: tools.verify_citations(answer, ev), plan_idx=5,
+        clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: __import__("operator_ai.cite_gate", fromlist=["x"]).verify(answer, ev), plan_idx=5,
                                   summarize=lambda o: {"used": o[1], "invalid_removed": o[2]})
         answer = re.sub(r"(?<![\[\w])(?:in |from )?S\d{1,2}\b(?![\]\w])", "in the lesson", answer)   # bare 'S3' outside brackets means nothing to a student
         answer = drop_promise_examples(re.sub(r"\s*\[(?:previous|earlier|prev|above|conversation|history)\]", "", voice_style.lead_cites(clean), flags=re.I), keep_cited=True)
@@ -1179,6 +1182,11 @@ def member_stills(r):
         return out
     return out
 
+def _cgv(text, ev):
+    """P0-2: the one citation gate (cite_gate.verify), for the method-note path too."""
+    from .. import cite_gate
+    return cite_gate.verify(text, ev)
+
 def _best_practice(question, r=None, history=None):
     from .. import tenancy, voice_style
     if not llm.available(): return None
@@ -1270,9 +1278,9 @@ def _best_practice(question, r=None, history=None):
     if cite and ns:   # keep only refs a note really supports; unknown refs are stripped; the member sees lesson names only
         ev = member_method.evidence(nm)
         ans = tools.prune_citations(ans, ev)
-        ans, used, _bad = tools.verify_citations(ans, ev)
+        ans, used, _bad = _cgv(ans, ev)
         if not used:   # polish1: the model skipped the refs: point the sentences a note clearly states at that note
-            ans, used, _bad = tools.verify_citations(tools.attach_note_refs(ans, ev), ev)
+            ans, used, _bad = _cgv(tools.attach_note_refs(ans, ev), ev)
         ans = re.sub(r"[ \t]+([.,;:!?])", r"\1", ans)
         if r is not None: r.method_cites = member_method.public_cites(nm, used, ans)
         if r is not None and vstate["used"]: _attach_still(r, nm)
@@ -1284,7 +1292,7 @@ def _best_practice(question, r=None, history=None):
     # Retest 29b01706: the notes the answer really rests on (verified refs) decide coverage; a note that only lists the platform once in
     # passing (a help-centre topic list) does not cover it.
     _ev_all = member_method.evidence(nm) if ns else []
-    try: _used_refs = set(tools.verify_citations(tools.attach_note_refs(tools.REF.sub("", ans), _ev_all), _ev_all)[1]) if _ev_all else set()
+    try: _used_refs = set(_cgv(tools.attach_note_refs(tools.REF.sub("", ans), _ev_all), _ev_all)[1]) if _ev_all else set()
     except Exception: _used_refs = set()
     _used_notes = [n for i, n in enumerate(nm, 1) if f"S{i}" in _used_refs or any(c.get("ref") == f"S{i}" for c in (getattr(r, "method_cites", None) or []))]
     _unc = not_covered_platform(question, [{"quote": n["text"], "title": n.get("title")} for n in nm], min_hits=2) if r is not None else None

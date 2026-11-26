@@ -2578,3 +2578,9 @@ Next: MASTER_FINAL PART 4 (pricing, P-01..P-12).
 P-01/P-11 (test_pb_20261123a 4) and P-02/P-03 (test_pb_grant_monthly 6) pass; 32 price-book and 21 credits/grants related files pass alone; web verify
   ok. Live: /health 1181be36, /readyz 200, /ready 200, lockdown 0 GAPs. Draft book NOT published and monthly grant NOT created (Junior/verifier).
 hypothesis 6.122.3 installed in .venv (approved). Next: 4c (P-04/P-05). Stopped at ~80% context per the standing rule.
+
+2026-11-26 15:47-16:36 Europe/London (GMT) | Claude Code | DELPHI_PARITY session 1 (branch claude/delphi-parity-20261126 from hf-members 225462e0, worktree ../wt_100base, NOT pushed)
+Written, NOT run (the launch-day full-suite gate at 1778f394 was running in ../wt_fix; no test runs until it ends): P0-1 fixtures adversarial_60 + haynes_300 (reconstructed, hashes pinned),
+  operator_ai/cite_gate.py (one citation gate + neutral 'Playbook: <topic>' labels + audit), wired into coach._run, replay, _best_practice, voice coach_brain, quick answer, channels, mini.
+  Tests written: tests/test_cite_gate.py, tests/test_grounding_gates_a..d.py, evals/coaching/test_grounding_gates.py. Secret scan --cached: 0. Nothing deployed. Handoff: top of PROGRESS_DELPHI_PARITY.md.
+Blocked-owner: jmtrades/haynes-course-packs not readable from this login; original 60 / 300 question files not in the repo.
