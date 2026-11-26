@@ -178,3 +178,16 @@ def test_a_refresh_that_finishes_clears_the_stale_state(monkeypatch):
     r = asyncio.run(A.ready_route())
     assert r.status_code == 200 and _body(r)["age_s"] <= A.PROBE_STALE_GRACE_S + 61 and not A._PENDING, _body(r)
     _reset()
+
+
+def test_boot_warm_up_runs_on_render_and_never_under_pytest(monkeypatch):
+    """Corrections 67849aa4 section 2 (files that time out under parallel load): every test that signs a member up with RENDER=true
+    runs the app's startup, which started the three probe warm-up threads each time. The other boot threads already skip pytest."""
+    started = []
+    monkeypatch.setattr(A, "_refresh_bg", lambda name, *a: started.append(name))
+    monkeypatch.setenv("RENDER", "true")
+    assert A._boot_warm() is False and started == []                     # under pytest (PYTEST_CURRENT_TEST is set): nothing starts
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+    assert A._boot_warm() is True and started == ["ready", "readyz", "api_health:main"]   # on Render: unchanged
+    started.clear(); monkeypatch.delenv("RENDER", raising=False)
+    assert A._boot_warm() is False and started == []                     # off Render: unchanged

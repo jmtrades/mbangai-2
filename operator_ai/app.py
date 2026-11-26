@@ -1777,6 +1777,13 @@ from . import live_ops as _live_ops_guard
 _live_ops_guard.install_production_guard(app)   # section 17: seed/reset/sample/simulate routes answer 403 in production (outermost)
 from . import public_edge as _public_edge; _public_edge.install(app, config.BRAND)   # inside the request log (added before it), so edge refusals are logged too
 from . import request_log as _request_log; app.add_middleware(_request_log.RequestLogMiddleware)   # one redacted JSON line per API request; added last so it wraps the guard too
+def _boot_warm():
+    """v4 B3: warm the probe caches in each worker at boot, so the first /ready, /readyz, /api/health hit is already cached. On Render
+    only, and never under pytest (like the footage sweeper and the connector probe below): every test sign-up with RENDER=true runs
+    this startup, and three extra probe threads per sign-up slowed whole test files under parallel load."""
+    if not os.environ.get("RENDER") or os.environ.get("PYTEST_CURRENT_TEST"): return False
+    _refresh_bg("ready", _ready_compute); _refresh_bg("readyz", _readyz_refresh); _refresh_bg("api_health:main", _api_health_compute, "main")
+    return True
 @app.on_event("startup")
 async def _threads():
     try:   # L-02: stored deliverables / queue cards with template-fallback text leave the member's view once (reversible, refunded)
@@ -1786,8 +1793,7 @@ async def _threads():
     try:
         from . import readiness as _rd; _rd.persistence_marker(boot=True)   # P1: redeploy-survival marker on the data disk
     except Exception: pass
-    if os.environ.get("RENDER"):   # v4 B3: warm the probe caches in each worker at boot, so the first /ready, /readyz, /api/health hit
-        _refresh_bg("ready", _ready_compute); _refresh_bg("readyz", _readyz_refresh); _refresh_bg("api_health:main", _api_health_compute, "main")
+    _boot_warm()
     try:
         from . import env_selfcheck as _es; _es.log_startup()   # P2: names-only self-check in the log
     except Exception: pass
