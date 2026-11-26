@@ -23,7 +23,7 @@ KINDS = [
     ("ads", "build_ads", "Make these ads", r"\bads?\b|\bcreatives?\b|\bhooks?\b",
      "Draft an ad pack for my offer: hooks, copy and creative briefs."),
     ("outreach", "draft_outreach", "Draft these messages", r"\bfollow[- ]?ups?\b|\breminders?\b|\bemails?\b|\boutreach\b|\bdms?\b|\bno-?shows?\b|\bretarget\w*\b",
-     "Draft the follow-up messages for my leads. Drafts only: do not send anything."),
+     "Write follow-up message drafts for my leads: the email and text wording only. Drafts only, nothing sent."),
     ("booking", "set_up_booking", "Set up booking", r"\bbook(?:ing|ed)?\b|\bcalendar\b|\bsetter\b",
      "Set up my booking flow as a draft."),
 ]
@@ -65,6 +65,9 @@ def start(run_id, action_id, user):
     if not act: raise ValueError("That answer does not offer this action.")
     kind, _aid, label, _pat, request = _BY_ID[action_id]
     brief = str((act.get("payload") or {}).get("brief") or inp.get("question") or "")[:400]
+    if kind == "outreach":   # the agent routes on build words; a message draft about a webinar must not start a webinar build
+        for w, rep in (("webinars", "live sessions"), ("webinar", "live session"), ("funnels", "sign-up flows"), ("funnel", "sign-up flow"), ("vsl", "sales video")):
+            brief = re.sub(rf"\b{w}\b", rep, brief, flags=re.I)
     from . import agent
     tid = agent.new_thread(user, label)
     text = f"{request}\n\nIt is for the question I just asked the coach: {brief}\n\nKeep everything as drafts. Anything that sends or spends must wait for my approval."

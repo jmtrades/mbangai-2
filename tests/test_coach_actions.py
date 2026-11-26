@@ -97,3 +97,46 @@ def test_route_uses_the_coach_permission():
     src = (Path(__file__).resolve().parent.parent / "operator_ai" / "api_v3.py").read_text(encoding="utf-8")
     i = src.index('@router.post("/api/coach/actions/{action_id}/start")')
     assert 'R("coach")' in src[i:i + 260]
+
+
+# ------------------------------------------------------------------ end to end: the real agent turn (offline), nothing stubbed
+def _seed_run(q):
+    import time
+    acts = coach_actions.offer(q, {"covered": "yes", "citations": [{"ref": "S1"}]})
+    db.x("INSERT INTO runs(agent,title,status,input,output,started,subject) VALUES('coach','t','done',?,?,?,?)",
+         (json.dumps({"question": q, "student": "owner"}), json.dumps({"actions": acts}), time.time(), "owner"))
+    return db.q("SELECT MAX(id) i FROM runs WHERE agent='coach'", one=True)["i"]
+
+
+def _finish(mid, limit=150):
+    import time
+    t0 = time.time()
+    while time.time() - t0 < limit:
+        m = db.q("SELECT text, meta FROM messages WHERE id=?", (mid,), one=True)
+        meta = json.loads(m["meta"] or "{}")
+        if meta.get("status") != "running": return m["text"] or "", meta
+        time.sleep(0.5)
+    raise AssertionError("the agent turn did not finish")
+
+
+def _kinds(meta):
+    return [e.get("type") or e.get("kind") or e.get("tool") for e in (meta.get("events") or [])]
+
+
+def test_end_to_end_webinar_action_opens_the_intake_and_sends_nothing(corpus_ready):
+    got = coach_actions.start(_seed_run("How do I plan the running order of my first webinar?"), "build_webinar", OWNER)   # not Q: the agent refuses the same message twice (double-tap guard)
+    text, meta = _finish(got["message_id"])
+    assert meta.get("status") == "done" and "webinar_intake" in _kinds(meta), (_kinds(meta), text[:200])
+    assert not db.q("SELECT id FROM queue WHERE status IN ('sent', 'approved', 'executed')")
+    low = text.lower()
+    assert "i've sent" not in low and "has been sent" not in low
+
+
+def test_end_to_end_message_drafts_about_a_webinar_do_not_start_a_webinar_build(corpus_ready):
+    q = "How do I follow up with webinar registrants who didn't show?"
+    got = coach_actions.start(_seed_run(q), "draft_outreach", OWNER)
+    user_msg = db.q("SELECT text FROM messages WHERE thread_id=? ORDER BY id LIMIT 1", (got["thread_id"],), one=True)["text"]
+    assert "webinar" not in user_msg.lower() and "live session registrants" in user_msg
+    text, meta = _finish(got["message_id"])
+    assert meta.get("status") == "done" and "webinar_run" not in _kinds(meta) and "webinar_intake" not in _kinds(meta), _kinds(meta)
+    assert not db.q("SELECT id FROM queue WHERE status IN ('sent', 'approved', 'executed')")
