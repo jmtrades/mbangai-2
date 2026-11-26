@@ -62,7 +62,7 @@ def test_late_registrant_no_burst_and_per_recipient_claims_across_workers():
         assert not errs and len(_ws_rows(ev["id"])) == n
 
 def test_reschedule_purchase_opt_out_cancel_expired_and_revoked_suppress():
-    clinic, books = tenant(), tenant()
+    clinic, _books = tenant(), tenant()
     with tenancy.use(clinic):
         ev = WS.create(CLINIC, OWNER, starts=time.time() + 5 * 86400)
         a = WS.register(ev["id"], "DEMO Ana", "ana.demo@example.com"); b = WS.register(ev["id"], "DEMO Ben", "ben.demo@example.com")

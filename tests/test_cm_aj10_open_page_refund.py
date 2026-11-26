@@ -5,7 +5,7 @@ import uuid
 
 import pytest
 
-from operator_ai import agent, browse, credits, db, tenancy, usage
+from operator_ai import agent, browse, credits, db, tenancy
 
 PW = "correct-horse-battery-1"
 URL = "https://dadfit.example/vsl"

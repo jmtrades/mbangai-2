@@ -17,7 +17,6 @@ Arithmetic from the source is checked, not copied: 7% of 1,000,000 is 70,000 a y
 "7 grand a month" is labelled wrong while its intent (passive income needs far more capital) stands. Context-specific exceptions the
 source makes (patience with customers, SMALLER risk when trading) are kept as context; no generic "bigger bets" advice is produced."""
 import re
-from datetime import datetime, timedelta
 
 UNKNOWN = "unknown"
 

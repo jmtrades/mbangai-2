@@ -10,7 +10,7 @@ Covered: AI disclosure + genuine uncertainty + source-free spoken text (meaning_
 to member, tenant, consent record, atomic durable minutes quota and account state; capability flags with no 'live call' text; voice
 cloning bound to the exact sample hash and the named consenting person (third parties / public figures refused); revocation that
 claims provider deletion only after a readback confirms it."""
-import json, threading, uuid
+import threading, uuid
 from types import SimpleNamespace as NS
 import httpx, pytest
 from operator_ai import db, auth, settings, tenancy, voice as V, voice_clone as VC, voice_agent, meaning_guard as mg, tools, index, llm, live_ops, connections

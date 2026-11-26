@@ -214,6 +214,8 @@ def test_key_screens_stack_to_one_column_on_phones():
 
 # ---------------------------------------------------------------- 9. the build ran
 def test_built_bundles_exist():
+    from tests._web_build import ensure_built
+    ensure_built(rebuild_stale=True)   # self-provisioning: runs the real build here when web/dist is missing or older than its sources
     dist = WEB / "dist"
     assert (dist / "index.html").is_file(), "web/dist/index.html missing: run `cd web && npm run build`"
     assert (dist / "door.html").is_file(), "web/dist/door.html missing: the public door entry did not build"

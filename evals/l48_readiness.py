@@ -17,7 +17,7 @@ def _setup():
     if S: return S
     L._env(); os.environ["OPERATOR_SIGNUP_PER_IP_HOUR"] = "150"; os.environ["OPERATOR_GLOBAL_DAILY_TOKENS"] = "off"
     from fastapi.testclient import TestClient
-    from operator_ai import db, auth, buyer, tenancy
+    from operator_ai import db, auth
     from operator_ai.app import app
     boot = TestClient(app); boot.__enter__()
     with db.use(db.DB): auth.create_user("owner-l48r", "owner", "Owner", pw="owner-l48r-password-1", demo=False)
@@ -62,7 +62,7 @@ def _member(s):
 
 def run_one(s):
     st = _setup(); t0 = time.time(); f = s["fam"]; ck = {}; codes = []
-    from operator_ai import tenancy, settings, usage, credits, llm, global_cap, buyer
+    from operator_ai import tenancy, settings, usage, credits, llm, global_cap
     TC, app = st["TC"], st["app"]
     if f == "signup":
         c = TC(app, raise_server_exceptions=False); c.__enter__(); b = _body(s["i"], st["wave"])

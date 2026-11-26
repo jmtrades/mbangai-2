@@ -1,7 +1,13 @@
 """Scale: q()/x() reuse a per-thread connection, and never keep using a file that was deleted or replaced."""
-import os, shutil, sqlite3, threading
+import os, sqlite3, sys, threading
+import pytest
 from operator_ai import db, settings
 
+# Windows refuses to replace or delete a file that a SQLite connection still has open (WinError 5 / 32), so "the file was swapped or
+# removed under a cached connection" cannot happen there; on Windows the restore tool refuses instead (state_backup: "open in another process").
+OPEN_FILE_SWAP = pytest.mark.skipif(sys.platform == "win32", reason="POSIX-only case: Windows cannot replace or delete a database file while a connection has it open")
+
+@OPEN_FILE_SWAP
 def test_reuse_and_replaced_file(tmp_path):
     a = tmp_path / "a.db"
     with db.use(a):
@@ -44,6 +50,7 @@ def test_threads_and_lru(tmp_path):
     [t.start() for t in ts]; [t.join() for t in ts]
     with db.use(paths[0]): assert db.q("SELECT count(*) n FROM t", one=True)["n"] == 200
 
+@OPEN_FILE_SWAP
 def test_settings_init_once_and_after_replace(tmp_path):
     p = tmp_path / "s.db"
     with db.use(p):

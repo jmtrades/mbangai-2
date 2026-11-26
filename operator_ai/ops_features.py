@@ -8,7 +8,7 @@ gated executor action. Reporting exports go through exec_hub.propose (Sheets op)
 
 Errors: ValueError (wrong input) -> 400, PermissionError (wrong role / not yours) -> 403, ops_store.NotFound -> 404 in the routes."""
 from __future__ import annotations
-import copy, datetime as dt, json, time
+import datetime as dt, json, time
 from decimal import Decimal
 from . import db, ops_store as S
 
@@ -70,7 +70,6 @@ def _jsonable(o):
 
 # ================================================================ Package 16: rev share (owner)
 def _terms_kw(b):
-    from . import rev_share as RS
     kw = {}
     for k in ("basis", "net_definition", "attributable_revenue", "refund_rule", "regulated_note", "lower_ticket_exception", "currency", "credit_rule"):
         if k in b and b[k] is not None:

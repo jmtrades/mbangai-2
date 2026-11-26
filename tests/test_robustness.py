@@ -61,7 +61,7 @@ def test_failed_logins_are_throttled_then_429():
     auth._FAILS.clear()
 
 def test_logout_kills_the_session_server_side_and_old_sessions_expire():
-    from operator_ai import auth, db
+    from operator_ai import db
     c = _client("owner"); tok = c.cookies.get("opai_session"); assert c.get("/api/me").json()["user"]
     c.post("/api/auth/logout")
     c2 = TestClient(c.app); c2.cookies.set("opai_session", tok)

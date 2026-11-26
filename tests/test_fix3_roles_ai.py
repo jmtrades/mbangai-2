@@ -1,5 +1,4 @@
 """t211: growth-ops role answers are AI-written for the member's business (grounded in the method); the template is only a labelled fallback."""
-import json
 from operator_ai.roles import core, extras as EX, designer as DS, ideation as ID
 
 U = {"username": "x", "role": "member"}

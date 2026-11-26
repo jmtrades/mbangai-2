@@ -13,7 +13,7 @@ def env():
     from operator_ai import db
     db.DEMO_DB = Path(db.DB).with_name("demo_launch.db")
     from operator_ai.app import app
-    from operator_ai import auth, buyer, settings
+    from operator_ai import auth, settings
     boot = TestClient(app); boot.__enter__()
     with db.use(db.DB):
         auth.create_user("owner-launch", "owner", "Owner", pw="owner-launch-pw-1", demo=False)
@@ -61,7 +61,6 @@ def test_terms_and_password_rules(env):
     u = env["owner"].get("/api/buyers/community").json()["codes"]; assert any(c["hint"] == code[-4:] and c["uses"] == 0 for c in u)
 
 def test_reset_with_recovery_code_and_owner_code(env):
-    from operator_ai import buyer, auth
     c, r = _new(env, "member-eight", code=env["owner"].post("/api/buyers/community", json={"max_uses": 5}).json()["code"])
     rc = r.json()["recovery_code"]
     x = TestClient(env["app"]); x.__enter__()

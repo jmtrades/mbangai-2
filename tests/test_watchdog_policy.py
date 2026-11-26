@@ -3,10 +3,15 @@
 - a server that answers again resets the count
 - a dead process is restarted at once
 - log rotation keeps gzipped copies and truncates in place."""
-import os, shutil, socket, subprocess, sys, tempfile, time, gzip
+import os, shutil, socket, subprocess, sys, time, gzip
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
+# scripts/watchdog.sh is the Linux box supervisor: it reads worker state and CPU ticks from /proc, finds and stops the worker with
+# pgrep / pkill, takes its lock with flock, and these tests stop its process group with os.killpg. None of that exists on Windows.
+POSIX_SUPERVISOR = pytest.mark.skipif(sys.platform == "win32", reason="watchdog.sh needs /proc, pgrep/pkill, flock and process groups (Linux box supervisor); not available on Windows")
 FAKE = r'''
 import sys, time, os, http.server
 port = int(sys.argv[sys.argv.index("--port") + 1]); slow = os.path.exists(os.environ["SLOW_FLAG"])
@@ -40,6 +45,7 @@ def _wait(cond, t=40):
         time.sleep(0.5)
     return False
 
+@POSIX_SUPERVISOR
 def test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once(tmp_path):
     d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
     env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
@@ -67,6 +73,7 @@ def test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once(
         os.killpg(wd.pid, 15)
         subprocess.run(["pkill", "-f", f"fake.py operator_ai.app:app --host 127.0.0.1 --port {port}"])
 
+@POSIX_SUPERVISOR
 def test_wedged_idle_server_is_restarted_after_two_quick_misses(tmp_path):
     """hardening3: a worker that stops answering AND uses no CPU (wedged loop / SIGSTOP) is restarted on 2 quick misses, not 4 slow ones."""
     d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"

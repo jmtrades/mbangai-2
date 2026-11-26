@@ -10,7 +10,7 @@ operator_ai.actions after an owner approval. Spend or activation is never automa
 Requests carry appsecret_proof (HMAC-SHA256 of the token with the app secret) so a leaked token alone is not enough to
 call the API for this app. Lead webhooks are verified with X-Hub-Signature-256 over the raw body before anything is parsed."""
 from __future__ import annotations
-import hashlib, hmac, json, os, time
+import hashlib, hmac, json, os
 from . import net
 
 GRAPH_VERSION = os.environ.get("OPERATOR_META_GRAPH_VERSION", "v26.0")

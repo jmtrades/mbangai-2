@@ -1,7 +1,7 @@
 """P0 (Junior, 17 Nov): "Continue with Google" is the PRIMARY sign-up control on the landing page, sign-up and sign-in whenever
 GET /api/signup/mail reports google: true; with google: false only the email path shows. Source + built-bundle checks (no browser),
 plus the endpoint the components read. No network, no Google call."""
-import os, re
+import re
 from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient

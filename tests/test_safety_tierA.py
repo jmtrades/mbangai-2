@@ -3,7 +3,7 @@ scenario. Areas: secret redaction; spend_guard fail-closed (kill switch, tenant 
 (no request leaves the box); never speaking as a named person; no made-up results / income claims / fake proof; demo labels on
 report figures; outgoing replies approval/guardrail-gated (mock transport when any gate is off, blocked body never sent).
 Test-only data: every account id is act_TESTONLY*, every token is a made-up test string."""
-import itertools, json, os
+import itertools, os
 import pytest
 
 # ---------------------------------------------------------------- 1) secret redaction (net.redact)

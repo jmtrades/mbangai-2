@@ -74,7 +74,7 @@ def test_completeness_counts_builder_fields(u):
 def test_positioning_save_to_profile_with_provenance(u):
     _onboard(u)
     workers.put_profile(u["username"], {"mechanism": "Speak-First Method"}, "test")
-    out = F.pos_cpo(u, {"member": {}})
+    F.pos_cpo(u, {"member": {}})
     saved = F.pos_save(u, {})
     assert saved["provenance"].startswith("positioning:") and saved["saved"]
     d = workers.get_profile(u["username"])["data"]

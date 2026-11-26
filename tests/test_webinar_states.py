@@ -2,7 +2,7 @@
 contract), attendee / no-show branches, cancellation and revoked approval, replay expiry + per-viewer vs shared offer deadlines, crash/retry and
 two-worker idempotency, objection-informed pop-up, automated / on-demand gates with honest labels, and the 28-C/W recurring cold/warm manifest with
 an atomic versioned rollover. Offline: no network, no AI, DEMO-labelled fixtures, nothing sent."""
-import calendar, datetime as dt, json, re, threading, time
+import datetime as dt, json, re, threading, time
 from zoneinfo import ZoneInfo
 import pytest
 from fastapi.testclient import TestClient
@@ -65,7 +65,7 @@ def test_promise_matrix_live_qa_only_when_live_and_staffed_and_duration_from_con
 def test_drafts_pages_slides_and_ads_follow_the_run_config():
     t, m = _build()
     with tenancy.use(t):
-        tok = W.register(m, {"name": "Demo Reg", "email": "demo.one@example.com"}, {})
+        W.register(m, {"name": "Demo Reg", "email": "demo.one@example.com"}, {})
         txt = _public_text(m, _mails(m["slug"]))
         assert not LIVE_RX.search(txt), LIVE_RX.search(txt)                 # slides mode, unstaffed: no live Q&A promised anywhere
         assert "about 80 minutes" in txt and "90 minutes" not in txt
@@ -75,7 +75,7 @@ def test_drafts_pages_slides_and_ads_follow_the_run_config():
         st = W.settings_(m["slug"], OWNER, {"qa_staffed": True, "duration_min": 60}); assert not st["errors"] and st["promises"]["live_qa"]
         m = W.load(m["slug"]); txt = _public_text(m)
         assert LIVE_RX.search(txt) and "about 60 minutes" in txt and "80 minutes" not in txt
-        tok2 = W.register(m, {"name": "Demo Two", "email": "demo.two@example.com"}, {})
+        W.register(m, {"name": "Demo Two", "email": "demo.two@example.com"}, {})
         conf = [x for x in _mails(m["slug"]) if "You're in" in x][-1]
         assert "about 60 minutes" in conf and "live Q&A" in conf
         # back to a recording: the live promise disappears again (no stale promise survives a mode change)

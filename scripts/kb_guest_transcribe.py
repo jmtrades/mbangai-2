@@ -2,7 +2,7 @@
 licence_pending + provenance. Audio deleted after transcription. nice/ionice via the wrapper. No paid APIs, no buys.
 Usage: WHISPER_PY=... nice -n 19 ionice -c3 $WHISPER_PY scripts/kb_guest_transcribe.py [--limit N] [--only ID]
 """
-import argparse, json, os, re, subprocess, sys, tempfile, time, urllib.request
+import argparse, json, os, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT))
 KB = Path(os.environ.get("OPERATOR_KB_DIR", ROOT / "data" / "kb")) / "ref_ads_funnels_guest"

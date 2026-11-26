@@ -97,7 +97,6 @@ def test_list_shows_this_workspaces_jobs_only(member):
 
 
 def test_fit_never_clips_a_long_word():
-    from PIL import ImageFont
     im = Image.new("RGB", (400, 400)); d = ImageDraw.Draw(im)
     font, lines = ib._fit(d, "PREPARATIONALLY", 200, 300, 120)[:2]
     for ln in lines: assert d.textlength(ln, font=font) <= 200

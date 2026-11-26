@@ -1029,7 +1029,7 @@ def _webinar(j, c, data, day, now):
 
 
 def _outreach(j, c, data, day, now):
-    r = playbook.rule("outreach.reply")
+    playbook.rule("outreach.reply")
     out = _versions(j, c, data, day, now, rid="outreach.reply", num="replies", den="sent", min_den=playbook.rule("outreach.min_sent")["min_sent"],
                     min_rule="outreach.min_sent", label="opener", metric="reply rate", unit="replies", fix_kind="opener")
     step = playbook.rule("outreach.scale")["step_pct"]

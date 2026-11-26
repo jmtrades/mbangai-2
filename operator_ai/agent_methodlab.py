@@ -150,7 +150,6 @@ def _kv(text):
 def _profile(user):
     """The member's onboarding/business profile (workers.PROFILE fields: offer, price, avatar, result, pain, niche, tone, team, capacity...)."""
     try:
-        from . import workers
         u = (user or {}).get("username")
         return dict(member_context.profile(u) or {}) if u else {}
     except Exception: return {}

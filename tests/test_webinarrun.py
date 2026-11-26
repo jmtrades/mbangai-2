@@ -1,7 +1,7 @@
 import pytest
 """webrun: the done-for-you webinar MBang AI builds, hosts and RUNS. Intake card -> registration, confirmation, room, replay, slides,
 reminder drafts (never sent), attendance -> QA gate -> approval -> the lifecycle tick runs it. Driven through the real routes. No network, no AI."""
-import json, re, time, pytest
+import json, re, pytest
 from fastapi.testclient import TestClient
 from operator_ai import tenancy, sites, db, webinarrun as W, vslfunnel as V, llm
 from tests.exec_fakes import tenant as _tenant, OWNER
@@ -143,7 +143,7 @@ def test_lifecycle_tick_runs_on_the_clock_and_noshow_followups(client):
     with tenancy.use(t):
         w, _ = _build(954); slug = w["slug"]
         W.request_publish(slug, OWNER); m = W.load(slug)
-        f = W.register(m, {"name": "Demo Noshow", "email": "demo.noshow@example.com"}, {})
+        W.register(m, {"name": "Demo Noshow", "email": "demo.noshow@example.com"}, {})
         st = m["event"]["starts"]
         assert W.lifecycle_tick(st - 60) >= 1 and W.load(slug)["run"].get("opened_at")
         W.lifecycle_tick(st + 600); assert W.load(slug)["run"].get("live_at")

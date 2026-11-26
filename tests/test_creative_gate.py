@@ -1,5 +1,5 @@
 """Quality gate: bad/blank/corrupt/low-res creatives are rejected; retries follow the locked ladder; failure is honest."""
-import os, random, tempfile
+import os, tempfile
 from pathlib import Path
 os.environ.setdefault("OPERATOR_DATA_DIR", tempfile.mkdtemp())
 from PIL import Image

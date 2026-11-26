@@ -4,7 +4,7 @@ executed here through the repo's own TypeScript compiler under Node).
 
 Two tenants, two members in one tenant, two different business contexts (a fitness-coach clients goal and a webinar research goal).
 Network is mocked; nothing is sent."""
-import json, os, shutil, subprocess, time
+import json, shutil, subprocess, time
 from pathlib import Path
 import pytest
 from operator_ai import auth, db, task_events as te

@@ -4,7 +4,7 @@ re-bound. Covers exec_hub (decide / _run / each live Http call / reconcile), the
 All provider traffic goes to the FakeNet in tests/exec_fakes.py (no network)."""
 import json, time
 from operator_ai import tenancy, connections, db, exec_hub as hub, oauth_connect as oc
-from operator_ai.areas import email_send as EM, social_schedule as S
+from operator_ai.areas import email_send as EM
 from tests.exec_fakes import net, tenant, OWNER, Resp  # noqa: F401
 
 SG = {"from_email": "hello@acme.example", "from_name": "Acme", "postal_address": "1 High St, Leeds LS1 1AA", "provider": "sendgrid", "sendgrid_api_key": "SG.secret"}

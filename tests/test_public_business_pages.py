@@ -1,7 +1,7 @@
 """13 Nov 2026 (TikTok developer review): public business info without a login, indexable on mbangai.com only."""
 import pytest
 from fastapi.testclient import TestClient
-from operator_ai import app as A, public_site as PS, price_book
+from operator_ai import app as A, price_book
 
 
 @pytest.fixture

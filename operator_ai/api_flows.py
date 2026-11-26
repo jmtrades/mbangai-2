@@ -88,7 +88,7 @@ async def webhook(tenant: str, hook: str, request: Request):
     raw = await request.body()
     headers = dict(request.headers)
     def go():
-        from . import tenancy, db
+        from . import tenancy
         if tenant == "owner": return F.ingest(hook, raw, headers)
         t = tenancy.get(tenant)
         if not t or t.get("kind") != "client" or t.get("status") != "active": return 404, {"detail": "Not found"}

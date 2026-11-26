@@ -5,7 +5,7 @@ Fixture mode reads the DEMO fixtures in operator_ai/fixtures/ (fictional account
 needs credentials + approval (a Meta system-user token with ads_read, a GHL private-integration token, and Junior's sign-off).
 The methods return the same shapes a live read would, and the skills consume them (ad_creative_diagnosis, lead_rescue,
 setter_audit). Nothing here can write: writes to Meta stay on the existing action gate (mock adapter, approval queue, rollback)."""
-import json, os, time
+import json, os
 from pathlib import Path
 from . import db
 

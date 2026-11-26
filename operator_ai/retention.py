@@ -10,7 +10,7 @@ from REAL owner-recorded client evidence. Rules only, no model. Three hard lines
 
 Community health (Skool counts, MRR) is a different thing and lives in beyond.community_health(); it is not the client-retention star.
 """
-import datetime as dt, json, re, time
+import datetime as dt, json, time
 from . import db, guardrails
 from .runtime import scrub
 

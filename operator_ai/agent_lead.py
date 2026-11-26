@@ -71,7 +71,7 @@ def outreach_target(text):
     return {"name": name[:80], "email": em.group(0) if em else "", "note": (text or "")[m.end():m.end() + 400].strip()}
 
 def t_outreach_to(turn, sid, c, user):
-    from . import outreach_loop, tenancy as _tn
+    from . import outreach_loop
     tg = outreach_target(turn.user_text) or {}
     prof = outreach_loop.member_profile(user.get("username")) or {}
     # B13: the lead's stored facts (if they are already a lead) and Q4: a STOP / unsubscribed / do-not-contact person gets no draft at all

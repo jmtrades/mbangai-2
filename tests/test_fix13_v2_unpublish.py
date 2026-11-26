@@ -2,7 +2,6 @@
 (published: null) and can preview it logged in; restore/republish never puts it back on the public web; only POST /publish does.
 The three slugs that the old archive-based unpublish hid are recovered as unpublished drafts."""
 import json
-import pytest
 from fastapi.testclient import TestClient
 from operator_ai import sites, tenancy
 from tests.exec_fakes import net  # noqa: F401

@@ -2,8 +2,8 @@
 consent / publication / bound-pixel / once-per-event gate as the funnel pixel. DEMO data; nothing contacts Meta (tags are read, never loaded)."""
 import re, pytest
 from fastapi.testclient import TestClient
-from operator_ai import tenancy, sites, journey as J, webinarrun as W, vslfunnel as V, llm
-from tests.exec_fakes import tenant, OWNER
+from operator_ai import tenancy, journey as J, webinarrun as W, vslfunnel as V
+from tests.exec_fakes import tenant
 from tests.test_webinarrun import _build, _offline   # noqa: F401  (autouse offline fixture)
 
 @pytest.fixture(autouse=True)

@@ -605,7 +605,7 @@ def _fix_milestones(body, n):
     for line in body.split("\n"):
         m = re.search(r"(\d+(?:\.\d+)?)\s*%\s+of\s+(?:the\s+)?(?:full\s+)?monthly", line, re.I)
         share = float(m.group(1)) / 100 if m else (1.0 if re.search(r"\bfull\s+monthly\b", line, re.I) else None)
-        def fix(u):
+        def fix(u, share=share):
             want = r[key(u.group(3))]
             if share is not None:
                 v = math.ceil(want * share); return f"~{v:,} {u.group(3)}"
@@ -1102,25 +1102,25 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
     results, i = [], 1
     for k in ks:
         sk = BY[k]
-        ev = r.tool("search_playbook", {"skill": k, "sops": sk["sops"][:4]}, lambda: ground(sk, text, ctx_line), plan_idx=i,
+        ev = r.tool("search_playbook", {"skill": k, "sops": sk["sops"][:4]}, lambda sk=sk: ground(sk, text, ctx_line), plan_idx=i,
                     summarize=lambda e: [f"{x['ref']} {x.get('method') or x['title']}" for x in e]); i += 1
         work = None
         if k in showwork.SKILLS:
-            work, _wai = r.tool("research_client_market", {"skill": k, "public_page": bool(showwork.URL.search(text))}, lambda: showwork.research(k, text, ctx_line, _fb_prof(user)), plan_idx=i,
+            work, _wai = r.tool("research_client_market", {"skill": k, "public_page": bool(showwork.URL.search(text))}, lambda k=k: showwork.research(k, text, ctx_line, _fb_prof(user)), plan_idx=i,
                                 summarize=lambda o: {"client": (o[0].get("client") or "")[:80], "page": (o[0].get("page") or {}).get("url"), "pains": len(o[0].get("pains") or []), "ai": o[1]}); i += 1
             r.mark(i, "doing"); r.note(f"Angle picked: {showwork.angle(work)}. {work.get('why_chosen') or ''}".strip()); r.mark(i, "done"); i += 1
         wctx = (ctx_line + " " if ctx_line else "") + (showwork.context_line(work) if work else "")
         fb = None
         if k in full_build.FULL and (llm.available() or llm._proxied()) and os.environ.get("OPERATOR_FULL_BUILD", "1") != "0":
             try:
-                (d, fb) = r.tool("build_full_deliverable", {"skill": k, "parallel": True}, lambda: full_build.build(sk, text, ev, (wctx.strip() + pbx).strip(), r), plan_idx=i,
+                (d, fb) = r.tool("build_full_deliverable", {"skill": k, "parallel": True}, lambda sk=sk, ev=ev, wctx=wctx: full_build.build(sk, text, ev, (wctx.strip() + pbx).strip(), r), plan_idx=i,
                                  summarize=lambda o: {"sections": len(o[0].get("sections") or []), "seconds": o[1].get("seconds"), "failed": o[1].get("failed_parts")})
                 ai = True
                 if len(d.get("sections") or []) < 3: fb = None   # nothing useful came back: fall through to the single-call writer
             except Exception as e:
                 r.note(f"Full build hit a snag ({type(e).__name__}); writing the single-pass version instead."); fb = None
         if fb is None:
-            d, ai = r.tool("write_deliverable", {"skill": k, "ai": bool(llm.available() or llm._proxied())}, lambda: write(sk, text, ev, wctx.strip(), r, pbx), plan_idx=i,
+            d, ai = r.tool("write_deliverable", {"skill": k, "ai": bool(llm.available() or llm._proxied())}, lambda sk=sk, ev=ev, wctx=wctx: write(sk, text, ev, wctx.strip(), r, pbx), plan_idx=i,
                            summarize=lambda o: {"sections": len(o[0].get("sections") or []), "ai": o[1]})
         i += 1
         meta = {"ai": ai, "stage": sk["stage"], "route": how}
@@ -1135,20 +1135,20 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             v = meta["voice"]
             if v.get("score") is not None: r.note(f"Voice check: {v['score']:g}/10" + (f", rewritten to {v['final']:g}/10" if v.get("rewritten") else "") + f" (bar {voice_gate.BAR:g}).")
         if k == "media_buying":
-            meta["practice_build"] = r.tool("mock_ads.build_practice_campaign", {"account": "act_PRACTICE_MBANGAI"}, lambda: practice_build(d, text), plan_idx=i,
+            meta["practice_build"] = r.tool("mock_ads.build_practice_campaign", {"account": "act_PRACTICE_MBANGAI"}, lambda d=d: practice_build(d, text), plan_idx=i,
                                             summarize=lambda b: {"adsets": len(b["adsets"]), "status": "PAUSED"}); i += 1
         if k == "client_plan": d = _fix_plan(d, text)
         if k in ADS_KEYS and d.get("title"): d["title"] = _ad_title(str(d["title"]), sk["title"])
         md, used = render(sk, d, ev, ai, allow_guarantee=_profile_guarantee(user.get("username", "")))
         if ai:   # fix-all P0-4: exactly N parts for an explicit count (continuation calls fill the gaps)
-            md = r.tool("complete_parts", {"skill": k}, lambda: fill_parts(sk, md, text, ev, wctx.strip(), r), plan_idx=None,
+            md = r.tool("complete_parts", {"skill": k}, lambda sk=sk, md=md, ev=ev, wctx=wctx: fill_parts(sk, md, text, ev, wctx.strip(), r), plan_idx=None,
                         summarize=lambda o: {"chars": len(o or "")}) or md
         if k in ("onboarding", "fulfilment", "client_plan", "sales_call"): md = _uninvent(md, f"{text} {ctx_line or ''} {user.get('name') or ''}")
         if k in ("retention", "offer", "client_plan", "onboarding", "fulfilment"): md = _unset_prices(md)
         if k in ("icp", "offer"):   # Packages 04/05: structured CPO / offer check with provenance; hypothetical figures and the retention leap never read as facts
             try:
                 from . import positioning
-                md, meta["positioning"] = r.tool("positioning.finish", {"skill": k}, lambda: positioning.finish(k, md, user.get("username", ""), text), plan_idx=None,
+                md, meta["positioning"] = r.tool("positioning.finish", {"skill": k}, lambda k=k, md=md: positioning.finish(k, md, user.get("username", ""), text), plan_idx=None,
                                                  summarize=lambda o: {"archetype": o[1].get("archetype"), "unknowns": len(o[1].get("unknowns") or []), "refused": len(o[1].get("refused") or [])})
             except Exception as e:
                 r.note(f"Positioning check skipped ({type(e).__name__}).")
@@ -1211,7 +1211,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             if need: meta["needs_input"] = need; meta["status"] = "needs_input"
         results.append((sk, d, md, used, meta))
         if sk.get("outbound") and not OWN_REPORT.match(text or ""):   # fix6: the member's OWN weekly report is for them; it never drafts an email to a client
-            meta["queued"] = list(meta.get("queued") or []) + r.tool("approval_queue.add", {"items": len(d.get("outbound") or [])}, lambda: _queue_outbound(sk, d, r.id, demo), plan_idx=i,
+            meta["queued"] = list(meta.get("queued") or []) + r.tool("approval_queue.add", {"items": len(d.get("outbound") or [])}, lambda sk=sk, d=d: _queue_outbound(sk, d, r.id, demo), plan_idx=i,
                                     summarize=lambda ids: {"queued": len(ids)}); i += 1
     r.mark(i, "doing")
     flags = []

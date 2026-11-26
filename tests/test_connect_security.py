@@ -1,7 +1,7 @@
 """Connect / OAuth security pass (W6, docs/SECURITY_CONNECT.md): platform secrets never land in a workspace vault, a workspace can't
 forge a platform reference or repoint a platform-keyed Stripe grant, redirect URIs can't be built on a spoofed host, minimal scopes,
 state/PKCE, revoke + wipe on disconnect, and tokens are encrypted at rest (no plaintext on disk)."""
-import json, urllib.parse
+import json
 import pytest
 from operator_ai import tenancy, connections, oauth_connect as oc
 from tests.exec_fakes import net  # noqa: F401

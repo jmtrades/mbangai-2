@@ -1,6 +1,6 @@
 """Extended knowledge base (SPEC_MBANG_v2.md): per-corpus metadata, third-party switch ON by default since Junior's 21 Oct 13:10
 decision (licence_pending label kept on every third-party chunk), no names to students."""
-import json, os, tempfile
+import json, tempfile
 from pathlib import Path
 import pytest
 from operator_ai import config, corpus, kb_sources, tools

@@ -1,6 +1,6 @@
 """Phase 2: funnel / webinar builds and browser runs at 0 credits pause (nothing lost) and resume after a top-up, with no double
 charge. DEMO client workspaces; the real builders are replaced by a fake (no AI, no network, no Stripe)."""
-import time, uuid
+import uuid
 import pytest
 from operator_ai import tenancy, db, credits, credit_lots as L, price_book, paused_builds as PB, browser_meter as BM, usage
 

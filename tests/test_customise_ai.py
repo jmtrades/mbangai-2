@@ -1,7 +1,7 @@
 """perfect-v1 (t208u): every built piece can be customised with AI by instruction (new version kept), rewritten, or rebuilt on the method;
 no silent template when the AI is off; chat 'make the webinar more aggressive on the offer' revises the saved webinar."""
 from operator_ai import mbang, llm, db, agent
-from tests.test_parity_v3 import client, wait, _no_ai
+from tests.test_parity_v3 import client, _no_ai
 
 MD = "# DEMO webinar\n\n## Offer stack\n\nYou get the core programme.\n\n## Close\n\nBook a call if it fits.\n"
 
@@ -103,7 +103,7 @@ def test_email_sequence_without_recipients_writes_a_draft_piece():
 
 def test_revise_edit_llm_error_falls_back_to_full_rewrite(monkeypatch):
     """A long piece + broad instruction can break the targeted-edit JSON: write a full new version instead of 'nothing changed'."""
-    c = client("owner"); did = _seed()
+    client("owner"); did = _seed()
     monkeypatch.setattr(llm, "available", lambda: True)
     def boom(*a, **k): raise llm.LLMError("truncated json")
     monkeypatch.setattr(llm, "chat", boom)

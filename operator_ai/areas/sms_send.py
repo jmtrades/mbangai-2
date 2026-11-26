@@ -4,7 +4,7 @@ number. Live only when Twilio is connected AND the workspace's live_sms_enabled 
 otherwise labelled practice (the simulator answers; nothing leaves the box) or setup (nothing runs, the card says what to connect).
 Anyone who replied STOP (settings sms_opt_out) is never texted."""
 import base64, re
-from .. import connections, exec_hub as hub, settings
+from .. import exec_hub as hub, settings
 
 TW = "https://api.twilio.com/2010-04-01/Accounts"
 E164 = re.compile(r"^\+[1-9]\d{7,14}$")

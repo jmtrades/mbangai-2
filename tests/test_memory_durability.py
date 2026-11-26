@@ -166,7 +166,7 @@ def test_caps_prune_oldest_low_value_rows_with_an_audit_line_but_keep_goals_and_
         g = MM.save("ann", "goal", "My goal is to sign 5 roofing firms", "auto", 1, key="goal")
         f1 = MM.save("ann", "fact", "My niche is roofers", "auto", 1, key="my niche")
         f2 = MM.save("ann", "fact", "My niche is plumbers", "auto", 1, key="my niche")           # a correction (version 2)
-        old = MM.save("ann", "fact", "I sell a £3k retainer", "auto", 1)                          # plain, low-ish value fact
+        MM.save("ann", "fact", "I sell a £3k retainer", "auto", 1)                          # plain, low-ish value fact
         for n in range(8):
             MM.save("ann", "conversation", f"Chat {n} about roofing ads and DEMO numbers", "auto", n, key=f"thread:{n}")
         live = MM.list_("ann", limit=1000)

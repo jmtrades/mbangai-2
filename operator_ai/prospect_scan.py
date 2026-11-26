@@ -159,6 +159,6 @@ def section(text, n=10):
     md = [f"## Prospects found ({LABEL})", "", f"_Real public profiles found by web search and checked to resolve ({gen or 'snapshot'}). Public business info only. Nobody has been contacted._{note}", "",
           "| # | Name | Platform | Profile | Niche | Audience (public) | Offer | Why they fit |", "|---|---|---|---|---|---|---|---|"]
     for i, r in enumerate(rows, 1):
-        cell = lambda k: str(r.get(k) or "").replace("|", "/")[:140]
+        cell = lambda k, r=r: str(r.get(k) or "").replace("|", "/")[:140]
         md.append(f"| {i} | {cell('name')} | {cell('platform')} | {cell('url')} | {cell('niche')} | {cell('followers')} | {cell('offer')} | {cell('fit')} |")
     return "\n".join(md) + "\n"

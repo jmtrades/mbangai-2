@@ -319,7 +319,7 @@ PROMPT = ("TASK: produce the finished deliverable '{deliv}' for the capability '
 @_mm.applies(kind='coaching', text='request', kind_arg='pid')
 def run(pid, request, user, _started=None, score=None):
     """Build a non-builder playbook as a saved deliverable (and practice/approval items where it needs outside keys)."""
-    from . import llm, mbang, db, tools
+    from . import llm, mbang, db
     from .runtime import Run, scrub
     pb = get(pid)
     if not pb: raise KeyError(pid)

@@ -32,7 +32,7 @@ STORES = [
     {"id": "course_transcripts", "kind": "corpus", "paths": [str(config.TRANSCRIPTS_DIR)], "holds": "course transcripts (READ-ONLY source of truth, never written)",
      "backup": "yes (copy into the archive)", "rebuild": "original folder"},
     {"id": "sops", "kind": "corpus", "paths": [str(config.SOPS_DIR)], "holds": "SOPs (READ-ONLY source of truth, never written)", "backup": "yes (copy into the archive)", "rebuild": "original folder"},
-    {"id": "kb_index", "kind": "derived", "paths": [D("index_*.pkl"), D("emb_*.npy")], "holds": "retrieval index (BM25 + embeddings) over course + SOPs + kb_sources",
+    {"id": "kb_index", "kind": "derived", "paths": [D("index_*.ix1.npz"), D("index_*.pkl"), D("emb_*.npy")], "holds": "retrieval index (BM25 + embeddings) over course + SOPs + kb_sources",
      "backup": "no (manifest only)", "rebuild": "scripts/kb_build.py / index.get_index(rebuild=True)"},
 ]
 EXCLUDE = ("secrets", ".key", ".pem", "secrets.env")

@@ -86,7 +86,7 @@ def commitments(text):
 CHECKIN_Q = re.compile(r"^\s*(?:weekly\s+|friday\s+)?check[\s-]?in\s*[:\-]|^\s*(?:here'?s\s+|this is\s+)?my\s+(?:weekly\s+)?check[\s-]?in\b|^\s*(?:weekly\s+)?(?:update|progress)\s*:\s*(?:this week,?\s+)?i\b", re.I)
 
 def _checkin(turn, sid, user):
-    import datetime as _dt, time as _t
+    import datetime as _dt
     from . import member_memory as MM, db as _db
     y, w, _ = _dt.date.today().isocalendar()
     rows = _db.q("SELECT text, key FROM member_memory WHERE username=? AND key LIKE 'commitment:%' ORDER BY updated DESC LIMIT 2", (user["username"],)) or []
@@ -330,7 +330,6 @@ def _cites(query, k=3):
         traceback.print_exc(); return []
 
 def t_scaling_plan(turn, sid, c, user):
-    from . import workers
     try: prof = member_context.profile(user["username"])
     except Exception: prof = {}
     turn.step(sid, label="Reading your numbers", status="running")

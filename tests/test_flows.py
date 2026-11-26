@@ -440,7 +440,7 @@ def test_duplicate_identities_become_a_proposed_merge_never_an_automatic_one(ws)
          "edges": [{"from": "t", "to": "mg"}, {"from": "mg", "to": "e"}]}
     a, _ = F.resolve_contact({"email": "twin.demo@example.com"}); b, _ = F.resolve_contact({"phone": "+447700900333"})
     assert a != b
-    fid = live(d)
+    live(d)
     event({"email": "twin.demo@example.com", "phone": "+447700900333"}, "m1", LONDON_NOON); F.run_due(LONDON_NOON + 1)
     card = queue_rows(kind="flow-crm-proposal")[0]
     assert "never merged automatically" in card["body"] and card["status"] == "pending"

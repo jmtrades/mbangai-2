@@ -63,7 +63,6 @@ def persona(p: dict = Body(default={}), u=Depends(R("methodlab"))): return _v(M.
 def _member(u):
     """The caller's OWN onboarding profile (offer, price, business name): used only to word the 'why I ask' budget line. Never another member's."""
     try:
-        from . import workers
         return dict(member_context.profile(u["username"]) or {})
     except Exception: return {}
 

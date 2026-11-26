@@ -1,7 +1,7 @@
 """Per-action automation settings (automation.py): internal kinds can be 'ask' or 'auto'; anything outward (send/post/book/spend/money)
 is locked to approval and refuses to be switched. 'Ask me first' really pauses the chat until the owner says go."""
 from operator_ai import automation as AU, agent, db, exec_hub as hub
-from tests.test_agent import turn, kinds
+from tests.test_agent import turn
 from tests.test_parity_v3 import client, _no_ai
 
 def test_view_defaults_and_locks():

@@ -1,6 +1,6 @@
 """agentichard: no test/smoke/eval process may write LIVE ad_safety.json, spend_guard state or Meta config
 (incident: a hardening3-smoke run unfroze the live kill switch). Live writes come only from the owner screen/CLI, audited."""
-import json, os, sys
+import json, sys
 from pathlib import Path
 import pytest
 from operator_ai import config, db, live_guard as LG, spend_guard as SG, settings

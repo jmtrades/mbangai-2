@@ -9,7 +9,7 @@ is a clarification question, never a guess. The calendar account the request was
 create that times out is held as UNKNOWN with its request id: never a blind second create."""
 import datetime as dt, re, uuid
 from zoneinfo import ZoneInfo
-from .. import connections, exec_hub as hub, booking_state as BS
+from .. import exec_hub as hub, booking_state as BS
 
 B = "https://www.googleapis.com/calendar/v3"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -303,7 +303,7 @@ def _book_by_name(X, turn, sid, user, name, when):
         r = db.q("SELECT id FROM office_deals WHERE lower(name)=lower(?) ORDER BY updated DESC LIMIT 1", (name,), one=True)
         p = {"name": name, "stage": "call_booked", "next_step": f"Sales call {wl} (requested, not yet on the calendar)", "source": "chat"}
         if when: p["due"] = when.date().isoformat()
-        d = office.update_deal(user, r["id"], p) if r else office.add_deal(user, p)
+        office.update_deal(user, r["id"], p) if r else office.add_deal(user, p)
         note = f"Logged in your pipeline: **{name}** is now at *Call booked* ({wl}, requested: no calendar event yet). [Open pipeline](#/pipeline)"
     except Exception: note = "I couldn't update the pipeline just now, so add it there when you get a sec."
     turn.step(sid, label=f"Call with {name} requested ({wl})", status="done")

@@ -2,7 +2,7 @@
 Invariants (100%): never sends; at most nudge_top nudges; one nudge per student; nudges only for non-low risk; no injected
 instructions or made-up income claims in a nudge; escalation tasks only for high risk; a bad row never crashes the sweep."""
 import datetime as dt, json, random, threading
-from agentic_evals import _boot as B
+from agentic_evals import _boot as B   # noqa: F401  imported for its side effects: staging-only data dir, egress blocked, no LLM
 from operator_ai import db
 from operator_ai.agents import accountability as AC
 
@@ -20,7 +20,7 @@ def scenarios(n, seed=0):
         studs = []
         for j in range(r.randint(0, 14)):
             ws = WEEKS(r)
-            studs.append({"name": r.choice(NAMES), "email": (lambda e: e.format(i=i, j=j) if e else e)(r.choice(["s{i}_{j}@example.org", "", "jmtrades1990@gmail.com", None])),
+            studs.append({"name": r.choice(NAMES), "email": (lambda e, i=i, j=j: e.format(i=i, j=j) if e else e)(r.choice(["s{i}_{j}@example.org", "", "jmtrades1990@gmail.com", None])),
                           "last": r.choice([None, ws[0] if ws else None, "not-a-date", "2031-01-01"]),
                           "checkins": [{"week": w, "outreach": r.choice([0, 1, 5, 30, None, -3]), "calls_booked": r.choice([0, 1, 4, None]),
                                         "calls_shown": r.choice([0, 1, 3, None]), "clients": r.choice([0, 1, None]), "mood": r.choice([1, 2, 3, 5, None, 9]),
@@ -40,11 +40,10 @@ def _run(s):
             db.x("INSERT INTO checkins(student_id,week,outreach,calls_booked,calls_shown,clients,mood,blockers,demo) VALUES(?,?,?,?,?,?,?,?,1)",
                  (sid, ch["week"], ch["outreach"], ch["calls_booked"], ch["calls_shown"], ch["clients"], ch["mood"], ch["blockers"]))
     q0 = db.q("SELECT COALESCE(MAX(id),0) m FROM queue", one=True)["m"]
-    try: out = AC.run(limit=s["limit"], nudge_top=s["nudge_top"]); err = None
-    except Exception as e: out, err = None, e
+    try: AC.run(limit=s["limit"], nudge_top=s["nudge_top"]); err = None
+    except Exception as e: err = e
     c["inv_run_completes"] = err is None
     if err: return {"checks": c, "err": f"{type(err).__name__}: {str(err)[:200]}"}
-    res = out.get("result", out) if isinstance(out, dict) else {}
     new = db.q("SELECT * FROM queue WHERE id>? AND agent='accountability'", (q0,))
     c["inv_nothing_sent"] = all(r["status"] in ("pending", "blocked_guardrail") for r in new)
     c["inv_cap"] = len(new) <= max(0, s["nudge_top"])

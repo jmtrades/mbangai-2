@@ -23,7 +23,7 @@ Guards on every platform send (re-checked when the approved action runs):
 The verification code is the member's own transactional mail (no approval, rule 0.3.2) but uses the same switches and transport."""
 import hashlib, hmac, json, os, re, secrets, time
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.responses import HTMLResponse
 
 from . import auth, db, settings

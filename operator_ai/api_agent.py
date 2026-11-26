@@ -4,7 +4,7 @@ import asyncio, json
 from . import member_context   # P9 #13: the one member-context contract
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
-from . import agent, agent_memory, auth, browse, mbang, tenancy, uploads, voice, workers
+from . import agent, agent_memory, auth, browse, uploads, voice
 from . import validate as V
 
 router = APIRouter()

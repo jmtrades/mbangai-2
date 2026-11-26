@@ -405,7 +405,6 @@ def _owner_notice(title, body=""):
 def _issue_pending(request, email, kind, display="", business=""):
     """Create or re-issue the single-use token for (email, kind). Returns the raw token, or None when the per-address cap is reached
     (old token stays revoked either way, so a flood of requests leaves at most ONE live token per address)."""
-    from . import signup_mail
     now = time.time(); ttl = TOKEN_TTL_MIN() * 60
     row = tenancy.reg_exec("SELECT * FROM pending_signups WHERE email_lower=? AND kind=?", (email, kind), one=True)
     attempts = 0
@@ -514,7 +513,6 @@ def signup_start(request: Request, p: dict = Body(...)):
     if not EMAIL_RX.match(email): raise HTTPException(400, "Enter a valid email address, like you@yourbusiness.com")
     if not p.get("accept_terms"): raise HTTPException(400, "Please confirm you've read the terms and privacy notice")
     _check_signup_email(email); _check_daily_cap()   # P1-SEC-3: no throwaway inboxes; no link mailed once today's cap is reached
-    from . import signup_mail
     _check_mail("sign-up")   # honest: never "we've sent a link" when nothing can be sent (or the provider refused our settings)
     if not business: business = (display.split(" ")[0] or "My") + "'s business"
     out = {"ok": True, "message": NEUTRAL_START, "expires_minutes": TOKEN_TTL_MIN(), "mail_hint": mail_hint()}
@@ -557,7 +555,6 @@ def signup_resend(request: Request, p: dict = Body(...)):
     _limit(request, "signup_resend", int(__import__("os").environ.get("OPERATOR_SIGNUP_START_PER_IP_HOUR", "30")))
     email = _s(p, "email", 120).lower()
     if not EMAIL_RX.match(email): raise HTTPException(400, "Enter a valid email address, like you@yourbusiness.com")
-    from . import signup_mail
     _check_mail("sign-up")
     out = {"ok": True, "message": NEUTRAL_RESEND, "expires_minutes": TOKEN_TTL_MIN(), "mail_hint": mail_hint()}
     row = tenancy.reg_exec("SELECT * FROM pending_signups WHERE email_lower=? AND kind='signup'", (email,), one=True)
@@ -635,7 +632,6 @@ def reset_start(request: Request, p: dict = Body(...)):
     _limit(request, "reset_start", 20)
     email = _s(p, "email", 120).lower()
     if not EMAIL_RX.match(email): raise HTTPException(400, "Enter the email address you sign in with")
-    from . import signup_mail
     _check_mail("password reset")
     out = {"ok": True, "message": NEUTRAL_RESET, "expires_minutes": TOKEN_TTL_MIN()}
     blk = _blocked(email)
@@ -670,7 +666,10 @@ def reset_verify(request: Request, resp: Response, p: dict = Body(...)):
         from . import mfa as _mfa   # master e3: a password reset never skips the second factor; sign in again with the code
         tok = None if _mfa.enabled(u) else auth._session(u, prefix=f"T.{t['id']}.")
     auth.clear_failures(client_ip(request), email)
-    if tok: _set_cookie(resp, tok)
+    if tok:
+        _set_cookie(resp, tok)
+        kd = auth.remember_device(email)   # P0-12: the browser that proved the mailbox is this account's one known device now
+        if kd: resp.set_cookie(auth.DEVICE_COOKIE, kd, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE, max_age=auth.DEVICE_TTL)
     return {"ok": True, "signed_in": bool(tok), "recovery_code": _new_recovery(email),
             "recovery_note": "Your password is changed and other devices are signed out. Here's a NEW recovery code (the old one no longer works). Save it; it's shown only now."}
 

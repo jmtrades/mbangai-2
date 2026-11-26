@@ -1,6 +1,6 @@
 """Harness self-tests (no operator_ai needed): ledger pricing, the shared $75 hard stop, the llm hook for trees without
 operator_ai/eval_spend.py, resume, and the report gate. Run:  $CAPPED $PY -m pytest -q evals/test_harness.py"""
-import json, os, sys, types, pytest
+import json, types, pytest
 
 @pytest.fixture
 def led(tmp_path, monkeypatch):

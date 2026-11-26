@@ -52,7 +52,7 @@ def test_member_lead_requested_slot_and_fallback_reply_is_clean():
 
 
 def test_member_lead_queues_reply_booking_followups_and_shows_reply(monkeypatch):
-    from operator_ai import agent_lead, member_lead as ML, tenancy, settings, db
+    from operator_ai import member_lead as ML, tenancy, settings, db
     monkeypatch.setattr(tenancy, "is_client", lambda: True)
     db.init(); settings.put("business", BIZ)
     said, ev = [], []

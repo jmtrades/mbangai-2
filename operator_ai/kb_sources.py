@@ -236,7 +236,7 @@ def vtt_to_lines(vtt, words_per_line=45):
         if line.isdigit(): continue
         txt = re.sub(r"\s+", " ", _TAG.sub("", line)).replace("&gt;", ">").replace("&lt;", "<").replace("&amp;", "&").replace("&nbsp;", " ").strip()
         if txt and not txt.startswith("["): cues.append((cur_t, txt))
-    words, out_words = [], []          # de-duplicate rolling captions: drop a cue line identical to the previous kept line
+    words, _out_words = [], []          # de-duplicate rolling captions: drop a cue line identical to the previous kept line
     prev = None
     for t, txt in cues:
         if txt == prev: continue

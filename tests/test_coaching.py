@@ -1,6 +1,6 @@
 """M5 part 1: student coaching mode (line-level fixes, zero AI)."""
 import re
-from operator_ai import coaching, critique, guardrails
+from operator_ai import coaching, critique
 from operator_ai.diagnostic import _src
 from tests.test_v2 import client
 

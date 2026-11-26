@@ -26,7 +26,7 @@ def _owner_only_live(turn, sid, user, aid, what):
 
 def _profile(user):
     try:
-        from . import workers; return member_context.profile(user["username"]) or {}
+        return member_context.profile(user["username"]) or {}
     except Exception: return {}
 
 def connect_card(turn, aid, user, note=""):

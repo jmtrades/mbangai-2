@@ -3,10 +3,9 @@
 - member JSON (stored chat cards, coaching/critique-shaped payloads) carries no outside name, platform name, slug, path or file;
 - previews are <= 15 words; the owner-only verification view shows the real path/corpus; members get 403 there;
 - the built bundle (if present) ships no outside name as literal text."""
-import json, re, time, uuid
+import json, re, time
 from pathlib import Path
 import pytest
-from fastapi.testclient import TestClient
 from operator_ai import attribution as at, config, db, tenancy, kb_sources
 from tests.exec_fakes import net, OWNER  # noqa: F401
 from tests.test_api_exec import app, P, PW  # noqa: F401

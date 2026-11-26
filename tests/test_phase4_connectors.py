@@ -1,7 +1,7 @@
 """Phase 4: connectors. Ones whose platform keys exist connect, show Connected and disconnect; ones without keys (or that the provider
 still rejects) show "Coming soon" to members, never env names or redirect URIs. No network: the providers are the test doubles."""
 import json
-from operator_ai import connections, connector_states as cs, oauth_connect as oc, tenancy
+from operator_ai import connections, connector_states as cs, oauth_connect as oc
 from tests.exec_fakes import net  # noqa: F401
 from tests.test_api_exec import app, owner  # noqa: F401
 from tests.test_oauth_connect import ENV, BASE, creds, _go, _cb  # noqa: F401

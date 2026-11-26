@@ -6,7 +6,7 @@ The inventory is built from the read-only transcripts + SOPs (launch-e2e/capmap/
 model), title + description, normalised, stored float16 per row. Re-running replaces the table (idempotent)."""
 import json, sys, time, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from operator_ai import capmap, config
+from operator_ai import capmap
 
 def main(a):
     items = json.load(open(a[0]))

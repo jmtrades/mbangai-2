@@ -5,7 +5,7 @@ import datetime as dt, json, os, subprocess, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ.pop("OPERATOR_META_AD_LIBRARY_TOKEN", None); os.environ.pop("OPERATOR_FOREPLAY_API_KEY", None)
-from operator_ai.funnel_engine import discovery, engine as EN, gate as Q   # noqa: E402
+from operator_ai.funnel_engine import engine as EN   # noqa: E402
 
 NICHES = [("business coaching", "1:1 coaching for new coaches", "new coaches with no clients", "sign their first three clients"),
           ("fitness for busy mums", "a 5-day home workout challenge", "busy mums with 20 minutes a day", "build a workout habit that sticks"),

@@ -1,7 +1,7 @@
 """Video pipeline -> TikTok A/B hook test: one ad group per hook, always behind the owner's tap, practice by default; live needs public signed links."""
-import json, time
+import time
 import pytest
-from operator_ai import tenancy, exec_hub as hub, db, video_ads as VA, oauth_connect
+from operator_ai import tenancy, exec_hub as hub, video_ads as VA, oauth_connect
 from tests.exec_fakes import net, tenant, OWNER  # noqa: F401
 from tests.test_exec_tiktok import CONN, _wire
 

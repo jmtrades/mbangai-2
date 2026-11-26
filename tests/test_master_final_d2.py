@@ -7,7 +7,7 @@
   to the owner's #/queue; members get 403 on the owner routes.
 - "Agent runs & evals" shows a plain empty state instead of bare headers; failed reads are plain words, never raw error text.
 All fixtures are local; nothing is sent anywhere."""
-import json, re, time
+import json, re
 from pathlib import Path
 from operator_ai import tenancy, db, credits, owner_command as oc
 from tests.exec_fakes import net, OWNER  # noqa: F401

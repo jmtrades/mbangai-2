@@ -637,6 +637,8 @@ def _clean_saved_answer(r):
     return r
 
 def _classic(): return (STATIC / "index.html").read_text(encoding="utf-8").replace("{{BRAND}}", config.brand())   # platform chrome: the product name (addendum s.1), not the editable business-brand setting
+# P0-04: the classic page is one file with an inline script and inline handlers, so its policy allows inline script but nothing off this origin.
+_CLASSIC_CSP = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'self'"
 def _anon(request):
     """Phase 4 (door_gate): no live session on this request (the middleware has already bound the right workspace database)."""
     if request is None: return False
@@ -648,8 +650,8 @@ def home(request: Request = None):
     """The new interface (web/dist) is the default since 21 Oct 12:53 BST; the classic UI stays reachable at /classic/.
     If the new UI isn't built, / falls back to the classic UI so the app never shows a blank page.
     Phase 4: a visitor without a session gets the public landing page (door.html) only; members get the app."""
-    if not (WEB_DIST / "index.html").exists(): return HTMLResponse(_classic())
-    from . import live_ops as _lo_home, door_gate as _dg
+    if not (WEB_DIST / "index.html").exists(): return HTMLResponse(_classic(), headers={"Content-Security-Policy": _CLASSIC_CSP})
+    from . import door_gate as _dg
     page = "door.html" if (_dg.built(WEB_DIST) and _anon(request)) else "index.html"
     from . import public_site as _ps_home
     if _ps_home.public_index(request):   # launch D (13 Nov: also on the real public host mbangai.com): the home page is indexable only in production (robots.txt agrees); dev/staging stay noindex
@@ -672,7 +674,7 @@ def classic_redirect(request: Request):
 @app.get("/classic/", response_class=HTMLResponse, include_in_schema=False)
 def classic(request: Request):
     if not _classic_ok(request): raise HTTPException(404, "Not found")
-    return _classic()
+    return HTMLResponse(_classic(), headers={"Content-Security-Policy": _CLASSIC_CSP})
 
 # ---- health ----
 @app.api_route("/health", methods=["GET", "HEAD"])   # F-110: uptime monitors probe with HEAD (was 405)
@@ -716,6 +718,25 @@ def _job_workers():
         return 0, "leader_stale"
     except Exception: return jobs.alive(), "self"
 _READY = {"at": 0.0, "body": None}
+# Launch day P0-11 (NEW-28): a follower that read the leader's heartbeat as stale dropped its good cached "ready" and recomputed a
+# 503. The heartbeat is written every HB_S (15 s) and is stale after HB_STALE_S (60 s), so one late write on a busy leader, or one
+# unreadable read of the file, flipped /ready. A late heartbeat from a leader that still HOLDS THE LOCK (the kernel releases it when
+# the process dies) is a blip: the cached answer keeps being served, marked workers_source "leader_stale", while the heartbeat is at
+# most LEADER_BLIP_GRACE_S past stale and the cached answer is younger than LEADER_BLIP_CACHE_S (nothing can refresh it meanwhile).
+# Past either limit, or with the lock released, it is the 503 it always was (AG-35).
+LEADER_BLIP_GRACE_S = 60
+LEADER_BLIP_CACHE_S = 120
+def _leader_blip(src, age):
+    """True when a stale-leader reading should not cost a cached 'ready' of this age."""
+    if src != "leader_stale" or _READY["body"] is None or age > LEADER_BLIP_CACHE_S: return False
+    try:
+        from . import leader as _ld
+        if _ld.role() == "leader" or _ld.is_leader(): return False   # only a follower reads someone else's heartbeat
+        c = _ld.cluster(); hb = c.get("hb_age_s")
+        return bool(c.get("leader_held")) and (hb is None or hb <= _ld.HB_STALE_S + LEADER_BLIP_GRACE_S)
+    except Exception: return False
+def _blip_answer(hit, age):
+    return JSONResponse({**hit, "workers_source": "leader_stale", "age_s": round(age, 1)}, status_code=200)
 # P0-07 / C-24 / v4 B3: probes never wait on their slow checks. Once an answer exists it is served at once, at ANY age (live: the first
 # /ready after a 5 minute idle recomputed inline, 3.6-4.6 s); when it is older than its window a background thread refreshes it
 # (stale-while-revalidate). Only the refresh is time-limited: one running longer than PROBE_HARD_S no longer blocks the next one. A
@@ -769,6 +790,7 @@ def _ready_cached():
         if jw > 0:
             if age >= 5: _refresh_bg("ready", _ready_compute)
             return _probe_stale("ready", age) or JSONResponse({**hit, "workers": jw, "workers_source": src, "age_s": round(age, 1)}, status_code=200)
+        if _leader_blip(src, age): return _blip_answer(hit, age)   # P0-11: a late heartbeat, not a lost leader
         _READY.update(at=0.0, body=None)
     return None
 def ready():
@@ -784,6 +806,7 @@ def ready():
         if jw > 0:
             if age >= 5: _refresh_bg("ready", _ready_compute)
             return _probe_stale("ready", age) or JSONResponse({**hit, "workers": jw, "workers_source": src, "age_s": round(age, 1)}, status_code=200)
+        if _leader_blip(src, age): return _blip_answer(hit, age)   # P0-11: a late heartbeat, not a lost leader
         _READY.update(at=0.0, body=None)
     code, body = _ready_compute()
     return JSONResponse(body, status_code=code)
@@ -796,6 +819,10 @@ def _ready_compute():
                   "embeddings": STATE["embeddings"], "llm": llm.status(probe=False)["state"], **_live_status()}
     finally: db.unbind(dtok); _tn._CUR.reset(tok)
     ok = checks["db"] and checks["index"] and checks["workers"] > 0
+    if not ok and checks["db"] and checks["index"]:   # P0-11: only the worker count is missing, and only because the heartbeat is late
+        hit = _READY["body"]; age = time.time() - _READY["at"]
+        if hit is not None and _leader_blip(src, age):
+            return 200, {**hit, "workers_source": "leader_stale", "age_s": round(age, 1)}   # the cache and its age are left as they are
     body = {"ready": ok, **checks}; _READY.update(at=time.time(), body=body if ok else None)   # only "ready" is cached
     return (200 if ok else 503), body
 def _sys_metrics():
@@ -1811,6 +1838,7 @@ app.add_middleware(_domain_routes.HostRouter)   # registered funnel domain in Ho
 from . import edge_guard as _edge_guard; app.add_middleware(_edge_guard.EdgeGuard)   # G1: member pages sandboxed / pages domain; G9: HEAD on public pages
 from . import live_ops as _live_ops_guard
 _live_ops_guard.install_production_guard(app)   # section 17: seed/reset/sample/simulate routes answer 403 in production (outermost)
+from . import csrf_guard as _csrf_guard; _csrf_guard.install(app)   # P0-09: inside public_edge (its 403 gets HSTS) and the request log
 from . import public_edge as _public_edge; _public_edge.install(app, config.BRAND)   # inside the request log (added before it), so edge refusals are logged too
 from . import request_log as _request_log; app.add_middleware(_request_log.RequestLogMiddleware)   # one redacted JSON line per API request; added last so it wraps the guard too
 def _boot_warm():
@@ -1863,7 +1891,6 @@ async def _threads():
     anyio.to_thread.current_default_thread_limiter().total_tokens = int(__import__("os").environ.get("OPERATOR_THREADS", "120"))
 @app.get("/api/capacity")
 def capacity(u=Depends(auth.require("console"))):
-    import anyio
     from . import global_cap
     return {"llm": llm.inflight(), "threads": int(__import__("os").environ.get("OPERATOR_THREADS", "120")), "ai_daily_members": global_cap.status()}
 

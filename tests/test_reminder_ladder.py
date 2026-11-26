@@ -6,7 +6,7 @@ show-rate promises. Offline: no provider, no sends; every draft is a pending app
 import datetime as dt, json, re, pytest
 from zoneinfo import ZoneInfo
 from fastapi import HTTPException
-from operator_ai import tenancy, sites, db, llm, vslfunnel as V, booking_state as BS, reminder_ladder as RL
+from operator_ai import tenancy, db, llm, vslfunnel as V, booking_state as BS, reminder_ladder as RL
 from tests.exec_fakes import tenant, OWNER
 from tests.test_vslfunnel import _build
 
@@ -133,7 +133,7 @@ def test_event_matrix_qualified_and_confirmed_only():
         assert "ev=Lead" not in h and "ev=Schedule" not in h                        # soft fail is not a qualified conversion
         h = V.render_page(m, "confirm", {"lead": {"route": "Q", "px": {}, "token": "t" * 16, "answers": {}, "booking_id": rec["id"]}, "utm": {}, "tracking_consent": True})
         assert "ev=Schedule" in h
-        x = BS.cancel(rec["id"], "lead asked")
+        BS.cancel(rec["id"], "lead asked")
         h = V.render_page(m, "confirm", {"lead": {"route": "Q", "px": {}, "token": "t" * 16, "answers": {}, "booking_id": rec["id"]}, "utm": {}, "tracking_consent": True})
         assert "cancelled" in h.lower() and "ev=Schedule" not in h and "ev=Lead" not in h and not BOOKED.search(h)
 

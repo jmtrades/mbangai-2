@@ -1,5 +1,5 @@
 """Real databases (owner + client tenants) never get fictional sample rows; the pitch demo keeps its labelled fixtures."""
-import os, sqlite3, subprocess, sys, tempfile
+import sqlite3, subprocess, sys, tempfile
 from pathlib import Path
 import pytest
 from operator_ai import db, live_ops

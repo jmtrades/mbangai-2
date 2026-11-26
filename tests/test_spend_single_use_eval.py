@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from operator_ai import ai_ledger as L
-from operator_ai import config, llm
+from operator_ai import config
 from tests import _spend_fixture as F
 
 ROOT = Path(__file__).resolve().parents[1]

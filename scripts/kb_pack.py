@@ -22,12 +22,13 @@ def reuse_vectors(ix, key):
     return len(embeddings.REUSE)
 
 def legacy_reuse(limit=2):
-    """Older embeddings that have no pack: match them through the newest pickled indexes (heavy; only in this process)."""
-    import pickle, gc
+    """Older embeddings that have no pack: match them through the newest cached indexes (heavy; only in this process).
+    P0-08: read through index.read_any (the .ix1.npz form, or a legacy file through the restricted reader); never plain pickle."""
+    import gc
     n = 0
-    for p in sorted(config.DATA_DIR.glob("index*.pkl"), key=lambda p: p.stat().st_mtime, reverse=True)[:6]:
+    for p in index.cache_files()[:6]:
         try:
-            chunks = pickle.load(open(p, "rb")).chunks; e = embeddings.EMB_DIR / f"emb_{embeddings._key(chunks)}.npy"
+            chunks = index.read_any(p).chunks; e = embeddings.EMB_DIR / f"emb_{embeddings._key(chunks)}.npy"
             if e.exists():
                 m = np.load(e, mmap_mode="r")
                 for c, v in zip(chunks, m): embeddings.REUSE.setdefault((c.id, len(c.text)), np.array(v))
@@ -50,7 +51,7 @@ def main():
     pk = kbstore.PackedIndex(kbstore.pack_dir(config.DATA_DIR, sig)); key = pk.emb_key
     out = embeddings.EMB_DIR / f"emb_{key}.npy"
     if a.no_embed or out.exists(): print("embeddings:", "skipped" if a.no_embed else "already built", out.name); return 0
-    n = reuse_vectors(pk, key)
+    reuse_vectors(pk, key)
     ids, tx, ti = pk.cols["id"], pk.cols["text"], pk.cols["title"]
     hit = sum(1 for i in range(pk.N) if (ids.get(i), len(tx.get(i))) in embeddings.REUSE)
     if hit < pk.N * 0.5: legacy_reuse()

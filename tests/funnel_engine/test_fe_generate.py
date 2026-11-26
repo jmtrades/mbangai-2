@@ -5,7 +5,6 @@ from urllib.parse import unquote
 import pytest
 from operator_ai import profile_funnel as PF
 from operator_ai.funnel_engine import teardown as T, blueprint as B, generate as G, sections as S
-from operator_ai.funnel_engine import htmltree
 
 FIX = os.path.join(os.path.dirname(os.path.dirname(__file__)), "fixtures", "refs", "r001")
 

@@ -3,7 +3,6 @@ Checkout adapter in SETUP/TEST mode (no real charges), webhook credited once in 
 All workspaces here are DEMO test workspaces; no network."""
 import json, time
 import pytest
-from fastapi.testclient import TestClient
 from operator_ai import tenancy, db, usage, credits, console
 from tests.test_api_exec import app, owner  # noqa: F401
 from tests.test_edge_cases import boss  # noqa: F401
@@ -85,7 +84,6 @@ def test_stripe_test_mode_checkout_and_webhook_credited_once_in_payer_only(app, 
         assert _hook(ev)["credited"] == 5000 and _hook({**ev, "id": "evt_cr_2"})["duplicate"]
         forged = {**ev, "id": "evt_cr_3", "data": {"object": {**ev["data"]["object"], "metadata": {"credit_order": co["order"], "tenant": tb}}}}
         assert _hook(forged)["error"] == "KeyError"                                        # another workspace can't claim A's order
-        wrong = {**ev, "id": "evt_cr_4", "data": {"object": {**ev["data"]["object"], "id": "cs_other"}}}
     assert a.get("/api/credits").json()["topup_left"] == 5000 and b.get("/api/credits").json()["topup_left"] == 0
     assert b.post(f"/api/credits/orders/{co['order']}/test-complete").status_code in (403, 404)   # B can't complete A's orders (A-2: no member can)
     monkeypatch.setenv("OPERATOR_STRIPE_PLATFORM_SECRET_KEY", "sk_live_DEMO_not_real")       # live key, live sales not switched on

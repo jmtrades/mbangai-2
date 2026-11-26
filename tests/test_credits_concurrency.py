@@ -1,6 +1,6 @@
 """Credits under real concurrency: 6 separate PROCESSES x 4 threads hit one workspace at once. Prepaid reserve never overdraws,
 post-paid debit never goes below zero, and a replayed top-up webhook credits exactly once. DEMO test workspace; no network."""
-import json, os, sqlite3, subprocess, sys, time
+import os, sqlite3, subprocess, sys, time
 import pytest
 from operator_ai import tenancy, db, credits
 from tests.test_api_exec import app, owner  # noqa: F401

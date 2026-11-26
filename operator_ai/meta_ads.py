@@ -205,7 +205,6 @@ def assets(transport=None):
 
 def select(account_id, page_id, pixel_id, by, names=None, currency=None):
     from . import connections
-    from .live import meta
     if not re.fullmatch(r"act_\d+", account_id or ""): raise ValueError("ad account id must look like act_123")
     connections.save("meta_ads", {"ad_account_id": account_id, "page_id": page_id or "", "pixel_id": pixel_id or ""}, by)
     from . import test_accounts as TA

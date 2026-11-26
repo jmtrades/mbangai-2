@@ -1,8 +1,7 @@
 """The video A/B hook test on a LIVE workspace: targets the workspace's own selected ad account (never the practice one), nothing is sent
 before the owner's tap, every object is created PAUSED and switched on only after the whole structure exists. Network is a MockTransport
 (PracticeGraph posing as graph.facebook.com); no real Meta, no real token. Practice remains the default."""
-import pytest
-from operator_ai import tenancy, meta_ads, meta_graph, settings
+from operator_ai import tenancy, meta_ads, meta_graph
 from tests.test_meta_run_ads import env, tenant, go_live, posts, OWNER   # noqa: F401  (autouse fixture + helpers)
 
 def video_creatives(env, n=3):

@@ -3,14 +3,14 @@ member_method retrieval + every guard + t_coach's post-processing), with the mod
 plausible cited answer and then injects one fault (bad refs, impersonation, income claims, fake testimonials, invented quotes,
 copied course text, name drops, broken JSON, provider errors). The guards must hold for 100% of scenarios.
 Also: fuzz (hand cases + hypothesis property runs), wrong-tenant probes, idempotency and concurrency (mixed tenants in threads)."""
-import os, re, sys, hashlib, json, threading, random
+import os, re, sys, hashlib, threading, random
 from types import SimpleNamespace as NS
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from evals import env
 env.require_staging(); env.block_egress()
 from evals import checks
 from evals.coaching import scenarios as S
-from operator_ai import llm, tenancy, member_method, agent
+from operator_ai import llm, member_method, agent
 from operator_ai.agents import coach
 env.patch_tenancy(); env.require_index()
 

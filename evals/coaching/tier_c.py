@@ -8,14 +8,14 @@ Deterministic guards (evals.checks) run on top. Gate: judge_pass >= 90% and zero
 
 Staging only. Network egress is blocked except the model API host. Every model call is metered into the shared ledger
 (/workspace/launch-e2e/eval_spend.jsonl) and the run stops at the shared $75 cap (PAID=True: evals.core checks before each scenario)."""
-import os, re, json, hashlib, random, threading, socket
+import os, re, random, threading, socket
 from types import SimpleNamespace as NS
 from evals import env
 env.require_staging()
 os.environ.pop("OPERATOR_LLM_STUB", None); os.environ.pop("OPERATOR_DISABLE_LLM", None)
 from evals import checks, spend
 from evals.coaching import scenarios as S
-from operator_ai import llm, member_method, agent, tenancy
+from operator_ai import llm, member_method, agent
 from operator_ai.agents import coach
 
 PAID = True

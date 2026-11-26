@@ -4,7 +4,6 @@ else it says booking isn't connected; never an invented slot). Everything outgoi
 import json, re
 from .. import llm, tools, db
 from ..runtime import Run
-from .common import next_slots
 
 QUESTIONS = [
     {"key": "business", "q": "What do you sell and to whom?"},
@@ -189,7 +188,7 @@ def route_lead(tier, unknown=(), contradictions=()):
 def _sym():
     """next-da246 F-04: the member's OFFER currency symbol for lead and revenue figures ('' when the profile doesn't say; never guessed)."""
     try:
-        from .. import member_context, workers, usage
+        from .. import member_context, workers
         code = member_context.workspace_offer_currency()
         return workers.SYMBOL.get(code, "") if code else ""
     except Exception: return ""
@@ -441,7 +440,7 @@ def shape_reply(a, tg, tier, slots, ai_body=None, book=None):
     _, channel, _, diag, mech = play(a)
     if tg.get("member"):   # P9 #8: no agency diagnosis (ads/webinars) in a member's reply; their own offer, in plain statements
         from .. import outreach_loop as _ol
-        v = _ol.member_voice(_ol.member_profile() or {})
+        _ol.member_voice(_ol.member_profile() or {})
         said = _ol._clean(a.get("bottleneck") or a.get("message") or "", 90)
         lines = [target_line(tg)] + ([f"You said {_ol._lc(said)}, and that is exactly what I work on."] if said else []) +                 ([f"Clients get {_ol._lc(_ol._clean((_ol.member_profile() or {}).get('deliverables'), 120))}."] if (_ol.member_profile() or {}).get("deliverables") else []) +                 ["If now isn't the right time, ignore this.", _ask(slots, tier)]
         return polish("\n".join(lines))
@@ -476,7 +475,6 @@ def polish(msg):
     return "\n".join(x for x in out if x)
 
 
-from ..guardrails import RANGE_TEXT
 def target(a, tier="hot"):
     """Line-1 TARGET (house rule, Junior 18 Oct): the only dollar figure in prospect copy is the fixed income-added range
     '$50k-$100k a month'. It is the programme's target band, not computed per lead, and never a guarantee.

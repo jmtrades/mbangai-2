@@ -111,7 +111,7 @@ def test_opted_out_cancelled_and_never_contact_are_suppressed_everywhere(ws, mon
     from operator_ai.live.gcal import NEVER_INVITE
     from operator_ai import settings
     asset(n=4)
-    o = lead("Opt Out", "optout@example.com", days_old=40, status="do_not_contact")
+    lead("Opt Out", "optout@example.com", days_old=40, status="do_not_contact")
     k = lead("Can Celled", "cancel@example.com", days_old=40, status="cancelled")
     n = lead("Nev Er", sorted(NEVER_INVITE)[0], days_old=40)
     u = lead("Un Sub", "unsub@example.com", days_old=40); settings.put("ex_email_suppress", ["unsub@example.com"], "owner")
@@ -143,8 +143,8 @@ def test_cleaner_assignment_records_transfer_and_excludes_fresh_and_never_contac
     worked = lead("Worked Lead", "worked@example.com", days_old=40)
     old = lead("Old Lead", "old@example.com", days_old=40)
     older = lead("Older Lead", "older@example.com", days_old=60)
-    nev = lead("Never Lead", sorted(NEVER_INVITE)[0], days_old=60)
-    rep = lead("Replied Lead", "rep@example.com", days_old=60, status="replied")
+    lead("Never Lead", sorted(NEVER_INVITE)[0], days_old=60)
+    lead("Replied Lead", "rep@example.com", days_old=60, status="replied")
     # the closer worked 'worked' last week: a draft exists, approved and delivered
     assert LF.draft(db.q("SELECT * FROM leads WHERE id=?", (worked,), one=True), 3, NOW - 6 * DAY, owner="owner")["queue_id"]
     r = fu_rows(worked)[0]; m = json.loads(r["meta"]); m["delivery"] = {"ok": True, "at": NOW - 6 * DAY}

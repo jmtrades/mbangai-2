@@ -67,7 +67,7 @@ def parse_xwd(data: bytes):
     from PIL import Image
     if len(data) < 100: raise ValueError("not an XWD dump")
     f = struct.unpack(">25I", data[:100])
-    header_size, version, fmt, depth, width, height = f[0], f[1], f[2], f[3], f[4], f[5]
+    header_size, version, fmt, _depth, width, height = f[0], f[1], f[2], f[3], f[4], f[5]
     byte_order, bpp, bpl, ncolors = f[7], f[11], f[12], f[19]
     rmask, gmask, bmask = f[14], f[15], f[16]
     if version != 7 or fmt != 2 or bpp not in (24, 32) or not (0 < width <= 8192 and 0 < height <= 8192): raise ValueError("unsupported XWD layout")

@@ -555,7 +555,7 @@ class _Turn:
     def say(self, s): self.said.append(s)
 
 def test_chat_tools_registered_routed_and_role_checked(w):
-    from operator_ai import agent, chat_ops_tools as CT, tenancy, db
+    from operator_ai import agent, chat_ops_tools as CT, tenancy
     assert CT.register() is True and "ops_practice_plan" in agent.TOOLS and agent.LABELS["ops_rev_share"] == "Rev-share agreements"
     stu = {"username": "ops-stu1-a", "role": "student"}; boss = {"username": "ops-boss-a", "role": "owner"}
     plan, how = CT.route("show me my practice plan", None, stu); assert how == "ops" and plan["calls"][0]["tool"] == "ops_practice_plan"

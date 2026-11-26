@@ -2,7 +2,7 @@
 A-5 security quick wins (no session in /api/me, /api/corpus needs a login, HTML security headers, onrender host redirect)."""
 import json, time, uuid, pytest
 from fastapi.testclient import TestClient
-from operator_ai import app as A, footage_ads as FA, video_ads as VA, creative_jobs as cj, tenancy, credits, db
+from operator_ai import app as A, footage_ads as FA, video_ads as VA, creative_jobs as cj, tenancy, credits
 from tests.test_phase1b_footage import env, T, OWNER   # noqa: F401
 
 

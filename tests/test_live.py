@@ -29,7 +29,7 @@ def live_files(tmp_path, monkeypatch):
 
 def _clients():
     from operator_ai.app import app
-    from operator_ai import auth, db
+    from operator_ai import auth
     c = TestClient(app); c.__enter__()
     auth.create_user("live-owner-test", "owner", "Owner (live test)", pw="test-only-pw", demo=False)
     real = TestClient(app); real.__enter__()

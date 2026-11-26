@@ -1,9 +1,7 @@
 """CLAUDE_JUNIOR_ITEMS_d108d5db JI-08: HighLevel's marketplace app registers https://mbangai.com/oauth/crm/callback, so that is the
 redirect_uri the code sends (authorize AND token exchange). The old /api/oauth/callback/leadconnector route still accepts returns."""
-import json
 from pathlib import Path
 import pytest
-from fastapi.routing import APIRoute
 from operator_ai import oauth_connect as O, app as A
 
 ROOT = Path(__file__).resolve().parent.parent

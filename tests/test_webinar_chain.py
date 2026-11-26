@@ -1,5 +1,5 @@
 """M4 webinar chain + Junior's 21 Oct decisions: owner-only 1-1 notes, pricing guardrail scoped to prospect outreach."""
-import json, re
+import json
 from pathlib import Path
 import pytest
 from operator_ai import guardrails, critique as K, webinar_chain as W, kb_sources, config, db, llm
@@ -25,7 +25,6 @@ def _run():
     return o, calls
 
 def test_chain_end_to_end_demo_drafts_only():
-    from operator_ai import seed
     db.init()
     o, calls = _run()
     assert not calls                                                                     # zero AI

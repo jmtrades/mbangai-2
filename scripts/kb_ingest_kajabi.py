@@ -196,8 +196,6 @@ def run(dry=False):
     state = json.loads(sp.read_text()) if sp.exists() else {}
     sop_ids, rows = existing_sop_ids(), catalogue(); seen = set(); stats = dict(new=0, changed=0, unchanged=0, skipped=0)
     found = list(discover())
-    # a legacy flat transcript is dropped once the same lesson exists under videos/
-    vid_dirs = {f[4].name for f in found if f[4] is not None}
     for rel in [r for r in state if content_policy.is_excluded(path=r) or content_policy.is_excluded(doc_id=(state[r].get('rec') or {}).get('id', ''), url=(state[r].get('rec') or {}).get('url', ''))]:
         del state[rel]                                    # purge anything excluded after it was ingested
     for kind, rel, p, deps, vd in found:

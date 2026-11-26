@@ -1,7 +1,7 @@
 """Business memory for the chat agent: short facts the user asks it to remember ("remember my close rate is 22%"), shared across all
 their chats and fed into every build through the profile context. Private to the user; plain JSON under the data dir; the user can
 list and forget them. Never stores secrets (anything key/password-like is refused)."""
-import json, re, threading, time
+import json, re, threading
 from pathlib import Path
 from . import config
 

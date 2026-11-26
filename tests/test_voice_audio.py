@@ -8,10 +8,10 @@ EVIDENCE LEVELS IN THIS FILE (kept apart on purpose):
   LOCAL ENGINE tests named *_windows_sapi_* drive Windows' built-in offline System.Speech (stock voices 'Microsoft Zira/David
                Desktop') through the real SapiAdapter subprocess path. They are skipped off Windows / without System.Speech.
   NOT HERE     a real microphone in a real browser. That needs a person with a mic; nothing in this file claims it."""
-import json, os, struct, sys, threading, time, uuid
+import json, struct, sys, threading, time, uuid
 from types import SimpleNamespace as NS
 import pytest
-from operator_ai import db, auth, settings, tenancy, voice as V, voice_audio as VA, voice_clone as VC, voice_agent, meaning_guard as mg, tools, index, llm
+from operator_ai import db, auth, settings, tenancy, voice as V, voice_audio as VA, voice_clone as VC, voice_agent, tools, index, llm
 from tests.test_meaning_guard import RED, RED_CLAUSE, EV
 
 Q_IDENTITY = "Are you a real person?"

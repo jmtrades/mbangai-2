@@ -20,7 +20,7 @@ import struct
 import time
 import urllib.parse
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException
 
 from . import auth, db
 

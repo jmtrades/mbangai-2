@@ -1,7 +1,7 @@
-import json, os, tarfile, shutil, subprocess, tempfile
+import os, subprocess, sys
 from pathlib import Path
 import pytest
-from operator_ai import db, index, evaluation, actions, guardrails
+from operator_ai import db, index, evaluation, actions
 from operator_ai.adapters import ads as ads_mod
 from operator_ai.adapters.crm import MockCRM
 
@@ -50,6 +50,7 @@ def test_crm_mock_roundtrip():
     assert a["status"] == "executed"
     actions.rollback(a["id"]); assert MockCRM().get(a["result"]["id"]) is None
 
+@pytest.mark.skipif(sys.platform == "win32", reason="runs scripts/backup.sh and restore.sh directly as executables (shebang + exec bit), which Windows cannot do (WinError 193); tests/test_backup_restore.py runs the same round trip through bash")
 def test_backup_restore_roundtrip(tmp_path):
     root = Path(__file__).resolve().parent.parent
     d = tmp_path / "data"; d.mkdir()

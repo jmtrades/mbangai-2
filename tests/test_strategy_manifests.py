@@ -2,7 +2,7 @@
 evidence-gated transitions, readback verification and exec_hub-only execution. Analytics states (disconnected / empty / zero / partial /
 delayed) and incomparable accounts. CONTROLLED: fixtures are DEMO, the provider is a controlled fake / practice simulator, no network,
 no ad object / audience / upload / activation / budget mutation reaches any real account."""
-import os, uuid
+import os
 from decimal import Decimal
 
 import pytest
@@ -232,7 +232,7 @@ def test_live_strategy_launch_is_an_honest_hold_and_google_tiktok_stay_unsupport
         ops_ = hub.AREAS[AA.AREA[p]]["ops"]
         for op in ("duplicate", "launch_strategy"):
             with pytest.raises(hub.ExError) as e2:
-                (ops_[op].get("validate") or (lambda q: ops_[op]["run"](None, q, {"mode": "practice"})))({"platform": p})
+                (ops_[op].get("validate") or (lambda q, ops_=ops_, op=op: ops_[op]["run"](None, q, {"mode": "practice"})))({"platform": p})
             assert e2.value.kind == "unsupported"
     assert all(o.get("gate") for o in hub.AREAS["adsfix_meta"]["ops"].values())
 

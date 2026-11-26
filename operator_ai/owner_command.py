@@ -468,7 +468,7 @@ def providers():
     try:
         from . import exec_hub as hub, connections
         st = hub.all_status()
-    except Exception as e:
+    except Exception:
         return {"known": False, "why": "connection status could not be read just now", "areas": [], "counts": {}, "all_connected": False, "as_of": time.time()}
     areas = []
     for a in st:

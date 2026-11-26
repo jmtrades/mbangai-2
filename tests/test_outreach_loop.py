@@ -48,7 +48,6 @@ def test_draft_followup_and_booking_stay_in_range(env):
 def test_start_queues_opener_and_followups_nothing_sent(env):
     from operator_ai import db
     d = env["d"]
-    before = d.get("/api/queue").json() if False else None
     with db.use(db.DEMO_DB):
         q_before = db.q("SELECT COUNT(*) n FROM queue WHERE status='pending'", one=True)["n"]
         sent_before = db.q("SELECT COUNT(*) n FROM channel_messages WHERE status='delivered_mock'", one=True)["n"]

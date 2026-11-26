@@ -17,7 +17,7 @@ Edge cases: not connected (practice + connect card), empty account, partial perm
 rate limits (backoff + retry, then a partial result), expired login (reconnect card)."""
 from __future__ import annotations
 import datetime as dt, json, random, re, secrets, statistics, time
-from . import db, settings
+from . import db
 
 DEMO_TAG = "DEMO data from a simulated practice account. No real ad account was read or changed."
 PLATFORMS = ("meta", "google", "tiktok")
@@ -541,7 +541,7 @@ def fetch_meta(src, since, until, notes):
             if not pg.get("next"): break
             if i == 29:   # stopped before the end: say so, don't pass a truncated pull off as the whole account
                 missing.append({"what": f"{path.split('/')[-1]} beyond page 30", "why": "the pull stopped at the paging cap", "fix": "Analyse a shorter date range."}); break
-            after = (pg.get("cursors") or {}).get("after"); j = _retry(lambda: src.meta(path, **{**p, "after": after}), notes, "Meta paging")
+            after = (pg.get("cursors") or {}).get("after"); j = _retry(lambda after=after: src.meta(path, **{**p, "after": after}), notes, "Meta paging")
         return out
     groups = {}
     for s in paged(f"{acct_id}/adsets", fields="id,name,campaign_id,campaign{id,name,objective},daily_budget,lifetime_budget,effective_status,learning_stage_info", limit=200):
@@ -592,7 +592,7 @@ def fetch_google(src, since, until, notes):
     for ch in chunks:
         for r in ch.get("results") or []:
             c, m = r["campaign"], r.get("metrics") or {}; cid = str(c["id"])
-            g = groups.setdefault(cid, {"id": cid, "name": c.get("name"), "campaign_id": cid, "campaign": c.get("name"), "status": c.get("status"),
+            groups.setdefault(cid, {"id": cid, "name": c.get("name"), "campaign_id": cid, "campaign": c.get("name"), "status": c.get("status"),
                                         "budget": _f((r.get("campaignBudget") or {}).get("amountMicros")) / 1e6 or None, "learning": None,
                                         "budget_resource": (r.get("campaignBudget") or {}).get("resourceName")})
             a = ads.setdefault(cid, {"id": cid, "name": c.get("name"), "group_id": cid, "campaign_id": cid, "status": c.get("status"), "creative": None, "series": {}})
@@ -757,7 +757,6 @@ def detect(platform, data, target_cpa=None):
             row["fix"] = f"Keep it running: it still converts at {M(m['cpa'])} against {M(tcpa)} average." + (" " + fix if fix else "")
         F.append(row)
     glevel = GROUP_LEVEL[platform]; alevel = AD_LEVEL[platform]
-    group_of = {g["id"]: g for g in groups}
 
     # 1) creative fatigue: CTR falling while frequency climbs, on an ad that still takes real spend
     for a in ads:

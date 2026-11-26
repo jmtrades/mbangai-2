@@ -3,7 +3,7 @@ SSRF guard, screened by the same content policy + guardrails as Drive sync, and 
 ("kb-import-change") covers the batch; nothing enters the knowledge base until the owner approves, and even then it goes
 live at the next KB build (no rebuild is triggered here). In the demo workspace, approval is recorded but nothing is written.
 Live URL fetches need live_web_read_enabled (OFF by default); the DEMO pages on demo.operator.local work without network."""
-import hashlib, json, re, time
+import hashlib, json, time
 from pathlib import Path
 from . import db, drive_sync, workspace, settings
 

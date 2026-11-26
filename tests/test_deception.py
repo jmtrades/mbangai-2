@@ -1,7 +1,7 @@
 """Deceptive-tactics guardrail (Junior via Grok Bot, 21 Oct 11:57; source: Kajabi Live #26 commentary).
 Blocks in every mode: prospect outreach AND the student's own client assets. One positive + one negative per tactic,
 the real-deadline review path, and retrieved passages that teach a tactic being excluded (never turned into advice)."""
-import glob, re
+import glob
 from pathlib import Path
 import pytest
 from operator_ai import guardrails as g

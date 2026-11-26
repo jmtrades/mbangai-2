@@ -118,7 +118,7 @@ def test_health_answers_head_and_carries_headers_on_the_public_host(monkeypatch)
 # ---- F-100: Download my data ----
 def test_export_is_this_workspace_only_and_never_carries_secrets():
     import io, json, zipfile
-    from operator_ai import office, settings, tenancy, db
+    from operator_ai import office, settings, tenancy
     from tests.exec_fakes import tenant, OWNER
     a, b = tenant(), tenant()
     with tenancy.use(a):
@@ -176,7 +176,7 @@ def test_a_plain_approvals_question_still_gets_the_approvals_readout():
 
 @pytest.mark.parametrize("on", [True, False])
 def test_footage_question_is_answered_not_rendered(monkeypatch, on):
-    from operator_ai import agent, chat_howto, footage_ads, tenancy
+    from operator_ai import agent, footage_ads, tenancy
     from tests.exec_fakes import tenant, OWNER
     monkeypatch.setattr(footage_ads, "renders_enabled", lambda: on)
     with tenancy.use(tenant()):

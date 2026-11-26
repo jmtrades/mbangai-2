@@ -1,7 +1,7 @@
 """Scheduled posting: one approval for the plan, tick publishes when due via the IG/FB executor, missed/stopped/cancel, parsing, chat routing."""
-import datetime as dt, json, time, pytest
+import datetime as dt, time, pytest
 from zoneinfo import ZoneInfo
-from operator_ai import tenancy, db, settings, exec_hub as hub
+from operator_ai import tenancy, db, exec_hub as hub
 from operator_ai.areas import social_schedule as S
 from tests.exec_fakes import net, tenant, OWNER, COACH, Resp  # noqa: F401
 

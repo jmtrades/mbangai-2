@@ -1,6 +1,6 @@
 """Chat tools for research-first ads (w3). ad_research: show what's winning (evidence cards) + adapted concepts.
 research_ads: research -> fresh copy in the winners' structure -> claims guard -> render (in-house / Higgsfield) -> launch on one-tap approval."""
-import re, threading, time, traceback
+import re, time, traceback
 from . import member_context   # P9 #13: the one member-context contract
 from . import agent, ad_research as AR
 
@@ -20,7 +20,6 @@ def fast(text, tid, user):
     return {"action": "tools", "say": "", "calls": [{"tool": tool}]}, "fast"
 
 def _niche_offer(user, text):
-    from . import workers
     try: prof = member_context.profile(user["username"]) or {}
     except Exception: prof = {}
     niche = str(prof.get("niche") or prof.get("audience") or "").strip()

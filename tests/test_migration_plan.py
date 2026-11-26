@@ -2,8 +2,7 @@
 
 CONTROLLED tests on a DEMO fixture (fictional HubSpot-shaped inventory from the mock adapter). They prove the plan logic
 fails closed and accounts for every item; they are NOT proof against a live HubSpot or GoHighLevel account. No network."""
-import copy, time
-import pytest
+import copy
 
 from operator_ai import migration as M
 from operator_ai.adapters import capabilities, mock

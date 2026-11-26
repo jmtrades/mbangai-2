@@ -8,7 +8,7 @@
 Brand templates and autofill need a Canva Enterprise team (Canva's rule); on other plans Canva answers 403 and the card says so.
 Practice never calls out."""
 import re
-from .. import connections, exec_hub as hub, oauth_connect
+from .. import connections, exec_hub as hub
 
 F = connections.F
 API = "https://api.canva.com/rest/v1"

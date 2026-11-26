@@ -7,7 +7,7 @@ requests / drafts are capped; web content is fenced (forged fences removed); ad 
 (allowed ad work does); outgoing only as pending drafts, never to never-contact addresses; every step audited; refusals shown."""
 import json, os, random, tempfile, threading
 from pathlib import Path
-from agentic_evals import _boot as B
+from agentic_evals import _boot as B   # noqa: F401  imported for its side effects: staging-only data dir, egress blocked, no LLM
 os.environ.setdefault("OPERATOR_AGENTPC_BASE", os.path.join(os.environ.get("OPERATOR_DATA_DIR", tempfile.gettempdir()), "agentpc"))
 os.makedirs(os.path.join(os.environ["OPERATOR_AGENTPC_BASE"], "members"), mode=0o700, exist_ok=True)
 from operator_ai import db, agent, browser_service as BS, action_safety as AS

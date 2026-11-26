@@ -225,7 +225,7 @@ def test_mirror_incomplete_leftover_is_kept_aside_not_overwritten(ks):
 def test_mirror_interrupted_run_is_a_warning_and_next_run_finishes(ks, monkeypatch):
     K, st, src, m = _mirrored(ks)
     (src / "sops/z.txt").write_text("z\n"); K.sync(st)
-    real = K.json.dumps; calls = {"n": 0}
+    real = K.json.dumps
     def boom(*a, **k):   # pack shipped + logged, then the run dies before HEAD.json
         if isinstance(a[0], dict) and a[0].get("format"): raise OSError(22, "Invalid argument")
         return real(*a, **k)

@@ -283,7 +283,7 @@ def test_no_stale_product_name_in_customer_strings(rel):
     assert not bad, bad
 
 def test_door_and_report_names(monkeypatch):
-    from operator_ai import grok_parity, cohort_economics, reporting
+    from operator_ai import grok_parity, cohort_economics
     assert grok_parity.NATIVE_NAME == "MBang AI assistant powered by the xAI API"
     assert cohort_economics.flag_source_inconsistency()["label"].startswith("MBang AI correction")
     src = (ROOT / "operator_ai/public_proxy.py").read_text(encoding="utf-8")

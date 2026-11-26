@@ -3,7 +3,7 @@ import base64, hashlib, hmac, json, time
 
 import pytest
 
-from operator_ai import call_media as CM, db, goal_engine as GE, member_call as MC, tenancy, threads, voice_audio as VA
+from operator_ai import call_media as CM, db, member_call as MC, tenancy, voice_audio as VA
 from tests.exec_fakes import tenant, OWNER
 from tests.test_acceptance_a import _noon  # noqa: F401
 

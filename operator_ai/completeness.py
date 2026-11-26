@@ -204,7 +204,7 @@ def repair(md):
         if len(nums) < 2 or nums[0] != 1 or nums == list(range(1, len(nums) + 1)): continue
         if any(b <= a for a, b in zip(nums, nums[1:])): continue
         for k, i in enumerate(run, 1):
-            lines[i] = _OL.sub(lambda m: f"{m.group(1)}{k}{m.group(3)}{m.group(4)}", lines[i], count=1)
+            lines[i] = _OL.sub(lambda m, k=k: f"{m.group(1)}{k}{m.group(3)}{m.group(4)}", lines[i], count=1)
     out, code = [], False
     for line in lines:
         if line.strip().startswith("```"): code = not code

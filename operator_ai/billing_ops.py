@@ -5,7 +5,7 @@ Refund policy (owner-initiated): an unused pack within 14 days is refunded in fu
 override either rule with a logged reason. Comps need a reason and are capped per admin per month. Credit codes have an expiry,
 a total and a per-workspace limit, are rate limited, and can't be stacked with the welcome grant on the same day.
 """
-import json, secrets, time
+import json, time
 from . import db, credits, credit_lots as L, tenancy
 
 REFUND_DAYS = 14

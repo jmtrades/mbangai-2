@@ -507,7 +507,7 @@ def _artifact_meta(run, step):
 
 def _prof(username):
     try:
-        from . import workers; return member_context.profile(username) or {}
+        return member_context.profile(username) or {}
     except Exception: return {}
 
 def _user(username):

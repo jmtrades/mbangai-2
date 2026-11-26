@@ -4,9 +4,9 @@ is "unknown, confirm in dashboard" until a human records it with scripts/tenant_
 
 ready is True only when every blocking item passes. While any legal placeholder remains it is always False."""
 from __future__ import annotations
-import os, re, time
+import os, time
 from pathlib import Path
-from . import config, db
+from . import db
 
 ROOT = Path(__file__).resolve().parent.parent
 GATED_NAMES = ("OPERATOR_ENV", "OPERATOR_CREDITS_STRIPE_LIVE", "OPERATOR_SQUARE_MODE", "OPERATOR_PAYPAL_MODE", "OPERATOR_QUICKBOOKS_MODE",

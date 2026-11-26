@@ -11,7 +11,7 @@ Revenue recognised for a credit = credits x the effective per-credit price of th
                  honoured because the collected amount is used); with nothing collected yet, the price book's monthly price;
   welcome / promo / comp / Free allowance -> 0.
 """
-import calendar, json, time
+import calendar, time
 from collections import defaultdict
 from . import db
 

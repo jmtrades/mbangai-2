@@ -43,7 +43,7 @@ def preflight(tid, account, attendee, confirm, leadgen_id):
 
 def run(tid, account, leadgen_id, attendee):
     from operator_ai import tenancy, connections, chain, db
-    from operator_ai.live import meta, gcal
+    from operator_ai.live import meta
     out = {"tenant": tid, "steps": []}
     with tenancy.use(tid):
         c = meta.client_for_tenant(account)

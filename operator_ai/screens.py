@@ -66,9 +66,9 @@ def capture(base, out_dir=None, roles=None, viewports=None, full_page=True, sess
                 ctx = b.new_context(viewport={**VIEWPORTS, **EXTRA_VIEWPORTS}[vp_name], device_scale_factor=2 if vp_name in ("mobile", "loom") else 1)
                 ctx.add_cookies([{"name": SESSION_COOKIE, "value": sessions[role], "url": base}])
                 pg = ctx.new_page(); errs = []
-                pg.on("console", lambda m: m.type == "error" and not m.text.startswith("Failed to load resource") and errs.append(f"console: {m.text}"))   # HTTP failures are judged below
-                pg.on("pageerror", lambda e: errs.append(f"pageerror: {e}"))
-                pg.on("response", lambda r: r.status >= 400 and not any(r.status == c and rx.search(r.url) for c, rx in EXPECTED_4XX) and errs.append(f"HTTP {r.status} {r.url}"))
+                pg.on("console", lambda m, errs=errs: m.type == "error" and not m.text.startswith("Failed to load resource") and errs.append(f"console: {m.text}"))   # HTTP failures are judged below
+                pg.on("pageerror", lambda e, errs=errs: errs.append(f"pageerror: {e}"))
+                pg.on("response", lambda r, errs=errs: r.status >= 400 and not any(r.status == c and rx.search(r.url) for c, rx in EXPECTED_4XX) and errs.append(f"HTTP {r.status} {r.url}"))
                 me = pg.request.get(base + "/api/me").json()
                 if not (me or {}).get("user"): problems.append(f"{vp_name}/{role}: session not accepted by /api/me"); ctx.close(); continue
                 t = time.time(); pg.goto(base + "/#/start")

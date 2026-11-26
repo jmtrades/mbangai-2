@@ -1,5 +1,5 @@
 """M6: the React UI is the default at / (and at /preview/); the classic UI is the fallback at /classic/."""
-import json, re, subprocess, shutil
+import re, subprocess, shutil
 from pathlib import Path
 import pytest
 from tests.test_v2 import client
@@ -39,7 +39,7 @@ def test_ui_design_and_naming_checks_pass():
 
 def test_preview_screens_use_existing_role_features():
     """Each preview screen is gated by an existing auth feature, so roles see exactly what the API allows (several screens may share one)."""
-    from operator_ai import auth, app as _app   # importing the app registers every router's features (e.g. office)
+    from operator_ai import auth, app as _app   # noqa: F401  importing the app registers every router's features (e.g. office)
     app = (WEB / "src" / "App.tsx").read_text()
     feats = re.findall(r'feature: "(\w+)"', app)
     assert {"dashboard", "coach", "coaching", "students", "leads", "queue", "chain", "diagnostic", "actions", "settings", "handover", "review", "critique"} <= set(feats)

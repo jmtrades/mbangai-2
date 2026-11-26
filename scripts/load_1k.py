@@ -7,7 +7,7 @@ Safety: refuses to run against the live ports (8850 and 8860) and refuses to sta
 CPUs, unless FORCE=1 is set. Run it under nice:
     nice -n 15 env OPERATOR_URL=http://127.0.0.1:8881 OPERATOR_DATA_DIR=/workspace/w6-data .venv/bin/python scripts/load_1k.py
 The data dir must be the one the target server uses (the script mints invite codes there). No LLM or provider calls are made."""
-import asyncio, json, os, statistics, sys, time
+import asyncio, json, os, sys, time
 import httpx
 BASE = os.environ.get("OPERATOR_URL", "http://127.0.0.1:8881")
 if any(p in BASE for p in (":8850", ":8860")) or "ngrok" in BASE: sys.exit("refusing: never load-test live")

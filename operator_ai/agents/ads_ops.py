@@ -19,7 +19,7 @@ def diagnose(ins, target_cpc):
     Venus warm) wants frequency, so its high frequency is never flagged as cold fatigue; a cold ad set over frequency 3 is."""
     out = []
     for a in ins:
-        f = []; s = a
+        f = []
         if a["status"] != "ACTIVE": continue
         warm = "warm" in (a.get("name") or "").lower() or a.get("stage") == "warm"
         pol = a.get("frequency_policy") or ({"stage": "warm", "window_hours": 72, "target_min": 15, "target_max": 20, "fatigue_above": None} if warm else None)

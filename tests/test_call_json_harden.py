@@ -12,7 +12,7 @@ def client():
     os.environ["OPERATOR_AGENT_SCHEDULES"] = "0"
     os.environ.pop("OPERATOR_DISABLE_LLM", None)
     from fastapi.testclient import TestClient
-    from operator_ai import db, auth, call_review
+    from operator_ai import db, auth
     from operator_ai.app import app
     c = TestClient(app); c.__enter__()
     with db.use(db.DB):

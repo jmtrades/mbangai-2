@@ -1,7 +1,7 @@
 """A fake `requests.request` for the executor hub: records every live call and answers from a route table. No network."""
 import json, uuid
 import pytest, requests
-from operator_ai import tenancy, connections, exec_hub as hub, settings
+from operator_ai import tenancy, connections, exec_hub as hub
 
 class Resp:
     def __init__(self, code, body, headers=None):

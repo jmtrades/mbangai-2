@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
-from operator_ai import db, tenancy, ops_alerts, public_limits
+from operator_ai import db, ops_alerts, public_limits
 from tests._routes import all_routes
 from tests.test_api_exec import app, P, PW  # noqa: F401
 from tests.test_owner_command import owner, boss  # noqa: F401

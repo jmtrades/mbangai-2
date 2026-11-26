@@ -1,6 +1,6 @@
 """The live-proof script refuses while any switch is off; when every gate is open (against the doubles) it stops at the approval queue.
 The box-only admin and provisioning scripts: switches need Junior's recorded yes, passwords are never printed."""
-import os, stat, sys, uuid, importlib.util, pytest
+import os, stat, uuid, importlib.util, pytest
 from pathlib import Path
 from operator_ai import tenancy, settings, db
 from tests.fakes import Wire

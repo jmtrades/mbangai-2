@@ -1,0 +1,9 @@
+# Lint gate (launch list P0-07). CI (.github/workflows/tests.yml, job "lint") runs exactly:
+#   ruff check --select F811,B023,B006,B030,F841,F401,F821,E9 .
+# and fails on any finding. Product code (operator_ai, scripts, evals, agentic_evals, qa, research) has no ignores.
+
+[lint.per-file-ignores]
+# pytest fixtures: a test imports a fixture from another test module (from tests.test_x import app, owner) and then takes it
+# as a parameter of the same name (def test_y(app, owner)). pyflakes reads the parameter as "redefinition of an unused name"
+# (F811); it is how pytest finds the fixture, not a duplicate definition. F811 only, tests only; every other rule applies here.
+"tests/**" = ["F811"]

@@ -95,7 +95,7 @@ def test_a_write_aimed_at_ramsey_ads_is_refused_before_it_is_queued(sandbox_env,
 
 
 def test_meta_oauth_callback_lands_on_the_test_page_and_sandbox_account_never_logs_the_token(sandbox_env, monkeypatch):
-    from operator_ai import meta_ads, meta_graph, api_meta
+    from operator_ai import meta_ads, api_meta
     from operator_ai.meta_graph import PracticeGraph
     from operator_ai.live import net as N
     TOKEN = "EAA" + "t" * 40

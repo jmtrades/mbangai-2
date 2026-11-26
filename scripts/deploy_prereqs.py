@@ -71,7 +71,10 @@ def checks(target, data_dir):
     pw = importable("playwright")
     add("browser", "playwright (python)", pw, "importable" if pw else "missing", True, "in the venv lock")
     chromium = None
-    for base in (os.environ.get("PLAYWRIGHT_BROWSERS_PATH"), str(Path.home() / ".cache" / "ms-playwright"), str(Path(os.environ.get("LOCALAPPDATA", "")) / "ms-playwright")):
+    try: home_cache = str(Path.home() / ".cache" / "ms-playwright")
+    except RuntimeError: home_cache = None   # a service account with no home directory set: only the explicit locations apply
+    local = os.environ.get("LOCALAPPDATA")
+    for base in (os.environ.get("PLAYWRIGHT_BROWSERS_PATH"), home_cache, str(Path(local) / "ms-playwright") if local else None):
         if base and Path(base).is_dir() and any(Path(base).glob("chromium*")): chromium = base; break
     add("browser", "chromium for playwright", chromium, chromium or "no ms-playwright chromium found", True, "python -m playwright install chromium (Builder, on the target)")
     if linux:

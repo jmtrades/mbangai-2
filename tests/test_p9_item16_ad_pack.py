@@ -2,7 +2,7 @@
 their evidence; every ad passes the checks; a client build uses the client's facts; missing facts get a question, not filler. Offline."""
 import re
 import pytest
-from operator_ai import tenancy, workers, ad_pack as AP, creative_brief as CB, client_memory as CM
+from operator_ai import tenancy, workers, ad_pack as AP, client_memory as CM
 from tests.exec_fakes import tenant
 
 A = {"role": "owner", "username": "amy"}
@@ -40,7 +40,6 @@ def test_two_members_get_different_packs_from_their_own_facts(ws):
 def test_no_number_that_is_not_in_the_evidence_and_checks_green(ws):
     for who in (A, B):
         pk = AP.pack(who)
-        member = {"profile": {}, "testimonials": []}
         for ad in pk["ads"]:
             assert ad["pack_checks"]["numbers_ok"], ad["pack_checks"]["unbacked_numbers"]
             assert ad["pack_checks"]["compliance_ok"] and ad["pack_checks"]["guardrails_ok"]

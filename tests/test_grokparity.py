@@ -4,7 +4,7 @@ import base64, io, json, os, tempfile
 from pathlib import Path
 import pytest
 os.environ.setdefault("OPERATOR_DATA_DIR", tempfile.mkdtemp())
-from operator_ai import media_providers as M, config
+from operator_ai import media_providers as M
 from operator_ai.agentpc import chat, tools as T, sandbox as sb
 
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==") + b"\0" * 2000

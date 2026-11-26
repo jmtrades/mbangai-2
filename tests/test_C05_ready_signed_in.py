@@ -33,7 +33,7 @@ def test_C05_ready_same_signed_in_and_out(member):
 
 def test_C05_ready_does_not_depend_on_tenant_binding(member):
     """Call the handler directly inside a client tenant's binding: the answer must still be the process's readiness."""
-    from operator_ai import app as appmod, tenancy, buyer
+    from operator_ai import app as appmod, tenancy
     t = next(x for x in tenancy.all_tenants() if x.get("kind") == "client" and x.get("status") == "active")
     with tenancy.use(t):
         r = appmod.ready()

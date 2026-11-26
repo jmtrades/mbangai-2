@@ -4,7 +4,7 @@
      reciprocal-rank fusion (RRF). Garbled transcripts are down-weighted (x0.5), partial x0.85, SOP text x1.1.
   3. Rerank: xAI picks and orders the best passages from the fused pool per sub-question (fallback: fused order).
   4. Merge: round-robin across sub-questions so every part of the question is represented."""
-import json, re
+import re
 from collections import defaultdict
 from . import config, index, corpus, llm
 

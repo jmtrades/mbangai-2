@@ -132,7 +132,7 @@ def test_partial_or_growing_tar_is_retried(lane, monkeypatch):
     st = json.loads((kb / "youtube_mac" / "state.json").read_text()) if (kb / "youtube_mac" / "state.json").exists() else {"tars": {}}
     assert st["tars"] == {}
     # still being written: size changes between the two checks -> skipped
-    make_tar(good, fixture_files()); real_sleep = time.sleep
+    make_tar(good, fixture_files())
     def grow(s): good.open("ab").write(b"\0" * 512)
     monkeypatch.setattr(Y.time, "sleep", grow)
     bad.unlink(); assert Y.run(once_wait=1) == []
@@ -140,7 +140,7 @@ def test_partial_or_growing_tar_is_retried(lane, monkeypatch):
     make_tar(good, fixture_files()); assert len(Y.run(once_wait=0)) == 1     # retried and ingested on the next run
 
 def test_shorts_weight_and_mmss_citation(lane):
-    from operator_ai import index, tools, corpus
+    from operator_ai import index, corpus
     c = corpus.Chunk(id="ref_ads_funnels_clips:ytm-x#1", doc_id="ref_ads_funnels_clips:ytm-x", kind="transcript", title="t", path="/nope", line_start=1,
                      line_end=1, text="x", quality="ok", corpus="ref_ads_funnels_clips", short=True)
     long = corpus.Chunk(**{**c.__dict__, "short": False})

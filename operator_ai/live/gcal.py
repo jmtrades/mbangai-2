@@ -12,7 +12,7 @@ Attendee rules (hard, in code): Junior's personal addresses can never be invited
 calendar_blocked_attendees; the address must be a syntactically valid email. Inviting a real person only ever happens
 from chain.execute_booking, which runs only after an owner approval tap."""
 from __future__ import annotations
-import base64, datetime as dt, hashlib, json, re, time
+import base64, datetime as dt, hashlib, re, time
 from zoneinfo import ZoneInfo
 from . import net
 

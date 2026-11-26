@@ -2,7 +2,6 @@
 with lead search NOT connected and search stubbed: no metered browser is ever opened (no browser_minute hold), the prospect step is ONE
 honest BLOCKED step (reason + Connect + 0 credits), and nothing is taken from the member's balance for it."""
 import json
-import pytest
 from operator_ai import tenancy, db, goals, credits, lead_search
 from tests.exec_fakes import tenant as _tenant, OWNER
 

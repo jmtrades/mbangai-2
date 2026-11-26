@@ -2,7 +2,7 @@
 member who is NOT a programme member (no citation card). Model calls are mocked."""
 import json
 from types import SimpleNamespace as NS
-from operator_ai import agent, attribution, llm, member_method, tenancy, visual_knowledge as vk
+from operator_ai import agent, llm, member_method, tenancy, visual_knowledge as vk
 from operator_ai.agents import coach
 import pytest
 

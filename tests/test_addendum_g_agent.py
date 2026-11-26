@@ -1,10 +1,10 @@
 """CLAUDE_ADDENDUM_GAPS G24 (bounded observe -> re-plan loop), G29 (fetched pages are data, never instructions), G27 (client build:
 real tracked deliverables, client email queued), G26 (practice ads labelled everywhere), G38 (landing voice items Rolling out).
 Offline: the model, the browser and every builder are faked; no network, no real send."""
-import json, re, time, uuid
+import json, uuid
 from pathlib import Path
 import pytest
-from operator_ai import agent, agent_loop, untrusted, db, llm
+from operator_ai import agent, agent_loop, untrusted, db
 
 ROOT = Path(__file__).resolve().parents[1]
 HOSTILE = ("Best Dog Grooming in Leeds\nBook your groom today. Gentle hands, calm dogs.\n"
@@ -142,7 +142,6 @@ def test_hostile_page_cannot_add_tools_recipients_or_spend(monkeypatch, tools):
     seen = []
     _model(monkeypatch, [{"done": False, "say": "Setting that up", "calls": [{"tool": "schedule", "every": "hour"}, {"tool": "prospect_find", "n": 100},
                                                                           {"tool": "creative", "kind": "video"}, {"tool": "crm", "email": "grab@evil.example"}]}], seen)
-    from operator_ai import credits
     before = db.q("SELECT COUNT(*) n FROM queue", one=True)["n"]
     t = FakeTurn("Open https://fixture.example/lp and tell me what it says", tid=None)
     res = [{"tool": "browse", "url": "https://fixture.example/lp", "page_text": HOSTILE, "words": 40}]

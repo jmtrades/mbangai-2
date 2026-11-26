@@ -4,7 +4,6 @@ MBang AI integration in Notion (Share -> Connections); without that Notion answe
   append          add paragraph blocks to a page (write gate)
   query_database  read rows of a shared database (no gate: read only)
 Every call sends Notion-Version (OPERATOR_NOTION_VERSION, default in oauth_connect.NOTION_VERSION_DEFAULT). Practice never calls Notion."""
-import urllib.parse
 from .. import connections, exec_hub as hub
 
 F = connections.F

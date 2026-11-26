@@ -4,7 +4,6 @@ All Graph work is in meta_ads/meta_graph. Without a connected, switched-on live 
 PRACTICE Meta account (simulated, no real money). Nothing spends without the owner's approval unless the owner set a standing cap."""
 import re, time, json, subprocess, traceback
 from . import member_context   # P9 #13: the one member-context contract
-from pathlib import Path
 from . import agent, db
 
 NOT_ASK = re.compile(r"^\s*(?:how (?:do|to|can|should|would)|should i|what(?:'s| is| are)? (?:the )?(?:best|a good)|why|when should|is it worth|explain)\b", re.I)
@@ -134,7 +133,6 @@ def t_meta_connect(turn, sid, c, user):
 
 def _propose_launch(turn, sid, user, text, crs):
     ma = _ma()
-    from . import workers
     try: prof = member_context.profile(user["username"]) or {}
     except Exception: prof = {}
     spec = ma.build_spec(user, text, crs, prof); summ = ma.summary(spec)

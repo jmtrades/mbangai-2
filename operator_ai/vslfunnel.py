@@ -26,12 +26,12 @@ VSL, then book) where not watching is never a reason to reject. mobile_a11y(): s
 metadata (canonical, description) only on the approved, published watch page; previews and per-applicant pages stay noindex."""
 from __future__ import annotations
 from . import member_context   # P9 #13: the one member-context contract
-import csv, datetime as dt, hashlib, html, io, json, re, secrets, threading, time, zipfile
+import csv, datetime as dt, hashlib, io, json, re, secrets, threading, time, zipfile
 from pathlib import Path
-from urllib.parse import quote, urlencode, urlparse, parse_qs
+from urllib.parse import urlencode, urlparse, parse_qs
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response, FileResponse
-from . import auth, config, db, llm, sites, tenancy, booking_state
+from . import auth, db, llm, sites, tenancy, booking_state
 
 router = APIRouter()
 R = auth.require
@@ -332,7 +332,6 @@ def rules_copy(a, brand):
     offer, who, result = a.get("offer") or "my programme", a.get("who") or "people like you", a.get("result") or "the result you want"
     price, mech, tf = a.get("price") or "", a.get("mechanism") or "", a.get("timeframe") or ""
     not_for = a.get("not_for") or f"people looking for a quick fix or someone to do it all for them"
-    pain = a.get("pain") or "starting over again"
     r = _res(result)
     h1 = f"We help {who} {r}" + (f" using the {mech}" if mech else "") + (f" in {tf}" if tf else "") + "."
     h2 = f"The {_short(offer, 50)} that helps {who} {r}, even if you've tried before."
@@ -524,7 +523,7 @@ def build(user, a, thread_id=None):
          "flow": "form_first" if a.get("flow") in ("form_first", "hydra") else "vsl_first"}
     # funnelpro: per-member design (STANDARDS S-P3/S-X1) — accent/type/hero from their profile, never a shared template look
     try:
-        from . import funnel_design as FD, workers
+        from . import funnel_design as FD
         prof = member_context.profile(user["username"])
         design = FD.design_for({**prof, "niche": a.get("niche") or prof.get("niche"), "tone": a.get("tone") or prof.get("tone"),
                                 "offer": a.get("offer") or prof.get("offer"), "avatar": a.get("who") or prof.get("avatar")}, brand=brand)
@@ -808,7 +807,7 @@ def video_state(m, which="watch"):
     return {"state": "not_recorded", "src": None}
 
 def _player(m, which, ctx):
-    c = m["copy"]; vs = video_state(m, which); url = vs["src"] if vs["state"] == "member_url" else ""; f = vs["src"] if vs["state"] == "member_file" else ""
+    vs = video_state(m, which); url = vs["src"] if vs["state"] == "member_url" else ""; f = vs["src"] if vs["state"] == "member_file" else ""
     if f:
         src = f"{ctx['base']}/s/{m['slug']}/{f}" if ctx.get("download") else f"/s/{m['slug']}/{f}"
         return f'<div class="player"><video controls playsinline preload="metadata" src="{e(src)}"></video></div>'
@@ -967,7 +966,6 @@ def _book_page(m, ctx):
     c = m["copy"]; lead = ctx.get("lead")
     if not lead: return RedirectResponse(f"/s/{m['slug']}/apply", status_code=303)
     tok = lead["token"]; act = ctx.get("submit") or f"/s/{m['slug']}/submit"
-    done = f"/s/{m['slug']}/confirm" + _qs(ctx.get("utm"), t=tok, booked=1)
     src = cal_embed(c, lead)
     if src:
         inner = (f'<iframe class="cal" src="{e(src)}" title="Pick a time"></iframe>'
@@ -1735,7 +1733,7 @@ def settings_(slug, u, p):
             v = _plain(v, 48)
             if not v or REAL_PERSON.search(v) or bad_text(v): errs.append("Use your own business name."); continue
             old = c.get("brand") or ""
-            def sw(x):
+            def sw(x, old=old, v=v):
                 if isinstance(x, str): return x.replace(old, v) if old else x
                 if isinstance(x, list): return [sw(y) for y in x]
                 if isinstance(x, dict): return {kk: sw(vv) for kk, vv in x.items()}

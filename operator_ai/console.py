@@ -3,7 +3,7 @@ only), Recent Queries + unanswered list, engagement alerts. Zero AI. Nothing is 
 
 Identity: the brand is shared (Kajabi Live #47 suggests two brothers present as 'MBang'), so no first name is hard-coded anywhere.
 The name shown to members comes from settings.owner_display_name (default "MBang")."""
-import hashlib, hmac, json, re, secrets, statistics, time
+import hashlib, hmac, json, re, secrets, time
 from pathlib import Path
 from . import db, settings, config, kb_sources, index, auth
 from .runtime import scrub

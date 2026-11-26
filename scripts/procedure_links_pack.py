@@ -69,7 +69,7 @@ def main(size=60):
     for rec in rev["records"]:
         for p in rec["procedures"]:
             f = p["fields"]
-            def t(k, m):
+            def t(k, m, f=f):
                 x = f.get(k) or {}
                 return (x.get("text") or "")[:m] if x.get("status") not in ("not_applicable", "unknown") else ""
             summary = " | ".join(s for s in (t("trigger_applicability", 110), t("ordered_steps", 170), t("artifacts", 60)) if s)

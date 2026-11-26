@@ -157,6 +157,40 @@ def _install_demo_signin_shim():
 _install_demo_signin_shim()
 
 
+# Launch day P0-09: the app refuses a signed-in write that doesn't repeat the opai_csrf cookie in X-CSRF-Token
+# (operator_ai/csrf_guard.py). The web app sends it on every write (web/src/lib/csrf.ts). This TEST-ONLY helper makes the test
+# client do the same, so the suites keep testing the routes rather than the guard. It never touches Origin, Referer or
+# Sec-Fetch-Site (a cross-site request is still refused), it keeps a token header the test set itself, and a client with
+# `csrf_raw = True` gets nothing added (tests/test_p0_09_csrf.py proves the guard that way).
+def _install_csrf_echo():
+    import re as _re
+    import httpx
+    from starlette.testclient import TestClient as _TC
+    _orig = _TC.request
+    _TOK = "test-client-csrf-token-0123456789abcdefghij"
+    def request(self, method, url, *a, **kw):
+        if str(method).upper() in ("POST", "PUT", "PATCH", "DELETE") and not getattr(self, "csrf_raw", False):
+            h = httpx.Headers(kw.get("headers") or {})
+            if "x-csrf-token" not in h:
+                ck = h.get("cookie")
+                if ck is not None:   # the test wrote its own Cookie header: put the token beside it
+                    m = _re.search(r"(?:^|;\s*)opai_csrf=([^;]+)", ck)
+                    tok = m.group(1) if m else _TOK
+                    if not m: h["cookie"] = (ck + "; " if ck.strip() else "") + "opai_csrf=" + tok
+                else:
+                    try: tok = self.cookies.get("opai_csrf")
+                    except Exception: tok = None   # the same name on two paths: start again with one
+                    if not tok or len(tok) < 32:
+                        try: self.cookies.delete("opai_csrf")
+                        except Exception: pass
+                        tok = _TOK; self.cookies.set("opai_csrf", tok)
+                h["x-csrf-token"] = tok
+                kw["headers"] = h
+        return _orig(self, method, url, *a, **kw)
+    _TC.request = request
+_install_csrf_echo()
+
+
 @_pytest.fixture(autouse=True)
 def _review_gated_providers_ready_in_tests(monkeypatch):
     # Launch FINAL A-4 keeps Google and TikTok Ads "Coming soon" until OPERATOR_PROVIDERS_READY names them (O-2 done).

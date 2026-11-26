@@ -82,7 +82,6 @@ hub.area("calendly", "Calendly", "calendly", {
 
 # ------------------------------------------------------------------ chat
 def chat(X):
-    R = re.compile(r"\bcalendly\b", re.I)
     R_ONE = re.compile(r"\b(?:single[- ]use|one[- ]time|one[- ]off|unique|just for (?:him|her|them))\b", re.I)
     R_FOR = re.compile(r"\b(?:for|to)\s+(?:my\s+|the\s+|a\s+|an\s+)?([A-Za-z][\w '-]{2,40}?)(?:\s+(?:call|session|meeting))?\s*(?:$|[.?!,]|\b(?:link|on|in|from)\b)", re.I)
 

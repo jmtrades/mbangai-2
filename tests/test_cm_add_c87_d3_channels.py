@@ -40,7 +40,7 @@ def _queued(mid):
 
 
 def test_linked_member_question_is_delivered_with_no_queue_row(ch, monkeypatch):
-    frm = next(_ids); name = _link(frm)
+    frm = next(_ids); _link(frm)
     monkeypatch.setattr(channels_ext, "live_state", lambda c: {"live": True, "reasons": []})
     r = channels.handle_update(_upd(frm, "/help"))
     assert r["reply"]["status"] == "delivered_live" and r["reply"]["queue_id"] is None and _queued(r["reply"]["message_id"]) is None

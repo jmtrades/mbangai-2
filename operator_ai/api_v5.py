@@ -177,7 +177,6 @@ async def wa_webhook(request: Request):
 @router.post("/api/channels/whatsapp/simulate")
 def wa_simulate(p: dict = Body(default={}), u=Depends(R("channels"))):
     """In-app simulator: builds a Cloud API webhook body, signs it like Meta does and runs the same handler."""
-    import json as _j
     body = CX.wa_payload(V.s(p, "from", "+447700900456", maxlen=30), V.s(p, "text", "", maxlen=4000))
     # The simulator builds the body itself, so no signature round-trip is needed (it failed with a 500 in real workspaces that
     # have no WhatsApp app secret yet). The real webhook above still checks Meta's signature.

@@ -5,8 +5,7 @@ timestamp). Package 03 policy: the refs are provenance in the PAYLOAD (r.method_
 the member asks where it comes from or OPERATOR_MEMBER_CITES=1 forces visible refs. Buyer / white-label workspaces keep the private,
 uncited method layer."""
 from types import SimpleNamespace as NS
-import pytest
-from operator_ai import llm, tenancy, member_method, tools
+from operator_ai import llm, tenancy, member_method
 from operator_ai import attribution as at
 from operator_ai.agents import coach
 

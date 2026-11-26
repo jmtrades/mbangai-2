@@ -15,7 +15,7 @@ Live is read-only by design: Ramsey's rule for this repo is no accounts on produ
 (onboarding, coaching, reviews, builds, agentic, owner, billing) are reported NOT RUN live with that reason, never as PASS. The live load
 test is never run by this script (off-peak, with Junior's go-ahead only). Never spends: no model call, no Stripe live, no mail.
 Exit code: 0 when every line ran is PASS, 1 otherwise."""
-import argparse, concurrent.futures as cf, datetime as dt, json, os, re, socket, sqlite3, subprocess, sys, tempfile, time
+import argparse, concurrent.futures as cf, datetime as dt, json, os, re, socket, subprocess, sys, tempfile, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]

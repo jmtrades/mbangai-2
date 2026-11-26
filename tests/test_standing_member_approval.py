@@ -2,13 +2,12 @@
 is sent. Proves: OFF by default; scripts/ai_standing.py turns it on; it survives a deploy (commit change); per-call, global-daily,
 per-workspace-daily and lifetime caps hold; a pricing change or --off stops it; it never covers non-member purposes; the eval
 activation record keeps working beside it; /api/coach and /api/coach/status say AI is off whenever calls are blocked."""
-import importlib.util, json
+import importlib.util
 from pathlib import Path
 
 import pytest
 
 from operator_ai import ai_ledger as L
-from operator_ai import config
 from tests import _spend_fixture as F
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -113,7 +112,6 @@ def test_never_covers_non_member_purposes(ledger):
 
 
 def test_coach_says_ai_is_off_whenever_calls_are_blocked(ledger, monkeypatch):
-    from fastapi.testclient import TestClient
     from operator_ai import app as A, settings
     monkeypatch.setattr(settings, "get", lambda k, d=None: 10_000 if k == "ai_token_budget" else d)
     assert A._coach_ai_state()["on"] is False and "paused" in A._coach_ai_state()["message"]

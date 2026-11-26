@@ -1,5 +1,5 @@
 """fix5p: the BM25 index keeps postings as flat arrays (no Counter per chunk). Same scores as the reference maths; legacy pickles
-are compacted into a separate .c1.pkl so a rollback still reads its own file."""
+are compacted once into index_<sig>.ix1.npz (P0-08: no pickle on disk) and the legacy file is kept as <name>.bak for a rollback."""
 import math, pickle
 from collections import Counter
 from operator_ai import index
@@ -42,9 +42,10 @@ def test_legacy_pickle_compacted_beside_original(tmp_path, monkeypatch):
     p = tmp_path / "index_t1.pkl"; pickle.dump(legacy, open(p, "wb")); before = p.read_bytes()
     got = index._owner_index()
     assert got.tf is None and [(r["chunk"].id, r["score"]) for r in got.search("no shows reminder")] == want
-    assert p.read_bytes() == before                       # legacy file untouched (rollback-safe)
-    c1 = tmp_path / "index_t1.c1.pkl"; assert c1.exists()
-    assert pickle.load(open(c1, "rb")).tf is None
+    # P0-08: the compact form is now index_<sig>.ix1.npz (no pickle); the legacy bytes are kept unchanged as <name>.bak
+    assert (tmp_path / "index_t1.pkl.bak").read_bytes() == before and not p.exists()
+    c1 = tmp_path / "index_t1.ix1.npz"; assert c1.exists() and not (tmp_path / "index_t1.c1.pkl").exists()
+    assert index.load_file(c1).tf is None
     monkeypatch.setattr(index, "_INDEX", None)
     assert [(r["chunk"].id, r["score"]) for r in index._owner_index().search("no shows reminder")] == want
     assert not list(tmp_path.glob("*.tmp"))

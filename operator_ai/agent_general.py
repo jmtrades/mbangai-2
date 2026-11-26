@@ -78,7 +78,7 @@ def answer_text(question, history="", mem="", max_tokens=1400):
     return agent.safe(a).strip() or None
 
 def t_answer(turn, sid, c, user):
-    from . import llm, tools, guardrails, voice_style, agent_memory, config
+    from . import llm, tools, guardrails, voice_style, agent_memory
     q = agent.scrub(turn.user_text)[:4000]
     turn.step(sid, label="Thinking it through", tool="answer", status="running")
     if not (llm.available() or llm._proxied()):

@@ -8,7 +8,7 @@ no model, no network, nothing sent anywhere. Every output is a draft or a calcul
   simplify(text)              plain-language pass: reading grade before/after, long sentences split, jargon swapped
   strategist                  step-by-step guided flows that will not advance until each checklist question is answered
 """
-import json, math, re, time
+import json, math, re
 from collections import Counter
 
 VERSION = "parity_pack@1"

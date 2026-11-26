@@ -29,7 +29,7 @@ def test_mock_sync_stages_clean_files_and_holds_the_rest(env):
         again = drive_sync.sync("demo-owner"); assert again["unchanged"] == 3 and again["new"] == 0 and again["staged"] == 0
 
 def test_real_owner_without_key_uses_local_folder(env):
-    from operator_ai import config, drive_sync
+    from operator_ai import config
     inbox = Path(config.DATA_DIR) / "drive_inbox"
     inbox.mkdir(parents=True, exist_ok=True)
     sample = inbox / "practice-notes.txt"
@@ -43,7 +43,6 @@ def test_real_owner_without_key_uses_local_folder(env):
 
 def test_real_adapter_only_reads(env, monkeypatch):
     import requests
-    from operator_ai import db, drive_sync
     calls = []
     class Resp:
         def __init__(self, url): self.url = url; self.status_code = 200; self.text = "Ask one question per message and earn the next step."

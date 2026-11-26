@@ -226,7 +226,6 @@ def welcome_eligible(tid, username, device="", now=None, email=""):
 
 def claim_welcome(tid, username, email="", device="", now=None):
     """Run the decision; grant the welcome lot, hold it for owner review (a queue item), or deny. Always recorded."""
-    from . import tenancy, credits, credit_lots as L, price_book
     now = now or time.time()
     d = welcome_eligible(tid, username, device, now, email)
     _init()

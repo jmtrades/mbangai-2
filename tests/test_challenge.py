@@ -1,8 +1,8 @@
 """Package 29: challenge lifecycle manifest (operator_ai/challenge.py). Offline, CONTROLLED evidence only: sqlite files in tmp_path stand in
 for the shared store; payment readbacks are labelled fakes; no provider, send, charge or spend happens anywhere."""
-import datetime as dt, threading, time
+import threading
 import pytest
-from operator_ai import challenge as C, booking_state as BS, db, refund_triage as RT
+from operator_ai import challenge as C, db, refund_triage as RT
 
 # --------------------------------------------------------------------------------------- contrasting members (DEMO fixtures)
 ADVANCED_PAID = {"currency": "USD", "offer_price": 10000, "promo_budget": 250000, "cash_reserve": 400000, "prep_weeks_available": 8,

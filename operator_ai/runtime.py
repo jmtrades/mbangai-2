@@ -1,7 +1,7 @@
 """Agent runtime: every agent run has a visible plan, tool-call steps (input/output/timing) and a result, persisted live to SQLite."""
 import contextlib
 import contextvars, json, re, threading, time, traceback
-from . import db, config, llm
+from . import db, llm
 
 # Bylines use several orders ("Joël Daniel Mbang", "Daniel Joël Mbang", "Daniël Joël Mbang"): take every given name with it.
 NAME_SCRUB = re.compile(r"\b(?:(?:david|dani[eë]l|jo[eë]l|juel)\s+){0,3}(?:ambang|m\s?-?\s?bang)(?:'s)?\b(?!\s+AI\b)", re.I)

@@ -192,10 +192,29 @@ def test_hydration_check_cli_refuses_missing_store(tmp_path, capsys):
     assert "NOT READY" in capsys.readouterr().out
 
 
-@pytest.mark.skipif(not (ksh.store_root() / "ledger" / "ledger.jsonl").is_file(), reason="no real knowledge store here")
-def test_real_store_is_hydrated_read_only():
-    """Read-only: the committed store has its 8 LFS payloads hydrated with matching sha256 and a complete view."""
+@pytest.fixture()
+def hydrated_store(tmp_path, monkeypatch):
+    """A hydrated store the way the deployed service sees it: mounted outside the checkout (OPERATOR_KNOWLEDGE_STORE), with the
+    committed LFS list read from a .gitattributes file (OPERATOR_KS_LFS_LIST). 8 payloads, the number committed today. DEMO content.
+    Self-provisioned so the check does not depend on which machine or worktree the suite runs in."""
+    store, lfs = _fake_store(tmp_path / "ks")
+    rows = list(lfs)
+    for i in range(ksh.DEFAULT_EXPECT_LFS - len(rows)):
+        big = f"DEMO-binary-payload-{i}".encode() * 64; lh = _sha(big)
+        (store / "blobs" / lh[:2]).mkdir(parents=True, exist_ok=True); (store / "blobs" / lh[:2] / lh).write_bytes(big)
+        rows.append((f"blobs/{lh[:2]}/{lh}", lh))
+    ga = tmp_path / "gitattributes"
+    ga.write_text("".join(f"data/knowledge_store/{rel} filter=lfs diff=lfs merge=lfs -text\n" for rel, _ in rows), encoding="utf-8")
+    monkeypatch.setenv("OPERATOR_KNOWLEDGE_STORE", str(store)); monkeypatch.setenv("OPERATOR_KS_LFS_LIST", str(ga))
+    for k in ("OPERATOR_KS_REPO_PATH", "OPERATOR_KS_EXPECT_LFS", "OPERATOR_KS_EXPECT_ENTRIES", "OPERATOR_KS_EXPECT_VIEW_FILES", "OPERATOR_KS_EXPECT_BLOBS"):
+        monkeypatch.delenv(k, raising=False)
+    return store
+
+
+def test_real_store_is_hydrated_read_only(hydrated_store):
+    """Read-only: the store the environment points at has its 8 LFS payloads hydrated with matching sha256 and a complete view."""
     rep = ksh.check(None, lfs_hash=True)
+    assert rep["store"] == str(hydrated_store)
     assert rep["lfs"]["found"] == 8, rep["lfs"]
     assert all(f["state"] == "ok" for f in rep["lfs"]["files"]), rep["lfs"]["files"]
     assert rep["ok"], rep["problems"]
@@ -466,7 +485,8 @@ RUNBOOK = ROOT / "docs" / "RELEASE_RUNBOOK.md"
 
 
 def test_runbook_lists_every_migration_since_base():
-    r = subprocess.run(["git", "diff", "0bda87a0", "--", "operator_ai"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    from tests._tools import git_exe   # the suite runs with a minimal PATH: find the installed git itself
+    r = subprocess.run([git_exe(), "diff", "0bda87a0", "--", "operator_ai"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0: pytest.skip("git history with base 0bda87a0 not available")
     tables = set()
     for line in r.stdout.splitlines():

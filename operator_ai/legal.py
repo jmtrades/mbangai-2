@@ -412,6 +412,7 @@ def acceptable_use():
 # Cookies and storage keys the app and the pages it publishes really set (scan: operator_ai/*.py set_cookie, web/src localStorage).
 COOKIES = [("opai_session", "Cookie", "Keeps you signed in to the app", "Strictly necessary", "Session, or until sign-out if you choose to stay signed in"),
            ("opai_known", "Cookie", "Marks a device you have signed in on before, so someone else's wrong password guesses can't lock you out on it", "Strictly necessary", "180 days (until you close the browser if \"keep me signed in\" is off)"),
+           ("opai_csrf", "Cookie", "A random value the app repeats with every change you make, so another website can't act as you while you are signed in", "Strictly necessary", "30 days"),
            ("members-only page login (per published site)", "Cookie", "Signs a visitor in to a member's members-only page", "Strictly necessary", "Up to 30 days"),
            ("trk_&lt;site&gt;", "Cookie", "Remembers a visitor's yes or no to ad measurement on a member's page", "Strictly necessary (stores the choice)", "180 days"),
            ("mbai_trk", "Local storage", "The same yes or no on funnel pages", "Strictly necessary (stores the choice)", "Until cleared"),
@@ -450,7 +451,7 @@ def support():
 
 HOSTING_ENV = "OPERATOR_HOSTING_REGION"   # G13 (Junior decision): e.g. "the United States (Oregon)". Unset = neutral wording, no place named.
 def _hosting_sentence():
-    v = _env(HOSTING_ENV)
+    _env(HOSTING_ENV)
     return transfers_text()
 
 def _self_serve_steps():

@@ -1,8 +1,8 @@
 """Seed the programme voice (operator_ai/voice_style.py, docs/VOICE_PROFILE.md) into a tenant's editable personality settings.
 The owner can change every field afterwards in Owner console > Personality. The previous value is saved to data/voice/ first.
 Usage: PYTHONPATH=. .venv/bin/python scripts/voice_apply.py [--restore]"""
-import json, sys, time, os
-from operator_ai import db, console, voice_style, settings
+import json, sys, os
+from operator_ai import db, console, voice_style
 db.init(); os.makedirs("data/voice", exist_ok=True)
 bak = "data/voice/personality_before.json"
 if "--restore" in sys.argv:

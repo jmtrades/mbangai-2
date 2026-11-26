@@ -13,7 +13,6 @@ processor only read from Meta and write drafts; the only external write (a calen
 which is reached solely from an approved 'calendar-invite' queue item."""
 from __future__ import annotations
 import datetime as dt, json, random, re, sqlite3, time
-from pathlib import Path
 from . import db, tenancy, settings
 from .live import meta, gcal, net
 

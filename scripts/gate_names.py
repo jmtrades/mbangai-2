@@ -94,6 +94,7 @@ def _client(role):
             u = db.q("SELECT * FROM users WHERE role=? AND demo=1 ORDER BY id LIMIT 1", (role,), one=True)
             if not u: raise SystemExit(f"gate_names: no seeded demo user for role {role}")
             c.cookies.set("opai_session", auth._session(u))
+        from operator_ai import csrf_guard; csrf_guard.arm_client(c)   # P0-09: a signed-in write needs the token, as in the web app
     return c
 
 

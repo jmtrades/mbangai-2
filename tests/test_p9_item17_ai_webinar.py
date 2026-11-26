@@ -1,7 +1,7 @@
 """P9 #17: with AI on (mocked model), the webinar is written from the member context: three contrasting members get decks and scripts
 whose titles, promises and teaching points differ, each referencing its own profile; guards drop anything off-profile (a story that
 isn't theirs, a stack item that isn't a deliverable, invented numbers). With AI off the template is used, labelled, and costs 0."""
-import json, re
+import json
 import pytest
 from operator_ai import tenancy, llm, workers, webinarrun as W
 from tests.exec_fakes import tenant, OWNER

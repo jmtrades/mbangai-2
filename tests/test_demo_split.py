@@ -15,6 +15,8 @@ SKIP = ("/api/auth/", "/api/live/export")
 @pytest.fixture(scope="module")
 def env(tmp_path_factory):
     from operator_ai import db
+    from tests._web_build import ensure_built
+    ensure_built()   # the owner sweep follows redirects to "/": that must be the built interface (as deployed), not the legacy pitch page a checkout without web/dist falls back to
     tmp = tmp_path_factory.mktemp("live")
     rows = [["Fictional Studio One", "@fict_one", "2026-10-12", "Y", "2026-10-13 10:00", "Y", "2026-10-14 09:00", "N", "", "Sender A", "Reaction to reel", "Loved the reel on time blocking", "v4", "positive", "Y", "", "", "", "Y", "", ""],
             ["Fictional Studio Two", "@fict_two", "2026-10-12", "Y", "2026-10-13 11:00", "N", "", "N", "", "Sender A", "Their words back", "Your line about to-do lists stuck", "v4", "none", "", "", "", "", "", "", ""],
@@ -141,7 +143,7 @@ def test_vault_stores_keys_encrypted_and_never_returns_them(env, monkeypatch):
     assert o.delete("/api/owner/connections/slack").json()["ready"] is False
 
 def test_live_change_trigger_fires_on_a_source_change(env):
-    from operator_ai import db, workers, auth
+    from operator_ai import db, workers
     with db.use(db.DB):
         u = db.q("SELECT * FROM users WHERE username='owner-real-test'", one=True)
         wid = workers.create_worker(dict(u), "On change", "cohort_report", trigger="on_live_change")

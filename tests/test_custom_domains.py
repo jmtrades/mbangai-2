@@ -1,5 +1,5 @@
 """Launch package B: members' own domains. Mocked Netlify, DNS-over-HTTPS and HTTPS checks: nothing leaves the box, nothing is bought."""
-import json, time, uuid
+import time, uuid
 import pytest
 from operator_ai import custom_domains as CD, domains, settings
 

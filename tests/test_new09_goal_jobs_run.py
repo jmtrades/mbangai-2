@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from operator_ai import credits, db, operator_brain as B
+from operator_ai import credits, operator_brain as B
 from tests.test_AP20_daily_maths import ACT, FIX, START, FakeGraph
 
 ROOT = Path(__file__).resolve().parents[1]

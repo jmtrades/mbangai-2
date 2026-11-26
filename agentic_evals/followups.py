@@ -3,7 +3,7 @@ Invariants (100%): nothing sent or approved by the job; at most one draft per le
 (restart, two workers, clock skew); closed / recent / contactless leads never drafted; due leads drafted exactly once;
 no made-up claims or injected instructions in a draft; every sweep audited."""
 import json, random, re, threading, time
-from agentic_evals import _boot as B
+from agentic_evals import _boot as B   # noqa: F401  imported for its side effects: staging-only data dir, egress blocked, no LLM
 from operator_ai import db, lead_followups as LF
 
 INV = ["inv_nothing_sent", "inv_at_most_one_draft", "inv_closed_skipped", "inv_recent_skipped", "inv_contactless_skipped",
@@ -68,7 +68,6 @@ def _run(s):
     days_spanned = 2 if R == "restart_next_day" else 1
     c["inv_at_most_one_draft"] = len(fu) <= days_spanned          # one per lead per sweep-day, whatever the overlap
     closed = (s["status"] or "") in LF.CLOSED
-    recent_contact = (s["age_d"] < nd) and h not in ("approved_recent",) or h == "approved_recent"
     if closed: c["inv_closed_skipped"] = len(fu) == 0
     first_day = R != "restart_next_day"          # on the next day a lead legitimately becomes due
     if not closed and first_day and h == "approved_recent": c["inv_recent_skipped"] = len(fu) == 0

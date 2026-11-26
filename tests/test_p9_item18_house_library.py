@@ -1,7 +1,7 @@
 """P9 #18: the house library has 8+ structural references (structure and tokens only, no copy or brand marks), discovery prefers the
 member's saved competitors and pasted links, two members in different niches with no token get different references, and the
 cross-workspace distinctness gate compares structure only."""
-import json, re
+import json
 import pytest
 from operator_ai.funnel_engine.providers import house
 from operator_ai.funnel_engine import discovery, blueprint as B, gate as Q, engine as EN

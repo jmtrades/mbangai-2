@@ -36,9 +36,9 @@ def shoot(screens):
                 for vp, (w, h) in VIEWPORTS.items():
                     ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=2 if vp == "mobile" else 1, locale="en-GB", timezone_id="Europe/London")
                     pg = ctx.new_page(); errs = []
-                    pg.on("console", lambda m: m.type == "error" and errs.append("console: " + m.text))
-                    pg.on("pageerror", lambda e: errs.append(f"pageerror: {e}"))
-                    pg.on("response", lambda r: r.status >= 500 and errs.append(f"HTTP {r.status} {r.url}"))
+                    pg.on("console", lambda m, errs=errs: m.type == "error" and errs.append("console: " + m.text))
+                    pg.on("pageerror", lambda e, errs=errs: errs.append(f"pageerror: {e}"))
+                    pg.on("response", lambda r, errs=errs: r.status >= 500 and errs.append(f"HTTP {r.status} {r.url}"))
                     pg.request.post(BASE + "/api/auth/demo", data=json.dumps({"role": role}), headers={"Content-Type": "application/json"})
                     t = time.time(); pg.goto(f"{BASE}/preview/#/{scr}" + (f"?{query}" if query else ""))
                     pg.wait_for_selector("main h1", timeout=20000)

@@ -26,7 +26,6 @@ def member(): return tenancy.is_client()
 
 def profile(username):
     try:
-        from .. import workers
         return member_context.profile(username) or {}
     except Exception: return {}
 

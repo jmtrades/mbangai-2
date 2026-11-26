@@ -30,7 +30,6 @@ def test_new_lead_qualify_and_reply_goes_to_qualifier():
     assert AL.parse_lead("qualify this lead: Jane Smith, owner of X")["name"] == "Jane Smith"
 
 def test_headline_and_main_button_both_apply(monkeypatch):
-    from operator_ai.areas import publish_site as PS
     from operator_ai import agent_exec as X
     from tests.test_agent_exec import T
     monkeypatch.setattr(sites.llm, "budget_zero", lambda: True)
@@ -128,7 +127,7 @@ def test_send_note_on_launch():
 def test_custom_tracker_built_signed_in_and_edited_by_chat(monkeypatch):
     """'track every client's progress week by week, my way' builds a tracker to their columns (not the fixed KPI log), saves signed-in rows, and
     'add a column for next action and colour overdue rows red' changes it in place on the same link."""
-    from operator_ai import tools_builder as TB, app_logins as AL2, office
+    from operator_ai import tools_builder as TB, office
     from operator_ai import llm as _llm
     monkeypatch.setattr(_llm, "chat", lambda *a, **k: (_ for _ in ()).throw(_llm.LLMError("off")))
     ask = "Create a custom tool for my business that I can use to track every client's progress week by week. Build it my way, not a template."

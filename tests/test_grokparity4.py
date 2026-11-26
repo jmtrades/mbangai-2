@@ -49,7 +49,6 @@ def test_test_result_parsing():
     assert runner.TEST_CMD.search("cd booking_api && python3 -m pytest -q") and not runner.TEST_CMD.search("ls -la")
 
 def test_ctx_run_records_last_test(base, monkeypatch):
-    from operator_ai import tenancy
     c = runner.Ctx(_Turn(), "s1", {"username": "demo"}, {"agentpc_task_steps": 24, "agentpc_task_minutes": 5}, SCAFFOLD)
     monkeypatch.setitem(T.TOOLS, "shell", lambda ctx, a: "exit 1 in 1s\nSTDOUT:\nFAILED tests/test_api.py::test_book - assert 500 == 201\n1 failed")
     c.run("shell", {"cmd": "cd booking_api && python3 -m pytest -q"})
@@ -101,7 +100,7 @@ def test_finish_pushback_then_honest_partial(base, monkeypatch):
     assert "ModuleNotFoundError" in s and "Done" not in s and "booking_api/main.py" in s
 
 def test_run_forces_partial_and_zip_net(base, monkeypatch):
-    from operator_ai import llm, tenancy
+    from operator_ai import llm
     from operator_ai.agentpc import recipes as R
     turn = type("T", (), {})(); turn.steps, turn.said, turn.emitted = [], [], []
     turn.step = lambda *a, **k: turn.steps.append(k); turn.say = turn.said.append; turn.emit = turn.emitted.append

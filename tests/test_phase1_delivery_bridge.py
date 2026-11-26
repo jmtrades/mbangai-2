@@ -302,7 +302,6 @@ def test_sms_without_consent_or_number_is_never_sent(ws, monkeypatch):
 
 
 def test_sms_live_needs_the_workspace_switch(ws):
-    from operator_ai.areas import sms_send
     from operator_ai import settings
     hub.load_areas()
     assert hub.mode("sms_send") in ("setup", "practice")                       # not connected, switch off: never live

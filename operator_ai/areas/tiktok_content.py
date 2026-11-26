@@ -8,7 +8,7 @@ review passes, Direct Post only allows SELF_ONLY (private) posts, and the card s
   post_status      check a publish id (read)
 Video links must be on a URL prefix verified in the TikTok app (PULL_FROM_URL). Practice never calls out."""
 import re
-from .. import connections, exec_hub as hub, oauth_connect
+from .. import connections, exec_hub as hub
 
 F = connections.F
 API = "https://open.tiktokapis.com/v2"

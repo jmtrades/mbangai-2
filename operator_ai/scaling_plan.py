@@ -11,7 +11,7 @@ from . import agent_memory
 from decimal import localcontext
 from . import advice_math as _AM
 from . import money as _mn
-from .advice_math import check_source_arithmetic, pct_change, UNKNOWN, PROJECTION_LABEL   # re-exported: the financial model's shared contracts
+from .advice_math import check_source_arithmetic, pct_change, UNKNOWN, PROJECTION_LABEL   # noqa: F401  re-exported: the financial model's shared contracts (tests read scaling_plan.check_source_arithmetic)
 
 _L = threading.Lock()
 FIELDS = [  # key, label, unit, required

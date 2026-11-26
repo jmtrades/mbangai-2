@@ -12,7 +12,6 @@ version and keeps the old one marked superseded (never recalled); delete removes
 write still in flight from a long turn is cancelled (save() checks tombstone()); per-member row/byte caps prune the oldest low-value rows with an
 audit line, never goals or corrections; context_for() returns the block plus the ids it used so generators can log provenance."""
 import json, re, threading, time
-from pathlib import Path
 from . import db
 
 KINDS = ("fact", "preference", "goal", "progress", "coaching", "deliverable", "conversation", "recommendation")   # fix4: recommendation = worked money/metric advice (advice_math)

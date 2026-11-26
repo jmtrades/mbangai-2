@@ -1,7 +1,7 @@
 """Disaster-recovery and deployment gaps (docs/BACKUP_RESTORE_DR.md section 8, docs/DEPLOYMENT_LINUX.md): backup coverage, the vault key on
 a restored host, optional archive encryption, the systemd units, the env template and the prerequisites check. Temp directories and
 DEMO values only; nothing here touches a host, and the units are read, not run."""
-import json, os, re, shutil, sqlite3, subprocess, sys
+import os, re, shutil, sqlite3, subprocess, sys
 from pathlib import Path
 import pytest
 

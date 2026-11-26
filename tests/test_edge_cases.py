@@ -5,7 +5,7 @@ import json, time
 import pytest, requests
 from operator_ai import spend_guard
 from fastapi.testclient import TestClient
-from operator_ai import tenancy, db, auth, exec_hub as hub, usage
+from operator_ai import tenancy, db, auth, exec_hub as hub
 from tests.exec_fakes import net, OWNER  # noqa: F401
 from tests.test_api_exec import app, owner, P  # noqa: F401
 from tests.test_exec_google_ads import LAUNCH
@@ -116,7 +116,7 @@ def test_meta_ads_expiry_and_suspend_cancel(app, boss):
     with tenancy.use(tid):
         sp = {"mode": "practice"}; summ = {"daily_txt": "£10 (PRACTICE)", "days": 3}
         a = meta_ads.propose("launch", sp, summ, {"username": "boss"}); qa = db.q("SELECT qid FROM meta_actions WHERE id=?", (a["id"],), one=True)["qid"]
-        b = meta_ads.propose("launch", sp, summ, {"username": "boss"})
+        meta_ads.propose("launch", sp, summ, {"username": "boss"})
         assert hub.tick(time.time() + meta_ads.APPROVAL_TTL + 60) >= 2         # scheduler tick expires both
         assert meta_ads.public(a["id"])["status"] == "expired" and (not qa or _qstatus(qa) == "expired")
         d = meta_ads.propose("launch", sp, summ, {"username": "boss"})

@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
-from . import auth, config, db, llm, tenancy
+from . import auth, config, llm, tenancy
 
 router = APIRouter()
 R = auth.require
@@ -335,7 +335,6 @@ def render(kind, page, c, act):
                         f'<a class="btn" href="{e(nxt)}">{e(c["cta"])}</a><p class="fine">Takes 2 minutes. If it isn\'t a fit, we\'ll say so.</p></div>')
         learn = "".join(f'<div class="tile"><div class="n">0{i}</div>{e(b)}</div>' for i, b in enumerate(c["bullets"][:3], 1))
         who = "".join(f"<div>{e(x)}</div>" for x in c["for_who"])
-        how = "".join(f'<div class="tile"><div class="n">STEP {i}</div>{e(x)}</div>' for i, x in enumerate(c["how"][:3], 1))
         cta_href = "#top" if page == "register" else (act("order") if c.get("pay_url") else act("apply"))
         body = (f'<header class="hero" id="top"><div class="wrap grid"><div><span class="pill"><i></i>{e(c["eyebrow"])}</span><h1>{_hl(c["headline"], c.get("highlight"))}</h1>'
                 f'<p class="sub">{e(c["sub"])}</p><div class="trust">{"".join(f"<span>{e(x)}</span>" for x in (["Free", "Live, with Q&A", "Replay available"] if page == "register" else (["Short video", "Clear next step", "No pressure"] if not (c.get("landing") and not c.get("video")) else ["Free to book", "Clear next step", "No pressure"])))}</div></div>{side}</div></header>'
@@ -527,7 +526,6 @@ def customise(slug, user, instruction, mode=""):
     if not instruction and not mode: raise ValueError("Tell me what to change, e.g. 'make the headline more direct and aim it at dentists'.")
     if llm.budget_zero() or not (llm.available() or llm._proxied()): raise ValueError("AI is unavailable right now, so nothing was changed. Your pages are untouched; try again in a minute.")
     try:
-        from . import workers
         prof = member_context.profile(user["username"])
     except Exception: prof = {}
     md = ""
@@ -744,7 +742,6 @@ def page_label(m, p):
 def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None, ask=""):
     kind = kind if kind in PAGES else "webinar"
     try:
-        from . import workers
         prof = member_context.profile(user["username"])
     except Exception: prof = {}
     c, ai = copy_for(kind, md, prof, lock or {}, title, ask)

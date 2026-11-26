@@ -146,7 +146,6 @@ def followups(lead_name, biz, slot, link=""):
 
 def run(lead, _started=None):
     from .runtime import Run
-    from .agents.common import next_slots
     from . import settings
     biz = settings.get("business", {}) or {}
     if lead.get("_username"):

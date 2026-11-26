@@ -1,7 +1,7 @@
 """Package 56: billing/refund triage state machine (operator_ai/refund_triage.py) + typed/business-hours SLA (operator_ai/support.py).
 Offline and CONTROLLED: two sqlite files stand in for two workspaces (tenancy.current() is unbound here so tenant_key() is 'owner' in
 both; the file split proves row isolation, and a monkeypatched tenant_key proves the key check). No provider, no send, no executor call."""
-import datetime as dt, json, os, re, time
+import datetime as dt, json, re, time
 import pytest
 from zoneinfo import ZoneInfo
 from operator_ai import db, refund_triage as RT, support as S
@@ -28,8 +28,8 @@ def _charge(scope="customer_event", cust="cust-77", ref="ch_1", amt=49700, paid_
 
 def _to_receipt(cid, user=OWNER, scope="customer_event", amount=None):
     """Walk a case assessed under full terms to a native receipt, the long way (propose -> approve -> handoff -> receipt)."""
-    c = RT.propose(cid, COACH, scope, amount_minor=amount)
-    c = RT.approve(cid, OWNER, scope, confirm=True)
+    RT.propose(cid, COACH, scope, amount_minor=amount)
+    RT.approve(cid, OWNER, scope, confirm=True)
     r = RT.handoff(cid, OWNER, scope)
     assert r["request"]["executed_here"] is False and r["request"]["interface"] == RT.EXECUTOR_INTERFACE
     return r["request"]

@@ -107,7 +107,7 @@ def _studio_pages(domain, brief, out, u):
         site = sites.build("webinar", u, md, title, ask=ask or title)
         out["site"] = site
         out["note"] = (out.get("note") or "") + " The pages are built as a preview: open them below, then customise any page with AI."
-    except Exception as e:
+    except Exception:
         import traceback; traceback.print_exc(); out["site_error"] = "The pages didn't build this time; the drafts are in the queue."
     return out
 @router.post("/api/studio/{domain}/freeform")

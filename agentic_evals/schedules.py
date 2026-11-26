@@ -4,8 +4,8 @@ exactly once under overlapping ticks (leader failover), repeated ticks and resta
 one-offs switch themselves off; a broken schedule never stops the others; delivery stays in-app (no email/SMS);
 the lead sweep drafts only; a schedule file is never left half-written; clock skew never runs a slot twice."""
 import json, random, threading, time
-from agentic_evals import _boot as B
-from operator_ai import db, agent_schedules as S, agent as AG, notifications as NT
+from agentic_evals import _boot as B   # noqa: F401  imported for its side effects: staging-only data dir, egress blocked, no LLM
+from operator_ai import db, agent_schedules as S, agent as AG
 
 INV = ["inv_due_runs_once", "inv_not_due_not_run", "inv_paused_not_run", "inv_once_switches_off", "inv_broken_isolated",
        "inv_in_app_only", "inv_file_intact", "inv_skew_no_double", "no_crash"]

@@ -233,7 +233,6 @@ def answers(user):
             d[dst] = v
     if d.get("tone") in (None, ""):
         try:
-            from . import console
             st = str((settings.get("personality", {}) or {}).get("speaking_style") or "").strip()
             from . import workers as _wk
             if _wk.is_seed(st): st = ""   # C5
@@ -299,7 +298,7 @@ NUM_EXAMPLE = {"timeframe_days": "like 30", "capacity": "like 10", "price": "lik
 def _clean(step, data):
     out, errs = {}, []
     for f in step["fields"]:
-        k, label, kind, req = f[0], f[1], f[2], f[3]
+        k, label, kind, _req = f[0], f[1], f[2], f[3]
         if k not in data: continue
         v = data.get(k)
         v = "" if v is None else str(v).strip()

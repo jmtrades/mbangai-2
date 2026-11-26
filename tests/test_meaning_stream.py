@@ -2,9 +2,9 @@
 retry or publisher drops a negation, opt-out, condition, price, unit or safety restriction.
 
 Offline: llm.stream / mbang.write are replaced by labelled FAKES; nothing is sent anywhere."""
-import random, re, secrets, time
+import random, re, secrets
 import pytest
-from operator_ai import agent, db, llm, mbang, meaning_guard as MG, member_memory as MM
+from operator_ai import agent, db, llm, mbang, meaning_guard as MG
 from tests.test_parity_v3 import client, wait
 
 # FAKE scrubber: removes a source pointer AND the negation clause next to it, corrupts a price, cuts conditions and an age restriction.

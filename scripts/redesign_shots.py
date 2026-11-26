@@ -1,7 +1,7 @@
 """Before/after screenshots for the UI redesign (22 Oct overnight order). DEMO login only (pitch demo workspace, fictional data).
 Usage: .venv/bin/python scripts/redesign_shots.py before|after   -> docs/screens/<phase>/<screen>-<role>-<viewport>[-dark].png
 Read-only: opens screens, never clicks a run/approve button, no AI calls."""
-import json, sys, time
+import json, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,7 +24,7 @@ def main(phase, only=()):
                     ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=2 if vp == "mobile" else 1, locale="en-GB",
                                         timezone_id="Europe/London", color_scheme=scheme, reduced_motion="reduce")
                     pg = ctx.new_page(); errs = []
-                    pg.on("pageerror", lambda e: errs.append(str(e)))
+                    pg.on("pageerror", lambda e, errs=errs: errs.append(str(e)))
                     try:
                         if role: pg.request.post(BASE + "/api/auth/demo", data=json.dumps({"role": role}), headers={"Content-Type": "application/json"})
                         pg.goto(f"{BASE}/preview/" + (f"#/{scr}" if role else ""))

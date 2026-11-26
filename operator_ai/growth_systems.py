@@ -8,7 +8,7 @@
   each builds the hosted page/tracker it needs (tools_builder) and captures entries into the workspace.
 No testimonials, no income claims, no scarcity, nothing sent."""
 from __future__ import annotations
-import csv, datetime as dt, io, ipaddress, json, re, secrets, socket, time
+import csv, datetime as dt, io, ipaddress, json, re, secrets, time
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Body, Depends, HTTPException
@@ -599,7 +599,6 @@ def _sites_of(user, kind=None):
     return [x for x in xs if not kind or x.get("kind") == kind]
 
 def h_link(turn, text, user, tid):
-    from . import sites
     want_web = bool(re.search(r"webinar|regist", text, re.I))
     xs = _sites_of(user, "webinar") if want_web else []
     if want_web and not xs:   # F-143: no dead end, but no unasked build either: offer it

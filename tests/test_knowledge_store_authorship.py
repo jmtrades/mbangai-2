@@ -1,6 +1,6 @@
 """authorship-v2 (Package 01): SOP source tags come from explicit evidence classes, never from a bare mention of a name.
 All fixtures here are fake SOP bytes (DEMO); the one test that reads the real hydrated view is read-only and skips when absent."""
-import json, os, sqlite3
+import json, sqlite3
 from pathlib import Path
 import pytest
 

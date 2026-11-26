@@ -1,6 +1,6 @@
 """Multi-tenant isolation: separate databases, vaults (AES-GCM, tenant-bound AAD), settings, budgets, users/sessions,
 queues and KB scopes. The course KB is owner-only ('not for resale')."""
-import json, uuid, pytest
+import uuid, pytest
 from operator_ai import tenancy, db, settings, connections, auth, chain
 
 PW = "correct-horse-battery-1"
@@ -29,8 +29,8 @@ def test_bad_ids_and_reserved():
 def test_databases_settings_users_queues_are_separate():
     a, b = client("Alpha"), client("Beta")
     with tenancy.use(a):
-        settings.put("brand", "Alpha Co"); q = db.enqueue(None, "sales", "dm", "instagram", "x", "s", "Hi there, quick question about your funnel.", {}, False)
-        pa = db.current_path() if hasattr(db, "current_path") else None
+        settings.put("brand", "Alpha Co"); db.enqueue(None, "sales", "dm", "instagram", "x", "s", "Hi there, quick question about your funnel.", {}, False)
+        db.current_path() if hasattr(db, "current_path") else None
     with tenancy.use(b):
         assert settings.get("brand") == "Beta"
         assert db.q("SELECT COUNT(*) n FROM queue", one=True)["n"] == 0

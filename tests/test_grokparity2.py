@@ -1,11 +1,11 @@
 """grokparity2-v1: running member apps at /p/<tok>/ (sandboxed, proxied, cookie-free), AI video (off by default, costed),
 one-off reminders, routing."""
-import json, os, tempfile, time
+import json, os, sys, tempfile, time
 from datetime import datetime
 from pathlib import Path
 import pytest
 os.environ.setdefault("OPERATOR_DATA_DIR", tempfile.mkdtemp())
-from operator_ai import media_video as V, media_providers as M, config, agent_schedules as S
+from operator_ai import media_video as V, media_providers as M, agent_schedules as S
 from operator_ai.agentpc import chat, tools as T, sandbox as sb, apps as A
 
 @pytest.fixture()
@@ -46,9 +46,16 @@ def test_publish_validation(base):
     assert r["url"] == f"/p/{r['tok']}/" and A.find(r["tok"]) and r["zip"] == "todo.zip" and (sb.store(k) / "todo.zip").exists()
     src = A.app_dir(k, r["tok"]) / "src"
     assert (src / "app.py").exists() and not (src / ".env").exists() and not (src / "venv").exists()
+    assert not A.find("nosuchtoken12345")
+
+@pytest.mark.skipif(sys.platform == "win32", reason="os.symlink needs the SeCreateSymbolicLink privilege on Windows (WinError 1314 for a normal user); the symlink refusal is checked on Linux, the deploy target")
+def test_publish_refuses_a_symlink(base):
+    """Split out of test_publish_validation (same assertions) so the rest of that test also runs where a symlink can't be made."""
+    k = "a" * 32; d = sb.store(k) / "todo"; d.mkdir(parents=True)
+    (d / "app.py").write_text("from flask import Flask\napp=Flask(__name__)\n")
+    assert A.publish(k, "todo", start="python3 app.py")["tok"]
     os.symlink("/etc/passwd", d / "pw.txt")
     with pytest.raises(A.AppError): A.publish(k, "todo")
-    assert not A.find("nosuchtoken12345")
 
 def test_proxy_route_strips_cookies_rewrites_location_sets_csp(base, monkeypatch):
     from fastapi import FastAPI

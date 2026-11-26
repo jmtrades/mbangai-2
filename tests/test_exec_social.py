@@ -1,6 +1,6 @@
 """IG/FB executor: Graph shapes for FB feed/photos, IG container->publish, inbox + 24h-window DM replies."""
 import json, time, pytest
-from operator_ai import tenancy, exec_hub as hub, db, connections
+from operator_ai import tenancy, exec_hub as hub, connections
 from operator_ai.areas import social_meta as SM
 from tests.exec_fakes import net, tenant, OWNER, COACH, Resp  # noqa: F401
 

@@ -2,10 +2,10 @@
 generate), each with time or line evidence; corrupt, missing or unreadable media is BLOCKED with a reason; a rendered cut is DONE only when
 the file exists on disk and opens; captions come from the input word timings; member footage and consent stay inside the tenant; paid
 generation is quoted and gated, never auto-called. Offline: fakes only, DEMO clips only. Tests that need ffmpeg skip with that reason."""
-import json, uuid, pytest
+import uuid, pytest
 from pathlib import Path
 from operator_ai import video_ads as VA, creative_gate as G, media_video as MV, media_providers as MP, creative_cut as CC
-from tests.test_video_ads import _mk, words_for, needs_ffmpeg, CAPS
+from tests.test_video_ads import _mk, words_for, needs_ffmpeg
 
 # ------------------------------------------------------------------ review(): honest modality record
 def test_text_document_review_discloses_it_only_read_text(tmp_path):

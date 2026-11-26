@@ -213,7 +213,7 @@ PLAT = {"facebook": "Facebook feed", "instagram": "Instagram feed + reels", "sto
 STAGE = [("cold", "Cold", "New people who don't know you"), ("warm", "Warm", "Engaged viewers and page visitors"), ("retargeting", "Retargeting", "Opt-ins and booked calls who haven't bought")]
 
 def creative_plan(d, platforms=None, concepts=3):
-    b = HL.brief_from(d)
+    HL.brief_from(d)
     plats = [p for p in (platforms or ["facebook", "instagram", "stories", "youtube"]) if p in PLAT] or ["facebook", "instagram"]
     ang = angles(d)["angles"]
     concepts = max(2, min(int(concepts or 3), 5, len(ang) // len(STAGE)))   # never reuse a message across stages

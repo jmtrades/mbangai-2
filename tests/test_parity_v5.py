@@ -1,7 +1,7 @@
 """28 Oct parity build: voice agent (browser + Twilio phone), consented voice clone gate, GoHighLevel adapter (mock + live via fake
 transport), WhatsApp + website widget + unified inbox, live delivery gates. Invariants: zero AI calls in the demo, nothing sent,
 every outward step is an approval-queue draft, switches OFF by default."""
-import base64, hashlib, hmac, json, subprocess, tempfile, os
+import base64, hashlib, hmac, json
 import httpx, pytest
 from operator_ai import db, settings
 from operator_ai.live import net, twilio
@@ -26,7 +26,7 @@ def test_voice_agent_coach_typed_turn_cited_and_measured(monkeypatch):
     assert t["citations"] or t["covered"] == "no"
     x = o.post(f"/api/voice/agent/{s['session_id']}/turn", json={"text": "What's the capital of Peru?"}).json()
     assert x["citations"] == [] and x["label"] == "flagged for the team"
-    e = o.post(f"/api/voice/agent/{s['session_id']}/end").json()
+    o.post(f"/api/voice/agent/{s['session_id']}/end").json()
     m = o.get("/api/voice/metrics").json(); assert m["turns"] >= 2 and m["total_ms"]["p50"] is not None
     assert calls == []
 
@@ -57,9 +57,13 @@ def test_student_cannot_use_setter_mode():
     assert s.post("/api/voice/agent/start", json={"consent": True, "mode": "setter"}).status_code == 403
 
 def _tone_wav(secs):
-    f = tempfile.NamedTemporaryFile(suffix=".wav", delete=False); f.close()
-    subprocess.run(["ffmpeg", "-nostdin", "-y", "-f", "lavfi", "-i", f"sine=frequency=220:duration={secs}", "-ac", "1", "-ar", "16000", f.name], capture_output=True, check=True)
-    data = open(f.name, "rb").read(); os.unlink(f.name); return data
+    """A 220 Hz mono 16 kHz 16-bit tone of `secs` seconds, written with the standard library (no ffmpeg binary needed to make the sample)."""
+    import io, math, struct, wave
+    rate = 16000; buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+        w.writeframes(b"".join(struct.pack("<h", int(12000 * math.sin(2 * math.pi * 220 * i / rate))) for i in range(rate * secs)))
+    return buf.getvalue()
 
 def test_voice_clone_needs_owner_own_voice_and_exact_consent():
     from operator_ai import voice_clone
@@ -105,7 +109,8 @@ def test_ghl_mock_reads_and_writes_only_via_approval(monkeypatch):
     assert o.post("/api/crm/ghl/propose", json={"action": "delete_everything"}).status_code == 400
     assert client("student").get("/api/crm/ghl").status_code == 403
 
-def test_ghl_live_adapter_against_fake_transport():
+def test_ghl_live_adapter_against_fake_transport(monkeypatch):
+    monkeypatch.setenv("OPERATOR_TEST_GHL_LOCATION_ID", "loc1")   # the owner / test workspace may only operate on its sandbox location: this test's fake one
     seen = []
     def h(req):
         seen.append(req)
@@ -199,7 +204,7 @@ def test_workspace_other_users_cannot_read_runs_or_files():
 
 def test_kb_bulk_import_stages_holds_refuses_and_needs_owner_approval():
     o = client("owner")
-    before = db.q("SELECT COUNT(*) n FROM kb_import", one=True)["n"] if db.q("SELECT name FROM sqlite_master WHERE name='kb_import'") else 0
+    db.q("SELECT COUNT(*) n FROM kb_import", one=True)["n"] if db.q("SELECT name FROM sqlite_master WHERE name='kb_import'") else 0
     r = o.post("/api/owner/kb-import", json={"urls": ["https://demo.operator.local/faq", "https://demo.operator.local/hype", "http://169.254.169.254/x", "https://www.wikipedia.org/"],
                                               "docs": [{"title": "short.txt", "text": "too short"}]}).json()
     st = {i["src"]: i["status"] for i in r["items"]}

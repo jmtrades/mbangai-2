@@ -6,7 +6,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from . import db, settings, auth, channels, threads, workers, connectors, console, mcp_server
 from . import validate as V
-from .runtime import launch, scrub
+from .runtime import launch
 
 router = APIRouter()
 R = auth.require
@@ -591,7 +591,7 @@ def live_onb_seen(u=Depends(OWNER_REAL)):
 @router.post("/api/live/onboarding/queue")
 def live_onb_queue(u=Depends(OWNER_REAL)):
     """Welcome post as a DRAFT in the approval queue. The owner posts it in Skool himself; nothing is posted from here."""
-    from . import live_ops, guardrails, community_ops
+    from . import live_ops, community_ops
     o = live_ops.onboarding(); body = o["welcome_draft"]
     pr = community_ops.promise_check(body)   # Package 59: a welcome that promises a live event is flagged for the owner to confirm before posting
     qid = db.enqueue(None, "onboarding", "skool post (you post it)", "draft (not posted)", "Skool community", f"[DRAFT] Welcome post for {o['pending_welcome']} new member(s)", body,

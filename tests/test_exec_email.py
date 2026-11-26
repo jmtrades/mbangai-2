@@ -1,6 +1,6 @@
 """Email executor: SendGrid / Gmail / SMTP shapes against fakes, footer + unsubscribe, sequences via the scheduler tick."""
 import base64, json, time, pytest
-from operator_ai import tenancy, exec_hub as hub, db, settings
+from operator_ai import tenancy, exec_hub as hub, db
 from operator_ai.areas import email_send as EM
 from tests.exec_fakes import net, tenant, OWNER, COACH, Resp  # noqa: F401
 

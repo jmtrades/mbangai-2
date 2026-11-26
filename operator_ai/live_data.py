@@ -10,9 +10,9 @@ Sources (all read-only; nothing is copied into the repo, the KB, the pitch, the 
 PRIVACY: these files name real third parties. Access needs role=owner AND a non-demo account (auth.demo=0), so the demo owner used
 in the pitch never sees it. Audit lines carry counts only; prospects are addressed by an opaque id (never a handle) in URLs.
 Nothing here writes to the approval queue or sends anything: lead-rescue drafts are shown to the owner, not queued."""
-import csv, datetime as dt, hashlib, json, os, re
+import csv, datetime as dt, hashlib, os, re
 from pathlib import Path
-from . import config, db
+from . import db
 
 def _p(env, default):
     from . import tenancy

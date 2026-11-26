@@ -1,7 +1,6 @@
 """Per-member long-term memory (member_memory): durable rows in the member's own workspace DB, auto-saved from chats, recalled in a new
 chat after logging out and in again, editable/deletable by the member, and strictly private (member A never sees member B)."""
 import secrets, time
-from pathlib import Path
 from operator_ai import db, member_memory as MM, agent_memory
 from tests.test_parity_v3 import client, _no_ai
 from tests.test_agent import turn

@@ -4,7 +4,7 @@
 - video_review: pulls the audio from a public video link (Loom, YouTube, Vimeo, an .mp4), transcribes it and reviews the script.
 - plan_goal: open-ended goals ("get me 10 clients this month", "set up my whole business") become a visible plan that runs every step it can.
 Nothing here sends, posts, launches or touches a real ad or client account. Outward pieces are drafts in the approval queue."""
-import re, time, math, json, subprocess, tempfile, threading, traceback, contextvars
+import re, math, subprocess, tempfile, threading, traceback, contextvars
 from . import member_context   # P9 #13: the one member-context contract
 from .config import brand as _brand
 from pathlib import Path
@@ -124,7 +124,6 @@ def t_crm(turn, sid, c, user):
         return {"tool": "crm", "needs": "name", "final": True}
     turn.step(sid, label=f"Writing {p['name']} into your pipeline", status="running")
     r = crm_write(user, p["name"], p["stage"], p["note"], p["when"], p["email"], p["phone"])
-    from .adapters import ghl
     if r["queued"]:
         turn.step(sid, label="Proposed to your real GoHighLevel: waiting for approval", status="done")
         turn.emit({"t": "card", "kind": "crm", **r, "label": "LIVE GoHighLevel: nothing is written until you approve it in the queue."})
@@ -245,7 +244,6 @@ def t_video_review(turn, sid, c, user):
 # ---------------- planner ----------------
 def _profile(user):
     try:
-        from . import workers
         return member_context.profile(user["username"]) or {}
     except Exception: return {}
 
@@ -429,7 +427,7 @@ def t_plan_goal(turn, sid, c, user):
                 turn.emit({"t": "card", "kind": "approvals", "items": items})
                 return mark(s, "done", f"{len(items)} things waiting on you")
         except agent.Stopped: raise
-        except Exception as e:
+        except Exception:
             traceback.print_exc(); return mark(s, "blocked", "didn't finish; ask again to rerun this step")
     steps = plan["steps"]
     first = [s for s in steps if s["key"] in ("maths", "icp", "offer")]

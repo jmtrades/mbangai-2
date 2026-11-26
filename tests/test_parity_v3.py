@@ -3,7 +3,7 @@ projects, uploads (local parsing + OCR), memory + business profile, skills/worke
 MCP server (read-only, auth), owner console. Invariants: zero AI calls, nothing sent, every outgoing message is a queue draft."""
 import base64, io, json, time
 from fastapi.testclient import TestClient
-from operator_ai import db, llm, channels, workers, console, mcp_server, settings, index
+from operator_ai import db, llm, mcp_server, settings, index
 
 def client(role="owner"):
     from operator_ai.app import app

@@ -1,7 +1,8 @@
 """Audit fixes (1 Nov 2026): shared sign-in limiter, leader-aware worker alert, memory reply lists items, member-workspace
 queue keeps DEMO rows, owner-only file modes, catch-up backup, frontend session-loss redirect."""
-import os, subprocess, sys, json, time, sqlite3
+import os, subprocess, sys, time
 from pathlib import Path
+import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -16,8 +17,19 @@ def test_login_limiter_is_shared_across_processes():
     auth.clear_failures("192.0.2.5", "sharedvictim")
     assert auth.throttled("192.0.2.5", "sharedvictim") == 0
     db = Path(os.environ["OPERATOR_DATA_DIR"]) / "run" / "login_fails.db"
-    assert db.exists() and (db.stat().st_mode & 0o777) == 0o600
+    assert db.exists()
     auth._FAILS.clear()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX file modes: os.chmod(0o600) cannot make a file owner-only on Windows (stat reports 0o666)")
+def test_login_limiter_file_is_owner_only():
+    """Split out of test_login_limiter_is_shared_across_processes (same assertion) so the shared-limiter check also runs on Windows."""
+    from operator_ai import auth
+    auth._FAILS.clear()
+    auth.note_failure("192.0.2.6", "modevictim")
+    db = Path(os.environ["OPERATOR_DATA_DIR"]) / "run" / "login_fails.db"
+    assert db.exists() and (db.stat().st_mode & 0o777) == 0o600
+    auth.clear_failures("192.0.2.6", "modevictim"); auth._FAILS.clear()
 
 
 def test_worker_alert_reads_leader_heartbeat_not_answering_worker():
@@ -85,6 +97,7 @@ def test_run_sh_sets_owner_only_umask_and_perms_script_exists():
     assert os.access(ROOT / "scripts" / "secure_perms.sh", os.X_OK)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="scripts/backup_catchup.sh takes its lock with flock(1) (util-linux); Git Bash on Windows has no flock, so the script always reports the lock as held")
 def test_backup_catchup_runs_only_when_stale(tmp_path):
     bk = tmp_path / "bk"; bk.mkdir()
     fresh = bk / "data_20990101_000000_000.tgz"; fresh.write_bytes(b"x")

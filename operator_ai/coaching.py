@@ -131,7 +131,7 @@ GAPS = [
 ]
 
 def detect(text):
-    t = text.lower(); lines = [l for l in text.splitlines() if l.strip()]
+    t = text.lower()
     if re.search(r"comment\s+[a-z0-9]{2,}|#\w+|reel|on[- ]screen|caption|hook:", t): return "content"
     if re.search(r"(?:^|\n)\s*(?:i|we) help\b|\|", t) and len(t) < 260: return "profile_bio"
     if re.search(r"reminder|starts in|see you (?:tomorrow|tonight)|your call (?:is|tomorrow)", t): return "show_up"
@@ -172,7 +172,6 @@ def line_fixes(text, kind):
     lines = text.splitlines(); out = []
     outreach = kind in OUTREACH
     nonempty = [i for i, l in enumerate(lines) if l.strip()]
-    first = nonempty[0] if nonempty else 0
     for i, l in enumerate(lines):
         if not l.strip(): continue
         rel = nonempty.index(i)

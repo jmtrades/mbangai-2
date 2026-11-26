@@ -1,8 +1,8 @@
 """Packages 24 / 25 (+25-F, 25-H, 25-V/R) / 26 (+26-C): named ad-strategy manifests -> payloads, BLOCKED verdicts, strategy-aware fatigue,
 scaling constraints, and the meta_ads wiring (manifest launch on the PRACTICE account behind the fake Graph; no network, no money).
 Everything here is CONTROLLED evidence against fixtures labelled DEMO: not proof of real provider support or real performance."""
-import copy, datetime as dt, json, os, uuid, pytest, httpx
-from operator_ai import ad_strategies as AS, tenancy, meta_ads, meta_graph, db
+import datetime as dt, json, os, uuid, pytest, httpx
+from operator_ai import ad_strategies as AS, tenancy, meta_ads, meta_graph
 from operator_ai.meta_graph import PracticeGraph
 from operator_ai.live import net
 

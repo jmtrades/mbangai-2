@@ -37,7 +37,7 @@ must confirm a staged write (verify_readback(); no readback = UNKNOWN, never suc
 exec_hub proposal (propose_stage(): op adsfix_meta.launch_strategy, gate "spend", owner tap, spend_guard registered); nothing in
 this module mutates an ad object, audience, upload, activation or budget."""
 from __future__ import annotations
-import copy, dataclasses, datetime as dt, hashlib, json, re
+import dataclasses, datetime as dt, hashlib, json, re
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -317,8 +317,7 @@ def thunderdome_manifest(member, account):
 def forester_manifest(member, account):
     """25-F forester.txt: bin 1 = cold value-only 5-12 unique videos, ABO one video per ad set, SAME audience, ONE campaign; 10s view / social
     engagement moves a person to the warm pool; stage 2 = concurrent warm DR + a DIFFERENT value bin (bin 2) on the warm pool."""
-    pl = member.get("placements") or "advantage"
-    bin1 = _cr_list(member, stage="bin1"); bin2 = _cr_list(member, stage="bin2"); dr = _cr_list(member, stage="dr")
+    bin1 =_cr_list(member, stage="bin1"); bin2 = _cr_list(member, stage="bin2"); dr = _cr_list(member, stage="dr")
     la = member.get("lookalike_sources") or []
     cold = {"kind": "lookalike_stack", "sources": la, "expansion": False} if la else {"kind": "cold_fit", "expansion": False, "note": "honest fallback: no lookalike sources declared"}
     daily = _money(member.get("budget_daily"))

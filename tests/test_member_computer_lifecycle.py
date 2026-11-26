@@ -10,7 +10,7 @@ Layers, labelled honestly:
 - REAL Linux desktop: runs only on a Linux host with Xvfb/xdotool/xwd and OPERATOR_DESKTOP_REAL=1; on this host it skips with the
   exact missing binaries. The desktop capability flag on such a host says `unsupported` with the same list.
 Two members in one tenant (alice/bob), a second tenant (beta), DEMO fixture values only. Nothing leaves the machine."""
-import http.server, io, json, os, re, socketserver, struct, sys, threading, time, urllib.parse
+import http.server, io, json, os, socketserver, struct, sys, threading, time, urllib.parse
 from pathlib import Path
 import pytest
 from operator_ai import auth, db, browser_service as bs, notifications, task_events as te
@@ -203,7 +203,7 @@ def test_student_disconnect_during_takeover_then_reconnect(mgr, tmp_path):
     s.lease_expires = time.time() - 1; mgr.sweep()
     assert s.state == "disconnected" and s.controller is None and mgr.run_agent(s) == "disconnected"
     with pytest.raises(bsn.BrowserError): mgr.student_input(s, lease, {"kind": "type", "text": "x"})
-    l2 = mgr.reconnect(s, "alice")
+    mgr.reconnect(s, "alice")
     assert s.state == "student_control" and [h["to"] for h in s.history][-2:] == ["reconnecting", "student_control"]
     assert s.driver.typed == ["half"]                                                  # nothing replayed on reconnect
     s.lease_expires = time.time() - 1; mgr.sweep(); s.since = time.time() - bsn.DISCONNECT_GRACE_S - 1; mgr.sweep()
@@ -213,7 +213,7 @@ def test_student_disconnect_during_takeover_then_reconnect(mgr, tmp_path):
 
 def test_reconnect_to_dead_runtime_fails_honestly(mgr, tmp_path):
     s = start(mgr, tmp_path); mgr.run_agent(s)
-    lease = mgr.take_control(s, "alice"); s.lease_expires = time.time() - 1; mgr.sweep()
+    mgr.take_control(s, "alice"); s.lease_expires = time.time() - 1; mgr.sweep()
     s.driver.dead = True
     with pytest.raises(bsn.BrowserError) as e: mgr.reconnect(s, "alice")
     assert e.value.code in ("runtime_gone", "not_found", "bad_transition") and s.state == "failed" and s.reason == "runtime_terminated"

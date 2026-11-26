@@ -3,7 +3,7 @@
 import json, re, time
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
-from . import retrieval, db, llm, index
+from . import retrieval, db, llm
 
 T = Path(__file__).resolve().parent.parent / "tests"
 # P9 addendum O2: the image never carried tests/, so #/evals 500'd on Render (FileNotFoundError). The Dockerfile now copies these

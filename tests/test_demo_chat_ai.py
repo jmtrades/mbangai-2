@@ -64,7 +64,7 @@ def test_chat_turn_takes_the_demo_pass_only_on_the_demo_db(monkeypatch):
 # has answered since the last failure, and that key check only ran from the status line, which never probes when the request's own
 # database has budget 0 (the DEMO database) - so after each deploy nothing ever verified the key. Now the first real call runs it.
 import httpx
-from operator_ai import config, settings
+from operator_ai import settings
 from tests import _spend_fixture as SF
 
 ANS = {"answer": "Fix the reminder sequence first [S1].", "covered": "yes", "parts": [], "citations": ["S1"]}

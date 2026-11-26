@@ -116,7 +116,6 @@ def test_u05_member_b_never_sees_member_a_in_lists_search_export_or_connections(
     a, b, can = _canary_world()
     # A sees its own canary (the probes are real), B sees none of it
     assert can in a["c"].get("/api/leads").text
-    zb = None
     for path in ("/api/leads", "/api/queue", "/api/mbang/agent/threads", "/api/mbang/deliverables", "/api/credits", "/api/credits/history.csv",
                  "/api/connections"):
         r = b["c"].get(path)
@@ -152,7 +151,6 @@ def test_u07_export_includes_uploads_and_deletion_request_gives_a_receipt_code()
     scripts/ ever completes it: no erase of the contact/workspace data g21 names (leads, queue, flows, lifecycle, uploads, captures,
     CRM mirrors), no erase receipt, and no salted suppression hash is written (grep: no erase/receipt code; office.deletion_queue says
     "erasing stays a deliberate step"). The g21 'erase a contact everywhere' action (CLAUDE_COMPLETE_MASTER_81b79317.md:1044) is not built."""
-    from operator_ai import office
     m = _member("u7")
     from operator_ai import threads
     can = "UPL" + uuid.uuid4().hex[:10].upper()

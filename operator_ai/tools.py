@@ -1,7 +1,7 @@
 """Shared agent tools: corpus search, evidence formatting, citation verification, extractive fallback."""
 import re
 from . import config, index, provenance
-from .runtime import scrub, scrub_ref, strip_income_claims
+from .runtime import scrub_ref, strip_income_claims
 
 def persona(mode="coach"):
     """Base persona + the programme voice (docs/VOICE_PROFILE.md, operator_ai/voice_style.py). The fixed identity guard is always on.
@@ -348,7 +348,6 @@ def lesson_citations(text, ev, question=""):
     def sup(cl, toks):
         den = sum(ix.idf(t) for t in cl)
         return sum(ix.idf(t) for t in cl & toks) / den if den else 0.0
-    lesson_ev = {}   # lesson doc_id -> list of ev entries already added
     nxt = [max(int(e["ref"][1:]) for e in ev if e["ref"][1:].isdigit()) + 1 if ev else 1]
     def lesson_refs(bd_doc, claim_text):
         corpus, _, rest = bd_doc.partition(":"); lid = f"{corpus}:{rest[3:]}" if rest else bd_doc

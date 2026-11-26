@@ -135,7 +135,7 @@ def test_consent_answer_unlocks_the_review_and_no_keeps_it_locked(monkeypatch):
     assert card["consent"]["id"] and db.q("SELECT COUNT(*) n FROM call_consents WHERE id=?", (card["consent"]["id"],), one=True)["n"] == 1
 
 def test_creative_without_credits_says_so_and_still_delivers(monkeypatch):
-    _no_ai(monkeypatch); o = client("owner")
+    _no_ai(monkeypatch); client("owner")
     from operator_ai import agent as ag
     res = [{"tool": "creative", "status": "no_credits"}]
     class T:

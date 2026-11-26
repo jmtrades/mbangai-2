@@ -352,7 +352,7 @@ def research(niche, offer="", country="GB", step=None, use_cache=True, budget_s=
         url = META_URL.format(country=country, q=urllib.parse.quote(kw))
         step(f"Reading the Meta Ad Library for '{kw}' ({country}, active ads)", "running", url)
         try:
-            r = _retry(lambda: _timed(lambda: reader(url, True, 35), min(45, left())), left)
+            r = _retry(lambda url=url: _timed(lambda: reader(url, True, 35), min(45, left())), left)
             text = (r or {}).get("text") or ""
             ads = parse_adlib(text)
             if not ads and BLOCK_HINT.search(text[:3000]):
@@ -401,7 +401,7 @@ def research(niche, offer="", country="GB", step=None, use_cache=True, budget_s=
         if left() < 15: sources.append(_src("Landing page", "timeout", "Skipped: research time budget used up", u)); break
         step("Reading a competitor landing page (public, read-only)", "running", u)
         try:
-            r = _timed(lambda: reader(u, True, 20), min(28, left()))
+            r = _timed(lambda u=u: reader(u, True, 20), min(28, left()))
             lp = parse_landing(r); lp.update(url=(r or {}).get("final_url") or u, who=who, shot=((r or {}).get("shots") or {}).get("desk"))
             pages.append(lp); sources.append(_src("Landing page", "ok", lp["title"] or u, u))
         except TimeoutError as e: sources.append(_src("Landing page", "timeout", str(e), u))

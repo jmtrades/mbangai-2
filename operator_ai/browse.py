@@ -3,8 +3,7 @@ no form submits), reads the visible text and takes desktop + phone screenshots s
 SSRF guard: http(s) on 80/443 only, public addresses only, every request the page makes is re-checked; one browser at a time.
 Also: plain web research (DuckDuckGo HTML results), read-only."""
 import hashlib, html, os, re, threading, time, urllib.parse
-from pathlib import Path
-from . import config, settings, workspace
+from . import settings, workspace
 
 _SEM = threading.Semaphore(max(1, int(os.environ.get("OPERATOR_BROWSERS", "3"))))
 HARD_LIMIT_S = 90   # a single page read is killed after this (a hung renderer must not hold the slot)

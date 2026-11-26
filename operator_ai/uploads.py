@@ -3,7 +3,7 @@ audio/video (call recordings, VSLs). Each becomes text the reviewers can work on
 data dir, never sent anywhere except the AI read (vision for images, speech-to-text for audio)."""
 import json, os, re, secrets, subprocess, tempfile, time, zipfile, io
 from pathlib import Path
-from . import config, llm, voice
+from . import llm, voice
 
 MAX_BYTES = 40 * 1024 * 1024
 MAX_TEXT = 60000

@@ -62,6 +62,21 @@ jobs:
             junit-${{ matrix.shard }}.xml
             pytest-${{ matrix.shard }}.txt
 
+  # Launch list P0-07: the lint rules that catch real bugs (late-bound loop closures, duplicate definitions, mutable defaults,
+  # bad except clauses, unused names/imports, undefined names, syntax errors). Any finding fails the job. Config: ruff.toml.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PY }}
+      - name: Install ruff (version pinned in requirements-dev.txt)
+        run: python -m pip install -r requirements-dev.txt
+      - name: ruff (bug rules)
+        run: ruff check --select F811,B023,B006,B030,F841,F401,F821,E9 .
+
   gitleaks:
     runs-on: ubuntu-latest
     timeout-minutes: 30

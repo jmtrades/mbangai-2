@@ -113,7 +113,7 @@ def after_round(turn, text, user, p, how, calls, results):
             turn.step(sid, label=A._lab(c["tool"]), tool=c["tool"], status="running")
             try: r = A.TOOLS[c["tool"]](turn, sid, c, user)
             except A.Stopped: raise
-            except Exception as e:
+            except Exception:
                 traceback.print_exc()
                 turn.step(sid, status="error", label=f"{A._lab(c['tool'])} didn't finish", detail="Nothing was sent or lost.")
                 r = {"tool": c["tool"], "error": True}

@@ -296,7 +296,7 @@ def test_c11_c12_d4_ui_copy():
 
 
 def test_b16_e2e_sha_falls_back_without_git(monkeypatch):
-    import importlib.util, subprocess
+    import importlib.util
     spec = importlib.util.spec_from_file_location("e2e_full", "scripts/e2e_full_system.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     def boom(*a, **k): raise FileNotFoundError("git")
     monkeypatch.setattr(m.subprocess, "run", boom); monkeypatch.setenv("RENDER_GIT_COMMIT", "29b017061233")

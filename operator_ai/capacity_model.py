@@ -229,7 +229,7 @@ def from_scaling_numbers(nums, **extra):
 
 def summary(model):
     """Short plain-language lines for a card or chat; no advice to hire or fire, only the finding and the proposals."""
-    s = model["stages"]; lines = []
+    lines = []
     if model["bottleneck"]: lines.append(f"Bottleneck: {model['bottleneck']}.")
     else: lines.append("Bottleneck: unknown until " + ", ".join(model["unknown"][:4]) + " are filled in.")
     lines.append({"hiring_need": "Finding: head-count, see proposals.", "enablement": "Finding: enablement (output or training), not a hire.",

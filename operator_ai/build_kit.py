@@ -11,7 +11,7 @@ The "kit" of a built site (sites.py funnel or tools_builder.py tool) is derived 
   live preview   /p/k<slug>/ (13-char token: never collides with agentpc's 16/18-char tokens), forms post to /p/k<slug>/submit
                  which stores the entry and captures the lead exactly like the hosted /s/<slug>/ pages.
 """
-import hashlib, html, io, json, re, time, zipfile
+import hashlib, io, json, re, time, zipfile
 from xml.sax.saxutils import escape as _x
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response

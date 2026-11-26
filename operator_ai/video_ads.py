@@ -303,7 +303,6 @@ def _ask(system, user, **kw):
     return r
 
 def _llm_rerank(cands, k):
-    from . import llm
     lines = "\n".join(f"{c['i']}: {c['text']}" for c in cands)
     try:
         j = _ask("You pick hook lines for short-form video ads (Reels/TikTok). The hook is the first 2-3 seconds. Prefer lines that stop the scroll: a question, a bold "

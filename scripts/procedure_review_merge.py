@@ -10,7 +10,7 @@ Integrity rules (a review cannot promote anything on its own say-so):
 - The body SHA-256 must equal the ledger's raw_sha256 at merge time; a changed body voids that record's review.
 - The generated ledger.json is never modified. "unconfirmed" there stays; this file records what the review established.
 Nothing here executes against a provider, account or person; this is reading and bookkeeping."""
-import hashlib, json, re, sys, time
+import json, re, sys, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
