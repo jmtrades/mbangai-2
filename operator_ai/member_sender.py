@@ -13,7 +13,7 @@ Switches (Standing rule 0.3: new sending ships OFF):
   platform_send_enabled       the owner console switch (owner database, Owner console > Sending). Default OFF.
   Both must be ON and the server must hold the platform mail key (env OPERATOR_PLATFORM_SENDGRID_KEY) before anything leaves.
   Until then the member sees "Sending isn't switched on yet" / "not set up", never a pretend send.
-Needs Junior (NJ-2): approve sending as "<Member> via MBang AI" from mail.mbangai.com, the 200/day cap and the shared reputation risk.
+Needs the owner (NJ-2): approve sending as "<Member> via MBang AI" from mail.mbangai.com, the 200/day cap and the shared reputation risk.
 
 Guards on every platform send (re-checked when the approved action runs):
   per-workspace daily cap (owner database platform_send_daily_cap, default 200 per UTC day) and a per-recipient cap
@@ -410,7 +410,7 @@ def owner_view():
     return {"box_on": f["box"], "owner_on": f["owner"], "configured": f["configured"], "missing": missing, "sender": sender(), "sender_env": SENDER_ENV,
             "daily_cap": cp["daily"], "recipient_cap": cp["recipient"], "live": platform_on(),
             "note": ("Members' approved emails go out as \"<Member> via " + BRAND + "\" only when this switch AND the box-only master switch "
-                     f"({BOX_FLAG}) are on and the server has {KEY_ENV}. Needs Junior (NJ-2): sending as <Member> via {BRAND}, the daily cap, shared reputation.")}
+                     f"({BOX_FLAG}) are on and the server has {KEY_ENV}. Needs the owner (NJ-2): sending as <Member> via {BRAND}, the daily cap, shared reputation.")}
 
 def set_owner(on=None, daily_cap=None, recipient_cap=None, user=None):
     by = _who(user)

@@ -632,10 +632,10 @@ def queue_booking(loop_id, by="owner", slots=None):
     if not slots:
         # Real free slots from this tenant's calendar (local calendar by default; Google when live_calendar_enabled + connected).
         try:
-            from .live import gcal
-            cal = gcal.for_tenant(); slots = [s["label"] for s in gcal.offer_slots(cal, n=2)]; slots_source = f"calendar:{cal.mode}"
+            from . import calendar_port
+            cal = calendar_port.for_tenant(); slots = [s.label for s in cal.free_slots(n=2)]; slots_source = f"calendar:{cal.kind}"
         except Exception as e:
-            slots, slots_source = None, f"placeholder ({type(e).__name__})"
+            slots, slots_source = None, f"calendar unavailable ({type(e).__name__})"
     bk = draft_booking(row["brand"], slots=slots)
     if bk["guard"]["blocked"]:
         raise ValueError(f"Booking draft blocked: {[f['rule'] for f in bk['guard']['flags']]}")

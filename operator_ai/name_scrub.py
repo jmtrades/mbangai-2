@@ -14,7 +14,9 @@ Heuristic (no NER model on the box), tuned to over-scrub rather than leak:
 Replacements are neutral ("the author", "the author's") so the sentence still reads."""
 import re
 
-PROTECTED = re.compile(r"\bM[\s-]?Bang(?:'s|s)?\b|\bJeremy(?:\s+Haynes)?(?:'s)?\b|\bHaynes(?:'s|')?\b|\bFladlien(?:'s|')?\b|\bDevin(?:'s|')?\b|\bJunior(?:'s)?\b|\bBilly(?:'s)?\b", re.I)
+# v5 decision 1: the product name "MBang AI" (and "MBang AI's") is the brand and stays; "MBang" as a person, MGO, Megalodon and the
+# Bank-for-Bang misspelling go. brand_rule.fix_brand() first turns the misspelt product name back into the product name.
+PROTECTED = re.compile(r"\bM[\s-]?Bang(?:'s|’s|s)?\b(?!\s+AI\b)|\bMGO\b|\bMegalodon(?:\s+Marketing)?\b|\bM-?Bank\b|\bJeremy(?:\s+Haynes)?(?:'s)?\b|\bHaynes(?:'s|')?\b|\bFladlien(?:'s|')?\b|\bDevin(?:'s|')?\b|\bJunior(?:'s)?\b|\bBilly(?:'s)?\b", re.I)
 FIRST = set("""aaron adam adrian alan alex alexander alice alison amanda amy andrew andy angela anna anne anthony ashley ben benjamin beth bill bob
 brad brandon brian bruce carl carol caroline charles charlie chris christina christopher claire colin craig dan daniel dave david dean debbie dennis
 derek diana donald doug douglas ed edward elizabeth emily emma eric ethan frank fred gary george grace graham greg harry heather helen henry ian jack
@@ -35,7 +37,8 @@ def _np(w): return w.lower().strip("'’s") not in NOT_PERSON and w.lower() not 
 def scrub(text):
     t = text or ""
     if not t: return t
-    t = PROTECTED.sub("the author", t)
+    from .brand_rule import fix_brand
+    t = PROTECTED.sub("the author", fix_brand(t))
     t = re.sub(rf"\b(?:Mr|Mrs|Ms|Miss|Dr|Sir|Prof)\.?\s+{_W}(?:'s|’s|')?", lambda m: "the author's" if m.group(0)[-1] in "s'’" and re.search(r"(?:'s|’s|')$", m.group(0)) else "the author", t)
     def pair(m):
         a, b = m.group(1), m.group(2)

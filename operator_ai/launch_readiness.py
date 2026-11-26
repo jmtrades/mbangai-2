@@ -15,7 +15,7 @@ SANDBOX_DEFAULTS = {"OPERATOR_SQUARE_MODE": ("", "sandbox"), "OPERATOR_PAYPAL_MO
                     "OPERATOR_TIKTOK_CONTENT_MODE": ("", "sandbox")}
 
 
-def _item(key, label, ok, detail="", blocking=True, owner="Junior"):
+def _item(key, label, ok, detail="", blocking=True, owner="Owner"):
     return {"key": key, "label": label, "ok": bool(ok), "status": "pass" if ok else ("fail" if blocking else "warn"),
             "detail": detail, "blocking": blocking, "owner": owner}
 
@@ -81,7 +81,7 @@ def report():
     items.append(_item("accountant_vat", "Accountant sign-off on VAT and breakage", bool(_setting("accountant_vat_signoff_at")), "owner sign-off"))
     try: mode = credits.stripe_mode()
     except Exception as e: mode = f"unknown ({type(e).__name__})"
-    items.append(_item("stripe_mode", "Stripe mode (TEST until Junior flips it)", True, f"currently {mode}", blocking=False))
+    items.append(_item("stripe_mode", "Stripe mode (TEST until the owner flips it)", True, f"currently {mode}", blocking=False))
     try:   # Phase 2: the price book in force (a published one on the disk wins over the defaults) must clear 4.5x everywhere
         from . import price_book
         fc = price_book.floor_check(); ver = price_book.current().get("version")
@@ -91,16 +91,16 @@ def report():
         items.append(_item("price_floor", "Every price >= 4.5x worst-case cost", False, f"couldn't check ({type(e).__name__})"))
     b = ai_ledger.budget_status()
     items.append(_item("ai_budget", "AI budget active and non-zero", b.get("state") == "ACTIVE" and (b.get("cap_usd") or 0) > 0,
-                       f"state {b.get('state')}: {b.get('reason') or 'ok'} (enabling live spend is a GATED step for Junior)"))
+                       f"state {b.get('state')}: {b.get('reason') or 'ok'} (enabling live spend is a GATED step for the owner)"))
     name, age = _latest_backup()
     items.append(_item("backups", "A backup newer than 26 hours exists", age is not None and age < 26,
-                       f"latest {name} ({age:.1f} h old)" if name else "no backup archive found in OPERATOR_BACKUP_DIR", owner="Junior / Render"))
+                       f"latest {name} ({age:.1f} h old)" if name else "no backup archive found in OPERATOR_BACKUP_DIR", owner="Owner / Render"))
     from . import ops_alerts as _oa   # G4: a set DSN is now actually used (built-in reporter, no SDK); an invalid one says so
     ts = _oa.tracker_status(); sk = _oa.sink_status()
     items.append(_item("error_tracker", "Error tracker configured (OPERATOR_SENTRY_DSN)", ts["configured"], ts["state"] + "; errors also go to data/logs/errors.jsonl",
                        blocking=False, owner="Ramsey"))
     items.append(_item("alert_sink", "Push alerts configured (OPERATOR_ALERT_WEBHOOK / OPERATOR_ALERT_EMAIL)", sk["configured"],
-                       sk["state"] + (": " + ", ".join(sk["channels"]) if sk["channels"] else ""), blocking=False, owner="Junior"))
+                       sk["state"] + (": " + ", ".join(sk["channels"]) if sk["channels"] else ""), blocking=False, owner="Owner"))
     try:   # JI-10 (NJ-2): the platform sending domain (names only, never a key value)
         from . import readiness as _rd
         pm = _rd.platform_mail_domain()
@@ -112,13 +112,13 @@ def report():
         from . import test_accounts as _ta
         ta = _ta.config()
         items.append(_item("sandbox_test_accounts", "Sandbox test accounts set (Meta, Google Ads manager, GoHighLevel sandbox)", ta["status"] == "ready",
-                           "ready: " + ", ".join(ta["present"]) if ta["status"] == "ready" else "BLOCKED: " + ta["reason"], blocking=False, owner="Junior"))
+                           "ready: " + ", ".join(ta["present"]) if ta["status"] == "ready" else "BLOCKED: " + ta["reason"], blocking=False, owner="Owner"))
     except Exception as e:
         items.append(_item("sandbox_test_accounts", "Sandbox test accounts set", False, f"BLOCKED: couldn't check ({type(e).__name__})", blocking=False))
     from . import offsite_backup as _ob   # G5
     oo = _ob.status()
     items.append(_item("offsite_backup", "Off-site backup copy (S3/R2/B2) configured and fresh", oo["configured"] and oo.get("fresh") is True,
-                       oo["state"], blocking=False, owner="Junior"))
+                       oo["state"], blocking=False, owner="Owner"))
     opened, blocked = _open_errors()
     items.append(_item("open_errors", "OPEN_ERRORS.md has no open item", opened == [], "open: " + ", ".join(opened or []) if opened else
                        (f"blocked on a named person: {', '.join(blocked)}" if blocked else "none"), owner="Claude"))
@@ -132,5 +132,5 @@ def report():
     flags = {f: price_book.flag(f) for f in price_book.FLAGS}
     blockers = [i["label"] for i in items if i["blocking"] and not i["ok"]]
     return {"ready": not blockers, "blockers": blockers, "items": items, "gated_names": gated, "billing_flags": flags,
-            "flipped": False, "note": "Prepared, not flipped. Junior performs every GATED step in docs/launch/PRODUCTION_FLIP.md himself.",
+            "flipped": False, "note": "Prepared, not flipped. The owner performs every GATED step in docs/launch/PRODUCTION_FLIP.md in person.",
             "checked_at": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())}

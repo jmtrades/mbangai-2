@@ -911,6 +911,7 @@ def me(request: Request):
     u = auth.current(request)
     if not u: return {"user": None, "features": []}   # stress test 12 Nov: a signed-out visitor learns nothing (no role list, no demo flag)
     feats = sorted(f for f in auth.ACCESS if auth.allowed(u, f))   # Live: real owner only; pitch-demo features: demo accounts only
+    feats = ["assistant" if f == "mbang" else f for f in feats]   # v5 G1.12: the neutral id on the wire (the app maps it back: App.tsx load)
     pub = {k: v for k, v in u.items() if k not in ("session", "token", "sid", "csrf")}   # launch FINAL A-5: the session token never goes into JSON
     out = {"user": pub, "features": feats, "roles": auth.ROLES, "demo_mode": False}   # launch v2 CP-01: no demo sign-in exists
     from . import view_as as _va
@@ -939,7 +940,10 @@ def cfg():
 @app.get("/api/corpus")
 def corpus_stats(request: Request):
     if _anon(request): raise HTTPException(401, "Sign in first.")   # launch FINAL A-5: no internal stats to logged-out visitors
-    return corpus.stats()
+    st = corpus.stats()
+    if (auth.current(request) or {}).get("role") == "owner": return st
+    from . import source_names   # v5 G1.12: corpus ids and labels can carry a course-brand name; non-owners get neutral ones
+    return source_names.neutral(st)
 @app.get("/api/kb")
 def kb_status(u=Depends(R("settings"))):
     """Owner-only: extended KB per corpus, the third-party switch, and the real method sources (never shown to students)."""
@@ -1140,7 +1144,11 @@ def api_critique(p: dict = Body(...), u=Depends(R("critique"))):
     out["ai"] = {"on": bool(_coach_ai_state()["on"]), "used": False}   # G32: the one member-AI gate; this check itself never calls AI or charges
     if out["status"] == "needs_human":
         db.audit(u["username"], "critique_needs_human", out["kind"], "; ".join(f["label"] for f in out["failing"])[:500])
-    return _with_sources(out)
+    out = _with_sources(out)
+    if u["role"] != "owner":   # v5 G1.2
+        from . import brand_rule
+        out = brand_rule.member_obj(out)
+    return out
 # ---- M5 part 1: student coaching mode (line-level fixes, zero AI) ----
 @app.get("/api/coaching/demo")
 def api_coaching_demo(u=Depends(R("coaching"))):
@@ -1163,7 +1171,11 @@ def api_coaching(p: dict = Body(...), u=Depends(R("coaching"))):
         if isinstance(x, dict): return {k: (v.replace("refs/mbang_kajabi/", "kajabi/") if k == "file" and isinstance(v, str) else neutral(v)) for k, v in x.items()}
         if isinstance(x, list): return [neutral(v) for v in x]
         return x
-    return neutral(out)
+    out = neutral(out)
+    if u["role"] != "owner":   # v5 G1.2: no person or course-platform name in a non-owner's coaching review (labels, titles, file folders)
+        from . import brand_rule
+        out = brand_rule.member_obj(out)
+    return out
 # ---- M4 webinar chain: DEMO student, templates from the owner's material, drafts to the queue, static previews only ----
 @app.post("/api/chain/webinar")
 def api_chain(p: dict = Body(default={}), u=Depends(R("chain"))):
@@ -1380,6 +1392,9 @@ def _delivery_fn(r):
 def _run_delivery(r, by):
     from . import action_safety as _AS
     label, fn = _delivery_fn(r)
+    if r["kind"] == "calendar-book":   # one calendar port: db.decide already booked it (or re-proposed a taken slot); say exactly what happened
+        from . import calendar_port as _CP
+        r["delivery"], r["delivery_ok"] = _CP.delivery_text(r["id"]); r["delivery_retry"] = False; return r
     if fn is None:
         if r["kind"] == "brain-draft":   # NEW-02: the card said exactly this; nothing is published or sent by approving it
             from . import operator_brain as _OB; r["delivery"] = _OB.DRAFT_APPROVED; r["delivery_ok"] = True; return r
@@ -1420,6 +1435,27 @@ def cancel_send(qid: int, u=Depends(R("queue"))):
     if not db.q("SELECT id FROM queue WHERE id=?", (qid,), one=True): raise HTTPException(404)
     if not delivery_bridge.cancel_scheduled(qid, u["username"]): raise HTTPException(409, "Nothing is waiting to send for this item.")
     return {"ok": True, "detail": "Cancelled. This email won't be sent."}
+
+@app.post("/api/queue/{qid}/cancel-booking")
+def cancel_booking(qid: int, u=Depends(R("queue"))):
+    """The rollback for an approved booking made through the calendar port: removes it from the calendar it was booked on. Owner only."""
+    from . import calendar_port as _CP
+    if u["role"] != "owner": raise HTTPException(403, "Only the workspace owner can cancel a booking.")
+    if not db.q("SELECT id FROM queue WHERE id=?", (qid,), one=True): raise HTTPException(404)
+    try: out = _CP.cancel_booking(qid, by=u["username"])
+    except ValueError as e: raise HTTPException(409, str(e))
+    return {"ok": True, "status": out["status"], "detail": "Cancelled. The booking was removed from the calendar."}
+
+@app.get("/api/calendar/port")
+def calendar_port_status(u=Depends(R("chat"))):
+    """Which calendar bookings use right now (Google, GoHighLevel or the Demo calendar) and the next two free times read from it."""
+    from . import calendar_port as _CP
+    st = _CP.status(); st["practice"] = bool(st.pop("demo"))   # 'practice', not a demo flag: this is the workspace's own practice calendar, not seeded demo data
+    def _row(s):
+        d = s.as_dict(); d["practice"] = bool(d.pop("demo")); return d
+    try: st["slots"] = [_row(s) for s in _CP.free_slots(n=2)]
+    except Exception: st["slots"] = []; st["note"] = "The calendar couldn't be read just now, so no times are shown."
+    return st
 
 @app.post("/api/queue/{qid}/retry-delivery")
 def retry_delivery(qid: int, u=Depends(R("queue"))):

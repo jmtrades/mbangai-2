@@ -1,0 +1,5 @@
+# Allow-list for scripts/gate_names.py. One entry per line:  <role or *> :: <surface regex> :: <match regex>  # reason
+# Every entry needs a reason; an entry that matches nothing fails the gate (stale).
+* :: GET /(privacy|subprocessors)$ :: .  # legal sub-processor disclosure: privacy law requires naming each processor (rule conflict logged for the owner)
+* :: GET /(openapi\.json|docs|redoc)$ :: .  # developer schema: 404 on the public host (mbangai.com/openapi.json = 404), reachable on a local dev host only
+* :: POST /api/twilio/voice :: bad Twilio signature  # provider webhook endpoint: the reply goes to the phone provider's servers, never to a member screen

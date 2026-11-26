@@ -71,3 +71,25 @@ Start: /health 2a0f1ff1, /readyz 200, /ready 200 (3.2 s). v4 saved to docs/launc
 Red first: test_B1_six_goaheads_one_build, test_SW1 B2 case, test_B3_probes_cached_after_idle, test_B4_preflight_block_costs_0,
   test_B5_script_ask_returns_script, test_N_group_v4. Gates alone, clean env: 194 + 72 related files; reds all baseline.
 Pushed windows-local-setup only. NOT deployed: v4 deploy window is 00:00-06:00 London; next session deploys first (RESUME_AP s8).
+
+2026-11-25 19:38-23:10 Europe/London (GMT) | Claude Code | session 10: PASTE_INTO_CLAUDE.md (Operator AI to 100%), W1.1 + W1.8 + W1.2/W1.3 modules (branch claude/operator-ai-100, not master)
+Start: /health 200, /readyz 200, /ready 200. Branch cut from windows-local-setup 67849aa4; Whop stays on parity-20261125.
+Skipped as done: W0.1 leader-lock hang, load-test output to tmp. Whop (T1) and Meta lifecycle (M1) are out of scope per the new file.
+Files: operator_ai/calendar_port.py (new), review_contract.py (new), loom_review.py (new), scripts/gate_no_placeholder.py (new),
+  scripts/gate_no_placeholder_allow.txt (new), agents/common.py, outreach_loop.py, goals.py, voice_agent.py, db.py, spend_guard.py,
+  app.py (2 routes + calendar-book delivery text), web/src/views/Queue.tsx, PROGRESS_100_PERCENT.md (new).
+Tests added (red first): tests/test_calendar_port.py 17, test_gate_no_placeholder.py 14, test_review_contract.py 25, test_loom_review.py 7.
+Gate alone, clean env, 133 related files: 130 test files run. Reds caused by this work: 2, both fixed and re-run green (test_outgoing_paths: see Tests corrected; test_demo_split owner-GET marker: /api/calendar/port now says 'practice', not a demo flag). All other reds are baseline: dr_gaps x11, grokparity2 publish, parity_v5 x2, readiness_candidate, robustness TIMEOUT600, acceptance_b S9 (red in earlier baselines), and autonomy_acceptance webinar '24h before' (red on the untouched 67849aa4 worktree too).
+Web: tsc -b pass, scripts/check.mjs pass (153 files). Lint: 0 new. No-placeholder gate: PASS (38 allow-list entries).
+Mock / demo only: every booking in tests is on the Demo calendar; the Google adapter ran against a fake transport; nothing was sent.
+Not done: W0 fresh baseline (paused at 48 of 641), W0.3 socket guard, W1.2 adapters for the 7 review modules, W1.3 wiring, W1.4-W1.7, W2-W8.
+Not deployed. master untouched; the v4 fast-forward is still owed (the new file says no deploys: needs Ramsey's word).
+Open questions: "MBang" banned in member text vs brand "MBang AI"; v4 deploy vs "no deploys"; voice_clone.py vs "no cloned voice".
+
+2026-11-26 05:45 Europe/London | Claude Code | session 11: v5 G0 deployed (67849aa4, rollback/2a0f1ff1-20261126-0431); G1.3, G1.2, G1.12 (non-owner) on the branch
+Deploy 04:31 push, 502 04:40:42-04:42:20, live 04:42:31: /health 67849aa4, /readyz 200 0.19 s, /ready 200 0.20 s (0.34 s after 14 min idle),
+  LT-62 anonymous PASS (8x401, 429 Retry-After 896). Signed-in smoke UNTESTED (no QA login).
+Branch work (not deployed): socket guard in tests/conftest.py (test_socket_guard 6); one brand rule (brand_rule.json / brand_rule.py),
+  name_scrub keeps "MBang AI", web checks share the rule; scripts/gate_names.py (test_gate_names 12, test_brand_rule_v5 35); coaching /
+  critique labels neutral for non-owners; eight smaller name leaks fixed at the source. Corrected: test_parity_v3 personality line.
+Gate (alone.sh, clean env): 79 related test files alone (47 + 32). Reds, all known baseline: test_acceptance_b S11 (flaky / order), test_parity_v5 x2, test_dr_gaps x11 (Windows). One red was mine and is fixed: test_knowledge_store (the rule file must not live in method_data; it is operator_ai/brand_rule.json). Web verify pass. Lint equal to base. No-placeholder gate pass. Not run: the full suite at this head.

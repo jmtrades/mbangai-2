@@ -191,3 +191,65 @@ def lead_auto_add_on(monkeypatch):
     from operator_ai import lead_search as _ls
     monkeypatch.setattr(_ls, "auto_add", lambda: True)
     yield
+
+
+# G1.3 (v5): no test opens a socket to a real network host. Loopback stays open (local fake servers, the gate's 127.0.0.1:9 proxy
+# trick; the in-process TestClient uses no socket at all). A blocked call raises "real network call blocked in tests"; because code
+# under test often swallows network errors, each attempt is also recorded and the autouse fixture fails the test at teardown.
+import socket as _socket, ipaddress as _ipaddress, asyncio as _asyncio
+
+class _NetGuard:
+    MSG = "real network call blocked in tests"
+    LOCAL = {"localhost", "testserver", "", "0.0.0.0", "::"}
+    def __init__(self): self.violations = []
+    def local(self, host):
+        if isinstance(host, (bytes, bytearray)): host = host.decode("ascii", "replace")
+        h = str(host or "").strip().strip("[]").lower().split("%", 1)[0]
+        if h in self.LOCAL or h.endswith(".localhost"): return True
+        try: return _ipaddress.ip_address(h).is_loopback
+        except ValueError: return False
+    def check(self, address, how):
+        if not isinstance(address, tuple) or not address: return      # AF_UNIX path, Bluetooth...: not an internet host
+        if self.local(address[0]): return
+        what = f"{how} -> {address[0]}:{address[1] if len(address) > 1 else ''}"
+        self.violations.append(what)
+        raise RuntimeError(f"{self.MSG}: {what}")
+    def failure_text(self):
+        return f"{self.MSG}: " + "; ".join(self.violations[:5]) if self.violations else ""
+
+NET_GUARD = _NetGuard()
+
+def _install_net_guard():
+    if getattr(_socket, "_opai_net_guard", False): return
+    _inet = {_socket.AF_INET, _socket.AF_INET6}
+    _connect, _connect_ex, _create = _socket.socket.connect, _socket.socket.connect_ex, _socket.create_connection
+    class _GuardedSocket(_socket.socket):
+        def connect(self, address):
+            if self.family in _inet: NET_GUARD.check(address, "socket.connect")
+            return _connect(self, address)
+        def connect_ex(self, address):
+            if self.family in _inet: NET_GUARD.check(address, "socket.connect_ex")
+            return _connect_ex(self, address)
+    def create_connection(address, *a, **kw):
+        NET_GUARD.check(address, "socket.create_connection")
+        return _create(address, *a, **kw)
+    _socket.socket = _GuardedSocket; _socket.create_connection = create_connection
+    _loop_create = _asyncio.base_events.BaseEventLoop.create_connection
+    async def _guarded_loop_create(self, protocol_factory, host=None, port=None, *a, **kw):
+        if host is not None: NET_GUARD.check((host, port), "asyncio.create_connection")
+        return await _loop_create(self, protocol_factory, host, port, *a, **kw)
+    _asyncio.base_events.BaseEventLoop.create_connection = _guarded_loop_create
+    _socket._opai_net_guard = True
+_install_net_guard()
+
+@_pytest.fixture
+def net_guard():
+    return NET_GUARD
+
+@_pytest.fixture(autouse=True)
+def _no_real_network():
+    NET_GUARD.violations.clear()
+    yield
+    text = NET_GUARD.failure_text()
+    NET_GUARD.violations.clear()
+    if text: _pytest.fail(text, pytrace=False)
