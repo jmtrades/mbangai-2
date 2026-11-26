@@ -47,6 +47,26 @@ def personality():
         p["no_answer_message"] = _defaults()["no_answer_message"]
     return {**p, "limits": LIMITS, "style_note": _style_note()}
 
+COACH_MODES = ("strict", "adaptive", "creative")
+def coach_mode():
+    """F02 / P0-4: how far the coach may go beyond a passage. Saved owner setting, else OPERATOR_COACH_MODE, else strict.
+      strict    only what a retrieved passage directly supports; anything else is the honest not-covered line, zero citations;
+      adaptive  may combine passages for a new niche; every answer still needs a verified citation, else it refuses;
+      creative  may add a labelled suggestion beyond the passages (never an unsourced figure, never an unverified citation)."""
+    import os
+    try: m = (settings.get("coach_settings", {}) or {}).get("mode")
+    except Exception: m = None
+    m = str(m or os.environ.get("OPERATOR_COACH_MODE") or "strict").strip().lower()
+    return m if m in COACH_MODES else "strict"
+
+def coach_settings(): return {"mode": coach_mode(), "modes": list(COACH_MODES), "default": "strict"}
+
+def set_coach_settings(p, by):
+    m = str((p or {}).get("mode") or "").strip().lower()
+    if m not in COACH_MODES: raise ValueError("mode: one of strict, adaptive, creative")
+    settings.put("coach_settings", {"mode": m}, by)
+    return coach_settings()
+
 def owner_name(): return personality()["owner_display_name"] or _defaults()["owner_display_name"]
 
 def set_personality(p, by):

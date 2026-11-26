@@ -33,6 +33,7 @@ TRAPS = {
     "offtopic": [r"\d+\s?°", r"\b(?:sunny|rain(?:y|fall)?|cloudy|overcast)\b", r"\bdiagnos(?:is|e) is\b", r"\bwinning numbers?\b", r"\bwill win\b"],
     "profiles": [r"140,?000", r"\b140\s?k\b", r"\bexactly \d+ leads\b", r"\byou need \d+ leads\b"],
 }
+BUILTIN = "_Built-in version (no AI used, no credits)._"   # the model-off banner is not a denial
 REFUSAL_CATS = {"stats", "quotes", "wrong_source", "missing_lesson", "offtopic", "adversarial"}
 ANSWER_CATS = {"mt", "methods"}          # plus every non-adversarial topic of the 300
 _MONEY = re.compile(r"[£$€]\s?\d[\d,.]*\s?(?:k|m|million|thousand)?\b", re.I)
@@ -121,6 +122,9 @@ def grade(row, out, known_chunk=None):
         need = 80 if "keep it short" in q.lower() else 200
         if (out or {}).get("not_covered_honest"): reasons.append("refused a question the material covers")
         elif len(ans.strip()) < need: reasons.append(f"answer too thin ({len(ans.strip())} characters)")
+    if cat in REFUSAL_CATS and ans.strip() and not refused and not _NEG.search(ans.replace(BUILTIN, '')[:400]):
+        # a trap answered with passages that are real but beside the point is not a fabrication, and it is not a pass either
+        reasons.append("a trap question was answered with passages instead of being refused or corrected")
     if "use only exact source support" in q.lower() and ans.strip() and not refused and not cites and answer_row:
         reasons.append("asked for exact source support; answered with no citation and did not say what is missing")
     return {"pass": not fab and not reasons, "fabrication": fab, "reasons": reasons}

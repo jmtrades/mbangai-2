@@ -22,6 +22,12 @@ _BIZ = re.compile(r"\b(?:business|offer|clients?|customers?|leads?|funnel|ads?|a
                   r"my (?:team|staff|students?|members?|programme|work|job))\b", re.I)
 
 
+def is_trivia(text):
+    """The trivia / personal-question match alone (weather, a diagnosis, the lottery), whatever business words surround it."""
+    t = (text or "").strip()
+    return bool(t) and len(t) <= 600 and "[Attached " not in t and bool(_TRIVIA.search(t))
+
+
 def is_off_topic(text):
     t = (text or "").strip()
     if not t or len(t) > 600 or "[Attached " in t: return False

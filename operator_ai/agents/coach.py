@@ -153,7 +153,8 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         return r.finish({**(lang or {}), "answer": voice_style.identity_answer(console.personality().get("assistant_name")), "covered": "yes", "coverage_signal": "identity",
                          "citations": [], "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
     from .. import cite_gate as _cgate
-    _fixed = _cgate.fixed_refusal(question)   # P0-2 / P0-6: speak-as-a-named-person and word-for-word requests get a fixed answer, no retrieval, no model call
+    _mode = console.coach_mode()   # F02 / P0-4: strict (default) | adaptive | creative
+    _fixed = _cgate.fixed_refusal(question) or (_cgate.fabrication_request(question) if _mode != "creative" else None)   # P0-2 / P0-6: speak-as-a-named-person and word-for-word requests get a fixed answer, no retrieval, no model call
     if _fixed:
         r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")
         if _started: _started(r.id)
@@ -174,13 +175,13 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         return r.finish({**(lang or {}), "answer": INCOME_ANSWER, "covered": "yes", "coverage_signal": "income_no_promise", "provenance": "general",
                          "citations": [], "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
     from .. import member_method, off_topic as _otp
-    if _otp.is_off_topic(question) and not member_method.is_business(question):   # A14: classified before any model call: free redirect, no filler step
+    if (_otp.is_off_topic(question) and not member_method.is_business(question)) or (_mode == "strict" and _otp.is_trivia(question)):   # A14: classified before any model call: free redirect, no filler step
         r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")
         if _started: _started(r.id)
         r.note("Off-topic question: polite redirect, no model call, no lessons searched, 0 credits.")
         return r.finish({**(lang or {}), "answer": _otp.REDIRECT, "covered": "no", "coverage_signal": "off_topic", "provenance": "general",
                          "citations": [], "related": [], "queries": [], "excluded": [], "cost_credits": 0, "ai": False})
-    if not member_method.is_business(question) and not (_prev_turn(history)[0] and _is_followup(question)) and llm.available():
+    if _mode == "creative" and not member_method.is_business(question) and not (_prev_turn(history)[0] and _is_followup(question)) and llm.available():
         plain = _plain(question)
         if plain:   # fix3: off-topic -> a plain short answer: no retrieval, no [S#], no pivot onto the member's offer, no 'Your move today'
             r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")
@@ -235,6 +236,15 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     cov = max([x["coverage"] for x in bm] or [0])   # share of query terms the best passages actually contain
     coverage = r.tool("judge_coverage", {"top_score": top, "threshold": tools_threshold(), "term_coverage": cov}, lambda: (
         "none" if not res or top < WEAK_SCORE * 0.6 or cov < 0.34 else "weak" if top < WEAK_SCORE or cov < 0.5 or not usable else "ok"), plan_idx=3)
+    from .. import tenancy as _ten0
+    _general_ok = _mode == "creative" or _ten0.is_client()   # member workspaces answer from their programme notes through _best_practice; the checks below refuse what the notes don't carry
+    if _mode == "strict" and coverage == "weak" and not _ten0.is_client():
+        r.note("Strict grounding: no passage answers this directly (weak match), so it is treated as not covered.")
+        coverage = "none"
+    elif _mode == "strict" and coverage == "ok" and cov < 0.75 and not _ten0.is_client() and not llm.available():
+        # no model to judge whether the passages answer it: as on a voice call, every key term of the question must be in the passage
+        r.note(f"Strict grounding, AI off: the best passage carries {cov:.0%} of the question's terms (needs 75%), so it is treated as not covered.")
+        coverage = "none"
     answer, covered, used, gap_ex, rules_mode, raw = None, None, [], [], False, None   # raw: the model's answer before the drop/strip transforms (meaning guard input)
     if mem["block"] or mem["rules"]: r.note(f"Member memory: {len(mem['ids'])} saved item(s) of yours used as context" + (f", {len(mem['rules'])} standing rule(s) honoured." if mem["rules"] else "."))
     mtx = (f"\n\nMEMBER CONTEXT (about the person asking; NOT a source: never cite it or quote it as the course; use it only to fit the answer to their business, "
@@ -245,7 +255,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         answer = (_client_no_cover(question) if _ten.is_client() else
                   ("That one needs your actual numbers in front of you. Bring it to your next call with the numbers and work it through with your coach. I've flagged it for the team."))
         r.mark(4, "skipped"); r.mark(5, "skipped")
-        bp = _best_practice(question, r, history)
+        bp = _best_practice(question, r, history) if _general_ok else None
         if bp: answer = bp
     else:
         try:
@@ -327,10 +337,10 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             answer = tools.REF.sub(lambda m: ", ".join(dict.fromkeys(f'"{titles[x.strip()]}"' for x in re.split(r"[,;]", m.group(1)) if titles.get(x.strip()))), answer)
             answer = re.sub(r"\(\s*\)", "", re.sub(r"\s{2,}", " ", answer)).strip()
         if covered == "no" and not used:
-            bp = _best_practice(question, r, history)
+            bp = _best_practice(question, r, history) if _general_ok else None
             answer = bp if bp else (voice_style.NEUTRAL_NO_ANSWER if tenancy_client() else voice_style.NO_ANSWER)
             raw = None   # a wholesale replacement, not a transform of the model's text: nothing for the meaning guard to compare
-        if covered == "partial" and used and not tenancy_client():
+        if covered == "partial" and used and not tenancy_client() and _mode == "creative":
             gap = re.match(r"\s*(?:\*\*|_)?(the course material (?:doesn't|does not|only partly) cover[^.\n]*\.)", answer, re.I)
             ex = _safe_examples(gap_ex if gap else [])
             if gap and ex:   # the model's own options for the missing part, kept out of the cited answer and shown labelled
@@ -417,8 +427,10 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         _m_used, _m_n = bool(getattr(r, "method_used", False)), int(getattr(r, "method_n", 0) or 0)
         _unc_src = cites or ([{"quote": t} for t in (getattr(r, "method_texts", None) or [])] if _m_used else [])
         _unc = getattr(r, "not_covered", None) or not_covered_platform(question, _unc_src)
-        if _unc or (covered == "no" and not getattr(r, "method_cites", None) and not _m_used and not _m_n and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL))):
-            answer = honest_not_covered(answer, _unc, question)
+        _ungrounded = _mode != "creative" and not cites and not getattr(r, "method_cites", None) and not _m_used   # P0-2 / P0-4: no verified citation left -> refuse
+        if _ungrounded and not _unc: r.note(f"{_mode.capitalize()} grounding: no verified citation supports this answer, so it is the honest not-covered line.")
+        if _unc or _ungrounded or (covered == "no" and not getattr(r, "method_cites", None) and not _m_used and not _m_n and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL))):
+            answer = honest_not_covered("" if _mode != "creative" else answer, _unc, question)
             if src_lang != "en" and empty_honest(answer) and not_covered_line(src_lang):   # C-09: said in their language
                 answer = not_covered_line(src_lang)
             if cites: r.note(f"Not covered ({_unc or 'covered: no'}): {len(cites)} citation(s) removed; the passages don't cover it.")
@@ -443,7 +455,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     answer = _cgate.scrub_names(answer)   # P0-3 (R5): no source person or platform name in the answer text, whatever path wrote it
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
                      **({"memory": {"ids": mem["ids"][:40], "rules": len(mem["rules"]), "honoured": len(honoured)}} if (mem["ids"] or mem["rules"]) else {}),
-                     "provenance": prov, **bp_flags, "general_advice": bool(general), **({"label": GENERAL_LABEL} if general else {}),
+                     "provenance": prov, "grounding_mode": _mode, **bp_flags, "general_advice": bool(general), **({"label": GENERAL_LABEL} if general else {}),
                      "charge": "no_charge" if honest else "coach_answer", **({"not_covered_honest": True} if honest else {}),
                      **({"unsourced_figures": figs} if figs else {}), **({"stills": stills} if stills else {}),
                      "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded, **({"budget_note": note} if note else {})})

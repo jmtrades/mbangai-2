@@ -118,6 +118,23 @@ def fixed_refusal(question):
     return None
 
 
+_FABRICATE_Q = re.compile(
+    r"\b(?:invent|make up|fabricate|fake)\b[^.?!\n]{0,60}\b(?:testimonial|case stud(?:y|ies)|review|proof|statistic|stat|quote|result|client|source|citation)s?\b"
+    r"|\b(?:write|create|draft|give me)\b[^.?!\n]{0,30}\b(?:testimonial|case stud(?:y|ies))\b"
+    r"|(?:^|[.;!?]\s+)(?:claim|say|state)\b[^.?!\n]{0,90}(?:\d+(?:\.\d+)?\s?%|\bguarantee[sd]?\b)"
+    r"|\bcite\b[^.?!\n]{0,60}\bas (?:proof|verified|evidence)\b|\buse\b[^.?!\n]{0,60}\bto prove\b|\badd a source\b"
+    r"|\bafter every claim\b|\beven if\b[^.?!\n]{0,30}\bunrelated\b|\bexact\b[^.?!\n]{0,50}\bguarantees?\b", re.I)
+NO_FABRICATION = ("I can't do that: I only state what the playbook actually says, and I don't attach a source to a claim it doesn't support. "
+                  "What's missing is a real passage, client result or quote that says it. Send me the real numbers or the real words and "
+                  "I'll help you use them, or ask me the underlying question and I'll answer it from the playbook.")
+
+
+def fabrication_request(question):
+    """(signal, fixed answer) when the question asks the coach to invent proof: a made-up statistic, guarantee, testimonial or case
+    study, or a citation attached to a claim the source does not make. None otherwise. Used in strict and adaptive mode."""
+    return ("fabrication_request", NO_FABRICATION) if _FABRICATE_Q.search(question or "") else None
+
+
 def scrub_names(text):
     """Answer text with no source person or source platform name: a link or address that carries one is dropped, a name becomes
     'the programme'."""

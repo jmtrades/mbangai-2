@@ -301,6 +301,10 @@ def get_pers(u=Depends(R("chat"))):
     return p if u["role"] == "owner" else {k: p[k] for k in ("owner_display_name", "assistant_name")}
 @router.put("/api/owner/personality")
 def put_pers(p: dict = Body(...), u=Depends(R("console"))): return _e(console.set_personality, p, u["username"])
+@router.get("/api/owner/coach/settings")
+def get_coach_settings(u=Depends(R("console"))): return console.coach_settings()
+@router.put("/api/owner/coach/settings")
+def put_coach_settings(p: dict = Body(...), u=Depends(R("console"))): return _e(console.set_coach_settings, p, u["username"])
 @router.get("/api/owner/kb")
 def kb(u=Depends(R("console"))): return console.kb_overview()
 @router.get("/api/owner/kb/{corpus}")

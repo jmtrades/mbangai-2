@@ -27,6 +27,7 @@ if "OPERATOR_DATA_DIR" not in os.environ:   # run directly from evals/: the same
 if os.environ.get("OPERATOR_GROUNDING_LIVE") != "1":
     os.environ["OPERATOR_DISABLE_LLM"] = "1"
     os.environ.setdefault("OPERATOR_NO_REPLAY", "1")
+os.environ["OPERATOR_COACH_MODE"] = "strict"   # the gates run in the production default (tests/conftest.py keeps older tests on creative)
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent))
 
