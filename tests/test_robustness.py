@@ -33,14 +33,18 @@ def test_no_5xx_on_any_get_for_any_role():
             if r.status_code >= 500: bad.append((role, p, r.status_code, r.text[:120]))
     assert not bad, "\n".join(map(str, bad))
 
-def test_no_5xx_on_wrong_shaped_bodies():
+BODY_ROLES = (None, "owner", "student", "setter")
+
+def no_5xx_on_wrong_shaped_bodies(role):
+    """Every write route with every junk body for ONE role. The app has about 280 write routes now, so the four roles together take
+    longer than the suite's 300 s per-file cap on their own; each role runs from its own file (tests/test_robustness_bodies_*.py,
+    one per entry of BODY_ROLES; tests/test_robustness_bodies_anon.py checks the list is complete). Same routes, bodies and assertion."""
     _, writes = _routes(); bad = []
-    for role in (None, "owner", "student", "setter"):
-        c = _client(role)
-        for p, m in writes:
-            for body in JUNK:
-                r = c.request(m.upper(), _fill(p), content=body, headers={"content-type": "application/json"})
-                if r.status_code >= 500: bad.append((role, m, p, body[:30], r.status_code, r.text[:120]))
+    c = _client(role)
+    for p, m in writes:
+        for body in JUNK:
+            r = c.request(m.upper(), _fill(p), content=body, headers={"content-type": "application/json"})
+            if r.status_code >= 500: bad.append((role, m, p, body[:30], r.status_code, r.text[:120]))
     assert not bad, "\n".join(map(str, bad))
 
 def test_auth_endpoints_reject_wrong_types_without_logging_in():

@@ -14,6 +14,22 @@ def git_exe():
     return shutil.which("git") or next((p for p in _GIT_PLACES if os.path.isfile(p)), "git")
 
 
+def ffmpeg_dir():
+    """The folder that holds ffmpeg and ffprobe (PATH first, then the winget install folder on Windows); None when not installed."""
+    hit = shutil.which("ffmpeg")
+    if hit and shutil.which("ffprobe"): return os.path.dirname(hit)
+    import glob
+    base = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.join(os.environ.get("USERPROFILE", ""), "AppData", "Local"),
+                        "Microsoft", "WinGet", "Packages", "Gyan.FFmpeg*", "*", "bin")
+    # the suite's clean environment has no LOCALAPPDATA / USERPROFILE, so also look under every profile on the system drive
+    anyone = os.path.join(os.environ.get("SYSTEMDRIVE", "C:") + os.sep, "Users", "*", "AppData", "Local", "Microsoft", "WinGet", "Packages", "Gyan.FFmpeg*", "*", "bin")
+    for d in sorted(glob.glob(base), reverse=True) + sorted(glob.glob(anyone), reverse=True):
+        if os.path.isfile(os.path.join(d, "ffmpeg.exe")) and os.path.isfile(os.path.join(d, "ffprobe.exe")): return d
+    for d in (r"C:\ProgramData\chocolatey\bin", r"C:\ffmpeg\bin"):
+        if os.path.isfile(os.path.join(d, "ffmpeg.exe")) and os.path.isfile(os.path.join(d, "ffprobe.exe")): return d
+    return None
+
+
 def path_with(exe):
     """A PATH value that also reaches `exe` (an absolute path), for code under test that runs the tool by name."""
     cur = os.environ.get("PATH", "")

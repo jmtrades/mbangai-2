@@ -1,4 +1,6 @@
 """A scanned (image-only) PDF is read page-by-page with the vision model instead of coming back empty."""
+import shutil, sys
+import pytest
 from PIL import Image, ImageDraw
 
 
@@ -7,6 +9,8 @@ def _scan_pdf(path):
     return open(path, "rb").read()
 
 
+@pytest.mark.skipif(sys.platform == "win32" and not shutil.which("pdftoppm"),
+                    reason="needs poppler (pdftoppm) to turn a PDF page into an image; the production image installs poppler-utils, this Windows machine has none")
 def test_scanned_pdf_is_read_with_vision(tmp_path, monkeypatch):
     from operator_ai import uploads, llm
     b = _scan_pdf(tmp_path / "s.pdf")

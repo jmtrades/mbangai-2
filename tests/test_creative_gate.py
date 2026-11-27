@@ -30,7 +30,10 @@ def test_blank_and_corrupt_and_status_fail():
 def test_wrong_aspect_fails():
     assert any("aspect" in x for x in G.check(_good("g3.png"), "image", "9:16")["reasons"])
 
-def test_video_low_res_fails():
+def test_video_low_res_fails(monkeypatch):
+    from tests import _tools                    # the suite's minimal PATH leaves out ffmpeg's own folder on Windows
+    d = _tools.ffmpeg_dir()
+    if d: monkeypatch.setenv("PATH", d + os.pathsep + os.environ.get("PATH", ""))
     r = G.check(FIX / "ad4_9x16_desk-video_5s.mp4", "video", "9:16", "completed")
     assert not r["ok"] and r["stats"]["duration"] >= 4.5 and any("resolution" in x for x in r["reasons"])
 

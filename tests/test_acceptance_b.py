@@ -37,6 +37,16 @@ from tests.test_owner_command import owner, boss  # noqa: F401  (boss is a fixtu
 from tests.test_parity_v3 import CALL, PARTIES
 from tests.test_refund_executor import FakeStripe, KEY, TERMS
 
+# The app's own timers must not run during this file. Opening the app (the `app` fixture) starts agent_schedules' two background
+# threads; "exec-hub-tick" then walks EVERY workspace on disk every 30 s and, for one an earlier test left with live email, does the
+# hourly SendGrid suppression read through requests.request, which is whatever recorder the test running at that moment installed. So
+# a later test's `net.calls == []` saw GET /v3/suppression/bounces: a different test each run, only when the file ran slowly enough for
+# a tick to land. No test here relies on those threads (ticks are called directly), so they are marked started before the app can
+# start them. Isolation only; no assertion is loosened.
+from operator_ai import agent_schedules as _agent_schedules
+_agent_schedules._started = True
+
+
 @pytest.fixture(autouse=True)
 def _no_leaked_background_calls():
     """CORRECTIONS_d108d5db item 7: a background thread a test starts (e.g. a SendGrid suppression read) must finish inside that test, so
@@ -910,3 +920,8 @@ class TestScenario11Security:
     def test_a_representative_workload_mix_harness_exists(self):
         text = {p.name: p.read_text(encoding="utf-8", errors="replace").lower() for p in (ROOT / "scripts").glob("load*.py")}
         assert any(all(w in t for w in ("browser", "voice", "video")) for t in text.values())
+
+
+def test_the_apps_background_timers_are_not_running_in_this_file(app):   # last in the file: by now the app has been opened many times
+    import threading
+    assert not [t.name for t in threading.enumerate() if t.name in ("exec-hub-tick", "agent-schedules")]

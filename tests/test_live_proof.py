@@ -1,6 +1,6 @@
 """The live-proof script refuses while any switch is off; when every gate is open (against the doubles) it stops at the approval queue.
 The box-only admin and provisioning scripts: switches need Junior's recorded yes, passwords are never printed."""
-import os, stat, uuid, importlib.util, pytest
+import os, stat, sys, uuid, importlib.util, pytest
 from pathlib import Path
 from operator_ai import tenancy, settings, db
 from tests.fakes import Wire
@@ -59,6 +59,7 @@ def test_admin_switch_needs_juniors_yes_and_is_audited(wire, capsys):
     assert ADM.main(["status", T["id"]]) == 0
     out = capsys.readouterr().out; assert T["token"] not in out and T["rt"] not in out and T["secret"] not in out
 
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX file modes: a file cannot be made owner-only (0o600) with chmod on Windows (stat reports 0o666)")
 def test_tenant_create_writes_password_file_never_prints_it(capsys):
     tid = f"c{uuid.uuid4().hex[:8]}"
     assert MK.main([tid, "Fictional Client Ltd"]) == 0

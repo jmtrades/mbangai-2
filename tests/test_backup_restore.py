@@ -4,6 +4,9 @@ import os, sqlite3, subprocess, sys, tarfile
 from pathlib import Path
 import pytest
 ROOT = Path(__file__).resolve().parent.parent
+# The scripts look for <repo>/.venv, then python3 / python on PATH. A checkout with no .venv run on the suite's minimal PATH has
+# neither (exit 127), so the test hands them the interpreter it is running under.
+_PY = os.environ.get("OPERATOR_PY") or sys.executable
 
 def _db(p, v):
     p.parent.mkdir(parents=True, exist_ok=True); c = sqlite3.connect(p)
@@ -18,14 +21,14 @@ def test_backup_archive_is_private(tmp_path):
     """Split out of test_backup_restore_round_trip (same assertion) so the round trip itself also runs on Windows."""
     data, bk = tmp_path / "data", tmp_path / "bk"
     _db(data / "operator.db", "one")
-    subprocess.run(["bash", str(ROOT / "scripts/backup.sh")], env={**os.environ, "OPERATOR_DATA_DIR": str(data), "OPERATOR_BACKUP_DIR": str(bk)}, check=True, capture_output=True)
+    subprocess.run(["bash", str(ROOT / "scripts/backup.sh")], env={**os.environ, "OPERATOR_PY": _PY,"OPERATOR_DATA_DIR": str(data), "OPERATOR_BACKUP_DIR": str(bk)}, check=True, capture_output=True)
     (arc,) = list(bk.glob("data_*.tgz"))
     assert oct(arc.stat().st_mode & 0o777) == "0o600"
 
 def test_backup_restore_round_trip(tmp_path):
     data, bk = tmp_path / "data", tmp_path / "bk"
     _db(data / "operator.db", "one"); _db(data / "tenants/registry.db", "reg1"); _db(data / "tenants/acme/tenant.db", "acme1")
-    env = {**os.environ, "OPERATOR_DATA_DIR": str(data), "OPERATOR_BACKUP_DIR": str(bk)}
+    env = {**os.environ, "OPERATOR_PY": _PY,"OPERATOR_DATA_DIR": str(data), "OPERATOR_BACKUP_DIR": str(bk)}
     subprocess.run(["bash", str(ROOT / "scripts/backup.sh")], env=env, check=True, capture_output=True)
     (arc,) = list(bk.glob("data_*.tgz"))
     names = set(tarfile.open(arc).getnames())
@@ -42,5 +45,5 @@ def test_corrupt_backup_restores_nothing(tmp_path):
     src = tmp_path / "src"; src.mkdir(); (src / "operator.db").write_bytes(b"SQLite format 3\x00" + b"\xff" * 5000)
     arc = tmp_path / "bad.tgz"
     with tarfile.open(arc, "w:gz") as t: t.add(src / "operator.db", arcname="./operator.db")
-    r = subprocess.run(["bash", str(ROOT / "scripts/restore.sh"), str(arc)], env={**os.environ, "OPERATOR_DATA_DIR": str(data)}, capture_output=True, text=True)
+    r = subprocess.run(["bash", str(ROOT / "scripts/restore.sh"), str(arc)], env={**os.environ, "OPERATOR_PY": _PY,"OPERATOR_DATA_DIR": str(data)}, capture_output=True, text=True)
     assert r.returncode != 0 and _v(data / "operator.db") == "keep"
