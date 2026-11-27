@@ -1,5 +1,10 @@
 # Resume prompt
 
+## Session 15b (27 Nov 2026, about 10:00 GMT): RENDER BUILD CAUSE FOUND AND FIXED ON THE BRANCH
+- 15f58089 failed at `npm run build`: door-assets.mjs reads operator_ai/brand_rule.json, absent from the Docker web stage. Fixed in
+  deploy/Dockerfile + tests/test_docker_web_stage_inputs.py (HANDOFF_AP top). master is still 15f58089; live 5b679e4d.
+- Ramsey: tell him before ANY master push; no deploy until Junior or he says so (a NEW go). Then window + tag + live_check as below.
+
 ## Session 15 (27 Nov 2026, 04:15 GMT on): WHERE I STOPPED
 - Writer: the launch-day session again (Ramsey, 27 Nov about 04:20 GMT). `git fetch` and `git log -5` first.
 - Branch windows-local-setup @ 2151de7b + docs commits, pushed. Live = 5b679e4d but origin/master = 15f58089 (session 14b below:

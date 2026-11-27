@@ -1,3 +1,19 @@
+# Handoff (current): session 15b, why Render could not build 15f58089, fixed on the branch (2026-11-27, Europe/London = GMT)
+
+- Render build log (from Ramsey): Docker step 10 `RUN npm run build` exited 1 (26 Nov 16:08 PST, Node 20.20.2).
+- Cause, reproduced here: `git archive 15f58089 web` into an empty folder, `npm ci`, `npm run build` -> ENOENT
+  ../operator_ai/brand_rule.json from web/scripts/door-assets.mjs (the last build step). The v5 brand rule (efb6683d) made that script
+  read operator_ai/brand_rule.json, which is outside web/; the Docker web stage copies only web/. A full checkout (dev machine, CI web
+  job) always has the file, so it failed only in the image. Not in 5b679e4d (the read did not exist there).
+- Fix: deploy/Dockerfile copies operator_ai/brand_rule.json to /operator_ai/brand_rule.json before `npm run build`. With the same layout
+  in the scratch folder the build exits 0 (door-assets: 25 public files). New tests/test_docker_web_stage_inputs.py (red first, 2 of
+  3): works out the web stage's files from the Dockerfile and fails if a build script reads a file outside web/ that no COPY provides.
+- Other Linux-only suspects checked: import path case (696 imports, 0 differ from disk, same on the git-archive copy); web/package.json,
+  package-lock.json and the Dockerfile are identical between 5b679e4d and 15f58089; no Node-22-only API in the build scripts. NOT
+  checked: an actual Linux / Node 20 build (no Docker or WSL here). The image has still never been built from this exact tree.
+- master is still 15f58089 and still cannot build, so live stays 5b679e4d whatever Render does. Ramsey, 27 Nov: tell him before any
+  master push; live must stay 5b679e4d until Junior or Ramsey says deploy. A new go is needed; the old "Deploy tonight" is spent.
+
 # Handoff (current): session 15, launch-day session is the writer again: reds cleared, full suite clean (2026-11-27, Europe/London = GMT)
 
 Branch: windows-local-setup @ 2151de7b + docs commits, pushed. Live: 5b679e4d. Nothing deployed by this session.
