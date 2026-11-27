@@ -1,6 +1,13 @@
 # Handoff (current): session 15, launch-day session is the writer again: reds cleared, full suite clean (2026-11-27, Europe/London = GMT)
 
-Branch: windows-local-setup @ 2151de7b + this docs commit, pushed. Live: 5b679e4d. Nothing deployed by this session.
+Branch: windows-local-setup @ 2151de7b + docs commits, pushed. Live: 5b679e4d. Nothing deployed by this session.
+- CORRECTION (06:55 GMT, found after the paragraphs below were written): origin/master is NOT 5b679e4d. Session 14 was still
+  active overnight (its commit f4b23368 sits between mine): Ramsey said "Deploy tonight", it pushed tag
+  rollback/5b679e4d-20261127-0000 and fast-forwarded master to 15f58089 at 00:01 GMT, and Render never switched (/health still
+  5b679e4d at 06:50; HSTS header still without includeSubDomains). AGENT_LOG Deploys table, row 2. So: master = 15f58089, live =
+  5b679e4d, and ANY Render deploy or restart-with-rebuild will ship 15f58089 (CSRF + HSTS includeSubDomains) at an unplanned time.
+  First thing needed: the Render Deploys page / build log for 15f58089 (owner only). 15f58089 itself was gated with 6 failed and 6
+  timeouts under load; 2151de7b on top of it is the clean one (tests only, no app code changed since 15f58089).
 - Writer: Ramsey moved the pen back to the launch-day session at about 04:20 GMT on 27 Nov ("Yes, you write"). Session 14 looked idle
   (no test processes). Run `git fetch` and `git log -5` first all the same.
 - Linux run: DROPPED by Ramsey ("Skip Linux run", 27 Nov). WSL was tried: Virtual Machine Platform is on, the WSL program and Ubuntu
@@ -30,9 +37,10 @@ Skips, explained: the "baseline 52" in earlier notes was not a like-for-like fig
 files, ../fx_out*) had 102 skips. Since then: -14 (web bundle is built before the gate: test_phase4_door_gate 3, test_web_preview 2,
 test_next_da246_bundle_scan 2 and seven single ones), +9 Windows-only skipif in ce3e84ea, +2 in 2151de7b = 99.
 
-Still NOT deployable without the owner (unchanged from session 14): P0-10 HSTS includeSubDomains needs every mbangai.com subdomain on
-HTTPS (owner check, not confirmed); the bundle needs Junior / Ramsey's go; a tab opened before the deploy gets one 403 "Refresh the
-page". When it goes, in 00:00-05:45 London only: tag rollback/5b679e4d-<ts> first, fast-forward master to the gated sha, then /health
+Deploy state: Ramsey's go for the bundle was given to session 14 (26 Nov, "Deploy tonight"); the HSTS subdomain check is not recorded
+as done; a tab opened before the deploy gets one 403 "Refresh the page". Blocker now is Render not building 15f58089. Next window
+(00:00-05:45 London), once Render is understood: the tag rollback/5b679e4d-20261127-0000 is already on origin; fast-forward master
+to the gated head, then `bash ../live_check.sh <sha>`: /health
 sha, /readyz, /ready (age_s), LT-62 smoke, HSTS header, cross-site POST = 403, a signed-in write from the web app and from /classic/.
 Next: Window B from P0-14 (P0-22 QA logins early); corrections leftovers listed in session 14 below.
 

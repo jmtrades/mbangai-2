@@ -117,5 +117,5 @@ Session 15 (27 Nov, launch-day session, writer again from about 04:20 GMT by Ram
 did not complete). 2151de7b, tests only: creative_gate finds ffmpeg, backup_restore passes its interpreter, test_robustness split one
 role per file (was about 340 s alone), test_acceptance_b flake explained and isolated (30 s exec-hub timer leaking a suppression read
 into the running test), 2 more Windows-only skips (11 in all). Full suite at 2151de7b, 653 files, 4 streams, quiet machine: 8,317
-passed, 0 failed, 0 timeouts, 99 skipped, 20 xfailed. Second run (2 streams): same sha, 653 files, 2 streams, finished 06:48 GMT (../mx_out0..1.txt): 8,317 passed, 0 failed, 0 timeouts, 99 skipped, 20 xfailed. Two clean runs in a row; P0-05 is PASS in code on Windows. No deploy: owner go and HSTS subdomain
-check still open. Detail: HANDOFF_AP top.
+passed, 0 failed, 0 timeouts, 99 skipped, 20 xfailed. Second run (2 streams): same sha, 653 files, 2 streams, finished 06:48 GMT (../mx_out0..1.txt): 8,317 passed, 0 failed, 0 timeouts, 99 skipped, 20 xfailed. Two clean runs in a row; P0-05 is PASS in code on Windows. No deploy by this session. Found at
+06:55: master is 15f58089 (session 14b push, Deploys row 2) while live is still 5b679e4d; Render build log needed. Detail: HANDOFF_AP top.

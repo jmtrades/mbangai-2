@@ -2,11 +2,13 @@
 
 ## Session 15 (27 Nov 2026, 04:15 GMT on): WHERE I STOPPED
 - Writer: the launch-day session again (Ramsey, 27 Nov about 04:20 GMT). `git fetch` and `git log -5` first.
-- Branch windows-local-setup @ 2151de7b + docs commit, pushed. Live = master = 5b679e4d. NOT deployed.
+- Branch windows-local-setup @ 2151de7b + docs commits, pushed. Live = 5b679e4d but origin/master = 15f58089 (session 14b below:
+  pushed 00:01 GMT 27 Nov on Ramsey's "Deploy tonight", Render never switched). Get the Render build log for 15f58089 FIRST.
 - Full suite at 2151de7b: 653 files, 8,317 passed, 0 failed, 0 timeouts, 99 skipped, 20 xfailed (HANDOFF_AP top). Second run (2
   streams): same sha, 653 files, 2 streams, finished 06:48 GMT (../mx_out0..1.txt): 8,317 passed, 0 failed, 0 timeouts, 99 skipped, 20 xfailed. Two clean runs in a row; P0-05 is PASS in code on Windows.
 - Linux run dropped by Ramsey. WSL half-installed (restart pending); not needed unless he asks again.
-- Deploy still waits for the owner: HSTS subdomain check + go for the bundle. Window 00:00-05:45 London, tag rollback/5b679e4d-<ts>.
+- Next window (00:00-05:45 London), once Render is understood: fast-forward master to the gated head (rollback tag
+  rollback/5b679e4d-20261127-0000 is already on origin), then `bash ../live_check.sh <sha>`. HSTS subdomain check not recorded as done.
 - NEXT: Window B from P0-14 in LAUNCH_DAY_MASTER_PROMPT_20261126.txt (P0-22 QA logins early), then corrections leftovers (session 14).
 - Gate: `bash ../regate4.sh` (4 streams) / `../regate5.sh` (2 streams); edit the sha. One file: `bash ../one.sh tests/<file>.py`.
   Never write backslashes through a bash heredoc; write helper scripts with the Write tool.
