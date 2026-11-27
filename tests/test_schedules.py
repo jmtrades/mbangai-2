@@ -1,5 +1,5 @@
 """Schedules from chat: parse, create with next run, run in-app (own thread + bell), list/pause/delete, never email, per workspace."""
-import time, json
+import time
 from operator_ai import agent_schedules as AS, db
 from tests.test_agent import turn, kinds
 from tests.test_parity_v3 import client, _no_ai

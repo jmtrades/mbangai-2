@@ -3,7 +3,7 @@ Transport: MCP "streamable HTTP" JSON-RPC 2.0 at POST /mcp (single JSON response
 Tokens are minted by the owner in the console (shown once, stored hashed), each tied to an app user, so every call runs with that
 user's role and the scrub rules. No tool writes, sends, enqueues or changes anything. Zero AI while ai_token_budget is 0."""
 import hashlib, json, secrets, time
-from . import db, workers, guardrails
+from . import db, workers
 from .runtime import scrub
 
 PROTOCOL = "2025-06-18"

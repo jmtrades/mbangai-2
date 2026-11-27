@@ -2,7 +2,6 @@
 Two contrasting DEMO members (fictional): A sells in USD over a 30-day window with a healthy margin; B sells in GBP over a 7-day
 window at a loss with slow settlement. Source examples from the Ad Scaling SOP are context only, never member facts."""
 import hashlib, json
-from pathlib import Path
 import pytest
 from operator_ai import cohort_economics as CE, config
 

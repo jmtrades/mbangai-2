@@ -5,7 +5,7 @@ switch is off; setup mode never charges. succeeded -> a top-up lot; authenticati
 path (db.enqueue drafts, nothing is sent automatically); two declines in a row -> disabled and the owner is told.
 """
 import hashlib, threading, time
-from . import db, credits, credit_lots as L
+from . import db, credits
 
 CONSENT = ("Top up automatically: when my balance drops below {threshold} credits, buy {pack} for {price} using my saved card, "
            "at most {cap} times a month. I can turn this off any time in Billing.")

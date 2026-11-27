@@ -59,7 +59,7 @@ def _run(tool, req, content):
     if tool == "simplify":
         t = FakeTurn(req + ("\n\n" + content if content else "")); ML.t_simplify(t, "s", {}, U); return t.said[-1] if t.said else ""
     t = FakeTurn(req + ("\n\n" + content if content else ""))
-    out = getattr(ML, "t_" + tool)(t, "s", {}, U)
+    getattr(ML, "t_" + tool)(t, "s", {}, U)
     return t.said[-1] if t.said else ""
 
 class FakeTurn:

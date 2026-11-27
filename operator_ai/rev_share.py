@@ -15,7 +15,7 @@ question, never a guess.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field, asdict, replace
+from dataclasses import dataclass, asdict, replace
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Any, Optional

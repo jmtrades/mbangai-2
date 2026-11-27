@@ -83,11 +83,20 @@ def _strat_active(text, user):
     except Exception: traceback.print_exc()
     return None
 
+def _is_render(t):
+    """NEW-58: "make a 15s video ad from this script" / "create a video ad using this script: <pasted>" names a video to make from a
+    supplied script. That is the render's ask: no method tool takes it, whatever words the pasted script happens to contain."""
+    try:
+        from . import chat_quote
+        return bool(chat_quote.renders_from_script(t) and agent.creative_intent(t))
+    except Exception: return False
+
 def fast(text, tid, user):
     try:
         t = (text or "")[:600]
         a = _strat_active(t, user)
         if a: return a
+        if _is_render(text or ""): return None
         for k in ORDER:
             if R[k].search(t):
                 if k == "insights" and user.get("role") not in ("owner", "coach"): continue
@@ -105,7 +114,7 @@ def strong_text(text, tid, user):
     """Pure-text method tools (no files, no browsing) clearly asked for in the opening request: route before the computer lane sees them."""
     try:
         t = (text or "")[:400]
-        if "[Attached " in t or re.search(r"https?://", t): return None
+        if "[Attached " in t or re.search(r"https?://", t) or _is_render(text or ""): return None
         for k in TEXT_TOOLS:
             if STRONG[k].search(t): return {"action": "tools", "say": "", "calls": [{"tool": k}]}, "methodlab"
     except Exception: traceback.print_exc()
@@ -117,6 +126,7 @@ def strong(text, tid, user):
         t = (text or "")[:600]
         a = _strat_active(t, user)
         if a: return a
+        if _is_render(text or ""): return None
         for k in ("strategist", "digest", "grade"):
             if STRONG[k].search(t): return {"action": "tools", "say": "", "calls": [{"tool": k}]}, "methodlab"
         if "[Attached " in t[:200] and not R["convo_audit"].search(t): return None
@@ -140,7 +150,6 @@ def _kv(text):
 def _profile(user):
     """The member's onboarding/business profile (workers.PROFILE fields: offer, price, avatar, result, pain, niche, tone, team, capacity...)."""
     try:
-        from . import workers
         u = (user or {}).get("username")
         return dict(member_context.profile(u) or {}) if u else {}
     except Exception: return {}

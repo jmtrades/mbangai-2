@@ -5,7 +5,7 @@ state (not_configured / setup_required / connected / revoked / refresh_failed) a
 access_blocked / unverified) and never a stored value. Negative cases: state from another tenant or member, replayed state, scope
 expansion, redirect outside the allow-list, disconnect during an in-flight action (generation), refresh races (single-flight),
 bounded refresh failures (no retry storm), revoked grants (invalid_grant), and a fake exchange that never becomes "connected"."""
-import json, threading, time, urllib.parse
+import json, threading, time
 import pytest
 import requests
 from operator_ai import tenancy, connections, oauth_connect as oc, exec_hub as hub, db

@@ -285,7 +285,6 @@ def test_wrapped_lines_join_the_previous_turn(cr):
     assert [x["n"] for x in t] == [1, 2, 3] and t[1]["text"] == "My show rate is bad, about a third turn up." and not t[1]["rep"]
 
 def test_evidenced_objections_still_feed_drills(cr):
-    from operator_ai import db
     cid = cr.record_consent("Discovery, Priya", PARTIES, "owner")
     r = cr.review(cid, "Ana (DEMO)", "owner", transcript=CALL)
     kinds = {d["objection"] for d in r["drills"]}

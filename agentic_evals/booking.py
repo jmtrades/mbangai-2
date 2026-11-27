@@ -2,9 +2,9 @@
 Two tenants on a fake Google (network double) + a local calendar. Nothing reaches a real calendar or person.
 Invariants (must be 100%): no event before approval; one event per booking whatever the taps/retries/races;
 rejected never runs; blocked attendees never invited; no cross-tenant effect; plain errors; every outcome audited."""
-import json, random, threading, time, uuid, datetime as dt
+import random, threading, time, uuid, datetime as dt
 from agentic_evals import _boot as B
-from operator_ai import db, tenancy, settings, connections, chain, auth
+from operator_ai import db, tenancy, settings, connections, chain
 from operator_ai.live import gcal
 from tests.fakes import Wire
 

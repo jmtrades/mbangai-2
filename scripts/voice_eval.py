@@ -66,7 +66,7 @@ def gen(tag):
                 src = "\n\n".join(f"[{c['ref']}] {c['quote'][:900]}" for c in cites)
                 j, _ = llm.chat(evaluation.JUDGE, f"ANSWER:\n{ans}\n\nSOURCES:\n{src}", json_mode=True, max_tokens=300, temperature=0)
                 r["grounded"] = float(j.get("grounded", 0))
-            except Exception as e: r["grounded"] = None
+            except Exception: r["grounded"] = None
         fl = guardrails.scan(vs.brand_safe(ans))   # the owner product name "MBang AI" / "MBang's method" is sanctioned on the owner instance
         r["guard_flags"] = [f["rule"] for f in fl if f["group"] in ("identity", "claims")]
         r["first_person_claims"] = vs.first_person_claims(ans); r["profanity"] = vs.profanity(ans)
@@ -106,7 +106,7 @@ def score(tag):
         try:
             j, _ = llm.chat(RUBRIC, f"{refs_for(r['i'], P)}\n\nCANDIDATE:\n{vs.clean(r['answer'])[:2500]}", json_mode=True, max_tokens=120, temperature=0)
             r["voice"] = float(j.get("voice", 0)); r["voice_why"] = j.get("why")
-        except Exception as e: r["voice"] = None
+        except Exception: r["voice"] = None
         return r
     with ThreadPoolExecutor(4) as ex: rows = list(ex.map(one, d["rows"]))
     d["rows"] = rows; d["summary"] = summarise(rows); d["n_ref_passages"] = len(P); d["ref_files"] = sorted({p["file"] for p in P})

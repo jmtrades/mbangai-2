@@ -1,6 +1,5 @@
 """Ask MBang AI (operator_ai/mbang.py): router, cycle coverage, grounded deliverables with labelled best practice, approval-queue only for
 outward items, PRACTICE media-buying build (paused, mock), Deliverables library + exports, role scoping. Zero AI calls without AI."""
-import json
 from operator_ai import mbang, db, llm
 from tests.test_parity_v3 import client, wait, _no_ai
 
@@ -38,7 +37,7 @@ def test_rules_only_deliverable_is_cited_saved_and_exportable(monkeypatch):
     assert "[S" in md and "## Sources" in md and mbang.BP in md and "Practice build (mock account)" in md
     pb = d["meta"]["practice_build"]
     assert pb["account"]["adapter"] == "mock" and pb["campaign"]["status"] == "PAUSED" and all(a["status"] == "PAUSED" and a["daily_budget"] <= 40 for a in pb["adsets"])
-    steps = [p["step"] for p in run["trace"]["plan"]] if run.get("trace") else []
+    [p["step"] for p in run["trace"]["plan"]] if run.get("trace") else []
     lib = o.get("/api/mbang/deliverables").json()["items"]; assert lib[0]["id"] == d["id"] and lib[0]["practice"]
     assert o.get(f"/api/mbang/deliverables/{d['id']}/md").text.startswith("# ")
     h = o.get(f"/api/mbang/deliverables/{d['id']}/print").text; assert "<h1>" in h and "Save as PDF" in h
@@ -52,7 +51,6 @@ def test_outward_items_only_reach_the_approval_queue(monkeypatch):
     monkeypatch.setattr(llm, "available", lambda: True)
     monkeypatch.setattr(llm, "chat", lambda *a, **k: (fake, 0.01))
     o = client("owner")
-    before = db.q("SELECT COUNT(*) n FROM queue", one=True)["n"] if False else None
     run = wait(o, o.post("/api/mbang/ask", json={"text": "find me clients", "skills": ["outreach"]}).json()["run_id"])
     assert run["status"] == "done", run
     d = o.get(f"/api/mbang/deliverables/{run['output']['deliverables'][0]['id']}").json()

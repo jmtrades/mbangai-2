@@ -1,6 +1,6 @@
 """roles-v1 growth team: each role produces real artifacts; ad changes stay approval-gated; member output is name-scrubbed; swarm wiring."""
 import pytest
-from operator_ai import tenancy, db, actions, agent, goals, mbang
+from operator_ai import tenancy, db, actions, agent, goals
 from operator_ai.roles import chat, core, media_buyer as MB, copywriter as CW, editor as ED, ideation as ID, extras as EX
 from tests.exec_fakes import tenant, OWNER
 
@@ -85,7 +85,6 @@ def test_editor_not_hijacked_by_claim_guard():
 
 
 def test_teardown_reads_public_ad_library(monkeypatch):
-    from operator_ai import ad_research as AR
     ad = {"advertiser": "Acme Fitness", "body": "Still stuck at the same weight? Here's the 3-step process our clients use. Book a free call.", "days": 41, "video": True,
           "multi_versions": True, "headline": "Free call", "cta": "Book now"}
     fake = lambda *a, **k: {"sources": [{"source": "Meta Ad Library", "status": "ok", "detail": "9 ads"}], "winners": [ad], "keyword": "fat loss coach", "when": "01 Nov 2026"}

@@ -107,7 +107,7 @@ def _walk(o, fn):
     return fn(o)
 
 def apply_money_rule():
-    from .guardrails import check_item, RANGE_TEXT
+    from .guardrails import check_item
     runs = {r["id"]: r for r in db.q("SELECT id, input, output FROM runs WHERE agent='sales'")}
     n_runs = n_q = 0
     for rid, r in runs.items():

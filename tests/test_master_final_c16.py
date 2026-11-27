@@ -69,8 +69,13 @@ def test_outcomes_count_from_the_ledger(ws):
 def test_chat_build_relabels_its_row():
     import inspect
     from operator_ai import agent
-    src = inspect.getsource(agent.t_build)
-    assert "usage.relabel(BUILD_ROW.get(sk)" in src and agent.BUILD_ROW["webinar"] == "Webinar build: script"
+    # Corrected under R14 (corrections 67849aa4 item 3): this pinned the old source string `usage.relabel(BUILD_ROW.get(sk)`. v4 N-7
+    # changed the call on purpose (the row names the built deliverable), so the behaviour is asserted instead.
+    dls = [{"id": 9, "title": "3-email welcome sequence for new leads"}]
+    assert agent._build_row_label("onboarding", "Client onboarding plan", dls) == "Build: 3-email welcome sequence for new leads"   # a rebuild names what was built
+    assert agent._build_row_label("webinar", "Webinar", []) == "Webinar build: script" == agent.BUILD_ROW["webinar"]             # no titled deliverable: the skill's row
+    assert agent._build_row_label("webinar", "Webinar", [{"id": 3}, {"id": 4, "title": ""}]) == "Webinar build: script"            # an untitled deliverable is not a title
+    assert "usage.relabel(_build_row_label(sk, title, dls))" in inspect.getsource(agent.t_build)   # and t_build writes that label on its row
 
 
 def test_credits_page_shows_the_label_and_the_used_line():

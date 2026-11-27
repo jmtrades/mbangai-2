@@ -2,7 +2,7 @@
 ENOENT because deploy/Dockerfile copied only operator_ai/ and scripts/. These tests replay the Dockerfile's COPY lines over the
 build context (honouring deploy/Dockerfile.dockerignore) and fail if the eval, its questions, or anything it imports is not at its
 /app path. Offline, no Docker needed, no model call."""
-import ast, fnmatch, json, os, re, subprocess, sys
+import ast, fnmatch, json, re, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,7 +38,8 @@ def _ignored(rel, rules):
 
 
 def _tracked():
-    r = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, timeout=120)
+    from tests._tools import git_exe   # the suite runs with a minimal PATH: find the installed git itself
+    r = subprocess.run([git_exe(), "ls-files"], cwd=ROOT, capture_output=True, text=True, timeout=120)
     files = [f for f in r.stdout.splitlines() if f] if r.returncode == 0 else []
     if not files:   # not a git checkout: walk the tree instead
         files = [p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*") if p.is_file() and ".git" not in p.parts]
@@ -60,6 +61,7 @@ def image_files():
         for src in srcs:
             src = src.rstrip("/")
             for f in tracked:
+                if f != src and not f.startswith(src + "/"): continue   # cheap test first: the ignore rules are only applied to files this COPY names (same result, far less work on ~76,000 tracked files)
                 if _ignored(f, rules): continue
                 if f == src:
                     out[base.rstrip("/") + "/" + Path(f).name if dst.endswith("/") else base] = f

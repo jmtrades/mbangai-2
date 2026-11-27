@@ -2,7 +2,6 @@
 never read as the secret; and the Ad Library website is not read automatically unless OPERATOR_ADLIB_WEB_SCRAPE=1."""
 import json
 import pytest
-from fastapi.testclient import TestClient
 from operator_ai import oauth_connect as oc, env_selfcheck as es, media_providers as mp
 
 SECRET = "fake-value-that-must-never-appear-9f3c"

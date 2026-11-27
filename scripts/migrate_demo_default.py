@@ -9,7 +9,7 @@ hash of every row before committing; any mismatch rolls that database back. The 
 Not run automatically by the app. Stop the server before --apply. Safe to re-run: a migrated table is skipped.
 
 Usage:  .venv/Scripts/python scripts/migrate_demo_default.py [--data DIR] [--apply]"""
-import argparse, hashlib, re, shutil, sqlite3, sys, time
+import argparse, hashlib, re, sqlite3, sys, time
 from pathlib import Path
 
 TABLES = ("students", "checkins", "leads", "clients")

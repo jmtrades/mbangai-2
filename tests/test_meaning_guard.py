@@ -2,7 +2,6 @@
 number, budget, duration or retention rule. Historical RED (worker288): "Review follow-up, as explained in your SOP, but never contact
 people who opted out." was published as "Review follow-up." Every publisher path below is exercised with the real functions and
 fabricated (DEMO) evidence lists; no AI call, no network."""
-import re
 from types import SimpleNamespace as NS
 import pytest
 from operator_ai import meaning_guard as mg, agent, mbang, tools, voice_style, db, llm, tenancy, member_method
@@ -72,7 +71,7 @@ def test_red_sentence_through_the_real_coach_best_practice_path(monkeypatch):
     assert [c["ref"] for c in r.method_cites] == ["S1"]   # provenance stays in the payload
 
 def test_red_sentence_through_voice_coach_brain(monkeypatch):
-    from operator_ai import voice_agent, index, guardrails
+    from operator_ai import voice_agent, index
     class C:
         id, doc_id, kind, title, path, text, quality, line_start, line_end = "c1", "demo:1", "sop", "Follow-up SOP (DEMO)", "sops/demo.txt", EV[0]["quote"], "ok", 1, 2
     monkeypatch.setattr(tools, "search", lambda qs, k=6, **kw: [{"chunk": C(), "score": 10.0}])

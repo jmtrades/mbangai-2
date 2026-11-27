@@ -65,7 +65,7 @@ PRESETS = {
 
 def _demo_inputs(b):
     """Fictional DEMO data each agent runs on. Names are invented and tagged (DEMO); emails are never used."""
-    n, aud, out, mech = b["name"], b["audience"], b["outcome"], b["mechanism"]
+    _n, aud, out, mech = b["name"], b["audience"], b["outcome"], b["mechanism"]
     return {
      "ad_copywriter": {"label": "Business profile (DEMO)", "items": [f"Offer: {b['offer']}", f"Audience: {aud}", f"Promise: {out}", f"Method: {mech}", f"Ad asks for: {b['cta']}"]},
      "ad_analyst": {"label": "Last 7 days, 3 ads (DEMO numbers, practice ad account)", "rows": [

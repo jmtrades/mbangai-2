@@ -1,5 +1,5 @@
 """Full builds (webinar / ads): deck files are real, file access is allow-listed, scarcity is scrubbed. No network: llm is not called."""
-import importlib, json, os, sys, tempfile
+import os, tempfile
 from pathlib import Path
 
 def _fb(tmp):

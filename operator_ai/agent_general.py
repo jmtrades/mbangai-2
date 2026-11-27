@@ -40,6 +40,10 @@ def wants(text):
     t = (text or "").strip()
     if not on() or not t or len(t) > 4000: return False
     if _TOOLY.search(t) or _BIZ_STRONG.search(t): return False
+    try:   # NEW-58: "turn this script into a video ad" is a render from the member's script, not a code question about "this script"
+        from . import chat_quote
+        if chat_quote.renders_from_script(t) and agent.creative_intent(t): return False
+    except Exception: traceback.print_exc()
     if re.search(r"\bwrite\b.{0,40}\b(?:email|letter|message)\b", t, re.I) and not re.search(r"\b(?:landlord|neighbou?r|council|mum|mom|dad|doctor|gp|school|bank|teacher|friend|insurer|airline|hotel|complaint|apolog)", t, re.I):
         return False   # 'write an email' with no personal recipient may be marketing: let the normal routes decide
     if _GEN.search(t): return True
@@ -74,7 +78,7 @@ def answer_text(question, history="", mem="", max_tokens=1400):
     return agent.safe(a).strip() or None
 
 def t_answer(turn, sid, c, user):
-    from . import llm, tools, guardrails, voice_style, agent_memory, config
+    from . import llm, tools, guardrails, voice_style, agent_memory
     q = agent.scrub(turn.user_text)[:4000]
     turn.step(sid, label="Thinking it through", tool="answer", status="running")
     if not (llm.available() or llm._proxied()):

@@ -184,7 +184,6 @@ def block(text=None, kind=None, mode="coach", aud=None, k=None):
             "MBANG METHOD (his decision order and frameworks from the lessons and SOPs; apply them. Paraphrase only: never quote him, never invent "
             "his stories or results. When you use one, you may name the lesson it comes from):")
     order = "Decision order: " + " -> ".join(f"{i+1}. {x.get('short') or x['rule']}" for i, x in enumerate(d["decision_order"]))
-    st = d["style"]
     style = ("Answer shape: diagnosis in one line -> the ONE thing to fix first and why -> exact steps in order -> the number to track and when to judge it. "
              "Commit to one recommendation, numbers first, call out the common mistake, ownership, fastest fix that moves the number.")
     parts = [head, order, style]

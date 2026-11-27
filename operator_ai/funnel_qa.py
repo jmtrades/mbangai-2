@@ -8,7 +8,7 @@ Three layers, cheapest first:
 score = weighted pass rate x 100 per page, the funnel score is the mean of its pages (+ the ad set when there is one).
 Any NOT-acceptable hit (STANDARDS section 7) caps the score at 60. The member-facing gate is 95."""
 from __future__ import annotations
-import html as _html, json, re
+import json, re
 from html.parser import HTMLParser
 
 GATE = 95
@@ -296,8 +296,7 @@ def score_funnel(pages: dict, profile, kind, live=True, rendered=None, ads=None,
         h1 = next((res["pages"][r]["h1"] for r in ("register", "watch") if r in res["pages"]), "")
         ch = check_ads(ads, profile, h1, ad_kit); s, f = score(ch)
         res["ads"] = {"score": s, "checks": ch, "fatal": f}; scores.append(s); fatal += [f"ads:{x}" for x in f]
-    fs = [c for p in res["pages"].values() for c in p["checks"]]
-    tot = round(sum(scores) / max(1, len(scores)), 1)
+    tot =round(sum(scores) / max(1, len(scores)), 1)
     res.update({"score": min(tot, CAP) if fatal else tot, "fatal": fatal, "gate": (not fatal) and tot >= GATE,
                 "fails": sorted({f"{r}:{c['id']}" for r, p in res["pages"].items() for c in p["checks"] if not c["ok"]} |
                                 ({f"ads:{c['id']}" for c in res["ads"]["checks"] if not c["ok"]} if "ads" in res else set()))})

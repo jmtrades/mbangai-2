@@ -377,7 +377,7 @@ def resume_paused(now=None):
         try: _db.audit("credits", "job_resumed", f"creative:{jid}", f"{need:g} credits")
         except Exception: pass
         out.append(jid)
-        _ctx = contextvars.copy_context(); threading.Thread(target=lambda jid=jid: _ctx.run(run, jid), daemon=True, name=f"resume-{jid}").start()
+        _ctx = contextvars.copy_context(); threading.Thread(target=lambda jid=jid, _ctx=_ctx: _ctx.run(run, jid), daemon=True, name=f"resume-{jid}").start()
     return out
 
 def paused(limit=20):
@@ -560,7 +560,7 @@ def _copy_for(j):
     if isinstance(j.get("copy"), dict) and j["copy"].get("headline"): return I.norm_copy(j["copy"])
     prof, ctx = {}, ""
     try:
-        from . import workers, mbang
+        from . import mbang
         prof = member_context.profile(j.get("user") or "-"); ctx = mbang._context(j.get("user") or "-")
     except Exception: pass
     c, _ = I.write_copy(j["kind"], ((j.get("ask") or "") + "\nCREATIVE IDEA: " + (j.get("brief") or "")).strip(), ctx, str(prof.get("offer") or "the programme"), str(prof.get("niche") or "business owners"))

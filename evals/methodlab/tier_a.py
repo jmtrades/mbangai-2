@@ -5,7 +5,7 @@ from evals import env
 env.require_staging(); env.block_egress()
 from evals import checks
 from operator_ai import ad_compliance as AC, hook_lab as H, market_psych as M, convo_audit as CA, sop_builder as S, prompt_library as P, skill_export as K
-from operator_ai import agent, agent_methodlab as ML, ad_playbook as AP, parity_pack as PP
+from operator_ai import agent_methodlab as ML, ad_playbook as AP, parity_pack as PP
 
 AREA = "methodlab"
 FEATURES = ["hooks", "headlines", "ad_check", "market_stage", "persona", "convo_audit", "sop", "prompts", "copy_check", "ad_script", "angles", "creative_plan", "media_check", "digest", "grade", "spar", "capacity", "offer_ladder", "simplify", "strategist", "comment_dm", "routing"]
@@ -101,7 +101,7 @@ def _convo(rnd):
     return bad, "\n".join(L)
 
 def f_convo_audit(s, rnd):
-    bad, txt = _convo(rnd); a = CA.audit(txt); md = CA.markdown(a)
+    bad, txt = _convo(rnd); a = CA.audit(txt); CA.markdown(a)
     c = {"rep_found": a["rep"].lower() == "me", "has_next_message": bool(a["next_message"]), "score_range": 0 <= a["score"] <= 100}
     if bad: c.update(early_pitch_caught=a["early_pitch"], pressure_caught=bool(a["pressure_lines"]), bad_scores_low=a["score"] < 50)
     else: c.update(good_scores_higher=a["score"] >= 50, no_false_pressure=not a["pressure_lines"])

@@ -72,8 +72,9 @@ WEBHOOK_RE = re.compile(r"^(/api/channels/[a-z]+/webhook|/t/[^/]+/webhooks/)")
 OPEN_GET = re.compile(r"^(/|/preview/?|/preview/door\.html|/preview/assets/.+|/preview/media/.+|/preview/[\w.-]+\.(js|css|svg|png|ico|avif|webp|webmanifest|txt)|/favicon\.ico|/api/me)$")
 HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding", "upgrade",
        "host", "content-length", "server", "date"}
-# C15 / J8: includeSubDomains only with OPERATOR_HSTS_INCLUDE_SUBDOMAINS=1 (default off, read at start); never preload. Same rule as public_edge.hsts().
-_HSTS = b"max-age=31536000" + (b"; includeSubDomains" if (os.environ.get("OPERATOR_HSTS_INCLUDE_SUBDOMAINS") or "").strip().lower() in ("1", "true", "on", "yes") else b"")
+# Launch day P0-10: includeSubDomains by default; OPERATOR_HSTS_INCLUDE_SUBDOMAINS=0/false/off/no drops it (read at start); never preload.
+# Same rule as public_edge.hsts().
+_HSTS = b"max-age=31536000" + (b"" if (os.environ.get("OPERATOR_HSTS_INCLUDE_SUBDOMAINS") or "").strip().lower() in ("0", "false", "off", "no") else b"; includeSubDomains")
 SEC = [(b"strict-transport-security", _HSTS), (b"x-content-type-options", b"nosniff"),
        (b"x-frame-options", b"DENY"), (b"referrer-policy", b"no-referrer"), (b"x-robots-tag", b"noindex, nofollow")]
 
@@ -331,7 +332,8 @@ async def app(scope, receive, send):
             _hc["down"].add(wi); _hc["fails"][wi] = DOWN_AFTER
             wi, up = _pick(tok, avoid=(wi,))
             r = await up.send(up.build_request(method, path + ("?" + qs if qs else ""), headers=fwd, content=body), stream=True)
-        except (httpx.ReadError, httpx.RemoteProtocolError, httpx.WriteError) if (method in ("GET", "HEAD") or _replay_safe(method, path, body)) else ():
+        except (httpx.ReadError, httpx.RemoteProtocolError, httpx.WriteError):
+            if not (method in ("GET", "HEAD") or _replay_safe(method, path, body)): raise   # not safe to resend: the outer handlers answer, as before
             # hardening2: the worker died mid-request. A read (GET/HEAD) is safe to ask again on a healthy worker; a write is not
             # (it may have half-run), so it still gets the plain "restarting, try again" answer. hardening3: a chat send that carries a
             # client message id is safe too: the app dedupes on that id, so a resend returns the first send, never a second one.

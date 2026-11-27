@@ -1,4 +1,4 @@
-import sys,os,re,json
+import os,re,json
 from bs4 import BeautifulSoup
 out={}
 for f in sorted(os.listdir('art')):

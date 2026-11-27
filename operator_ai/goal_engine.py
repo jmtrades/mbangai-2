@@ -1192,8 +1192,6 @@ def _in_quiet(ts, tz, qh=QUIET):
 
 def process_events(g, run=None, plan=None, a=None, limit=200):
     """Apply unprocessed authenticated events in arrival order. Each is applied once (processed marker + idempotent transitions)."""
-    from . import journey as J, booking_state as B
-    from .agents import sales as Q
     plan = plan or _plan(g["id"], g["version"])["plan"]; a = a or GA.get(g["adapter"])
     rows = db.q("SELECT * FROM ge_events WHERE tenant=? AND goal_id=? AND processed IS NULL ORDER BY received, rowid LIMIT ?", (tenant_key(), g["id"], limit))
     done = 0
@@ -1605,7 +1603,6 @@ def on_queue_decision(item, decision, by="owner"):
         if _goal(gid): _wake(gid)
         return
     if item.get("kind") != "goal-publish" or not gid or decision != "approved": return
-    from . import exec_hub as hub
     g = _goal(gid)
     if not g or g.get("tenant") not in (None, tenant_key()): return
     rec = _item(gid, "publish") or {}

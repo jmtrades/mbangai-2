@@ -9,7 +9,7 @@ pastes the one to use. Every Accounting API call carries Xero-tenant-id.
   create_bank_transaction record money spent or received on a bank account (write gate)
 Writes carry an Idempotency-Key from the approval. Practice never calls out."""
 import re
-from .. import connections, exec_hub as hub, oauth_connect
+from .. import connections, exec_hub as hub
 
 F = connections.F
 API = "https://api.xero.com/api.xro/2.0"

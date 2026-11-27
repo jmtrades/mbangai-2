@@ -54,7 +54,6 @@ class FakeStripe:
 
 @pytest.fixture
 def owner(monkeypatch, tmp_path):
-    from operator_ai import config
     monkeypatch.setattr(price_book, "_path", lambda: tmp_path / "price_book.json"); price_book._cache["m"] = None
     with db.use(db.DB):
         db.init(); yield

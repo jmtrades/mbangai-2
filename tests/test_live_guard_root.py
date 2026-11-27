@@ -1,7 +1,7 @@
 """live_guard off the box: when OPERATOR_LIVE_ROOT is unset and /workspace/operator-ai/data does not exist, the checkout's default
 data dir (where a server started without OPERATOR_DATA_DIR keeps its state) counts as live, so the guard engages on any host.
 A process pointed at its own staging/test data dir is never affected."""
-import os, sys
+import sys
 from pathlib import Path
 import pytest
 from operator_ai import config, live_guard as LG

@@ -120,8 +120,11 @@ TS = re.compile(r"\[?(\d{1,2}:\d{2}:\d{2})(?:\s*[-–]\s*(\d{1,2}:\d{2}:\d{2}))?
 
 
 
-def segment_drop(doc_id, path, line_start, line_end, text, _times={}):
+_TIMES = {}   # path -> line timestamps, kept for the life of the process (was a mutable default argument)
+
+def segment_drop(doc_id, path, line_start, line_end, text, _times=None):
     """True when this chunk falls inside an excluded segment (or the doc can't be cut by time)."""
+    if _times is None: _times = _TIMES
     rng = SEGMENTS.get(_base(doc_id))
     if not rng: return False
     if _is_bd(doc_id):

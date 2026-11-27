@@ -278,8 +278,6 @@ def opener_flags(text):
     The range appears at most once in the whole message."""
     t = text or ""
     first = next((l for l in t.splitlines() if l.strip()), "")
-    masked = RANGE.sub("RANGEFIG", first)   # the range's own dash is not a clause break
-    end = CLAUSE_END.search(masked); clause = masked[:end.start()] if end else masked
     out = []
     if not NO_FIGURE_LINE.match(first.strip()):   # P6 item 3: the only opener is the no-figure line; the income range is gone
         out.append({"group": "money", "rule": "opener: line 1 must be the no-figure line 'Let me help [Brand] grow through [ads/webinars], starting with [specific].'", "match": first[:80], "at": 0})
@@ -295,7 +293,7 @@ def report_flags(text):
     out = []
     for line in (text or "").splitlines():
         if MONEY.search(line) and "DEMO" not in line:
-            m = MONEY.search(line); out.append({"group": "money", "rule": "report: $ figure not labelled DEMO data", "match": line[:80], "at": 0})
+            out.append({"group": "money", "rule": "report: $ figure not labelled DEMO data", "match": line[:80], "at": 0})
     return out
 
 def check_item(meta, subject, body):

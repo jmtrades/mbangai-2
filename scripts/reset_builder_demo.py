@@ -4,7 +4,7 @@ AI budgets and live switches are never touched. Safe to run while the app is up.
 Usage: .venv/bin/python scripts/reset_builder_demo.py"""
 import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
-from operator_ai import db, departments, auth
+from operator_ai import db, departments
 
 def main():
     from operator_ai import live_ops

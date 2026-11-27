@@ -1,4 +1,4 @@
-import os, subprocess, sys, time, sqlite3, importlib
+import os, subprocess, sys, time, sqlite3
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def test_retention_gfs(tmp_path):

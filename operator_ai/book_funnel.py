@@ -21,7 +21,7 @@ from __future__ import annotations
 import re
 import time
 from pathlib import Path
-from typing import Any, Optional
+from typing import Optional
 
 from . import sop_ledger as SL
 from .challenge import copy_violations, _draft, EVIDENCE

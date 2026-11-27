@@ -3,7 +3,7 @@ from .. import mbang_method as _mm
 import re
 from .. import llm, tools, guardrails
 from ..rubrics import RUBRICS, AI_WORDS, detect
-from ..runtime import Run, scrub
+from ..runtime import Run
 
 CTA_VERB = r"(?:book|click|tap|apply|register|sign up|call (?:us|me|now|our)|dm|message|reply|watch|grab|join|schedule|comment|visit|download|get (?:started|your|the)|claim|reserve|text|fill (?:out|in)|follow us|submit|contact us|let me know)"
 CTA_START = re.compile(r"^\s*(?:(?:so|just|now|then|also|go ahead and|simply)[, ]+)?" + CTA_VERB + r"\b", re.I)

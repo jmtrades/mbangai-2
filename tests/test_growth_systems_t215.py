@@ -34,7 +34,6 @@ def test_followup_system_is_built_with_steps_config_and_asks_for_credentials():
 
 def test_new_lead_enrolls_and_queues_a_draft_only():
     _run("Build me a follow-up system")
-    from operator_ai import autofunnel
     n0 = db.q("SELECT COUNT(*) c FROM queue WHERE agent='followup_system'", one=True)["c"]
     G.on_new_lead(None, "Pat Lead", "pat@example.com", "", "test form")
     G.on_new_lead(None, "Pat Lead", "pat@example.com", "", "test form")   # dedupe by email
@@ -106,7 +105,7 @@ def test_webinar_registration_lands_in_leads_registrants_and_reminders():
 
 def test_tick_queues_the_next_due_step_and_stops_on_booked():
     _run("Build me a follow-up system")
-    r = G.enroll({"id": None, "name": "Tia Tick", "email": "tia@example.com", "source": "t"})
+    G.enroll({"id": None, "name": "Tia Tick", "email": "tia@example.com", "source": "t"})
     n1 = len(db.q("SELECT id FROM queue WHERE agent='followup_system' AND recipient='tia@example.com'"))
     import time
     G.tick(time.time() + 2 * 86400)   # two days on: the Day 1 email falls due
@@ -135,7 +134,7 @@ def test_noshow_followup_hangs_off_the_webinar_and_queues_only_real_noshows_once
     site = sites.build("webinar", U, "# Free training: calmer pets\nA DEMO webinar.", "DEMO Calm pets training", ask="build me a webinar funnel")
     ev = agent._link_webinar_event(site, U)
     W.reschedule(ev["id"], ev["when"]["starts"]); ev = W.load(ev["id"])   # master I-3: reminders only once a date is picked
-    a = W.register(ev["id"], "Nora Noshow", "nora@example.com", "", "registration page")
+    W.register(ev["id"], "Nora Noshow", "nora@example.com", "", "registration page")
     b = W.register(ev["id"], "Andy Attend", "andy@example.com", "", "registration page")
     W.mark(ev["id"], b["token"], watch=600)
     G._init(); systems_before = db.q("SELECT COUNT(*) n FROM followup_systems", one=True)["n"]

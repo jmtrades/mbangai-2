@@ -6,7 +6,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from . import db, settings, auth, channels, threads, workers, connectors, console, mcp_server
 from . import validate as V
-from .runtime import launch, scrub
+from .runtime import launch
 
 router = APIRouter()
 R = auth.require
@@ -49,7 +49,8 @@ def start_scheduler(interval=60):
 
 @router.get("/api/v3/status")
 def status(u=Depends(R("chat"))):
-    return {"ai": "off (budget 0): rules + replay, needs AI budget" if _budget_off() else "on", "owner_display_name": console.owner_name(),
+    return {"ai": "off (budget 0): rules + replay, needs AI budget" if _budget_off() else "on",
+            "owner_display_name": console.owner_name() if u["role"] == "owner" else console.member_owner_name(),
             "assistant_name": console.personality()["assistant_name"],
             "go_live": {"telegram": channels.GO_LIVE["telegram"], "voice": channels.GO_LIVE["voice"], "connectors": connectors.GO_LIVE, "payments": "needs credentials + approval"}}
 
@@ -298,7 +299,7 @@ def v_end(sid: int, u=Depends(R("voice"))): return _e(channels.voice_end, sid, u
 @router.get("/api/owner/personality")
 def get_pers(u=Depends(R("chat"))):
     p = console.personality()
-    return p if u["role"] == "owner" else {k: p[k] for k in ("owner_display_name", "assistant_name")}
+    return p if u["role"] == "owner" else {"owner_display_name": console.member_owner_name(), "assistant_name": p["assistant_name"]}
 @router.put("/api/owner/personality")
 def put_pers(p: dict = Body(...), u=Depends(R("console"))): return _e(console.set_personality, p, u["username"])
 @router.post("/api/coach/actions/{action_id}/start")
@@ -601,7 +602,7 @@ def live_onb_seen(u=Depends(OWNER_REAL)):
 @router.post("/api/live/onboarding/queue")
 def live_onb_queue(u=Depends(OWNER_REAL)):
     """Welcome post as a DRAFT in the approval queue. The owner posts it in Skool himself; nothing is posted from here."""
-    from . import live_ops, guardrails, community_ops
+    from . import live_ops, community_ops
     o = live_ops.onboarding(); body = o["welcome_draft"]
     pr = community_ops.promise_check(body)   # Package 59: a welcome that promises a live event is flagged for the owner to confirm before posting
     qid = db.enqueue(None, "onboarding", "skool post (you post it)", "draft (not posted)", "Skool community", f"[DRAFT] Welcome post for {o['pending_welcome']} new member(s)", body,

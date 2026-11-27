@@ -600,22 +600,35 @@ def _per_day(m):
     return v / {"day": 1, "week": 7, "month": 30, "year": 365}[m.group(4).lower()], m.group(1)
 
 HONOUR_LEAD = "Left out on purpose:"
+# NEW-57: the note names a left-out step by the KIND of thing the member's rule is about, never by the step's own words, figures or
+# channel phrase (quoting the step put the forbidden instruction straight back into the reply). Keys are _cwords stems, in order.
+STEP_LABELS = {"sms": "an SMS step", "whatsapp": "a WhatsApp step", "email": "an email step", "call": "a call step", "dm": "a DM step",
+               "message": "a message step", "ad": "an ad step", "discount": "a discount step"}
+def _over_cap(s, c):
+    cap = _MONEY_PER.search(c) if _CAP.search(c) else None
+    if not cap: return False
+    lim, cur = _per_day(cap)
+    return any(cu == cur and v > lim * 1.0001 for v, cu in (_per_day(m) for m in _MONEY_PER.finditer(s)))
+def _rule_obj(c):
+    """What a negated rule rules out. v4 N-8: only what follows the negation counts. "Who you help: busy dads over 40, not athletes"
+    rules out athletes; a sentence about busy dads over 40 is the rule followed, not broken."""
+    neg = _CNEG.search(c)
+    if not neg: return set()
+    return _cwords(re.split(r"[.;\n]", c[neg.end():], maxsplit=1)[0]) or _cwords(c)
 def _conflicts(sentence, c):
     """Does an output sentence recommend what constraint `c` rules out? A negated sentence never conflicts (it already agrees)."""
     s = (sentence or "").strip()
     if not s or s.startswith(HONOUR_LEAD) or _CNEG.search(s): return False
-    cap = _MONEY_PER.search(c) if _CAP.search(c) else None
-    if cap:
-        lim, cur = _per_day(cap)
-        if any(cu == cur and v > lim * 1.0001 for v, cu in (_per_day(m) for m in _MONEY_PER.finditer(s))): return True
-    neg = _CNEG.search(c)
-    if not neg: return False
-    # v4 N-8: only what the negation rules out counts. "Who you help: busy dads over 40, not athletes" rules out athletes; a
-    # sentence about busy dads over 40 is the rule followed, not broken.
-    obj = _cwords(re.split(r"[.;\n]", c[neg.end():], maxsplit=1)[0]) or _cwords(c)
+    if _over_cap(s, c): return True
+    obj = _rule_obj(c)
     if not obj: return False
     need = 1 if len(obj) == 1 else max(2, -(-len(obj) * 6 // 10))
     return len(obj & _cwords(s)) >= need
+def step_label(sentence, c):
+    """A neutral name for a step left out under rule `c`: built from the rule alone, so nothing of the step is repeated."""
+    if _over_cap((sentence or "").strip(), c): return "a budget above your cap"
+    obj = _rule_obj(c)
+    return next((label for stem, label in STEP_LABELS.items() if stem in obj), "one step")
 
 def honour(text, constraints):
     """(text, hits): every sentence (or list item / table row) that recommends something the member ruled out is replaced with a note
@@ -633,8 +646,7 @@ def honour(text, constraints):
             c = next((c for c in cs if _conflicts(s, c)), None)
             if not c: new.append(s); continue
             changed = True; hits.append({"sentence": s.strip(), "constraint": c})
-            _step = " ".join(s.strip().rstrip(".!").split()[:8])   # v4 N-8: name the step that was left out
-            note = f"{HONOUR_LEAD} \"{_step}\" goes against your saved rule \"{c.rstrip('.')}\"."
+            note = f"{HONOUR_LEAD} {step_label(s, c)} goes against your saved rule \"{c.rstrip('.')}\"."   # NEW-57: a label, never the step's words
             if note not in new: new.append(note)
         out.append(lead + " ".join(x.strip() for x in new if x.strip()) if changed else line)
     return "\n".join(out), hits

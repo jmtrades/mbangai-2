@@ -33,7 +33,6 @@ def test_signoff_needs_a_note_and_a_yes():
 
 
 def test_signoffs_refused_over_http():
-    from fastapi.testclient import TestClient
     from tests.test_parity_v3 import client
     c = client("owner")
     r = c.post("/api/settings", json={"legal_reviewed_at": 1})

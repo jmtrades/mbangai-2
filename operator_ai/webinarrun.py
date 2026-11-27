@@ -18,11 +18,11 @@ counts, no attendee counters, recordings are never called "live". Buyer pages na
 from __future__ import annotations
 import contextlib, datetime as dt, hashlib, html, json, re, secrets, threading, time
 from pathlib import Path
-from urllib.parse import parse_qs, quote, urlencode, urlparse
+from urllib.parse import parse_qs, urlencode, urlparse
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from zoneinfo import ZoneInfo
-from . import auth, config, db, llm, sites, tenancy
+from . import auth, config, db, llm, sites
 from . import vslfunnel as V
 
 router = APIRouter()
@@ -1903,7 +1903,7 @@ def popup_for(m, now=None):
     With no recorded objections there is no pop-up: the replay is the replay and is never relabelled as one."""
     obs = recorded_objections(m)
     if not obs: return {"available": False, "why": "No recorded objections yet (member list, survey answers or chat questions). A pop-up must answer real questions; the replay is not renamed into one.", "segments": [], "objections": []}
-    c = m["copy"]; ia = m.get("intake") or {}; who = c.get("who") or "people like you"
+    c = m["copy"]; who =c.get("who") or "people like you"
     segs = [{"segment": "Why this short session", "minutes": 3, "say": f"A few questions came up after the training that deserve a proper answer. This is a short teaching session on exactly those, for {who}.", "teaching": True}]
     for o in obs:
         segs.append({"segment": f"Question: {o['text']}", "minutes": 4, "source": o["source"], "teaching": True, "needs_host_answer": not o["answer"],

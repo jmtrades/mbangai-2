@@ -1,5 +1,5 @@
 """Chat list + message controls: smart titles, search, rename, folders, share link (read-only), stop, regenerate, thumbs."""
-import time, threading
+import time
 from operator_ai import agent, llm
 from tests.test_agent import turn, kinds
 from tests.test_parity_v3 import client, _no_ai
@@ -71,7 +71,7 @@ def test_one_sentence_assistant(monkeypatch):
     xs = o.get(f"{A}/assistants").json()["items"]; a = next(x for x in xs if x["name"] == "Hooky")
     assert "short and punchy" in a["instructions"].lower() and a["starters"]
     seen = {}
-    from operator_ai import mbang, agent_assistants as AA
+    from operator_ai import mbang
     real = agent.plan
     def spy(text, tid, user): seen["ctx"] = mbang._context(user["username"]); seen["text"] = text; return real(text, tid, user)
     monkeypatch.setattr(agent, "plan", spy)

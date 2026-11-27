@@ -10,7 +10,7 @@ trends across calls, and every objection the prospect raised turned into a coach
 from . import mbang_method as _mm
 import base64, json, os, re, statistics, subprocess, tempfile, time
 from pathlib import Path
-from . import db, critique, settings
+from . import db, critique
 from .runtime import scrub
 
 RB = "Programme rulebook (course)"; SR = "Show Rate & Connection Rate guide (signed)"

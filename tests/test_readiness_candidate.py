@@ -2,11 +2,13 @@
 /readyz names the exact candidate (git SHA, else OPERATOR_BUILD_SHA, else a build stamp), its configuration without secret
 values, and every unavailable capability; it answers 503 with reasons that say why; REAL_OK never comes from a mock adapter or
 from model availability. Offline; temp data dir from conftest; no provider calls."""
-import json, re, subprocess
+import json, subprocess
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+
+from tests._tools import git_exe, path_with
 
 ROOT = Path(__file__).resolve().parents[1]
 GOOD = {"disk_free_mb": 50_000, "mem_avail_mb": 4_000, "job_workers": 2, "role": "leader", "queue_depth": 0}
@@ -22,11 +24,12 @@ def rd(monkeypatch):
 
 
 def _git_head():
-    r = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(ROOT), capture_output=True, text=True)
+    r = subprocess.run([git_exe(), "rev-parse", "HEAD"], cwd=str(ROOT), capture_output=True, text=True)
     return r.stdout.strip() if r.returncode == 0 else None
 
 
-def test_candidate_is_the_git_sha_of_the_running_checkout(rd):
+def test_candidate_is_the_git_sha_of_the_running_checkout(rd, monkeypatch):
+    monkeypatch.setenv("PATH", path_with(git_exe()))   # this test's precondition: the app can reach the installed git (the suite's minimal PATH leaves it out)
     head = _git_head()
     if not head: pytest.skip("not a git checkout here (git unavailable)")
     c = rd.candidate()

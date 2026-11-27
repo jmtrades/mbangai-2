@@ -3,7 +3,6 @@
 Read-only: it searches and reads public pages only (SSRF guard, robots.txt, per-host pacing and the tenant's page budget all apply via
 browser_service). Nothing is posted or sent. Without an LLM it still works: queries come from the goal's keywords and the summary is
 extractive (the sentences that best match the goal, each cited)."""
-import json
 import re
 import time
 from . import browser_service as bs

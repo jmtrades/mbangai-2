@@ -1,13 +1,26 @@
 """backup.sh / restore.sh round trip in a temp data dir (never the live one): operator.db AND tenant DBs are captured,
 archives are private, --check changes nothing, restore keeps a pre_restore copy, a corrupt archive restores nothing."""
-import os, sqlite3, subprocess, tarfile
+import os, sqlite3, subprocess, sys, tarfile
 from pathlib import Path
+import pytest
 ROOT = Path(__file__).resolve().parent.parent
 
 def _db(p, v):
     p.parent.mkdir(parents=True, exist_ok=True); c = sqlite3.connect(p)
     c.execute("CREATE TABLE IF NOT EXISTS t(v TEXT)"); c.execute("DELETE FROM t"); c.execute("INSERT INTO t VALUES(?)", (v,)); c.commit(); c.close()
-def _v(p): return sqlite3.connect(p).execute("SELECT v FROM t").fetchone()[0]
+def _v(p):
+    c = sqlite3.connect(p)   # closed before returning: a restore refuses while any connection still holds the database open
+    try: return c.execute("SELECT v FROM t").fetchone()[0]
+    finally: c.close()
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX file modes: an archive cannot be made owner-only (0o600) with chmod / umask on Windows (stat reports 0o666)")
+def test_backup_archive_is_private(tmp_path):
+    """Split out of test_backup_restore_round_trip (same assertion) so the round trip itself also runs on Windows."""
+    data, bk = tmp_path / "data", tmp_path / "bk"
+    _db(data / "operator.db", "one")
+    subprocess.run(["bash", str(ROOT / "scripts/backup.sh")], env={**os.environ, "OPERATOR_DATA_DIR": str(data), "OPERATOR_BACKUP_DIR": str(bk)}, check=True, capture_output=True)
+    (arc,) = list(bk.glob("data_*.tgz"))
+    assert oct(arc.stat().st_mode & 0o777) == "0o600"
 
 def test_backup_restore_round_trip(tmp_path):
     data, bk = tmp_path / "data", tmp_path / "bk"
@@ -15,7 +28,6 @@ def test_backup_restore_round_trip(tmp_path):
     env = {**os.environ, "OPERATOR_DATA_DIR": str(data), "OPERATOR_BACKUP_DIR": str(bk)}
     subprocess.run(["bash", str(ROOT / "scripts/backup.sh")], env=env, check=True, capture_output=True)
     (arc,) = list(bk.glob("data_*.tgz"))
-    assert oct(arc.stat().st_mode & 0o777) == "0o600"
     names = set(tarfile.open(arc).getnames())
     assert {"./operator.db", "./tenants/registry.db", "./tenants/acme/tenant.db"} <= names
     _db(data / "operator.db", "two"); _db(data / "tenants/acme/tenant.db", "acme2")

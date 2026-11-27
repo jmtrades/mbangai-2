@@ -92,7 +92,6 @@ def test_fabricated_earnings_flagged_never_credited():
     r = H.score_applicant({"name": "Big", "text": text}, sc)
     assert len(r["earnings_claims"]) >= 2 and all(c["status"] == "unverified" and c["credited"] is False and c["verify"] for c in r["earnings_claims"])
     assert any(c["amount"].lower() == "$250k" for c in r["earnings_claims"])
-    claim_sent = "i made $250k in commission last year and generated 1.2m in sales"
     for c in r["criteria"]:                                    # no scored row quotes the claim sentence
         if c["score"] is not None: assert "250k" not in (c["quote"] or "") and "1.2m" not in (c["quote"] or "")
     plain = H.score_applicant({"name": "Plain", "text": "I booked calls daily in GoHighLevel."}, sc)

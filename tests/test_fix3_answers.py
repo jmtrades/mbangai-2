@@ -1,5 +1,4 @@
 """fix3 #1: members got the same canned answer whatever they asked (empty own index -> identical banner + owner no_answer suffix)."""
-import pytest
 from operator_ai import llm, tenancy, member_method, console
 from operator_ai.agents import coach
 

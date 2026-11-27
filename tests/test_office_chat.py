@@ -1,5 +1,5 @@
 """10/10 agentic pass: office features reachable from one plain-English chat message (offline: LLM stubbed)."""
-import json, pytest
+import pytest
 from operator_ai import db, office, office_chat as oc, settings, llm
 
 OWNER = {"username": "owner", "role": "owner"}

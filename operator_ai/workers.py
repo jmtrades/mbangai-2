@@ -521,7 +521,6 @@ def due(now=None):
 
 def tick():
     """Run due scheduled workers as their owner. Called by the app's scheduler thread; output = runs + queue drafts only."""
-    from . import auth
     n = 0
     for w in due():
         u = db.q("SELECT username, role FROM users WHERE username=?", (w["owner"],), one=True) if w["owner"] != "system" else {"username": "system", "role": "owner"}

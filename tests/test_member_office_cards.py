@@ -41,7 +41,7 @@ def test_member_office_cards(env):
         r = c.get(u); assert r.status_code == 200, (u, r.status_code)
 
 def test_member_ad_image_is_made_in_house_and_viewable(env):
-    from operator_ai import llm, creative_jobs as CJ
+    from operator_ai import llm
     llm._OFF.on = True
     from operator_ai import buyer
     c, _ = signup(env, buyer.new_invite("test", 7, "test"), "Echo Fitness", "echo-boss")

@@ -918,7 +918,7 @@ def interrupt(sid, user, reason="interrupt"):
 
 def played(sid, user, tid):
     """The browser finished playing the reply: the turn is 'spoken' and the session listens again."""
-    r = _session(sid, user)
+    _session(sid, user)
     t = _db().q("SELECT state FROM voice_audio_turns WHERE id=? AND session_id=?", (tid, sid), one=True)
     if not t: raise KeyError("turn not found")
     if t["state"] == "ready":

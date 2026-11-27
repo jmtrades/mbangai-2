@@ -118,7 +118,7 @@ def _offline_client():
         atexit.register(shutil.rmtree, tmp, True)
     os.environ["OPERATOR_DISABLE_LLM"] = "1"
     from fastapi.testclient import TestClient
-    from operator_ai import app as A, db, tenancy, workers
+    from operator_ai import app as A, db, tenancy
     with db.use(db.DB): db.init()
     tid = f"pa{uuid.uuid4().hex[:8]}"; email = f"{tid}@example.invalid"; pw = uuid.uuid4().hex + "Aa1!"
     tenancy.provision(tid, f"Promise Audit {tid} (TEST DELETE ME)", "client", owner_username=email, owner_password=pw)

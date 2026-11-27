@@ -19,7 +19,7 @@ built from the mock adapters, labelled as such.
 """
 from __future__ import annotations
 
-import copy, datetime as dt, hashlib, json, re, time, uuid
+import datetime as dt, hashlib, json, re, time, uuid
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 VERSION = "migration-plan-v1"

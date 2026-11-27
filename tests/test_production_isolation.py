@@ -8,7 +8,7 @@
 * seeders refuse in production even when called directly; metrics and the business pulse expose missing-data status
   (unknown is never shown as 0); owner views refuse non-owner roles server side.
 Run this file on its own (it switches the process to split-database mode like tests/test_demo_split.py)."""
-import json, os, re, sqlite3, subprocess, sys, time, uuid
+import os, re, sqlite3, subprocess, sys, time, uuid
 from pathlib import Path
 
 import pytest

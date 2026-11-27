@@ -9,7 +9,7 @@ Two materially different businesses in two tenants, both DEMO and both observed 
 Plus the failure modes the addendum names: source/memory corrections, cancelled goals, changed accounts, expired approvals,
 unavailable dependencies, duplicate events, worker crashes, reconnect, quiet-hour suppression and unknown write outcomes.
 Nothing here sends, publishes, books, charges or calls a provider; every "provider" signal is a signed event from a controlled source."""
-import copy, json, time
+import json, time
 import datetime as dt
 from zoneinfo import ZoneInfo
 import pytest
@@ -183,7 +183,7 @@ def b_goal(adapter_name="pottery-B", **res):
 
 def test_scenario_b_pottery_webinar_funnel_end_to_end():
     with tenancy.use(tenant()):
-        a = adapter("pottery-B", pottery())
+        adapter("pottery-B", pottery())
         v = GE.intake(OWNER, b_goal()); gid = v["id"]
         # context already answers everything: no question, a plan at once
         assert v["status"] == "executing" and v["questions"] == [] and v["version"] == 1

@@ -19,7 +19,7 @@ Package 40 (binding and honest revocation):
 No real person's voice is used anywhere in this build's tests: fixtures are synthetic bytes."""
 import hashlib, json, os, re, subprocess, tempfile, time, uuid
 from pathlib import Path
-from . import db, settings, config
+from . import db, settings
 
 STATEMENT = "I am the person speaking in this recording and I consent to a synthetic copy of my voice for this workspace."
 SCHEMA = "CREATE TABLE IF NOT EXISTS voice_consents(id INTEGER PRIMARY KEY, username TEXT, statement TEXT, sha256 TEXT, seconds REAL, stored INTEGER, provider_voice_id TEXT, status TEXT, created REAL, revoked REAL)"
@@ -59,7 +59,21 @@ def _dir():
     d = connections._dir().parent / "voice_consent"
     d.mkdir(parents=True, exist_ok=True); os.chmod(d, 0o700); return d
 
+def _wav_seconds(data):
+    """Length of an uncompressed WAV read with the standard library, or None when `data` is not one (no audio tool needed)."""
+    if data[:4] != b"RIFF" or data[8:12] != b"WAVE": return None
+    import io, wave
+    try:
+        with wave.open(io.BytesIO(data), "rb") as w:
+            return w.getnframes() / float(w.getframerate()) if w.getframerate() else None
+    except (wave.Error, EOFError): return None
+
 def _duration(data, suffix):
+    secs = _wav_seconds(data)
+    if secs is not None: return secs
+    import shutil
+    if not shutil.which("ffprobe") or not shutil.which("ffmpeg"):   # can't measure it -> say so plainly instead of a server error
+        raise ValueError("That audio format can't be measured on this server right now. Upload the recording as a WAV file.")
     with tempfile.TemporaryDirectory() as tmp:
         f = Path(tmp) / ("s" + suffix); f.write_bytes(data)
         p = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", str(f)], capture_output=True, text=True, timeout=30)

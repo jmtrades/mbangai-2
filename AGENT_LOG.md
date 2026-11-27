@@ -2584,3 +2584,17 @@ Written, NOT run (the launch-day full-suite gate at 1778f394 was running in ../w
   operator_ai/cite_gate.py (one citation gate + neutral 'Playbook: <topic>' labels + audit), wired into coach._run, replay, _best_practice, voice coach_brain, quick answer, channels, mini.
   Tests written: tests/test_cite_gate.py, tests/test_grounding_gates_a..d.py, evals/coaching/test_grounding_gates.py. Secret scan --cached: 0. Nothing deployed. Handoff: top of PROGRESS_DELPHI_PARITY.md.
 Blocked-owner: jmtrades/haynes-course-packs not readable from this login; original 60 / 300 question files not in the repo.
+
+2026-11-25 19:38-23:10 Europe/London (GMT) | Claude Code | session 10: PASTE_INTO_CLAUDE.md (Operator AI to 100%), W1.1 + W1.8 + W1.2/W1.3 modules (branch claude/operator-ai-100, not master)
+Start: /health 200, /readyz 200, /ready 200. Branch cut from windows-local-setup 67849aa4; Whop stays on parity-20261125.
+Skipped as done: W0.1 leader-lock hang, load-test output to tmp. Whop (T1) and Meta lifecycle (M1) are out of scope per the new file.
+Files: operator_ai/calendar_port.py (new), review_contract.py (new), loom_review.py (new), scripts/gate_no_placeholder.py (new),
+  scripts/gate_no_placeholder_allow.txt (new), agents/common.py, outreach_loop.py, goals.py, voice_agent.py, db.py, spend_guard.py,
+  app.py (2 routes + calendar-book delivery text), web/src/views/Queue.tsx, PROGRESS_100_PERCENT.md (new).
+Tests added (red first): tests/test_calendar_port.py 17, test_gate_no_placeholder.py 14, test_review_contract.py 25, test_loom_review.py 7.
+Gate alone, clean env, 133 related files: 130 test files run. Reds caused by this work: 2, both fixed and re-run green (test_outgoing_paths: see Tests corrected; test_demo_split owner-GET marker: /api/calendar/port now says 'practice', not a demo flag). All other reds are baseline: dr_gaps x11, grokparity2 publish, parity_v5 x2, readiness_candidate, robustness TIMEOUT600, acceptance_b S9 (red in earlier baselines), and autonomy_acceptance webinar '24h before' (red on the untouched 67849aa4 worktree too).
+Web: tsc -b pass, scripts/check.mjs pass (153 files). Lint: 0 new. No-placeholder gate: PASS (38 allow-list entries).
+Mock / demo only: every booking in tests is on the Demo calendar; the Google adapter ran against a fake transport; nothing was sent.
+Not done: W0 fresh baseline (paused at 48 of 641), W0.3 socket guard, W1.2 adapters for the 7 review modules, W1.3 wiring, W1.4-W1.7, W2-W8.
+Not deployed. master untouched; the v4 fast-forward is still owed (the new file says no deploys: needs Ramsey's word).
+Open questions: "MBang" banned in member text vs brand "MBang AI"; v4 deploy vs "no deploys"; voice_clone.py vs "no cloned voice".

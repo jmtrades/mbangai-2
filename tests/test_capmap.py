@@ -1,6 +1,6 @@
 """capmap-v1: course playbook store, routing, builder attachment, generic playbook runner, licence scrub for member workspaces,
 practice actions for key-gated capabilities. Offline (lexical matcher, rules writer)."""
-import json, re, uuid
+import re, uuid
 from operator_ai import agent, capmap, db, mbang, tenancy
 
 ITEMS = [

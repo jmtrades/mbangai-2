@@ -1,0 +1,48 @@
+# Allow-list for scripts/gate_no_placeholder.py.  Format: <path>:<regex on the line>  # reason   (every entry needs a reason)
+# The gate fails on a hit that is not listed here and on an entry that matches nothing (stale).
+
+# --- abstract interfaces (the method is the contract; every adapter overrides it)
+operator_ai/adapters/ads.py:raise NotImplementedError  # abstract ads adapter interface; MockAds and the live adapter implement every method
+operator_ai/domain_agent.py:def (register|set_dns)\(.*raise NotImplementedError  # abstract registrar interface; MockRegistrar and PorkbunRegistrar implement both
+operator_ai/webinar_hosting.py:def \w+\(self.*raise NotImplementedError  # abstract webinar-host interface; each provider class implements or returns 'unsupported'
+operator_ai/agentpc/sandbox.py:except \(OSError, NotImplementedError, AttributeError\)  # catches the platform's own error when a syscall is absent; nothing is left unbuilt
+
+# --- text that DETECTS or FORBIDS placeholders, pretending or filler (honesty features, not unfinished work)
+operator_ai/funnel_qa.py:PLACEHOLDER = re\.compile  # detector for unfilled slots in a member's funnel page
+operator_ai/outbound_filter.py:lorem|TODO  # the filter that stops filler text being saved or queued
+operator_ai/guardrails.py:pretend  # guardrail rules that block deception (a recording passed off as live, invented experience, faked reply threads)
+operator_ai/agent_assistants.py:pretend  # persona rule: strips "pretend to be <person>" from a member's assistant
+operator_ai/thinking_time.py:pretend to be  # impersonation detector
+operator_ai/sop_ledger.py:pret  # SOP rules that forbid pretending (fake live, fake personal recording, fake scarcity)
+operator_ai/vslfunnel.py:pretend automation is a human  # writing rule given to the copy step: never pretend automation is a person
+operator_ai/story_guard.py:placeholder\|stub\|dummy|stub\|dumm|stub\|dummy  # removes build notes ("replaced the stub") from member-facing copy
+operator_ai/critique.py:stub  # review rule: a three-line page is too short to score as a finished asset
+operator_ai/agent.py:never a flat stub like  # docstring describing the progress-line wording rule
+operator_ai/agent.py:don't pretend the screen  # comment: the reply says the screen does not exist instead of acting as if it did
+operator_ai/agent_exec.py:I won't pretend  # member-facing honesty line: nothing runs for an area that is not connected
+operator_ai/cold_pitch.py:I won't pretend I have  # honesty line in a cold pitch when the asset could not be reviewed
+operator_ai/member_sender.py:never a pretend send  # docstring: sending that is off is said plainly
+operator_ai/sites.py:bot honeypot  # spam-bot honeypot field: the bot gets a normal redirect and nothing is stored
+web/src/views/Channels.tsx:pretend member  # the practice simulator's label for the made-up member who sends example messages
+
+# --- the load-test double for the model (staging only, switched by OPERATOR_LLM_STUB; never on in production)
+operator_ai/llm.py:stub  # load-test double for model calls, env-gated, labelled in its reply
+operator_ai/ai_ledger.py:stub  # readiness refuses to count the load-test double as a verified supplier
+operator_ai/readiness.py:not a stub  # same rule, in the readiness docstring
+operator_ai/roles/core.py:the stub in staging  # docstring: the rules template is used when the model is off
+operator_ai/agentpc/runner.py:stub  # docstring/comment: deterministic recipes run when the model is off or doubled in a load test
+operator_ai/agentpc/sandbox.py:tests that stub the launcher  # comment about a test double for the launcher on Windows
+operator_ai/domain_agent.py:stub  # PorkbunRegistrar is off without owner keys and never buys on its own; DNS and domains stay mock by rule 10
+
+# --- provider seams that are honest about what is not offered
+operator_ai/webinar_hosting.py:TODO|not implemented  # Zoom "end a running webinar" and two YouTube details are not confirmed on the provider's official pages; the adapter returns 'unsupported' and says why instead of guessing an endpoint
+operator_ai/api_oauth.py:coming soon|Coming soon  # excluded seam: Google OAuth app verification and TikTok app review are external reviews (queue file 2.1); to become "Needs developer app" in W3
+operator_ai/api_v3.py:[Cc]oming soon|coming_soon  # excluded seam: channel rows for providers awaiting external review are hidden from members (L-08); owner wording to change in W3
+operator_ai/api_v5.py:coming soon  # excluded seam: live phone calls need the owner's telephony account and switch; to be reworded with W6
+operator_ai/chat_howto.py:coming soon  # comments describing the rule that members never see the phrase
+operator_ai/connector_states.py:[Cc]oming soon|Coming soon  # excluded seam: Google consent-screen verification / TikTok app review; state is renamed in W3 (conn_state)
+operator_ai/exec_hub.py:Coming soon  # comment on the member view of a connection awaiting external review (W3)
+operator_ai/member_features.py:coming soon  # docstrings stating the rule that members never see the phrase
+web/src/components/ExecCards.tsx:[Cc]oming soon  # excluded seam: connection card for a provider awaiting external review (W3 rewords it)
+web/src/views/Channels.tsx:Coming soon  # excluded seam: points at Settings for channels awaiting external review (W3 rewords it)
+web/src/views/OwnerWorkspace.tsx:say "Coming soon"  # excluded seam: owner setup hint naming the state of providers awaiting external review (W3 rewords it)

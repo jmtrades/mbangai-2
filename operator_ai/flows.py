@@ -50,7 +50,6 @@ who created the flow."""
 from __future__ import annotations
 import hashlib, hmac, json, os, re, secrets, sqlite3, threading, time
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal
 from . import db
 from .agents import sales as Q
 
@@ -488,7 +487,7 @@ def edit_draft(user, fid, defn):
 
 def review(user, fid, version):
     """A person marks a draft as reviewed (after reading it and its dry run). Bound to that exact definition hash."""
-    r = _flow_row(user, fid); v = _version(fid, version)
+    _flow_row(user, fid); v = _version(fid, version)
     if v["state"] != "draft": raise TransitionError("Only a draft can be reviewed.")
     val = validate(_j(v["definition"], {}))
     if not val["ok"]: raise FlowError("Fix the definition first: " + "; ".join([e["error"] for e in val["errors"]] + [u["reason"] for u in val["unsupported"]])[:400])

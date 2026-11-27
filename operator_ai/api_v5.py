@@ -133,7 +133,7 @@ def tw_simulate(p: dict = Body(default={}), request: Request = None, u=Depends(R
         if not twilio.verify(base + s["to"], s["form"], twilio.signature(base + s["to"], s["form"], twilio.DEMO_TOKEN)): raise HTTPException(500, "signature check")
         fn = twilio.inbound_call if s["to"].endswith("/voice") else twilio.call_turn
         out.append({"caller": s["form"].get("SpeechResult") or s["form"].get("Digits") or "(rings)", "twiml": fn(s["form"], base)})
-    return {"call_sid": sid, "steps": out, "label": "DEMO: signed Twilio webhooks through the real handlers; no phone network"}
+    return {"call_sid": sid, "steps": out, "label": "DEMO: signed provider webhooks through the real handlers; no phone network"}
 
 # ---------------------------------------------------------------- GoHighLevel CRM
 @router.get("/api/crm/ghl")
@@ -177,7 +177,6 @@ async def wa_webhook(request: Request):
 @router.post("/api/channels/whatsapp/simulate")
 def wa_simulate(p: dict = Body(default={}), u=Depends(R("channels"))):
     """In-app simulator: builds a Cloud API webhook body, signs it like Meta does and runs the same handler."""
-    import json as _j
     body = CX.wa_payload(V.s(p, "from", "+447700900456", maxlen=30), V.s(p, "text", "", maxlen=4000))
     # The simulator builds the body itself, so no signature round-trip is needed (it failed with a 500 in real workspaces that
     # have no WhatsApp app secret yet). The real webhook above still checks Meta's signature.

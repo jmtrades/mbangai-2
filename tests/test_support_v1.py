@@ -1,7 +1,6 @@
 """attribution-v1 step 3: member help requests + the owner's one support queue (operator_ai/support.py).
 Nothing is sent anywhere: replies are rows in the member's own workspace, nudges are pending approval-queue items."""
 import json, time, uuid
-import pytest
 from operator_ai import db, tenancy, support as S
 from tests.exec_fakes import net, OWNER  # noqa: F401
 from tests.test_api_exec import app, P, PW  # noqa: F401

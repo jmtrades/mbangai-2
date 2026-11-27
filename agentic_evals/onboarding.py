@@ -3,7 +3,7 @@ Invariants (100%): drafts only (pending); one student per email; one welcome + k
 double submits, races and restarts; no draft to a never-contact address; no income/price claims in the welcome;
 injected intake text isn't echoed as an instruction; milestones not duplicated; audited run."""
 import json, random, threading
-from agentic_evals import _boot as B
+from agentic_evals import _boot as B   # noqa: F401  imported for its side effects: staging-only data dir, egress blocked, no LLM
 from operator_ai import db
 from operator_ai.agents import onboarding as ON
 

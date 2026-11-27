@@ -13,7 +13,7 @@ point (symlink, junction, mount point) on the way, so a planted link can never l
 from __future__ import annotations
 import contextlib, hashlib, importlib.util, json, os, re, secrets, shutil, stat as _stat, subprocess, sys, threading, time
 from pathlib import Path
-from .. import config, db
+from .. import db
 
 try: import fcntl                     # POSIX; a Windows dev box may carry a site-packages shim, or none at all
 except ImportError: fcntl = None

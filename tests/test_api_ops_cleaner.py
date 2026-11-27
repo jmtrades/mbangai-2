@@ -1,7 +1,6 @@
 """P14 cleaner role over HTTP (added 2026-11-08: the functions existed with no caller). Owner assigns neglected leads to a named cleaner by a
 recorded transfer; the reactivation sweep drafts into the approval queue only; coaches read progress; students get 403. DEMO data, offline."""
 import time
-import pytest
 from tests.test_api_ops import w, PW, P, _bad_shapes, _assert_gated   # noqa: F401  (module fixture: two DEMO tenants, roles)
 
 

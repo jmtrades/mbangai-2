@@ -15,7 +15,7 @@ Another member's memory is never read (rows are keyed by username in the bound w
 from .. import mbang_method as _mm
 import os, re, time, traceback
 from .. import llm, tools, guardrails, db, meaning_guard as _mg, fallback as _fb
-from ..runtime import Run, scrub
+from ..runtime import Run
 
 WEAK_SCORE = 7.0   # top BM25 score below this = material probably doesn't cover the question (tuned on this corpus)
 
@@ -582,7 +582,7 @@ def not_covered_platform(question, cites, min_hits=1):
         ms = [m.group(0) for m in re.finditer(p, question or "", re.I)]
         if not ms: continue
         texts = [str(c.get("quote") or "") + " " + str(c.get("title") or c.get("doc") or "") for c in (cites or [])]
-        def _covers(x):
+        def _covers(x, texts=texts):
             ph = r"\b" + r"\s*".join(re.escape(w) for w in x.split()) + r"\b"
             return any(len(re.findall(ph, t, re.I)) >= min_hits for t in texts)
         if not cites or not any(_covers(x) for x in ms):   # covered when a passage names ANY of the platform's phrases asked about
@@ -952,7 +952,7 @@ def _renumber(a):
         elif line.strip(): prev_list = False
         inl = list(re.finditer(r"(?:(?<=\s)|^)(\d{1,2})\.\s+(?=[A-Z])", line))
         if not m and len(inl) >= 2 and inl[0].group(1) == "1":
-            k = iter(range(1, 100)); line = re.sub(r"(?:(?<=\s)|^)(\d{1,2})\.(?=\s+[A-Z])", lambda _m: f"{next(k)}.", line)
+            k = iter(range(1, 100)); line = re.sub(r"(?:(?<=\s)|^)(\d{1,2})\.(?=\s+[A-Z])", lambda _m, k=k: f"{next(k)}.", line)
         out.append(line)
     return "\n".join(out)
 
@@ -1272,7 +1272,7 @@ def _best_practice(question, r=None, history=None):
             try:   # a transient model error gets the second attempt instead of dropping straight to the not-covered line
                 if r is None: out, _ = call(extra)
                 else:
-                    out, _ = r.tool("llm.best_practice", {"why": "lessons don't cover it", "attempt": attempt + 1}, lambda: call(extra), summarize=lambda o: {"seconds": o[1]})
+                    out, _ = r.tool("llm.best_practice", {"why": "lessons don't cover it", "attempt": attempt + 1}, lambda extra=extra: call(extra), summarize=lambda o: {"seconds": o[1]})
                     if attempt == 0: r.llm_used.append("best_practice")
             except Exception:
                 if attempt == 0: continue

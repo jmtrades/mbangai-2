@@ -158,6 +158,40 @@ def _install_demo_signin_shim():
 _install_demo_signin_shim()
 
 
+# Launch day P0-09: the app refuses a signed-in write that doesn't repeat the opai_csrf cookie in X-CSRF-Token
+# (operator_ai/csrf_guard.py). The web app sends it on every write (web/src/lib/csrf.ts). This TEST-ONLY helper makes the test
+# client do the same, so the suites keep testing the routes rather than the guard. It never touches Origin, Referer or
+# Sec-Fetch-Site (a cross-site request is still refused), it keeps a token header the test set itself, and a client with
+# `csrf_raw = True` gets nothing added (tests/test_p0_09_csrf.py proves the guard that way).
+def _install_csrf_echo():
+    import re as _re
+    import httpx
+    from starlette.testclient import TestClient as _TC
+    _orig = _TC.request
+    _TOK = "test-client-csrf-token-0123456789abcdefghij"
+    def request(self, method, url, *a, **kw):
+        if str(method).upper() in ("POST", "PUT", "PATCH", "DELETE") and not getattr(self, "csrf_raw", False):
+            h = httpx.Headers(kw.get("headers") or {})
+            if "x-csrf-token" not in h:
+                ck = h.get("cookie")
+                if ck is not None:   # the test wrote its own Cookie header: put the token beside it
+                    m = _re.search(r"(?:^|;\s*)opai_csrf=([^;]+)", ck)
+                    tok = m.group(1) if m else _TOK
+                    if not m: h["cookie"] = (ck + "; " if ck.strip() else "") + "opai_csrf=" + tok
+                else:
+                    try: tok = self.cookies.get("opai_csrf")
+                    except Exception: tok = None   # the same name on two paths: start again with one
+                    if not tok or len(tok) < 32:
+                        try: self.cookies.delete("opai_csrf")
+                        except Exception: pass
+                        tok = _TOK; self.cookies.set("opai_csrf", tok)
+                h["x-csrf-token"] = tok
+                kw["headers"] = h
+        return _orig(self, method, url, *a, **kw)
+    _TC.request = request
+_install_csrf_echo()
+
+
 @_pytest.fixture(autouse=True)
 def _review_gated_providers_ready_in_tests(monkeypatch):
     # Launch FINAL A-4 keeps Google and TikTok Ads "Coming soon" until OPERATOR_PROVIDERS_READY names them (O-2 done).
@@ -192,3 +226,65 @@ def lead_auto_add_on(monkeypatch):
     from operator_ai import lead_search as _ls
     monkeypatch.setattr(_ls, "auto_add", lambda: True)
     yield
+
+
+# G1.3 (v5): no test opens a socket to a real network host. Loopback stays open (local fake servers, the gate's 127.0.0.1:9 proxy
+# trick; the in-process TestClient uses no socket at all). A blocked call raises "real network call blocked in tests"; because code
+# under test often swallows network errors, each attempt is also recorded and the autouse fixture fails the test at teardown.
+import socket as _socket, ipaddress as _ipaddress, asyncio as _asyncio
+
+class _NetGuard:
+    MSG = "real network call blocked in tests"
+    LOCAL = {"localhost", "testserver", "", "0.0.0.0", "::"}
+    def __init__(self): self.violations = []
+    def local(self, host):
+        if isinstance(host, (bytes, bytearray)): host = host.decode("ascii", "replace")
+        h = str(host or "").strip().strip("[]").lower().split("%", 1)[0]
+        if h in self.LOCAL or h.endswith(".localhost"): return True
+        try: return _ipaddress.ip_address(h).is_loopback
+        except ValueError: return False
+    def check(self, address, how):
+        if not isinstance(address, tuple) or not address: return      # AF_UNIX path, Bluetooth...: not an internet host
+        if self.local(address[0]): return
+        what = f"{how} -> {address[0]}:{address[1] if len(address) > 1 else ''}"
+        self.violations.append(what)
+        raise RuntimeError(f"{self.MSG}: {what}")
+    def failure_text(self):
+        return f"{self.MSG}: " + "; ".join(self.violations[:5]) if self.violations else ""
+
+NET_GUARD = _NetGuard()
+
+def _install_net_guard():
+    if getattr(_socket, "_opai_net_guard", False): return
+    _inet = {_socket.AF_INET, _socket.AF_INET6}
+    _connect, _connect_ex, _create = _socket.socket.connect, _socket.socket.connect_ex, _socket.create_connection
+    class _GuardedSocket(_socket.socket):
+        def connect(self, address):
+            if self.family in _inet: NET_GUARD.check(address, "socket.connect")
+            return _connect(self, address)
+        def connect_ex(self, address):
+            if self.family in _inet: NET_GUARD.check(address, "socket.connect_ex")
+            return _connect_ex(self, address)
+    def create_connection(address, *a, **kw):
+        NET_GUARD.check(address, "socket.create_connection")
+        return _create(address, *a, **kw)
+    _socket.socket = _GuardedSocket; _socket.create_connection = create_connection
+    _loop_create = _asyncio.base_events.BaseEventLoop.create_connection
+    async def _guarded_loop_create(self, protocol_factory, host=None, port=None, *a, **kw):
+        if host is not None: NET_GUARD.check((host, port), "asyncio.create_connection")
+        return await _loop_create(self, protocol_factory, host, port, *a, **kw)
+    _asyncio.base_events.BaseEventLoop.create_connection = _guarded_loop_create
+    _socket._opai_net_guard = True
+_install_net_guard()
+
+@_pytest.fixture
+def net_guard():
+    return NET_GUARD
+
+@_pytest.fixture(autouse=True)
+def _no_real_network():
+    NET_GUARD.violations.clear()
+    yield
+    text = NET_GUARD.failure_text()
+    NET_GUARD.violations.clear()
+    if text: _pytest.fail(text, pytrace=False)

@@ -1,7 +1,7 @@
 """P4: scripts/e2e_full_system.py itself. Fast and offline: the area map covers all 11 areas with real test files, the report marks
 FAIL / NOT RUN honestly and exits non-zero on a FAIL, and the live checks are read-only (GET only, no account) -- driven here against a
 fake server, never the network. The full run is `python scripts/e2e_full_system.py --offline --live` (minutes, see the report)."""
-import importlib.util, sys
+import importlib.util
 from pathlib import Path
 import httpx, pytest
 

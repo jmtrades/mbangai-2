@@ -1,6 +1,6 @@
 """Office layer (office.py, api_office.py, tools_builder.py): Today/plan/feed/pulse, finished-file exports, usage forecast, playbooks,
 per-tool approval rules, pipeline, honest finance, workspace wipe/delete (flagged) and 'build me a tool'. Fresh buyer workspaces, zero network."""
-import io, time, zipfile
+import io, zipfile
 import pytest
 from fastapi.testclient import TestClient
 from operator_ai import db, tenancy, exec_hub as hub, office

@@ -6,9 +6,7 @@ nationality, etc. is refused); screening is a first pass for a person to review,
 Real public profiles, labelled, contact details stripped, never contacted. LinkedIn pages are not fetched (its robots.txt disallows)."""
 import csv
 import io
-import json
 import re
-import time
 from . import browser_service as bs, db
 from .prospect_scan import clean
 

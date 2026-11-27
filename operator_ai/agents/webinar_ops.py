@@ -6,7 +6,7 @@ tier, what they did in the room) and drafts one value-led follow-up per hot lead
 or held with a reason; nothing is sent). An uploaded export (attendees_csv) is only a fallback when no hosted room has attendance yet.
 The fictional DEMO attendees and the mock CRM writes are only for the pitch demo database, never a member workspace."""
 from .. import mbang_method as _mm
-import json, math, random
+import json, random
 from .. import llm, tools, db, actions, retrieval, external
 from ..runtime import Run, scrub
 
@@ -172,7 +172,7 @@ def run(w, _started=None):
             summarize=lambda o: {k: len(v) if isinstance(v, list) else 1 for k, v in o[0].items()})
         if not isinstance(out, dict) or not out.get("run_of_show"): raise llm.LLMError("AI returned no run of show")
         r.llm_used.append("pack"); pack = out
-    except (llm.LLMError, TimeoutError) as e:
+    except (llm.LLMError, TimeoutError):
         ai_note = (("AI is unavailable right now, so your instructions were NOT applied and this is the standard webinar template (a fallback). Try again in a minute. " if custom else
                     "AI drafting is off in this workspace right now, so this is the standard webinar template (a fallback). ") +
                    "Your forecast, queue and attendee scoring below are still real.")

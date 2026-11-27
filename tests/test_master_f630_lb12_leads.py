@@ -1,7 +1,7 @@
 """CLAUDE_MASTER_COMPLETE_f630ce8f LB-12 (F-18) + LP1-03 (F-13): a goal-style search returning a supply store, a gym chain and two coaches
 inserts only the coaches; every opener carries the opt-out line; a prospect replying "no" is suppressed and never re-added; the Leads API
 row says where it was found and why it fits; the price book lists lead search at 0. NEW-04 has its own file."""
-import json, uuid
+import uuid
 import pytest
 from operator_ai import tenancy, db, lead_search, prospect_finder, price_book, member_context, public_pages
 pytestmark = pytest.mark.usefixtures("lead_auto_add_on")   # JI-04: these tests cover leads already in Leads (owner auto-add on); the default is tests/test_ji04_lead_auto_add_off.py

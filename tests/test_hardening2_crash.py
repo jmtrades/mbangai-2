@@ -97,7 +97,7 @@ def test_health_loop_marks_down_after_two_failures_and_back_up(monkeypatch):
     assert asyncio.run(go()) == (True, True)
 
 def test_reply_from_a_dead_worker_is_released_at_once_not_after_15_min():
-    import json, subprocess
+    import subprocess
     from operator_ai import agent
     p = subprocess.Popen(["sleep", "0"]); p.wait()                      # a pid that has exited
     dead = f"{p.pid}:{agent._pstart(p.pid) or '1'}"

@@ -7,7 +7,6 @@ from .. import mbang_method as _mm
 import json
 from .. import llm, tools, db
 from ..runtime import Run
-from .common import next_slots
 import threading
 _SAVE_LOCK = threading.Lock()
 def _first_name(n):
@@ -156,7 +155,6 @@ def run(intake, _started=None):
         plan["welcome_message"] = (plan.get("welcome_message") or "").rstrip() + f"\n\nPick a time for your kickoff call here: {book['link']}"
     if book["mode"] in ("link", "none") and book.get("note"): r.note(book["note"])
     from .. import action_safety as _AS
-    import time as _t
     _to = intake.get("email") or intake.get("name")
     def _queue():
         # agentichard: drafts only, one welcome + kickoff per student per day (double submits / races / restarts), never to a never-contact address

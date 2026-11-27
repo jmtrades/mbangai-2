@@ -105,7 +105,6 @@ def security_policy(): return HTMLResponse(security_policy_html(), headers={**_C
 
 @router.get("/sitemap.xml", include_in_schema=False)
 def sitemap():
-    from . import legal
     return Response(sitemap_xml(_base(), PUBLIC_PATHS, DEPLOYED), media_type="application/xml", headers=_CACHE)
 
 

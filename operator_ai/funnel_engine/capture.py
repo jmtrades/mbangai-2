@@ -5,7 +5,7 @@ non-GET request is aborted at the network layer, so a form can never be submitte
 scope_dir("funnel_refs") and are internal reference only (never served)."""
 import hashlib, json, re, time, urllib.robotparser
 from pathlib import Path
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urlparse
 
 UA = "MBangAI-FunnelResearch/1.0 (+https://mbangai.com/research-bot)"
 PAGE_BUDGET_S = 60

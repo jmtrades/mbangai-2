@@ -1,7 +1,7 @@
 """Fix-all 81b79317 P0-6: t_quick_answer read the undefined name `ans` (NameError for every member with saved business info, after the
 answer had streamed) and agentpc/recipes.py used an undefined `x` in a comprehension filter. Both are fixed; a static check keeps the
 whole class (F821 undefined name, F823 local used before assignment) out of operator_ai/ and scripts/."""
-import os, shutil, subprocess, sys
+import shutil, subprocess, sys
 from pathlib import Path
 import pytest
 

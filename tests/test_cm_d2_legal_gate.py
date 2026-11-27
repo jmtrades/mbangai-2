@@ -1,6 +1,5 @@
 """CM d2 (GA-02): paid checkout stays closed until every trader detail is set and the legal review is recorded; the owner can enter
 the details in the console (saved values win over the environment); the entity appears on the legal pages and in the email footer."""
-import os
 import pytest
 from fastapi.testclient import TestClient
 from operator_ai import app as A, credits, db, legal, settings, signup_mail
@@ -65,7 +64,7 @@ def test_email_footer_has_no_placeholder_when_unset(real):
 
 def test_owner_form_saves_and_member_workspace_is_refused(real, monkeypatch):
     from operator_ai import tenancy
-    c = TestClient(A.app)
+    TestClient(A.app)
     got = legal.owner_legal_save(dict(FULL), {"username": "owner"})
     assert got["checkout_ready"] is False and got["missing"] == ["Legal review recorded"]
     assert {f["key"]: f["value"] for f in got["fields"]}["legal_entity"] == "Example Trading Ltd"

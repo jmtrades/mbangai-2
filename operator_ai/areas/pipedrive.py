@@ -4,7 +4,7 @@ time, must be https://*.pipedrive.com). Access tokens refresh before use. Scopes
   create    create a person, organization, deal or activity (write gate)
   update    change fields on one of those (write gate)
 Practice never calls Pipedrive."""
-import re, urllib.parse
+import urllib.parse
 from .. import connections, exec_hub as hub
 
 F = connections.F

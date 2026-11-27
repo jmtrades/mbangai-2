@@ -3,7 +3,6 @@ import threading
 import pytest
 from fastapi.testclient import TestClient
 from operator_ai import tenancy, agent_plus as AP, agent_exec as AX, agent_memory, client_memory as CM, llm, ads_analysis as AA
-from operator_ai.areas import clients as CL
 from tests.exec_fakes import net, tenant, OWNER, COACH  # noqa: F401
 OTHER = {"role": "owner", "username": "someone-else"}
 

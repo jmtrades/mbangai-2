@@ -12,14 +12,20 @@ REDIRECTS = {"/login": "/#/signin", "/signin": "/#/signin", "/sign-in": "/#/sign
              "/register": "/#/signup", "/reset": "/#/reset", "/forgot-password": "/#/reset", "/terms": "/#/terms", "/privacy": "/#/privacy"}
 API_PREFIX = ("/api/", "/s/", "/t/", "/w/", "/mcp", "/preview/", "/media/", "/assets/")
 HSTS = "max-age=31536000"
-HSTS_SUBDOMAINS_ENV = "OPERATOR_HSTS_INCLUDE_SUBDOMAINS"   # C15 / J8: Junior's switch. Off until every subdomain serves HTTPS.
+HSTS_INCLUDE_SUBDOMAINS = True   # launch day P0-10: the default covers subdomains (mbangai.com and www serve HTTPS)
+HSTS_SUBDOMAINS_ENV = "OPERATOR_HSTS_INCLUDE_SUBDOMAINS"   # Junior's off switch: 0/false/off/no drops includeSubDomains without a deploy
+
+
+def hsts_subdomains(env=None):
+    """True when includeSubDomains is sent: the code constant, unless the env name says 0/false/off/no."""
+    v = ((os.environ if env is None else env).get(HSTS_SUBDOMAINS_ENV) or "").strip().lower()
+    return HSTS_INCLUDE_SUBDOMAINS and v not in ("0", "false", "off", "no")
 
 
 def hsts():
-    """The Strict-Transport-Security value. includeSubDomains only when OPERATOR_HSTS_INCLUDE_SUBDOMAINS is 1/true/on/yes (default off).
+    """The Strict-Transport-Security value: max-age plus includeSubDomains (see hsts_subdomains).
     `preload` is never added here: that is a separate, hard-to-undo decision for Junior."""
-    on = (os.environ.get(HSTS_SUBDOMAINS_ENV) or "").strip().lower() in ("1", "true", "on", "yes")
-    return HSTS + ("; includeSubDomains" if on else "")
+    return HSTS + ("; includeSubDomains" if hsts_subdomains() else "")
 
 
 HEALTH = ("/health", "/healthz", "/ready", "/readyz", "/api/health")

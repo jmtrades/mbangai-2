@@ -3,9 +3,9 @@ refused here with the PRODUCTION guard (marked real_guard: no test-only tap). Ev
 adapter: no real ad account exists in the suite."""
 import json, os, threading, time, uuid, pytest, httpx
 from fastapi.testclient import TestClient
-from operator_ai import tenancy, settings, db, meta_ads, meta_graph, actions, config
+from operator_ai import tenancy, db, meta_ads, meta_graph, actions, config
 from operator_ai import spend_guard as SG
-from operator_ai.meta_graph import Graph, PracticeGraph
+from operator_ai.meta_graph import PracticeGraph
 from operator_ai.adapters import ads as ads_mod
 from operator_ai.live import net
 

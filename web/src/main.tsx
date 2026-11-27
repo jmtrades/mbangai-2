@@ -1,3 +1,4 @@
+import "./lib/csrf";   // P0-09: first, so every write carries the token
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";

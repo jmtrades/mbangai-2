@@ -1,7 +1,6 @@
 """Fix prompt 13 Nov, P0 member areas: a paying workspace owner can add a lead and draft a follow-up (nothing is sent), and the
 area paths they reach for answer with real data or one honest note, never a raw 403 "Not available in your workspace".
 Test addresses are @example.invalid only; the fake network must see no call at all."""
-from fastapi.testclient import TestClient
 from tests.exec_fakes import net  # noqa: F401
 from tests.test_api_exec import app, owner  # noqa: F401
 

@@ -3,7 +3,7 @@
     run_one(scn) -> dict               (must include "checks": {name: bool}; optional "ms", "cost_usd", "err")
     GATE: dict                         (check-group -> minimum pass rate, used by the report)
 Results stream to <out>/<tier>.jsonl, one line per scenario, flushed per line; a rerun skips ids already there (resume)."""
-import argparse, importlib, json, os, sys, time, threading, statistics
+import argparse, importlib, json, os, time, threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 def done_ids(path):

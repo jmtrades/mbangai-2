@@ -1,7 +1,7 @@
 """P9 #7: a member's next action never reads the owner's live data (lead tracker, send log, Skool); every member-reachable route that
 touches live_data / live_ops is owner-only or tenant-scoped. P9 #10: an owner-role member with no student record checks in (200), reads
 their history, gets targets from THEIR goal and price (no skool_ key), and a missed week reads 'no record'."""
-import inspect, re, time, uuid
+import inspect, re, uuid
 import pytest
 from operator_ai import tenancy, db, live_data, member_journey as MJ, workers, auth
 

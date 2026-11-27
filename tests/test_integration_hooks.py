@@ -70,7 +70,7 @@ def test_ops_worker_is_started_by_the_leader_background():
 def test_channel_reply_queued_before_a_reconnect_is_not_sent_live(monkeypatch):
     """An approved Telegram reply carries the connection stamp from queue time; after a reconnect (generation bump) the live
     send must refuse before any network call, never re-bind to the new connection."""
-    from operator_ai import channels, channels_ext, connections, exec_hub
+    from operator_ai import channels_ext, connections, exec_hub
     calls = []
     import operator_ai.live.net as net
     monkeypatch.setattr(net, "request", lambda *a, **k: calls.append((a, k)))

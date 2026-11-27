@@ -3,7 +3,7 @@ coach, chat (the turn box), fixed-price builds (usage.billed) and agent runs (Ru
 workspace; no model is called."""
 import uuid
 import pytest
-from operator_ai import tenancy, db, credits, price_book, usage, threads, fallback, paused_builds, llm
+from operator_ai import tenancy, db, credits, price_book, usage, threads, fallback, llm
 from operator_ai.runtime import Run
 
 PW = "correct-horse-battery-1"

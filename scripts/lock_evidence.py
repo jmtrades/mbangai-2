@@ -25,7 +25,6 @@ if got:
 def child(mode, hold, out=None):
     return subprocess.Popen([PY, "-c", CHILD, mode, str(hold), LOCKFILE], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 def line(p, timeout=20):
-    import select
     t = time.time();
     while time.time() - t < timeout:
         l = p.stdout.readline()

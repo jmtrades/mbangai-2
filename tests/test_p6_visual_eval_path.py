@@ -11,7 +11,7 @@ Fixtures only: no store, no index, no network, no spend."""
 import json, os
 from types import SimpleNamespace as NS
 import pytest
-from operator_ai import member_method, visual_knowledge as vk, library_licences as L, guardrails
+from operator_ai import member_method, visual_knowledge as vk, guardrails
 
 QS = json.load(open(os.path.join(os.path.dirname(__file__), "..", "evals", "visual", "questions.json"), encoding="utf-8"))["questions"]
 ROOT = "/ks/views/current/kb/ads_library/"
@@ -61,7 +61,7 @@ def test_platform_the_library_does_not_cover_gets_no_still():
     assert vk.best_visual_hit([hit(ROOT + "m1/visual_good1.txt", 5)], 5, question=q) is None
 
 # ---------------------------------------------------------------- runner
-import importlib.util, sys
+import importlib.util
 
 
 @pytest.fixture(autouse=True)

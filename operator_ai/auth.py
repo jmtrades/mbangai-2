@@ -123,6 +123,7 @@ def _fdb():
     c = _sq.connect(str(d / "login_fails.db"), timeout=5, isolation_level=None)
     c.execute("PRAGMA journal_mode=WAL"); c.execute("CREATE TABLE IF NOT EXISTS fails (k TEXT NOT NULL, t REAL NOT NULL)")
     c.execute("CREATE INDEX IF NOT EXISTS fails_k ON fails(k, t)")
+    c.execute("CREATE TABLE IF NOT EXISTS known (u TEXT NOT NULL, h TEXT NOT NULL, t REAL NOT NULL, PRIMARY KEY (u, h))")
     try: _os.chmod(str(d / "login_fails.db"), 0o600)
     except OSError: pass
     return c
@@ -147,18 +148,71 @@ def _counts(keys, now):
             from . import ops_alerts; ops_alerts.report("auth.login_fails_read", e)
         except Exception: print("login_fails read:", type(e).__name__)
         return {k: [x for x in _MEM.get(k, []) if now - x < FAIL_WINDOW] for k in keys}
-def throttled(ip, username):
-    """Seconds to wait before another attempt (0 = go ahead)."""
+# ---- known devices (corrections 67849aa4, B2 "lockout as a weapon"). The per-username lock refuses the right password too, so anyone
+# who knows a member's email could keep them out. A device that has completed a sign-in to the account before holds a random
+# known-device cookie (stored hashed, per account, in the same shared file). From that device the account-wide lock is not applied;
+# the device has its own FAIL_LIMIT bucket instead, so the cookie never buys more guesses than anyone had before the lock. A fresh
+# device, a forged cookie or another account's cookie gets the lock exactly as before. Any storage error = not known (the lock holds).
+DEVICE_COOKIE, DEVICE_TTL, DEVICE_MAX = "opai_known", 180 * 86400, 10
+LOCK_ALERT_IPS = max(1, int(_os.environ.get("OPERATOR_LOGIN_LOCK_ALERT_IPS", "3") or 3))   # alert the owner past this many addresses
+def _dh(tok): return hashlib.sha256(tok.encode("utf-8", "ignore")).hexdigest()
+def _dev_ok(tok): return isinstance(tok, str) and 20 <= len(tok) <= 100
+def device_known(username, tok):
+    """Has this device (its cookie value) completed a sign-in to this account within DEVICE_TTL?"""
+    if not _dev_ok(tok) or not isinstance(username, str) or not username: return False
+    try:
+        c = _fdb()
+        try: return bool(c.execute("SELECT 1 FROM known WHERE u=? AND h=? AND t>=?", (username.lower(), _dh(tok), time.time() - DEVICE_TTL)).fetchone())
+        finally: c.close()
+    except Exception: return False
+def remember_device(username, tok=None):
+    """Called after a COMPLETED sign-in only. Returns the cookie value to set (the same one when the device was already known), or None."""
+    u, now = username.lower(), time.time()
+    try:
+        c = _fdb()
+        try:
+            if not (_dev_ok(tok) and c.execute("SELECT 1 FROM known WHERE u=? AND h=? AND t>=?", (u, _dh(tok), now - DEVICE_TTL)).fetchone()):
+                tok = secrets.token_urlsafe(32)
+            c.execute("INSERT OR REPLACE INTO known (u, h, t) VALUES (?, ?, ?)", (u, _dh(tok), now))
+            c.execute("DELETE FROM known WHERE t < ?", (now - DEVICE_TTL,))
+            c.execute("DELETE FROM known WHERE u=? AND h NOT IN (SELECT h FROM known WHERE u=? ORDER BY t DESC LIMIT ?)", (u, u, DEVICE_MAX))
+            return tok
+        finally: c.close()
+    except Exception as e:
+        print("known device:", type(e).__name__); return None
+def forget_devices(username):
+    try:
+        c = _fdb()
+        try: c.execute("DELETE FROM known WHERE u=?", (username.lower(),))
+        finally: c.close()
+    except Exception: pass
+def _dev_key(username, device):
+    return ("dev", f"{_dh(device)}|{username.lower()}") if device_known(username, device) else None
+
+def throttled(ip, username, device=None):
+    """Seconds to wait before another attempt (0 = go ahead). `device` is the request's known-device cookie value, if any."""
     now = time.time(); lims = _keys(ip, username)
+    dk = _dev_key(username, device)
+    if dk:   # this account's own device: its own limit instead of the account-wide lock
+        lims.pop(("user", username.lower()), None); lims[dk] = FAIL_LIMIT
     with _FLOCK: got = _counts(list(lims), now)
     waits = [int(FAIL_WINDOW - (now - xs[0])) + 1 for k, xs in got.items() if len(xs) >= lims[k]]
     return max(waits) if waits else 0
-def note_failure(ip, username):
-    now = time.time(); keys = tuple(_keys(ip, username))
+def note_failure(ip, username, device=None):
+    now = time.time(); keys = tuple(_keys(ip, username)); u = username.lower()
+    dk = _dev_key(username, device)
+    if dk: keys += (dk,)
+    n_user = n_ips = 0
     with _FLOCK:
         try:
             c = _fdb()
-            try: c.executemany("INSERT INTO fails (k, t) VALUES (?, ?)", [(_key(k), now) for k in keys])
+            try:
+                c.executemany("INSERT INTO fails (k, t) VALUES (?, ?)", [(_key(k), now) for k in keys])
+                n_user = c.execute("SELECT COUNT(*) FROM fails WHERE k=? AND t>=?", (_key(("user", u)), now - FAIL_WINDOW)).fetchone()[0]
+                if n_user >= FAIL_LIMIT_USER:
+                    suf = "|" + u
+                    n_ips = c.execute("SELECT COUNT(DISTINCT k) FROM fails WHERE substr(k, 1, 5)='pair:' AND substr(k, ?)=? AND t>=?",
+                                      (-len(suf), suf, now - FAIL_WINDOW)).fetchone()[0]
             finally: c.close()
         except Exception as e:
             # SW-1: no longer silent. Memory is per worker, so the lock is weaker until the file works again: tell the owner.
@@ -167,9 +221,21 @@ def note_failure(ip, username):
             except Exception: print("login_fails write:", type(e).__name__)
             for k in keys: _MEM.setdefault(k, []).append(now)
             if len(_MEM) > 10000: _MEM.clear()
-def clear_failures(ip, username):
-    keys = tuple(_keys(ip, username))
+    if n_ips > LOCK_ALERT_IPS:   # one username over the limit from many addresses: someone may be keeping a member out (cooldown per account)
+        try:
+            from . import ops_alerts
+            ops_alerts.alert("login_lock:" + hashlib.sha256(u.encode()).hexdigest()[:12],
+                             f"Sign-in lock: the account {u[:2]}*** had {n_user} failed sign-ins from {n_ips} different addresses in "
+                             f"{FAIL_WINDOW // 60} minutes. New devices are locked out of it for now; a device the member has signed in on before still works.")
+        except Exception as e: print("login lock alert:", type(e).__name__)
+def clear_failures(ip, username, device=None):
+    """After a completed sign-in (or a password reset). A sign-in that came through on a known device while the account-wide lock was
+    full clears that device's own counts only: the member signing in must not hand everyone else a fresh set of guesses."""
+    lims = _keys(ip, username); u = username.lower()
+    dk = _dev_key(username, device)
+    keys = list(lims) + ([dk] if dk else [])
     with _FLOCK:
+        if dk and len(_counts([("user", u)], time.time())[("user", u)]) >= lims[("user", u)]: keys.remove(("user", u))
         for k in keys: _MEM.pop(k, None)
         try:
             c = _fdb()

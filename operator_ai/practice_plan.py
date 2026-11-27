@@ -19,7 +19,7 @@ honoured and ends prompts; a plan nobody has touched for a while is flagged stal
 member withdraws leaves the review; one member's plan never carries another member's facts. A text-only path exists for every step.
 The originating teacher is internal provenance only and is never named to the member."""
 import re
-from datetime import date, timedelta
+from datetime import date
 
 try:
     from . import meaning_guard as _MG

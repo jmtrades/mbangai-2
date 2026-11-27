@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 os.environ["OPERATOR_FLOWS_WORKER"] = "0"
 from operator_ai import db, goals, goal_engine as GE, flows as F, webinar_system as W, tenancy, threads
-from tests.exec_fakes import tenant, OWNER, COACH
+from tests.exec_fakes import tenant, OWNER
 
 TODAY = dt.date(2026, 11, 8)
 LON = ZoneInfo("Europe/London")

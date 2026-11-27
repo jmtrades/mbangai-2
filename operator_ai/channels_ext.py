@@ -28,14 +28,14 @@ def _hosted():
     from . import signup_mail
     return signup_mail.is_production()
 def wa_verify_token():
-    from . import live_ops, connections
+    from . import live_ops
     if live_ops.real():
         try: return connections.get("whatsapp", "verify_token")
         except Exception: return None
     if _hosted(): return settings.get("whatsapp_verify_token") or None   # master II-8: the demo secret never answers on a hosted server
     return settings.get("whatsapp_verify_token") or "demo-wa-verify-token"
 def wa_app_secret():
-    from . import live_ops, connections
+    from . import live_ops
     if live_ops.real():
         try: return connections.get("whatsapp", "app_secret")
         except Exception: return None
@@ -187,13 +187,13 @@ def thread(channel, chat_id):
 
 # ---------------------------------------------------------------- delivery (approval hook)
 def live_state(ch):
-    from . import live_ops, connections
+    from . import live_ops
     if ch not in SWITCH: return {"live": False, "reasons": [channels.GO_LIVE.get(ch, "mock transport")]}
     r = []
     if not live_ops.real(): r.append("pitch demo: mock transport only")
     if settings.get(SWITCH[ch], False) is not True: r.append(f"owner switch {SWITCH[ch]} is OFF")
     try:
-        if not connections.has(VAULT[ch]): r.append(f"no {VAULT[ch]} keys in this tenant's vault")
+        if not connections.has(VAULT[ch]): r.append(f"no {ch} keys in this tenant's vault")   # the channel, never the provider's name (v5 G1.12)
     except Exception: r.append("tenant vault unavailable")
     return {"live": not r, "reasons": r}
 
@@ -212,8 +212,7 @@ def deliver(queue_row):
     meta = queue_row.get("meta") or {}
     if ch not in SWITCH or not live_state(ch)["live"]:
         return channels.deliver_mock({**queue_row, "agent": ch if ch in channels.LABEL else "telegram"})
-    from .live import net
-    from . import connections, tenancy
+    from . import tenancy
     body = scrub(queue_row.get("body") or "")[:4000]
     if guardrails.check(body, coaching=bool(meta.get("coaching")) and not meta.get("prospect_facing")).get("blocked"): raise ValueError("guardrails blocked the edited reply: not sent")
     to = str(meta.get("chat_id") or "")
@@ -247,7 +246,6 @@ def deliver_self(ch, mid, chat_id, text, username):
 def _send(ch, to, body, tenant):
     """One provider call per channel (no retries here); returns the provider's message id when it gives one."""
     from .live import net
-    from . import connections
     native = None
     if ch == "telegram":
         r = net.request("POST", f"https://api.telegram.org/bot{connections.get('telegram', 'bot_token')}/sendMessage", tenant=tenant, json={"chat_id": to, "text": body})

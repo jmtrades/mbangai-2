@@ -1,5 +1,85 @@
 # Resume prompt
 
+## Session 14 (26 Nov 2026, 15:45 GMT on): WHERE I STOPPED
+- One writer again: this (corrections) session owns operator-ai. Before anything else run `git fetch` and check `git log -5`,
+  origin/master and https://mbangai.com/health: other sessions have pushed to this branch and to master twice today.
+- Branch windows-local-setup @ 99e8d4cf + docs commit, pushed. Live = master = 5b679e4d (merged into the branch as e5887a63).
+- Full suite at 99e8d4cf read and triaged (HANDOFF_AP top). Open: test_acceptance_b flake, 97 skips to justify, Linux run.
+- NOT deployed. The deploy needs Ramsey / Junior's go for the bundle (HSTS includeSubDomains + CSRF + launch-day P0s). If given, in
+  00:00-05:45 London only: tag rollback/5b679e4d-<ts>, fast-forward master, live checks listed in HANDOFF_AP top, Deploys row.
+- Then: corrections leftovers (NEW-28, /api/health age, known-device gaps), then v5 G1.12 rest and G1.4 onward.
+- Gate: `bash ../regate3.sh` (edit the sha; ../wt_fix, lists rebuilt each run, output ../kx_out0..3.txt). Run it only when no other
+  session is running tests; re-run every red alone with `bash ../one_at.sh /c/Users/ramse/mbangai/wt_fix tests/<file>.py`.
+
+## Session 13 (26 Nov 2026, 09:00 GMT on): WHERE I STOPPED
+- Queue: LAUNCH_DAY_MASTER_PROMPT_20261126.txt (repo root, uncommitted; copy in docs/launch/_private/). It replaces the older queues.
+- Branch windows-local-setup @ ce3e84ea (+ docs / CI commit). claude/operator-ai-100 is merged in. Live is still 67849aa4.
+- Window A code is done in ce3e84ea (P0-04, 07, 08, 09, 10, 11, 12; P0-01..03 and P0-13 were already done). Detail: HANDOFF_AP top
+  and the Phase 0 table at the top of PROGRESS_100_PERCENT.md.
+- RUNNING when I stopped: FULL suite at ce3e84ea in ../wt_fix (lists ../hx_p0..3.txt, output ../hx_out0..3.txt, logs ../hx_logs).
+- NEXT, in order: (1) read ../hx_out*.txt; re-run each red alone, then alone at 67849aa4 (`GIT_LFS_SKIP_SMUDGE=1 git checkout -q
+  --detach 67849aa4` in ../wt_fix, copy web/dist in first) to sort mine from baseline; fix mine. (2) Second full run with 2 streams
+  (P0-05). (3) In 00:00-05:45 London only: section 8 of the launch file (tag rollback/67849aa4-<ts>, fast-forward master, /health
+  sha, /readyz, /ready with age_s, LT-62 smoke, `curl -sI https://mbangai.com | grep -i strict`, cross-site POST = 403), then the
+  section 10 report. (4) Window B from P0-14; P0-22 (QA logins) early because it unblocks every signed-in live check.
+- Linux run is BLOCKED (no WSL / Docker; CI refused for billing): ask Ramsey before installing either.
+- Run one test file with the gate env: `bash ../one.sh tests/<file>.py`. Never write backslashes through a bash heredoc here.
+
+## Session 12 (26 Nov 2026, 06:30 GMT on): WHERE I STOPPED
+- Queue: CLAUDE_CORRECTIONS_67849aa4.md (repo root, uncommitted) FIRST, then v5 (docs/launch/_private/PASTE_INTO_CLAUDE_v5.md).
+- Branch for the corrections: `windows-local-setup` @ 74f8e6e8 + this docs commit (LOCAL, not pushed; live is still 67849aa4). The
+  main checkout is on windows-local-setup; the v5 branch `claude/operator-ai-100` @ efb6683d does NOT have these fixes yet.
+- Done in 74f8e6e8 (green alone): section 1 items 1-3 (NEW-57, NEW-58, c16 test); section 2 B2 known-device way-through + owner
+  alert, B3 age_s + stale ceiling, N-9 marker, Deploys table. Detail and "where I stopped in each file": HANDOFF_AP.md top.
+- RUNNING when I stopped: the FULL suite at 74f8e6e8 in worktree ../wt_fix, 634 files, 4 streams, 300 s cap
+  (`bash ../alone300.sh`; lists ../fx_p0..3.txt, output ../fx_out0..3.txt, logs of every non-zero file in ../fx_logs with a stack
+  dump at 240 s). "ALONE DONE" at the end of each output means finished. If a stream died, re-run only its missing files.
+- NEXT, in order: (1) triage every red in ../fx_out*.txt against the baseline (../b5_out0.txt, ../b5_out1.txt at ffb2b2f8, 321 of
+  643 files; known: test_demo_split, test_ji07_ytdlp_gate, test_parity_v5, dr_gaps x11 Windows, audit_fixes2 x2 Windows,
+  backup_restore Windows) and fix any that are mine. (2) Push windows-local-setup (branch only). (3) master ONLY 00:00-06:00
+  Europe/London: push tag rollback/67849aa4-<date-time> first, fast-forward master, then /health sha, /readyz, /ready (age_s
+  present), LT-62 smoke; add the row to the AGENT_LOG "Deploys" table. (4) Section 2 leftovers: the 5 files that time out under
+  parallel load (stack dumps in ../fx_logs for L04, L07, SW1, a5_hosted, acceptance_b), NEW-28, forget_devices on password reset.
+  (5) Merge windows-local-setup into claude/operator-ai-100, then v5: finish the baseline (the files of ../b5_p0.txt / ../b5_p1.txt
+  not in the outputs, in ../wt_100base), re-run reds alone, full suite at head with the socket guard, G1.12 rest, G1.4 onward.
+- Owner decisions from Junior (26 Nov): /privacy and /subprocessors may name vendors (keep the allow-list); owner-only source-admin
+  pages may show outside authors' names (members, staff, client viewers never); window deploys are approved for green, gated v5 groups.
+- Worktrees: ../wt_fix (this gate; remove when done), ../wt_100base (baseline at ffb2b2f8, paused at 321 files).
+- Never use an inline heredoc for text with backslashes on this machine (they are halved): use Edit / Write.
+## Session 11 (26 Nov 2026, 04:30-05:45 GMT): WHERE I STOPPED
+- Queue: docs/launch/_private/PASTE_INTO_CLAUDE_v5.md (v5; read its sections 1-5, then PROGRESS_100_PERCENT.md "Next action").
+  Branch `claude/operator-ai-100` (pushed). Live 67849aa4. Deploy owed: NO (v4 is live). The v5 branch is not deployed and must not be
+  deployed without Ramsey's word ("branch pushes only").
+- Done: G0 (v4 deploy + live checks, LT-62 PASS), G1.3 socket guard, G1.2 coaching name leak, G1.12 for non-owner roles (brand rule,
+  scrubber, web checks, name gate at 0 hits for anonymous / student / setter / closer / coach).
+- NEXT, in order: (1) G1.1: read ../b5_out0.txt + ../b5_out1.txt (baseline at ffb2b2f8; resume with the missing files if no
+  "ALONE DONE"), re-run every red alone, T0 row each, fix; then one full run at the head with the socket guard on. (2) G1.12 rest:
+  owner-role names (34 hits; "Junior" in about 40 files, tests pin some), member-workspace + client-viewer users in the sweep, bundle
+  pass, scrub.ts. (3) G1.4, G1.5, G1.6, G1.10, then G1.7-G1.9, G1.11, G1.13, then G2.
+- Worktree ../wt_100base (detached at ffb2b2f8) is in use by the baseline; remove it with `git worktree remove` when done.
+- Fast loop `bash ../t1.sh tests/test_x.py`; gate `bash ../alone.sh <worktree> <out> <abs list> [logdir]`. Don't run a gate beside the
+  baseline: "did not finish" reds appear under load.
+- Never use an inline heredoc for text with backslashes on this machine (they are halved): use Edit / Write or a script file.
+
+# Resume prompt
+
+## Session 10 (25 Nov 2026, 19:38 GMT on): WHERE I STOPPED
+- ONE queue now: PASTE_INTO_CLAUDE.md (repo root, uncommitted). Branch `claude/operator-ai-100` (push the branch after each group;
+  never master / main; no deploys). `git switch claude/operator-ai-100` first. No stash.
+- Read PROGRESS_100_PERCENT.md: its "Next action" line is where to start. HANDOFF_AP top has the detail.
+- Done: W1.1 calendar port, W1.8 no-placeholder gate, W1.2 contract module, W1.3 Loom review module (63 new tests).
+- NEXT, in order: (1) resume the W0 baseline (641 files, 48 done; see HANDOFF) and fix every red with a T0 triage row; W0.3 socket guard
+  in tests/conftest.py. (2) W1.2 adapters: the seven review modules return / embed a ReviewResult. (3) W1.3 wiring (chat + uploads + STT
+  hook; drop the yt-dlp Loom pull). (4) W1.4 check-in engine. (5) W1.5, W1.6, W1.7. Then W2 ... W8.
+- v4 deploy APPROVED by Ramsey in chat at 21:14 GMT 25 Nov ("Yes, deploy v4") for the 26 Nov 00:00-06:00 London window; it was outside
+  the window when he said it, so it was NOT done. In the window: rollback tag rollback/2a0f1ff1-<date-time>, push windows-local-setup
+  (67849aa4) to master as a fast-forward, then /health sha, /readyz, /ready, LT-62 smoke. Confirm with Ramsey if it is a later night.
+- Still owed from v4 (needs Ramsey's OK against the file's "no deploys"): the 00:00-06:00 fast-forward of master to windows-local-setup.
+- Fast loop: `bash ../t1.sh tests/test_x.py` (clean env). Gate: `bash ../alone.sh <worktree> <out> <abs list>`; never run the gate and a
+  baseline at once (the machine saturates: ~2 min per file).
+
+# Resume prompt
+
 ## Session 8 (25 Nov 2026, 05:45-06:50 GMT): WHERE I STOPPED
 - Queue: CLAUDE_REBUILD_MASTER_v4_20261125.md (repo root, uncommitted; copy at docs/launch/_private/REBUILD_MASTER.md, gitignored).
   It replaces ONE_PROMPT and every older queue. READ ME FIRST step 2 order. Rule: DEPLOY ONLY 00:00-06:00 Europe/London (P0-10).

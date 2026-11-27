@@ -4,7 +4,7 @@ finished-file exports. Everything reads this workspace's own data only (tenant D
 spends: suggestions are cards the user taps, and anything outward still goes through the approval gate. Empty states are honest:
 no seeded numbers, unconnected sources say so."""
 import csv, hashlib, io, json, re, threading, time, uuid
-from datetime import datetime, timedelta
+from datetime import datetime
 from zoneinfo import ZoneInfo
 from . import db, agent_memory
 from .thinking_time import day_label   # portable date label: %-d is glibc-only and raises on Windows
@@ -395,7 +395,7 @@ def rules_view():
     exec_hub.load_areas(); r = rules(); out = []
     for aid, a in sorted(exec_hub.AREAS.items()):
         out.append({"id": aid, "label": a.get("label") or aid, "gated_ops": sorted(k for k, o in (a.get("ops") or {}).items() if o.get("gate")), "rule": r.get(aid, "ask"),
-                    "standing": bool((_safe(lambda: exec_hub.standing(aid), {}) or {}).get("on")), "mode": _safe(lambda: exec_hub.mode(aid), "setup")})
+                    "standing": bool((_safe(lambda aid=aid: exec_hub.standing(aid), {}) or {}).get("on")), "mode": _safe(lambda aid=aid: exec_hub.mode(aid), "setup")})
     return {"rules": out, "choices": [{"id": "ask", "label": "Ask before sends, spend and posts (default)"},
                                       {"id": "always_ask", "label": "Ask before every action, even reads"},
                                       {"id": "block", "label": "Never use this tool"}]}
@@ -970,7 +970,7 @@ def chat_turn(turn, text, user, tid=None, _depth=0):
         steps = []
         for r in prev:
             if r["role"] != "user":
-                ev = (_safe(lambda: json.loads(r["meta"] or "{}"), {}) or {}).get("events") or []
+                ev = (_safe(lambda r=r: json.loads(r["meta"] or "{}"), {}) or {}).get("events") or []
                 steps = [e.get("label") for e in ev if e.get("t") == "step" and e.get("label")]
                 if steps: break
         name = (m.group(1) or re.sub(r"\s+", " ", ask)[:48]).strip()

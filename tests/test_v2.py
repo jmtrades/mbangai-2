@@ -1,7 +1,7 @@
 """Scale + roles milestone: auth/RBAC, jobs idempotency + retry, burst, check-in, settings, accountability at scale, health/ready, demo run."""
 import time
 from fastapi.testclient import TestClient
-from operator_ai import db, jobs, pipeline, settings, auth, guardrails
+from operator_ai import db, jobs, pipeline, settings, auth
 
 def client(role="owner"):
     from operator_ai.app import app
@@ -230,7 +230,7 @@ def test_ads_diagnose_is_read_only_and_propose_writes():
     assert all(x["status"].startswith("preview") for x in out["actions"])
     out = ads_ops.run(mode="propose")
     assert n_act() > a0 and all(x["status"] in ("executed", "awaiting_approval", "blocked") for x in out["actions"])
-    st = {r["id"]: r["status"] for r in db.q("SELECT id,status FROM mock_ads")}
+    {r["id"]: r["status"] for r in db.q("SELECT id,status FROM mock_ads")}
     created = [x for x in out["actions"] if x["op"].startswith("create")]
     assert created and all(db.q("SELECT status FROM mock_ads WHERE id=(SELECT json_extract(result,'$.id') FROM actions WHERE id=?)", (x["id"],), one=True)["status"] == "PAUSED" for x in created)
 

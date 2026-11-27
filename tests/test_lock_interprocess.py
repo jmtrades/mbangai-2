@@ -2,7 +2,7 @@
 write lock, spend configuration). On Linux this is the kernel's flock; on Windows the venv ships a stand-in module mapping flock
 onto msvcrt byte-range locks. Either way these properties must hold ACROSS PROCESSES (a threading-only or no-op shim fails):
 contention, non-blocking failure, explicit unlock hand-over, lock release on process death, re-acquisition after restart."""
-import json, os, subprocess, sys, tempfile, time
+import json, subprocess, sys, time
 import pytest
 
 fcntl = pytest.importorskip("fcntl")

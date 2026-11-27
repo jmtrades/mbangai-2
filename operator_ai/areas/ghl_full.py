@@ -1,7 +1,7 @@
 """GoHighLevel (LeadConnector API v2, Version 2021-07-28) with a sub-account Private Integration token.
 Ungated (inside your own CRM, nothing goes to anyone): upsert contacts, add tags, read pipelines/opportunities, create or move opportunities.
 Gated (reaches a person): enrol a contact in a workflow (its automations send), send an SMS/email from the conversation, book an appointment."""
-import datetime as dt, json, re, uuid
+import datetime as dt, re, uuid
 from .. import connections, exec_hub as hub
 
 B = "https://services.leadconnectorhq.com"

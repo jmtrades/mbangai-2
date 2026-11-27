@@ -39,7 +39,7 @@ def bundle(m):
             h = src.read(n).decode()
             page = n[:-5] if n != "index.html" else m["pages"][0]
             h = re.sub(r'<form class="card" method="(?:get|post)" action="([^"]*)">',
-                       lambda mm: f'<form class="card" method="post" action="{mm.group(1)}" name="{page}" data-netlify="true" netlify-honeypot="website"><input type="hidden" name="form-name" value="{page}">', h)
+                       lambda mm, page=page: f'<form class="card" method="post" action="{mm.group(1)}" name="{page}" data-netlify="true" netlify-honeypot="website"><input type="hidden" name="form-name" value="{page}">', h)
             from .. import sites as _sites; h = _sites.unpreview(h)
             z.writestr(n, h)
     return out.getvalue()

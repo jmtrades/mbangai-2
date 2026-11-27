@@ -7,7 +7,7 @@ import re, time
 from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
-from operator_ai import tenancy, client_memory as CM
+from operator_ai import tenancy
 
 ROOT = Path(__file__).resolve().parent.parent
 

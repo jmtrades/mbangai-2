@@ -12,7 +12,11 @@ const rule = (ok, msg) => { if (!ok) fail.push(msg); };
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F000}-\u{1F2FF}]/u;
 const GRADIENT_UTIL = /\b(?:bg-gradient-|bg-linear-|bg-radial-|from-\w+-\d|via-\w+-\d)/;
 const GLOW = /(?:shadow-\[0_0_\d+px|drop-shadow-\[|blur-(?:xl|2xl|3xl)|backdrop-blur-(?:lg|xl|2xl|3xl))/;
-const NAMES = /haynes|fladlien|\bdevin\b|m\s?-?bang|megalodon/i;
+// v5 decision 1: one shared rule (operator_ai/brand_rule.json). The product name "MBang AI" is allowed in UI code;
+// the person, the "MBank" misspelling, MGO, Megalodon, outside people and course brands are not.
+const BRAND_RULE = JSON.parse(readFileSync(join(root, "..", "operator_ai", "brand_rule.json"), "utf8"));
+const NAME_RULES = BRAND_RULE.rules.filter((r) => BRAND_RULE.ui_source_kinds.includes(r.kind)).map((r) => new RegExp(r.pattern, r.flags));
+const NAMES = { test: (t) => NAME_RULES.some((rx) => rx.test(t)) };
 for (const f of src) {
   const t = readFileSync(f, "utf8"), rel = relative(root, f).split("\\").join("/");   // forward slashes on Windows too, so the lib/ exemptions below match
   rule(!EMOJI.test(t), `${rel}: emoji character`);

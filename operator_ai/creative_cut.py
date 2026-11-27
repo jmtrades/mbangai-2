@@ -221,7 +221,7 @@ def render(cid, user, start=None, wait=None, tts=None):
     except Exception: vo = None   # captions still carry the message; never block the cut on the voice
     out = Path(C.FILES) / f"{cid}.mp4"
     try: r = stitch(clips, pl, out, vo)
-    except Exception as e:
+    except Exception:
         c.update(status="failed", message="The stitch step failed; the single shots are still in the library."); _save_cut(c); raise
     burned = r.get("text_burned", True)
     msg = ("Ready: hook, captions" + (" and voice-over" if vo else "") + " burned in.") if burned else ("Ready" + (" with voice-over" if vo else "") + ", but no text was burned in (no font on this server).")

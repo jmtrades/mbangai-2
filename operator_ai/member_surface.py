@@ -159,6 +159,18 @@ def _member():
         return False
 
 
+def rebuilt(resp, body, media_type=None):
+    """`resp` with a new body and EVERY header kept, repeated ones included. Two Set-Cookie lines are two cookies: copying headers
+    through a dict keeps only the last, which dropped the session cookie whenever a sign-in also set a second cookie.
+    media_type None keeps the original content type."""
+    from starlette.responses import Response
+    out = Response(body, status_code=resp.status_code, media_type=media_type)
+    drop = (b"content-length",) if media_type is None else (b"content-length", b"content-type")
+    out.raw_headers = [h for h in out.raw_headers if h[0].lower() in (b"content-length", b"content-type")] + \
+                      [(k, v) for k, v in resp.raw_headers if k.lower() not in drop]
+    return out
+
+
 async def middleware(request, call_next):
     """Registered in app.py inside the bound database, like source_names. JSON and CSV bodies of /api/* for member workspaces."""
     r = await call_next(request)
@@ -167,8 +179,6 @@ async def middleware(request, call_next):
     if not (ct.startswith("application/json") or ct.startswith("text/csv") or ct.startswith("text/plain")): return r
     if ct.startswith("text/csv"): return r   # C-06: CSV exports are the member's own data, never rewritten
     body = b"".join([c async for c in r.body_iterator])
-    from starlette.responses import Response
-    h = {k: v for k, v in r.headers.items() if k.lower() != "content-length"}
     raw = body.decode("utf-8", "replace")
     prot = own_values() if TRIGGER.search(raw) else set()
     if ct.startswith("application/json"):
@@ -176,4 +186,4 @@ async def middleware(request, call_next):
         except ValueError: out = text(raw, sorted(prot, key=len, reverse=True)).encode()
     else:
         out = text(raw, sorted(prot, key=len, reverse=True)).encode()
-    return Response(out, status_code=r.status_code, headers=h, media_type=ct.split(";")[0])
+    return rebuilt(r, out)

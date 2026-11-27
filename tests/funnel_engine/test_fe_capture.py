@@ -1,5 +1,5 @@
 """P6 step 5: page capture (F5.4, acceptance #3). Browser tests run against a local fixture server; they never touch the internet."""
-import http.server, json, os, shutil, socketserver, threading
+import http.server, os, shutil, socketserver, threading
 import pytest
 from operator_ai.funnel_engine import capture as C, teardown as T
 

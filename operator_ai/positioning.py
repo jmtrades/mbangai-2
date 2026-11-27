@@ -389,7 +389,7 @@ def feasible_actions(arch: dict, res: dict, tier: dict, m: dict) -> list[str]:
     """What this member can actually do next, from the facts. Different archetypes get different actions; nothing here claims
     skills, emotions, proof or resources the member has not stated."""
     a = arch.get("value"); acts: list[str] = []
-    verified = bool(val(res["verified_proof"])); solo = not (val(res["team"]) or [])
+    verified = bool(val(res["verified_proof"]))
     hrs = val(res["hours_per_week"])
     if a == "beginner_no_client":
         acts += ["Pick ONE avatar and write its CPO document before any asset; no second avatar until the first buys.",

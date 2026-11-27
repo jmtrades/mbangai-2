@@ -317,7 +317,7 @@ def test_the_mail_event_route_refuses_without_a_key(app, monkeypatch):
 
 # ---- small residual items
 def test_a_blank_store_setting_counts_as_unset_and_never_means_the_current_folder(monkeypatch, tmp_path):
-    import importlib, subprocess, sys
+    import subprocess, sys
     code = "import operator_ai.config as C, operator_ai.knowledge_store as K, operator_ai.sop_ledger as S, pathlib; d=pathlib.Path('.').resolve(); assert C.KNOWLEDGE_STORE.resolve()!=d and K.ROOT.resolve()!=d; assert all(pathlib.Path(p).resolve()!=d/'views'/'current'/'sops' for p in [S.sop_dir()] if p); print('ok')"
     for blank in ("", "   "):
         env = {**os.environ, "OPERATOR_KNOWLEDGE_STORE": blank, "PYTHONPATH": str(Path(__file__).resolve().parents[1])}
@@ -347,7 +347,6 @@ def test_hiring_criteria_refuse_looks_and_nationality_and_keep_job_related_ones(
 
 
 def test_the_advice_only_checks_answer_over_http_and_send_nothing(app):
-    from operator_ai import auth, db as D
     c = TestClient(app); assert c.post("/api/auth/demo", json={"role": "owner"}).status_code == 200
     r = c.post("/api/ops/checks/ad-kill", json={"row": {"cpr": 40, "target": 50, "ctr": 0.5}}); assert r.status_code == 200 and r.json()["kill"] is False
     assert c.post("/api/ops/checks/ad-kill", json={}).status_code == 400

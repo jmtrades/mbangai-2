@@ -1,7 +1,7 @@
 """agentichard: the embedded member agent (agentpc) policy layer (guard.py) + holes H8-H10.
 Sandboxed to its own folder, no cross-member reads, rate-limited, web content fenced, ad pause/resume/spend refused,
 outgoing only as pending drafts (never to never-contact), every step audited, refusals shown."""
-import json, os
+import json
 import pytest
 from operator_ai import db
 from operator_ai.agentpc import guard as G

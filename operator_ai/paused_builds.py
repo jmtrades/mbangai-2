@@ -295,7 +295,7 @@ def resume_paused(now=None, background=True):
         except Exception: pass
         if background:
             ctx = contextvars.copy_context()
-            threading.Thread(target=lambda pid=r["id"]: ctx.run(resume_one, pid), daemon=True, name=f"resume-{r['id']}").start()
+            threading.Thread(target=lambda pid=r["id"], ctx=ctx: ctx.run(resume_one, pid), daemon=True, name=f"resume-{r['id']}").start()
         else:
             resume_one(r["id"])
     return out

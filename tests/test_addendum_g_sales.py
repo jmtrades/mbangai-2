@@ -10,7 +10,6 @@ G25  the webinar hand-off reads attendance from the member's hosted webinar room
 G30  the weekly report runs through the scheduler: Deliverable + bell + an email copy as a pending draft; once per week; never sent.
 
 Everything is faked: no network, no model, no paid call."""
-import datetime as dt
 import json
 import time
 import uuid
@@ -176,7 +175,7 @@ def test_g22_cadence_default_and_validation():
 
 
 def test_g22_sales_follow_ups_follow_the_cadence_and_owner_override(ws):
-    o = _sales()
+    _sales()
     fus = [r for r in _queue(agent="sales") if r["kind"].startswith("follow-up")]
     assert [r["meta"]["day"] for r in fus] == [3, 7, 14] and all(r["status"] in ("pending", "blocked_guardrail") for r in fus)
     from operator_ai import settings

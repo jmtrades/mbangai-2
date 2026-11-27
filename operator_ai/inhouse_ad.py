@@ -5,12 +5,10 @@ designed HTML/CSS templates with real typefaces, rendered by headless Chrome to 
 kinetic-type MP4 with burned-in captions (ffmpeg). Every output is labelled "made in-house" in the chat, never passed off as Higgsfield.
 Copy rules: no income figures, results, testimonials, guarantees or scarcity; no real person's name."""
 import html
-import json
 import re
 import shutil
 import subprocess
 import tempfile
-import time
 from pathlib import Path
 
 from . import creatives as C

@@ -77,7 +77,7 @@ YouTube Live (Data API v3, base https://www.googleapis.com/youtube/v3; OAuth use
 from __future__ import annotations
 import base64, hashlib, json, os, re, secrets, time
 from datetime import datetime, timezone
-from typing import Any, TypedDict
+from typing import TypedDict
 from urllib.parse import quote
 from . import connections, db, exec_hub as hub, live_ops
 

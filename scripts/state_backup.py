@@ -202,13 +202,14 @@ def backup(data, out_dir, store=None, ks_mode=None):
 
 def _cache_index(data, bk):
     """Unchanged behaviour: the newest derived search index is kept ONCE beside the archives (index_cache/), not inside them."""
-    idx = sorted(glob.glob(os.path.join(str(data), "index_*.pkl")), key=os.path.getmtime)
+    _pats = ("index_*.ix1.npz", "index_*.pkl")   # P0-08: the index cache is index_<sig>.ix1.npz; a legacy .pkl not converted yet still counts
+    idx = sorted([p for g in _pats for p in glob.glob(os.path.join(str(data), g))], key=os.path.getmtime)
     cached = None
     if idx:
         cache = os.path.join(str(bk), "index_cache"); os.makedirs(cache, exist_ok=True); name = os.path.basename(idx[-1]); dst = os.path.join(cache, name)
         if not (os.path.exists(dst) and os.path.getsize(dst) == os.path.getsize(idx[-1])):
             shutil.copy2(idx[-1], dst + ".part"); os.chmod(dst + ".part", 0o600); os.replace(dst + ".part", dst)
-        for o in glob.glob(os.path.join(cache, "index_*.pkl")):
+        for o in [p for g in _pats for p in glob.glob(os.path.join(cache, g))]:
             if os.path.basename(o) != name: os.remove(o)
         cached = os.path.relpath(dst, str(bk))
     return {"newest": os.path.basename(idx[-1]) if idx else None, "cached": cached,

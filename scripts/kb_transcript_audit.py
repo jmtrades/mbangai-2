@@ -2,7 +2,7 @@
 Flags: missing (status not ok / file absent), empty, placeholder ([Music]-only, title-only), very short for its length
 (words per minute), truncated (last timestamp far before the end), plus catalogue videos with no doc at all, and Kajabi
 lessons that only have a frame breakdown (no speech transcript). Writes data/kb/transcript_audit.json. Read-only on corpora."""
-import json, re, sys
+import json, re
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent; KB = ROOT / "data" / "kb"
 VIDEO_CORPORA = ["owner_public", "owner_guest", "kajabi", "ref_ads_funnels", "ref_ads_funnels_clips", "ref_ads_funnels_guest",

@@ -68,7 +68,7 @@ out["sites_page"] = {s: c.get(c.get(f"/s/{s}").headers.get("location", f"/s/{s}/
 out["domains"] = {d: c.get(f"/d/{d}/", ).status_code for d in json.loads(sys.argv[2])}
 from operator_ai import data_layer as L
 import time as _t; from operator_ai import index as _ix, config as _cf
-_s = _ix.signature(); out["kb_index_warm"] = (_cf.DATA_DIR / (f"index_{_s}.pkl" if _s else "index.pkl")).exists()
+_s = _ix.signature(); out["kb_index_warm"] = any(p.exists() for p in [_ix.index_path(_s)] + _ix._legacy_paths(_s))
 _t0 = _t.time(); out["kb_chunks"] = len(getattr(_ix.get_index(), "chunks", []) or []); out["kb_index_s"] = round(_t.time() - _t0, 1)
 r = L.check(kb=False); out["data_layer_ok"] = r["ok"]; out["data_layer_problems"] = r["problems"]
 print("DRILL" + json.dumps(out))

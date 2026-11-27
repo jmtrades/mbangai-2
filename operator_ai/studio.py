@@ -11,7 +11,6 @@ The pitch demo writes to the demo DB with fictional briefs; the real owner's run
 from . import mbang_method as _mm
 import json, re, time
 from . import db, critique, guardrails
-from .runtime import scrub
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS studio_runs(id INTEGER PRIMARY KEY, domain TEXT, brief TEXT, assets TEXT, by TEXT, created REAL, demo INTEGER DEFAULT 0)"""
 def init(): db.x(SCHEMA)
@@ -234,7 +233,7 @@ def catalogue():
     rows = db.q("SELECT id,domain,by,created,assets FROM studio_runs WHERE COALESCE(demo,0)=? ORDER BY id DESC LIMIT 20", (int(demo),))
     recent = [{"id": r["id"], "domain": r["domain"], "by": r["by"], "created": r["created"], "assets": len(json.loads(r["assets"] or "[]"))} for r in rows]
     try:
-        from . import llm, settings as _s
+        from . import llm
         ai = "on: free-form rewrite available" if not llm.budget_zero() else "off (AI answers paused): drafts come from rules and templates; free-form rewriting comes back when AI is on"
     except Exception:
         ai = "off (AI budget 0): drafts come from rules and templates; free-form rewriting needs AI budget"
@@ -304,7 +303,7 @@ def freeform(domain, brief, instruction, by):
     """Row 23 free-form generation: rules draft first, then one AI rewrite of each asset body when budget > 0.
     Still reviewed and queued; nothing is sent. Falls back to the rules draft if AI is off or fails."""
     if domain not in DOMAINS: raise KeyError(domain)
-    from . import llm, settings as _s, tools
+    from . import llm, tools
     demo = not _real()
     b = {**(DEMO_BRIEF if demo else {}), **(member_prefill(by)[0] if _member() else {}), **{k: v for k, v in (brief or {}).items() if isinstance(v, str) and v.strip()}}
     instr = (instruction or "").strip()[:800]

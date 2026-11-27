@@ -19,7 +19,6 @@ from __future__ import annotations
 import subprocess
 import contextvars, hashlib, json, html as _html, ipaddress, os, re, socket, threading, time, urllib.parse, urllib.robotparser
 from pathlib import Path
-from . import config
 
 from .chrome_bin import path as _chrome_path
 CHROME = _chrome_path()   # Chrome, Chromium or Playwright's Chromium, whichever this host has (chrome_bin)

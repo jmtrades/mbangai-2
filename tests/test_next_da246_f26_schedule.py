@@ -2,7 +2,7 @@
 named "Weekly report, Mondays 8am", builds no webinar and charges nothing; Run now returns a deliverable (or a skipped reason) and writes
 a notification within 10 s."""
 import time
-from operator_ai import agent, agent_schedules, db, credits, notifications
+from operator_ai import agent, agent_schedules, credits
 from tests.test_agent import turn as chat_turn
 from tests.test_parity_v3 import client
 

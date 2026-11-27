@@ -6,7 +6,7 @@ must never be reported as REAL VERIFIED. Each section starts with what it exerci
 
 A step the product does not have is marked xfail(strict=True, reason="NOT BUILT: ...") with a genuine assertion of the required behaviour, so it turns into a
 failure the day somebody builds it and forgets to take the mark off."""
-import hashlib, hmac, io, json, os, shutil, sqlite3, tarfile, time
+import hashlib, hmac, io, json, os, sqlite3, tarfile, time
 from pathlib import Path
 import httpx, pytest
 from fastapi.testclient import TestClient
@@ -15,23 +15,23 @@ os.environ.setdefault("OPERATOR_FLOWS_WORKER", "0")
 from operator_ai import ad_strategies as AS, ai_ledger as L, browser_service as bs, call_review as CR, capacity_model as CM, channels, channels_ext as CX, community_ops as CO
 from operator_ai import connections, content_engine as CE, db, exec_hub as hub, experiments as EX, flows as F, global_cap, goal_engine as GE, goals, goal_adapters as GA
 from operator_ai import hiring, lifecycle as LC, live_ops, local_seo as LS, member_memory as MM, meta_ads, meta_graph, migration as M, readiness, refund_executor as RX
-from operator_ai import refund_triage as RT, settings, sites, support as SUP, task_events as TE, tenancy, vslfunnel as V, workers, journey as J, llm, oauth_connect, beyond
+from operator_ai import refund_triage as RT, settings, sites, task_events as TE, tenancy, vslfunnel as V, workers, journey as J, llm, oauth_connect, beyond
 from operator_ai.adapters import hubspot_live as HL
 from operator_ai.areas import email_send as EM
-from operator_ai.live import net as live_net, twilio
+from operator_ai.live import net as live_net
 from operator_ai.meta_graph import PracticeGraph
 from tests import _spend_fixture as SF
 from tests.exec_fakes import tenant, OWNER, COACH, Resp, net  # noqa: F401  (net is a fixture)
-from tests.test_ad_strategies import account as ad_account, td_member, forester_member, hammer_member, venus_member, harvester_member, ALL_OK, ACCT, posts, ops
+from tests.test_ad_strategies import account as ad_account, td_member, forester_member, hammer_member, venus_member, harvester_member, ALL_OK, posts
 from tests.test_api_exec import app  # noqa: F401  (fixture: the real app on its own demo database, as the support tests use it)
 from tests.test_backup_restore_full import env as dr, sb  # noqa: F401  (dr is a fixture: a fixture store, mirror and app database under tmp_path)
-from tests.test_community_live import TG as COMMUNITY_TG, ACC as COMMUNITY_ACC, TG_CH, TEXT as COMMUNITY_TEXT, _ws as community_ws
+from tests.test_community_live import ACC as COMMUNITY_ACC, TG_CH, TEXT as COMMUNITY_TEXT, _ws as community_ws
 from tests.test_entry_points_wiring import FakeTurn
 from tests.test_experiments import _rand as ex_rand, _obs as ex_obs
 from tests.test_flows import live as flow_live, event as flow_event, enr_of, queue_rows, msg_flow, approve as card_ok, C as flow_contact, _signed, _two_step, LONDON_NOON
 from tests.test_goal_scenarios import physio, pottery, adapter, send, steps, run_id, events, kinds, tagged_flows, b_goal, A_GOAL, _day, _publish_and_switch_on
 from tests.test_hubspot_live_export import FakeHubSpot, PORTAL, _plan as hs_plan
-from tests.test_local_seo import plumber, dentist, PAGES_P, U as SEO_USER
+from tests.test_local_seo import plumber, PAGES_P, U as SEO_USER
 from tests.test_migration_plan import FakeDestination
 from tests.test_owner_command import owner, boss  # noqa: F401  (boss is a fixture, the box owner; owner signs up a member workspace)
 from tests.test_parity_v3 import CALL, PARTIES
@@ -483,7 +483,7 @@ class TestScenario8Ads:
         assert AS.budget_change(100, 50, approved_daily_cap=500, current_days=7, proposed_days=7, approved_days=7, profitable=True, learning_window_days=7, days_running=10)["status"] == "BLOCKED"
 
     def test_cleanup_of_test_objects_is_an_exact_gated_operation(self):
-        t = tenant(); hub.load_areas()
+        tenant(); hub.load_areas()
         assert callable(meta_ads.propose_delete)   # behaviour: tests/test_internal_gaps.py
 
 
@@ -754,7 +754,7 @@ class TestScenario10Autonomy:
             adapter("pottery-B", pottery()); v = GE.intake(OWNER, b_goal(ai_copy=True)); gid = v["id"]
             assert v["plan"]["cost_envelope"]["ai"]["gate"] == "held"
             v = GE.view(OWNER, GE.drive(gid)["id"]); st = steps(v); assert st["polish"] == "blocked" and st["lifecycle"] == "done" and v["status"] == "partial"
-        data = SF.setup(tmp_path, monkeypatch, activate=True); SF.verified_supplier(monkeypatch)
+        SF.setup(tmp_path, monkeypatch, activate=True); SF.verified_supplier(monkeypatch)
         assert L.reserve("chat", 0.01, tenant="t", member="m")
         L.hold("DEMO incident")
         with pytest.raises(L.LedgerHeld): L.reserve("chat", 0.01, tenant="t", member="m")

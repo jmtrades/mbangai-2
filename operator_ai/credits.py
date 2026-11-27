@@ -21,7 +21,7 @@ How it works:
 - Isolation: the wallet, ledger and orders live in each workspace's own DB. The platform config (plans, packs, rates) is one JSON
   file that only the owner can change. The owner's own workspace is never charged.
 """
-import calendar, contextlib, json, math, os, re, secrets, threading, time
+import calendar, contextlib, json, math, os, re, secrets, time
 from .config import brand as _brand
 from pathlib import Path
 from . import db
@@ -344,7 +344,7 @@ def billing_label():
     theirs. Never converted, never a made-up price in the other currency."""
     bc = str(currency() or "gbp").upper(); oc = ""
     try:
-        from . import member_context, usage
+        from . import member_context
         oc = member_context.workspace_offer_currency() or ""
     except Exception: pass
     from . import price_book
@@ -556,7 +556,7 @@ def reserve(kind, qty=1, detail=""):
     if amt <= 0: return None
     from . import usage
     with _lock:
-        w = _wallet(); hid = "h_" + secrets.token_hex(8); now = time.time()
+        _wallet(); hid = "h_" + secrets.token_hex(8); now = time.time()
         with db._lock:
             c = db.conn(); c.isolation_level = None
             try:

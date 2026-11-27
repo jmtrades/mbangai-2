@@ -3,7 +3,7 @@ only), Recent Queries + unanswered list, engagement alerts. Zero AI. Nothing is 
 
 Identity: the brand is shared (Kajabi Live #47 suggests two brothers present as 'MBang'), so no first name is hard-coded anywhere.
 The name shown to members comes from settings.owner_display_name (default "MBang")."""
-import hashlib, hmac, json, re, secrets, statistics, time
+import hashlib, hmac, json, re, secrets, time
 from pathlib import Path
 from . import db, settings, config, kb_sources, index, auth
 from .runtime import scrub
@@ -68,6 +68,12 @@ def set_coach_settings(p, by):
     return coach_settings()
 
 def owner_name(): return personality()["owner_display_name"] or _defaults()["owner_display_name"]
+def member_owner_name():
+    """The name a non-owner reads (v5 decision 1). A workspace's own business name is theirs and is shown; a name the brand rule
+    forbids (the programme owner as a person, an outside name) is replaced by the product name."""
+    from . import brand_rule
+    n = owner_name()
+    return n if brand_rule.ok(n) else brand_rule.BRAND
 
 def set_personality(p, by):
     cur = {k: v for k, v in personality().items() if k in PERSONALITY_DEFAULTS}

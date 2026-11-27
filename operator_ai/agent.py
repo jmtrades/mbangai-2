@@ -656,8 +656,11 @@ def creative_intent(t):
     """A request for an actual generated image/video (not the written ads package)."""
     t = t or ""
     if re.search(r"\b(?:package|hooks?|scripts?|copy|briefs?|campaign)\b", t, re.I) and not MEDIA_AD.search(t): return None
-    # v4 B5 (AG-30): "write a 30-second video ad script" is a script ask, not a render, unless the render is asked for in words
-    if re.search(r"\bscripts?\b", t, re.I) and not RENDER_TOO.search(t): return None
+    # v4 B5 (AG-30): "write a 30-second video ad script" is a script ask, not a render, unless the render is asked for in words.
+    # NEW-58: a video / ad to make FROM a script that is supplied or pointed at ("turn this script into a video ad") is a render.
+    if re.search(r"\bscripts?\b", t, re.I) and not RENDER_TOO.search(t):
+        from . import chat_quote as _cq
+        if not _cq.renders_from_script(t): return None
     if MEDIA_AD.search(t) or (CREATIVE_INTENT.search(t) and not re.search(r"\bads\b", t, re.I)):
         return "video" if re.search(r"\b(?:video|clip|reel|motion|animated)\b", t, re.I) else "image"
     return None
@@ -1277,7 +1280,7 @@ def build_inline(dls, extra=None, ai=True, ask=""):
     try:
         from . import tenancy as _t
         if not _t.is_client() or len(dls) != 1 or ai is False or (extra or {}).get("site"): return None
-        from .roles import core as _core, chat as _rc
+        from .roles import core as _core
         d = mbang.deliverable(dls[0]["id"]) or {}
         md = d.get("markdown") or ""
         if len(md.strip()) < 40: return None
@@ -1519,7 +1522,7 @@ def run_confirmed_ad_set(user, answers, thread_id=None, **_):
 def _render_ad_set(turn, sid, did, user, confirmed=False):
     """Every ad set gets real creatives: one image per angle (the first on Higgsfield for the owner, falling back to in-house; the rest designed
     in-house) plus an in-house 12 s motion ad. Renders run one at a time in the background; each card fills in as its file lands."""
-    from . import creative_jobs, full_build, workers
+    from . import creative_jobs, full_build
     d = mbang.deliverable(did); key = ((d.get("meta") or {}).get("ad_package") or {}).get("dir")
     pkg = full_build.ad_package(key) if key else []
     try: prof = member_context.profile(user)   # P9 #13
@@ -1751,7 +1754,6 @@ def _review_unfetchable(turn, sid, msg, reason=""):
 
 def t_review_work(turn, sid, c, user):
     from .agents import reviewer
-    from . import workspace
     # t214 round 4: "review my funnel's landing page" with nothing pasted reviews THEIR published page, not whatever ad was pasted earlier in the chat
     own_page = len(turn.user_text.split()) < 25 and not URL.search(turn.user_text) and re.search(r"\bmy\s+(?:[\w']+\s+){0,2}(?:funnel|landing|page|site|opt-?in)\b", turn.user_text, re.I) \
         and not re.search(r"\b(?:this|below|above|pasted|here'?s)\b", turn.user_text, re.I)
@@ -2163,7 +2165,6 @@ def _aspect(text, kind):
 
 def _creative_brief(kind, req, user):
     """Turn 'make me a video ad' into a concrete, ad-safe text-to-image/video prompt from the saved profile."""
-    from . import workers
     try: prof = member_context.profile(user)   # P9 #13
     except Exception: prof = {}
     offer = str(prof.get("offer") or "a coaching programme"); niche = str(prof.get("niche") or prof.get("avatar") or "business owners")
@@ -2246,7 +2247,7 @@ def t_creative(turn, sid, c, user):
     prompt = mbang._de_before_after(scrub(brief["prompt"]))[:850]
     spec = "Kling 3.0 · 4K · 5s · silent" if kind == "video" else "GPT Image · max quality · 4K"
     if kind == "video" and not member:   # the full 10-15 s ad: hook overlay, captions, VO script, 3 variations. Planning is free; rendering all shots is a separate owner press.
-        from . import creative_cut, workers
+        from . import creative_cut
         try:
             try: prof = member_context.profile(user)   # P9 #13
             except Exception: prof = {}
@@ -2883,7 +2884,7 @@ def unbacked_claims(text, results, user=None):
 def _wrap(turn, results, locked=None):
     built = [r for r in results if r.get("tool") == "build" and r.get("deliverables")]
     fails = [r for r in results if r.get("error")]
-    cred = [r for r in results if r.get("tool") == "creative" and r.get("status") in ("no_credits", "needs_key", "cap", "failed", "busy", "not_allowed")]
+    cred = [r for r in results if r.get("tool") == "creative" and r.get("status") in ("no_credits", "needs_key", "cap", "failed", "busy", "not_allowed", "needs_quote")]   # NEW-58: a render held for its own price says so (it read "Done.")
     fb = []
     if len(built) > 1:   # several pieces (launch): one line, not "...is ready below with the downloads" repeated per piece
         names = [d['title'] for r in built for d in r['deliverables']]; q = sum(int(r.get("queued") or 0) for r in built)

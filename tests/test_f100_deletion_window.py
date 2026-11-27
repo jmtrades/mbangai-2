@@ -1,7 +1,6 @@
 """F-100 rest: a member can cancel an account deletion request for 7 days (nothing is erased before that), asking twice never files
 two requests, and the platform owner sees every request in a deletion queue (client workspaces and demo owners can't)."""
 import time
-import pytest
 from operator_ai import db, tenancy, office
 from tests.test_api_exec import app, owner  # noqa: F401
 

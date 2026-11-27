@@ -128,7 +128,11 @@ def creatives_list(u=Depends(R("mbang"))):
     if tenancy.is_client() or u.get("role") not in ("owner", "coach"):
         return {"label": "Your ad creatives", "done": done, "queued": queued, "jobs": done, "render_credits": rc, "limits": _member_limits()}
     demo = u.get("role") == "owner"
-    return {"label": "Your ad creatives", "done": done + creatives.done(demo=demo), "queued": queued + creatives.pending(), "jobs": done, "render_credits": rc}
+    more_done, more_queued = creatives.done(demo=demo), creatives.pending()
+    if not demo:   # v5 G1.12: a non-owner's JSON never carries the render provider's name, not even as a key (the app doesn't read it)
+        _strip = lambda js: [{("render" if k == "higgsfield" else k): v for k, v in j.items()} if isinstance(j, dict) else j for j in js]
+        more_done, more_queued = _strip(more_done), _strip(more_queued)
+    return {"label": "Your ad creatives", "done": done + more_done, "queued": queued + more_queued, "jobs": done, "render_credits": rc}
 
 @router.get("/api/mbang/creatives/live")
 def creatives_live(u=Depends(R("mbang"))):
@@ -204,7 +208,7 @@ def presenter_consent(body: dict, u=Depends(R("mbang"))):
 def higgsfield_panel(u=Depends(R("mbang"))):
     """P7 owner System panel: key presence (names only), balance state, month spend, recent failures."""
     from . import higgsfield
-    if u["role"] != "owner": raise HTTPException(403, "Only the workspace owner can see the Higgsfield panel.")
+    if u["role"] != "owner": raise HTTPException(403, "Only the workspace owner can see the render panel.")
     if tenancy.is_client():   # master prompt I-4: platform-owner only; a member workspace gets a plain 403 sentence, no vendor or env names
         raise HTTPException(403, "Professional renders aren't switched on; ads are made in-house.")
     pn = higgsfield.owner_panel()
@@ -236,7 +240,6 @@ def creative_file(name: str, u=Depends(R("mbang"))):
     return FileResponse(p)
 
 # Full builds (operator_ai/full_build.py): the webinar slide deck (.pptx / .html) and the structured ad package behind each deliverable.
-from fastapi.responses import FileResponse
 from . import full_build
 
 def _fkey(d, part):

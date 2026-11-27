@@ -10,7 +10,7 @@
 - J7/D12: show_source_names (default true) switches the owner-only source pages to neutral "Library source A/B"; member routes never
   show Kajabi, Haynes or Jeremy whatever the setting.
 All fixtures are local; nothing is sent anywhere and no real workspace is touched."""
-import io, json, re, sys, time
+import io, re, sys, time
 from contextlib import redirect_stdout
 from pathlib import Path
 from fastapi.routing import APIRoute

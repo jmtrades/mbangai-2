@@ -47,7 +47,7 @@ RX = re.compile(r"\b(run|host|plan|set up|setup|launch|schedule|do|create|build)
 OPS = re.compile(r"\b(?:invites?|invitations?|reminders?|follow[- ]?ups?|show[- ]?up (?:emails?|sequence))\b", re.I)
 
 def chat(X):
-    from .. import webinar_system as W, sites, mbang
+    from .. import webinar_system as W, sites
 
     def _ops(turn, sid, user, text):
         """t214: 'schedule the invites, reminders and follow-ups' means the webinar they already have, not a brand-new one."""
@@ -94,7 +94,6 @@ def chat(X):
             if r: return r
         turn.step(sid, label="Planning the webinar from the course method", status="running", tool="webinar")
         try:
-            from .. import workers
             prof = member_context.profile(user["username"])
         except Exception: prof = {}
         demo = bool(re.search(r"\b(demo|test|practice|sample)\b", text, re.I))

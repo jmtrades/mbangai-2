@@ -10,7 +10,7 @@ One message does all of this, with nothing sent:
      an outline written with AI writing off is BLOCKED "outline only" (honest), not done;
   5. the client update email is queued for the member's approval (db.enqueue -> the approval queue). Nothing leaves the app.
 board(client, user) is the status board (tasks, state, link to each deliverable). Chat: route(text) -> {"tool": "client_build", "client": name}."""
-import re, time, traceback
+import re, traceback
 from . import db
 
 ASSETS = [   # key, skill, title, brief
@@ -97,7 +97,6 @@ def build(user, name, builder=None, step=None):
 
 def t_client_build(turn, sid, c, user):
     """Chat tool: one message builds every asset for the named client and shows the board."""
-    from . import agent as A
     name = str(c.get("client") or "").strip()
     if not name:
         turn.question("Which client is this for? Give me their business name.", []); return {"tool": "client_build", "needs": "client", "final": True}

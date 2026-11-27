@@ -1,6 +1,6 @@
 """Live bug 16 Nov (ref b525e7e6): a fresh email sign-up, link opened, "Create my workspace" -> 500.
 Repro with fakes only: DEV mail transport (local outbox file), TestClient, no network, no email, no spend. Run on its own."""
-import json, os, re, pytest
+import os, re, pytest
 from pathlib import Path
 from fastapi.testclient import TestClient
 

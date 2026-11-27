@@ -444,7 +444,7 @@ def health_report(uptime_s, role):
 # and cached for an hour; tests replace DNS.
 _MAIL_CACHE = {}
 MAIL_TTL = 3600.0
-MAIL_NEEDS = "Needs Junior: add SendGrid domain authentication for mail.mbangai.com in Cloudflare DNS (NJ-2)"
+MAIL_NEEDS = "Needs the owner: add SendGrid domain authentication for mail.mbangai.com in Cloudflare DNS (NJ-2)"
 
 
 def _doh(name, rtype, timeout=3.0):

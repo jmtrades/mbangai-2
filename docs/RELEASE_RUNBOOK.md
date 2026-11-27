@@ -61,6 +61,7 @@ request that touches a module migrates that database. Found with
 | `credit_holds` | ADD `parts` TEXT (lot split), `action` TEXT, `job_id` TEXT, `est_qty` REAL, `settled` REAL, `provider_cost_usd` REAL | credit_lots.py | billing B2/B3 |
 | `users` | ADD `last_login` REAL (last sign-in, shown on the owner's member list; guarded ALTER on start) | auth.py, db.py | master P1-10 (addendum c87a9f85) |
 | `credit_wallet` | ADD `interval` TEXT, `term_end` REAL, `billing_state` TEXT, `price_book_version` TEXT | credit_lots.py | billing B2 |
+| `credit_grants` | ADD `recurrence` TEXT DEFAULT 'none' (monthly recurring owner grants; registry database, guarded ALTER on start); NEW tables `credit_grant_applications`, `credit_grant_cycles` (one row per grant per member, and per monthly cycle) | credit_grants.py | PART 4 groups 4a+4b |
 
 Versioned stores (`operator_ai/data_layer.py` `MIGRATIONS`, recorded in each database's `_schema_version` table) are reported
 per database by every backup (`MANIFEST.json` -> `schemas`) and by `scripts/restore.sh --check`.

@@ -2,9 +2,9 @@
 Rules only at AI budget 0: every number is counted from Junior's own files or the app's real tables, every flag is a stated rule.
 Anything that would need a model is marked "needs AI budget". Guardrails run on every text output; prospect-facing drafts keep the
 no-price rule; drafts land in the approval queue only (nothing is sent or posted). Prospects appear as anonymous ids only."""
-import base64, datetime as dt, hashlib, json, math, re, statistics, subprocess, tempfile, time
+import base64, datetime as dt, hashlib, json, math, re, subprocess, tempfile, time
 from pathlib import Path
-from . import db, guardrails, live_data as L, live_ops, settings
+from . import db, guardrails, live_data as L, live_ops
 from .runtime import scrub
 
 AI = "needs AI budget"
@@ -490,7 +490,7 @@ def weekly_digest(by="owner", queue=True):
 
 # =============================================================== 12. provenance and licence panel
 def provenance_panel():
-    from . import kb_sources, config
+    from . import kb_sources
     act = kb_sources.active_ids(); sup = kb_sources.superseded(); rows = []
     for cid, meta in kb_sources.CORPORA.items():
         m = kb_sources.read_manifest(cid); ok = [r for r in m if r.get("status") == "ok"]
@@ -498,8 +498,8 @@ def provenance_panel():
                      "docs_ok": len(ok), "live": len(act.get(cid, {})), "words": sum(r.get("words", 0) for r in ok),
                      "skipped": sum(1 for r in m if r.get("status") != "ok"), "superseded": sum(1 for r in ok if r.get("id") in sup)})
     ap = kb_sources.active_path()
-    try: snap = json.loads(ap.read_text()); promoted = dt.datetime.fromtimestamp(ap.stat().st_mtime).isoformat(timespec="minutes")
-    except (OSError, ValueError): snap, promoted = {}, None
+    try: json.loads(ap.read_text()); promoted = dt.datetime.fromtimestamp(ap.stat().st_mtime).isoformat(timespec="minutes")
+    except (OSError, ValueError): promoted = None
     return {"corpora": rows, "snapshot": {"promoted": promoted, "docs": sum(len(v) for v in act.values())},
             "labels": {"licence_pending": "third-party public material: live in answers since 21 Oct; paid or student-facing use pending clearance",
                        "source_unconfirmed": "owner material not yet confirmed as MBang's own method (SOP library, 'thinking time')"},

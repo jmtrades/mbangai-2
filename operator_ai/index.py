@@ -1,5 +1,5 @@
 """Local BM25 retrieval (xAI exposes no embedding models to this key, so no vectors in v0)."""
-import math, pickle, re, time
+import json, math, os, pickle, re, time
 from collections import Counter, defaultdict
 from . import config, corpus
 
@@ -201,33 +201,227 @@ def _emb_key(ix):
     return embeddings._key(ix.chunks)
 
 def _owner_index_heap(sig, rebuild=False):
-    """The pre-scale1 path: unpickle (or build) the index into this process. Used once on a cold box and by scripts/kb_pack.py."""
-    global _INDEX
-    p = config.DATA_DIR / ("index.pkl" if sig is None else f"index_{sig}.pkl")
-    # fix5p: the compact form lives beside the legacy pickle (".c1.pkl"), so a rollback to older code still finds its own file
-    pc = p.with_name(p.stem + ".c1.pkl")
+    """The pre-scale1 path: read (or build) the index into this process. Used once on a cold box and by scripts/kb_pack.py.
+    P0-08: the file is index_<sig>.ix1.npz (flat numpy arrays + a JSON header, no pickle). A legacy index_<sig>[.c1].pkl is converted
+    once (_migrate_legacy) and never read again."""
+    pn = index_path(sig)
     if not rebuild:
-        for f in (pc, p):
-            if not f.exists(): continue
+        if pn.exists():
             try:
-                ix = pickle.load(open(f, "rb"))
-                if getattr(ix, "tf", None) is not None: ix._compact(); _dump(ix, pc)   # legacy pickle -> compact once (atomic write)
-                ix.sig = sig; return ix
-            except Exception:
-                continue
+                ix = load_file(pn); ix.sig = sig; return ix
+            except Exception as e:
+                print(f"index: {pn.name} unreadable ({type(e).__name__}: {e}); rebuilding")
+        ix = _migrate_legacy(sig, pn)
+        if ix is not None: ix.sig = sig; return ix
     ix = Index(corpus.build_chunks()); ix.sig = sig
-    _dump(ix, pc)
+    _dump(ix, pn)
     return ix
 
+# ---- P0-08: on-disk form of the heap index. No pickle: one uncompressed .npz of plain numpy arrays, read with allow_pickle=False ----
+FORMAT = 1
+SUFFIX = ".ix1.npz"
+MIGRATE_ON = lambda: _os.environ.get("OPERATOR_INDEX_MIGRATE", "1") != "0"   # "0": a legacy file is read in memory only, nothing is written or renamed
+_CAT_MAX = 0.5   # a text column with <= N*0.5 distinct values is stored as codes + a value table (same rule as kbstore)
+
+def index_path(sig, data_dir=None):
+    d = config.DATA_DIR if data_dir is None else data_dir
+    return d / (("index" if sig is None else f"index_{sig}") + SUFFIX)
+
+def _legacy_paths(sig, data_dir=None):
+    d = config.DATA_DIR if data_dir is None else data_dir
+    base = "index" if sig is None else f"index_{sig}"
+    return [d / f"{base}.c1.pkl", d / f"{base}.pkl"]   # fix5p compact form first, then the original
+
+def cache_files(data_dir=None):
+    """Every index cache file in the data dir, newest first: the new form plus legacy files not converted yet (never the .bak copies)."""
+    d = config.DATA_DIR if data_dir is None else data_dir
+    return sorted(list(d.glob("index*" + SUFFIX)) + list(d.glob("index*.pkl")), key=lambda p: p.stat().st_mtime, reverse=True)
+
+def read_any(p):
+    """For the maintenance scripts: an index file of either generation, read safely into memory; nothing is written."""
+    return load_file(p) if p.name.endswith(SUFFIX) else read_legacy(p)
+
+def _blob(strs):
+    import numpy as np
+    enc = [s.encode("utf-8", "surrogatepass") for s in strs]
+    off = np.zeros(len(enc) + 1, dtype=np.int64)
+    if enc: off[1:] = np.cumsum([len(e) for e in enc])
+    return np.frombuffer(b"".join(enc), dtype=np.uint8), off
+
+def _unblob(blob, off):
+    b = blob.tobytes(); o = off.tolist()
+    if not o or o[0] != 0 or o[-1] != len(b) or any(o[i] > o[i + 1] for i in range(len(o) - 1)): raise ValueError("bad text offsets")
+    return [b[o[i]:o[i + 1]].decode("utf-8", "surrogatepass") for i in range(len(o) - 1)]
+
+def _u32(a):
+    import numpy as np
+    if hasattr(a, "typecode") and a.itemsize == 4: return np.frombuffer(a, dtype=np.uint32)
+    return np.asarray(a, dtype=np.uint32)
+
+def _to_arrays(ix):
+    """The index as {name: numpy array}. Postings are three flat arrays (offsets, chunk ids, term counts), per-chunk fields are
+    columns, text is one utf-8 blob per column; the scalars sit in a JSON header stored as bytes."""
+    import numpy as np
+    from dataclasses import fields
+    if getattr(ix, "tf", None) is not None: ix._compact()
+    words = list(ix.post); n = len(ix.chunks)
+    if set(ix.df) - set(ix.post): raise ValueError("document frequencies without postings")
+    out = {}
+    out["vocab.blob"], out["vocab.off"] = _blob(words)
+    off = np.zeros(len(words) + 1, dtype=np.int64)
+    for j, w in enumerate(words): off[j + 1] = off[j] + len(ix.post[w][0])
+    ids = np.empty(int(off[-1]), dtype=np.uint32); tf = np.empty(int(off[-1]), dtype=np.uint32)
+    for j, w in enumerate(words):
+        a, f = ix.post[w]
+        if len(a) != len(f): raise ValueError("postings out of step")
+        ids[off[j]:off[j + 1]] = _u32(a); tf[off[j]:off[j + 1]] = _u32(f)
+    out["post.off"], out["post.ids"], out["post.tf"] = off, ids, tf
+    out["df"] = np.array([ix.df.get(w, 0) for w in words], dtype=np.int64)
+    out["len"] = np.array(_u32(ix.len), dtype=np.uint32)
+    if len(out["len"]) != n or ix.N != n: raise ValueError("chunk count out of step")
+    cols = []
+    for fld in fields(corpus.Chunk):
+        name = fld.name; vals = [getattr(c, name) for c in ix.chunks]   # a field added after an old index was written: the class default
+        if all(type(v) is bool for v in vals): out[f"c.{name}"] = np.array(vals, dtype=np.uint8); kind = "bool"
+        elif all(type(v) is int for v in vals): out[f"c.{name}"] = np.array(vals, dtype=np.int64); kind = "int"
+        else:
+            kind = "str" if all(type(v) is str for v in vals) else "json"
+            if kind == "json": vals = [json.dumps(v) for v in vals]       # anything else must be plain JSON data (raises otherwise)
+            uniq = list(dict.fromkeys(vals))
+            if len(uniq) <= max(1, int(n * _CAT_MAX)):
+                code = {v: i for i, v in enumerate(uniq)}; kind += "cat"
+                out[f"c.{name}.codes"] = np.array([code[v] for v in vals], dtype=np.int32); vals = uniq
+            out[f"c.{name}.blob"], out[f"c.{name}.off"] = _blob(vals)
+        cols.append([name, kind])
+    sig = getattr(ix, "sig", None)
+    meta = dict(format=FORMAT, N=ix.N, avg=ix.avg, k1=ix.k1, b=ix.b, built=getattr(ix, "built", time.time()), cols=cols,
+                sig=sig if isinstance(sig, str) else None, words=len(words), postings=int(off[-1]), written=time.time())
+    out["meta"] = np.frombuffer(json.dumps(meta).encode(), dtype=np.uint8)
+    return out
+
 def _dump(ix, p):
-    import os
+    """Atomic write (temp file + os.replace): a reader sees the old file, no file, or a complete new one. True when written."""
+    import numpy as np
     tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
     try:
-        with open(tmp, "wb") as f: pickle.dump(ix, f, protocol=pickle.HIGHEST_PROTOCOL)
-        os.replace(tmp, p)
-    except Exception:
+        arrays = _to_arrays(ix)
+        with open(tmp, "wb") as f: np.savez(f, **arrays)
+        os.replace(tmp, p); return True
+    except Exception as e:
+        print(f"index: {p.name} not written ({type(e).__name__}: {e})")
         try: os.unlink(tmp)
         except Exception: pass
+        return False
+
+def _meta(z):
+    m = z["meta"]
+    if m.dtype.kind != "u" or m.dtype.itemsize != 1: raise ValueError("bad header")
+    meta = json.loads(m.tobytes().decode())
+    if not isinstance(meta, dict) or meta.get("format") != FORMAT: raise ValueError("unknown index file format")
+    return meta
+
+def load_file(p):
+    """Read an .ix1.npz written by _dump into a compact Index. numpy refuses object arrays here (allow_pickle=False), so nothing in
+    the file can run code; a malformed file raises and the caller rebuilds."""
+    import numpy as np
+    from array import array
+    from dataclasses import fields
+    with np.load(p, allow_pickle=False) as z:
+        meta = _meta(z); n = int(meta["N"])
+        words = _unblob(z["vocab.blob"], z["vocab.off"])
+        off = z["post.off"].tolist(); ids = np.ascontiguousarray(z["post.ids"], dtype=np.uint32); tf = np.ascontiguousarray(z["post.tf"], dtype=np.uint32)
+        ln = np.ascontiguousarray(z["len"], dtype=np.uint32); df = z["df"].tolist()
+        if len(off) != len(words) + 1 or len(df) != len(words) or len(set(words)) != len(words): raise ValueError("vocabulary out of step")
+        if off[0] != 0 or off[-1] != len(ids) or len(ids) != len(tf) or any(off[i] > off[i + 1] for i in range(len(words))): raise ValueError("postings out of step")
+        if len(ln) != n or (len(ids) and int(ids.max()) >= n): raise ValueError("chunk ids out of range")
+        known = {f.name for f in fields(corpus.Chunk)}; names, cols = [], []
+        for name, kind in meta["cols"]:
+            if name not in known: continue                                 # a field the Chunk class no longer has
+            if kind == "bool": vals = [bool(v) for v in z[f"c.{name}"].tolist()]
+            elif kind == "int": vals = z[f"c.{name}"].tolist()
+            else:
+                vals = _unblob(z[f"c.{name}.blob"], z[f"c.{name}.off"])
+                if kind.startswith("json"): vals = [json.loads(v) for v in vals]
+                if kind.endswith("cat"): vals = [vals[i] for i in z[f"c.{name}.codes"].tolist()]   # equal values share one object
+            if len(vals) != n: raise ValueError(f"column {name} out of step")
+            names.append(name); cols.append(vals)
+    ix = Index.__new__(Index)
+    ix.chunks = [corpus.Chunk(**dict(zip(names, row))) for row in zip(*cols)] if n else []
+    ix.k1, ix.b, ix.N, ix.avg, ix.built = meta["k1"], meta["b"], n, meta["avg"], meta["built"]
+    ix.tf = None; ix.df = dict(zip(words, df)); ix.len = array("I"); post = {}
+    if ix.len.itemsize == 4:
+        ix.len.frombytes(ln.tobytes()); ib = memoryview(ids.tobytes()); fb = memoryview(tf.tobytes())
+        for j, w in enumerate(words):
+            a = array("I"); a.frombytes(ib[4 * off[j]:4 * off[j + 1]]); f = array("I"); f.frombytes(fb[4 * off[j]:4 * off[j + 1]]); post[w] = (a, f)
+    else:   # a platform whose C unsigned int is not 4 bytes: slower, same values
+        ix.len = array("I", ln.tolist())
+        for j, w in enumerate(words): post[w] = (array("I", ids[off[j]:off[j + 1]].tolist()), array("I", tf[off[j]:off[j + 1]].tolist()))
+    ix.post = post
+    return ix
+
+# The one-time conversion has to read the old file once. Only these names may be resolved while it does: the index class, the chunk
+# dataclass and the plain containers they are made of. Anything else in the stream (os.system, eval, a foreign class) is refused before
+# it is built or called. Stream opcodes can only call what find_class hands back, so nothing outside this set can run.
+_LEGACY_OK = {("operator_ai.index", "Index"), ("operator_ai.corpus", "Chunk"), ("collections", "Counter"), ("collections", "defaultdict"),
+              ("builtins", "list"), ("builtins", "dict"), ("builtins", "set"), ("builtins", "tuple"), ("builtins", "object"),
+              ("array", "array"), ("array", "_array_reconstructor"), ("copyreg", "_reconstructor"),
+              # the same containers under the names a protocol <= 2 stream uses for them
+              ("__builtin__", "list"), ("__builtin__", "dict"), ("__builtin__", "set"), ("__builtin__", "tuple"), ("__builtin__", "object"),
+              ("copy_reg", "_reconstructor")}
+
+class _LegacyReader(pickle.Unpickler):
+    def find_class(self, module, name):
+        if (module, name) not in _LEGACY_OK:
+            raise pickle.UnpicklingError(f"legacy index refused: {module}.{name} is not an index type")
+        return super().find_class(module, name)
+
+def read_legacy(p):
+    """A pre-P0-08 index file, through the restricted reader. Raises pickle.UnpicklingError on anything that is not a plain index."""
+    try:
+        with open(p, "rb") as f: ix = _LegacyReader(f).load()
+    except pickle.UnpicklingError: raise
+    except Exception as e:
+        raise pickle.UnpicklingError(f"legacy index unreadable: {type(e).__name__}: {e}") from None
+    if type(ix) is not Index or not isinstance(getattr(ix, "chunks", None), list) or any(type(c) is not corpus.Chunk for c in ix.chunks):
+        raise pickle.UnpicklingError("legacy index refused: the file does not hold an index")
+    if not all(hasattr(ix, a) for a in ("post", "df", "len", "N", "avg", "k1", "b")):
+        raise pickle.UnpicklingError("legacy index refused: incomplete index")
+    if getattr(ix, "tf", None) is not None: ix._compact()
+    else: ix.tf = None
+    return ix
+
+def _migrate_legacy(sig, pn):
+    """One time: legacy index_<sig>[.c1].pkl -> index_<sig>.ix1.npz, old file(s) kept as <name>.bak (never deleted, never read again).
+    Where this process cannot write (read-only or store-managed data dir) or OPERATOR_INDEX_MIGRATE=0, the index is still loaded
+    safely in memory and the file is left alone. A refused file is left where it is and the caller rebuilds from the corpus."""
+    for f in _legacy_paths(sig, pn.parent):
+        if not f.exists(): continue
+        try: ix = read_legacy(f)
+        except Exception as e:
+            print(f"index: legacy file {f.name} not used ({e})"); continue
+        ix.sig = sig
+        if not MIGRATE_ON():
+            print(f"index: legacy file {f.name} loaded in memory (OPERATOR_INDEX_MIGRATE=0, nothing written)"); return ix
+        if not (_dump(ix, pn) and _written_ok(pn, ix)):
+            print(f"index: legacy file {f.name} loaded in memory; conversion not written here, it will be tried again next start"); return ix
+        for g in _legacy_paths(sig, pn.parent):
+            if not g.exists(): continue
+            bak = g.with_name(g.name + ".bak"); i = 0
+            while bak.exists(): i += 1; bak = g.with_name(f"{g.name}.bak.{i}")   # never overwrite an earlier backup
+            try: os.replace(g, bak)
+            except OSError as e: print(f"index: could not rename {g.name} ({type(e).__name__}); {pn.name} is used from now on anyway")
+        print(f"index: converted {f.name} -> {pn.name} ({ix.N} chunks); the old file is kept as {f.name}.bak")
+        return ix
+    return None
+
+def _written_ok(p, ix):
+    """Cheap check before the old file is renamed: the new file opens and its header matches what was written."""
+    import numpy as np
+    try:
+        with np.load(p, allow_pickle=False) as z: m = _meta(z)
+        return m["N"] == ix.N and m["words"] == len(ix.post)
+    except Exception as e:
+        print(f"index: {p.name} failed its check ({type(e).__name__}: {e})"); return False
 
 def column(ix, name):
     """Per-chunk values of one field without building Chunk objects on a packed index (scale1)."""

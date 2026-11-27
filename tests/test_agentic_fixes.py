@@ -128,7 +128,6 @@ def test_member_workspace_gets_labelled_general_guidance_not_a_refusal(monkeypat
     monkeypatch.setattr(llm, "available", lambda: True)
     monkeypatch.setattr(llm, "chat", lambda *a, **k: ({"answer": "Pick one niche. Message 20 people you know today. Your move today: write the list."}, 0.01))
     out = coach._best_practice("How do I get my first 3 clients?")
-    out2 = out
     assert out and not out.startswith(coach.CLIENT_BP_LABEL) and "20 people" in out   # fix3: no stock banner on member answers
     for bad in ["MBang says pick one niche.", "The course covers this: pick a niche.", "Haynes would say pick a niche."]:
         monkeypatch.setattr(llm, "chat", lambda *a, _b=bad, **k: ({"answer": _b + " Your move today: act."}, 0.01))
@@ -233,7 +232,6 @@ def test_funnel_thank_you_aliases_redirect_to_confirm(monkeypatch):
     with pytest.raises(HTTPException): sites.site_page("abc", "nope", None)
 
 def test_background_threads_keep_the_member_workspace():
-    import contextvars
     from operator_ai import ad_research, db
     seen = {}
     with db.use("/tmp/opai-ctx-test.db"):

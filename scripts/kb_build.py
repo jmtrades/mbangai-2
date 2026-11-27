@@ -23,11 +23,11 @@ def snapshot():
 
 def load_reuse():
     """Vectors of the currently live index (legacy index.pkl or the active snapshot), keyed by (chunk id, text length)."""
-    import pickle, numpy as np
-    from operator_ai import embeddings
-    for p in sorted(config.DATA_DIR.glob("index*.pkl"), key=lambda p: p.stat().st_mtime, reverse=True):
+    import numpy as np
+    from operator_ai import embeddings, index
+    for p in index.cache_files():   # P0-08: .ix1.npz, or a legacy file through the restricted reader; never plain pickle
         try:
-            chunks = pickle.load(open(p, "rb")).chunks; e = embeddings.EMB_DIR / f"emb_{embeddings._key(chunks)}.npy"
+            chunks = index.read_any(p).chunks; e = embeddings.EMB_DIR / f"emb_{embeddings._key(chunks)}.npy"
             if e.exists():
                 m = np.load(e)
                 for c, v in zip(chunks, m): embeddings.REUSE.setdefault((c.id, len(c.text)), v)

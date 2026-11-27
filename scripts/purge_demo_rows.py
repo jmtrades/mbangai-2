@@ -11,7 +11,7 @@ data/backups/purge_demo_<stamp>/ and then deletes only these sample rows:
 Queue items flagged demo=1 are listed, never deleted (they may be the owner's own practice-mode drafts; decide in the queue).
 
 Usage:  .venv/bin/python scripts/purge_demo_rows.py [--data DIR] [--apply]"""
-import argparse, shutil, sqlite3, sys, time
+import argparse, sqlite3, sys, time
 from pathlib import Path
 
 TABLES = ["ws_files", "outreach_practice_prospects", "ghl_contacts", "checkins"]

@@ -2,7 +2,6 @@
 Offline only: httpx/net is monkeypatched, keys are fake, ledgers live in tmp_path. No provider is reached."""
 import json
 import re
-import uuid
 from pathlib import Path
 
 import pytest

@@ -6,7 +6,7 @@ resolved and checked) and live evidence retrieved from the owner corpus (Kajabi 
 Every step goes through the self-critique pass and lands in the approval queue as a DRAFT (meta.client_asset=True). Nothing is
 published or sent: pages are static HTML previews served only to signed-in owner/coach users. AI slots stay inactive at
 token budget 0; each step says what an AI pass would add."""
-import html, json, re, time
+import html
 from pathlib import Path
 from . import config, db, critique, tools, settings, guardrails
 from .runtime import Run, scrub
@@ -259,7 +259,7 @@ def run(student=None, _started=None, by="owner"):
     out_steps, prev = [], None
     n = len(STEPS)
     for i, (key, label, kind, fn, q) in enumerate(STEPS):
-        def do(fn=fn, kind=kind, key=key, label=label, q=q):
+        def do(fn=fn, kind=kind, key=key, label=label, q=q, prev=prev, i=i):
             body, cites, ai_note = fn(d)
             body = scrub(body)
             res = [x for x in (critique.resolve(x) for x in cites) if x]

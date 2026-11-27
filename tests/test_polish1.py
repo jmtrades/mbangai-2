@@ -1,5 +1,5 @@
 """polish1: reply/zip/currency/tier/citation polish (deterministic, no AI)."""
-import os, subprocess, sys, zipfile
+import subprocess, sys, zipfile
 
 
 def test_no_fake_footage():

@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 
 os.environ.setdefault("OPERATOR_FLOWS_WORKER", "0")
 from operator_ai import auth, buyer, connections, db, goals, goal_adapters as GA, goal_engine as GE, journey as J, settings, tenancy, threads
-from operator_ai import booking_state as B, browser_service as bs, ecommerce as E, exec_hub as hub, flows as F, llm, member_memory as MM
+from operator_ai import booking_state as B, browser_service as bs, ecommerce as E, exec_hub as hub, llm
 from operator_ai import book_funnel as BF, challenge as C, refund_executor as RX, refund_triage as RT, rev_share as RS, signup_mail
 from operator_ai import task_events as TE, webinar_system as WS, webinarrun as WR
 from operator_ai.agentpc import browser_session as bsn, sandbox as sb, viewer_auth as va

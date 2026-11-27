@@ -6,7 +6,7 @@ ads that really rendered (a failed ad is refunded) and only the ads paid for ren
 the member's own audio is never re-voiced; library b-roll is only ever the same member's own upload; packages and libraries are invisible to
 another member and another workspace; link import (Drive / Dropbox normalising, private addresses refused at every redirect hop, 1 GB cap,
 HTML pages refused, Vimeo without yt-dlp answers honestly); the filming script; limits; the per-ad price."""
-import json, shutil, subprocess, uuid, pytest
+import json, shutil, uuid, pytest
 from pathlib import Path
 from operator_ai import tenancy, db, credits, price_book, cost_confirm, uploads, video_ads as VA, footage_ads as FA, footage_import as FI, agent_video as AV
 from tests.test_video_ads import _mk, words_for, needs_ffmpeg

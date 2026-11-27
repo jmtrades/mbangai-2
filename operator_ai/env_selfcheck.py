@@ -2,7 +2,7 @@
 Names only, never values (not even a length or a prefix). Each name says whether the canonical OPERATOR_* name or one of its
 collected aliases (oauth_connect.ENV_ALIAS) satisfied it, and which alias, so a Render env list can be audited at a glance.
 Logged once at startup and shown in the owner System panel (GET /api/owner/command/env)."""
-import logging, os
+import logging
 
 log = logging.getLogger("operator_ai.env_selfcheck")
 

@@ -1,6 +1,6 @@
 """Kajabi weekly_20 is excluded everywhere, and promotion of drugs/stimulants/prescription medication never reaches the KB,
 retrieval or an outgoing draft (Junior via Grok Bot, 21 Oct 14:49; refs/mbang_kajabi/reports/batch_17.md item 5)."""
-import importlib.util, json, sys
+import importlib.util, json
 from pathlib import Path
 from operator_ai import content_policy as cp, corpus, guardrails, index
 
@@ -182,7 +182,6 @@ def test_kajabi_cron_and_index_honour_weekly_29_31_32(tmp_path):
     assert not cp.segment_drop("kajabi:28bli82xop", str(p), 1, 1, "")
     assert cp.segment_drop("kajabi:28bli82xop", str(p), 2, 2, "") and cp.segment_drop("kajabi:28bli82xop", str(p), 3, 3, "")
     assert not cp.segment_drop("kajabi:28bli82xop", str(p), 4, 4, "")
-    from operator_ai import corpus
     from operator_ai.corpus import Chunk
     drops = [Chunk("kajabi:28bli82xop#2", "kajabi:28bli82xop", "transcript", "t", str(p), 2, 2, "b", "ok")]
     assert all(cp.blocked_chunk(c) for c in drops)

@@ -6,7 +6,7 @@ research and angle picking are real model calls. Honest where keys are needed: i
 image model is wired in), the campaign is a PRACTICE build on the mock ad account, and the prospect list is a search plan with fit
 criteria, because keyless public search from this server is blocked (DuckDuckGo bot check, Overpass timeouts, checked 29 Oct 03:30).
 Nothing is sent, scraped from behind a login, or bought."""
-import ipaddress, json, re, socket
+import ipaddress, re, socket
 from urllib.parse import urlparse, urljoin
 from . import llm, voice_style
 

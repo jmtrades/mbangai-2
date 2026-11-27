@@ -1,5 +1,5 @@
 """Shared boot for the agentic-hard lane suites: STAGING-only data dir, egress blocked, no LLM, no real accounts."""
-import os, sys
+import os
 os.environ.setdefault("OPERATOR_DISABLE_LLM", "1")
 os.environ.setdefault("OPERATOR_DEMO_DB", os.path.join(os.environ.get("OPERATOR_DATA_DIR", "/nonexistent"), "operator.db"))   # labelled DEMO sandbox db
 from evals import env

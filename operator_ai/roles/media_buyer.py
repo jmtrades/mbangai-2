@@ -4,7 +4,7 @@ Builds on the PRACTICE (mock) ad account through actions.propose: creates are PA
 budget/status change is an approval card. Real Meta/Google/TikTok launches stay on the existing approval-gated adapters."""
 from __future__ import annotations
 import re
-from .. import actions, db
+from .. import actions
 from . import core
 
 PRACTICE = "act_PRACTICE_ROLES"   # role-built objects only: a separate, EMPTY labelled practice (mock) account - no real money, no real Meta

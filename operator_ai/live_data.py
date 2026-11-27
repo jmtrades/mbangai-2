@@ -10,9 +10,9 @@ Sources (all read-only; nothing is copied into the repo, the KB, the pitch, the 
 PRIVACY: these files name real third parties. Access needs role=owner AND a non-demo account (auth.demo=0), so the demo owner used
 in the pitch never sees it. Audit lines carry counts only; prospects are addressed by an opaque id (never a handle) in URLs.
 Nothing here writes to the approval queue or sends anything: lead-rescue drafts are shown to the owner, not queued."""
-import csv, datetime as dt, hashlib, json, os, re
+import csv, datetime as dt, hashlib, os, re
 from pathlib import Path
-from . import config, db
+from . import db
 
 def _p(env, default):
     from . import tenancy
@@ -239,9 +239,9 @@ LOGINS = [
  {"feature": "Telegram bot", "needs": "A bot token from @BotFather (/newbot), and a public HTTPS URL for the webhook (see hosting).", "login": "Any Telegram account (phone number) to talk to BotFather"},
  {"feature": "Slack bot", "needs": "A Slack app installed to the workspace: bot token (xoxb-...) and signing secret; scopes app_mentions:read, chat:write, im:history; Events URL (needs hosting).", "login": "Slack workspace admin login (api.slack.com/apps)"},
  {"feature": "Payments and member webhooks", "needs": "A Stripe restricted key (read: customers, subscriptions, charges) and a webhook signing secret for checkout.session.completed / customer.subscription.deleted / charge.refunded.", "login": "Stripe account owner/admin login"},
- {"feature": "SMS and phone voice", "needs": "A Twilio (or similar) account SID + auth token, one purchased phone number (a paid item: needs Junior's OK), and A2P 10DLC registration for US SMS.", "login": "Twilio console login"},
+ {"feature": "SMS and phone voice", "needs": "A Twilio (or similar) account SID + auth token, one purchased phone number (a paid item: needs the owner's OK), and A2P 10DLC registration for US SMS.", "login": "Twilio console login"},
  {"feature": "Web voice (STT/TTS)", "needs": "A speech provider API key (paid per minute; needs AI/voice budget) and MBang's written consent for any voice likeness.", "login": "Provider console login"},
  {"feature": "Google Drive source sync", "needs": "OAuth client (or a service account shared on the folder) with drive.readonly, plus the folder id.", "login": "Google account that owns the Drive folder"},
- {"feature": "Mailbox (email channel)", "needs": "An inbound route (e.g. a forwarding address or IMAP read) and a sending domain with SPF/DKIM. SENDING IS UNDER A FULL STOP: inbound read only until Junior lifts it.", "login": "Mail provider admin login"},
- {"feature": "Hosting (public minis, embed, webhooks)", "needs": "A host with HTTPS and a domain or subdomain (DNS access), and Junior's approval to publish.", "login": "Hosting account login + DNS (registrar) login"},
+ {"feature": "Mailbox (email channel)", "needs": "An inbound route (e.g. a forwarding address or IMAP read) and a sending domain with SPF/DKIM. SENDING IS UNDER A FULL STOP: inbound read only until the owner lifts it.", "login": "Mail provider admin login"},
+ {"feature": "Hosting (public minis, embed, webhooks)", "needs": "A host with HTTPS and a domain or subdomain (DNS access), and the owner's approval to publish.", "login": "Hosting account login + DNS (registrar) login"},
 ]

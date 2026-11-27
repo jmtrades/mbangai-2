@@ -1,6 +1,5 @@
 """Connect Meta + run ads: HTTP surface for the cards (meta_ads.py does the work; agent_meta.py is the chat side).
 Spend (launch, scale up) only ever happens through an owner's approve tap. Pausing is an approval card too. Tokens never leave the server."""
-import os
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from . import auth, meta_ads

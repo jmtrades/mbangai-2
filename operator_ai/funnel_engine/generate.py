@@ -6,7 +6,7 @@
   * the countdown targets the member's real event start; replay text matches their setting;
   * thank-you page: progress framing, countdown, calendar steps (Google, Apple/ICS, Outlook), optional video, survey;
   * Lead/CompleteRegistration fire only after the server accepts the registration, never on visiting the thank-you page."""
-import json, os, re
+import json, re
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 from . import sections as S

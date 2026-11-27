@@ -4,9 +4,8 @@ fetch and every model answer is faked."""
 import re
 from pathlib import Path
 
-import pytest
 
-from operator_ai import llm, member_context, tenancy, tools
+from operator_ai import llm, member_context, tools
 from operator_ai.agents import coach, reviewer as RV
 from tests.test_addendum_g_reviews_credits import _offline, _wait, member  # noqa: F401  (member is a pytest fixture)
 

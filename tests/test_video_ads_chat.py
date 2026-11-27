@@ -1,8 +1,7 @@
 """Video ads in chat: routing (attached video + 'cut this into ads'), the tool emitting the card with hooks + reasons, big/odd uploads,
 and the A/B hook test on the PRACTICE Meta account: nothing uploaded before the tap, videos uploaded to the practice library after,
 one ad set per hook, failed upload rolls back, students blocked. Self-made DEMO clips only; speech-to-text is faked."""
-import json, os, shutil, subprocess, time, uuid, pytest, httpx
-from types import SimpleNamespace
+import shutil, subprocess, uuid, pytest, httpx
 from operator_ai import tenancy, meta_ads, meta_graph, agent, agent_plus as AP, agent_video as AV, video_ads as VA, uploads
 from operator_ai.meta_graph import PracticeGraph
 from operator_ai.live import net

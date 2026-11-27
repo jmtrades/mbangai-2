@@ -8,7 +8,7 @@ the FULL numbered body text, so a reviewer reads the original surrounding text r
 the store is written. Packs are working files, not evidence; the reviewed records go to docs/procedure_ledger/review/.
 
 Usage: python scripts/procedure_review_pack.py --out <dir> [--batches 13]"""
-import argparse, hashlib, json, os, sys
+import argparse, hashlib, json, os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]

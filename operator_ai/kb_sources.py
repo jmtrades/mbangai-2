@@ -37,7 +37,7 @@ CORPORA = {
                         urls=["file:///workspace/refs/mbang_all/"]),
     # Same folder: 5 YouTube breakdowns + 4 transcripts obtained via a public third-party transcript site. Held, never live.
     "owner_pending": dict(author="MBang", licence_status=PENDING, source="youtube_transcript_site",
-                          method_internal="MBang YouTube (transcript-site copies; held for Junior's decision)", method_label="Programme method",
+                          method_internal="MBang YouTube (transcript-site copies; held for the owner's decision)", method_label="Programme method",
                           urls=["https://www.youtube.com/channel/UClZxqXDyAqwECYhoupV8OjQ/videos"]),
     "ref_ads_funnels": dict(author="Jeremy Haynes", licence_status=PUBLIC_UNLICENSED, source="youtube",
                             method_internal="Haynes high-ticket ads & funnels method", method_label="High-ticket ads method",
@@ -236,7 +236,7 @@ def vtt_to_lines(vtt, words_per_line=45):
         if line.isdigit(): continue
         txt = re.sub(r"\s+", " ", _TAG.sub("", line)).replace("&gt;", ">").replace("&lt;", "<").replace("&amp;", "&").replace("&nbsp;", " ").strip()
         if txt and not txt.startswith("["): cues.append((cur_t, txt))
-    words, out_words = [], []          # de-duplicate rolling captions: drop a cue line identical to the previous kept line
+    words, _out_words = [], []          # de-duplicate rolling captions: drop a cue line identical to the previous kept line
     prev = None
     for t, txt in cues:
         if txt == prev: continue

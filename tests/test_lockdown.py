@@ -48,7 +48,7 @@ def test_L6_public_probes_are_short(monkeypatch):
 
 
 def test_L3_draft_pages_404_anonymously_and_open_for_the_owner(monkeypatch):
-    from operator_ai import tenancy, sites, auth, db
+    from operator_ai import tenancy, sites
     from tests.exec_fakes import tenant, OWNER
     c = _pub(monkeypatch)
     t = tenant()

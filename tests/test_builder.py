@@ -74,7 +74,7 @@ def test_own_business_is_labelled_demo_and_banned_names_stripped(env):
     assert d.post("/api/builder/build", json={"business": {"name": ""}}).status_code == 400
 
 def test_ai_pass_rewrites_then_guardrail_and_deadline_fall_back(env, monkeypatch):
-    from operator_ai import departments, llm, db
+    from operator_ai import departments, llm
     monkeypatch.setattr(departments, "ai_status", lambda: {"on": True, "why": "test"})
     d = env["d"]; b = d.post("/api/builder/build", json={"preset": "physio"}).json()
     good = {"items": [{"body": "Hi Priya, it is built for first-marathon runners and fits around your runs. What is your goal for the next three months?"},

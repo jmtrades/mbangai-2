@@ -1,12 +1,12 @@
 """CLAUDE_ADDENDUM_GAPS section 1: G1 member-page isolation, G2 forged X-Forwarded-For, G3 password hashing, G4 error tracking + alerts,
 G5 off-site backups, G6 staging load test guard, G7 CI on staging, G9 HEAD, G10 branded 404, G12 mock payment routes, G37 disclosure
 policy. Offline: every HTTP call (error tracker, alert webhook, S3 bucket) is faked."""
-import hashlib, io, json, os, re, sqlite3, tarfile, time, uuid
+import hashlib, json, os, re, sqlite3, tarfile, time, uuid
 from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from starlette.requests import Request
-from operator_ai import app as A, auth, buyer, db, edge_guard, ops_alerts, offsite_backup as OB, public_site, sites, upkeep
+from operator_ai import app as A, auth, buyer, db, edge_guard, ops_alerts, offsite_backup as OB, sites, upkeep
 
 ROOT = Path(__file__).resolve().parents[1]
 

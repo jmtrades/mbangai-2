@@ -110,7 +110,7 @@ def main():
                 t = lab / f"tile{i}.jpg"
                 ff("-i", str(fr), "-vf", f"scale=270:480:force_original_aspect_ratio=decrease,pad=270:520:(ow-iw)/2:(480-ih)/2:black,drawtext=fontfile=font.ttf:textfile=t{i}.txt:fontsize=13:fontcolor=white:x=6:y=494", str(t), cwd=lab)
                 tiles.append(t)
-            cols = min(6, len(tiles)); rows = -(-len(tiles) // cols)
+            cols = min(6, len(tiles))
             args = []
             for t in tiles: args += ["-i", str(t)]
             layout = "|".join(f"{(i % cols) * 270}_{(i // cols) * 520}" for i in range(len(tiles)))

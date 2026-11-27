@@ -67,7 +67,7 @@ def test_full_flow_saved_everywhere_and_never_reasked(env):
     assert again["done"] and not again["needed"]       # never shown again
 
 def test_context_uses_profile(env):
-    from operator_ai import mbang, db, tenancy
+    from operator_ai import mbang, tenancy
     me = env["a"].get("/api/me").json()
     tid = me["tenant"]["id"]
     with tenancy.use(tid):

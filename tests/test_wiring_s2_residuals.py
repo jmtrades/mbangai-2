@@ -1,7 +1,7 @@
 """CLAUDE_WIRING_TEST_ACCOUNTS_2026-11-23 section 2: residual checks on NEW-06 / NEW-07 after push C, with the JI-04 default (found leads
 are only "suggested" until a member approves each one). The NEW-06 / NEW-07 suites cover the approved-lead flow; these cover the default
 and assert that every production inbound path really calls the opt-out hook (not only a unit test of on_reply)."""
-import pathlib, re, uuid
+import pathlib, uuid
 import pytest
 from operator_ai import tenancy, db, lead_search, prospect_finder, member_context, erasure
 
@@ -69,7 +69,6 @@ def test_approving_a_suggested_lead_that_has_opted_out_meanwhile_refuses_it(ws):
 
 def test_goal_prospects_respect_the_default_and_the_goal_drafts_no_opener_for_a_suggested_lead(ws, monkeypatch):
     """NEW-06 + JI-04: the goal path inserts through lead_search._save_lead (so the default applies) and tool_openers skips suggested leads."""
-    from operator_ai import goals
     src = (ROOT / "goals.py").read_text(encoding="utf-8")
     body = src[src.index("def tool_prospects"):src.index("def tool_openers")]
     assert "lead_search._save_lead(" in body and "INSERT INTO leads" not in body

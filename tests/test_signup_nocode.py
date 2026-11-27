@@ -217,7 +217,7 @@ def test_logout_ends_the_server_side_session(env):
 
 def test_reset_by_email_link(env):
     c, j, _ = _signup(env, "kim@shop.example")
-    n0 = len(_outbox())
+    len(_outbox())
     r = _c(env).post("/api/auth/reset/start", json={"email": "Kim@Shop.example"})
     assert r.status_code == 200 and "reset link" in r.json()["message"] and r.json()["dev_token"].startswith("PR-")
     tok = _token_from_outbox("kim@shop.example", "reset"); assert tok == r.json()["dev_token"]

@@ -25,8 +25,13 @@ if (appOnly && files.has(appOnly)) { console.error("door-assets: the app entry l
 // the public door is neutral until the proxy says otherwise (/api/door): no owner name may be baked into a public file
 // Addendum section 1 (8 Nov 2026): the product name "MBang AI" IS the public brand and may appear; any other mention of the
 // programme owner as a person ("MBang's ...") or an outside author, or the "MBank" misspelling, still fails the build.
+// v5 decision 1: the same rule file the server and check.mjs use (operator_ai/brand_rule.json). Minified bundles are
+// case-sensitive here on purpose (identifiers such as "mbang" route keys are not text a visitor reads).
+const brandRule = JSON.parse(readFileSync(fileURLToPath(new URL("../../operator_ai/brand_rule.json", import.meta.url)), "utf8"));
 const owner = /Haynes|MBank|M-?Bang(?! AI\b)/;
-const leak = [...files].filter((f) => /\.(js|css|html)$/.test(f) && owner.test(readFileSync(join(dist, "assets", f), "utf8")));
+const shared = brandRule.rules.filter((r) => ["misspelling", "internal"].includes(r.kind)).map((r) => new RegExp(r.pattern, ""));
+const banned = (t) => owner.test(t) || shared.some((rx) => rx.test(t));
+const leak = [...files].filter((f) => /\.(js|css|html)$/.test(f) && banned(readFileSync(join(dist, "assets", f), "utf8")));
 if (leak.length) { console.error(`door-assets: owner name inside public door files: ${leak.join(", ")}`); process.exit(1); }
 writeFileSync(join(dist, "door-assets.json"), JSON.stringify({ entry: mf[entry].file, assets: [...files].sort() }, null, 1));
 rmSync(join(dist, ".vite"), { recursive: true, force: true });   // the full manifest lists every chunk name: don't ship it

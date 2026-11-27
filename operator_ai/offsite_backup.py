@@ -16,7 +16,7 @@ Settings (Render env vars; names only are ever printed):
 upkeep runs upload() after each daily backup and drill() weekly: the drill downloads the newest off-site copy, decrypts it, unpacks it
 into an isolated temp directory, runs PRAGMA integrity_check on every database in it and reports RTO (seconds) and RPO (age of the copy).
 """
-import base64, datetime as _dt, hashlib, hmac, json, os, shutil, sqlite3, struct, tarfile, tempfile, time
+import base64, datetime as _dt, hashlib, hmac, os, shutil, sqlite3, struct, tarfile, tempfile, time
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 from xml.etree import ElementTree as ET

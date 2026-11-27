@@ -2,7 +2,7 @@
 Speech-to-text is a fake (word timings injected), so this runs offline. Covers: hooks + reasons, filler/dead-air removal,
 crops/lengths/captions/thumbnail renders, edge cases (wrong format, audio-only, too short, silent, music-only, claims),
 and the A/B hook test behind the approval gate on the PRACTICE Meta account (incl. a failed upload rolling back)."""
-import json, shutil, subprocess, time, uuid, pytest
+import shutil, subprocess, uuid, pytest
 from pathlib import Path
 from operator_ai import video_ads as VA
 

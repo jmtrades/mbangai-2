@@ -1,6 +1,5 @@
 """Retest 29b01706 (20 Nov 17:30 UK): not-covered honesty (n01 / TikTok Shop), visual fallback for v12/v19/v21, A15 cut-short
 build closing line and half price. No model calls."""
-import types
 
 from operator_ai import completeness as C, usage, visual_knowledge as vk
 from operator_ai.agents import coach

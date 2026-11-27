@@ -3,7 +3,7 @@
 CAPABILITIES says exactly what this is: DEMO/mock storage. It is NOT a HubSpot connection, NOT a live export, and NOT proof
 that a HubSpot -> GoHighLevel migration works against real accounts. operator_ai/migration.py consumes export_inventory()
 as a CONTROLLED fixture; a licensed read-only export from a real source account belongs to the Builder (never raw logins)."""
-import json, time, uuid
+import time, uuid
 from .. import db
 
 CAPABILITIES = {

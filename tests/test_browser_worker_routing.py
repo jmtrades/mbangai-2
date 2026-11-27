@@ -3,7 +3,7 @@ The "other process" is a stand-in HTTP server on loopback; no browser runs and n
 import http.server, json, threading, time
 import pytest
 from fastapi.testclient import TestClient
-from operator_ai import auth, db, tenancy
+from operator_ai import auth, db
 from operator_ai.agentpc import browser_session as bsn
 from operator_ai import api_browser as AB
 

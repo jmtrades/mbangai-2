@@ -115,7 +115,7 @@ XAI_EDIT_INPUT_MODEL = "grok-imagine-image:edit-input"   # pricing-table key for
 def xai_image(prompt, dest, aspect="1:1", image_bytes=None, image_mime="image/png", member=None):
     """One image from xAI (generate, or edit when image_bytes is given). Writes dest, returns {"path","model","usd"}. The key is read
     from env/secrets here only and never logged, returned or put in an error."""
-    import base64, json, time, urllib.request, urllib.error
+    import base64, json, urllib.request, urllib.error
     if not xai_image_on(): raise BlockedProvider(MSG.format(what="xAI image generation (OPERATOR_IMAGE_PROVIDER is not xai)"))
     model = xai_image_model()
     url = "https://api.x.ai/v1/images/" + ("edits" if image_bytes else "generations")
@@ -206,7 +206,6 @@ def generate(kind, prompt, provider=PROVIDER, **settings):
 # Docs: https://docs.higgsfield.ai/docs (quickstart, polling, request status). Auth header: "Key {key_id}:{key_secret}".
 # Credentials: env HIGGSFIELD_API_KEY="KEY_ID:KEY_SECRET" (or HF_API_KEY_ID + HF_API_KEY_SECRET), env or the secrets file.
 # Never logged, stored, returned or put in an exception message.
-import os as _os
 API = "https://api.higgsfield.ai"
 ENDPOINTS = {  # locked models -> public API workflow endpoints
     ("image", "flare"): "/marketing-studio/image/flare",          # GPT Image 2.5 Flare

@@ -3,7 +3,7 @@ lead search, so the do-not-contact / erasure check (fail-closed) and the source 
 to a goal is never inserted or drafted; every goal opener ends with the opt-out line; a goal lead shows "Found on ..."."""
 import json
 import pytest
-from operator_ai import tenancy, db, goals, prospect_scan, lead_search, erasure, threads
+from operator_ai import tenancy, db, goals, lead_search, erasure, threads
 from tests.exec_fakes import tenant as _tenant, OWNER
 pytestmark = pytest.mark.usefixtures("lead_auto_add_on")   # JI-04: these tests cover leads already in Leads (owner auto-add on); the default is tests/test_ji04_lead_auto_add_off.py
 

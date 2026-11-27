@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from . import config, db, index, corpus, llm, guardrails, seed, auth, jobs, pipeline, actions, settings, evaluation
 from . import validate as V
 from .runtime import launch as _launch, scrub, scrub_ref
+from .member_surface import rebuilt as _rebuilt   # a rewritten answer keeps every header, repeated Set-Cookie lines included
 
 def ai_budget():
     """Approved AI token budget (settings.ai_token_budget, default 0 = no AI spend approved). Not editable via /api/settings."""
@@ -261,8 +262,7 @@ async def _idem_mw(request: Request, call_next):
         return resp
     chunks = [c async for c in resp.body_iterator]; body = b"".join(c if isinstance(c, bytes) else c.encode() for c in chunks)
     await asyncio.to_thread(_AS.idem_finish, k, resp.status_code, body, ct)
-    hdrs = {h: v for h, v in resp.headers.items() if h.lower() not in ("content-length",)}
-    return Response(body, status_code=resp.status_code, headers=hdrs, media_type=None)
+    return _rebuilt(resp, body)
 
 from .connections import ConnValueError as _ConnValueError
 from .action_safety import ActionError as _ActionError
@@ -465,8 +465,7 @@ async def _bind_db(request: Request, call_next):
                 else: raw = await asyncio.to_thread(lambda: _at.member_text(raw) if _at.needs_pass(raw) else raw)
                 txt = member_json_text(raw, _pg) if len(raw) < 20000 else await asyncio.to_thread(member_json_text, raw, _pg)
                 txt = _msurface.unmask(txt, _keep)
-                hdrs = {k: v for k, v in resp.headers.items() if k.lower() not in ("content-length", "content-type")}
-                return Response(txt.encode(), status_code=resp.status_code, headers=hdrs, media_type="application/json")
+                return _rebuilt(resp, txt.encode(), "application/json")
             return resp
         finally: _ss.SV.reset(_svt)
     tok = db.bind(_db_for(request))
@@ -499,8 +498,7 @@ async def _student_json(resp):
         x = _at.member_text(x) if _at.needs_pass(x) else x
         return member_json_text(x, True)   # programme member: MBang stays, outside authors / paths / owner name / vendors go
     txt = _clean(raw) if len(raw) < 20000 else await asyncio.to_thread(_clean, raw)
-    hdrs = {k: v for k, v in resp.headers.items() if k.lower() not in ("content-length", "content-type")}
-    return Response(txt.encode(), status_code=resp.status_code, headers=hdrs, media_type="application/json")
+    return _rebuilt(resp, txt.encode(), "application/json")
 
 from . import api_v3 as _v3
 app.include_router(_v3.router)
@@ -639,6 +637,8 @@ def _clean_saved_answer(r):
     return r
 
 def _classic(): return (STATIC / "index.html").read_text(encoding="utf-8").replace("{{BRAND}}", config.brand())   # platform chrome: the product name (addendum s.1), not the editable business-brand setting
+# P0-04: the classic page is one file with an inline script and inline handlers, so its policy allows inline script but nothing off this origin.
+_CLASSIC_CSP = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'self'"
 def _anon(request):
     """Phase 4 (door_gate): no live session on this request (the middleware has already bound the right workspace database)."""
     if request is None: return False
@@ -650,8 +650,8 @@ def home(request: Request = None):
     """The new interface (web/dist) is the default since 21 Oct 12:53 BST; the classic UI stays reachable at /classic/.
     If the new UI isn't built, / falls back to the classic UI so the app never shows a blank page.
     Phase 4: a visitor without a session gets the public landing page (door.html) only; members get the app."""
-    if not (WEB_DIST / "index.html").exists(): return HTMLResponse(_classic())
-    from . import live_ops as _lo_home, door_gate as _dg
+    if not (WEB_DIST / "index.html").exists(): return HTMLResponse(_classic(), headers={"Content-Security-Policy": _CLASSIC_CSP})
+    from . import door_gate as _dg
     page = "door.html" if (_dg.built(WEB_DIST) and _anon(request)) else "index.html"
     from . import public_site as _ps_home
     if _ps_home.public_index(request):   # launch D (13 Nov: also on the real public host mbangai.com): the home page is indexable only in production (robots.txt agrees); dev/staging stay noindex
@@ -674,7 +674,7 @@ def classic_redirect(request: Request):
 @app.get("/classic/", response_class=HTMLResponse, include_in_schema=False)
 def classic(request: Request):
     if not _classic_ok(request): raise HTTPException(404, "Not found")
-    return _classic()
+    return HTMLResponse(_classic(), headers={"Content-Security-Policy": _CLASSIC_CSP})
 
 # ---- health ----
 @app.api_route("/health", methods=["GET", "HEAD"])   # F-110: uptime monitors probe with HEAD (was 405)
@@ -718,24 +718,62 @@ def _job_workers():
         return 0, "leader_stale"
     except Exception: return jobs.alive(), "self"
 _READY = {"at": 0.0, "body": None}
+# Launch day P0-11 (NEW-28): a follower that read the leader's heartbeat as stale dropped its good cached "ready" and recomputed a
+# 503. The heartbeat is written every HB_S (15 s) and is stale after HB_STALE_S (60 s), so one late write on a busy leader, or one
+# unreadable read of the file, flipped /ready. A late heartbeat from a leader that still HOLDS THE LOCK (the kernel releases it when
+# the process dies) is a blip: the cached answer keeps being served, marked workers_source "leader_stale", while the heartbeat is at
+# most LEADER_BLIP_GRACE_S past stale and the cached answer is younger than LEADER_BLIP_CACHE_S (nothing can refresh it meanwhile).
+# Past either limit, or with the lock released, it is the 503 it always was (AG-35).
+LEADER_BLIP_GRACE_S = 60
+LEADER_BLIP_CACHE_S = 120
+def _leader_blip(src, age):
+    """True when a stale-leader reading should not cost a cached 'ready' of this age."""
+    if src != "leader_stale" or _READY["body"] is None or age > LEADER_BLIP_CACHE_S: return False
+    try:
+        from . import leader as _ld
+        if _ld.role() == "leader" or _ld.is_leader(): return False   # only a follower reads someone else's heartbeat
+        c = _ld.cluster(); hb = c.get("hb_age_s")
+        return bool(c.get("leader_held")) and (hb is None or hb <= _ld.HB_STALE_S + LEADER_BLIP_GRACE_S)
+    except Exception: return False
+def _blip_answer(hit, age):
+    return JSONResponse({**hit, "workers_source": "leader_stale", "age_s": round(age, 1)}, status_code=200)
 # P0-07 / C-24 / v4 B3: probes never wait on their slow checks. Once an answer exists it is served at once, at ANY age (live: the first
 # /ready after a 5 minute idle recomputed inline, 3.6-4.6 s); when it is older than its window a background thread refreshes it
 # (stale-while-revalidate). Only the refresh is time-limited: one running longer than PROBE_HARD_S no longer blocks the next one. A
 # refresh that finds the box not ready clears the cache, so the next probe computes and says so.
 PROBE_HARD_S = 60
+# Corrections 67849aa4 (B3 stale serve): "any age" has a ceiling. A wedged refresh thread must not let a worker report ready for as
+# long as it hangs. _PENDING[name] is when a refresh was first asked for and has not yet RETURNED. A cached answer older than
+# PROBE_MAX_AGE_S whose refresh has been outstanding for longer than PROBE_STALE_GRACE_S is answered 503 "stale". An idle box is not
+# a wedged one: the first probe after a long quiet spell still gets the cached 200 (with its age_s) and starts the refresh, which
+# normally answers in a few seconds.
+PROBE_MAX_AGE_S = max(60, int(os.environ.get("OPERATOR_PROBE_MAX_AGE_S", "600") or 600))
+PROBE_STALE_GRACE_S = 30
 _REFRESHING = {}
+_PENDING = {}
 def _refresh_bg(name, fn, *a):
     with _REFRESH_L:
+        _PENDING.setdefault(name, time.time())
         if name in _REFRESHING and time.time() - _REFRESHING[name] < PROBE_HARD_S: return
         _REFRESHING[name] = time.time()
     import contextvars as _cv
     ctx = _cv.copy_context()   # the same workspace binding as the probe that asked (a member's /api/health stays that member's)
     def run():
-        try: ctx.run(fn, *a)
+        done = False
+        try: ctx.run(fn, *a); done = True
         except Exception: pass
         finally:
-            with _REFRESH_L: _REFRESHING.pop(name, None)
+            with _REFRESH_L:
+                _REFRESHING.pop(name, None)
+                if done: _PENDING.pop(name, None)   # it answered (ready or not); a refresh that raised or hangs stays outstanding
     threading.Thread(target=run, name=f"probe-refresh-{name}", daemon=True).start()
+def _probe_stale(name, age):
+    """None, or the 503 for a cached probe answer past the ceiling whose refresh is not coming back."""
+    if age <= PROBE_MAX_AGE_S: return None
+    since = _PENDING.get(name)
+    if since is None or time.time() - since <= PROBE_STALE_GRACE_S: return None
+    return JSONResponse({"ready": False, "status": "stale", "age_s": round(age, 1),
+                         "reason": f"the last check is {int(age)} s old and its refresh has not answered for {int(time.time() - since)} s"}, status_code=503)
 _REFRESH_L = threading.Lock()
 @app.get("/ready")
 async def ready_route():   # P0-07: answers on the event loop from the last "ready"; only a miss computes in the threadpool
@@ -751,7 +789,8 @@ def _ready_cached():
         except Exception: jw, src = 0, "error"
         if jw > 0:
             if age >= 5: _refresh_bg("ready", _ready_compute)
-            return JSONResponse({**hit, "workers": jw, "workers_source": src}, status_code=200)
+            return _probe_stale("ready", age) or JSONResponse({**hit, "workers": jw, "workers_source": src, "age_s": round(age, 1)}, status_code=200)
+        if _leader_blip(src, age): return _blip_answer(hit, age)   # P0-11: a late heartbeat, not a lost leader
         _READY.update(at=0.0, body=None)
     return None
 def ready():
@@ -766,7 +805,8 @@ def ready():
         except Exception: jw, src = 0, "error"
         if jw > 0:
             if age >= 5: _refresh_bg("ready", _ready_compute)
-            return JSONResponse({**hit, "workers": jw, "workers_source": src}, status_code=200)
+            return _probe_stale("ready", age) or JSONResponse({**hit, "workers": jw, "workers_source": src, "age_s": round(age, 1)}, status_code=200)
+        if _leader_blip(src, age): return _blip_answer(hit, age)   # P0-11: a late heartbeat, not a lost leader
         _READY.update(at=0.0, body=None)
     code, body = _ready_compute()
     return JSONResponse(body, status_code=code)
@@ -779,6 +819,10 @@ def _ready_compute():
                   "embeddings": STATE["embeddings"], "llm": llm.status(probe=False)["state"], **_live_status()}
     finally: db.unbind(dtok); _tn._CUR.reset(tok)
     ok = checks["db"] and checks["index"] and checks["workers"] > 0
+    if not ok and checks["db"] and checks["index"]:   # P0-11: only the worker count is missing, and only because the heartbeat is late
+        hit = _READY["body"]; age = time.time() - _READY["at"]
+        if hit is not None and _leader_blip(src, age):
+            return 200, {**hit, "workers_source": "leader_stale", "age_s": round(age, 1)}   # the cache and its age are left as they are
     body = {"ready": ok, **checks}; _READY.update(at=time.time(), body=body if ok else None)   # only "ready" is cached
     return (200 if ok else 503), body
 def _sys_metrics():
@@ -817,7 +861,7 @@ async def readyz():   # section 17: exact candidate, configuration (secret NAMES
     hit = _READYZ["body"]; age = time.time() - _READYZ["at"]
     if hit is not None:   # P0-07 / v4 B3: serve the last 200 at any age, refresh it in the background once it's 5 s old
         if age >= 5: _refresh_bg("readyz", _readyz_refresh)
-        return JSONResponse(hit, status_code=200)
+        return _probe_stale("readyz", age) or JSONResponse({**hit, "age_s": round(age, 1)}, status_code=200)
     from starlette.concurrency import run_in_threadpool
     code, body = await run_in_threadpool(_readyz_compute)
     _READYZ.update(at=time.time(), body=body if code == 200 else None)
@@ -858,7 +902,8 @@ def login(request: Request, resp: Response, p: dict = Body(...)):
     remember = p.get("remember", True) is not False
     from .buyer import client_ip
     ip = client_ip(request)   # the real visitor behind the public proxy, so one member's typos can't lock everyone out
-    wait = auth.throttled(ip, username)
+    dev = request.cookies.get(auth.DEVICE_COOKIE)   # a device this account has signed in on before is not shut out by someone else's wrong guesses
+    wait = auth.throttled(ip, username, dev)
     if wait: raise HTTPException(429, auth.LOCKED_MSG.format(m=max(1, wait // 60)), headers={"Retry-After": str(wait)})
     from . import tenancy, mfa
     code = p.get("code") if isinstance(p.get("code"), str) and len(p.get("code") or "") <= 40 else None
@@ -869,11 +914,15 @@ def login(request: Request, resp: Response, p: dict = Body(...)):
         u, need = mfa.gate_login(username, password, code)   # master e3: a right password on a two-factor account still needs the code
         t = auth._session(u, f"T.{ten['id']}." if client else "") if u else None
     if not t and need:
-        if code: auth.note_failure(ip, username)   # a wrong code counts toward the same lockout as a wrong password
+        if code: auth.note_failure(ip, username, dev)   # a wrong code counts toward the same lockout as a wrong password
         raise HTTPException(401, mfa.NEED_CODE, headers={"X-MFA-Required": "1"})
     if not t:
-        auth.note_failure(ip, username); raise HTTPException(401, "Wrong username or password")
-    auth.clear_failures(ip, username); _set_session_cookie(resp, t, remember); return {"ok": True}
+        auth.note_failure(ip, username, dev); raise HTTPException(401, "Wrong username or password")
+    auth.clear_failures(ip, username, dev); _set_session_cookie(resp, t, remember)
+    kd = auth.remember_device(username, dev)   # only after the whole sign-in (password and any code) succeeded
+    if kd:   # "keep me signed in" off (a shared computer): the mark goes when the browser closes, like the session
+        resp.set_cookie(auth.DEVICE_COOKIE, kd, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE, max_age=auth.DEVICE_TTL if remember else None)
+    return {"ok": True}
 @app.post("/api/auth/logout")
 def logout(request: Request, resp: Response):
     auth.end_session(request.cookies.get("opai_session") or request.headers.get("x-session")); resp.delete_cookie("opai_session", httponly=True, samesite="lax", secure=auth.COOKIE_SECURE)   # C15: same flags as login; return {"ok": True}
@@ -889,6 +938,7 @@ def me(request: Request):
     u = auth.current(request)
     if not u: return {"user": None, "features": []}   # stress test 12 Nov: a signed-out visitor learns nothing (no role list, no demo flag)
     feats = sorted(f for f in auth.ACCESS if auth.allowed(u, f))   # Live: real owner only; pitch-demo features: demo accounts only
+    feats = ["assistant" if f == "mbang" else f for f in feats]   # v5 G1.12: the neutral id on the wire (the app maps it back: App.tsx load)
     pub = {k: v for k, v in u.items() if k not in ("session", "token", "sid", "csrf")}   # launch FINAL A-5: the session token never goes into JSON
     out = {"user": pub, "features": feats, "roles": auth.ROLES, "demo_mode": False}   # launch v2 CP-01: no demo sign-in exists
     from . import view_as as _va
@@ -917,7 +967,10 @@ def cfg():
 @app.get("/api/corpus")
 def corpus_stats(request: Request):
     if _anon(request): raise HTTPException(401, "Sign in first.")   # launch FINAL A-5: no internal stats to logged-out visitors
-    return corpus.stats()
+    st = corpus.stats()
+    if (auth.current(request) or {}).get("role") == "owner": return st
+    from . import source_names   # v5 G1.12: corpus ids and labels can carry a course-brand name; non-owners get neutral ones
+    return source_names.neutral(st)
 @app.get("/api/kb")
 def kb_status(u=Depends(R("settings"))):
     """Owner-only: extended KB per corpus, the third-party switch, and the real method sources (never shown to students)."""
@@ -1118,7 +1171,11 @@ def api_critique(p: dict = Body(...), u=Depends(R("critique"))):
     out["ai"] = {"on": bool(_coach_ai_state()["on"]), "used": False}   # G32: the one member-AI gate; this check itself never calls AI or charges
     if out["status"] == "needs_human":
         db.audit(u["username"], "critique_needs_human", out["kind"], "; ".join(f["label"] for f in out["failing"])[:500])
-    return _with_sources(out)
+    out = _with_sources(out)
+    if u["role"] != "owner":   # v5 G1.2
+        from . import brand_rule
+        out = brand_rule.member_obj(out)
+    return out
 # ---- M5 part 1: student coaching mode (line-level fixes, zero AI) ----
 @app.get("/api/coaching/demo")
 def api_coaching_demo(u=Depends(R("coaching"))):
@@ -1141,7 +1198,11 @@ def api_coaching(p: dict = Body(...), u=Depends(R("coaching"))):
         if isinstance(x, dict): return {k: (v.replace("refs/mbang_kajabi/", "kajabi/") if k == "file" and isinstance(v, str) else neutral(v)) for k, v in x.items()}
         if isinstance(x, list): return [neutral(v) for v in x]
         return x
-    return neutral(out)
+    out = neutral(out)
+    if u["role"] != "owner":   # v5 G1.2: no person or course-platform name in a non-owner's coaching review (labels, titles, file folders)
+        from . import brand_rule
+        out = brand_rule.member_obj(out)
+    return out
 # ---- M4 webinar chain: DEMO student, templates from the owner's material, drafts to the queue, static previews only ----
 @app.post("/api/chain/webinar")
 def api_chain(p: dict = Body(default={}), u=Depends(R("chain"))):
@@ -1358,6 +1419,9 @@ def _delivery_fn(r):
 def _run_delivery(r, by):
     from . import action_safety as _AS
     label, fn = _delivery_fn(r)
+    if r["kind"] == "calendar-book":   # one calendar port: db.decide already booked it (or re-proposed a taken slot); say exactly what happened
+        from . import calendar_port as _CP
+        r["delivery"], r["delivery_ok"] = _CP.delivery_text(r["id"]); r["delivery_retry"] = False; return r
     if fn is None:
         if r["kind"] == "brain-draft":   # NEW-02: the card said exactly this; nothing is published or sent by approving it
             from . import operator_brain as _OB; r["delivery"] = _OB.DRAFT_APPROVED; r["delivery_ok"] = True; return r
@@ -1398,6 +1462,27 @@ def cancel_send(qid: int, u=Depends(R("queue"))):
     if not db.q("SELECT id FROM queue WHERE id=?", (qid,), one=True): raise HTTPException(404)
     if not delivery_bridge.cancel_scheduled(qid, u["username"]): raise HTTPException(409, "Nothing is waiting to send for this item.")
     return {"ok": True, "detail": "Cancelled. This email won't be sent."}
+
+@app.post("/api/queue/{qid}/cancel-booking")
+def cancel_booking(qid: int, u=Depends(R("queue"))):
+    """The rollback for an approved booking made through the calendar port: removes it from the calendar it was booked on. Owner only."""
+    from . import calendar_port as _CP
+    if u["role"] != "owner": raise HTTPException(403, "Only the workspace owner can cancel a booking.")
+    if not db.q("SELECT id FROM queue WHERE id=?", (qid,), one=True): raise HTTPException(404)
+    try: out = _CP.cancel_booking(qid, by=u["username"])
+    except ValueError as e: raise HTTPException(409, str(e))
+    return {"ok": True, "status": out["status"], "detail": "Cancelled. The booking was removed from the calendar."}
+
+@app.get("/api/calendar/port")
+def calendar_port_status(u=Depends(R("chat"))):
+    """Which calendar bookings use right now (Google, GoHighLevel or the Demo calendar) and the next two free times read from it."""
+    from . import calendar_port as _CP
+    st = _CP.status(); st["practice"] = bool(st.pop("demo"))   # 'practice', not a demo flag: this is the workspace's own practice calendar, not seeded demo data
+    def _row(s):
+        d = s.as_dict(); d["practice"] = bool(d.pop("demo")); return d
+    try: st["slots"] = [_row(s) for s in _CP.free_slots(n=2)]
+    except Exception: st["slots"] = []; st["note"] = "The calendar couldn't be read just now, so no times are shown."
+    return st
 
 @app.post("/api/queue/{qid}/retry-delivery")
 def retry_delivery(qid: int, u=Depends(R("queue"))):
@@ -1753,8 +1838,16 @@ app.add_middleware(_domain_routes.HostRouter)   # registered funnel domain in Ho
 from . import edge_guard as _edge_guard; app.add_middleware(_edge_guard.EdgeGuard)   # G1: member pages sandboxed / pages domain; G9: HEAD on public pages
 from . import live_ops as _live_ops_guard
 _live_ops_guard.install_production_guard(app)   # section 17: seed/reset/sample/simulate routes answer 403 in production (outermost)
+from . import csrf_guard as _csrf_guard; _csrf_guard.install(app)   # P0-09: inside public_edge (its 403 gets HSTS) and the request log
 from . import public_edge as _public_edge; _public_edge.install(app, config.BRAND)   # inside the request log (added before it), so edge refusals are logged too
 from . import request_log as _request_log; app.add_middleware(_request_log.RequestLogMiddleware)   # one redacted JSON line per API request; added last so it wraps the guard too
+def _boot_warm():
+    """v4 B3: warm the probe caches in each worker at boot, so the first /ready, /readyz, /api/health hit is already cached. On Render
+    only, and never under pytest (like the footage sweeper and the connector probe below): every test sign-up with RENDER=true runs
+    this startup, and three extra probe threads per sign-up slowed whole test files under parallel load."""
+    if not os.environ.get("RENDER") or os.environ.get("PYTEST_CURRENT_TEST"): return False
+    _refresh_bg("ready", _ready_compute); _refresh_bg("readyz", _readyz_refresh); _refresh_bg("api_health:main", _api_health_compute, "main")
+    return True
 @app.on_event("startup")
 async def _threads():
     try:   # L-02: stored deliverables / queue cards with template-fallback text leave the member's view once (reversible, refunded)
@@ -1764,8 +1857,7 @@ async def _threads():
     try:
         from . import readiness as _rd; _rd.persistence_marker(boot=True)   # P1: redeploy-survival marker on the data disk
     except Exception: pass
-    if os.environ.get("RENDER"):   # v4 B3: warm the probe caches in each worker at boot, so the first /ready, /readyz, /api/health hit
-        _refresh_bg("ready", _ready_compute); _refresh_bg("readyz", _readyz_refresh); _refresh_bg("api_health:main", _api_health_compute, "main")
+    _boot_warm()
     try:
         from . import env_selfcheck as _es; _es.log_startup()   # P2: names-only self-check in the log
     except Exception: pass
@@ -1799,7 +1891,6 @@ async def _threads():
     anyio.to_thread.current_default_thread_limiter().total_tokens = int(__import__("os").environ.get("OPERATOR_THREADS", "120"))
 @app.get("/api/capacity")
 def capacity(u=Depends(auth.require("console"))):
-    import anyio
     from . import global_cap
     return {"llm": llm.inflight(), "threads": int(__import__("os").environ.get("OPERATOR_THREADS", "120")), "ai_daily_members": global_cap.status()}
 

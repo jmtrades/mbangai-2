@@ -75,7 +75,6 @@ def _logo(user):
 
 def _profile(user):
     try:
-        from . import workers
         return member_context.profile(user) or {}
     except Exception: return {}
 

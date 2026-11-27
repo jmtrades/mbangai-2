@@ -507,7 +507,7 @@ def _artifact_meta(run, step):
 
 def _prof(username):
     try:
-        from . import workers; return member_context.profile(username) or {}
+        return member_context.profile(username) or {}
     except Exception: return {}
 
 def _user(username):
@@ -834,9 +834,9 @@ def mark_replied(rid, who, user):
 
 def _slots():
     try:
-        from .live import gcal
-        cal = gcal.for_tenant(); return [{"label": s["label"], "start": s.get("start")} for s in gcal.offer_slots(cal, n=2)], f"calendar:{cal.mode}"
-    except Exception as e: return [], f"placeholder ({type(e).__name__})"
+        from . import calendar_port
+        cal = calendar_port.for_tenant(); return [{"label": s.label, "start": s.start} for s in calendar_port.free_slots(n=2)], f"calendar:{cal.kind}"
+    except Exception as e: return [], f"calendar unavailable ({type(e).__name__})"
 
 def tool_booking(run, step):
     from . import outreach_loop

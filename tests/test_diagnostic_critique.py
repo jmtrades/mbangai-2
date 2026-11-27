@@ -1,6 +1,6 @@
 """Milestones M2 (diagnostic engine) + M3 (self-critique): deterministic, zero AI; every cited quote is really on its line;
 mbang_all ingest keeps pending material out of the live index."""
-import json, os
+import json
 from pathlib import Path
 import pytest
 from operator_ai import diagnostic as D, critique as K, kb_sources, config, llm

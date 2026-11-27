@@ -273,7 +273,6 @@ def test_capacity_parse_ranges_each_and_reps():
     assert _cap_parse("two closers and 40 calls a week")[:2] == (40.0, 2.0)
 
 def test_comment_dm_and_ladder_extraction_and_routes():
-    import re
     from operator_ai import agent_methodlab as ML
     class T:
         def __init__(s, t): s.user_text = t; s.said = []; s.tid = 0; s.attachments = []; s.deliverables = []

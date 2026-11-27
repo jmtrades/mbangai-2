@@ -3,7 +3,7 @@ It refuses to run unless the target server reports the AI as disabled (start one
 OPERATOR_DATA_DIR), so it can never spend AI credits. It does press demo buttons (Demo run, Ask, Ads build / go-live / roll back on the
 mock practice account), which write DEMO rows to that server's database.
 Usage: PYTHONPATH=. .venv/bin/python scripts/capture_loom_offline.py http://127.0.0.1:8851 [out_dir]"""
-import json, sys, time, urllib.request
+import json, sys, urllib.request
 from operator_ai.screens import CHROME
 from playwright.sync_api import sync_playwright
 

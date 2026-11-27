@@ -3,7 +3,6 @@ collected cash vs contracted value; member-timezone periods incl. DST; monthly r
 completeness; gated idempotent export (no duplicate after an ambiguous failure); tenant isolation. Offline, CONTROLLED."""
 import datetime as dt
 import pytest
-from zoneinfo import ZoneInfo
 from operator_ai import tenancy, db, reporting as R, exec_hub as hub
 from tests.exec_fakes import net, tenant, OWNER  # noqa: F401
 

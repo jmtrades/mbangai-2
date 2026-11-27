@@ -3,7 +3,7 @@ The blueprint = the primary reference's page sequence and section order + SOP ad
 *structure* tokens come from the reference and *identity* tokens (palette, fonts, logo, photos) come from the member.
 A distinctness seed H(tenant, niche, primary ref, brand) picks section variants, the emphasis treatment and the
 microcopy style inside what the reference allows, so two members modelled on the same reference still differ."""
-import colorsys, hashlib, re
+import colorsys, hashlib
 from .. import funnel_design as FD
 
 VARIANTS = 3                     # every section type ships >= 3 production variants (sections/)

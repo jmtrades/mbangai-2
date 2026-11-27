@@ -2,7 +2,7 @@
 checkout hand-off links (the user buys and pays on the registrar's site themselves; we never pay), DNS records, and verification
 over DNS-over-HTTPS. Nothing here needs an account or a key."""
 from __future__ import annotations
-import json, re, threading, time
+import re, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote
 import httpx

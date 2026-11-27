@@ -96,7 +96,11 @@ def _callers(pattern):
 def test_direct_senders_only_called_from_approval_hooks():
     assert _callers(r"channels_ext\.deliver\(") <= {"app.py"}                     # /api/queue/{id}/decide, status approved only
     assert _callers(r"twilio\.send_sms\(") <= {"channels_ext.py"}                 # inside deliver()
-    assert _callers(r"\.create_event\(") <= {"chain.py", "adapters/ghl.py"}       # chain.execute_booking (queue approval) / local mock
+    assert _callers(r"\.create_event\(") <= {"chain.py", "adapters/ghl.py", "calendar_port.py"}   # chain.execute_booking (queue approval) / local mock / the calendar port
+    cp = (SRC / "calendar_port.py").read_text()   # the port: the Google adapter (the only one that invites anyone) checks the approved item first
+    g = cp.index("class GoogleCalendarAdapter"); gb = cp.index("def book(", g)
+    assert cp.index("require_approved(approval)", gb) < cp.index(".create_event(", gb) < cp.index("class GHLCalendarAdapter")
+    assert cp.count(".create_event(") == 2 and 'send_updates="none"' in cp[cp.index(".create_event("):cp.index(".create_event(") + 300]   # the other caller is the Demo calendar: nobody invited
     assert _callers(r"\bexecute_booking\(") <= {"chain.py"}
     app = (SRC / "app.py").read_text()
     # agentichard-v1: delivery goes through _run_delivery (once() claim + safe_deliver); only an approved item, or the retry route

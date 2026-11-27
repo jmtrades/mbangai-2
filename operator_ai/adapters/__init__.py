@@ -1,5 +1,5 @@
 """Builder / CRM adapters. Mocks are the default; live connectors stay approval-gated."""
-from . import crm, ghl, ads, clickfunnels, hubspot, activecampaign
+from . import crm, ghl, ads, clickfunnels, hubspot, activecampaign   # noqa: F401  ads is re-exported: callers use `from .adapters import ads`
 
 MOCKS = {
     "crm": crm.MockCRM,

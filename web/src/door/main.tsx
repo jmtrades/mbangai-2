@@ -3,6 +3,7 @@
 // public proxy only serves the asset files listed in dist/door-assets.json to anyone without a valid session.
 // Landing v2 (15 Nov 2026): door.html carries the prerendered landing (data-prerendered="home"). On the home route we hydrate it;
 // on any other route (door.html's head script marks <html class="door-app">) we render that screen fresh.
+import "../lib/csrf";   // P0-09: first, so every write carries the token
 import { StrictMode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import "../index.css";

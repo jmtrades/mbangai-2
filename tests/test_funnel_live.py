@@ -1,7 +1,7 @@
 """VSL funnel end to end: follow-up edits (headline, colour, video, Stripe order page), hosted publish, own-domain check/checkout hand-off,
 forwarding records and auto-verification. No network: RDAP / Porkbun / DoH / HTTP are faked."""
-import json, re, pytest, httpx
-from operator_ai import tenancy, sites, domains, exec_hub as hub, agent_plus as AP, agent_exec as X
+import re, pytest, httpx
+from operator_ai import tenancy, sites, domains, agent_plus as AP, agent_exec as X
 from operator_ai.areas import publish_site as PS
 from tests.exec_fakes import net, tenant, OWNER, Resp  # noqa: F401
 from tests.test_agent_exec import T
@@ -61,7 +61,6 @@ def test_edits_follow_ups_and_guards():
         w = sites.render("vsl", "watch", m["copy"], lambda p: "#" + p); assert 'href="#order"' in w
 
 def test_hosted_publish_and_csp(net):
-    from fastapi.testclient import TestClient
     t = tenant()
     with tenancy.use(t):
         s = sites.build("vsl", {"username": "boss", "role": "owner"}, MD, "VSL", thread_id=9)

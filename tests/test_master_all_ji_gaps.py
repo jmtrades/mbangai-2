@@ -130,6 +130,5 @@ def test_ji09_doc_check():
 
 
 def test_ji10_owner_mail_readiness():
-    from operator_ai import launch_readiness
     src = (ROOT / "operator_ai" / "launch_readiness.py").read_text(encoding="utf-8")
     assert '"platform_mail_domain"' in src and "platform_mail_domain()" in src

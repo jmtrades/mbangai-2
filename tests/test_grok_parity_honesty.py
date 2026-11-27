@@ -3,7 +3,6 @@ status() has a fixed shape with honest flags and evidence; every endpoint it lis
 UI carries no embedding / whole-product-parity claim (historical docs are listed, not failed)."""
 import re
 from pathlib import Path
-import pytest
 from operator_ai import grok_parity as G
 
 ROOT = Path(__file__).resolve().parents[1]

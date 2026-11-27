@@ -1,5 +1,5 @@
 """P6 step 1: funnel-engine research layer. No network: the Meta Ad Library API is mocked."""
-import json, time
+import json
 import pytest
 from operator_ai.funnel_engine import discovery, ranking
 from operator_ai.funnel_engine.records import AdRecord

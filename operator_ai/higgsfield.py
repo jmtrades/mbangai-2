@@ -111,7 +111,7 @@ def _call(method, path, body=None, idem=None, sleep=time.sleep, attempts=4):
     for i in range(attempts):
         try:
             r = _http(method, API + path, json=body, headers=hdr, timeout=60)
-        except Exception as e:   # network error / timeout: ambiguous -> resubmit with the SAME key (no double charge)
+        except Exception:   # network error / timeout: ambiguous -> resubmit with the SAME key (no double charge)
             last = HFError("Couldn't reach Higgsfield.", "network", None, retryable=True); sleep(min(10, 2 * 1.5 ** i)); continue
         cid = r.headers.get("X-Correlation-ID", "") if hasattr(r, "headers") else ""
         if r.status_code < 300:

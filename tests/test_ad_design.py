@@ -1,6 +1,6 @@
 """In-house ad builder v2: direct-response layouts, brand colours from the site, the person's own images, research-ranked layouts.
 Nothing invented: no proof, numbers, testimonials or stock people."""
-import os, re, tempfile
+import os, re
 import pytest
 from operator_ai import ad_design as D, inhouse_ad as ia
 

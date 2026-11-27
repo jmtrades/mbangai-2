@@ -20,7 +20,7 @@ def test_engine_off_by_default(monkeypatch):
 
 
 def test_engine_build_serve_register_and_publish_rules(engine):
-    c = client("owner")
+    client("owner")
     s = sites.build("webinar", OWNER, "# Webinar\n- agency owners\n", "Engine funnel", ask="build me a webinar funnel for Thursday 7pm")
     m = sites._meta(s["slug"])
     assert m["engine"]["ref_id"] == "R-001" and m["pages"] == ["register", "confirm"]

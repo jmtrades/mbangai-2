@@ -1,7 +1,7 @@
 """W2 ads analysis: pull -> normalise -> bottlenecks -> one-tap gated fixes. DEMO practice accounts in real API shapes + a fake network for live."""
 import datetime as dt, json
 import pytest
-from operator_ai import tenancy, agent_plus as AP, exec_hub as hub, db, llm, ads_analysis as AA
+from operator_ai import tenancy, agent_plus as AP, exec_hub as hub, llm, ads_analysis as AA
 from operator_ai.areas import ads_fix as AF
 from operator_ai import agent_exec as AX
 from tests.exec_fakes import net, tenant, OWNER, COACH, Resp  # noqa: F401

@@ -16,7 +16,7 @@ Stdlib only (threads + urllib), no outgoing calls except to the base URL you pas
 CLI:  python scripts/load_probe.py --base http://127.0.0.1:8787 --concurrency 50 --seconds 20 --paths /health,/ready [--out f.json]
 Exit 0 = PASS, 1 = FAIL, 2 = could not run.
 """
-import argparse, json, math, os, statistics, sys, threading, time, urllib.error, urllib.request
+import argparse, json, math, os, sys, threading, time, urllib.error, urllib.request
 
 EVIDENCE_LABEL = ("LOCAL/FIXTURE LOAD: HTTP probe of the given endpoints only. Not 700-member AI capacity evidence "
                   "(no representative AI paths, no provider quotas, no paid budget).")

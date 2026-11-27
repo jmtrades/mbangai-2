@@ -1,7 +1,7 @@
 """Billing v2 test plan item 2: a fixed set of TEST events applied once, five times each, and in shuffled orders ends in the same final
 state (wallet, live lots, ledger total, collected revenue). Plus item 7: audit rows, queue items and logs carry no secret-looking strings.
 DEMO client workspaces; setup mode (no Stripe key); no network."""
-import hashlib, json, random, re, sqlite3, time, uuid
+import hashlib, json, random, re, sqlite3, uuid
 from pathlib import Path
 import pytest
 from operator_ai import tenancy, db, credits, credit_lots as L, config

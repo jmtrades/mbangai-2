@@ -1,8 +1,7 @@
 """P6 step 4: quality gate (F5.9) and engine loop. Acceptance #2, #12, #13, #15 and parts of #9 (rubric plumbing)."""
 import io, os
 import pytest
-from operator_ai import profile_funnel as PF
-from operator_ai.funnel_engine import teardown as T, blueprint as B, generate as G, gate as Q, engine as EN, discovery
+from operator_ai.funnel_engine import teardown as T, blueprint as B, generate as G, gate as Q, engine as EN
 
 FIX = os.path.join(os.path.dirname(os.path.dirname(__file__)), "fixtures", "refs", "r001")
 

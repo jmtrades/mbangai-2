@@ -88,7 +88,6 @@ def _app_csp(request):
 @router.api_route("/p/{tok}", methods=["GET", "HEAD"], include_in_schema=False)
 def preview_slash(tok: str):
     from fastapi.responses import RedirectResponse
-    from .agentpc import apps as A
     if not re.fullmatch(r"[A-Za-z0-9]{12,24}", tok or ""): raise HTTPException(404, "Not found")
     return RedirectResponse(f"/p/{tok}/", status_code=307)
 

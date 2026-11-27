@@ -1,6 +1,5 @@
 """agentichard-v1: every action runs once, decisions are final, failures are plain + recoverable, repeats are idempotent."""
 import json, threading
-import pytest
 from operator_ai import db, action_safety as AS
 
 def _client(role="owner"):
@@ -107,7 +106,7 @@ def test_idempotency_replay_mismatch_and_bad_key(monkeypatch):
     assert c.post(f"/api/queue/{qid}/decide", json={"decision": "approved"}, headers={"Idempotency-Key": "x y"}).status_code == 400
 
 def test_idempotency_keys_are_per_session():
-    c1, c2 = _client(), _client(); q1 = _item(); q2 = _item()
+    c1, c2 = _client(), _client(); q1 = _item(); _item()
     h = {"Idempotency-Key": "shared-key-0002"}
     assert c1.post(f"/api/queue/{q1}/decide", json={"decision": "rejected"}, headers=h).status_code == 200
     r = c2.post(f"/api/queue/{q1}/decide", json={"decision": "rejected"}, headers=h)

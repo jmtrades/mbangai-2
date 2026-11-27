@@ -1,4 +1,4 @@
-import os, re
+import re
 import pytest
 @pytest.fixture(autouse=True)
 def _stub_on(monkeypatch): monkeypatch.setenv("OPERATOR_LLM_STUB", "1")   # this file only; set at import it switched the stub on for every file in the process

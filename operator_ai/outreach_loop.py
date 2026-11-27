@@ -18,7 +18,6 @@ from . import db, guardrails, channels
 from . import followup_cadence as _FC   # G22
 from .agents import sales as sales_agent
 from .agents.common import next_slots
-from .guardrails import RANGE_TEXT
 from .runtime import scrub
 
 _log = logging.getLogger("operator_ai.outreach")
@@ -88,7 +87,6 @@ def member_profile(user=None):
     """The member's saved profile in a member workspace; None in the owner workspace (agency default applies there)."""
     from . import tenancy
     if not tenancy.is_client(): return None
-    from . import workers
     try:
         if not user:
             r = db.q("SELECT username FROM users WHERE role='owner' ORDER BY id LIMIT 1", one=True)
@@ -418,7 +416,7 @@ HOUSE_RULES = ("HOUSE RULES (checked in code; a draft that breaks one is thrown 
 def _ai_call(facts, profile, days, fix=None):
     """P1-6 (fix-all 81b79317): the house rules are spelled out in the prompt. `fix` = the rules the previous draft broke, quoted so the
     one retry knows exactly what to change."""
-    from . import llm, member_context as _mc
+    from . import llm
     pub = profile if isinstance(profile, dict) else {}
     member = {k: _clean(pub.get(k), 200) for k in ("business_name", "offer", "avatar", "niche", "result", "pain", "mechanism", "tone", "deliverables") if _clean(pub.get(k), 200)}
     sysmsg = ("You write cold outreach for a small business owner (the MEMBER) to one prospect (the LEAD). The member approves and sends it "
@@ -632,10 +630,10 @@ def queue_booking(loop_id, by="owner", slots=None):
     if not slots:
         # Real free slots from this tenant's calendar (local calendar by default; Google when live_calendar_enabled + connected).
         try:
-            from .live import gcal
-            cal = gcal.for_tenant(); slots = [s["label"] for s in gcal.offer_slots(cal, n=2)]; slots_source = f"calendar:{cal.mode}"
+            from . import calendar_port
+            cal = calendar_port.for_tenant(); slots = [s.label for s in cal.free_slots(n=2)]; slots_source = f"calendar:{cal.kind}"
         except Exception as e:
-            slots, slots_source = None, f"placeholder ({type(e).__name__})"
+            slots, slots_source = None, f"calendar unavailable ({type(e).__name__})"
     bk = draft_booking(row["brand"], slots=slots)
     if bk["guard"]["blocked"]:
         raise ValueError(f"Booking draft blocked: {[f['rule'] for f in bk['guard']['flags']]}")

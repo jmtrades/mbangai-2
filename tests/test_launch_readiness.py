@@ -1,7 +1,6 @@
 """Launch package G: the readiness check is read-only, owner-only, reports the open items, and is NOT READY while any legal
 placeholder remains. It never reports a gated switch as flipped."""
 import os
-import pytest
 from operator_ai import launch_readiness as LR, legal
 
 

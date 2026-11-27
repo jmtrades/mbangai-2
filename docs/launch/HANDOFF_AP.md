@@ -1,3 +1,251 @@
+# Handoff (current): session 14, one writer again: corrections + launch-day Window A + live master merged (2026-11-26, Europe/London = GMT)
+
+Branch: windows-local-setup @ 99e8d4cf + this docs commit. Live: 5b679e4d (NOT 67849aa4 any more). Nothing deployed by this session.
+- Who wrote what: session 12 (corrections 67849aa4) and session 13 (launch day Window A) ran at the same time on this branch for
+  about two hours. Ramsey then made the corrections session the only writer. Sessions on other branches (claude/delphi-parity-20261126
+  in ../wt_100base) still run tests on this machine; their load makes timeouts here unreliable.
+- Live moved under us: master = 5b679e4d ("member pro renders + AI presenter", merged from hf-members-20261126 by another session,
+  Junior approval 26 Nov 12:14 UK in its message). Merged into this branch as e5887a63. operator_ai/api_mbang.py conflicted only
+  because master converted it CRLF -> LF; merged after normalising, no real conflict. The file is LF now.
+- 77208910: the P0-09 CSRF guard refused every signed-in write from the classic page (operator_ai/static/index.html, served at
+  /classic/ and as the fallback for / without a web bundle): it has its own request helper and sent no X-CSRF-Token. Fixed; new
+  tests/test_p0_09_csrf_classic.py (red first). No behavioural test can see this kind of gap because tests/conftest.py echoes the
+  token for every test client: any NEW page with its own fetch must be checked by hand or by a source test like this one.
+- 99e8d4cf: one unused import in tests/test_hf_members.py (lint back to 0).
+
+Full suite at 99e8d4cf (Windows, 649 files, one per process, 300 s, 4 streams; ../kx_out0..3.txt, logs ../kx_logs): 8,150 passed,
+6 failed, 6 timeouts, 97 skipped, 20 xfailed. The machine was heavily loaded by another session during this run
+(test_acceptance_a alone: 4,727 s; 81 s on a quiet machine at 77208910), so every red was re-run alone afterwards:
+  - Known Windows / baseline, red at 67849aa4 too (earlier gates): test_uploads_scan (scanned PDF vision), test_backup_restore round
+    trip, test_creative_gate::test_video_low_res_fails (KeyError 'duration'), test_live_proof (file mode), test_robustness (300 s).
+  - Pass alone at 99e8d4cf: test_cm_add_c87_ub (u02), test_goal_scenarios (225 s), test_outgoing_binding (187 s), test_acceptance_a
+    (34 passed, 398 s), test_L04_charge_le_shown (4 passed, 465 s: over the 300 s cap even alone today).
+  - test_A02_board_pack ... ::test_get_is_free_instant: asserts a GET takes < 0.5 s; took 0.53 s in the suite, failed once alone and
+    passed on the next run. Timing only.
+  - NOT explained: test_acceptance_b fails one different test per run (S9 licensed asset, or S11 prompt injection / provider
+    errors). 72 of 72 passed alone at 77208910 on a quiet machine; 1 failed alone at 99e8d4cf (S9) on a slow one. It was flaky at
+    67849aa4 as well. Treat as open.
+  - Skips: 97 against a baseline of 52. Nine are the skipif(win32) added in ce3e84ea; the rest are still to be listed and justified.
+Suite at 77208910 (before the master merge, 648 files): 8,092 passed, 5 failed, 6 timeouts, 97 skipped; same triage.
+Suite at 1652e6df (corrections only, 635 files): 22 red files, all baseline or load; the two regressions of 74f8e6e8 gone.
+
+NOT deployed, and why it needs Junior / Ramsey before the window
+- The branch is now one bundle: corrections 67849aa4 + v5 G1.2 / G1.3 / G1.12 part + launch-day P0-04..P0-12 + live 5b679e4d.
+  It cannot be deployed piece by piece any more.
+- P0-10 turns on HSTS includeSubDomains by default. Browsers remember it; every subdomain of mbangai.com must already serve HTTPS.
+  That is an owner check (HANDOFF session 13 "Owner items") and is not confirmed.
+- P0-09: a tab opened before the deploy gets 403 "Refresh the page" on its first write; scripts that sign in with a cookie and
+  then post must echo opai_csrf in X-CSRF-Token.
+- Session 13's own conditions are not met: P0-04 / P0-05 not closed, no second (2-stream) run, no Linux run.
+- When it does go: tag rollback/5b679e4d-<ts> first (NOT 67849aa4), fast-forward master to the gated sha, then /health sha, /readyz,
+  /ready (age_s), LT-62 smoke, HSTS header, cross-site POST = 403, a signed-in write from the web app and from /classic/.
+
+Still open from the corrections file: NEW-28 (session 13's P0-11 adds a 60 s / 120 s grace; AG-35 unchanged; not reproduced on live);
+/api/health has no age or ceiling; Google sign-in and sign-up don't mark a known device; buyer.team_remove forget has no test.
+Then v5: G1.12 rest, G1.4 onward (the v5 branch is merged here; work on windows-local-setup).
+
+# Handoff (current): session 13, LAUNCH_DAY_MASTER_20261126 Window A (2026-11-26, Europe/London = GMT)
+
+Branch: windows-local-setup @ ce3e84ea + the docs / CI commit after it. Live: 67849aa4 (nothing deployed; outside the window all session).
+Start check 09:02 GMT: /health 67849aa4, /readyz 200 0.21 s, /ready 200 0.35 s.
+- Merged claude/operator-ai-100 (efb6683d) into windows-local-setup as 55822537 (only HANDOFF / RESUME conflicted; both sides kept).
+- Skipped as already done: P0-01, P0-02, P0-03 (74f8e6e8), the warm-up part of P0-05 (1652e6df), P0-13 (tag on origin), B2 / B3 parts
+  of P0-11 / P0-12 done in session 12.
+- Done in ce3e84ea (each green when its file is run alone; the FULL suite at ce3e84ea was started and its result is NOT read yet:
+  ../hx_out0..3.txt, logs ../hx_logs): P0-04, P0-07, P0-08, P0-09, P0-10, P0-11, P0-12. P0-06 workflow in the commit after it.
+- Web: npm run verify green at ce3e84ea. ruff (the launch file's command): 0. secret scan --cached: 0.
+- Linux full-suite run: BLOCKED. This machine has no WSL and no Docker, and GitHub Actions is refused for billing. Installing WSL or
+  Docker needs Ramsey's OK (standing rule: ask before installs).
+
+Things the next session and the verifier must know
+- P0-09 CSRF (operator_ai/csrf_guard.py): a POST / PUT / PATCH / DELETE under /api/, /t/ or /mcp that carries a session cookie needs
+  (1) Origin or Referer = the app's own origin / https://mbangai.com / https://www.mbangai.com and no Sec-Fetch-Site: cross-site, and
+  (2) header X-CSRF-Token = cookie opai_csrf. The cookie is set with the session (not HttpOnly). web/src/lib/csrf.ts adds the header
+  to every same-origin write. A script that signs in with a cookie jar and then posts (the verifier's tools included) must echo the
+  cookie in that header, or send the session in x-session with no cookie. Exempt: signed webhooks, /api/public/, /api/widget/,
+  /api/mini/. /api/browser/ keeps its own stricter source check (token still required). A browser tab opened before the deploy
+  gets 403 "Refresh the page" on its first write.
+- P0-10: includeSubDomains is now the default (public_edge.HSTS_INCLUDE_SUBDOMAINS). OPERATOR_HSTS_INCLUDE_SUBDOMAINS=0 is the off switch.
+- P0-08: index file is index_<sig>.ix1.npz. A legacy .pkl is converted once and kept as .bak (about 300 MB at owner size; nothing
+  prunes it). Old code after a rollback without a pack rebuilds from the corpus unless the .bak is renamed back.
+- P0-11: a follower keeps serving its cached ready while the leader holds the lock, the heartbeat is at most 60 s past stale and the
+  cache is under 120 s old (app.LEADER_BLIP_GRACE_S / LEADER_BLIP_CACHE_S). AG-35 unchanged.
+- P0-12: /api/auth/reset/verify marks the browser as the account's known device.
+
+Tests corrected under R14 (each because it pinned behaviour this file changes, or to provide its own precondition)
+- test_master_final_platform_b3 (2 HSTS tests: default is now includeSubDomains).
+- test_index_compact::test_legacy_pickle_compacted_beside_original (new file format; score assertions unchanged).
+- tests/conftest.py: the test client echoes the CSRF token as the web app does (never touches Origin; csrf_raw=True switches it off).
+- Self-provisioning: test_demo_split and test_web_a11y_static (build the web bundle when missing, tests/_web_build.py),
+  test_parity_v5 (GHL test id by monkeypatch; tone made with stdlib wave), test_release_prep (temp hydrated store; git found off
+  PATH), test_readiness_candidate and test_image_includes_evals (git found off PATH, tests/_tools.py), test_backup_restore (closes
+  its connection).
+- skipif(sys.platform == "win32") added (9): test_grokparity2::test_publish_refuses_a_symlink (symlink privilege);
+  test_audit_fixes2::test_login_limiter_file_is_owner_only (mode 0o600) and ::test_backup_catchup_runs_only_when_stale (flock);
+  test_db_conn_cache x2 (cannot replace an open SQLite file); test_backup_restore::test_backup_archive_is_private (mode 0o600);
+  test_v1::test_backup_restore_roundtrip (.sh exec); test_watchdog_policy x2 (Linux supervisor). None of these has been seen green
+  on Linux yet.
+- Deleted: none. xfail added: none.
+
+Decisions taken (launch file section 13)
+1. test_demo_split is fixed by building the bundle first, not at the source: the markers are in the legacy pitch page that / falls
+   back to without a bundle. A source fix would be "no pitch-page fallback for a real owner".
+2. HSTS: constant on, env name kept as the off switch.
+3. Lint clean-up removed about 20 unused bindings; five were bare subscripts that raised KeyError on malformed data
+   (mbang_method d["style"], capacity_model model["stages"], sites c["how"], ads_analysis g["id"], vslfunnel m["copy"]). Left removed.
+4. tests/** ignore F811 in ruff.toml (pytest fixture pattern). No ignore for product code.
+5. Three helpers (subagents of this one session) did P0-04, P0-07 and P0-08; their work was reviewed by test results, not line by line.
+
+Full suite at ce3e84ea (Windows, 647 files, one per process, 300 s, 4 streams; ../hx_out0..3.txt, logs ../hx_logs):
+  8,259 passed, 7 failed in 7 files, 0 errors, 1 timeout, 97 skipped (baseline 52: NOT yet explained, each skip still to be
+  justified), 20 xfailed.
+  - Mine, fixed in the commit after bacb9607: test_cm_add_c87_e3_mfa::test_password_reset_does_not_skip_the_second_factor (it pins
+    the line `if tok: _set_cookie(resp, tok)`; my P0-12 edit had reshaped it. Code put back in that shape; test untouched).
+  - Not re-run at 67849aa4 this session, so "baseline" below is from earlier gates, not proven today: test_live_proof (file mode on
+    Windows), test_creative_gate::test_video_low_res_fails (KeyError 'duration'), test_uploads_scan (scanned PDF vision),
+    test_backup_restore round trip (backup.sh exit 127 under the gate PATH; green in the main checkout's env),
+    test_acceptance_a S5 and test_acceptance_b S11 (a different single test fails per run under load), test_robustness (300 s).
+  These 7 are still red: P0-04 / P0-05 are NOT closed. No second run (2 streams) yet.
+
+Not verified
+- Linux. Anything on live. The /classic page in a browser under its new CSP. Whether the live box
+  has a pack for its signature (decides if the index migration runs on boot). test_acceptance_b showed two unidentified failures in
+  one loaded run and none alone.
+
+Owner items (new or changed)
+- GitHub billing (CI has never run the new workflow). Confirm every subdomain of mbangai.com serves HTTPS (HSTS now covers them).
+- A Linux runner for the second full-suite run: fix billing, or allow WSL / Docker on this machine.
+
+# Handoff (current): session 12, CLAUDE_CORRECTIONS_67849aa4 (2026-11-26, Europe/London = GMT)
+
+Branch: windows-local-setup @ 74f8e6e8 (local, NOT pushed, NOT live). Live: 67849aa4. Outside the 00:00-06:00 window all session.
+- In-flight v5 item at the start: none uncommitted (efb6683d on claude/operator-ai-100 already held G1.3 / G1.12 part / G1.2).
+  The baseline run at ffb2b2f8 was paused at 321 of 643 files to free the machine (outputs kept: ../b5_out0.txt, ../b5_out1.txt).
+- Where I stopped in each file:
+  - operator_ai/meaning_guard.py: NEW-57 done (STEP_LABELS, _over_cap, _rule_obj, step_label; honour() writes the label).
+  - operator_ai/chat_quote.py: NEW-58 done (SCRIPT_SUPPLIED, SCRIPT_WORK, renders_from_script; asks_render reads it).
+  - operator_ai/agent.py: NEW-58 done (creative_intent; _wrap lists needs_quote so a held render says so). Nothing half-done.
+  - operator_ai/agent_general.py, agent_methodlab.py: yield to a render-from-script ask. Done.
+  - operator_ai/auth.py: B2 done (known table in login_fails.db; device_known, remember_device, forget_devices; throttled /
+    note_failure / clear_failures take the device; LOCK_ALERT_IPS alert). NOT done: forget_devices is not yet called on password
+    reset or "sign out everywhere"; Google sign-in, the email sign-in link and sign-up do not yet mark the device as known
+    (only /api/auth/login and /t/{tid}/auth/login do).
+  - operator_ai/app.py: B2 login wiring done; B3 done (PROBE_MAX_AGE_S, PROBE_STALE_GRACE_S, _PENDING, _probe_stale; age_s on
+    /ready, ready() and /readyz). /api/health has no age or ceiling yet (the corrections name /ready and /readyz).
+  - operator_ai/connections.py, tenancy.py: N-9 marker done.
+  - operator_ai/legal.py: opai_known listed on /cookies.
+- Tests: new tests/test_B2_lockout_known_device.py (6); added to test_N_group_v4 (NEW-57 x2, N-9 x2), test_B5 (NEW-58: 5 render
+  phrasings, 7 script asks, 4 run_turn), test_B3 (5 frozen-clock). Corrected under R14: test_master_final_c16 ::
+  test_chat_build_relabels_its_row, test_N_group_v4 :: test_N8_a_real_conflict_is_named. Deleted: none.
+- Honest notes: (1) for NEW-57 the red was the 4 existing tests; my 2 new NEW-57 tests were written in the same step as the fix,
+  so they were never seen red. (2) NEW-58 was wider than the verifier's local check: besides creative_intent, the general-answer
+  route claimed "this script" as a code question and the method tools matched words inside a pasted script, so the 3 phrasings did
+  not reach the render through agent.plan even at 2a0f1ff1. (3) B3 ceiling is "older than 600 s AND refresh outstanding > 30 s",
+  not age alone: age alone would 503 the first probe after an idle, which is the thing v4 B3 fixed. (4) The verifier's "no rollback
+  tag" finding: rollback/2a0f1ff1-20261126-0431 is on origin (ls-remote). (5) NEW-28 not changed. (6) The 5 load-timeout files
+  not yet investigated; the gate logs a stack dump at 240 s for each.
+- Gate: FULL suite at 74f8e6e8 running (see RESUME_AP.md session 12). No result yet: nothing here may be called PASS until it is read.
+- Known baseline red seen in the related run: test_audit_fixes2::test_login_limiter_is_shared_across_processes (file mode 0o600 on
+  Windows; red at ffb2b2f8 too).
+
+# Handoff: session 8, REBUILD_MASTER v4 step 2 blockers (2026-11-25, Europe/London = GMT)
+# Handoff (current): session 11, v5 continuation: G0 deployed, G1.3 + G1.12 (part) + G1.2 (2026-11-26, Europe/London = GMT)
+
+## 26 Nov 2026 05:45: v5 group G0 done; G1 in progress (0% of section 9 items checked signed-in: no QA login)
+Branch: claude/operator-ai-100 (pushed; see `git log -3`)   Live: 67849aa4 (deployed 26 Nov 04:42 GMT)
+- Queue: docs/launch/_private/PASTE_INTO_CLAUDE_v5.md (gitignored copy of the repo-root PASTE_INTO_CLAUDE_v5_CONTINUATION.md, never
+  committed). It replaces PASTE_INTO_CLAUDE.md. Progress log: PROGRESS_100_PERCENT.md (new G0-G12 layout; read "Next action" first).
+- G0 DONE: Ramsey approved the v4 deploy in his 26 Nov message. Rollback tag rollback/2a0f1ff1-20261126-0431, master fast-forwarded
+  2a0f1ff1 -> 67849aa4 at 04:31. 502 window 04:40:42-04:42:20. /health 67849aa4, /readyz 200 0.19 s, /ready 200 0.20 s and 0.34 s after
+  a 14 minute idle (P0-07 holds on live), /api/health 200 0.26 s. LT-62 anonymous PASS: one throwaway username, 8x401 then 429
+  (Retry-After 896). Signed-in smoke UNTESTED: no QA login (owner item 1).
+- v5 work is NOT deployed: Ramsey's message says "branch pushes only for that work". Deploying the branch to master needs his word,
+  even inside the window (the v5 file alone would allow it).
+- Done, test-first:
+  - G1.3 socket guard: tests/conftest.py blocks socket connect / connect_ex / create_connection and asyncio create_connection to any
+    non-loopback host with "real network call blocked in tests"; the attempt is recorded and the test fails at teardown even when the
+    product code swallowed the error. tests/test_socket_guard.py (6). The whole suite has NOT yet run with the guard on.
+  - G1.12 (part) one brand rule: operator_ai/brand_rule.json + operator_ai/brand_rule.py. "MBang AI" (and its possessive)
+    allowed; the person, the misspelt brand, MGO, Megalodon, outside people, course brands and AI / vendor names forbidden (vendors
+    allowed on owner routes only). name_scrub keeps the brand and turns the misspelt brand back into it. web/scripts/check.mjs and
+    door-assets.mjs read the same file ("MBang AI" may now be written in UI code). scripts/gate_names.py + gate_names_allow.txt (3
+    entries) + tests/test_gate_names.py (12) + tests/test_brand_rule_v5.py (35).
+  - G1.2 coaching leak: a student read "MBang programme, ..." citation labels and a coach read the course platform's name in titles
+    and file folders on /api/coaching and /api/critique. Non-owners now read "Programme, ..." and neutral titles (brand_rule.member_obj).
+  - Other leaks the gate found and that are fixed at the source: the owner display name on /api/owner/personality and /api/v3/status
+    for non-owners; a corpus id with the course platform's name on /api/corpus; the speech engine's product name on /api/voice/agent
+    and /api/voice/metrics; the SMS provider's name in "no ... keys in this tenant's vault" gates and the phone simulator label; the
+    render provider's name in a 403 message and as a JSON key on /api/mbang/creatives (coach); the internal feature id in /api/me
+    (now "assistant"; the app maps it back); a person's name in the Leads screen's auto-add label.
+- Name gate result: every GET route + fixture POSTs as anonymous, student, setter, closer, coach = 0 hits (2,610 requests).
+  STILL OPEN in G1.12: (1) owner role = 34 distinct hits: source-admin pages name the outside authors, and about 40 files say
+  "Junior" in owner copy (several tests pin those strings: test_ji10, test_ji11, test_release_prep, test_ai_ledger); (2) the sweep does
+  not yet sign in as a member-workspace user or a client-viewer; (3) the web/dist bundle pass (`--no-bundle` was used) and the
+  web/src/lib/scrub.ts extension; (4) draft bodies are scanned but the demo queue was empty in the sweep.
+- Gate (alone.sh, clean env): 79 related test files alone (47 + 32). Reds, all known baseline: test_acceptance_b S11 (flaky / order), test_parity_v5 x2, test_dr_gaps x11 (Windows). One red was mine and is fixed: test_knowledge_store (the rule file must not live in method_data; it is operator_ai/brand_rule.json). Web verify pass. Lint equal to base. No-placeholder gate pass. Not run: the full suite at this head.
+- Baseline (G1.1): a full run of 643 files at ffb2b2f8 in ../wt_100base started 04:33 in two streams (lists ../b5_p0.txt, ../b5_p1.txt;
+  output ../b5_out0.txt, ../b5_out1.txt; logs ../b5_logs). It ran beside my fast loops, so its "did not finish" reds
+  (test_access_and_budget x4, test_buyer_isolation, test_addendum_g_reviews_credits, test_autonomy_acceptance x2) are load reds until
+  re-run alone; test_access_and_budget passed alone (8 passed, 36 s). Real so far: test_audit_fixes2 x2 (Windows), test_backup_restore
+  (bash scripts/backup.sh exits 127 on Windows: read it). Re-checked green at head, alone: test_credits_concurrency (no double spend),
+  test_higgsfield_only, test_studio, test_fix7_member_cites, test_schedules, test_lead_followups.
+- Rule conflicts for Junior (in PROGRESS "Conflicts with rules"): /privacy and /subprocessors must name the sub-processors (allow-listed
+  with that reason); owner source-admin pages show outside authors' names by design (show_source_names) while R5 bans people names on
+  owner routes too.
+- Tests corrected: tests/test_parity_v3.py::test_owner_console_kb_personality_members_queries_alerts (a student now reads the product
+  name as owner_display_name, not "The MBang team": v5 decision 1); tests/test_ji10_platform_mail_readiness.py (the owner needs-line says
+  "Needs the owner: ..." instead of naming a person; the same rename was made in owner console copy in connections.py, live_data.py,
+  launch_readiness.py, readiness.py, kb_sources.py, member_sender.py). Tests deleted: none.
+- Environment notes: (1) a Bash heredoc on this machine halves backslashes ("\\b" arrives as a backspace character): write regex edits
+  with the Edit / Write tools or a script file, never an inline heredoc. (2) Connecting to 127.0.0.1:9 hangs here instead of refusing.
+  (3) operator_ai/api_mbang.py and tests/conftest.py are CRLF in the index; most other files are LF: check `git ls-files --eol` before
+  staging. (4) Scratch files beside the checkout: ../b5_*, ../g112_*, ../gn_*.txt, ../ed*.py, ../fix*.py, ../docs11.py, ../deploy_poll.txt.
+- Owner items (unchanged, section 10.4): QA member + owner logins (1), media provider key (2), Stripe test keys + price book + grant
+  (3), OAuth apps (4), sandbox accounts (5), P0-10 decision (7).
+Next action: see PROGRESS_100_PERCENT.md.
+
+# Handoff (current): session 10, PASTE_INTO_CLAUDE.md "Operator AI to 100%" (2026-11-25 evening, Europe/London = GMT)
+
+- Queue: PASTE_INTO_CLAUDE.md (repo root, uncommitted, never commit). It replaces the parity prompt: Whop (T1) and Meta lifecycle (M1)
+  are OUT of scope; the Whop work stays parked on `parity-20261125` (ac278cc5). Order W0 -> W8. Progress log: PROGRESS_100_PERCENT.md
+  (repo root, committed): read its "Next action" line first.
+- BRANCH: `claude/operator-ai-100`, cut from windows-local-setup 67849aa4, pushed. master / main NOT touched: the queue file forbids
+  merges and deploys, so the v4 fast-forward of master (B1-B5, N-5..N-9 on windows-local-setup) is STILL OWED and still needs the
+  00:00-06:00 London window plus Ramsey's word that the queue file's "no deploys" does not cover it.
+- Push conflict, decided: the file says "never push"; Ramsey's session message says "push the branch after each group". Branch pushed.
+- Start check 19:38 GMT: /health 200, /readyz 200, /ready 200.
+- Skipped as already done: W0.1 leader-lock hang (fixed in an earlier session), the load-test output file (already written to tmp).
+  The file's "today" facts are from 0bda87a0 (7 Nov); the current code was trusted where they differ.
+- DONE this session (test-first, all new tests green alone in a clean env):
+  - W1.1 calendar port: operator_ai/calendar_port.py (Slot / Booking, DemoCalendarAdapter with seeded DEMO busy blocks,
+    GoogleCalendarAdapter over live/gcal, GHLCalendarAdapter over adapters/ghl, for_tenant resolver Google -> GHL -> Demo, propose /
+    apply / cancel_booking, show-up kit of 4 pending drafts, delivery_text). db.decide books on approval of kind 'calendar-book';
+    spend_guard.owner_only_kind covers it; routes GET /api/calendar/port and POST /api/queue/{id}/cancel-booking; Queue.tsx shows the
+    calendar in use, DEMO badge, booking state and an owner-only Cancel. agents/common.next_slots, outreach_loop, goals._slots and
+    voice_agent._slots all read the port; no "placeholder" slot source is left. tests/test_calendar_port.py (17).
+  - W1.8 no-placeholder gate: scripts/gate_no_placeholder.py + scripts/gate_no_placeholder_allow.txt (38 entries, each with a reason)
+    + tests/test_gate_no_placeholder.py (14). PASS on the tree.
+  - W1.2 (contract only): operator_ai/review_contract.py (ReviewResult, validate, check) + tests/test_review_contract.py (25, a golden
+    fixture per asset type). NOT yet done: making reviewer / deep_review / funnel_qa / critique / coaching / diagnostic / call_review
+    return a ReviewResult.
+  - W1.3 (module only): operator_ai/loom_review.py (URL -> asks for the recording, never fetches; upload or transcript -> timestamped
+    fixes; plain-words errors) + tests/test_loom_review.py (7). NOT yet done: wiring into chat / uploads, the local STT hook
+    (voice_agent.STT has no transcribe_bytes yet), and removing the yt-dlp Loom pull in video_links.py (conflicts with "never scrape Loom").
+- Gate (alone.sh, clean env, 133 related files): 130 test files run. Reds caused by this work: 2, both fixed and re-run green (test_outgoing_paths: see Tests corrected; test_demo_split owner-GET marker: /api/calendar/port now says 'practice', not a demo flag). All other reds are baseline: dr_gaps x11, grokparity2 publish, parity_v5 x2, readiness_candidate, robustness TIMEOUT600, acceptance_b S9 (red in earlier baselines), and autonomy_acceptance webinar '24h before' (red on the untouched 67849aa4 worktree too).
+- W0 baseline: a fresh run of all 641 files at 67849aa4 (worktree ../wt_100base, lists ../base100_part00 / 01, output
+  ../base100_out00.txt / 01) was PAUSED at 48 files because it starved the gate. Reds so far: test_grokparity2::test_publish_validation
+  (known, Windows path) and test_A02_board_pack_view_free_generate_priced::test_get_is_free_instant_and_never_calls_the_model (new:
+  check alone, may be load). Resume it with the files not yet in the output. Remove ../wt_100base when done (`git worktree remove`).
+- Allow-list note: "Coming soon" wording for connections waiting on Google / TikTok external review is allow-listed as an excluded
+  seam; W3 is to rename that state ("Needs developer app" / "Needs <X> set up by the owner").
+- Open for Ramsey / Junior: (1) rule 5 bans "MBang" in member-facing text but the customer brand is "MBang AI": which wins at the name
+  gate? (2) the v4 master deploy vs the file's "no deploys". (3) carried over: voice_clone.py vs "no cloned voice".
+- I overwrote ../t1.sh (a scratch helper outside the repo from an earlier session) with a new fast-loop runner without reading it first.
+- Tests corrected: tests/test_outgoing_paths.py::test_direct_senders_only_called_from_approval_hooks (calendar_port.py added to the
+  allowed .create_event callers, plus new assertions that its Google path checks the approved item before creating anything). The red
+  it raised was real: the port's book() could reach a live calendar with no approval check; live adapters now refuse without one.
+  Tests deleted: none.
+
 # Handoff (current): session 8, REBUILD_MASTER v4 step 2 blockers (2026-11-25, Europe/London = GMT)
 
 - Queue: CLAUDE_REBUILD_MASTER_v4_20261125.md (uncommitted; saved to docs/launch/_private/, now in .gitignore). Start check 05:48 GMT:

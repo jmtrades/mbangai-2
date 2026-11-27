@@ -1,6 +1,5 @@
 """Ad video cut plans: 10-15 s multi-shot plan with hook overlay, captions, VO and 3 variations; render+stitch with a MOCKED Higgsfield (no spend)."""
-import shutil, subprocess, pytest
-from pathlib import Path
+import subprocess, pytest
 from operator_ai import creative_cut as CC
 from operator_ai import creatives as C
 from tests.test_video_ads import needs_ffmpeg

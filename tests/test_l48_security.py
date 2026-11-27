@@ -1,6 +1,6 @@
 """launch48 regressions: holes found by the cross-tenant security eval (evals/l48_security.py) and the 700-member readiness work."""
-import os, pytest
-from operator_ai import tenancy, agent, config, llm, global_cap
+import pytest
+from operator_ai import tenancy, agent, llm, global_cap
 from operator_ai.agentpc import sandbox as sb
 
 def _ten(tid):
@@ -95,6 +95,6 @@ def test_run_start_errors_are_not_500():
     from fastapi import HTTPException
     from operator_ai import runtime, connectors
     for exc, code in ((connectors.NeedsLogin("needs Meta Business Manager admin login"), 409), (OverflowError("int too large"), 404)):
-        def fn(*a, _started=None, **k): raise exc
+        def fn(*a, _started=None, _exc=exc, **k): raise _exc
         try: runtime.launch(fn); assert False, "should raise"
         except HTTPException as e: assert e.status_code == code, (exc, e.status_code)

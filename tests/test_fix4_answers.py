@@ -1,5 +1,5 @@
 """fix4: grounded, repeatable money/metric advice (advice_math) and short deliverables shown inline."""
-import importlib, os, sqlite3, tempfile
+import os
 import pytest
 
 F = {"price": 95.0, "units": 40.0, "unit": "consults", "horizon": 90, "budget_month": None, "margin": None, "close": None, "show": None, "ltv": None,

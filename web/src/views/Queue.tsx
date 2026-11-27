@@ -13,6 +13,7 @@ interface Meta {
   ai_slot?: { status: string; token_budget: number; would_add?: string };
   delivery?: { ok?: boolean; sent?: boolean; text?: string; at?: number };
   delivery_held?: { state: string; text: string; at?: number; send_at?: number; action?: string };
+  booking_status?: string; booking_id?: string; calendar?: string; reproposed_queue_id?: number;
   depends_on?: number; preview_only?: boolean; client_asset?: boolean; prospect_facing?: boolean; risk?: number; client?: string;
   // method_internal is deliberately absent: it names sources and is never rendered here.
 }
@@ -39,6 +40,7 @@ const FILTERS = [
 const ORDER = ["sales", "onboarding", "webinar_ops", "webinar_chain", "accountability", "fulfilment", "actions"];
 const isOpen = (i: Item) => i.status === "pending" || i.status === "blocked_guardrail";
 const isChange = (i: Item) => i.kind.endsWith("-change");
+const isBooking = (i: Item) => i.kind === "calendar-book";
 const isGoalChange = (i: Item) => i.kind === "goal-external-change";   // a real connected account, never the practice adapter
 const ts = (x: number | string | null) => Number(x) || 0;
 /** "show-up email/sms sequence" -> "Show-up email/SMS sequence" (sentence case, like the rest of the UI). */
@@ -159,6 +161,39 @@ function SendState({ item, onDone }: { item: Item; onDone: () => void }) {
   );
 }
 
+/** A booking made through the one calendar port: which calendar it uses, whether it is booked, and Cancel as the rollback (owner). */
+function BookingState({ item, role, onDone }: { item: Item; role: string; onDone: () => void }) {
+  const [busy, setBusy] = React.useState(false);
+  const [msg, setMsg] = React.useState<{ tone: "ok" | "bad"; text: string } | null>(null);
+  const st = item.meta.booking_status;
+  const cancel = async () => {
+    if (!confirm("Cancel this booking? It is removed from the calendar.")) return;
+    setBusy(true); setMsg(null);
+    try { await api(`/api/queue/${item.id}/cancel-booking`, {}); setMsg({ tone: "ok", text: "Cancelled. The booking was removed from the calendar." }); onDone(); }
+    catch (e) { setMsg({ tone: "bad", text: e instanceof Error ? e.message : "That didn't work; the booking is still there." }); }
+    setBusy(false);
+  };
+  const label = st === "booked" ? "Booked" : st === "cancelled" ? "Cancelled" : st === "slot_taken" ? "Time was taken" : "Not booked yet";
+  const tone = st === "booked" ? "ok" : st === "slot_taken" ? "bad" : "neutral";
+  return (
+    <div data-testid="booking-state" className="flex flex-wrap items-start justify-between gap-3 rounded-[12px] p-3.5 ring-1 ring-border">
+      <div className="grid min-w-0 gap-1">
+        <span className="flex flex-wrap items-center gap-2"><Badge tone={tone}>{label}</Badge>{item.demo ? <Demo /> : null}</span>
+        <p className="text-[13px] font-medium">{scrub(item.channel)}</p>
+        <p className="break-words text-[12.5px] text-muted-foreground">
+          {item.demo ? "Demo calendar: bookings are practice only. Nobody is invited and nothing is sent."
+            : "Approving creates the event on this calendar and emails the invite. Nothing is booked before that."}
+          {st === "slot_taken" ? " That time was taken before approval, so nothing was booked; a new time is waiting for a decision." : ""}
+        </p>
+        {msg && <p role="status" className={cn("text-[12.5px]", msg.tone === "bad" && "text-bad")}>{msg.text}</p>}
+      </div>
+      {st === "booked" && role === "owner" && (
+        <Button size="sm" variant="danger" disabled={busy} onClick={() => void cancel()}>{busy ? "Cancelling…" : "Cancel booking"}</Button>
+      )}
+    </div>
+  );
+}
+
 function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () => void }) {
   const [body, setBody] = React.useState(item.body ?? "");
   const [note, setNote] = React.useState("");
@@ -167,7 +202,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
   const [err, setErr] = React.useState<unknown>();
   const edited = body !== (item.body ?? "");
   const g = item.meta.guardrail; const blocked = item.status === "blocked_guardrail";
-  const ownerOnly = isChange(item) && role !== "owner";
+  const ownerOnly = (isChange(item) || isBooking(item)) && role !== "owner";
   const open = isOpen(item);
   const [instr, setInstr] = React.useState("");
   const [revBusy, setRevBusy] = React.useState(false);
@@ -218,6 +253,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
       </dl>
 
       <div className="grid gap-4 px-5 py-4">
+        {isBooking(item) && <BookingState item={item} role={role} onDone={onDone} />}
         {item.status === "approved" && <SendState item={item} onDone={onDone} />}
         {blocked && g?.flags?.length ? (
           <div role="alert" className="rounded-[12px] border border-[color-mix(in_oklab,var(--bad)_30%,var(--border))] bg-[color-mix(in_oklab,var(--bad)_5%,transparent)] p-3.5">

@@ -7,7 +7,7 @@ Package 06: the verdict is labelled by what it covers. With only cost per lead, 
 fixed costs and ad spend and it adds the FULL-COST view, which is what gates any "profitable / scale" wording. Currency and period
 are explicit fields; invalid inputs come back as labelled errors, never NaN or a negative cost per client."""
 import math, re
-from .advice_math import CURRENCIES, DEFAULT_CURRENCY, UNKNOWN, currency_of, rate_error, amount_error
+from .advice_math import DEFAULT_CURRENCY, UNKNOWN, currency_of, rate_error, amount_error
 
 CPL = re.compile(r"(?:cost per lead|cpl|per lead cost)\D{0,15}[£$€]\s?(\d+(?:\.\d+)?)|[£$€]\s?(\d+(?:\.\d+)?)\s*(?:per|a|/)\s*lead", re.I)
 BOOK = re.compile(r"(\d{1,3})\s*%\s*(?:of\s+(?:leads|them|people)\s+)?(?:book|booking)|book(?:ing)?\s*(?:rate)?\D{0,12}(\d{1,3})\s*%", re.I)

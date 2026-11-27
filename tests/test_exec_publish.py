@@ -1,6 +1,6 @@
 """Netlify publishing: site create once + zip deploy (Netlify Forms, AI note kept), custom domain + DNS records, gating, tenant isolation, chat."""
 import io, json, zipfile, pytest
-from operator_ai import tenancy, sites, settings, exec_hub as hub
+from operator_ai import tenancy, sites, exec_hub as hub
 from tests.exec_fakes import net, tenant, OWNER, COACH, Resp  # noqa: F401
 
 @pytest.fixture(autouse=True)

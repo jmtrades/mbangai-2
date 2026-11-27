@@ -1,4 +1,41 @@
 
+## Deploys
+| Sha live | Rollback tag (on origin) | Push to master | 502 window (GMT) | Live at | Checks |
+|---|---|---|---|---|---|
+| 67849aa4 (v4 B1-B5, N-5..N-9) | rollback/2a0f1ff1-20261126-0431 | 26 Nov 2026 04:31 | 04:40:42-04:42:20 | 04:42:31 | /health 67849aa4; /readyz 200 0.19 s; /ready 200 0.20 s (0.34 s after 14 min idle); /api/health 200 0.26 s; LT-62 anonymous 8x401 then 429 |
+
+2026-11-26 Europe/London | Claude Code | session 13: LAUNCH_DAY_MASTER_20261126 Window A on windows-local-setup (NOT deployed)
+Start 09:02 GMT: /health 67849aa4, /readyz 200, /ready 200. Merged claude/operator-ai-100 as 55822537.
+ce3e84ea: P0-04 (baseline reds by code or self-provisioning; 9 win32 skipif), P0-07 (ruff = 0; 2 real closure bugs in
+  creative_jobs / paused_builds resume), P0-08 (index = numpy file, restricted one-time legacy read, .bak kept), P0-09 (CSRF guard:
+  origin + double-submit token; web sends it; webhooks exempt), P0-10 (HSTS includeSubDomains default), P0-11 (leader heartbeat
+  blip keeps the cached ready), P0-12 (reset link works while locked and marks the device). Next commit: P0-06 workflow.
+Gate: each new / touched test file green alone; 26 related files green alone; web verify green; ruff 0; secret scan 0.
+  FULL suite at ce3e84ea started (647 files, 4 streams): result not read at handoff. Linux run BLOCKED (no WSL / Docker; CI billing).
+Skipped as already done: P0-01, P0-02, P0-03, P0-13. Live checks: none (nothing deployed). Signed-in smoke: UNTESTED, no QA login.
+Verdict: nothing is ready for retest on live; Window A is ready to deploy in the window once the full suite is read and clean.
+
+2026-11-26 Europe/London | Claude Code | session 12: CLAUDE_CORRECTIONS_67849aa4 sections 1-2 on windows-local-setup (NOT deployed: the 00:00-06:00 window had closed)
+Section 1: NEW-57 (meaning_guard.step_label: the "Left out on purpose" note names the step by a label built from the member's rule,
+  never the step's words), NEW-58 (chat_quote.renders_from_script; agent.creative_intent, agent_general.wants, agent_methodlab
+  strong / fast / strong_text and chat_quote.asks_render all read it; a render held for its own price now says so instead of "Done."),
+  item 3 test_master_final_c16 corrected under R14, item 4: the gate is the FULL suite from this push on.
+Section 2: B2 known-device way-through + owner alert (auth.device_known / remember_device, cookie opai_known, listed on /cookies),
+  B3 age_s + stale ceiling (app.PROBE_MAX_AGE_S 600 s, PROBE_STALE_GRACE_S 30 s), N-9 marker (practice_token_sha at provisioning).
+Tests corrected under R14: tests/test_master_final_c16.py::test_chat_build_relabels_its_row (pinned an old source string) and
+  tests/test_N_group_v4.py::test_N8_a_real_conflict_is_named (my own v4 assertion pinned the re-quote that NEW-57 forbids). Deleted: none.
+Full suite at 74f8e6e8 (634 files, one per process, 300 s, 4 streams): 22 files red + test_robustness timeout. Each red file re-run
+  alone at 67849aa4: all red there too except two that were MINE, fixed in 64acd678:
+  - tests/test_ux1_auth.py (the known-device cookie was persistent with "keep me signed in" off; now a browser-session cookie then);
+  - tests/test_addendum_g_sales.py g22 (rewritten member answers copied headers through a dict in 5 places, so a second Set-Cookie
+    replaced the session cookie; member_surface.rebuilt() keeps every header).
+  Load-only (green alone at both shas): test_acceptance_a S4, test_acceptance_b S9.
+  Also 64acd678: a password reset / member removal forgets the account's known devices. 1652e6df: the boot probe warm-up never runs
+  under pytest (app._boot_warm), Junior's lead on the 5 load-timeout files. In the 4-stream run none of the 5 timed out
+  (L04 215 s, acceptance_b 263 s, L07 73 s, SW1 14 s, a5 1.5 s): they are slow under shared disk, not hung.
+Rollback tag for the 67849aa4 deploy: it IS on origin (git ls-remote --tags origin "rollback/2a0f1ff1*" -> 2a0f1ff1). The deploy
+  record was only on claude/operator-ai-100; it is in the table above now.
+
 2026-11-24 18:20 Europe/London | Claude Code | session 5: corrections group C1 + C-02 (6c4136ca, ec11aa21), rollback/1181be36-20261124-1820
 C-02..C-07, C-10, C-15 from CLAUDE_CORRECTIONS_3a6585c7/_1181be36. New tests test_C02..C07, C10, C15 (red at 3bd166dd, green here). Corrected:
   test_L02_no_fallback_outbound ("runs": 0). Gate 603 files x6 parallel: reds are baseline, red at 3bd166dd too, load-only (pass alone), or
@@ -45,3 +82,32 @@ Start: /health 2a0f1ff1, /readyz 200, /ready 200 (3.2 s). v4 saved to docs/launc
 Red first: test_B1_six_goaheads_one_build, test_SW1 B2 case, test_B3_probes_cached_after_idle, test_B4_preflight_block_costs_0,
   test_B5_script_ask_returns_script, test_N_group_v4. Gates alone, clean env: 194 + 72 related files; reds all baseline.
 Pushed windows-local-setup only. NOT deployed: v4 deploy window is 00:00-06:00 London; next session deploys first (RESUME_AP s8).
+
+2026-11-25 19:38-23:10 Europe/London (GMT) | Claude Code | session 10: PASTE_INTO_CLAUDE.md (Operator AI to 100%), W1.1 + W1.8 + W1.2/W1.3 modules (branch claude/operator-ai-100, not master)
+Start: /health 200, /readyz 200, /ready 200. Branch cut from windows-local-setup 67849aa4; Whop stays on parity-20261125.
+Skipped as done: W0.1 leader-lock hang, load-test output to tmp. Whop (T1) and Meta lifecycle (M1) are out of scope per the new file.
+Files: operator_ai/calendar_port.py (new), review_contract.py (new), loom_review.py (new), scripts/gate_no_placeholder.py (new),
+  scripts/gate_no_placeholder_allow.txt (new), agents/common.py, outreach_loop.py, goals.py, voice_agent.py, db.py, spend_guard.py,
+  app.py (2 routes + calendar-book delivery text), web/src/views/Queue.tsx, PROGRESS_100_PERCENT.md (new).
+Tests added (red first): tests/test_calendar_port.py 17, test_gate_no_placeholder.py 14, test_review_contract.py 25, test_loom_review.py 7.
+Gate alone, clean env, 133 related files: 130 test files run. Reds caused by this work: 2, both fixed and re-run green (test_outgoing_paths: see Tests corrected; test_demo_split owner-GET marker: /api/calendar/port now says 'practice', not a demo flag). All other reds are baseline: dr_gaps x11, grokparity2 publish, parity_v5 x2, readiness_candidate, robustness TIMEOUT600, acceptance_b S9 (red in earlier baselines), and autonomy_acceptance webinar '24h before' (red on the untouched 67849aa4 worktree too).
+Web: tsc -b pass, scripts/check.mjs pass (153 files). Lint: 0 new. No-placeholder gate: PASS (38 allow-list entries).
+Mock / demo only: every booking in tests is on the Demo calendar; the Google adapter ran against a fake transport; nothing was sent.
+Not done: W0 fresh baseline (paused at 48 of 641), W0.3 socket guard, W1.2 adapters for the 7 review modules, W1.3 wiring, W1.4-W1.7, W2-W8.
+Not deployed. master untouched; the v4 fast-forward is still owed (the new file says no deploys: needs Ramsey's word).
+Open questions: "MBang" banned in member text vs brand "MBang AI"; v4 deploy vs "no deploys"; voice_clone.py vs "no cloned voice".
+
+2026-11-26 05:45 Europe/London | Claude Code | session 11: v5 G0 deployed (67849aa4, rollback/2a0f1ff1-20261126-0431); G1.3, G1.2, G1.12 (non-owner) on the branch
+Deploy 04:31 push, 502 04:40:42-04:42:20, live 04:42:31: /health 67849aa4, /readyz 200 0.19 s, /ready 200 0.20 s (0.34 s after 14 min idle),
+  LT-62 anonymous PASS (8x401, 429 Retry-After 896). Signed-in smoke UNTESTED (no QA login).
+Branch work (not deployed): socket guard in tests/conftest.py (test_socket_guard 6); one brand rule (brand_rule.json / brand_rule.py),
+  name_scrub keeps "MBang AI", web checks share the rule; scripts/gate_names.py (test_gate_names 12, test_brand_rule_v5 35); coaching /
+  critique labels neutral for non-owners; eight smaller name leaks fixed at the source. Corrected: test_parity_v3 personality line.
+Gate (alone.sh, clean env): 79 related test files alone (47 + 32). Reds, all known baseline: test_acceptance_b S11 (flaky / order), test_parity_v5 x2, test_dr_gaps x11 (Windows). One red was mine and is fixed: test_knowledge_store (the rule file must not live in method_data; it is operator_ai/brand_rule.json). Web verify pass. Lint equal to base. No-placeholder gate pass. Not run: the full suite at this head.
+
+Session 14 (26 Nov, corrections session, sole writer from 15:45 GMT). Found session 13 writing the same branch; Ramsey chose this
+session as owner. 77208910 classic page sends the CSRF token (P0-09 gap, red-first source test). Live had moved to 5b679e4d (member
+pro renders, another session): merged as e5887a63 (api_mbang.py CRLF -> LF only), lint fix 99e8d4cf. Full suite at 99e8d4cf: 649
+files, 8,150 passed, 6 failed, 6 timeouts, 97 skipped, under heavy load from another session; reds re-run alone: 5 baseline / Windows,
+6 load or timing, test_acceptance_b flake NOT explained. Branch pushed. No deploy: the bundle (HSTS includeSubDomains, CSRF) waits for
+the owner's go. Detail: HANDOFF_AP top.

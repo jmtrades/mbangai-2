@@ -48,7 +48,6 @@ def fast(text, tid, user):
     return {"action": "tools", "say": "", "calls": [{"tool": "video_ads_tiktok" if TIKTOK.search(t) else "video_ads_launch"}]}, "fast"
 
 def _profile(user):
-    from . import workers
     try: return member_context.profile(user["username"]) or {}
     except Exception: return {}
 

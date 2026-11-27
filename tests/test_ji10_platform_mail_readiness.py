@@ -37,7 +37,7 @@ def test_no_records_is_blocked_names_the_domain_and_sending_is_refused(monkeypat
     monkeypatch.setattr(readiness, "DNS", _dns({}))
     r = readiness.platform_mail_domain()
     assert r["status"] == "BLOCKED" and "mail.mbangai.com" in " ".join(r["reasons"])
-    assert "Needs Junior: add SendGrid domain authentication for mail.mbangai.com in Cloudflare DNS (NJ-2)" in r["needs"]
+    assert "Needs the owner: add SendGrid domain authentication for mail.mbangai.com in Cloudflare DNS (NJ-2)" in r["needs"]
     assert MS.off_reason()[0] == "domain_not_ready"
     assert MS.choose({"reply_to": "a@b.co", "reply_to_verified_at": 1, "postal_address": "1 Road"})["route"] is None
 

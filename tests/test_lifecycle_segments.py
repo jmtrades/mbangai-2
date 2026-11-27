@@ -174,7 +174,7 @@ def test_transactional_bypasses_frequency_cap_but_not_suppression():
         LC.enroll(SHOP, {**BUYER, "fields": {}}, {**plan, "steps": [{**plan["steps"][1], "day": 0}]}, OWNER["username"], now=now - 60)
         r = LC.tick(now); st = {s["step"]: s for s in LC.steps(e["seq_id"])}
         assert st[0]["status"] == "drafted" and r["drafted"] == 2
-        r2 = LC.tick(now + plan["steps"][1]["day"] * 86400 + 1); st = {s["step"]: s for s in LC.steps(e["seq_id"])}
+        LC.tick(now + plan["steps"][1]["day"] * 86400 + 1); st = {s["step"]: s for s in LC.steps(e["seq_id"])}
         assert st[1]["status"] == "skipped" and st[1]["error"].startswith("frequency cap")
         # but suppression beats transactional
         e2 = LC.enroll(SHOP, {**BUYER, "email": "ann@example.com", "fields": {}}, plan, OWNER["username"], now=now)
@@ -240,6 +240,6 @@ def test_qualifier_sentence_survives_spam_filter():
     out2, rep2 = LC.safe_filter(body, outer=dropper)
     assert "1,500 GBP per month" in out2 and "cancel after 30 days" in out2 and rep2["restored"]
     with tenancy.use(_ws()):
-        now = time.time(); e = LC.enroll(COACH, {**NEW_LEAD, "fields": {}}, LC.plan(COACH, {**NEW_LEAD, "fields": {}}), OWNER["username"], now=now)
+        now = time.time(); LC.enroll(COACH, {**NEW_LEAD, "fields": {}}, LC.plan(COACH, {**NEW_LEAD, "fields": {}}), OWNER["username"], now=now)
         LC.tick(now); q = db.q("SELECT body FROM queue WHERE agent='lifecycle'", one=True)
         assert "1,500 GBP per month" in q["body"] and "nothing here is" in q["body"] and "guaranteed" not in q["body"]

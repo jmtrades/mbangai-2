@@ -1,5 +1,4 @@
 """Calculators are built for what was asked: calories get a real calorie/macro calc, unknown calculators get a designed spec, never a mislabelled ROI one."""
-import json
 from operator_ai import tools_builder as T
 from operator_ai.areas import clients
 
