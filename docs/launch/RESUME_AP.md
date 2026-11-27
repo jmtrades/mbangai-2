@@ -1,5 +1,16 @@
 # Resume prompt
 
+## Session 15 (27 Nov 2026, 04:15 GMT on): WHERE I STOPPED
+- Writer: the launch-day session again (Ramsey, 27 Nov about 04:20 GMT). `git fetch` and `git log -5` first.
+- Branch windows-local-setup @ 2151de7b + docs commit, pushed. Live = master = 5b679e4d. NOT deployed.
+- Full suite at 2151de7b: 653 files, 8,317 passed, 0 failed, 0 timeouts, 99 skipped, 20 xfailed (HANDOFF_AP top). Second run (2
+  streams): RUNNING when this was written (../mx_out0..1.txt, log ../regate5.log); read it before claiming P0-05.
+- Linux run dropped by Ramsey. WSL half-installed (restart pending); not needed unless he asks again.
+- Deploy still waits for the owner: HSTS subdomain check + go for the bundle. Window 00:00-05:45 London, tag rollback/5b679e4d-<ts>.
+- NEXT: Window B from P0-14 in LAUNCH_DAY_MASTER_PROMPT_20261126.txt (P0-22 QA logins early), then corrections leftovers (session 14).
+- Gate: `bash ../regate4.sh` (4 streams) / `../regate5.sh` (2 streams); edit the sha. One file: `bash ../one.sh tests/<file>.py`.
+  Never write backslashes through a bash heredoc; write helper scripts with the Write tool.
+
 ## Session 14b (27 Nov 2026, 00:00-05:00 GMT): DEPLOY PUSHED, NOT LIVE
 - Ramsey said "Deploy tonight". Tag rollback/5b679e4d-20261127-0000 pushed, master fast-forwarded to 15f58089 at 00:01 GMT.
 - Render never switched: /health still 5b679e4d at 04:57 GMT, no 502 at any point. No local cause found. Ask Ramsey for the

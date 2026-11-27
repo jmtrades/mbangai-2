@@ -11,8 +11,8 @@ Next action: read ../hx_out0..3.txt (FULL suite at ce3e84ea, 647 files, 4 stream
 | P0-01 note repeats the banned step | PASS in code (74f8e6e8) | test_member_memory_context, test_meaning_stream, test_N_group_v4 | skipped this session: already done |
 | P0-02 render from a supplied script | PASS in code (74f8e6e8) | test_B5 | skipped: already done |
 | P0-03 test pinned old source text | PASS in code (74f8e6e8) | test_master_final_c16 | skipped: already done; listed under Tests corrected |
-| P0-04 older reds | PASS in code alone (ce3e84ea); full-suite result not read yet | see HANDOFF_AP top | 9 Windows-only skipif added; Linux run BLOCKED (no WSL / Docker here, CI refused for billing) |
-| P0-05 5 files slow under load | part (1652e6df: boot warm-up never runs under pytest) | hx_out* will show | two full parallel runs (4 then 2 streams) still owed |
+| P0-04 older reds | PASS in code (2151de7b): full suite 653 files, 8,317 passed, 0 failed, 0 timeouts, 99 skipped | ../lx_out0..3.txt | Windows only. 11 Windows-only skipif; Linux run dropped by Ramsey 27 Nov, so those 11 run nowhere |
+| P0-05 5 files slow under load | 4-stream run clean at 2151de7b (no timeout; test_robustness split per role); 2-stream run: see HANDOFF_AP top | ../lx_out*, ../mx_out* | open until the 2-stream result is read |
 | P0-06 CI | code done (workflow: one file per process, 300 s cap, web verify job, lint job) | - | never run: BLOCKED-OWNER GitHub billing |
 | P0-07 lint | PASS in code (ce3e84ea) | test_p0_07_loop_closures (3) | ruff command = 0; 2 real closure bugs fixed |
 | P0-08 pickle index | PASS in code (ce3e84ea) | test_p0_08_index_no_pickle (27) | live box migrates only if it has a pickle and no pack |

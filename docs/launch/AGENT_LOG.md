@@ -112,3 +112,10 @@ pro renders, another session): merged as e5887a63 (api_mbang.py CRLF -> LF only)
 files, 8,150 passed, 6 failed, 6 timeouts, 97 skipped, under heavy load from another session; reds re-run alone: 5 baseline / Windows,
 6 load or timing, test_acceptance_b flake NOT explained. Branch pushed. No deploy: the bundle (HSTS includeSubDomains, CSRF) waits for
 the owner's go. Detail: HANDOFF_AP top.
+
+Session 15 (27 Nov, launch-day session, writer again from about 04:20 GMT by Ramsey's word). Linux run dropped by Ramsey (WSL install
+did not complete). 2151de7b, tests only: creative_gate finds ffmpeg, backup_restore passes its interpreter, test_robustness split one
+role per file (was about 340 s alone), test_acceptance_b flake explained and isolated (30 s exec-hub timer leaking a suppression read
+into the running test), 2 more Windows-only skips (11 in all). Full suite at 2151de7b, 653 files, 4 streams, quiet machine: 8,317
+passed, 0 failed, 0 timeouts, 99 skipped, 20 xfailed. Second run (2 streams): RUNNING when this was written (../mx_out0..1.txt, log ../regate5.log); read it before claiming P0-05. No deploy: owner go and HSTS subdomain
+check still open. Detail: HANDOFF_AP top.

@@ -1,3 +1,45 @@
+# Handoff (current): session 15, launch-day session is the writer again: reds cleared, full suite clean (2026-11-27, Europe/London = GMT)
+
+Branch: windows-local-setup @ 2151de7b + this docs commit, pushed. Live: 5b679e4d. Nothing deployed by this session.
+- Writer: Ramsey moved the pen back to the launch-day session at about 04:20 GMT on 27 Nov ("Yes, you write"). Session 14 looked idle
+  (no test processes). Run `git fetch` and `git log -5` first all the same.
+- Linux run: DROPPED by Ramsey ("Skip Linux run", 27 Nov). WSL was tried: Virtual Machine Platform is on, the WSL program and Ubuntu
+  are not installed, a restart is pending. So every "passes on Linux" claim for a Windows-only skip is UNVERIFIED, and P0-06 CI has
+  still never run (GitHub billing).
+- 2151de7b, tests only, no assertion changed:
+  - test_creative_gate: ffmpeg is installed but outside the suite's minimal PATH; the video test now finds it (tests/_tools.ffmpeg_dir).
+  - test_backup_restore: a checkout with no .venv on the minimal PATH has no python, so backup.sh exited 127; the test passes
+    OPERATOR_PY = its own interpreter.
+  - test_robustness: about 280 write routes x 13 junk bodies x 4 roles is about 340 s on its own, over the 300 s cap even alone. One
+    role per file now (tests/test_robustness_bodies_anon / owner / student / setter.py, calling test_robustness.no_5xx_on_wrong_shaped_bodies);
+    same routes, bodies and assertion; test_every_role_has_its_own_file keeps the list complete. A NEW role goes in BODY_ROLES plus a file.
+  - test_acceptance_b flake EXPLAINED: opening the app starts agent_schedules' threads; "exec-hub-tick" walks every workspace on disk
+    every 30 s and, for one an earlier test left with live email, does the hourly SendGrid suppression read through requests.request,
+    i.e. through the recorder of whichever test is running. A later `net.calls == []` then failed, a different test each slow run. The
+    file marks agent_schedules as started before the app can start it, and its last test checks the two threads are absent. Do NOT put
+    a test that opens the app at the top of that file: it changes the order of app start and Scenario 7 then fails (seen once).
+  - Windows-only skips added (2): test_live_proof::test_tenant_create_writes_password_file_never_prints_it (mode 0o600), and
+    test_uploads_scan::test_scanned_pdf_is_read_with_vision when pdftoppm is absent (poppler is not installed on this machine; the
+    production image installs poppler-utils). Windows-only skips are now 11 (9 from ce3e84ea, listed in session 13 below).
+
+Full suite at 2151de7b (Windows, 653 files, one per process, 300 s cap, 4 streams, quiet machine, about 50 minutes; ../lx_out0..3.txt):
+8,317 passed, 0 failed, 0 errors, 0 timeouts, 99 skipped, 20 xfailed. test_acceptance_a 34 passed and test_acceptance_b 73 passed
+alone before the streams (../acc4_out.txt). This is PASS in code on Windows only; not on Linux, not on live.
+Second full run (2 streams, P0-05): RUNNING when this was written (../mx_out0..1.txt, log ../regate5.log); read it before claiming P0-05.
+Skips, explained: the "baseline 52" in earlier notes was not a like-for-like figure. The full run before Window A (74f8e6e8, 634
+files, ../fx_out*) had 102 skips. Since then: -14 (web bundle is built before the gate: test_phase4_door_gate 3, test_web_preview 2,
+test_next_da246_bundle_scan 2 and seven single ones), +9 Windows-only skipif in ce3e84ea, +2 in 2151de7b = 99.
+
+Still NOT deployable without the owner (unchanged from session 14): P0-10 HSTS includeSubDomains needs every mbangai.com subdomain on
+HTTPS (owner check, not confirmed); the bundle needs Junior / Ramsey's go; a tab opened before the deploy gets one 403 "Refresh the
+page". When it goes, in 00:00-05:45 London only: tag rollback/5b679e4d-<ts> first, fast-forward master to the gated sha, then /health
+sha, /readyz, /ready (age_s), LT-62 smoke, HSTS header, cross-site POST = 403, a signed-in write from the web app and from /classic/.
+Next: Window B from P0-14 (P0-22 QA logins early); corrections leftovers listed in session 14 below.
+
+Tests corrected in 2151de7b (R14: each provides its own precondition or is isolation; no assertion loosened): tests/test_creative_gate.py
+(PATH), tests/test_backup_restore.py (OPERATOR_PY), tests/test_robustness.py + 4 new files (split per role), tests/test_acceptance_b.py
+(timers held off + 1 new test), tests/test_live_proof.py and tests/test_uploads_scan.py (Windows-only skipif).
+
 # Handoff (current): session 14, one writer again: corrections + launch-day Window A + live master merged (2026-11-26, Europe/London = GMT)
 
 Branch: windows-local-setup @ 99e8d4cf + this docs commit. Live: 5b679e4d (NOT 67849aa4 any more). Nothing deployed by this session.
