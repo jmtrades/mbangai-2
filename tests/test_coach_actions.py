@@ -158,3 +158,10 @@ def test_ads_action_drafts_in_the_chat_and_starts_no_render(corpus_ready, monkey
     assert meta.get("status") == "done"
     assert not calls, "starting the ads action does not start a render or a presenter clip"
     assert not db.q("SELECT id FROM queue WHERE status IN ('sent', 'approved', 'executed')")
+
+
+def test_member_view_of_a_coach_run_keeps_the_action_cards():
+    from operator_ai import app
+    acts = coach_actions.offer(Q, {"covered": "yes", "citations": [{"ref": "S1"}]})
+    seen = app.member_run_view({"agent": "coach", "id": 1, "input": {"question": Q}, "output": {"answer": "x", "actions": acts, "citations": [{"ref": "S1", "title": "t"}]}})
+    assert seen["output"]["actions"] == acts and "citations" not in seen["output"]

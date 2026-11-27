@@ -6,6 +6,19 @@ Branch: claude/delphi-parity-20261126, rebased onto origin/master 5b679e4d (no c
 Worktree: ../wt_100base. The main checkout was not touched. The other session's gate was still running; all tests here ran in
 this worktree only.
 
+Session 2d (same day, Ramsey approved `npm ci` in ../wt_100base/web):
+- origin/master had moved to 15f58089 (the windows-local-setup merge, 472 files). MERGED into this branch (no rebase, so no
+  force-push). One conflict, AGENT_LOG.md: both sides kept. No conflict in creatives or ads files.
+- P1-1 web card built: web/src/views/Coach.tsx NextSteps (buttons from actions[]; on start: "Started in your AI chat. Nothing has
+  been sent." and an Open the chat button). `npm run verify` in web/ passed: tsc, build, prerender, "UI checks passed (154 source
+  files)". NOT looked at in a browser: no local server was started.
+- app.member_run_view already keeps "actions" for members (test added). tests/test_coach_actions.py is now 10.
+- After the merge, one file per process, all passed: test_coach_actions 10, test_cite_gate 17, test_coach_modes 36,
+  test_coach_modes_member 15, test_grounding_gates_a 3, _b 1, _c 1, _d 1, test_hf_members 40, test_coach_failsafe 5,
+  test_coach_single_charge 6, test_coach_accuracy 3, test_final_a2_citations 6, test_final_a3_figures_claims 14,
+  test_fixall_core_topics_cited 14, test_fixall_quick_answer_names 4, test_voice_binding 13, test_cm_add_c87_d3_channels 5.
+- Still not run: the full suite on the merged branch. Still blocked: P1-4 (two owner decisions, session 2c), the model-on 60 / 300.
+
 Session 2c (same day, "yes, continue"), tests/test_coach_actions.py now 9 passed:
 - End to end through the REAL agent turn (offline, nothing stubbed): the webinar action opens the webinar intake card and queues or
   sends nothing; the message-draft action for a question about webinar no-shows no longer starts a webinar build (it did: the
@@ -124,7 +137,7 @@ AnswerView after StillStrip; reuse ExecCards.tsx ExActionCard and the queue link
 | P0-4 strict default, unsupported questions refuse | done | tests/test_coach_modes.py, tests/test_coach_modes_member.py | no web control for the setting yet |
 | P0-5 run G1-G4 | model off: 0 fabrication on both sets; model on: BLOCKED (ledger activation) | gates a..d | see numbers above |
 | P0-6 verbatim + income / testimonial guards | existing tests pass | exit list above + test_final_a3_figures_claims.py | no separate verbatim-gate test file exists by name |
-| P1-1 actions[] on coach answers | payload done; web card BLOCKED (npm ci needs an OK) | tests/test_coach_actions.py | webinar, VSL, funnel, ads, outreach, booking |
+| P1-1 actions[] on coach answers | done (card built, web verify passed; not seen in a browser) | tests/test_coach_actions.py | webinar, VSL, funnel, ads, outreach, booking |
 | P1-2 start-action path | done | tests/test_coach_actions.py | end to end through the real agent turn, offline |
 | P1-3 ads actions honour caps + consent | done for the hand-off | tests/test_coach_actions.py, tests/test_hf_members.py | the action starts no render itself |
 | P1-4 book / tag / send-link / webhook | BLOCKED on two owner decisions | | see session 2c |

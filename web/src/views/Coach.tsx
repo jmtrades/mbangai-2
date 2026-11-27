@@ -7,7 +7,8 @@ import { StillStrip, WhereFrom, type Source } from "@/components/sources";
 import { CitationMarker, SourceCitationRail, type CitationSource } from "@/components/ui/source-citation-rail";
 
 interface Cite { ref: string; title: string; kind: string; file?: string; lines?: string; quote?: string; doc_id?: string; label?: string; group?: string; preview?: string; note?: string; at?: string }
-interface Answer { fallback?: boolean; stills?: string[]; answer: string; mode?: "rules"; best_practice?: boolean; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[]; excluded?: { note: string }[]; budget_note?: string; replayed?: { label: string }; language?: { detected: string; note: string; searched_as: string } }
+interface CoachAction { id: string; label: string; kind: string; needs_approval?: boolean; note?: string }
+interface Answer { actions?: CoachAction[]; fallback?: boolean; stills?: string[]; answer: string; mode?: "rules"; best_practice?: boolean; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[]; excluded?: { note: string }[]; budget_note?: string; replayed?: { label: string }; language?: { detected: string; note: string; searched_as: string } }
 interface RunRow { id: number; agent: string; title: string; status: string; started: number; asked_by?: string | null; replayed_from?: number | null }
 
 const KIND: Record<string, string> = { sop: "SOP", transcript: "Course lesson", lesson: "Course lesson", note: "Programme notes", reference: "Programme library" };
@@ -74,7 +75,29 @@ function CoverageDot({ covered }: { covered: null | "partly" | "not" }) {
   return <span aria-hidden className="inline-block size-2 rounded-full" style={{ background: c }} />;
 }
 
-function AnswerView({ question, a, staff = false }: { question: string; a: Answer; staff?: boolean }) {
+/** Delphi parity P1-1: the next job a covered answer offers. Starting one opens it in the AI chat; nothing is sent or spent from here. */
+function NextSteps({ runId, actions, go }: { runId: number; actions: CoachAction[]; go: (k: string) => void }) {
+  const [busy, setBusy] = React.useState(""); const [started, setStarted] = React.useState(""); const [err, setErr] = React.useState("");
+  if (!actions.length) return null;
+  const start = async (a: CoachAction) => {
+    setBusy(a.id); setErr("");
+    try { await api(`/api/coach/actions/${encodeURIComponent(a.id)}/start`, { run_id: runId }); setStarted(a.id); }
+    catch (e) { setErr(e instanceof Error ? e.message : "That didn't start. Try again."); }
+    finally { setBusy(""); }
+  };
+  return (
+    <section aria-label="Next steps" className="mt-5 rounded-[12px] border border-border bg-[var(--color-bg-secondary)] px-4 py-3.5">
+      <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Next steps</p>
+      <p className="mb-3 text-[12.5px] text-muted-foreground">{scrub(actions[0].note ?? "Anything that would send or spend waits in your approval queue until you approve it.")}</p>
+      {started
+        ? <div className="flex flex-wrap items-center gap-3 text-[13px]"><span role="status">Started in your AI chat. Nothing has been sent.</span><Button variant="primary" onClick={() => go("agent")}>Open the chat</Button></div>
+        : <div className="flex flex-wrap gap-2">{actions.map((a) => <Button key={a.id} disabled={!!busy} onClick={() => start(a)}>{busy === a.id ? "Starting…" : scrub(a.label)}</Button>)}</div>}
+      {err ? <p role="alert" className="mt-2 text-[12.5px] text-[var(--danger,#b42318)]">{scrub(err)}</p> : null}
+    </section>
+  );
+}
+
+function AnswerView({ question, a, staff = false, runId, go }: { question: string; a: Answer; staff?: boolean; runId?: number; go?: (k: string) => void }) {
   const sources = (a.citations ?? []).map(toSource).sort((x, y) => x.index - y.index);
   const known = new Set(sources.map((s) => s.id));
   const covered = a.covered === undefined || a.covered === "yes" ? null : a.covered === "no" ? "not" : "partly";   // members get no coverage field (F-022)
@@ -110,6 +133,7 @@ function AnswerView({ question, a, staff = false }: { question: string; a: Answe
         </>
       )}
       <StillStrip urls={[...(a.stills ?? []), ...(a.citations ?? []).map((c) => (c as { still?: string | null }).still)]} className="mt-4" />
+      {runId && go ? <NextSteps key={runId} runId={runId} actions={(a.actions ?? []).filter((x) => x && typeof x.id === "string" && typeof x.label === "string")} go={go} /> : null}
       {a.mode === "rules" ? <p className="mt-4 text-[12px] text-muted-foreground">The AI is switched off for this workspace, so these are the closest lines from the lessons, picked by search.</p> : null}
       {a.excluded?.length ? <details className="mt-4 text-[12px] text-muted-foreground"><summary className="cursor-pointer select-none">{a.excluded.length} passage{a.excluded.length > 1 ? "s" : ""} set aside</summary><p className="mt-1">{a.excluded[0].note.replace(/^Not used:\s*/i, "")}</p></details> : null}
     </Card>
@@ -125,7 +149,7 @@ function listed(all: RunRow[], open: RunDetail<Answer> | null) {
   return [{ id: open.id, agent: open.agent, title: open.title, status: open.status, started: open.started }, ...top.slice(0, 13)];
 }
 
-export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
+export default function Coach({ me, go }: { me: Me; go: (k: string) => void }) {
   const ws = !!me.tenant; const m = useMaterial();
   const staff = ["owner", "coach"].includes(me.user.role);
   const recent = useAsync(() => api<RunRow[]>("/api/runs?agent=coach&students=1&limit=40"));
@@ -186,7 +210,7 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
           </Card>
           {err !== undefined && <ErrorBox error={err} />}
           {busy ? <Card><Skeleton className="mb-3 h-5 w-2/3" /><Skeleton className="mb-2 h-4" /><Skeleton className="mb-2 h-4 w-5/6" /><Skeleton className="h-4 w-4/6" /></Card>
-            : run?.output ? <><AnswerView question={question} a={run.output} staff={staff} />{!me.user.demo && !me.tenant && me.user.role === "owner" && <CaptionLinks runId={run.id} />}</>
+            : run?.output ? <><AnswerView question={question} a={run.output} staff={staff} runId={run.id} go={go} />{!me.user.demo && !me.tenant && me.user.role === "owner" && <CaptionLinks runId={run.id} />}</>
             : run && run.status === "error" ? <ErrorBox error="That answer failed. Try again." />
             : !answered.length && !recent.loading ? <Card><Empty art title="Ask a question to see an answer" hint="Try one of the examples above." /></Card> : null}
         </div>
