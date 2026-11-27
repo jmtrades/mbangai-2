@@ -83,3 +83,17 @@ def test_the_copy_comes_before_the_build_step():
     build = next(i for i, l in enumerate(lines) if l.strip() == "RUN npm run build")
     copy = next((i for i, l in enumerate(lines) if l.startswith("COPY") and "operator_ai/brand_rule.json" in l), None)
     assert copy is not None and copy < build
+
+
+def test_the_clean_context_build_check_replays_the_web_stage_in_order():
+    """scripts/web_stage_build_check.py is what actually runs the build from a clean context (it needs npm and the network, so it is
+    run before a master push and in CI, not here). This keeps its reading of the Dockerfile honest."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_wsbc", ROOT / "scripts" / "web_stage_build_check.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    steps = m.parse_stage(DOCKERFILE)
+    kinds = [s[0] for s in steps]; runs = [s[1] for s in steps if s[0] == "run"]
+    assert steps[0] == ("workdir", "/web") and runs == ["npm ci --no-audit --no-fund", "npm run build"]
+    rule = next(i for i, s in enumerate(steps) if s[0] == "copy" and s[1] == ["operator_ai/brand_rule.json"])
+    assert steps[rule][2] == "/operator_ai/brand_rule.json" and rule < len(kinds) - 1 - kinds[::-1].index("run")
+    wf = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+    assert "python scripts/web_stage_build_check.py" in wf

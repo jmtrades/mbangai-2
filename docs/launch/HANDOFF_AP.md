@@ -8,6 +8,12 @@
 - Fix: deploy/Dockerfile copies operator_ai/brand_rule.json to /operator_ai/brand_rule.json before `npm run build`. With the same layout
   in the scratch folder the build exits 0 (door-assets: 25 public files). New tests/test_docker_web_stage_inputs.py (red first, 2 of
   3): works out the web stage's files from the Dockerfile and fails if a build script reads a file outside web/ that no COPY provides.
+- Render's own log (Ramsey, second paste: dep-dc4cgja9lscs73e6nkk0, 00:08 GMT 27 Nov) shows the same line: ENOENT
+  '/operator_ai/brand_rule.json' at web/scripts/door-assets.mjs:30:30. Cause confirmed, not just reproduced.
+- BEFORE EVERY MASTER PUSH: `python scripts/web_stage_build_check.py` (new). It replays the web stage's WORKDIR / COPY / RUN lines in a
+  folder that holds only what the stage copies, from committed files (git archive). At 15f58089 it fails with Render's exact error;
+  at the fixed head it prints WEB STAGE BUILD OK. Also a step of the CI `web` job. It uses this machine's Node and OS, not node:20
+  on Linux, so it proves the stage's inputs, not the image.
 - Other Linux-only suspects checked: import path case (696 imports, 0 differ from disk, same on the git-archive copy); web/package.json,
   package-lock.json and the Dockerfile are identical between 5b679e4d and 15f58089; no Node-22-only API in the build scripts. NOT
   checked: an actual Linux / Node 20 build (no Docker or WSL here). The image has still never been built from this exact tree.
