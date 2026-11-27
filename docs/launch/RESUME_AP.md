@@ -1,5 +1,11 @@
 # Resume prompt
 
+## Session 14b (27 Nov 2026, 00:00-05:00 GMT): DEPLOY PUSHED, NOT LIVE
+- Ramsey said "Deploy tonight". Tag rollback/5b679e4d-20261127-0000 pushed, master fast-forwarded to 15f58089 at 00:01 GMT.
+- Render never switched: /health still 5b679e4d at 04:57 GMT, no 502 at any point. No local cause found. Ask Ramsey for the
+  Render Deploys status / build log of 15f58089 FIRST. Do not push master again outside 00:00-05:45 London.
+- When 15f58089 (or a fix on top) is live: `bash ../live_check.sh <sha>` and fill in the Deploys row in AGENT_LOG.
+
 ## Session 14 (26 Nov 2026, 15:45 GMT on): WHERE I STOPPED
 - One writer again: this (corrections) session owns operator-ai. Before anything else run `git fetch` and check `git log -5`,
   origin/master and https://mbangai.com/health: other sessions have pushed to this branch and to master twice today.

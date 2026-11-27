@@ -3,6 +3,7 @@
 | Sha live | Rollback tag (on origin) | Push to master | 502 window (GMT) | Live at | Checks |
 |---|---|---|---|---|---|
 | 67849aa4 (v4 B1-B5, N-5..N-9) | rollback/2a0f1ff1-20261126-0431 | 26 Nov 2026 04:31 | 04:40:42-04:42:20 | 04:42:31 | /health 67849aa4; /readyz 200 0.19 s; /ready 200 0.20 s (0.34 s after 14 min idle); /api/health 200 0.26 s; LT-62 anonymous 8x401 then 429 |
+| NOT LIVE: 15f58089 pushed, Render never switched (live stayed 5b679e4d) | rollback/5b679e4d-20261127-0000 | 27 Nov 2026 00:01 | none seen (polled every 5 s, 00:01-04:57) | never | Ramsey approved the bundle in chat 26 Nov. /health 5b679e4d throughout; /readyz, /ready, /api/health 200 about 0.2 s on the old code. No local cause found (lockfiles + Dockerfile unchanged, image inputs present, web build green, no import-case mismatch). Needs the Render Deploys page / build log. Nothing from this push is PASS on live. |
 
 2026-11-26 Europe/London | Claude Code | session 13: LAUNCH_DAY_MASTER_20261126 Window A on windows-local-setup (NOT deployed)
 Start 09:02 GMT: /health 67849aa4, /readyz 200, /ready 200. Merged claude/operator-ai-100 as 55822537.
