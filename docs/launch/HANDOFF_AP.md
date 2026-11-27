@@ -25,7 +25,7 @@ Branch: windows-local-setup @ 2151de7b + this docs commit, pushed. Live: 5b679e4
 Full suite at 2151de7b (Windows, 653 files, one per process, 300 s cap, 4 streams, quiet machine, about 50 minutes; ../lx_out0..3.txt):
 8,317 passed, 0 failed, 0 errors, 0 timeouts, 99 skipped, 20 xfailed. test_acceptance_a 34 passed and test_acceptance_b 73 passed
 alone before the streams (../acc4_out.txt). This is PASS in code on Windows only; not on Linux, not on live.
-Second full run (2 streams, P0-05): RUNNING when this was written (../mx_out0..1.txt, log ../regate5.log); read it before claiming P0-05.
+Second full run (2 streams, P0-05): same sha, 653 files, 2 streams, finished 06:48 GMT (../mx_out0..1.txt): 8,317 passed, 0 failed, 0 timeouts, 99 skipped, 20 xfailed. Two clean runs in a row; P0-05 is PASS in code on Windows.
 Skips, explained: the "baseline 52" in earlier notes was not a like-for-like figure. The full run before Window A (74f8e6e8, 634
 files, ../fx_out*) had 102 skips. Since then: -14 (web bundle is built before the gate: test_phase4_door_gate 3, test_web_preview 2,
 test_next_da246_bundle_scan 2 and seven single ones), +9 Windows-only skipif in ce3e84ea, +2 in 2151de7b = 99.

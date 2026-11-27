@@ -12,7 +12,7 @@ Next action: read ../hx_out0..3.txt (FULL suite at ce3e84ea, 647 files, 4 stream
 | P0-02 render from a supplied script | PASS in code (74f8e6e8) | test_B5 | skipped: already done |
 | P0-03 test pinned old source text | PASS in code (74f8e6e8) | test_master_final_c16 | skipped: already done; listed under Tests corrected |
 | P0-04 older reds | PASS in code (2151de7b): full suite 653 files, 8,317 passed, 0 failed, 0 timeouts, 99 skipped | ../lx_out0..3.txt | Windows only. 11 Windows-only skipif; Linux run dropped by Ramsey 27 Nov, so those 11 run nowhere |
-| P0-05 5 files slow under load | 4-stream run clean at 2151de7b (no timeout; test_robustness split per role); 2-stream run: see HANDOFF_AP top | ../lx_out*, ../mx_out* | open until the 2-stream result is read |
+| P0-05 5 files slow under load | PASS in code (2151de7b): two full runs clean, 4 streams then 2 streams, 0 timeouts in both | ../lx_out*, ../mx_out* | Windows only; no Linux run |
 | P0-06 CI | code done (workflow: one file per process, 300 s cap, web verify job, lint job) | - | never run: BLOCKED-OWNER GitHub billing |
 | P0-07 lint | PASS in code (ce3e84ea) | test_p0_07_loop_closures (3) | ruff command = 0; 2 real closure bugs fixed |
 | P0-08 pickle index | PASS in code (ce3e84ea) | test_p0_08_index_no_pickle (27) | live box migrates only if it has a pickle and no pack |

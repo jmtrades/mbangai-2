@@ -4,7 +4,7 @@
 - Writer: the launch-day session again (Ramsey, 27 Nov about 04:20 GMT). `git fetch` and `git log -5` first.
 - Branch windows-local-setup @ 2151de7b + docs commit, pushed. Live = master = 5b679e4d. NOT deployed.
 - Full suite at 2151de7b: 653 files, 8,317 passed, 0 failed, 0 timeouts, 99 skipped, 20 xfailed (HANDOFF_AP top). Second run (2
-  streams): RUNNING when this was written (../mx_out0..1.txt, log ../regate5.log); read it before claiming P0-05.
+  streams): same sha, 653 files, 2 streams, finished 06:48 GMT (../mx_out0..1.txt): 8,317 passed, 0 failed, 0 timeouts, 99 skipped, 20 xfailed. Two clean runs in a row; P0-05 is PASS in code on Windows.
 - Linux run dropped by Ramsey. WSL half-installed (restart pending); not needed unless he asks again.
 - Deploy still waits for the owner: HSTS subdomain check + go for the bundle. Window 00:00-05:45 London, tag rollback/5b679e4d-<ts>.
 - NEXT: Window B from P0-14 in LAUNCH_DAY_MASTER_PROMPT_20261126.txt (P0-22 QA logins early), then corrections leftovers (session 14).
