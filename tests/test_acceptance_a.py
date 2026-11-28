@@ -28,6 +28,16 @@ from tests.test_goal_scenarios import physio, pottery, adapter, send, steps, run
 from tests.test_member_computer_lifecycle import FakeBrowser, FakeDesktop, PLAN, _wait
 from tests.test_refund_executor import FakeStripe, KEY, TERMS
 
+# The app's own timers must not run during this file. Opening the app (the `app` fixture) starts the "goal-runner" thread, which every
+# 5 s walks EVERY workspace on disk and ticks its goals, and agent_schedules' two threads (30 s). Every test here drives its goal with
+# GE.drive(), synchronously. When a background tick lands in the middle of that, it holds the goal's next step in flight, drive() sees
+# nothing ready and returns while the goal is still "executing" (Scenario 5, `assert v["status"] == "completed"`: seen on slow runs
+# only, passing on the next run). So the timers are marked started before the app can start them; the last test of the file checks
+# they are absent. Isolation only; no assertion is loosened. Same reason and same fix as tests/test_acceptance_b.py.
+from operator_ai import agent_schedules as _agent_schedules
+goals._started = True
+_agent_schedules._started = True
+
 @pytest.fixture(autouse=True)
 def _preconfirmed(monkeypatch):   # these tests are about the built pages; the cost card / Go ahead step has its own tests (test_phase2_pause_resume)
     from operator_ai import paused_builds
@@ -1009,3 +1019,7 @@ class TestScenario6MoneyTruth:
                 {"day": 3, "content": "z", "fulfils_mini_outcome": False}]
         out = C.day_plan("three_day", days, "beginner"); assert out["state"] == "refused" and any("whether or not anyone buys" in w for w in out.get("reasons", out.get("why", [])))
         days[2]["fulfils_mini_outcome"] = True; assert C.day_plan("three_day", days, "beginner")["state"] == "ready_for_review"
+
+
+def test_the_apps_background_timers_are_not_running_in_this_file(app):   # last in the file: by now the app has been opened many times
+    assert not [t.name for t in threading.enumerate() if t.name in ("goal-runner", "exec-hub-tick", "agent-schedules")]
