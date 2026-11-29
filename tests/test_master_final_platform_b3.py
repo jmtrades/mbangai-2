@@ -12,19 +12,21 @@ WEB = ROOT / "web" / "src"
 
 
 # ====================================================================== C15 / J8: HSTS includeSubDomains behind a flag
-def test_hsts_default_covers_subdomains_and_never_preload(monkeypatch):
-    # Launch day P0-10 (corrected under R14): the default is now includeSubDomains, from the code constant
-    # public_edge.HSTS_INCLUDE_SUBDOMAINS. The env name stays as Junior's off switch (0/false/off/no); it was the on switch before.
-    from operator_ai import public_edge as E
+def test_hsts_default_is_plain_and_never_preload(monkeypatch):
+    # 29 Nov release: includeSubDomains is OFF by default (plain HSTS on mbangai.com). The env name is the on switch
+    # (1/true/on/yes); if the code constant is turned on later, the env name becomes the off switch (0/false/off/no).
+    from operator_ai import public_edge as E, public_proxy as P
     monkeypatch.delenv("OPERATOR_HSTS_INCLUDE_SUBDOMAINS", raising=False)
-    assert E.HSTS_INCLUDE_SUBDOMAINS is True
-    assert E.hsts() == "max-age=31536000; includeSubDomains"
-    for v in ("1", "true", "on", "yes", "", "anything-else"):
-        monkeypatch.setenv("OPERATOR_HSTS_INCLUDE_SUBDOMAINS", v); assert E.hsts() == "max-age=31536000; includeSubDomains"
-    for v in ("0", "false", "off", "no", " OFF "):
+    assert E.HSTS_INCLUDE_SUBDOMAINS is False
+    assert E.hsts() == "max-age=31536000"
+    assert dict(P.SEC)[b"strict-transport-security"] == b"max-age=31536000"
+    for v in ("0", "false", "off", "no", " OFF ", "", "anything-else"):
         monkeypatch.setenv("OPERATOR_HSTS_INCLUDE_SUBDOMAINS", v); assert E.hsts() == "max-age=31536000"
-    monkeypatch.delenv("OPERATOR_HSTS_INCLUDE_SUBDOMAINS", raising=False)
-    monkeypatch.setattr(E, "HSTS_INCLUDE_SUBDOMAINS", False); assert E.hsts() == "max-age=31536000"
+    for v in ("1", "true", "on", "yes", " ON "):
+        monkeypatch.setenv("OPERATOR_HSTS_INCLUDE_SUBDOMAINS", v); assert E.hsts() == "max-age=31536000; includeSubDomains"
+    monkeypatch.setattr(E, "HSTS_INCLUDE_SUBDOMAINS", True)
+    monkeypatch.delenv("OPERATOR_HSTS_INCLUDE_SUBDOMAINS", raising=False); assert E.hsts() == "max-age=31536000; includeSubDomains"
+    monkeypatch.setenv("OPERATOR_HSTS_INCLUDE_SUBDOMAINS", "0"); assert E.hsts() == "max-age=31536000"
     src = (ROOT / "operator_ai" / "public_edge.py").read_text(encoding="utf-8") + (ROOT / "operator_ai" / "public_proxy.py").read_text(encoding="utf-8")
     assert "preload" not in re.sub(r"#.*|\"\"\"[\s\S]*?\"\"\"", "", src).replace("`preload` is never", "")
 
@@ -34,12 +36,12 @@ def test_hsts_header_on_https_answer_follows_the_flag(monkeypatch):
     from operator_ai.app import app
     c = TestClient(app)
     monkeypatch.delenv("OPERATOR_HSTS_INCLUDE_SUBDOMAINS", raising=False)
-    for path in ("/api/health", "/", "/pricing", "/no-such-page-p010"):   # P0-10: every HTTPS answer, the default covers subdomains
+    for path in ("/api/health", "/", "/pricing", "/no-such-page-p010"):   # every HTTPS answer carries plain HSTS by default
         h = c.get(path, headers={"x-forwarded-proto": "https"}).headers.get("strict-transport-security")
-        assert h == "max-age=31536000; includeSubDomains" and "preload" not in h, path
-    monkeypatch.setenv("OPERATOR_HSTS_INCLUDE_SUBDOMAINS", "0")
+        assert h == "max-age=31536000" and "preload" not in h, path
+    monkeypatch.setenv("OPERATOR_HSTS_INCLUDE_SUBDOMAINS", "1")
     h = c.get("/api/health", headers={"x-forwarded-proto": "https"}).headers.get("strict-transport-security")
-    assert h == "max-age=31536000"
+    assert h == "max-age=31536000; includeSubDomains"
 
 
 # ====================================================================== J6: provider keys from env only on the public host

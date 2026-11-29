@@ -72,9 +72,9 @@ WEBHOOK_RE = re.compile(r"^(/api/channels/[a-z]+/webhook|/t/[^/]+/webhooks/)")
 OPEN_GET = re.compile(r"^(/|/preview/?|/preview/door\.html|/preview/assets/.+|/preview/media/.+|/preview/[\w.-]+\.(js|css|svg|png|ico|avif|webp|webmanifest|txt)|/favicon\.ico|/api/me)$")
 HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding", "upgrade",
        "host", "content-length", "server", "date"}
-# Launch day P0-10: includeSubDomains by default; OPERATOR_HSTS_INCLUDE_SUBDOMAINS=0/false/off/no drops it (read at start); never preload.
+# 29 Nov release: plain HSTS; OPERATOR_HSTS_INCLUDE_SUBDOMAINS=1/true/on/yes adds includeSubDomains (read at start); never preload.
 # Same rule as public_edge.hsts().
-_HSTS = b"max-age=31536000" + (b"" if (os.environ.get("OPERATOR_HSTS_INCLUDE_SUBDOMAINS") or "").strip().lower() in ("0", "false", "off", "no") else b"; includeSubDomains")
+_HSTS = b"max-age=31536000" + (b"; includeSubDomains" if (os.environ.get("OPERATOR_HSTS_INCLUDE_SUBDOMAINS") or "").strip().lower() in ("1", "true", "on", "yes") else b"")
 SEC = [(b"strict-transport-security", _HSTS), (b"x-content-type-options", b"nosniff"),
        (b"x-frame-options", b"DENY"), (b"referrer-policy", b"no-referrer"), (b"x-robots-tag", b"noindex, nofollow")]
 

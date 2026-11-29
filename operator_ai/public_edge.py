@@ -12,14 +12,16 @@ REDIRECTS = {"/login": "/#/signin", "/signin": "/#/signin", "/sign-in": "/#/sign
              "/register": "/#/signup", "/reset": "/#/reset", "/forgot-password": "/#/reset", "/terms": "/#/terms", "/privacy": "/#/privacy"}
 API_PREFIX = ("/api/", "/s/", "/t/", "/w/", "/mcp", "/preview/", "/media/", "/assets/")
 HSTS = "max-age=31536000"
-HSTS_INCLUDE_SUBDOMAINS = True   # launch day P0-10: the default covers subdomains (mbangai.com and www serve HTTPS)
-HSTS_SUBDOMAINS_ENV = "OPERATOR_HSTS_INCLUDE_SUBDOMAINS"   # Junior's off switch: 0/false/off/no drops includeSubDomains without a deploy
+HSTS_INCLUDE_SUBDOMAINS = False   # 29 Nov release: plain HSTS on mbangai.com; includeSubDomains stays off until every subdomain is confirmed on HTTPS
+HSTS_SUBDOMAINS_ENV = "OPERATOR_HSTS_INCLUDE_SUBDOMAINS"   # the on switch: 1/true/on/yes adds includeSubDomains without a deploy
 
 
 def hsts_subdomains(env=None):
-    """True when includeSubDomains is sent: the code constant, unless the env name says 0/false/off/no."""
+    """True when includeSubDomains is sent: off unless the env name says 1/true/on/yes (or the code constant is turned on,
+    in which case 0/false/off/no is the off switch)."""
     v = ((os.environ if env is None else env).get(HSTS_SUBDOMAINS_ENV) or "").strip().lower()
-    return HSTS_INCLUDE_SUBDOMAINS and v not in ("0", "false", "off", "no")
+    if HSTS_INCLUDE_SUBDOMAINS: return v not in ("0", "false", "off", "no")
+    return v in ("1", "true", "on", "yes")
 
 
 def hsts():
