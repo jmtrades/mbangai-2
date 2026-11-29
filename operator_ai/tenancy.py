@@ -25,8 +25,17 @@ _lock = threading.Lock()
 class TenantError(Exception): pass
 class LicenceError(TenantError): pass
 
+_MADE = set()
+def private_dir(d) -> Path:
+    """An owner-only directory (0o700), created on first use. Made and chmod-ed once per process per path; after that the call is
+    one stat (which also notices a directory that was removed, and makes it again). It used to be mkdir + chmod on EVERY call:
+    connections.has() alone reaches it about 8 times, so one page or one goal step made thousands of system calls just to find
+    its own folders (29 Nov profile of tests/test_acceptance_a.py: 205,000 mkdir and 205,000 chmod, about half the run)."""
+    k = str(d)
+    if k in _MADE and os.path.isdir(k): return d
+    d.mkdir(parents=True, exist_ok=True); os.chmod(d, 0o700); _MADE.add(k); return d
 def root() -> Path:
-    d = Path(config.DATA_DIR) / "tenants"; d.mkdir(parents=True, exist_ok=True); os.chmod(d, 0o700); return d
+    return private_dir(Path(config.DATA_DIR) / "tenants")
 def _reg():
     c = sqlite3.connect(root() / "registry.db", timeout=10); c.row_factory = sqlite3.Row
     c.execute("PRAGMA journal_mode=WAL"); c.execute("PRAGMA busy_timeout=10000")   # signup bursts: readers never wait on a writer
@@ -34,7 +43,7 @@ def _reg():
     return c
 def tenant_dir(tid) -> Path:
     if not ID_RX.match(tid or ""): raise TenantError("bad tenant id")
-    d = root() / tid; d.mkdir(parents=True, exist_ok=True); os.chmod(d, 0o700); return d
+    return private_dir(root() / tid)
 
 def get(tid):
     if not ID_RX.match(tid or ""): return None

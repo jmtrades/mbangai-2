@@ -52,11 +52,26 @@ def _no_leaked_background_calls():
     """CORRECTIONS_d108d5db item 7: a background thread a test starts (e.g. a SendGrid suppression read) must finish inside that test, so
     its HTTP call can't land in the NEXT test's net.calls (seen: TestScenario9Content flaking on 'suppression/bounces'). Isolation only; no
     assertion is loosened."""
-    import threading
+    import sys, threading, time
+    def parked(th):
+        # A pool or event-loop thread that is waiting for work: nothing of ours (operator_ai/ or tests/) is on its stack, so it has
+        # no call in flight. Such threads never exit (goals._POOL's "goal_N" workers, the TestClient's AnyIO portal and workers), and
+        # joining each for 15 s cost this file 105 s of pure waiting (60 s + 45 s teardowns), which put it over the 300 s gate.
+        f = sys._current_frames().get(th.ident)
+        while f is not None:
+            fn = f.f_code.co_filename.replace("\\", "/")
+            if "/operator_ai/" in fn or "/tests/" in fn: return False
+            f = f.f_back
+        return True
     before = set(threading.enumerate())
     yield
     for th in [t for t in threading.enumerate() if t not in before and t is not threading.current_thread()]:
-        th.join(timeout=15)
+        end = time.monotonic() + 15   # a thread that IS running our code still gets the full 15 s to finish, as before
+        while th.is_alive() and time.monotonic() < end:
+            if parked(th):
+                time.sleep(0.05)      # seen parked twice, 50 ms apart: not between two pieces of work
+                if parked(th): break
+            th.join(timeout=0.1)
 
 @pytest.fixture(autouse=True)
 def _preconfirmed(monkeypatch):   # these tests are about the built pages; the cost card / Go ahead step has its own tests (test_phase2_pause_resume)

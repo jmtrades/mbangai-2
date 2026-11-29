@@ -22,7 +22,7 @@ def _dir():
     from . import tenancy
     sc = _scope()
     d = (tenancy.tenant_dir(sc) / "secrets") if sc != "owner" else (Path(config.DATA_DIR) / "secrets")
-    d.mkdir(parents=True, exist_ok=True); os.chmod(d, 0o700); return d
+    return tenancy.private_dir(d)
 def key_blocked():
     """True when this scope has a vault file but no key for it (typically a restored host before the escrowed key is back)."""
     d = _dir(); return (d / "vault.bin").exists() and not (d / "vault.key").exists()
