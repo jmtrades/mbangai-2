@@ -1003,6 +1003,9 @@ def status(sid, user):
                 t["state"], t["error"] = "failed", "interrupted by a server restart"
                 _set_session_state(sid, t["id"], "failed", error="The last turn was lost to a server restart: say it again.")
     r = _session(sid, user)
+    # Turns are read again AFTER the session row. A worker writes its turn first and the session second, so turns read after the session
+    # are never older than it. Reading them before (as this did) could pair an 'ended' session with a turn still shown as 'thinking'.
+    turns = _db().q("SELECT * FROM voice_audio_turns WHERE session_id=? ORDER BY n", (sid,))
     eng = engine()
     return {"session_id": sid, "call_id": r["call_id"], "mode": r["mode"], "state": r["state"], "error": r["error"], "ended_reason": r["ended_reason"],
             "engine": r["engine"], "engine_label": (eng.label if eng and eng.name == r["engine"] else r["engine"]),

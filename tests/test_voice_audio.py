@@ -287,6 +287,24 @@ def test_fixture_quota_exhaustion_ends_the_audio_session(fx):
     finally:
         settings.put("voice_minutes_quota", 60)
 
+def test_status_never_pairs_an_ended_session_with_a_stale_turn(fx, monkeypatch):
+    # 29 Nov full run: status() read the turns, then the session; a worker that finished between the two reads gave a reply with the
+    # session 'ended' and its turn still 'thinking'. Here the "worker" finishes exactly between status()'s two session reads.
+    u = _user()
+    s = VA.create_session(u, _consent(u), reserve_s=5)
+    sid = s["session_id"]; g = s["turns"][0]["id"]
+    _wait(sid, u, lambda st: _turn(st, g)["state"] == "ready")
+    real, calls = VA._session, []
+    def racing(sid_, user_):
+        calls.append(1)
+        if len(calls) == 2:
+            VA._db().x("UPDATE voice_audio_turns SET state='failed', error='late' WHERE id=?", (g,))
+            VA._db().x("UPDATE voice_audio_sessions SET state='ended', ended_reason='quota exhausted' WHERE id=?", (sid,))
+        return real(sid_, user_)
+    monkeypatch.setattr(VA, "_session", racing)
+    st = VA.status(sid, u)
+    assert len(calls) == 2 and st["state"] == "ended" and _turn(st, g)["state"] == "failed", st
+
 # ================================================================ isolation, privacy
 def test_fixture_cross_member_and_owner_denied(fx):
     a, b = _user(), _user()
