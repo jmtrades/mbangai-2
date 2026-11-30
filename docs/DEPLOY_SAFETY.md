@@ -5,7 +5,17 @@ safe default until the setting is made. No setting here is changed by the app or
 
 ## G7. Staging, and production deploys only after CI passes
 
-Today `master` deploys to production on every commit, before CI has finished.
+Status on 30 Nov 2026 (independent Linux review of `cdf49f73`): **not in place yet.** Render still builds `master` on every
+commit, before CI has finished (step 2 below is a dashboard change that has not been made), there is no staging service, and the
+last Actions run started no jobs at all (GitHub billing limit). Until step 2 is done the gate is manual and has no exceptions:
+**nothing is pushed to `master` unless the Actions run for that exact commit is green** (8 pytest shards, web, lint, gitleaks)
+**and the container check for that commit is green** (`.github/workflows/container.yml`: real knowledge store hydrated, the
+image built, `/healthz` from the running container). A run whose jobs never started is not a pass.
+
+Branches: Render deploys `master`. GitHub's default branch is `main`, a separate line that is not deployed; do not merge release
+work into it or deploy from it. Because the workflows are not on `main`, GitHub's "Run workflow" button is not offered for them:
+CI runs by pushing a branch (`windows-local-setup`, `staging`, `master`; the container check by pushing the commit to
+`container-check`).
 
 1. **CI already runs on every push** (`.github/workflows/tests.yml`: the full suite in 8 shards plus a gitleaks scan). It now also
    runs on pushes to a `staging` branch.

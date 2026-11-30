@@ -2,7 +2,8 @@
 # LOCAL test of the deploy bundle (nothing public, nothing bought, the live app and data are not touched):
 #  1. app started exactly as operator-ai.service starts it (proxy headers, secure cookies) on a free port with a TEMP data dir
 #  2. Caddy (deploy/Caddyfile, site address overridden to plain http on localhost) reverse-proxies to it
-#  3. through Caddy: /health, /ready, security headers, Secure session cookie, demo sign-in round trip
+#  3. through Caddy: /health, /ready, security headers, Secure session cookie, password sign-in round trip
+#     (a real, non-demo owner account made in the TEMP data dir with a random password; /api/auth/demo does not exist and stays gone)
 #  4. healthcheck.sh: healthy / ready / counts failures on a dead port without restarting anything
 #  5. backup.sh + restore.sh --check on the temp data dir
 #  6. systemd units parse (systemd-analyze verify, syntax errors only), compose file parses, Caddyfile validates for a real domain
@@ -21,12 +22,14 @@ check(){ local d="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$d"; else bad "$
 
 echo "1. app as the systemd unit runs it (port $APORT, temp data dir)"
 mkdir -p "$TMP/data" "$TMP/backups"
+SMOKE_USER="smoke-owner-$$"; SMOKE_PW=$(python3 -c 'import secrets;print(secrets.token_urlsafe(24))')
 ( export OPERATOR_DATA_DIR="$TMP/data" OPERATOR_BACKUP_DIR="$TMP/backups" OPERATOR_PORT="$APORT" OPERATOR_COOKIE_SECURE=1 \
          OPERATOR_SESSION_DAYS=30 OPERATOR_DISABLE_LLM=1 OPERATOR_LOG_DIR="$TMP/data/logs"
   exec "${VENV:-.venv}"/bin/uvicorn operator_ai.app:app --host 127.0.0.1 --port "$APORT" --proxy-headers --forwarded-allow-ips 127.0.0.1 ) \
   > "$TMP/app.log" 2>&1 & PIDS+=($!)
 for i in $(seq 1 120); do curl -fsS -m 5 "http://127.0.0.1:$APORT/ready" 2>/dev/null | grep -q '"ready":true' && break; sleep 2; done
 check "app reaches /ready" bash -c "curl -fsS -m 5 http://127.0.0.1:$APORT/ready | grep -q '\"ready\":true'"
+check "smoke owner account created in the temp data dir (after startup built the tables)" env OPERATOR_DATA_DIR="$TMP/data" OPERATOR_LOG_DIR="$TMP/data/logs" OPERATOR_DISABLE_LLM=1 SMOKE_USER="$SMOKE_USER" SMOKE_PW="$SMOKE_PW"   "${VENV:-.venv}"/bin/python -c 'import os; from operator_ai import db, auth; db.use(db.DB).__enter__(); auth.create_user(os.environ["SMOKE_USER"], "owner", "Smoke Owner", pw=os.environ["SMOKE_PW"], demo=False); assert auth.check(os.environ["SMOKE_USER"], os.environ["SMOKE_PW"])'
 
 echo "2. Caddy in front (http://127.0.0.1:$CPORT)"
 ( export OPERATOR_DOMAIN="http://127.0.0.1:$CPORT" ACME_EMAIL=smoke@localhost OPERATOR_UPSTREAM="127.0.0.1:$APORT" \
@@ -40,10 +43,12 @@ H=$(curl -sS -m 10 -D - -o /dev/null "$C/")
 check "security headers (nosniff, HSTS, referrer, frame)" bash -c "grep -qi 'x-content-type-options: nosniff' <<<'$H' && grep -qi 'strict-transport-security' <<<'$H' && grep -qi 'referrer-policy' <<<'$H' && grep -qi 'x-frame-options' <<<'$H'"
 check "Server header removed" bash -c "! grep -qi '^server:' <<<'$H'"
 check "gzip/zstd encoding" bash -c "curl -sS -m 10 -H 'Accept-Encoding: gzip' -D - -o /dev/null $C/ | grep -qi 'content-encoding: gzip'"
-CK=$(curl -sS -m 20 -D - -o /dev/null -H 'Content-Type: application/json' -d '{"role":"owner"}' "$C/api/auth/demo")
+CK=$(curl -sS -m 20 -D - -o /dev/null -H 'Content-Type: application/json' -d "{\"username\":\"$SMOKE_USER\",\"password\":\"$SMOKE_PW\"}" "$C/api/auth/login")
+check "password sign-in answers 200" bash -c "head -1 <<<'$CK' | grep -q ' 200'"
+check "/api/auth/demo is not a sign-in (no session cookie)" bash -c "! curl -sS -m 20 -D - -o /dev/null -H 'Content-Type: application/json' -d '{\"role\":\"owner\"}' $C/api/auth/demo | grep -qi 'set-cookie: opai_session'"
 check "session cookie is Secure + HttpOnly + has Max-Age" bash -c "grep -i 'set-cookie: opai_session' <<<'$CK' | grep -qi secure && grep -i 'set-cookie: opai_session' <<<'$CK' | grep -qi httponly && grep -i 'set-cookie: opai_session' <<<'$CK' | grep -qi max-age"
 TOK=$(grep -i 'set-cookie: opai_session=' <<<"$CK" | sed 's/.*opai_session=\([^;]*\).*/\1/I' | tr -d '\r')
-check "signed-in request works through the proxy" bash -c "curl -fsS -m 20 -H 'Cookie: opai_session=$TOK' $C/api/me | grep -q role"
+check "signed-in request works through the proxy" bash -c "[ -n '$TOK' ] && curl -fsS -m 20 -H 'Cookie: opai_session=$TOK' $C/api/me | grep -q '\"role\":\"owner\"'"
 check "access log written" test -s "$TMP/caddy_access.log"
 
 echo "3. healthcheck.sh"

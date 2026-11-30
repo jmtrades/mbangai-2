@@ -19,7 +19,7 @@ service, an on-call rota and error monitoring (OS-15). Until they exist, use the
 
 1. `curl -s https://mbangai.com/health` shows the live commit (`sha`). Compare it with `master` and with `AGENT_LOG.md`.
 2. **Fastest:** Render dashboard → the web service → Deploys → the previous good deploy → **Rollback**. This is owner-only (Render
-   account). It takes about 3–4 minutes, with about 30–40 seconds of 502s while the single instance restarts (F-112).
+   account). It takes about 3–4 minutes, with 40–100 seconds of 502s while the single instance restarts (F-112; about 100 s measured on 30 Nov 2026, see `docs/DEPLOY_DOWNTIME.md`).
 3. **From git, no Render access needed:** every fix batch gets a tag `pre-fix-YYYYMMDD<letter>` pointing at the commit live before it
    (`git tag -l 'pre-fix-*'`). Run `git revert --no-edit <bad>..master` and push to `master`. Never force-push; `master` auto-deploys.
 4. Poll `/health` until it shows the new sha. Then smoke-test it: every public page loads with no 5xx, member-only APIs refuse

@@ -327,8 +327,16 @@ def test_browser_service_flags_match_host():
     assert caps["session_isolation"]["state"] in ("unsupported", "unverified")
 
 def test_browse_tool_refuses_before_any_job_and_never_fakes(mk, monkeypatch):
+    # No real network: on a box with a fake-IP egress resolver (198.18/15) the URL guard would otherwise look example.com up over
+    # DNS-over-HTTPS (dns.google, cloudflare-dns.com). The name answers a fixed public address here and any DoH call fails the test.
+    from operator_ai import browser_service as bs, egress_dns
+    def _no_doh(host): raise AssertionError(f"DNS-over-HTTPS lookup in a unit test: {host}")
+    monkeypatch.setattr(egress_dns, "_doh", _no_doh); monkeypatch.setattr(egress_dns, "tunnel_mode", lambda: False)
+    monkeypatch.setattr(bs, "_tunnel", lambda: False); monkeypatch.setattr(bs, "_resolve", lambda h: {"93.184.216.34"})
     c = mk("w", "tw")
     assert c.run("browse", {"url": "http://169.254.169.254/latest/meta-data/"}).startswith("Refused")
     assert c.run("browse", {"url": "http://localhost:8850/api/me"}).startswith("Refused")
-    out = c.run("browse", {"url": "https://example.com/"}) if sb.available() else c.run("browse", {"url": "https://example.com/"})
+    if sb.available():   # a host with a real launcher must not start a browser against example.com from a unit test
+        monkeypatch.setattr(sb, "run_job", lambda *a, **k: {"ok": False, "error": "no launcher in unit tests"})
+    out = c.run("browse", {"url": "https://example.com/"})
     assert out.startswith(("ERROR:", "Refused", "The browser didn't finish")) and "PAGE 200" not in out   # no launcher here: no invented page

@@ -1,0 +1,85 @@
+name: container (linux, on request)
+
+# The deploy image, built and started for real on Linux. ON REQUEST ONLY: it runs when a commit is pushed to the
+# `container-check` branch (git push origin <sha>:refs/heads/container-check) and never on a push to the working or deploy
+# branches, because it downloads the 8 required knowledge-store payloads from Git LFS (about 970 MiB, cached by content after
+# the first run) and builds the full image (several minutes of runner time). workflow_dispatch is kept, but GitHub only offers
+# that button for workflows on the default branch (`main`), where this file is not.
+#   1. the 8 required LFS payloads are pulled into the checkout (the ~13,500 optional stills stay pointers, as on Render);
+#   2. scripts/ks_hydration_check.py must exit 0 on the REAL committed store, and the real-store test must pass, not skip;
+#   3. docker build -f deploy/Dockerfile (the file Render builds);
+#   4. the container starts with no secrets (LLM off, empty data volume): its own start gate (hydration check, then uvicorn)
+#      must pass, /healthz must answer 200 naming this commit, and the hydration check is run again inside the container.
+# No secrets are used. Nothing is pushed or deployed.
+
+on:
+  push:
+    branches: [container-check]
+  workflow_dispatch:
+
+env:
+  PY: "3.13"
+  PYTHONUTF8: "1"
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: List the 8 required LFS payloads
+        run: |
+          python3 - <<'EOF' > lfs_required.txt
+          import sys
+          sys.path.insert(0, "scripts")
+          import ks_hydration_check as k
+          rows, _src = k.lfs_payloads(k.DEFAULT_STORE, k.REPO)
+          req, _opt = k.split_optional(rows, k.optional_oids(k.REPO))
+          assert len(req) == k.DEFAULT_EXPECT_LFS, len(req)
+          print("\n".join(sorted("data/knowledge_store/" + rel for rel, _ in req)))
+          EOF
+          cat lfs_required.txt
+      - name: Cache the LFS payloads (keyed by their sha256 names)
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: ks-lfs-required-${{ hashFiles('lfs_required.txt') }}
+      - name: git lfs pull (required payloads only)
+        run: |
+          git lfs install --local
+          git lfs pull --include="$(paste -sd, lfs_required.txt)" --exclude=""
+          du -sh .git/lfs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PY }}
+          cache: pip
+          cache-dependency-path: requirements.lock
+      - name: Install Python deps
+        run: python -m pip install -r requirements.lock -r requirements-dev.txt
+      - name: Hydration check on the real committed store (must exit 0)
+        run: python scripts/ks_hydration_check.py
+      - name: Real-store test (a skip is a failure here)
+        run: OPERATOR_KS_REQUIRE_REAL=1 python -m pytest -q -rs -p no:cacheprovider tests/test_release_prep.py -k "committed_store or fixture_store"
+      - name: docker build -f deploy/Dockerfile
+        run: |
+          rm -f lfs_required.txt
+          docker build -f deploy/Dockerfile -t operator-ai:ci .
+          docker image inspect operator-ai:ci --format 'image size: {{.Size}} bytes'
+      - name: Start the container and wait for /healthz
+        run: |
+          docker run -d --name opai -p 127.0.0.1:8850:8850 -e RENDER_GIT_COMMIT="$GITHUB_SHA" -e OPERATOR_DISABLE_LLM=1 operator-ai:ci
+          t0=$(date +%s); ok=0
+          for i in $(seq 1 180); do
+            if curl -fsS -m 5 http://127.0.0.1:8850/healthz > healthz.json 2>/dev/null; then ok=1; break; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' opai)" != "true" ]; then echo "container exited"; break; fi
+            sleep 5
+          done
+          echo "seconds until /healthz answered: $(( $(date +%s) - t0 ))"
+          [ $ok = 1 ] || { docker logs opai 2>&1 | tail -80; exit 1; }
+          cat healthz.json; echo
+          grep -q "$GITHUB_SHA" healthz.json || { echo "/healthz does not name $GITHUB_SHA"; exit 1; }
+      - name: Hydration check inside the running container (must exit 0)
+        run: docker exec -u 10001 opai /app/.venv/bin/python /app/scripts/ks_hydration_check.py
+      - name: Container log (always)
+        if: always()
+        run: docker logs opai 2>&1 | tail -120 || true

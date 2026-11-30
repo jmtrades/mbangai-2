@@ -211,12 +211,42 @@ def hydrated_store(tmp_path, monkeypatch):
     return store
 
 
-def test_real_store_is_hydrated_read_only(hydrated_store):
-    """Read-only: the store the environment points at has its 8 LFS payloads hydrated with matching sha256 and a complete view."""
+def test_fixture_store_passes_the_hydration_check(hydrated_store):
+    """Read-only, on a BUILT fixture store (DEMO content, tmp dir): 8 payloads with matching sha256 and a complete view pass.
+    This is not evidence about the committed store; test_committed_store_is_hydrated below is."""
     rep = ksh.check(None, lfs_hash=True)
     assert rep["store"] == str(hydrated_store)
     assert rep["lfs"]["found"] == 8, rep["lfs"]
     assert all(f["state"] == "ok" for f in rep["lfs"]["files"]), rep["lfs"]["files"]
+    assert rep["ok"], rep["problems"]
+
+
+def test_committed_store_is_hydrated(monkeypatch):
+    """The REAL store committed in this checkout (data/knowledge_store), read-only, sha256 of all 8 LFS payloads included.
+    A clone without its LFS payloads (pointer files), or a Windows worktree whose views/current link was checked out as a plain
+    file, cannot be judged: the test skips and says which. OPERATOR_KS_REQUIRE_REAL=1 (the container workflow, after
+    `git lfs pull`) turns that skip into a failure, so a green run there is evidence."""
+    for k in ("OPERATOR_KNOWLEDGE_STORE", "OPERATOR_KS_LFS_LIST", "OPERATOR_KS_REPO_PATH", "OPERATOR_KS_EXPECT_LFS", "OPERATOR_KS_EXPECT_ENTRIES",
+              "OPERATOR_KS_EXPECT_VIEW_FILES", "OPERATOR_KS_EXPECT_BLOBS"):
+        monkeypatch.delenv(k, raising=False)
+    store = ksh.DEFAULT_STORE
+    must = os.environ.get("OPERATOR_KS_REQUIRE_REAL") == "1"
+    rows, _src = ksh.lfs_payloads(store, ksh.REPO)
+    rows, _opt = ksh.split_optional(rows, ksh.optional_oids(ksh.REPO))
+    assert len(rows) == ksh.DEFAULT_EXPECT_LFS, len(rows)
+    pointers = []
+    for rel, _oid in rows:
+        fp = store / rel
+        if fp.is_file():
+            with open(fp, "rb") as f:
+                if f.read(len(ksh.LFS_POINTER_PREFIX)) == ksh.LFS_POINTER_PREFIX: pointers.append(rel)
+    why = ""
+    if pointers: why = f"{len(pointers)} of 8 LFS payloads are pointer files in this clone (git lfs pull not run)"
+    elif not (store / "views" / "current").is_dir(): why = "views/current is not a directory link in this checkout"
+    if why and not must: pytest.skip("committed knowledge store not judged: " + why)
+    assert not why, why
+    rep = ksh.check(store, lfs_hash=True)
+    assert rep["lfs"]["found"] == 8 and all(f["state"] == "ok" for f in rep["lfs"]["files"]), rep["lfs"]
     assert rep["ok"], rep["problems"]
 
 

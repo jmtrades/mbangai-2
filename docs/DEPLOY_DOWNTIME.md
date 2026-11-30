@@ -9,7 +9,7 @@ At about 17:3x UK an environment-variable change on the `mbang-ai` Render servic
 - On Render, **every environment-variable change is a new deploy**. It counts the same as a push to `master`.
 - The service runs as **one instance with a persistent disk**. The disk holds `/data`: SQLite, the knowledge store and uploads.
 - Render can only attach a disk to one running instance. So on each deploy it **stops the old instance before the new one boots**. It can't keep the old instance serving while the new one starts.
-- The gap lasts from the old process stopping until the new one passes its health check. That's the image start, the boot checks and the library-health check, so typically 40–90 s. Render's proxy returns 502 during the gap.
+- The gap lasts from the old process stopping until the new one passes its health check. That's the image start, the boot checks and the library-health check, so typically 40–100 s (about 100 s was measured in the 30 Nov 2026 review; plan for up to 2 minutes). Render's proxy returns 502 during the gap.
 
 **Zero-downtime deploys aren't possible with this layout.** That's true of the platform whatever the app does. Code can't remove the gap. It can only make the gap invisible or harmless to members.
 
