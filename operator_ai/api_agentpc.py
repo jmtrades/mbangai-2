@@ -157,6 +157,8 @@ def upload(p: dict = Body(...), u=Depends(R("mbang"))):
     try: data = base64.b64decode(str(p.get("b64") or ""), validate=True)
     except Exception: raise HTTPException(400, "b64 must be base64")
     if len(data) > 5 * 1048576: raise HTTPException(413, "Max 5 MB per file")
+    from . import upload_guard
+    if upload_guard.match(data): raise HTTPException(400, upload_guard.MSG)   # a listed malware signature never reaches the member's computer
     k = _key(u); cfg = sb.settings()
     if sb.usage_bytes(k) + len(data) > cfg["agentpc_disk_mb"] * 1048576: raise HTTPException(413, "Your computer's disk is full")
     with sb.member_lock(k):

@@ -146,3 +146,29 @@ NOT done: item 5 (A-REV / A-LOOM / A-PROSPECT with the real model). A key is in 
 Honest limits: on an empty workspace most job goals end "incomplete" (no leads, no check-in, intake missing, tasks only planned): that is
   the true state, not a failure of the run. A webinar goal with no host or list still ends "incomplete: no feasible strategy" with plan None.
 Not merged, not deployed.
+
+2026-11-30 Europe/London (GMT) | Claude Code | session 16: Linux review of db3f5bf5, items 1-3 (branch windows-local-setup, not master)
+Start: origin/windows-local-setup db3f5bf5, origin/master 15f58089. Session 15 was live in the main checkout (item 4, commit 03dc0521),
+  so this work was done in ../wt_fix and committed on top of 03dc0521 with a temporary index (no working tree touched).
+1 Backup tests: tests/test_backup_restore.py and the Linux-only tests/test_v1.py backup test leaned on the checkout's knowledge store
+  (present here, absent on the reviewer's box: "backup refused: no knowledge store ledger"). They now run with their own empty store and
+  OPERATOR_BACKUP_ALLOW_NO_KS=1, and restore with --allow-no-ks. scripts/backup.sh and state_backup.py are unchanged: the refusal stays.
+  New test_backup_refuses_a_store_with_no_ledger: no allow = exit 1 + the reason, no archive; "0" does not allow; an archive that recorded
+  no store is refused by restore and by --check without --allow-no-ks.
+2 Deploy smoke: reproduced here (fresh data dir + empty store: /ready 503, index false, workers 12). deploy/smoke_local.sh now brings a
+  one-document store of its own (OPERATOR_KNOWLEDGE_STORE=$TMP/ks, one SOP file); with it /ready is true in about 9 s on this machine.
+  /ready itself is unchanged (still DB + index + workers). The smoke's backup step records the missing ledger on purpose and first checks
+  that a backup without the allow is refused. NOT run here: no caddy and no bash-run .venv/bin on Windows, so test_deploy_smoke_local
+  still skips on this machine; the Linux box has to confirm it.
+3 Uploads: operator_ai/upload_guard.py (new) is a refusal list holding the EICAR test signature (built from parts: the repo never holds it
+  whole). Refused with 400, nothing kept, nothing echoed, on: /api/mbang/agent/uploads (bytes before any write; text read out of a docx or
+  PDF, the stored copy removed; streamed video before the probe), /api/uploads, /api/workspace/files, /api/tenant/kb/upload,
+  /api/agentpc/files/upload. tests/test_upload_known_bad.py (new) 12 passed. It is NOT antivirus: only listed signatures, no archive
+  unpacking beyond the upload parsers. A real scanner (clamd) is not installed or wired.
+Related files alone: test_upload_known_bad 12, test_uploads_scan 2, test_backup_restore 3 + 1 skipped (POSIX mode test), test_deploy_bundle 4 +
+  1 skipped (caddy), test_agentic_fixes 30, test_gate_names 12 passed.
+Mistake to record: at 09:54 this session checked out db3f5bf5 in ../wt_fix 15 s after session 15's gate (regate10, rx_*) had checked out
+  03dc0521 there. That gate therefore ran on db3f5bf5 plus this session's uncommitted edits, not on 03dc0521: its rx_* output is not a
+  result for any commit.
+Item 5 (full Windows suite on the final commit) is reported outside this file so that the gated commit is the final one.
+Not merged, not deployed. container-check left on hold (billing).

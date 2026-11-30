@@ -944,7 +944,9 @@ def kb_upload(p: dict = Body(...), u=Depends(R("knowledge"))):
     except Exception: raise HTTPException(400, "Couldn't read that file")
     if not data: raise HTTPException(400, "Empty file")
     if len(data) > 10 * 1024 * 1024: raise HTTPException(400, "Files are limited to 10 MB")
-    text, method = threads.parse(name, data)
+    from . import upload_guard
+    try: upload_guard.check(data); text, method = threads.parse(name, data); upload_guard.check(text)
+    except upload_guard.KnownBad as e: raise HTTPException(400, str(e)) from None   # a listed malware signature: never indexed
     if not text: raise HTTPException(400, "No text found in that file. Supported: .txt .md .pdf .docx .srt .vtt .csv .html, or paste the text.")
     return {**_write_doc(Path(name).stem.replace("_", " "), text, method), "method": method}
 

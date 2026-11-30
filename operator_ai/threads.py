@@ -129,7 +129,10 @@ def upload(user, name, b64, thread_id=None):
     if not data: raise ValueError("empty file")
     if len(data) > MAX_BYTES: raise ValueError("files are limited to 10 MB")
     if thread_id: get(thread_id, user)
+    from . import upload_guard
+    upload_guard.check(data)   # a listed malware signature: ValueError -> 400, nothing parsed, stored or shown back
     text, method = parse(name, data)
+    upload_guard.check(text)
     text = scrub(re.sub(r"[ \t]+\n", "\n", text or "")).strip()[:100000] if text else ""
     status = "ok" if text else ("unsupported" if method == "unsupported" else "no_text")
     uid = db.x("INSERT INTO uploads(username,thread_id,name,mime,bytes,path,text,method,words,status,created) VALUES(?,?,?,?,?,?,?,?,?,?,?)",

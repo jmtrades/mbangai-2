@@ -47,6 +47,8 @@ def upload(user, name, text):
     init()
     name = re.sub(r"[^\w .()-]", "_", (name or "file.txt"))[:120]
     if not text or len(text) > MAX_FILE: raise ValueError("file is empty or over 2 MB")
+    from . import upload_guard
+    upload_guard.check(text)   # a listed malware signature: ValueError -> 400, nothing stored
     kind = "table" if name.lower().endswith((".csv", ".tsv")) else "doc"
     return db.x("INSERT INTO ws_files(owner,name,kind,text,created) VALUES(?,?,?,?,?)", (user["username"], name, kind, text, time.time()))
 

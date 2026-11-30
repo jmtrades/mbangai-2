@@ -3,7 +3,7 @@ audio/video (call recordings, VSLs). Each becomes text the reviewers can work on
 data dir, never sent anywhere except the AI read (vision for images, speech-to-text for audio)."""
 import json, os, re, secrets, subprocess, tempfile, time, zipfile, io
 from pathlib import Path
-from . import llm, voice
+from . import llm, voice, upload_guard
 
 MAX_BYTES = 40 * 1024 * 1024
 MAX_TEXT = 60000
@@ -14,6 +14,16 @@ DOC_EXT = {"pdf", "docx"}
 MIME = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp", "gif": "image/gif"}
 
 class UploadError(Exception): pass
+
+def _refuse_known_bad(*parts, path=None, drop=()):
+    """A listed malware signature (upload_guard) in the bytes, the file or the text read out of it: nothing is kept and the
+    refusal never repeats what was found. `drop` = files already written for this upload, removed before refusing."""
+    try:
+        upload_guard.check(*parts)
+        if path is not None: upload_guard.check_file(path)
+    except upload_guard.KnownBad as e:
+        for q in drop: Path(q).unlink(missing_ok=True)
+        raise UploadError(str(e)) from None
 
 def _dir(user):
     from .agent_memory import scope_dir
@@ -59,6 +69,7 @@ def save_video(user, name, src_path):
     src = Path(src_path); size = src.stat().st_size if src.exists() else 0
     if not size: raise UploadError("That file is empty.")
     if size > VA.MAX_BYTES: src.unlink(missing_ok=True); raise UploadError("That video is over 1 GB. Export a shorter or smaller version (1080p H.264 is plenty) and try again.")
+    _refuse_known_bad(path=src, drop=(src,))   # before the move, the probe and the transcript
     name = _safe_name(name); ext = name.rsplit(".", 1)[-1].lower() if "." in name else "mp4"
     fid = time.strftime("%Y%m%d") + secrets.token_hex(5)
     path = _dir(user) / f"{fid}.{ext}"; os.replace(src, path) if src.parent == path.parent else (path.write_bytes(src.read_bytes()), src.unlink(missing_ok=True))
@@ -82,6 +93,7 @@ def save_video(user, name, src_path):
 
 def save(user, name, data: bytes, content_type=""):
     if not data: raise UploadError("That file is empty.")
+    _refuse_known_bad(data)   # before anything is written, parsed or sent to a model
     _n = _safe_name(name)
     if "." in _n and _n.rsplit(".", 1)[-1].lower() in MOVIE_EXT:
         tmp = _dir(user) / f".in-{secrets.token_hex(6)}"; tmp.write_bytes(data)
@@ -129,6 +141,7 @@ def save(user, name, data: bytes, content_type=""):
     except voice.VoiceError as e: note = str(e)
     except UploadError: raise
     except Exception: note = "Saved, but I couldn't pull the text out of it."
+    _refuse_known_bad(text, drop=(path,))   # the same signature inside a container (docx, PDF text layer): the stored file goes too
     text = re.sub(r"[ \t]+", " ", text or "").strip()[:MAX_TEXT]
     meta = {"id": fid, "name": name, "ext": ext, "kind": kind, "bytes": len(data), "words": len(text.split()), "note": note, "created": time.time()}
     (path.with_suffix(".json")).write_text(json.dumps({**meta, "text": text}))

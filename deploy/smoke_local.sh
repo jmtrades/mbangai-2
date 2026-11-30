@@ -21,7 +21,11 @@ bad()  { echo "  FAIL  $*"; fails=$((fails+1)); }
 check(){ local d="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$d"; else bad "$d"; fi; }
 
 echo "1. app as the systemd unit runs it (port $APORT, temp data dir)"
-mkdir -p "$TMP/data" "$TMP/backups"
+mkdir -p "$TMP/data" "$TMP/backups" "$TMP/ks/views/current/sops"
+# /ready needs a non-empty index (app.py _ready_compute). A fresh box has no knowledge store, so the smoke brings its own one-document
+# store instead of leaning on whatever the checkout happens to hold: same result on a bare clone and on a hydrated one.
+printf 'Smoke test SOP\n\nThis file exists only so the deploy smoke has a one-document index.\nStep 1: open the checklist. Step 2: confirm the booking. Step 3: log the call outcome.\n' > "$TMP/ks/views/current/sops/smoke_sop.txt"
+export OPERATOR_KNOWLEDGE_STORE="$TMP/ks"
 SMOKE_USER="smoke-owner-$$"; SMOKE_PW=$(python3 -c 'import secrets;print(secrets.token_urlsafe(24))')
 ( export OPERATOR_DATA_DIR="$TMP/data" OPERATOR_BACKUP_DIR="$TMP/backups" OPERATOR_PORT="$APORT" OPERATOR_COOKIE_SECURE=1 \
          OPERATOR_SESSION_DAYS=30 OPERATOR_DISABLE_LLM=1 OPERATOR_LOG_DIR="$TMP/data/logs"
@@ -60,9 +64,11 @@ env OPERATOR_PORT="$DEAD" OPERATOR_WD_TIMEOUT=1 OPERATOR_HEALTH_STATE="$TMP/hc2"
 check "dead port fails and counts consecutive misses (2/4, no restart)" bash -c "[ $rc = 1 ] && [ \"\$(cat $TMP/hc2)\" = 2 ]"
 
 echo "4. backup + restore check on the temp data dir"
-check "backup.sh" env OPERATOR_DATA_DIR="$TMP/data" OPERATOR_BACKUP_DIR="$TMP/backups" scripts/backup.sh
+# The smoke store has no ledger. A backup refuses that by default (the rule for a real store); here its absence is recorded on purpose.
+check "backup.sh refuses a store with no ledger unless told to record its absence" bash -c "! env OPERATOR_DATA_DIR='$TMP/data' OPERATOR_BACKUP_DIR='$TMP/backups_refused' scripts/backup.sh"
+check "backup.sh" env OPERATOR_DATA_DIR="$TMP/data" OPERATOR_BACKUP_DIR="$TMP/backups" OPERATOR_BACKUP_ALLOW_NO_KS=1 scripts/backup.sh
 ARC=$(ls -1t "$TMP"/backups/data_*.tgz 2>/dev/null | head -1)
-check "restore.sh --check (integrity ok, nothing changed)" env OPERATOR_DATA_DIR="$TMP/data" scripts/restore.sh "$ARC" --check
+check "restore.sh --check (integrity ok, nothing changed)" env OPERATOR_DATA_DIR="$TMP/data" scripts/restore.sh "$ARC" --check --allow-no-ks
 
 echo "5. config files"
 check "Caddyfile valid for a real domain" env OPERATOR_DOMAIN=ops.example.com ACME_EMAIL=a@example.com XDG_DATA_HOME="$TMP/caddy" XDG_CONFIG_HOME="$TMP/caddy" "$CADDY" validate --config deploy/Caddyfile --adapter caddyfile

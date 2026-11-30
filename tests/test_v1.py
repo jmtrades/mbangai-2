@@ -56,9 +56,12 @@ def test_backup_restore_roundtrip(tmp_path):
     d = tmp_path / "data"; d.mkdir()
     import sqlite3
     c = sqlite3.connect(d / "operator.db"); c.execute("CREATE TABLE t(x)"); c.execute("INSERT INTO t VALUES (42)"); c.commit(); c.close()
-    env = {**os.environ, "OPERATOR_DATA_DIR": str(d), "OPERATOR_BACKUP_DIR": str(tmp_path / "bk")}
+    # its own empty store, absence recorded on purpose: the checkout's store is not this test's business (tests/test_backup_restore.py _env)
+    ks = tmp_path / "no_ks"; ks.mkdir()
+    env = {**os.environ, "OPERATOR_DATA_DIR": str(d), "OPERATOR_BACKUP_DIR": str(tmp_path / "bk"),
+           "OPERATOR_KNOWLEDGE_STORE": str(ks), "OPERATOR_BACKUP_ALLOW_NO_KS": "1"}
     subprocess.run([str(root / "scripts/backup.sh")], env=env, check=True, capture_output=True)
     bk = sorted((tmp_path / "bk").glob("data_*.tgz"))[-1]
     c = sqlite3.connect(d / "operator.db"); c.execute("DELETE FROM t"); c.commit(); c.close()
-    subprocess.run([str(root / "scripts/restore.sh"), str(bk)], env=env, check=True, capture_output=True)
+    subprocess.run([str(root / "scripts/restore.sh"), str(bk), "--allow-no-ks"], env=env, check=True, capture_output=True)
     c = sqlite3.connect(d / "operator.db"); assert c.execute("SELECT x FROM t").fetchall() == [(42,)]
