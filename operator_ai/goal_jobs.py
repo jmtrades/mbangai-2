@@ -242,10 +242,10 @@ def h_ads_creatives(ctx):
 def v_ads_creatives(ctx, out): return {"ok": int(out.get("creatives") or 0) > 0, "findings": [] if out.get("creatives") else ["no creative"]}
 
 def h_ads_spec(ctx):
-    from . import meta_ads as MA, workers
+    from . import meta_ads as MA, member_context
     GE = _GE()
     crs = GE._item(ctx.gid, "ads:creatives") or []
-    try: prof = dict(workers.get_profile(_member(ctx))["data"])
+    try: prof = dict(member_context.profile(_member(ctx)))   # the one profile read every generator goes through (tests/test_p9_item13_member_context.py)
     except Exception: prof = {}
     spec = MA.build_spec(_user(ctx), _text(ctx.intake) + " " + str(ctx.dec.get("ads_budget") or ""), crs, prof)
     if spec["problems"]:

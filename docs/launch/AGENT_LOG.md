@@ -172,3 +172,13 @@ Mistake to record: at 09:54 this session checked out db3f5bf5 in ../wt_fix 15 s 
   result for any commit.
 Item 5 (full Windows suite on the final commit) is reported outside this file so that the gated commit is the final one.
 Not merged, not deployed. container-check left on hold (billing).
+
+2026-11-30 Europe/London (GMT) | Claude Code | session 16, part 2: full Windows suite on 0ff24da2 and the three failures it found
+Full suite at 0ff24da2 (656 files, one per process, 4 streams): 4 files hit the 300 s cap under load and pass alone (test_addendum_g_reviews_credits 38,
+  test_robustness_bodies_student 1, test_robustness_bodies_owner 1, test_L04_charge_le_shown 4 in 254 s); test_cm_add_c87_ub failed once under load, passes alone.
+Three failures were real, all from 03dc0521 (session 15 had closed, so fixed here):
+1 operator_ai/goal_jobs.py h_ads_spec read the profile with workers.get_profile directly; it now goes through member_context.profile like every generator.
+2 tests/test_entry_points_wiring.py expected _classify to answer (None, "both") for two results; it now names the candidates (a list). Test updated.
+3 tests/test_schema_after_db_replaced.py expected no plan while a question is open; the view now carries a draft (no version, state draft_needs_input). Test updated:
+  after the restore there is still no plan version.
+The full suite is run again on this commit; its result is reported outside this file. Not merged, not deployed.

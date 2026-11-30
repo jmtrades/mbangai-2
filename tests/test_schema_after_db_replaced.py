@@ -77,7 +77,9 @@ def test_goal_reads_work_across_a_real_restore_in_the_same_process(tmp_path):
         v = GE.answer(OWNER, gid, "q_offer", text="Initial physio assessment"); assert v["plan"]["version"] == 1     # work done after the backup
     _copy_db(backup, p)
     with db.use(p):
-        v = GE.view(OWNER, gid); assert v["id"] == gid and v["status"] == "needs_input" and not v.get("plan")     # the restored state, not the newer one
+        v = GE.view(OWNER, gid); assert v["id"] == gid and v["status"] == "needs_input"     # the restored state, not the newer one
+        pl = v.get("plan") or {}     # since 03dc0521 an open question shows a DRAFT of the plan; a plan version exists only once it is answered
+        assert not pl.get("version") and (not pl or pl.get("state") == "draft_needs_input")
 
 
 def test_goal_engine_after_a_restart_keeps_its_rows(tmp_path):

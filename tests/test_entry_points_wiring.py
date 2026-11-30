@@ -234,7 +234,7 @@ def test_a_booked_calls_goal_needs_no_pointless_outcome_question():
     assert GE._classify("Book 4 sales calls a week") == ("inbound_qualification", None) and GE._classify("12 intro calls by March")[0] == "inbound_qualification"
     assert GE._classify("Run a webinar") == ("webinar_funnel", None)
     assert GE._classify("Make me famous") == (None, "none")                     # a vague ask still gets the question
-    assert GE._classify("book a webinar and booked calls") == (None, "both")    # two results still ask which comes first
+    assert GE._classify("book a webinar and booked calls") == (None, ["webinar_funnel", "inbound_qualification"])    # two results still ask which comes first (the candidates are named since 03dc0521)
 
 
 def test_an_unevaluated_goal_has_no_evaluation_object():
