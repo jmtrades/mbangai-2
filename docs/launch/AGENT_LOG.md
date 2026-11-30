@@ -119,3 +119,30 @@ role per file (was about 340 s alone), test_acceptance_b flake explained and iso
 into the running test), 2 more Windows-only skips (11 in all). Full suite at 2151de7b, 653 files, 4 streams, quiet machine: 8,317
 passed, 0 failed, 0 timeouts, 99 skipped, 20 xfailed. Second run (2 streams): same sha, 653 files, 2 streams, finished 06:48 GMT (../mx_out0..1.txt): 8,317 passed, 0 failed, 0 timeouts, 99 skipped, 20 xfailed. Two clean runs in a row; P0-05 is PASS in code on Windows. No deploy by this session. Found at
 06:55: master is 15f58089 (session 14b push, Deploys row 2) while live is still 5b679e4d; Render build log needed. Detail: HANDOFF_AP top.
+
+2026-11-30 Europe/London (GMT) | Claude Code | session 15: independent autonomy review of cdf49f73, items 1-4 (branch windows-local-setup, not master)
+Start: origin/windows-local-setup db3f5bf5, origin/master 15f58089, live /health 5b679e4d. No other pytest running.
+1 Wrong template: operator_ai/goal_jobs.py (new) gives each job its own outcome, strategy, steps, binding, criteria and evaluation, wired to
+  meta_ads (spend card only), lead_followups.sweep (drafts), member_onboard.roadmap, member_journey (in-app nudge), fulfilment_state,
+  weekly_report. goal_engine._classify: job words win over result words ("booked calls"); two jobs named = one question; a job with no plan
+  (VSL, organic content) raises NotBuilt at intake before any row -> HTTP 422 "Not built: ...". An unknown outcome_type is 400.
+2 Citations: every plan step carries cites (chunk id, doc id, neutral title, lesson/SOP, programme/library) from the pack the app answers
+  from; plan.knowledge names kbpack_<sig>. goal_jobs.verify_citations fails no citation / only artifact refs (flw_...) / an id not in the pack.
+  No pack on the machine: knowledge.status "unavailable", cites empty, said in the evaluation. Never builds an index.
+3 needs_input: view.question (id, text, example, how to answer) and view.plan = a labelled draft (state draft_needs_input, version 0, steps
+  planned), never None. q_event_start text now asks for date, time and time zone with an example. New: q_client, q_ads_budget.
+4 Gates unchanged. An ads goal queues ONE meta_ads spend card after plan approval; nothing exists in the ad account until the owner approves
+  that card. /api/auth/demo untouched (404).
+Tests: tests/test_goal_jobs.py (new) 21 passed, including test_real_pack_* on the REAL pack here (kbpack_44108e279c24, 158,389 chunks,
+  opened read-only, every cited id resolves; skips only when data/ has no pack, OPERATOR_REQUIRE_REAL_PACK=1 makes that a failure).
+  Changed assertions (plan is a draft, not None, while a question is open): test_goal_scenarios (2), test_acceptance_a (1).
+HTTP against a real uvicorn (temp data dir, model off, password sign-in, live pack linked read-only): 32 of 32 checks pass: 2 refusals 422
+  with no goal recorded; ads / follow-ups / onboarding / accountability / fulfilment / reporting each planned and run on its own plan;
+  webinar needs_input returns one question + an 11-step draft plan; qualification holds at plan approval and survives a restart; 0 sent,
+  0 spend cards, 0 live actions; all 68 distinct cited chunk ids resolve in the pack.
+NOT done: item 5 (A-REV / A-LOOM / A-PROSPECT with the real model). A key is in secrets.env but data/ai_ledger does not exist on this
+  machine and paid calls need Ramsey's word; nothing was spent. Linux blockers (CI billing, LFS payloads, Caddy smoke, agentpc teardown) not
+  touched in this session. Local pack sig is 44108e279c24 (the reviewer's box has 39705b8a4cfe; the sig includes file paths).
+Honest limits: on an empty workspace most job goals end "incomplete" (no leads, no check-in, intake missing, tasks only planned): that is
+  the true state, not a failure of the run. A webinar goal with no host or list still ends "incomplete: no feasible strategy" with plan None.
+Not merged, not deployed.

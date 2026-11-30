@@ -31,6 +31,7 @@ def _ge(fn, *a, **k):
     try: return fn(*a, **k)
     except HTTPException: raise
     except GE.NotFound: raise HTTPException(404, "Not found") from None
+    except GE.NotBuilt as e: raise HTTPException(422, str(e)) from None   # a job with no plan in the engine: refused, nothing started
     except PermissionError as e: raise HTTPException(403, str(e) or "Not allowed") from None
     except GE.TransitionError as e: raise HTTPException(409, str(e)) from None
     except OverflowError as e: raise HTTPException(429, str(e)) from None

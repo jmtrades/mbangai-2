@@ -434,7 +434,7 @@ class TestScenario4ServiceGoal:
                 plan = agent.plan(ASK_A, th, dict(OWNER)); call = plan[0]["calls"][0]; assert call["tool"] == "goal_engine_intake", plan
                 turn = FakeTurn(th, ASK_A); gid = GE.TOOLS_CHAT["goal_engine_intake"](turn, "s1", call, dict(OWNER))["goal_id"]
                 assert "Nothing is sent" in turn.said[-1] and db.q("SELECT COUNT(*) n FROM queue", one=True)["n"] == 0 and wire.ghl.posts() == []
-                v = GE.view(OWNER, gid); assert v["status"] == "needs_input" and v["questions"][0]["id"] == "q_offer" and v["plan"] is None   # asks what only the member knows
+                v = GE.view(OWNER, gid); assert v["status"] == "needs_input" and v["questions"][0]["id"] == "q_offer" and v["plan"]["state"] == "draft_needs_input" and v["version"] == 0   # (a draft of the plan, no version yet) asks what only the member knows
                 v = GE.answer(OWNER, gid, "q_offer", text="Initial physio assessment"); assert v["plan"]["version"] == 1 and v["adapter"]["controlled"] is False
                 assert v["plan"]["strategy"]["chosen"] and v["plan"]["binding"]["calendar"]["account"] and v["plan"]["cost_envelope"]["external_spend"]["authority"] == "none"
                 assert not [s for s in v["plan"]["steps"] if "video" in (s["kind"] + s["label"]).lower() or "vsl" in (s["kind"] + s["label"]).lower()]   # no forced video gate

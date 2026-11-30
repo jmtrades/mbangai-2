@@ -9,12 +9,17 @@ GOAL  intake(user, body): desired outcome, success criteria, scope, business con
       (a taught method the plan uses), forecast (a calculated expectation, never a promise) or hypothesis (an untested assumption).
       A conflict or a missing decisive item becomes ONE small question (the smallest that unblocks planning); nothing already answered
       by context is asked. A vague aspiration gets bounded default criteria and authority "none": it never licenses external activity.
+      OUTCOMES: inbound qualification and the webinar funnel (here) plus one outcome per job in goal_jobs.py (ads launch, follow-ups,
+      onboarding roadmap, accountability, fulfilment, reporting). A goal is classified to ONE of them; a job with no plan here (a VSL,
+      organic content) is refused at intake as NotBuilt before any row exists. It is never run on another job's plan. While a
+      question is open the view carries the question with how to answer it and a labelled DRAFT of the plan (no version, no run).
 
 PLAN  versioned, persisted (ge_plans) and executable: steps with dependencies, responsible agent, artifacts, prerequisite checks,
       acceptance contract, verification method, boundary (autonomous / plan_approval / item_approval), effect class and risk; plus
       strategy (chosen + rejected with one-line tradeoffs, never chain-of-thought), cost envelope (exact Decimal strings, spend-gate
       state from ai_ledger, no spending authority), risks, approval boundaries, stop conditions, limits and the BINDING (accounts and
-      generations, recipient set, price, channels, external actions). scope_hash = hash(binding). A new version whose scope_hash
+      generations, recipient set, price, channels, external actions). Every step carries `cites`: chunk ids from the knowledge pack
+      (plan.knowledge names the pack; with no pack it says so and cites stay empty). scope_hash = hash(binding). A new version whose scope_hash
       differs from the approved one needs a new approval; an unchanged scope may carry an unexpired approval. Approving a plan
       covers internal work and prepared drafts only: it never sends, publishes or spends (those keep their own approval cards).
 
@@ -38,7 +43,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN
 from html.parser import HTMLParser
 from pathlib import Path
 from zoneinfo import ZoneInfo
-from . import db, goals, goal_adapters as GA
+from . import db, goals, goal_adapters as GA, goal_jobs as GJ
 
 # ------------------------------------------------------------------------------------------------------------------- constants
 STATUSES = ("needs_input", "executing", "awaiting_approval", "waiting", "paused", "completed", "incomplete", "partial", "cancelled", "expired", "failed")
@@ -58,7 +63,7 @@ TRANSITIONS = {
 PLAN_STATES = ("proposed", "approved", "superseded", "finished")
 FACT_CLASSES = ("measured", "member_reported", "member_instruction", "source_method", "forecast", "hypothesis")
 OUTCOMES = {"inbound_qualification": "Consented inbound enquiry qualification and appointment preparation",
-            "webinar_funnel": "Audience-appropriate webinar funnel and fulfilment plan"}
+            "webinar_funnel": "Audience-appropriate webinar funnel and fulfilment plan", **GJ.OUTCOMES}   # one outcome + plan per job (goal_jobs.py)
 BOUNDARIES = ("autonomous", "plan_approval", "item_approval")
 EFFECT_STATES = ("submitted", "accepted", "completed", "unknown", "absent")
 DEFAULT_LIMITS = {"max_days": 14, "max_steps": 80, "max_retries": 3, "approval_ttl_h": 72, "max_versions": 8, "reply_window_h": 48,
@@ -94,6 +99,7 @@ _CLOCK = contextvars.ContextVar("goal_engine_now", default=None)
 class GoalError(ValueError): """Bad input (400)."""
 class NotFound(LookupError): """No such goal for this caller in this workspace (404; never says whether it exists elsewhere)."""
 class TransitionError(Exception): """The goal / plan is not in a state that allows this (409)."""
+class NotBuilt(GoalError): """The job named in the goal has no plan in the engine: refused at intake, nothing started (422). Never run on another job's plan."""
 
 
 def now() -> float:
@@ -200,6 +206,7 @@ R_NO_ADS = re.compile(r"\b(?:no|never|don'?t|do not|not)\b[^.\n]{0,20}\b(?:paid 
 R_QUIET = re.compile(r"\b(?:after|past)\s+(\d{1,2})\s*(pm|am)?\b", re.I)
 R_QUAL = re.compile(r"\b(?:qualif\w*|enquir\w*|inquir\w*|appointments?|assessments?|consultations?|bookings?|book(?:ed)? (?:in|(?:\w+ ){0,2}(?:calls?|sessions?))|(?:discovery|sales|intro) calls?|crm|inbound leads?)\b", re.I)
 R_WEB = re.compile(r"\b(?:webinars?|workshops?|masterclass(?:es)?|online class(?:es)?|live class(?:es)?|info(?:rmation)? sessions?)\b", re.I)
+R_QUAL_STRONG = re.compile(r"\b(?:qualif\w*|enquir\w*|inquir\w*|inbound leads?)\b", re.I)   # names the qualification job itself; "bookings", "calls", "crm" alone are also how other jobs describe their result
 R_VAGUE = re.compile(r"^\s*(?:grow|more|better|increase|improve|get more|boost|scale)\b", re.I)
 
 def _memory(member):
@@ -216,12 +223,26 @@ def _memory(member):
     return facts, raw
 
 def _classify(text, hint=None):
+    """-> (outcome, None) | (None, [candidate outcomes]) when the goal names several jobs | (None, "none") when it names none.
+    Raises NotBuilt when the only job it names has no plan here. Each job gets its OWN plan: an ads, follow-up, onboarding, accountability,
+    fulfilment or reporting goal is never planned as qualification because it mentions bookings or calls (review of cdf49f73, item 1)."""
     if hint in OUTCOMES: return hint, None
-    q, w = bool(R_QUAL.search(text or "")), bool(R_WEB.search(text or ""))
-    if q and w: return None, "both"
-    if q: return "inbound_qualification", None
-    if w: return "webinar_funnel", None
+    if hint in GJ.NOT_BUILT: raise NotBuilt(GJ.not_built_message([hint]))
+    t = text or ""
+    jobs = GJ.match(t); found = list(jobs)
+    if R_WEB.search(t): found.append("webinar_funnel")
+    if R_QUAL_STRONG.search(t) or (R_QUAL.search(t) and not jobs): found.append("inbound_qualification")
+    if {"webinar_funnel", "inbound_qualification"} & set(found):   # those two plans carry their own follow-through and evaluation
+        found = [f for f in found if f not in ("followup_lifecycle", "reporting")]
+    built = [f for f in found if f in OUTCOMES]
+    if len(built) == 1: return built[0], None
+    if len(built) > 1: return None, built
+    if found: raise NotBuilt(GJ.not_built_message([f for f in found if f in GJ.NOT_BUILT]))
     return None, "none"
+
+def not_built_in(text):
+    """Jobs named in the goal text that have no plan here (reported on the plan when another, built job is taken on)."""
+    return [GJ.NOT_BUILT[k][0] for k in GJ.match(text or "") if k in GJ.NOT_BUILT]
 
 def _criteria(outcome, intake):
     """Member criteria (kept exactly) + the outcome's honest defaults. A vague aspiration gets defaults only, never more authority."""
@@ -248,6 +269,8 @@ def _criteria(outcome, intake):
                 {"id": "d_entitlements", "metric": "entitlements_consistent", "op": "all", "target": None, "source": "default", "text": "prices, deposits, seats and replay access add up"},
                 {"id": "d_lifecycle", "metric": "lifecycle_prepared_suppressed", "op": "all", "target": None, "source": "default", "text": "lifecycle messages are prepared, suppressed and waiting for approval"},
                 {"id": "d_no_broadcast_claim", "metric": "broadcast_claimed", "op": "==", "target": False, "source": "default", "text": "no claim that a webinar was broadcast or attended"}]
+    elif outcome in GJ.OUTCOMES:
+        out += GJ.criteria(outcome)
     return out
 
 # ------------------------------------------------------------------ Launch FINAL A-7: read a date/time the member already gave
@@ -333,11 +356,11 @@ def _assess(g):
     questions = []
     outcome, why = _classify(intake.get("outcome", ""), intake.get("outcome_type") or dec.get("outcome"))
     if outcome is None:
-        if why == "both":
-            questions.append({"id": "q_outcome", "text": "This asks for two different results. Which should I work on first?",
-                              "options": [{"id": k, "label": v} for k, v in OUTCOMES.items()], "why": "two goals compete for the same plan"})
+        if isinstance(why, list):
+            questions.append({"id": "q_outcome", "text": f"This asks for {({2: 'two', 3: 'three', 4: 'four'}).get(len(why), len(why))} different results. Which should I work on first? Pick one.",
+                              "options": [{"id": k, "label": OUTCOMES[k]} for k in why], "why": "each result has its own plan; one goal runs one plan"})
         else:
-            questions.append({"id": "q_outcome", "text": "Which result do you want me to work towards?", "options": [{"id": k, "label": v} for k, v in OUTCOMES.items()],
+            questions.append({"id": "q_outcome", "text": "Which result do you want me to work towards? Pick one.", "options": [{"id": k, "label": v} for k, v in OUTCOMES.items()],
                               "why": "the goal does not say what outcome to produce"})
     # conflict: a remembered price that disagrees with the measured offer record (and no decision yet)
     if "price" not in dec and money(off.get("price")) is not None:
@@ -359,7 +382,10 @@ def _assess(g):
             try: _set(g["id"], decisions=dec)
             except Exception: pass
     if outcome == "webinar_funnel" and not (dec.get("event_start") or (intake.get("resources") or {}).get("event_start")):
-        questions.append({"id": "q_event_start", "text": "When should the session run (local date and time)?", "options": [], "why": "the date is a business decision I won't invent"})
+        ex = dt.datetime.fromtimestamp(now() + 14 * 86400, ZoneInfo("Europe/London")).strftime("%Y-%m-%d") + " 19:00 Europe/London"   # the example is always a future date (it is shown as a sample answer, never applied for the member)
+        questions.append({"id": "q_event_start", "text": f"When should the session start? Type the date, time and time zone (for example '{ex}' or 'next Thursday 7pm UK').",
+                          "options": [], "why": "the date is a business decision I won't invent", "example": ex})
+    if outcome in GJ.OUTCOMES: questions += GJ.questions(outcome, intake, dec)
     hyp, fc = [], []
     if outcome == "inbound_qualification":
         hyp.append(_fact("hypothesis.qualify_first", "Qualifying before offering times reduces unsuitable bookings", "hypothesis", "goal engine",
@@ -376,7 +402,8 @@ def _assess(g):
     qh = R_QUIET.search(rules_text)
     if qh and re.search(r"message|text|email|contact|send", rules_text, re.I):
         h = int(qh.group(1)) % 12 + (12 if (qh.group(2) or "pm").lower() == "pm" else 0); derived["quiet"] = [h, QUIET[1]]
-    return {"facts": facts, "questions": questions[:1], "all_questions": questions, "outcome": outcome, "snapshot": st, "derived": derived}
+    return {"facts": facts, "questions": questions[:1], "all_questions": questions, "outcome": outcome, "snapshot": st, "derived": derived,
+            "not_built": not_built_in(intake.get("outcome", "")) if outcome else []}
 
 
 # ------------------------------------------------------------------------------------------------------------------- strategy + plan
@@ -389,6 +416,8 @@ def _strategy(outcome, st, derived, intake):
                   "feasible": True, "why": "works without a calendar; slower for the enquirer"},
                  {"id": "offer_times_without_qualifying", "label": "Offer times to every enquiry", "feasible": False,
                   "why": "rejected: you asked for qualification, and it would offer times to people who said they are not ready"}]
+    elif outcome in GJ.OUTCOMES:
+        cands = GJ.strategy_candidates(outcome, st, derived, intake)
     else:
         live_ok = bool(host.get("live_supported")) and int(staff.get("moderators") or 0) > 0
         budget = money(aud.get("ad_budget")) or Decimal("0.00")
@@ -416,6 +445,7 @@ def S(sid, kind, agent, label, deps=(), *, boundary="autonomous", effect="none",
             "prereqs": list(prereqs), "acceptance": acceptance, "verify": verify or f"verify_{kind}", "risk": risk, "optional": optional}
 
 def _steps(outcome, strat, st, intake):
+    if outcome in GJ.OUTCOMES: return GJ.steps(outcome, S)
     if outcome == "inbound_qualification":
         fallback = [] if (st.get("crm") or {}).get("connected") else [
             S("crm_browser", "browser_fallback", "builder", "No CRM integration: use your own computer's browser for it (you sign in; each write has its own approval)", ["mapping"], boundary="item_approval",
@@ -498,6 +528,8 @@ def _binding(outcome, a, st, derived, strat, intake, dec):
     if outcome == "inbound_qualification":
         b.update(recipients="consented enquiries from the assessment form", channels=["email"] if derived.get("no_sms") else ["email", "sms"],
                  external=["CRM field creation (own approval)", "slot-offer drafts (own approval)", "flow publish/switch-on (your approval in Flows)"])
+    elif outcome in GJ.OUTCOMES:
+        b.update(GJ.binding(outcome, intake, dec, derived))
     else:
         b.update(recipients="people who register for this event", channels=["email"] if derived.get("no_sms") else ["email", "sms"],
                  event_start=dec.get("event_start") or (intake.get("resources") or {}).get("event_start"),
@@ -509,6 +541,7 @@ def build_plan(g, assess, reason):
     st = assess["snapshot"]; outcome = assess["outcome"]; derived = assess["derived"]
     strat = _strategy(outcome, st, derived, intake)
     steps = _steps(outcome, strat, st, intake)
+    knowledge = GJ.attach_citations(steps)   # every step cites chunk ids from the knowledge pack (or the plan says there is no pack)
     binding = _binding(outcome, a, st, derived, strat, intake, dec)
     lim = {**DEFAULT_LIMITS, **{k: v for k, v in (intake.get("limits") or {}).items() if k in DEFAULT_LIMITS}}
     plan = {"outcome": outcome, "outcome_label": OUTCOMES[outcome], "strategy": strat, "steps": steps,
@@ -521,8 +554,22 @@ def build_plan(g, assess, reason):
                                 "a write outcome is unknown (held; never repeated)", f"step limit {lim['max_steps']}", f"deadline {intake.get('deadline') or 'none'}"],
             "limits": lim, "binding": binding, "facts_used": [f["key"] for f in assess["facts"]], "reason": reason,
             "authority": "internal work + drafts only" if (intake.get("success_criteria") or not R_VAGUE.search(intake.get("outcome") or "")) else "none beyond internal preparation (vague goal)",
-            "adapter": GA.describe(a)}
+            "adapter": GA.describe(a), "knowledge": knowledge}
+    if assess.get("not_built"):
+        plan["not_built"] = [f"{x}: not built in the goal engine, so it is NOT part of this plan and nothing was started for it" for x in assess["not_built"]]
+        plan["risks"] = plan["risks"] + [f"the goal also names {x}, which this plan does not cover" for x in assess["not_built"]]
     return plan
+
+def _draft_plan(g, assess):
+    """While a question is open there is no plan VERSION (nothing runs), but the member still sees what will run once it is answered: the
+    same build_plan output, labelled draft, every step 'planned', with the question it waits on. None when the outcome is not chosen yet."""
+    if not assess.get("outcome"): return None
+    try: p = build_plan(g, assess, "draft: waiting for your answer")
+    except Exception: return None
+    q = assess["questions"][0]
+    if not p["strategy"]["chosen"]: p["note"] = "no strategy fits the current resources: " + "; ".join(p["strategy"]["tradeoffs"])[:300]
+    return {**p, "state": "draft_needs_input", "blocked_on": {"question": q["id"], "text": q["text"]},
+            "draft_note": "Draft only: nothing runs until the open question is answered. The plan version is created then."}
 
 def _scope_hash(plan):
     b = dict(plan["binding"]); return _h(b)
@@ -535,6 +582,9 @@ def _new_version(gid, reason, assess=None):
     assess = assess or _assess(g)
     if assess["questions"]:
         _set(gid, facts=assess["facts"], questions=assess["questions"], outcome=assess["outcome"])
+        dp = _draft_plan(g, assess)
+        if dp: _put(gid, "plan_draft", "plan_draft", dp)
+        else: db.x("DELETE FROM ge_items WHERE goal_id=? AND key='plan_draft'", (gid,))
         _status(gid, "needs_input", assess["questions"][0]["text"])
         _emit(g, "intervention_needed", "One question before I plan: " + assess["questions"][0]["text"], f"q:{assess['questions'][0]['id']}:{g['version']}", phase="waiting")
         return None
@@ -583,6 +633,10 @@ def intake(user, body):
     if not isinstance(body, dict): raise GoalError("body must be an object")
     outcome = re.sub(r"\s+", " ", str(body.get("outcome") or body.get("goal") or "")).strip()[:500]
     if not outcome: raise GoalError("Describe the outcome you want.")
+    hint = body.get("outcome_type")
+    if hint not in (None, "") and hint not in OUTCOMES and hint not in GJ.NOT_BUILT:
+        raise GoalError(f"Unknown outcome_type. Use one of: {', '.join(OUTCOMES)} (or leave it out and describe the outcome).")
+    _classify(outcome, hint)   # a job with no plan here is refused NOW (NotBuilt), before any goal row exists
     n = db.q("SELECT COUNT(*) n FROM ge_goals WHERE tenant=? AND status NOT IN ('completed','cancelled','expired','failed')", (tenant_key(),), one=True)["n"]
     if n >= MAX_ACTIVE_GOALS: raise OverflowError(f"{n} goals are already open in this workspace (cap {MAX_ACTIVE_GOALS}). Cancel one first.")
     try: a = GA.get(body.get("adapter"))
@@ -639,6 +693,9 @@ def answer(user, gid, qid, choice=None, text=None):
     elif qid == "q_offer":
         if not str(text or "").strip(): raise GoalError("Type your answer.")
         dec["offer"] = str(text).strip()[:200]
+    elif qid in ("q_client", "q_ads_budget"):
+        err = GJ.answer(qid, text, dec)
+        if err: raise GoalError(err)
     dec.setdefault("log", []).append({"q": qid, "choice": choice, "text": (text or "")[:200], "by": _who(user), "at": now()})
     _set(gid, decisions=dec)
     _emit(g, "milestone", f"Thanks: recorded your answer ({q['text'][:80]}). Replanning with it.", f"ans:{qid}:{len(dec['log'])}", actor=_who(user))
@@ -1959,6 +2016,8 @@ def h_evaluate(ctx):
             else: ok, ev = None, "not machine-checkable: reported as written"
             res.append({"id": cr["id"], "text": cr["text"], "met": ok, "evidence": ev})
         counts = c
+    elif ctx.plan["outcome"] in GJ.OUTCOMES:
+        res, counts, job_todo = GJ.evaluate(ctx.plan["outcome"], ctx.plan, st, out_)
     else:
         counts = _b_counts(ctx.g)
         def stp(k): return st.get(k) == "done" and out_.get(k, {}).get("verification", {}).get("ok", False)
@@ -1980,6 +2039,8 @@ def h_evaluate(ctx):
         if counts.get("owner_callbacks"): obligations.append(f"call back {counts['owner_callbacks']} qualified person(s) (no calendar connected)")
         if counts.get("person"): obligations.append(f"reply to {counts['person']} enquiry(ies) handed to a person")
         if counts.get("pending_claims"): obligations.append(f"{counts['pending_claims']} booking claim(s) are unconfirmed until the calendar confirms them")
+    elif ctx.plan["outcome"] in GJ.OUTCOMES:
+        obligations += job_todo
     else:
         obligations += ["review the prepared pages and deck", "approve and switch on the lifecycle flow in Flows when ready", "approve the publish card for these exact pages, or publish them through the site builder (separate approval)"]
         obligations.append("no webinar has run: attendance and sales are unknown until it does")
@@ -1987,7 +2048,9 @@ def h_evaluate(ctx):
     status = "met" if all_met and not blocked and not unknown else ("partial" if blocked or unknown else "not_met")
     ev_ = {"status": status, "criteria": res, "counts": counts, "blocked_branches": blocked, "unknown_effects": [{"key": e["key"], "kind": e["kind"], "target": e["target"]} for e in unknown],
            "remaining_obligations": obligations, "plan_version": ctx.v, "at": now(),
-           "not_claimed": ["nothing was sent, published, booked or charged by the agent"] + (["no webinar broadcast or attendance"] if ctx.plan["outcome"] == "webinar_funnel" else [])}
+           "not_claimed": ["nothing was sent, published, booked or charged by the agent"] + (["no webinar broadcast or attendance"] if ctx.plan["outcome"] == "webinar_funnel" else [])
+                          + (["an ad launch only ever runs on your own approval of its spend card"] if ctx.plan["outcome"] == "ads_launch" else [])
+                          + ([] if (ctx.plan.get("knowledge") or {}).get("status") == "ok" else ["not every step of this plan is cited from the method pack: " + str((ctx.plan.get("knowledge") or {}).get("why") or (ctx.plan.get("knowledge") or {}).get("status") or "no pack")])}
     _set(ctx.gid, evaluation=ev_)
     return {"evaluation": ev_}
 
@@ -1998,15 +2061,15 @@ HANDLERS = {"inspect": h_inspect, "qualify_design": h_qualify_design, "crm_mappi
             "validate_flow": h_validate_flow, "prepare_slots": h_prepare_slots, "await_go_live": h_await_go_live, "follow_updates": h_follow_updates,
             "inventory": h_inventory, "schedule": h_schedule, "build_event": h_build_event, "build_pages": h_build_pages, "validate_artifacts": h_validate_artifacts,
             "replay": h_replay, "entitlements": h_entitlements, "lifecycle": h_lifecycle, "polish_copy": h_polish_copy, "evaluate": h_evaluate,
-            "browser_fallback": h_browser_fallback, "publish_request": h_publish_request}
-VERIFY = {k[2:]: v for k, v in globals().items() if k.startswith("v_") and callable(v)}
+            "browser_fallback": h_browser_fallback, "publish_request": h_publish_request, **GJ.HANDLERS}
+VERIFY = {**{k[2:]: v for k, v in globals().items() if k.startswith("v_") and callable(v)}, **GJ.VERIFY}
 # what each step does to the world (goals.TOOL_META): internal records are idempotent through the effect ledger + read-back by tag;
 # the CRM change is the only external write and is NOT idempotent (an exception after it may have acted -> unknown, never replayed)
 META = {"inspect": (False, True), "qualify_design": (False, True), "crm_mapping": (False, True), "crm_field": (True, False), "build_flow": (True, True),
         "validate_flow": (False, True), "prepare_slots": (False, True), "await_go_live": (True, True), "follow_updates": (True, True), "inventory": (False, True),
         "schedule": (False, True), "build_event": (True, True), "build_pages": (False, True), "validate_artifacts": (False, True), "replay": (False, True),
         "entitlements": (False, True), "lifecycle": (True, True), "polish_copy": (False, True), "evaluate": (False, True),
-        "browser_fallback": (True, True), "publish_request": (True, True)}
+        "browser_fallback": (True, True), "publish_request": (True, True), **GJ.META}
 
 def _reconciler(kind):
     """After a crash/restart a side-effecting step whose claim was taken elsewhere is settled from what it left behind (read-only)."""
@@ -2217,7 +2280,7 @@ def _steps_view(run_id, plan):
     for s in plan["steps"]:
         r = rows.get(s["id"]) or {}
         o = _j(r.get("output"), None) or {}
-        out.append({**{k: s[k] for k in ("id", "kind", "agent", "label", "deps", "boundary", "effect", "artifacts", "prereqs", "acceptance", "verify", "risk")},
+        out.append({**{k: s[k] for k in ("id", "kind", "agent", "label", "deps", "boundary", "effect", "artifacts", "prereqs", "acceptance", "verify", "risk")}, "cites": s.get("cites") or [],
                     "status": r.get("status") or "planned", "error": r.get("error"), "verification": o.get("verification"),
                     "waiting_for": o.get("needs") if r.get("status") == "waiting_approval" else None})
     return out
@@ -2239,12 +2302,24 @@ def view(user, gid, secret=False):
         from . import task_events as te
         evs = [e for e in te.events(None, g["member"], task_id=f"goal:{gid}", limit=200)]
     except Exception: evs = []
-    out = {"id": gid, "title": g["title"], "status": g["status"], "why": g.get("why"), "outcome": g["outcome"], "member": g["member"],
+    qs = _j(g["questions"], []); question = None; draft = None
+    if g["status"] == "needs_input" and qs:   # ONE clear, answerable question, and how to answer it; with a draft of the plan it unblocks (never an empty plan)
+        q = qs[0]
+        question = {**{k: q.get(k) for k in ("id", "text", "options", "why", "example")}, "answer_with": ("choice" if q.get("options") else "text"),
+                    "how": {"method": "POST", "path": f"/api/mbang/goals/engine/{gid}/answer",
+                            "body": ({"question": q["id"], "choice": q["options"][0]["id"]} if q.get("options") else {"question": q["id"], "text": q.get("example") or "your answer"})}}
+        if not cur:
+            dp = _item(gid, "plan_draft")
+            draft = ({**dp, "version": 0, "steps": [{**{k: s.get(k) for k in ("id", "kind", "agent", "label", "deps", "boundary", "effect", "artifacts", "prereqs", "acceptance", "verify", "risk")},
+                                                     "cites": s.get("cites") or [], "status": "planned", "error": None, "verification": None, "waiting_for": None} for s in dp["steps"]]} if dp else
+                     {"version": 0, "state": "draft_needs_input", "outcome": None, "steps": [], "blocked_on": {"question": q["id"], "text": q["text"]},
+                      "draft_note": "No plan yet: each result has its own plan, so I need your choice first. Nothing runs until then."})
+    out = {"id": gid, "title": g["title"], "status": g["status"], "why": g.get("why"), "outcome": g["outcome"], "member": g["member"], "question": question,
            "intake": _j(g["intake"]), "facts": _j(g["facts"], []), "questions": _j(g["questions"], []), "decisions": {k: v for k, v in _j(g["decisions"]).items() if k != "log"},
            "version": g["version"], "approval": ap, "approvals_needed": needs, "deadline": g["deadline"], "expires": g["expires"], "limits": _j(g["limits"]),
            "evaluation": _j(g["evaluation"], None) or None, "adapter": GA.describe(GA.get(g["adapter"])) if g["adapter"] else None,
            "plans": [dict(p) for p in plans], "plan": ({**cur["plan"], "version": cur["version"], "state": cur["state"], "plan_hash": cur["plan_hash"], "scope_hash": cur["scope_hash"],
-                                                       "steps": _steps_view(cur["run_id"], cur["plan"])} if cur else None),
+                                                       "steps": _steps_view(cur["run_id"], cur["plan"])} if cur else draft),
            "effects": [{k: e[k] for k in ("key", "kind", "target", "state", "version", "ref")} for e in effects(gid)],
            "progress": [{k: e.get(k) for k in ("seq", "kind", "phase", "summary", "occurred", "action_id", "effect")} for e in evs],
            "checks": [dict(r) for r in db.q("SELECT kind, due, what, state FROM ge_checks WHERE goal_id=? AND state='open' ORDER BY due LIMIT 5", (gid,))],

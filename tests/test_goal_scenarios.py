@@ -96,7 +96,10 @@ def test_scenario_a_physio_inbound_qualification_end_to_end():
         # --- intake: a conflict between corrected memory and the measured offer record is ONE small question, not a questionnaire
         v = GE.intake(OWNER, A_GOAL); gid = v["id"]
         assert v["status"] == "needs_input" and len(v["questions"]) == 1 and v["questions"][0]["id"] == "q_price", v["questions"]
-        assert v["plan"] is None and db.q("SELECT COUNT(*) n FROM goal_runs WHERE goal_id=?", (gid,), one=True)["n"] == 0
+        # review of cdf49f73 item 3: an open question never leaves an empty plan. The draft shows what will run; no version, no run yet.
+        assert v["plan"]["state"] == "draft_needs_input" and v["plan"]["version"] == 0 and v["plan"]["steps"] and v["version"] == 0
+        assert all(s["status"] == "planned" for s in v["plan"]["steps"]) and v["question"]["id"] == "q_price" and v["question"]["how"]["body"]["question"] == "q_price"
+        assert db.q("SELECT COUNT(*) n FROM goal_runs WHERE goal_id=?", (gid,), one=True)["n"] == 0 and db.q("SELECT COUNT(*) n FROM ge_plans WHERE goal_id=?", (gid,), one=True)["n"] == 0
         assert v["event_secret"]
         v = GE.answer(OWNER, gid, "q_price", "offer_record")
         live = [r["text"] for r in MM.list_("boss", ["fact"])]
@@ -246,7 +249,7 @@ def test_no_questionnaire_when_context_answers_and_vague_or_conflicting_goals_ge
         MM.save("boss", "fact", "Our assessment price is £65", source="remembered", key="assessment_price")      # agrees with the record
         v = GE.intake(OWNER, A_GOAL); assert v["questions"] == [] and v["status"] == "executing"
         v = GE.intake(OWNER, {"outcome": "Grow my clinic", "adapter": "physio-A"})
-        assert v["status"] == "needs_input" and [q["id"] for q in v["questions"]] == ["q_outcome"] and v["plan"] is None
+        assert v["status"] == "needs_input" and [q["id"] for q in v["questions"]] == ["q_outcome"] and v["plan"]["steps"] == [] and v["plan"]["state"] == "draft_needs_input"
         v = GE.intake(OWNER, {"outcome": "Run a webinar and also qualify my assessment enquiries", "adapter": "physio-A"})
         assert v["status"] == "needs_input" and len(v["questions"]) == 1 and "two different results" in v["questions"][0]["text"]
         v = GE.answer(OWNER, v["id"], "q_outcome", "inbound_qualification"); assert v["plan"]["outcome"] == "inbound_qualification"
