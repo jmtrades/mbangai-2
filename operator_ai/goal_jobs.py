@@ -675,7 +675,35 @@ def pack():
     if n is None:
         try: n = len(ix.chunks)
         except Exception: n = None
-    return ix, {"status": "ok", "pack": f"kbpack_{sig or 'legacy'}", "sig": sig, "chunks": int(n) if n is not None else None}
+    full = isinstance(sig, str) and bool(sig)
+    info = {"status": "ok", "pack": f"kbpack_{sig}" if full else "kbpack_legacy", "sig": sig if full else pack_fingerprint(ix),
+            "scope": "full" if full else "course_only", "chunks": int(n) if n is not None else None}
+    if not full:   # said on the plan, never implied: this process answers from the course-only index, not the full knowledge pack
+        info["scope_note"] = ("course-only index (kbpack_legacy): the wider knowledge library is not switched on for this data directory, so these ids "
+                              "resolve in this index and not in a full kbpack_<signature>")
+    return ix, info
+
+def pack_fingerprint(ix):
+    """A signature for an index that was built without one (the course-only 'legacy' index): 'legacy-' + sha1 of its chunk ids, in order.
+    Two machines with the same course chunks get the same value; a plan can then always name the exact pack its ids come from."""
+    fp = getattr(ix, "_ge_fingerprint", None)
+    if fp: return fp
+    import hashlib
+    from . import index
+    h = hashlib.sha1()
+    for x in index.column(ix, "id"): h.update(str(x).encode() + b"|")
+    fp = "legacy-" + h.hexdigest()[:12]
+    try: ix._ge_fingerprint = fp
+    except Exception: pass
+    return fp
+
+def has_chunk(ix, chunk_id):
+    """True when chunk_id is a row of THIS index (looked up through its document, no full scan, no id set held in memory)."""
+    from . import index
+    cid = str(chunk_id or ""); doc = cid.split("#")[0]
+    if not doc or "#" not in cid: return False
+    try: return any(str(getattr(c, "id", "")) == cid for c in index.chunks_of(ix, doc))
+    except Exception: return False
 
 def cites_for(ix, query, k=2):
     """Up to k chunk references for one step topic: licensed sources only, screened, not garbled, one per document."""
@@ -711,9 +739,15 @@ def attach_citations(steps_):
         # the step's own topic first; when no licensed passage matches it, the step's label, then the general method of working from numbers
         s["cites"] = (cites_for(ix, TOPICS.get(s["kind"]) or s["label"]) or cites_for(ix, s["label"]) or cites_for(ix, FALLBACK_TOPIC)) if ix is not None else []
     if ix is not None:
+        # each id is looked up again in the index that is open in THIS process; one that is not a row of it is dropped, never shown
+        dropped = []
+        for s in steps_:
+            keep = [c for c in s["cites"] if has_chunk(ix, c["chunk_id"])]
+            dropped += [c["chunk_id"] for c in s["cites"] if c not in keep]; s["cites"] = keep
         n = sum(1 for s in steps_ if s["cites"])
         info = {**info, "status": "ok" if n == len(steps_) else "partial", "steps_cited": n, "steps": len(steps_),
-                "note": "each step cites the method passages it follows, by chunk id in this pack (licensed sources only)"}
+                "cites": sum(len(s["cites"]) for s in steps_), "cites_resolved_in": info["pack"], "cites_dropped": len(dropped),
+                "note": f"each step cites the method passages it follows, by chunk id in {info['pack']} (signature {info['sig']}; licensed sources only)"}
     else:
         info = {**info, "steps_cited": 0, "steps": len(steps_), "note": "no method citations: " + info["why"] + ". The plan is not grounded in the course pack on this machine."}
     return info

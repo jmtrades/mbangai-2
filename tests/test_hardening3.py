@@ -205,6 +205,11 @@ def test_retry_after_the_worker_died_reruns_the_reply_without_a_second_message(m
     p = subprocess.Popen(["sleep", "0"]); p.wait()
     dead = f"{p.pid}:never-matches-a-live-process"   # reading the start token after exit could pick up a live process that reused the pid
     aid = db.x("INSERT INTO messages(thread_id, role, text, meta, created) VALUES(?,?,?,?,?)", (tid, "assistant", "", json.dumps({"status": "running", "w": dead}), now))
+    # a finished turn from an earlier chat is still on this worker's live bus under the same message id (ids restart per database; the bus
+    # keeps finished turns for BUS_KEEP_S). It is not this reply: the dead worker's stamp decides (full-suite failure on b789e869).
+    old = agent.Turn(tid, aid, u); old.done = True; old.done_at = time.time()
+    monkeypatch.setattr(agent, "_BUS", {old.bk: old})
+    assert agent.live(aid) is old
     got = agent.cid_resume(u, cid)
     assert got == (tid, None, True) and not db.q("SELECT 1 FROM messages WHERE id=?", (aid,), one=True)   # dead empty reply removed; rerun, no 2nd message
     aid2 = db.x("INSERT INTO messages(thread_id, role, text, meta, created) VALUES(?,?,?,?,?)", (tid, "assistant", "Done.", json.dumps({"status": "done"}), now + 1))

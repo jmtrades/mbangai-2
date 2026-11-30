@@ -85,9 +85,15 @@ def test_chat_consent_sentence_records_consent_and_a_missing_consent_says_so(fak
     monkeypatch.setattr(V, "RUN", lambda *a, **k: (_ for _ in ()).throw(AssertionError("ran without consent")))
     with tenancy.use(_tenant()):
         monkeypatch.setattr(agent_ops, "video_link_ready", lambda: True)
+        # no DNS in this test: the consent ask must not depend on a name lookup (a clean box with no resolver answered "couldn't open")
+        import socket
+        monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: (_ for _ in ()).throw(socket.gaierror("no DNS in tests")))
         with pytest.raises(review_input.Unfetchable) as e:
             review_input._video("https://www.loom.com/share/abc")
-        assert V.CONSENT_TEXT in str(e.value.args[0])
+        assert V.CONSENT_TEXT in str(e.value.args[0]) and e.value.reason == "consent"
+        with pytest.raises(review_input.Unfetchable) as e2:                       # an internal address is still refused before anything else
+            review_input._video("https://127.0.0.1/share/abc.mp4")
+        assert V.CONSENT_TEXT not in str(e2.value.args[0])
         assert V.record_consent_from("please review this, I own this video or have permission to use it", "boss") is True
         assert V.consent()["by"] == "boss"
         assert V.record_consent_from("is this video any good?", "boss") is False

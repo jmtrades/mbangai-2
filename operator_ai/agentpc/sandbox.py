@@ -158,6 +158,15 @@ def capabilities(p: dict | None = None) -> dict:
         out["member_desktop"] = _flag("unsupported", f"desktop runtime module unavailable: {type(e).__name__}")
     return out
 
+_MEMBER_WHY = {"available": "Ready on this server.", "unverified": "Present on this server, not yet verified by the operator.",
+               "unsupported": "Not supported on this server.", "access_blocked": "Installed on this server, but not switched on for use yet."}
+def member_view(caps: dict) -> dict:
+    """The same honest flags for anyone who is not the platform owner: every state is kept, the operator's diagnosis is not. `why` on the
+    owner's view names server paths (the launcher under /opt, the data directory, the Chrome binary, install scripts and packages); a
+    member has no use for those and they are not theirs to read (names gate, Linux review of b789e869 item 4)."""
+    return {k: ({"state": v["state"], "why": _MEMBER_WHY.get(v["state"], "Not available on this server.")} if isinstance(v, dict) and "state" in v else v)
+            for k, v in caps.items()}
+
 def available() -> bool:
     """The launcher can be used from here. False on Windows whatever files exist: there is no sandbox to run in."""
     return platform_supported() and os.path.exists(LAUNCHER) and shutil.which("sudo") is not None and os.path.isdir(os.path.join(base(), "members"))

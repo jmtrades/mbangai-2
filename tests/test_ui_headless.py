@@ -42,7 +42,8 @@ def test_demo_run_path_renders(server):
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.on("response", lambda r: r.status >= 500 and errs.append(f"HTTP {r.status} {r.url}"))
         pg.goto(server.base + "/#/start"); pg.wait_for_selector("main", timeout=20000)
-        r = pg.request.post(server.base + "/api/demo/run"); assert r.status == 200, r.text()
+        assert pg.request.post(server.base + "/api/demo/run").status == 403        # CSRF guard is on: no token, no run
+        r = pg.request.post(server.base + "/api/demo/run", headers=server.write_headers(ctx)); assert r.status == 200, r.text()
         rid = r.json()["run_id"]
         for _ in range(120):
             run = pg.request.get(server.base + f"/api/runs/{rid}").json()

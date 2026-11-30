@@ -207,6 +207,7 @@ R_QUIET = re.compile(r"\b(?:after|past)\s+(\d{1,2})\s*(pm|am)?\b", re.I)
 R_QUAL = re.compile(r"\b(?:qualif\w*|enquir\w*|inquir\w*|appointments?|assessments?|consultations?|bookings?|book(?:ed)? (?:in|(?:\w+ ){0,2}(?:calls?|sessions?))|(?:discovery|sales|intro) calls?|crm|inbound leads?)\b", re.I)
 R_WEB = re.compile(r"\b(?:webinars?|workshops?|masterclass(?:es)?|online class(?:es)?|live class(?:es)?|info(?:rmation)? sessions?)\b", re.I)
 R_QUAL_STRONG = re.compile(r"\b(?:qualif\w*|enquir\w*|inquir\w*|inbound leads?)\b", re.I)   # names the qualification job itself; "bookings", "calls", "crm" alone are also how other jobs describe their result
+R_QUAL_JOB = re.compile(r"\b(?:pre-?)?qualif(?:y|ies|ying|ications?)\b", re.I)   # the job as a verb / noun. "enquiries", "people who enquired", "qualified leads" also say WHO another job is for
 R_VAGUE = re.compile(r"^\s*(?:grow|more|better|increase|improve|get more|boost|scale)\b", re.I)
 
 def _memory(member):
@@ -231,7 +232,9 @@ def _classify(text, hint=None):
     t = text or ""
     jobs = GJ.match(t); found = list(jobs)
     if R_WEB.search(t): found.append("webinar_funnel")
-    if R_QUAL_STRONG.search(t) or (R_QUAL.search(t) and not jobs): found.append("inbound_qualification")
+    # A named job keeps its own outcome (Linux review of b789e869, item 1): "follow up people who enquired" is follow-ups and "weekly report
+    # of enquiries" is reporting. Beside a named job only the qualification job's own word ("qualify", "qualification") adds it.
+    if R_QUAL_JOB.search(t) or ((R_QUAL_STRONG.search(t) or R_QUAL.search(t)) and not jobs): found.append("inbound_qualification")
     if {"webinar_funnel", "inbound_qualification"} & set(found):   # those two plans carry their own follow-through and evaluation
         found = [f for f in found if f not in ("followup_lifecycle", "reporting")]
     built = [f for f in found if f in OUTCOMES]

@@ -31,6 +31,11 @@ PACK_MAX = int(os.environ.get("OPERATOR_KNOWLEDGE_PACK_MAX", str(48 * 1024 * 102
 # pNNN.tar (first VOL_MAX bytes) + pNNN.tar.v002, .v003 ...; the pack's sha256/size are over the volumes concatenated in order.
 VOL_MAX = int(os.environ.get("OPERATOR_KNOWLEDGE_MIRROR_VOL_MAX", str(64 * 1024 * 1024)))
 
+def mirror_expected():
+    """This host is meant to have an off-box mirror: one is configured (OPERATOR_KNOWLEDGE_MIRROR) or the default mirror path exists.
+    Only then is a missing mirror HEAD.json a problem; otherwise verify() reports it as a warning."""
+    return bool((os.environ.get("OPERATOR_KNOWLEDGE_MIRROR") or "").strip() or MIRROR.exists())
+
 def _vols(p):
     p = Path(p); return [p] + sorted(q for q in p.parent.glob(p.name + ".v[0-9][0-9][0-9]"))
 
@@ -949,7 +954,7 @@ def verify(store=None, deep=True, write=True):
         # P9 addendum O3: a host with no off-box mirror configured (Render: OPERATOR_KNOWLEDGE_MIRROR unset, the dev-box default path
         # absent) is not a corrupt store. Integrity then covers the primary (ledger chain, blobs, index, read view); the missing mirror
         # is a warning. A host that DOES configure a mirror and lacks its HEAD.json still fails.
-        if (os.environ.get("OPERATOR_KNOWLEDGE_MIRROR") or "").strip() or MIRROR.exists(): problems.append("no mirror HEAD.json")
+        if mirror_expected(): problems.append("no mirror HEAD.json")
         else: warn.append("no off-box mirror configured on this host (OPERATOR_KNOWLEDGE_MIRROR unset): integrity covers the primary store only")
     stats_ = stats(st)
     res = {"ok": not problems, "checked": now(), "seconds": round(time.time() - t0, 1), "deep": deep, "entries": n, "blobs": len(blobs),

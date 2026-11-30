@@ -248,12 +248,18 @@ def test_upkeep_backup_drill_verify_schedule(monkeypatch, tmp_path):
     upkeep.prune(keep=7); assert len(upkeep.archives()) == 7
 
 
-def test_store_verify_without_mirror_is_a_warning(monkeypatch):
+def test_store_verify_without_mirror_is_a_warning(monkeypatch, tmp_path):
     from operator_ai import knowledge_store as K
     src = (ROOT / "operator_ai/knowledge_store.py").read_text(encoding="utf-8")
-    assert "no off-box mirror configured on this host" in src
+    assert "no off-box mirror configured on this host" in src and 'if mirror_expected(): problems.append("no mirror HEAD.json")' in src
     monkeypatch.delenv("OPERATOR_KNOWLEDGE_MIRROR", raising=False)
-    assert not K.MIRROR.exists()   # the dev-box default path is absent here, as on Render
+    # the mirror path is pinned to a missing temp path: whether THIS machine has the dev-box default mirror must not decide the test
+    monkeypatch.setattr(K, "MIRROR", tmp_path / "no-mirror-here")
+    assert not K.MIRROR.exists() and K.mirror_expected() is False            # as on Render: a warning, not a problem
+    (tmp_path / "no-mirror-here").mkdir()
+    assert K.mirror_expected() is True                                       # the mirror path exists: a missing HEAD.json is a problem
+    monkeypatch.setattr(K, "MIRROR", tmp_path / "still-missing"); monkeypatch.setenv("OPERATOR_KNOWLEDGE_MIRROR", str(tmp_path / "still-missing"))
+    assert K.mirror_expected() is True                                       # a configured mirror that is absent is a problem too
 
 
 def test_restore_drill_has_no_boot_mode():

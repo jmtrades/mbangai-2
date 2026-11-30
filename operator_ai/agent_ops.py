@@ -177,23 +177,31 @@ def video_link_ready():
 class VideoLinkOff(ValueError):
     """No video downloader on this server: the honest answer is 'upload the file', never a broken link review."""
 
-def _video_url_ok(url):
+def _video_url_ok(url, resolve=True):
     """launch48 security: the link may come from the planner (prompt-injectable), so it must be a plain public http(s) video link:
     never an option for yt-dlp ('--exec=...'), never a file:/internal/loopback/metadata address (SSRF to this box's own app ports)."""
     from . import browse
     u = str(url or "").strip()
     if not re.fullmatch(r"https?://[^\s\x00-\x1f]{4,2000}", u) or not VIDEO_URL.fullmatch(u):
         raise ValueError("That doesn't look like a public video link. Share a Loom, YouTube, Vimeo or direct .mp4 link, or upload the file here.")
-    try: browse.check(u)
+    try:
+        if resolve: browse.check(u)
+        else:
+            from . import workspace
+            workspace.check_url(u, resolve=False)   # scheme, port, credentials, raw IPs and internal names: no DNS lookup
     except ValueError:
         raise ValueError("I can only open public video links (not internal or private addresses). Share a public link, or upload the file here.")
     return u
 
 def fetch_transcript(url, max_secs=600):
     from . import voice
-    url = _video_url_ok(url)
+    url = _video_url_ok(url, resolve=False)
     from . import video_links   # JI-07: one gate (env on, Loom / Vimeo only, consent, audio only, temp files removed)
     if not video_link_ready(): raise VideoLinkOff(video_links.OFF_MSG)
+    # The switched-off message and the one-time consent ask need no network, so they come before the DNS lookup: with the name
+    # service down the member was told "I couldn't open this" instead of being asked for consent (Linux review of b789e869, item 5).
+    if video_links.allowed(url) and not video_links.consent(): raise video_links.NeedsConsent(video_links.CONSENT_MSG)
+    url = _video_url_ok(url)   # public-address check (SSRF), always before anything is downloaded
     raw = video_links.download_audio(url, max_secs=max_secs)
     with tempfile.TemporaryDirectory() as d:
         src = Path(d) / "a.src"; src.write_bytes(raw)

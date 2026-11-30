@@ -16,6 +16,11 @@ def _key(u): return sb.member_key(sb.who(), u["username"])
 def _owner(u):
     if u["role"] != "owner" or tenancy.is_client(): raise HTTPException(403, "Only the owner can change the member computer settings")
 
+def _caps(u):
+    """Full diagnosis (server paths, install hints) for the platform owner only; everyone else gets the same states in plain words."""
+    c = sb.capabilities()
+    return c if (u["role"] == "owner" and not tenancy.is_client()) else sb.member_view(c)
+
 @router.get(P + "/status")
 def status(u=Depends(R("mbang"))):
     cfg = sb.settings(); k = _key(u)
@@ -23,7 +28,7 @@ def status(u=Depends(R("mbang"))):
            "limits": {"daily_tasks": cfg["agentpc_daily_tasks"], "daily_compute_min": cfg["agentpc_daily_compute_min"], "disk_mb": cfg["agentpc_disk_mb"],
                       "mem_mb": cfg["agentpc_mem_mb"], "cpu": cfg["agentpc_cpu"], "task_steps": cfg["agentpc_task_steps"], "task_minutes": cfg["agentpc_task_minutes"],
                       "max_concurrent": cfg["agentpc_max_concurrent"]},
-           "disk_used_mb": round(sb.usage_bytes(k) / 1048576, 2), "running_now": sb.running(), "capabilities": sb.capabilities()}
+           "disk_used_mb": round(sb.usage_bytes(k) / 1048576, 2), "running_now": sb.running(), "capabilities": _caps(u)}
     if u["role"] == "owner" and not tenancy.is_client(): out["box"] = sb.box_stats()
     return out
 
@@ -31,7 +36,7 @@ def status(u=Depends(R("mbang"))):
 def capabilities(u=Depends(R("mbang"))):
     """Package 39: honest per-host flags (available / unsupported / access_blocked / unverified) for the caller's own computer.
     Native desktop is always unsupported: a read-only headless browser is never dressed up as one."""
-    return {"capabilities": sb.capabilities(), "states": list(sb.STATES), "available": sb.available(), "platform": sb.platform_name()}
+    return {"capabilities": _caps(u), "states": list(sb.STATES), "available": sb.available(), "platform": sb.platform_name()}
 
 @router.post(P + "/tasks/cancel")
 def cancel(u=Depends(R("mbang"))):

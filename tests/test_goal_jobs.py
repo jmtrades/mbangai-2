@@ -65,6 +65,29 @@ def test_job_words_win_over_result_words_and_the_two_original_outcomes_still_cla
     assert GE._classify("anything", "reporting") == ("reporting", None)              # an explicit, known outcome_type is honoured
 
 
+@pytest.mark.parametrize("text,outcome,own_kind", [   # Linux review of b789e869, item 1: "enquir..." says who the job is for, it is not the qualification job
+    ("Follow up people who enquired last month but never booked", "followup_lifecycle", "fu_sweep"),
+    ("Follow up with everyone who enquired about my physio assessments", "followup_lifecycle", "fu_sweep"),
+    ("Follow up with qualified leads who haven't replied", "followup_lifecycle", "fu_sweep"),
+    ("Send me a weekly report of enquiries and bookings", "reporting", "rep_deliver"),
+    ("Weekly report of inbound leads, enquiries and booked calls", "reporting", "rep_deliver"),
+])
+def test_a_named_job_keeps_its_own_outcome_when_the_goal_also_says_enquiries(text, outcome, own_kind):
+    assert GE._classify(text) == (outcome, None)
+    with tenancy.use(tenant()):
+        adapter("physio-J", physio())
+        v = GE.intake(OWNER, {"outcome": text, "adapter": "physio-J"})
+        assert v["outcome"] == outcome and v["plan"]["outcome"] == outcome, (v["outcome"], v["questions"])
+        assert own_kind in kinds(v) and not (QUAL_ONLY & set(kinds(v))), kinds(v)
+
+
+def test_the_qualification_job_is_still_taken_when_it_is_named_and_an_unbuilt_job_is_never_run_as_qualification():
+    assert GE._classify("Qualify my inbound enquiries and prepare assessment bookings") == ("inbound_qualification", None)
+    assert GE._classify("Handle my inbound enquiries") == ("inbound_qualification", None)          # no other job named: enquiries alone still mean qualification
+    assert GE._classify("Qualification of new enquiries, then a weekly report") == ("inbound_qualification", None)   # its plan carries its own evaluation
+    with pytest.raises(GE.NotBuilt): GE._classify("Write me a VSL for people who enquired")
+
+
 @pytest.mark.parametrize("text,word", [("Write and build me a VSL for my coaching offer to get more booked calls", "VSL"),
                                        ("Plan my organic content: 30 Instagram posts and reels", "organic content")])
 def test_a_job_with_no_plan_is_refused_as_not_built_before_any_goal_row(text, word):
@@ -341,6 +364,44 @@ def test_every_step_cites_chunk_ids_that_resolve_and_missing_or_artifact_only_re
         assert any(b.startswith(p["steps"][0]["id"] + ": only artifact refs") for b in bad)
         assert any(b == f"{p['steps'][1]['id']}: fixture:lesson-9999#1 is not in the pack" for b in bad)
         assert any(b == f"{p['steps'][2]['id']}: no citation" for b in bad) and len(bad) == 3
+
+
+def test_a_full_pack_plan_names_its_signature_and_every_cite_is_looked_up_in_the_open_index(tmp_path, monkeypatch):
+    ix, ids = _fixture_index(tmp_path, monkeypatch)
+    with tenancy.use(tenant()):
+        adapter("physio-J", physio())
+        k = GE.intake(OWNER, {"outcome": JOBS["reporting"][0], "adapter": "physio-J"})["plan"]["knowledge"]
+    assert k["pack"] == "kbpack_fixture0001" and k["sig"] == "fixture0001" and k["scope"] == "full" and "scope_note" not in k
+    assert k["cites_resolved_in"] == k["pack"] and k["cites"] >= k["steps"] and k["cites_dropped"] == 0 and "fixture0001" in k["note"]
+    assert GJ.has_chunk(ix, "fixture:lesson-0#1") and not GJ.has_chunk(ix, "fixture:lesson-0#2") and not GJ.has_chunk(ix, "4efllssh61#22")
+    assert not GJ.has_chunk(ix, "") and not GJ.has_chunk(ix, "flw_0a1b2c3d")
+
+
+def test_the_course_only_index_is_named_with_its_own_signature_never_none(tmp_path, monkeypatch):
+    """Linux review of b789e869, item 2: an isolated server opened kbpack_legacy and the plan said sig None. The plan now names that index,
+    gives it a signature made from its own chunk ids, and says it is the course-only index, so nobody checks the ids against another pack."""
+    ix, ids = _fixture_index(tmp_path, monkeypatch); ix.sig = None
+    with tenancy.use(tenant()):
+        adapter("physio-J", physio())
+        p = GE.intake(OWNER, {"outcome": JOBS["reporting"][0], "adapter": "physio-J"})["plan"]
+    k = p["knowledge"]
+    assert k["pack"] == "kbpack_legacy" and k["scope"] == "course_only" and "course-only index" in k["scope_note"] and k["chunks"] == len(ids)
+    assert k["sig"] and k["sig"].startswith("legacy-") and len(k["sig"]) == 19 and k["sig"] == GJ.pack_fingerprint(ix) and k["sig"] in k["note"]
+    assert GJ.verify_citations(p, lambda i: GJ.has_chunk(ix, i)) == [] and k["cites_resolved_in"] == "kbpack_legacy"
+    other = index.Index([corpus.Chunk(id="fixture:other#1", doc_id="fixture:other", kind="transcript", title="Other", path="x.txt", line_start=1, line_end=2, text="other words", quality="ok")])
+    assert GJ.pack_fingerprint(other) != k["sig"]                                    # a different set of chunks is a different signature
+
+
+def test_a_cite_that_is_not_a_row_of_the_open_index_is_dropped_not_shown(tmp_path, monkeypatch):
+    ix, ids = _fixture_index(tmp_path, monkeypatch)
+    real = GJ.cites_for
+    def stale(ix_, query, k=2): return real(ix_, query, k) + [{"chunk_id": "4efllssh61#22", "doc_id": "4efllssh61", "title": "Programme lesson", "kind": "lesson", "source": "programme", "lines": "1-2"}]
+    monkeypatch.setattr(GJ, "cites_for", stale)
+    with tenancy.use(tenant()):
+        adapter("physio-J", physio())
+        p = GE.intake(OWNER, {"outcome": JOBS["reporting"][0], "adapter": "physio-J"})["plan"]
+    assert p["knowledge"]["cites_dropped"] == len(p["steps"]) and p["knowledge"]["status"] == "ok"
+    assert all(c["chunk_id"] in ids for s in p["steps"] for c in s["cites"]) and GJ.verify_citations(p, ids.__contains__) == []
 
 
 def test_with_no_pack_the_plan_says_so_and_invents_no_ids(monkeypatch):

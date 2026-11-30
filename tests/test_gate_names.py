@@ -58,6 +58,29 @@ def test_the_checked_in_allow_list_is_small_and_every_entry_has_a_reason():
     assert "MBang" not in text and "Jeremy" not in text          # no entry excuses a person's name
 
 
+def test_member_computer_flags_keep_their_states_and_carry_no_server_path_for_a_member(monkeypatch):
+    """Linux review of b789e869, item 4: on a Linux host without the launcher, /api/agentpc/capabilities and /status told every role
+    the launcher path under /opt (the gate reads the folder name as a person's name). Members now get the states in plain words."""
+    import json
+    from operator_ai.agentpc import sandbox as sb
+    probe = {"platform": "linux", "linux": True, "bwrap": True, "sudo": True, "sudo_ok": False, "launcher": False, "cgroup2": True, "members_dir": False,
+             "af_unix": True, "chrome_path": "/usr/bin/google-chrome", "chrome": False, "playwright": True, "symlink_create": True, "real_verified": False}
+    full = sb.capabilities(probe); member = sb.member_view(full)
+    assert sb.LAUNCHER in full["process_isolation"]["why"]                      # the owner's diagnosis still names what is missing
+    assert {k: v["state"] for k, v in full.items() if isinstance(v, dict)} == {k: v["state"] for k, v in member.items() if isinstance(v, dict)}
+    assert member["platform"] == "linux" and all(v["why"] for v in member.values() if isinstance(v, dict))
+    text = json.dumps(member)
+    assert kinds(text) == [] and "/opt" not in text and "/usr" not in text and "apc_run" not in text and "deploy/" not in text and sb.base() not in text
+    # the two routes: a student gets the member view, the platform owner the full one
+    from tests.test_parity_v3 import client
+    monkeypatch.setattr(sb, "probe", lambda *a, **k: dict(probe))
+    for path in ("/api/agentpc/capabilities", "/api/agentpc/status"):
+        r = client("student").get(path); assert r.status_code == 200, r.text
+        assert kinds(r.text) == [] and "/opt" not in r.text and "apc_run" not in r.text, path
+        assert r.json()["capabilities"]["process_isolation"]["state"] == "access_blocked"
+        o = client("owner").get(path); assert o.status_code == 200 and sb.LAUNCHER in o.text, path
+
+
 def test_non_owner_sweep_is_clean():
     """Every GET route and the fixture POSTs as anonymous, student, setter, closer and coach: no forbidden name. Runs the gate as a
     process (its own temp data dir and hard exit), exactly as the group gate runs it."""

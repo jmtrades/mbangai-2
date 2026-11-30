@@ -114,8 +114,10 @@ def test_my_clients_and_fulfilment_render_with_one_client():
             pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.on("response", lambda r: r.status >= 500 and errs.append(f"HTTP {r.status} {r.url}"))
             pg.goto(s.base + "/#/start"); pg.wait_for_selector("main", timeout=30000)
-            r = pg.request.post(s.base + "/api/assistant/clients", data={"name": "Test Client", "research": False}); assert r.status == 200, r.text()
-            r = pg.request.post(s.base + "/api/ops/fulfilment/clients/Test%20Client/plan", data={}); assert r.status == 200, r.text()
+            assert pg.request.post(s.base + "/api/assistant/clients", data={"name": "Not Created", "research": False}).status == 403   # CSRF guard is on: no token, no write
+            hd = s.write_headers(ctx)
+            r = pg.request.post(s.base + "/api/assistant/clients", data={"name": "Test Client", "research": False}, headers=hd); assert r.status == 200, r.text()
+            r = pg.request.post(s.base + "/api/ops/fulfilment/clients/Test%20Client/plan", data={}, headers=hd); assert r.status == 200, r.text()
             for route, want in (("my-clients", "Test Client"), ("fulfilment", "Build board: Test Client")):
                 pg.goto(s.base + f"/#/{route}")
                 pg.wait_for_function("w => (document.querySelector('main')?.innerText || '').includes(w)", arg=want, timeout=30000)

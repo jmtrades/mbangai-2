@@ -245,9 +245,21 @@ class _NetGuard:
     def check(self, address, how):
         if not isinstance(address, tuple) or not address: return      # AF_UNIX path, Bluetooth...: not an internet host
         if self.local(address[0]): return
-        what = f"{how} -> {address[0]}:{address[1] if len(address) > 1 else ''}"
+        what = f"{how} -> {address[0]}:{address[1] if len(address) > 1 else ''} [{self.origin()}]"
         self.violations.append(what)
         raise RuntimeError(f"{self.MSG}: {what}")
+    def origin(self):
+        """Who tried: the thread's name and the nearest product / test frames. A call from a background thread started by an EARLIER test
+        fails whichever test is running when it fires, so the blamed test alone does not say where to look."""
+        import sys, threading
+        t = threading.current_thread(); out = []
+        f = sys._getframe(2)
+        while f is not None and len(out) < 4:
+            fn = f.f_code.co_filename.replace(chr(92), "/")
+            if ("/operator_ai/" in fn or "/tests/" in fn or "/scripts/" in fn) and not fn.endswith("tests/conftest.py"):
+                out.append(f"{fn.rsplit('/', 1)[-1]}:{f.f_lineno} {f.f_code.co_name}")
+            f = f.f_back
+        return ("main thread" if t is threading.main_thread() else f"background thread {t.name}") + (" via " + " < ".join(out) if out else "")
     def failure_text(self):
         return f"{self.MSG}: " + "; ".join(self.violations[:5]) if self.violations else ""
 

@@ -3094,7 +3094,10 @@ def _dead_empty(m):
     """A reply whose worker died before it wrote a word (nothing for the member to lose by running it again)."""
     try: meta = json.loads(m["meta"] or "{}")
     except Exception: return False
-    return meta.get("status") == "running" and not live(m["id"]) and _owner_gone(meta) and not (m["text"] or "").strip()
+    # _owner_gone is only true for a reply stamped by ANOTHER worker process, so nothing on this worker's live bus can be that reply.
+    # live(id) is not asked here: finished turns stay on the bus for BUS_KEEP_S and ids restart at 1 in every tenant database, so an old
+    # turn under the same key made the dead reply look alive and the retry returned an empty message instead of running it again.
+    return meta.get("status") == "running" and _owner_gone(meta) and not (m["text"] or "").strip()
 
 def new_thread(user, title="New chat", test=False):
     threads.init(); tid = threads.create(user, title, "general", SOURCE)

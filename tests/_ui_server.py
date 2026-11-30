@@ -33,6 +33,14 @@ class Server:
         assert tok, f"no seeded DEMO user for {role}: {r.stderr[-400:]}"
         return tok
 
+    def write_headers(self, ctx):
+        """Headers a signed-in write from a test's own request needs, exactly as the web app sends them: the opai_csrf cookie the app
+        handed this browser context (on its first signed-in page load) echoed in X-CSRF-Token, and the app's own Origin. The guard
+        itself is untouched: a write without them is still refused 403."""
+        tok = next((c["value"] for c in ctx.cookies(self.base) if c["name"] == "opai_csrf"), "")
+        assert tok, "the app handed out no opai_csrf cookie: load a page with the session cookie first"
+        return {"X-CSRF-Token": tok, "Origin": self.base}
+
     def close(self):
         self.p.terminate()
         try: self.p.wait(10)
