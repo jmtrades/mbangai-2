@@ -237,6 +237,12 @@ def t_crm_enrol(turn, sid, c, user):
     turn.step(sid, label=f"Finding {lead['name']} in the CRM", status="running")
     a = hub.propose("ghl_full", "upsert_contact", {"email": lead["email"], "name": lead["name"], "firstName": (lead["name"] or "").split(" ")[0], "source": "MBang AI"}, user, turn.tid)
     cid = ((a.get("result") or {}).get("contact_id")) if a.get("status") == "done" else None
+    if not cid and a.get("status") == "awaiting":   # S9: on the live account adding a contact is an internal CRM change that waits for one tap
+        X.action_card(turn, a, user)
+        turn.step(sid, label=f"Adding {lead['name']} to the CRM is waiting for your approval", status="done")
+        turn.say(f"Adding {lead['name']} ({lead['email']}) to your CRM is waiting for your approval. Approve that card, then ask me again to add them to the **{wf}** workflow. "
+                 "Nobody was enrolled or messaged.")
+        return {"tool": "crm_enrol", "status": "awaiting", "final": True}
     if not cid:
         X.action_card(turn, a, user)
         turn.step(sid, label="The CRM didn't accept the contact", status="failed")
