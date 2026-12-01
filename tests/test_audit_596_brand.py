@@ -21,8 +21,9 @@ from zoneinfo import ZoneInfo
 
 from fastapi.testclient import TestClient
 
-from operator_ai import brand_copy as BC, capability_copy as CC, coach_fix as CF, db, exec_hub as hub, llm, made_today as MT, sites
-from tests.audit596_kit import anon, cards, client, kinds, me, model, model_off, turn
+from operator_ai import db, exec_hub as hub, llm, sites
+from tests.audit596_kit import anon, cards, client, kinds, lazy, me, model, model_off, turn
+BC, CC, CF, MT = lazy("brand_copy"), lazy("capability_copy"), lazy("coach_fix"), lazy("made_today")   # new modules: each test fails on its own item at 596beae5
 
 LEAK = re.compile(r"haynes|kajabi|videoshop", re.I)
 ARTEFACT = re.compile(r"uses programme to host|programme uses (?:the )?programme|the programme teaches this|he runs the (?:\w+ )?programme|"
