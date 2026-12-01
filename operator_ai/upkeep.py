@@ -171,10 +171,11 @@ def tick(now=None):
 
 def start():
     if not on(): return False
+    from . import shutdown
     def loop():
-        time.sleep(FIRST_DELAY_S)
+        if shutdown.wait(FIRST_DELAY_S): return   # the app is shutting down: no backup / drill / verify starts now
         while True:
             try: tick()
             except Exception as e: print("upkeep:", type(e).__name__, e)
-            time.sleep(TICK_S)
+            if shutdown.wait(TICK_S): return
     threading.Thread(target=loop, daemon=True, name="upkeep").start(); return True

@@ -267,6 +267,8 @@ def start_research(user, key):
     return gen
 
 def _alive(o, cid, gen):
+    from . import shutdown
+    if shutdown.requested(): return False   # the app is shutting down: the research stops before its next search or page read
     r = db.q("SELECT status, research_gen FROM client_profiles WHERE owner=? AND id=?", (o, cid), one=True)
     return bool(r) and r["status"] == "active" and r["research_gen"] == gen
 

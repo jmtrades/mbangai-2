@@ -42,6 +42,10 @@ def release():
             except OSError: pass
         _state.update(fd=None, started=False, role="follower")
 
+def _stopped():
+    """The background loops were told to stop (operator_ai/shutdown.py): the next startup in this process runs start() again."""
+    with _lk: _state["started"] = False
+
 def when_leader(start):
     """Run start() once, in this process only if it holds the leader lock. A follower keeps retrying in the background and runs
     start() if the leader goes away. Returns True if started now."""
@@ -50,6 +54,8 @@ def when_leader(start):
             if _state["started"]: return
             _state["started"] = True
         start()
+    from . import shutdown
+    shutdown.on_stop(_stopped)
     if process_role() == "web":   # scale1: the job worker process runs these
         _state["role"] = "web"
         def fallback():   # nothing may be lost: if NO process holds the lock for FALLBACK_S (job worker down), a web worker steps in
@@ -84,11 +90,12 @@ def write_heartbeat(job_workers):
     os.chmod(tmp, 0o600); os.replace(tmp, p)
 def start_heartbeat(count_fn):
     """Leader only: keep leader_hb.json fresh with count_fn() (jobs.alive)."""
+    from . import shutdown
     def beat():
         while True:
             try: write_heartbeat(count_fn())
             except Exception: pass
-            time.sleep(HB_S)
+            if shutdown.wait(HB_S): return   # the app is shutting down
     try: write_heartbeat(count_fn())
     except Exception: pass
     threading.Thread(target=beat, daemon=True, name="leader-hb").start()

@@ -28,6 +28,8 @@ def tld(d):
 
 def availability(d, client=None):
     """'available' | 'taken' | 'unknown' from RDAP (404 = not registered)."""
+    from . import shutdown
+    if shutdown.requested(): return "unknown"   # the app is shutting down: no new lookup starts
     try:
         r = (client or httpx).get(f"https://rdap.org/domain/{quote(apex(d))}", headers=UA, timeout=_TO, follow_redirects=True)
         if r.status_code == 404: return "available"
@@ -38,6 +40,8 @@ def availability(d, client=None):
 def prices(client=None):
     with _lock:
         if time.time() - _price_cache["at"] < 6 * 3600 and _price_cache["p"]: return _price_cache["p"]
+    from . import shutdown
+    if shutdown.requested(): return _price_cache["p"]   # the app is shutting down: no new price feed call starts
     try:
         r = (client or httpx).post("https://api.porkbun.com/api/json/v3/pricing/get", json={}, headers=UA, timeout=_TO)
         j = r.json()

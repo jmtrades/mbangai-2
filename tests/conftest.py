@@ -292,6 +292,64 @@ _install_net_guard()
 def net_guard():
     return NET_GUARD
 
+_BG_LOOPS = ("goal-runner", "agent-schedules", "exec-hub-tick", "trigger-scheduler", "ops-worker", "upkeep", "ops-alerts", "leader-hb")
+
+@_pytest.fixture(autouse=True, scope="module")
+def _background_stops_with_each_test_file():
+    # Linux review of b789e869, item 8: in one long pytest process the app's timer loops and chat turns started by one test file kept
+    # running, and calling out, while later files ran; the hook below then failed whichever test was running. At the end of every test
+    # file the same stop the app's own shutdown handler gives (operator_ai/shutdown.py) is given here: loops end, live turns halt.
+    # A new file is a new start: the signal is cleared before its first test (a file that never starts the app must not inherit the
+    # previous file's stop), and every app start clears it too.
+    import threading as _th, time as _tm
+    from operator_ai import shutdown as _sd
+    _sd.reset()
+    yield
+    _sd.request()
+    end = _tm.time() + 2.0
+    while _tm.time() < end and any(t.name in _BG_LOOPS and t.is_alive() for t in _th.enumerate()): _tm.sleep(0.02)
+
+
+@_pytest.fixture(autouse=True)
+def _offline_name_checks(monkeypatch):
+    # Linux review of b789e869, item 8. On a box whose resolver is a fake-IP egress tunnel (the review box), every check of a public URL
+    # goes on to read the real records over DNS-over-HTTPS (operator_ai/egress_dns._doh -> dns.google, cloudflare-dns.com). In the suite
+    # that was a real outbound attempt in many tests: the hook below blocked it, the code swallowed the error ("couldn't be checked") and
+    # the test then failed at teardown. The resolver now has an offline stand-in for every test: the same "no answer" the blocked call
+    # gave, with no socket opened. Tests of the resolver itself (tests/test_egress_dns.py) put their own answers in after this.
+    # The hook is unchanged: any other real connection is still blocked and still fails the test.
+    from operator_ai import egress_dns as _ed
+    def _no_answer(host): raise RuntimeError("DNS-over-HTTPS is not called in tests (offline stand-in in tests/conftest.py)")
+    monkeypatch.setattr(_ed, "_doh", _no_answer)
+    _ed._CACHE.clear()
+    # Adding a client starts its research on a background thread (client_memory.start_research: a web search, then the site's page).
+    # Any test that adds a client without replacing SEARCH / FETCH made that thread call the search engines for real; the hook blocked
+    # it and failed whichever test was running by then. Same stand-in idea: the error the blocked call gave, with no socket opened.
+    # Tests of the research itself set their own SEARCH / FETCH (after this), exactly as before.
+    from operator_ai import client_memory as _cm
+    def _no_web(*a, **k): raise RuntimeError("web research is not called in tests (offline stand-in in tests/conftest.py)")
+    if _cm.SEARCH is None: monkeypatch.setattr(_cm, "SEARCH", _no_web)
+    if _cm.FETCH is None: monkeypatch.setattr(_cm, "FETCH", _no_web)
+    # Domain ideas in a chat turn look names up at the registry (rdap.org) and the registrar's price feed (api.porkbun.com) on a
+    # thread pool. A test that passes its own client is untouched; one that does not gets the "no answer" the blocked call gave
+    # (status "unknown", no price), with no socket opened.
+    from operator_ai import domains as _dm
+    import httpx as _hx
+    class _OfflineHttp:
+        def get(self, *a, **k): raise _hx.ConnectError("domain lookups are not called in tests (offline stand-in in tests/conftest.py)")
+        post = get
+    if _dm.httpx is _hx: monkeypatch.setattr(_dm, "httpx", _OfflineHttp())
+    # The live provider client (operator_ai/live/net.py: Google Calendar, Meta ...) takes a transport; None means the real network.
+    # A connection check that ran after a fake OAuth connect (tests/test_oauth_connect.py) refreshed a Google token for real. With
+    # no transport set by the test, calls now end in the same RuntimeError the hook raised, before any socket. A test that sets its
+    # own fake server (net.set_transport) replaces this, as before.
+    from operator_ai.live import net as _ln
+    def _no_provider(request): raise RuntimeError(f"live provider call is not made in tests: {request.method} {request.url.host} (offline stand-in in tests/conftest.py)")
+    if _ln._TRANSPORT is None: monkeypatch.setattr(_ln, "_TRANSPORT", _hx.MockTransport(_no_provider))
+    yield
+    _ed._CACHE.clear()
+
+
 @_pytest.fixture(autouse=True)
 def _no_real_network():
     NET_GUARD.violations.clear()

@@ -34,18 +34,21 @@ def start_scheduler(interval=60):
     """Trigger loop: runs due scheduled workers (output = runs + queue drafts only)."""
     if _sched["started"]: return
     _sched["started"] = True
+    from . import shutdown
     def loop():
-        while True:
-            time.sleep(interval)
-            try: dbs = list(db.each())     # real owner's database and the demo one, each with its own workers
-            except Exception: traceback.print_exc(); continue   # hardening2: never let the scheduler thread die
-            for p in dbs:
-                try:
-                    with db.use(p):
-                        try: workers.tick()
-                        except Exception as e: db.audit("scheduler", "tick_failed", "workers", str(e)[:200])
-                except Exception: traceback.print_exc()
-    threading.Thread(target=loop, daemon=True).start()
+        try:
+            while not shutdown.wait(interval):   # ends when the app shuts down; a later startup starts it again
+                try: dbs = list(db.each())     # real owner's database and the demo one, each with its own workers
+                except Exception: traceback.print_exc(); continue   # hardening2: never let the scheduler thread die
+                for p in dbs:
+                    if shutdown.requested(): break
+                    try:
+                        with db.use(p):
+                            try: workers.tick()
+                            except Exception as e: db.audit("scheduler", "tick_failed", "workers", str(e)[:200])
+                    except Exception: traceback.print_exc()
+        finally: _sched["started"] = False
+    threading.Thread(target=loop, daemon=True, name="trigger-scheduler").start()
 
 @router.get("/api/v3/status")
 def status(u=Depends(R("chat"))):

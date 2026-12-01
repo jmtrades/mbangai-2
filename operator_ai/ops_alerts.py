@@ -264,10 +264,11 @@ def start(sysm_fn=None):
     """Leader-only loop (app._background). Does nothing unless an alert sink is configured."""
     if not sink_status()["configured"]: return False
     every = max(60, int(os.environ.get("OPERATOR_ALERT_EVERY_S") or 300))
+    from . import shutdown
     def loop():
-        time.sleep(min(120, every))
+        if shutdown.wait(min(120, every)): return   # the app is shutting down: no alert is pushed from here
         while True:
             try: check(sysm_fn() if sysm_fn else None)
             except Exception as e: print("ops alerts:", type(e).__name__)
-            time.sleep(every)
+            if shutdown.wait(every): return
     threading.Thread(target=loop, daemon=True, name="ops-alerts").start(); return True

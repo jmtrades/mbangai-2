@@ -1254,11 +1254,14 @@ def start_ticker(every=5):
     global _started
     if _started: return
     _started = True
+    from . import shutdown
     def loop():
-        while True:
-            time.sleep(every)
-            try: tick()
-            except Exception: traceback.print_exc()
+        global _started
+        try:
+            while not shutdown.wait(every):   # ends when the app shuts down (operator_ai/shutdown.py); a later startup starts it again
+                try: tick()
+                except Exception: traceback.print_exc()
+        finally: _started = False
     threading.Thread(target=loop, daemon=True, name="goal-runner").start()
 
 # ---------------- chat: "get me 10 booked calls from gym owners on autopilot" ----------------

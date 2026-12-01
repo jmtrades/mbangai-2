@@ -337,12 +337,15 @@ def start(every=30):
     global _started
     if _started: return
     _started = True
+    from . import shutdown
     def loop(fn, name):
-        while True:
-            time.sleep(every)
-            a = time.time()
-            try: fn()
-            except Exception: traceback.print_exc()
-            if time.time() - a > 120: print(f"[{name}] slow sweep {time.time() - a:.0f}s", flush=True)
+        global _started
+        try:
+            while not shutdown.wait(every):   # ends when the app shuts down; a later startup starts both loops again
+                a = time.time()
+                try: fn()
+                except Exception: traceback.print_exc()
+                if time.time() - a > 120: print(f"[{name}] slow sweep {time.time() - a:.0f}s", flush=True)
+        finally: _started = False
     threading.Thread(target=loop, args=(lambda: tick(hub=False), "agent-schedules"), daemon=True, name="agent-schedules").start()
     threading.Thread(target=loop, args=(hub_tick, "exec-hub"), daemon=True, name="exec-hub-tick").start()

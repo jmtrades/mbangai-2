@@ -541,6 +541,15 @@ def _reap_bus(now=None):
 def live(mid):
     with _BL: return _BUS.get(_bk(mid))
 
+def halt_all():
+    """App shutdown (operator_ai/shutdown.py): every turn still running in this process halts at its next event, exactly as a member's
+    Stop does: what it already wrote is kept and it is marked stopped. No further tool step (search, fetch, lookup) starts from it."""
+    with _BL: ts = [t for t in _BUS.values() if not t.done]
+    for t in ts: t.halt = True
+    return len(ts)
+from . import shutdown as _shutdown
+_shutdown.on_stop(halt_all)
+
 def stop(mid):
     """Stop a running turn: it halts at its next event, keeps what it already wrote, and is marked stopped."""
     t = live(mid)

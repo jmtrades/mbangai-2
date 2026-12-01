@@ -22,8 +22,17 @@ app = FastAPI(title=config.BRAND)
 STATIC = Path(__file__).parent / "static"
 STATE = {"started": time.time(), "embeddings": "loading"}
 
+@app.on_event("shutdown")
+def _stop_background():
+    """Linux review of b789e869, item 8: when the app goes down, its background work goes down with it. The timer loops end at their
+    next wake (operator_ai/shutdown.py), live chat turns halt at their next step (what they wrote is kept; marked stopped) and the job
+    workers stop taking jobs. Nothing new calls out from this process after this."""
+    from . import shutdown as _sd
+    _sd.request()
+
 @app.on_event("startup")
 def _start():
+    from . import shutdown as _sd0; _sd0.reset()   # a start after a stop in the same process: the loops below may run again
     # The demo seed (fictional students, leads, staff, ads, calls) only ever writes to the demo database; the real owner's
     # database gets the schema and the shared, locked workers, never demo rows (db.py, 21 Oct 21:07 order).
     from . import leader as _leader0, live_ops as _lo0
@@ -210,9 +219,9 @@ _re_browser_input = _re_mod.compile(r"^/api/browser/sessions/[^/]+/input/?$")
 def _start_ops_worker(every=300):
     """Leader-only ops_worker loop (api_ops): at most every 5 minutes; drafts and approval-queue rows only."""
     import threading, time as _t, traceback as _tb
+    from . import shutdown as _sd
     def loop():
-        while True:
-            _t.sleep(every)
+        while not _sd.wait(every):   # ends when the app shuts down
             try:
                 from . import ops_worker; ops_worker.tick()
             except Exception: _tb.print_exc()
@@ -1871,12 +1880,13 @@ async def _threads():
     def _footage_sweeper():   # launch FINAL A-1: on boot and every 5 minutes, refund renders a restart left stuck
         import time as _t
         from . import footage_ads as _fa
+        from . import shutdown as _sd
         while True:
             try:
                 n = _fa.sweep_stuck()
                 if n: __import__("logging").getLogger("operator_ai.footage").warning("footage sweep refunded %d stuck package(s)", n)
             except Exception as e: __import__("logging").getLogger("operator_ai.footage").warning("footage sweep failed: %s", e)
-            _t.sleep(300)
+            if _sd.wait(300): return
     if not __import__("os").environ.get("PYTEST_CURRENT_TEST"):
         __import__("threading").Thread(target=_footage_sweeper, name="footage-sweeper", daemon=True).start()
     def _connector_probe():   # launch FINAL A-4: once per boot on Render, mark providers whose authorize page rejects our app
