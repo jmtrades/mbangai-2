@@ -568,7 +568,9 @@ def check(jid, now=None):
                      f"I can't run this yet: {b.reason} Nothing was charged. I'll start by myself as soon as it's connected.")
             _decide(j, day, now, stage="connect", variant="", rule=None, action="blocked", params={"connect": b.connect}, shown={}, entry=entry, status="blocked")
         bl = {"reason": b.reason, "connect": b.connect, "charged": 0, **({"not_built": True} if b.not_built else {})}
-        _set(jid, status="blocked", blocked=bl, next_check=now + DAY)
+        # only while the job is still one this check may touch: a Stop or Pause that landed while the check was reading is never undone
+        db.x("UPDATE brain_jobs SET status='blocked', blocked=?, next_check=?, updated=? WHERE id=? AND status IN ('running','blocked')",
+             (json.dumps(bl), now + DAY, time.time(), jid))
         return []
     if j["status"] == "blocked":
         _set(jid, status="running", blocked={}); j["status"] = "running"

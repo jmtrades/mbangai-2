@@ -281,3 +281,20 @@ def test_brain_makes_no_ai_calls():
     import pathlib
     src = (pathlib.Path(B.__file__)).read_text(encoding="utf-8")
     assert "import llm" not in src and "llm." not in src and "credits.charge" not in src
+
+
+def test_a_stop_that_lands_during_a_check_is_not_undone_by_the_check(owner, monkeypatch):
+    """Full suite on f962d961: the timer's check read the job as running, the member's Stop landed, then the check wrote 'blocked' over
+    it and the stopped job was back in the list. The blocked write now applies only while the job is still running or blocked."""
+    now = 1_700_000_000.0
+    jid = B.start("owner", "funnel", "Follow-up and show-up", goal={}, source={"from": "chat"}, now=now)
+    def connector(j):
+        B.stop(jid, "owner", now)                      # the Stop arrives after the check has read the job, before it writes
+        raise B.Blocked("the reader isn't built.", not_built=True)
+    monkeypatch.setattr(B, "connector", connector)
+    assert B.check(jid, now) == []
+    assert B.job(jid)["status"] == "stopped"
+    jid2 = B.start("owner", "funnel", "Follow-up and show-up", goal={}, source={"from": "chat"}, now=now)   # no Stop: still blocked as before
+    monkeypatch.setattr(B, "connector", lambda j: (_ for _ in ()).throw(B.Blocked("the reader isn't built.", not_built=True)))
+    B.check(jid2, now)
+    j2 = B.job(jid2); assert j2["status"] == "blocked" and j2["blocked"]["not_built"] is True

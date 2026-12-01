@@ -182,3 +182,29 @@ Three failures were real, all from 03dc0521 (session 15 had closed, so fixed her
 3 tests/test_schema_after_db_replaced.py expected no plan while a question is open; the view now carries a draft (no version, state draft_needs_input). Test updated:
   after the restore there is still no plan version.
 The full suite is run again on this commit; its result is reported outside this file. Not merged, not deployed.
+
+2026-11-30 Europe/London (GMT) | Claude Code | session 17: Linux review of b789e869 (9 items)
+Commits: e574692c (items 1-7), b046dead (scripts/e2e_http_goals.py), f962d961 (item 8), then this one.
+1 Classifier: "Follow up people who enquired..." and "weekly report of enquiries..." keep their own job; inbound qualification is added only
+  when qualifying is named (R_QUAL_JOB) or no other job is. Tests use the reviewer's wording.
+2 Citations: every cite is checked against the pack actually opened; a plan names that pack and its signature (course-only pack: a
+  fingerprint of its chunk ids, scope course_only). Cites that are not rows of that pack are dropped and counted.
+3 Retry after the worker died reruns the reply (a finished turn left on the bus no longer counts as live).
+4 Non-owner /api/agentpc/status and /capabilities: same states, no person name, no server path.
+5 Video link: the consent question comes before any DNS lookup. Real-model chat NOT tested; nothing spent.
+6 test_fixall_clients / test_ui_headless send Origin + X-CSRF-Token + session cookie; a write without the token is asserted 403. CSRF unchanged.
+7 test_store_verify_without_mirror pins knowledge_store.MIRROR to a missing temp path.
+8 operator_ai/shutdown.py: one stop signal; timer loops, live turns and new outbound lookups stop with the app and start again on the next
+  start. Blocked calls came from client research, domain ideas, the Google connection check and a pypi probe in a test; each has an offline
+  stand-in in tests/conftest.py. The net-block hook is kept and now names thread and call site. "file:443" and DNS-over-HTTPS were not
+  reproduced on this machine (DoH has a stand-in).
+9 LFS: no change. ks_hydration_check and test_committed_store_is_hydrated still fail on pointer files until git lfs pull.
+Gate finding: earlier Windows gates set HTTPS_PROXY=127.0.0.1:9, so outbound attempts went to loopback and the hook never saw them. Gates now
+  run without it (one file per process, 4 streams).
+Full suite on f962d961 (657 files): no blocked-network error. test_L04_charge_le_shown and test_addendum_g_reviews_credits hit the 300 s cap
+  under load and pass alone (4 in 297 s, 38 in 209 s). test_C18 failed once: the timer's job check wrote 'blocked' over a Stop that landed
+  mid-check. Fixed in operator_brain.check (the write applies only while the job is still running or blocked), test added in
+  tests/test_operator_brain.py; the three related files pass (21). The full suite was not run again after this one-line fix.
+Left as is: with a webinar named, the classifier still drops follow-up / reporting.
+Reviewer rerun: python scripts/e2e_http_goals.py --sig 39705b8a4cfe --pack-root <live data dir> --kb-dir <live data dir>/kb
+Pushed to windows-local-setup only. Not merged, not deployed. Live stays 5b679e4d.
