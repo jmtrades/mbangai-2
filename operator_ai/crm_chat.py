@@ -10,7 +10,11 @@ import datetime as dt, re
 
 GHL = re.compile(r"\b(?:ghl|go\s?high\s?level|high\s?level|crm)\b", re.I)
 NAMED_GHL = re.compile(r"\b(?:ghl|go\s?high\s?level|high\s?level)\b", re.I)
-ASK = re.compile(r"\b(?:summary|summari[sz]e|how(?:'s| is| are| many)|show|give|what(?:'s| is| are)?|where|status|update|overview|report|look(?:ing)?|list|which|who)\b", re.I)
+ASK = re.compile(r"\b(?:summary|summari[sz]e|how(?:'s| is| are| many)|show|give|what(?:'s| is| are)|what\s+\w+\s+(?:do|have)\s+i|where|status|update|overview|report|look(?:ing)?|list|which)\b", re.I)
+# a booking ask names who it is for (an email, a capitalised name after with/for), or asks for the next free slot, or names the CRM;
+# "schedule a post about my discovery call offer" is content work, not a booking
+CONTENT = re.compile(r"\b(?:posts?|emails?|newsletters?|content|reels?|videos?|webinars?|ads?|campaigns?|sequences?|scripts?|carousels?)\b", re.I)
+WHO = re.compile(r"\b(?:with|for)\s+(?:[A-Z][\w'-]+)|\b(?:book|schedule)\s+(?:[A-Z][\w'-]+)")
 NOT_READ = re.compile(r"\b(?:build|make|create|write|design|template|how (?:do|should|can) i|ways? to|ideas?|add|put|move|enrol|enroll|tag|draft|follow[- ]?ups?)\b", re.I)
 R_PIPE = re.compile(r"\b(?:pipeline|deals?|opportunit(?:y|ies))\b", re.I)
 R_REPORT = re.compile(r"\b(?:report|this week|weekly)\b", re.I)
@@ -170,7 +174,8 @@ def route(turn, text, user, tid=None):
     from . import auth
     if not auth.allowed(user, "office"): return None   # the workspace's CRM is for its owner / coach, never a student login
     named = bool(NAMED_GHL.search(t)); about_crm = named or bool(GHL.search(t))
-    is_book = bool(R_BOOK.search(t)) and bool(R_CAL.search(t) or re.search(r"\b(?:call|meeting|demo|consult)", t, re.I))
+    is_book = (bool(R_BOOK.search(t)) and bool(R_CAL.search(t) or re.search(r"\b(?:call|meeting|demo|consult)", t, re.I)) and not CONTENT.search(t)
+               and bool(named or EMAIL.search(t) or R_NEXT.search(t) or WHO.search(t)))
     is_slots = bool(R_SLOTS.search(t)) and (bool(R_CAL.search(t)) or named) and not is_book
     is_pipe = bool(R_PIPE.search(t)) and bool(ASK.search(t)) and not NOT_READ.search(t)
     is_contacts = about_crm and bool(R_CONTACTS.search(t)) and bool(ASK.search(t)) and not NOT_READ.search(t) and not is_pipe
@@ -180,7 +185,7 @@ def route(turn, text, user, tid=None):
     if p is None:
         if not named: return None   # no CRM connected and none named: the in-app pipeline / calendar area answers, as before
         return _not_connected(turn, "bookings" if is_book else ("calendar" if is_slots else ("pipeline" if is_pipe else "contacts")))
-    if is_book and not named and not EMAIL.search(t) and not R_NEXT.search(t) and p.calendar() is None: return None
+    if is_book and not named and p.calendar() is None: return None   # no single CRM calendar and the CRM was not named: the in-app calendar area takes it
     try:
         if is_book: return t_book(turn, p, t, user)
         if is_slots: return t_slots(turn, p, t)
