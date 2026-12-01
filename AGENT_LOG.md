@@ -2614,3 +2614,21 @@ What's next: Junior's review. Not done: the real-model run; browse.py DNS-rebind
 Blockers: Needs Junior (never counted as pass): Stripe test key, sandbox and live accounts, GitHub Actions billing, Render auto-deploy
   setting, staging load test, real-host Shape A install and Docker build. Not deployed. master, main, staging, live and the rollback
   tags untouched. Nothing here is called launch-ready.
+
+2026-12-01 Europe/London | Claude Code | Sandbox wiring S1-S15 (CLAUDE_FIX_PROMPT_SANDBOX.txt, Part A; Part B was the parallel audit session)
+Worked in a separate worktree/branch (../wt_sbx, sandbox-s1-s15) on top of the audit session's commits, then rebased onto 53d72055.
+S15 stand-ins (tests/standins, conftest `standins`), S1 one guarded GHL chokepoint (live/ghl_http.py), S2 cards equal payloads and the
+MBANG-TEST label survives the name filter and the copy guardrail, S3 explicit notify on every booking, S4 chat reads the connected CRM
+(crm.py, crm_chat.py), S5 follow-ups from CRM contacts, S6 standard fields, S7 weekly report with GHL + Google Ads, S8 add_note,
+S9 one card / one live switch / one policy table, S10 Google Ads client-only and PAUSED-only + ads goal on Google, S11 approval wakes
+the goal step, S12 id validation, S13 provider_errors.py + create_contact upsert, S14 hygiene, scripts/sandbox_check.py.
+Proof: every tests/test_s*.py file fails on 596beae5 (../proof_s_blockers.txt, ../proof_s_rest.txt) and passes now.
+Gate (Windows, one file per process, clean env, 300 s cap, 3 streams, ../gsbx2_*): 685 files at c392c803; 15 red on the first pass under
+load (another gate was running); alone: all green after fixes in the next commit (6 were real: 3 tests updated, 1 label restored, ads goal
+platform lookup, a refusal's wording). Counted: 8636 passed, 100 skipped, 20 xfailed, 0 failed after the alone re-runs.
+Behaviour changes to know: on a LIVE GoHighLevel a contact add / deal change now waits for one tap (S9 policy); the goal-engine path
+follows the owner's GoHighLevel switch (box-only ghl_live_locked locks both paths); Google launches never switch on (separate card).
+Tests corrected, on purpose: test_exec_ghl, test_exec_google_ads, test_exec_write_retry, test_parity_v5, test_wiring_test_accounts,
+test_goal_adapters_live, test_oauth_connect, test_connection_lifecycle, test_agent_exec, test_outgoing_paths, test_api_exec.
+Not done: the S4 real-model run (the AI ledger needs a named price verifier; Ramsey said skip; $0 spent). No UI toggle yet for the
+internal-CRM standing permission. sandbox_check.py has only run against the stand-in. Not deployed; master untouched (R4).
