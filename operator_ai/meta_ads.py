@@ -488,6 +488,10 @@ def decide(aid, decision, user, wait=None):
         new = "running" if decision == "approved" else "rejected"
         db.x("UPDATE meta_actions SET status=?, decided=?, decided_by=? WHERE id=?", (new, time.time(), user.get("username") or "owner", aid))
     db.audit(user.get("username") or "owner", f"meta_action_{decision}", aid, r["kind"])
+    try:   # S11: a goal step polling for this decision is due now
+        from . import goals as _goals
+        _goals.wake_after_decision()
+    except Exception: pass
     if r["qid"]:
         try: db.x("UPDATE queue SET status=?, decided=?, decided_by=? WHERE id=? AND status='pending'", (decision, time.time(), user.get("username") or "owner", r["qid"]))
         except Exception: pass

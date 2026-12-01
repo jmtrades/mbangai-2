@@ -302,6 +302,10 @@ def decide(qid, decision, by="owner", note="", body=None):
         return _already(q("SELECT * FROM queue WHERE id=?", (qid,), one=True), decision, by)   # another tap/worker won the claim: its hooks run, ours don't
     # v0: approval NEVER triggers delivery. Approved items are marked ready for the owner to send manually / via a future connector.
     audit(by, decision, f"queue:{qid}", note or "")
+    try:   # S11: a goal step polling for this decision runs on the next pass, not a minute later
+        from . import goals as _goals
+        _goals.wake_after_decision()
+    except Exception: _sw.note("db.decide.wake")
     if (item.get("kind") or "").endswith("-change"):   # external-system action: approval executes it (mock adapter by default)
         from . import actions
         actions.on_queue_decision(item, decision)

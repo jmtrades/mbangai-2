@@ -478,6 +478,14 @@ def board(rid, key=None):
     return d.get(key) if key else d
 
 # ---------------- role tools ----------------
+DECISION_POLL_S = 180
+def wake_after_decision():
+    """S11 (sandbox wiring run): the owner just decided a card. A goal step that is only polling for that decision (its Wait asked to
+    be looked at again within a couple of minutes) is due NOW, so the next run acts on the approval instead of ~60 s later. A step
+    waiting on a real schedule (a reply window, an event time) has a later not_before and is left alone. Returns how many woke."""
+    try: return db.xn("UPDATE goal_steps SET not_before=0 WHERE status='waiting_approval' AND not_before>0 AND not_before<=?", (time.time() + DECISION_POLL_S,))
+    except Exception: return 0
+
 class Wait(Exception):
     def __init__(self, output, not_before=0): super().__init__("wait"); self.output, self.not_before = output, not_before
 

@@ -1554,7 +1554,7 @@ def _run_delivery(r, by):
     if fn is None:
         if r["kind"] == "brain-draft":   # NEW-02: the card said exactly this; nothing is published or sent by approving it
             from . import operator_brain as _OB; r["delivery"] = _OB.DRAFT_APPROVED; r["delivery_ok"] = True; return r
-        r["delivery"] = ("Approved. The goal carries out exactly this change and reads it back; see Goals for the result." if r["kind"] == "goal-external-change"
+        r["delivery"] = ("Approved. Running now: the goal carries out exactly this change and reads it back; see Goals for the result." if r["kind"] == "goal-external-change"
                          else "Executed on the MOCK adapter (revertible in Actions).") if r["kind"].endswith("-change") else ("NOT SENT: this kind of item isn't sent by the app yet; your approved draft is ready for you to send yourself.")
         r["delivery_ok"] = True; return r
     if not _AS.once(f"deliver:queue:{r['id']}:{(r.get('meta') or {}).get('delivery_failed', {}).get('attempts', 0)}", by):   # each attempt runs once, even across workers

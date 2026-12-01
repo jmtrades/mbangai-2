@@ -617,6 +617,10 @@ def decide(xid, decision, user, wait=None):
             else: SG.reject("ex", xid, user)
         db.x("UPDATE ex_actions SET status=?, decided=?, decided_by=? WHERE id=?", ("running" if decision == "approved" else "rejected", time.time(), _who(user), xid))
     db.audit(_who(user), f"ex_{decision}", xid, f"{r['area']}.{r['op']}")
+    try:   # S11: a goal step polling for this decision (the ads goal's follow step) is due now
+        from . import goals as _goals
+        _goals.wake_after_decision()
+    except Exception: _sw.note("exec_hub.decide.wake")
     if r["qid"]:
         try: db.x("UPDATE queue SET status=?, decided=?, decided_by=? WHERE id=? AND status='pending'", (decision, time.time(), _who(user), r["qid"]))
         except Exception: _sw.note("exec_hub.decide")

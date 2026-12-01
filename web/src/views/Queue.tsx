@@ -225,7 +225,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
       if (r.status === "blocked_guardrail") setResult({ tone: "bad", text: "Still held: the copy rules flagged the edited text. Change the highlighted wording and try again." });
       else if (decision === "rejected") setResult({ tone: "neutral", text: "Rejected. The draft stays here for the record." });
       else if (r.delivery && !isChange(item)) setResult({ tone: r.delivery_ok === false ? "bad" : r.delivery_sent ? "ok" : "neutral", text: `Approved. ${scrub(r.delivery)}` });
-      else setResult({ tone: "ok", text: isGoalChange(item) ? "Approved. The goal carries out exactly this change and reads it back; see Goals for the result." : isChange(item) ? "Approved. The change ran on the practice account and can be reverted from Actions." : "Approved. Nothing was sent: the message is ready to send by hand." });
+      else setResult({ tone: "ok", text: isGoalChange(item) ? "Approved. Running now: the goal carries out exactly this change and reads it back; see Goals for the result." : isChange(item) ? "Approved. The change ran on the practice account and can be reverted from Actions." : "Approved. Nothing was sent: the message is ready to send by hand." });
       onDone();
     } catch (e) { setErr(e instanceof ApiError && e.status === 403 ? new Error("Only the owner can approve changes to an ad account.") : e); }
     finally { setBusy(false); }
