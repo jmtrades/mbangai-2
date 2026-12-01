@@ -41,7 +41,9 @@ def test_429_is_still_retried_because_the_provider_did_not_act(net):
 @pytest.mark.parametrize("url", ["https://oauth2.googleapis.com/token", "https://auth.calendly.com/oauth/token", "https://www.googleapis.com/calendar/v3/freeBusy",
                                  "https://slack.com/api/auth.test", "https://googleads.googleapis.com/v1/customers/1/googleAds:searchStream",
                                  "https://services.leadconnectorhq.com/contacts/upsert", "https://api.porkbun.com/api/json/v3/ping"])
-def test_posts_that_only_read_or_overwrite_the_same_record_may_repeat(net, url):
+def test_posts_that_only_read_or_overwrite_the_same_record_may_repeat(net, url, monkeypatch):
+    from operator_ai.live import ghl_http   # sandbox run S1: the location guard has its own tests (test_s01_ghl_guard); this one is about retries only
+    monkeypatch.setattr(ghl_http, "hub_check", lambda *a, **k: None)
     net.on("POST", url, Resp(503, {}), {"ok": True})
     assert _http().req("POST", url, json_body={})["ok"] is True and len(net.calls) == 2
 

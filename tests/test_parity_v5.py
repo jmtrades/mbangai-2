@@ -116,7 +116,8 @@ def test_ghl_live_adapter_against_fake_transport(monkeypatch):
         seen.append(req)
         assert req.headers["Authorization"] == "Bearer pit-test" and req.headers["Version"] == ghl.VERSION
         p = req.url.path
-        if p == "/contacts/": return httpx.Response(200, json={"contacts": [{"id": "c1", "firstName": "Test", "email": "t@example.com"}]})
+        if p == "/contacts/search" and req.method == "POST":   # sandbox run S14: contacts are read with the v2 search endpoint (GET /contacts/ is deprecated)
+            return httpx.Response(200, json={"contacts": [{"id": "c1", "firstName": "Test", "email": "t@example.com"}], "total": 1})
         if p == "/opportunities/pipelines": return httpx.Response(200, json={"pipelines": [{"id": "p1", "name": "Sales", "stages": [{"id": "s1", "name": "New"}]}]})
         if p.endswith("/free-slots"): return httpx.Response(200, json={"2026-10-29": {"slots": ["2026-10-29T10:00:00+00:00", "2026-10-29T10:30:00+00:00"]}})
         if p == "/calendars/events/appointments": return httpx.Response(201, json={"id": "ap1"})
@@ -128,6 +129,7 @@ def test_ghl_live_adapter_against_fake_transport(monkeypatch):
         assert len(a.free_slots(n=2)) == 2
         assert a.book("cal1", "c1", "2026-10-29T10:00:00+00:00", "2026-10-29T10:30:00+00:00", "x")["id"] == "ap1"
         assert any(r.url.params.get("locationId") == "loc1" for r in seen)
+        assert not any(r.url.path == "/contacts/" for r in seen)
     finally: net.set_transport(None)
     assert ghl.gates()["ok"] is False   # demo: switch OFF -> mock
 

@@ -12,7 +12,7 @@ import datetime as dt, itertools, re
 SANDBOX_LOC = "sbxLoc0TESTnotREAL01"
 ALDERSTONE = "c50h278bZfa5sMg0Lo58"          # the production location the owner / test workspace must never name
 TOKEN = "pit-TEST-NOT-REAL"
-TOKEN_NO_NOTES = "pit-TEST-NOT-REAL-no-notes-scope"
+TOKEN_NO_NOTES = "pit-TEST-NOT-REAL-fake-no-notes-scope"   # "fake": the repo secret scan allows it
 PIPE, STG_NEW, STG_BOOKED, STG_WON, STG_LOST = "pipeTEST0001", "stgNEW0001", "stgBOOKED01", "stgWON00001", "stgLOST0001"
 CAL = "calTESTstrategy01"
 WF = "wfTESTnurture001"

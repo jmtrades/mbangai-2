@@ -36,6 +36,57 @@ def tags_equal(a, b):
     return sorted(str(x).strip().lower() for x in (a or [])) == sorted(str(x).strip().lower() for x in (b or []))
 def has_tag(tags, tag): return str(tag).strip().lower() in {str(x).strip().lower() for x in (tags or [])}
 
+# ---- S6: GoHighLevel's standard contact fields exist on every location. A form field is mapped onto them; a custom field with
+# one of these names is never created (GoHighLevel answers 400 "... will conflict with ..." and used to block the whole step).
+STANDARD_FIELDS = ("firstName", "lastName", "name", "email", "phone", "address1", "city", "state", "postalCode", "country", "companyName",
+                   "website", "source", "tags", "dateOfBirth", "timezone")
+def _norm_field(x): return _re.sub(r"[^a-z0-9]", "", str(x or "").lower())
+_STANDARD = {_norm_field(x): x for x in STANDARD_FIELDS}
+_STANDARD.update({"emailaddress": "email", "phonenumber": "phone", "mobile": "phone", "givenname": "firstName", "surname": "lastName", "familyname": "lastName",
+                  "postcode": "postalCode", "zip": "postalCode", "zipcode": "postalCode", "company": "companyName", "dob": "dateOfBirth", "address": "address1"})
+def standard_field(name):
+    """The GoHighLevel standard contact field this name is (or is a plain alias of), else None."""
+    return _STANDARD.get(_norm_field(name))
+def standard_aliases():
+    """Every spelling a form field may use for a standard field (camelCase, snake_case and the aliases above)."""
+    out = set(STANDARD_FIELDS) | set(_STANDARD)
+    out |= {_re.sub(r"(?<!^)(?=[A-Z])", "_", x).lower() for x in STANDARD_FIELDS}
+    return sorted(out)
+
+_T_CHECK = _re.compile(r"(?:^|_)(?:consent|opt_?in|opted|agree[ds]?|accept(?:s|ed)?|is|has|yes_?no|ready|subscribed?|confirm(?:ed)?)(?:_|$)|marketing_consent|consent", _re.I)
+_T_DATE = _re.compile(r"(?:^|_)(?:date|dob|birthday|day|when|deadline|start(?:s|ed)?_on|due)(?:_|$)|_at$|_date$", _re.I)
+_T_NUM = _re.compile(r"(?:^|_)(?:number_of|count|qty|quantity|age|amount|score|years?|months?|weeks?|sessions?)(?:_|$)|_count$|_number$", _re.I)
+_T_LONG = _re.compile(r"(?:^|_)(?:notes?|description|details?|message|comments?|goals?|history|story|summary|background|anything_else)(?:_|$)", _re.I)
+def field_type(name, kind="text"):
+    """S6: the GoHighLevel dataType for a new custom field. An explicit kind wins; a plain 'text' is inferred from the field's name:
+    consent / opt-in / yes-no -> CHECKBOX, dates -> DATE, numbers -> NUMERICAL, long answers -> LARGE_TEXT, else TEXT."""
+    k = str(kind or "text").lower()
+    explicit = {"number": "NUMERICAL", "numerical": "NUMERICAL", "date": "DATE", "phone": "PHONE", "bool": "CHECKBOX", "boolean": "CHECKBOX", "checkbox": "CHECKBOX",
+                "long": "LARGE_TEXT", "large_text": "LARGE_TEXT", "longtext": "LARGE_TEXT"}
+    if k in explicit: return explicit[k]
+    n = _re.sub(r"[^a-z0-9]+", "_", str(name or "").lower()).strip("_")
+    if _T_CHECK.search(n): return "CHECKBOX"
+    if _T_DATE.search(n): return "DATE"
+    if _T_NUM.search(n): return "NUMERICAL"
+    if _T_LONG.search(n): return "LARGE_TEXT"
+    return "TEXT"
+
+class CrmRefused(Exception):
+    """The CRM answered a definite 'no' (HTTP 4xx) to one change: it did not happen, and the message is the provider's own."""
+    def __init__(self, msg, status=None):
+        super().__init__(msg); self.status = status
+def provider_message(e):
+    """The provider's own words out of a live/net.py LiveError ('POST host/path -> HTTP 400: {json}')."""
+    t = str(e); body = t.split(": ", 1)[1] if "-> HTTP" in t and ": " in t else t
+    try:
+        j = json.loads(body[body.index("{"):])
+        m = j.get("message") or j.get("error") or j.get("msg")
+        if isinstance(m, list): m = "; ".join(str(x) for x in m)
+        if m: return str(m)[:300]
+    except Exception: pass
+    m = _re.search(r'"message"\s*:\s*"([^"]{1,300})', body)
+    return m.group(1) if m else body[:200]
+
 def gates():
     from .. import connections
     r = []

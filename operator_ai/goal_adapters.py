@@ -128,7 +128,8 @@ class SystemAdapter:
             for k in ("name", "fieldKey"):
                 v = f.get(k)
                 if v: out.append(str(v).split(".")[-1] if k == "fieldKey" else str(v))
-        return sorted(set(out))
+        from .adapters import ghl as _g   # S6: the standard contact fields exist on every location; a form field maps onto them
+        return sorted(set(out) | set(_g.standard_aliases()))
 
     def _crm_stages(self, a):
         try: return sorted({s["name"] for p in a.pipelines() for s in p.get("stages", []) if s.get("name")})
@@ -188,6 +189,8 @@ class SystemAdapter:
     def crm_field_exists(self, name):
         a = self._live_crm()
         if a is None: return False
+        from .adapters import ghl as _g
+        if _g.standard_field(name): return True   # S6: a standard field is there already; it is never created as a custom field
         return str(name) in (self._crm_fields(a) or [])
 
     # ---- the one external write
@@ -221,7 +224,18 @@ class SystemAdapter:
         qid = card["row"]["id"]
         a = self._live_crm()
         if a is not None:
-            j = a._req("POST", f"/locations/{a.loc}/customFields", json={"name": str(name), "dataType": self._KIND.get(str(kind).lower(), "TEXT")}) or {}
+            from .adapters import ghl as _g
+            from .live import net as _net
+            if _g.standard_field(name):   # S6: never POST a custom field with a standard field's name
+                db.audit(card["row"].get("decided_by") or "owner", "crm_field_standard", f"queue:{qid}", f"{name} is the standard field {_g.standard_field(name)}; nothing created")
+                return {"id": None, "mode": "live", "approval": qid, "state": "standard", "standard": _g.standard_field(name)}
+            dtype = _g.field_type(name, kind)
+            body = {"name": str(name), "dataType": dtype, **({"options": ["Yes"]} if dtype == "CHECKBOX" else {})}
+            try: j = a._req("POST", f"/locations/{a.loc}/customFields", json=body) or {}
+            except _net.LiveError as e:
+                if e.status and 400 <= int(e.status) < 500 and int(e.status) != 429:   # a definite no: it did not happen; say it in GoHighLevel's words
+                    raise _g.CrmRefused(_g.provider_message(e), e.status) from None
+                raise
             fid = (j.get("customField") or {}).get("id") or j.get("id")
             db.audit(card["row"].get("decided_by") or "owner", "crm_field_created", f"queue:{qid}", f"{name} (live ghl)")
             return {"id": fid, "mode": "live", "approval": qid}

@@ -1066,15 +1066,23 @@ def h_crm_field(ctx):
             ctx.emit("outcome_unknown", f"The CRM did not answer while creating '{f}'. Whether it happened is unknown, so it is held and not repeated.", f"unk:{f}", effect="unknown")
             raise goals.Blocked({"unknown": f, "effect": key}, f"unknown outcome for CRM field {f}: held, not repeated")
         except Exception as e:
+            if type(e).__name__ == "CrmRefused":   # S6: the CRM said a definite no to THIS field. It did not happen; the other fields still go ahead
+                _effect_settle(key, "absent", evidence={"refused": str(e)[:200]})
+                res[f] = f"failed: {e}"
+                ctx.emit("blocker", f"CRM field '{f}' was not created. GoHighLevel said: {e} The other fields were still created.", f"field_failed:{f}")
+                continue
             _effect_settle(key, "unknown", evidence={"error": f"{type(e).__name__}"})
             raise goals.Blocked({"unknown": f, "effect": key}, f"CRM change for {f} failed or is unclear ({type(e).__name__}); held")
+        if r.get("state") == "standard":   # S6: a standard contact field: it exists already, nothing was created
+            _effect_settle(key, "completed", evidence={"readback": f"standard field {r.get('standard')}"}); res[f] = f"exists (standard field {r.get('standard')})"; continue
         if r.get("state") == "proposed":   # the adapter wrote nothing: never recorded as accepted
             _effect_settle(key, "absent", evidence={"proposal": r.get("proposal"), "why": str(r.get("why"))[:160]})
             raise goals.Blocked({"proposal": r.get("proposal"), "field": f}, f"CRM field {f} was not created: {r.get('why') or 'no live CRM'}")
         if ctx.a.crm_field_exists(f): _effect_settle(key, "completed", ref=r.get("id"), evidence={"readback": "field present"}); res[f] = "created (read back)"
         else: _effect_settle(key, "accepted", ref=r.get("id"), evidence={"readback": "not yet visible"}); res[f] = "accepted, not yet visible"
     ctx.emit("milestone", "CRM fields checked by read-back: " + ", ".join(f"{k}: {v}" for k, v in res.items()) + ".", "fields")
-    return {"fields": res}
+    failed = {k: v for k, v in res.items() if v.startswith("failed")}
+    return {"fields": res, **({"failed": failed, "blockers": [f"CRM field '{k}' was not created ({v[8:]})" for k, v in failed.items()]} if failed else {})}
 
 def _attempt(gid, kind, target):
     """Attempt index for a write: each owner-settled 'absent' (did not happen) allows exactly one new attempt under a new key."""
@@ -1082,7 +1090,7 @@ def _attempt(gid, kind, target):
 
 def v_crm_field(ctx, out):
     if out.get("no_change"): return {"ok": True, "findings": []}
-    f = [k for k, v in (out.get("fields") or {}).items() if not (v.startswith("created") or v.startswith("exists"))]
+    f = [k for k, v in (out.get("fields") or {}).items() if not (v.startswith("created") or v.startswith("exists") or v.startswith("failed"))]   # S6: a refused field is reported as a blocker, it does not stop the rest
     return {"ok": not f, "findings": [f"{k} not visible in the CRM read-back yet" for k in f]}
 
 def _flow_tag(gid, what): return f"[goal {gid} {what}]"

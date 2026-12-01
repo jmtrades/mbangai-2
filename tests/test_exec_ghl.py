@@ -29,12 +29,17 @@ def test_enroll_unknown_workflow_lists_published(net):
 
 def test_sms_gets_opt_out_and_appointment_shape(net):
     net.on("POST", "/conversations/messages", {"messageId": "M1"}); net.on("POST", "/calendars/events/appointments", {"id": "AP1"})
+    # sandbox run S3/S12: the contact and the calendar are read (and must exist) before a card is made, so the card can name them
+    net.on("GET", "/contacts/C1", {"contact": {"id": "C1", "firstName": "Sam", "email": "sam@example.com"}}); net.on("GET", "/calendars/", {"calendars": [{"id": "CAL", "name": "Calls"}]})
+    net.on("GET", "/free-slots", {"2026-11-03": {"slots": ["2026-11-03T10:00:00+00:00"]}})
     t = tenant("ghl_full", CONN, live=True)
     with tenancy.use(t):
         d = hub.decide(hub.propose("ghl_full", "message", {"contact_id": "C1", "message": "Hi Sam, your call is confirmed."}, OWNER)["id"], "approved", OWNER)
         b = hub.decide(hub.propose("ghl_full", "book", {"contact_id": "C1", "calendar_id": "CAL", "start": "2026-11-03T10:00:00+00:00", "minutes": 30}, OWNER)["id"], "approved", OWNER)
-    assert d["result"]["message_id"] == "M1" and net.calls[0]["json"]["message"].endswith("Reply STOP to opt out.") and net.calls[0]["json"]["type"] == "SMS"
-    assert b["result"]["appointment_id"] == "AP1" and net.calls[1]["json"]["endTime"] == "2026-11-03T10:30:00+00:00" and net.calls[1]["json"]["locationId"] == "LOC1"
+    posts = [c for c in net.calls if c["method"] == "POST"]
+    assert d["result"]["message_id"] == "M1" and posts[0]["json"]["message"].endswith("Reply STOP to opt out.") and posts[0]["json"]["type"] == "SMS"
+    assert b["result"]["appointment_id"] == "AP1" and posts[1]["json"]["endTime"] == "2026-11-03T10:30:00+00:00" and posts[1]["json"]["locationId"] == "LOC1"
+    assert posts[1]["json"]["toNotify"] is True     # S3: a member's own workspace notifies unless told otherwise, and the flag is always sent
 
 def test_pipeline_rows_and_401(net):
     net.on("GET", "/opportunities/pipelines", {"pipelines": [{"id": "P", "name": "Sales", "stages": [{"id": "s1", "name": "New"}, {"id": "s2", "name": "Won"}]}]})
