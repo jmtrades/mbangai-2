@@ -236,3 +236,6 @@ R12 OPERATOR_KNOWLEDGE_STORE set and OPERATOR_KB_DIR not set = read that store's
 R13 operator_ai/lfs_check.py: /ready carries lfs{} and is 503 with the reason and "git lfs install && git lfs pull" when payloads are
     pointer files; startup logs it. README, deploy/README, docs/DEPLOYMENT_LINUX give both commands.
 Tests: tests/test_realmodel_review_r1_r13.py (64). Three older tests follow the new R6 / R9 contract.
+Full suite on edb66ba4 (regate13, one file per process): green. Two reds under load, both pass alone: test_L04_charge_le_shown
+    (300 s timeout; 4 passed in 174 s alone) and test_cm_add_c87_ub::test_u02 (stop timing; 5 passed alone). Pushed to
+    windows-local-setup only. Not merged, not deployed. R7 / R8 not yet re-run with the model on.
