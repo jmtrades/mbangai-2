@@ -33,6 +33,42 @@ def api(h, c, method, path, body=None, params=None):
 
 def _loc(ctx): return ctx["conn"].get("location_id") if ctx["mode"] == "live" else "practiceLoc"
 
+# ---- S12: every op checks its ids BEFORE it is queued or run (non-empty strings, an id shape, never "None"/"null"); a contact id is
+# then resolved with GET /contacts/{id} in the allowlisted location before any card is made, and the card names the person.
+_BAD_ID = {"", "none", "null", "undefined", "nan"}
+_ID = re.compile(r"^[A-Za-z0-9_-]{2,64}$")
+_WHAT = {"contact_id": "the contact", "calendar_id": "the calendar", "pipeline_id": "the pipeline", "stage_id": "the pipeline stage", "opportunity_id": "the deal", "workflow_id": "the workflow"}
+def id_ok(v): return isinstance(v, str) and v.strip().lower() not in _BAD_ID and bool(_ID.match(v.strip()))
+def _need(p, *keys):
+    for k in keys:
+        if not id_ok(p.get(k)):
+            got = "nothing" if p.get(k) in (None, "") else repr(str(p.get(k))[:20])
+            raise hub.ExError(f"This needs {_WHAT.get(k, k)} ({k}) as a real GoHighLevel id, and it got {got}, so nothing was queued, sent or changed.",
+                              "Tell me who or what it is for (an email I can look up works) and ask again.", "invalid", 422)
+def v_tag(p):
+    _need(p, "contact_id")
+    if not [t for t in (p.get("tags") or []) if str(t).strip()]: raise hub.ExError("A tag change needs at least one tag, so nothing was queued.", "Say which tag to add.", "invalid", 422)
+def v_note(p): _need(p, "contact_id")
+def v_message(p): _need(p, "contact_id")
+def v_book(p):
+    _need(p, "calendar_id", "contact_id")
+    try: _book_times(p)
+    except Exception: raise hub.ExError("The booking needs a start time I can read (ISO 8601), so nothing was queued.", "Pick one of the free slots and ask again.", "invalid", 422) from None
+def v_enroll(p):
+    ids = p.get("contact_ids")
+    if not isinstance(ids, list) or not ids or not all(id_ok(x) for x in ids):
+        raise hub.ExError("Enrolling needs at least one real GoHighLevel contact id, and one was missing or empty, so nothing was queued or sent.", "Tell me who to enrol and ask again.", "invalid", 422)
+    if p.get("workflow_id") is not None: _need(p, "workflow_id")
+    elif not str(p.get("workflow_name") or "").strip(): raise hub.ExError("Enrolling needs the workflow's name, so nothing was queued.", "Say which workflow.", "invalid", 422)
+def v_opportunity(p):
+    if p.get("opportunity_id") not in (None, ""): _need(p, "opportunity_id", "stage_id")
+    else:
+        _need(p, "pipeline_id", "stage_id", "contact_id")   # a deal always belongs to a contact (GoHighLevel itself accepts a null one)
+        if not str(p.get("name") or "").strip(): raise hub.ExError("A new deal needs a name, so nothing was created.", "Give the deal a name.", "invalid", 422)
+def shown_contact(h, p, ctx): return [_contact_line(h, ctx["conn"], p["contact_id"])]
+def shown_contacts(h, p, ctx): return [_contact_line(h, ctx["conn"], cid) for cid in p["contact_ids"][:25]]
+def shown_opportunity(h, p, ctx): return [] if p.get("opportunity_id") else [_contact_line(h, ctx["conn"], p["contact_id"])]
+
 def run_upsert(h, p, ctx):
     if not (p.get("email") or p.get("phone")): raise hub.ExError("A contact needs an email or a phone number.", "Add one and ask again.", "invalid")
     body = {"locationId": _loc(ctx), **{k: p[k] for k in ("firstName", "lastName", "email", "phone", "source") if p.get(k)}, "tags": p.get("tags") or []}
@@ -125,6 +161,15 @@ def shown_book(h, p, ctx):
     cal = next((c for c in cals if c.get("id") == p.get("calendar_id")), None)
     if not cal: raise hub.ExError("That calendar isn't in this GoHighLevel location, so nothing was booked or queued.", "Pick one of: " + ", ".join(c.get("name") or "?" for c in cals)[:200], "invalid")
     s, e = _book_times(p)
+    # S12: the slot must still be free in GoHighLevel's own answer before a card is made (a taken slot is refused here, not after the tap)
+    day = api(h, ctx["conn"], "GET", f"/calendars/{p['calendar_id']}/free-slots",
+              params={"startDate": int((s - dt.timedelta(hours=12)).timestamp() * 1000), "endDate": int((s + dt.timedelta(hours=12)).timestamp() * 1000), "timezone": BN.tz_name()})
+    free = [x for k, v in (day or {}).items() if re.match(r"^\d{4}-\d{2}-\d{2}$", str(k)) and isinstance(v, dict) for x in v.get("slots") or []]
+    def _same(x):
+        try: return abs(dt.datetime.fromisoformat(str(x).replace("Z", "+00:00")).timestamp() - s.timestamp()) < 60
+        except Exception: return False
+    if not any(_same(x) for x in free):
+        raise hub.ExError("That slot is no longer free on that calendar, so nothing was booked or queued.", "Ask for free slots and pick another.", "slot_taken", 409)
     out += [f"Calendar: {cal.get('name')}", "When: " + BN.when_line(s, e), _contact_line(h, ctx["conn"], p["contact_id"])]
     return out
 
@@ -144,13 +189,13 @@ def practice(method, url, body):
 
 hub.area("ghl_full", "GoHighLevel", "ghl_full", {
     "upsert_contact": {"gate": None, "run": run_upsert, "describe": lambda p: f"Add/update contact {p.get('email') or p.get('phone')}" + (f" tagged {', '.join(p.get('tags') or [])}" if p.get("tags") else "")},
-    "tag": {"gate": "send", "run": run_tag, "describe": lambda p: f"Tag contact {p.get('contact_id')} with {', '.join(p.get('tags') or [])}"},
+    "tag": {"gate": "send", "run": run_tag, "validate": v_tag, "shown": shown_contact, "describe": lambda p: f"Tag contact {p.get('contact_id')} with {', '.join(p.get('tags') or [])}"},
     "pipeline": {"gate": None, "run": run_pipeline, "describe": lambda p: "Read pipelines and open deals by stage"},
-    "opportunity": {"gate": None, "run": run_opportunity, "describe": lambda p: f"{'Move' if p.get('opportunity_id') else 'Create'} deal {p.get('name') or p.get('opportunity_id')}"},
-    "enroll": {"gate": "send", "run": run_enroll, "describe": lambda p: f"Enrol {len(p.get('contact_ids', []))} contact(s) in workflow '{p.get('workflow_name') or p.get('workflow_id')}' (its automations will message them)"},
-    "message": {"gate": "send", "run": run_message, "prepare": prep_message, "describe": lambda p: f"Send {p.get('type', 'SMS')} to contact {p.get('contact_id')}: \"{str(p.get('message'))[:80]}\""},
-    "note": {"gate": "send", "run": run_note, "describe": lambda p: f"Add a note to contact {p.get('contact_id')}: \"{str(p.get('body'))[:80]}\""},
-    "book": {"gate": "send", "run": run_book, "prepare": prep_book, "shown": shown_book, "prospect_facing": lambda p: BN.resolve(p.get("notify")),
+    "opportunity": {"gate": None, "run": run_opportunity, "validate": v_opportunity, "shown": shown_opportunity, "describe": lambda p: f"{'Move' if p.get('opportunity_id') else 'Create'} deal {p.get('name') or p.get('opportunity_id')}"},
+    "enroll": {"gate": "send", "run": run_enroll, "validate": v_enroll, "shown": shown_contacts, "describe": lambda p: f"Enrol {len(p.get('contact_ids', []))} contact(s) in workflow '{p.get('workflow_name') or p.get('workflow_id')}' (its automations will message them)"},
+    "message": {"gate": "send", "run": run_message, "prepare": prep_message, "validate": v_message, "shown": shown_contact, "describe": lambda p: f"Send {p.get('type', 'SMS')} to contact {p.get('contact_id')}: \"{str(p.get('message'))[:80]}\""},
+    "note": {"gate": "send", "run": run_note, "validate": v_note, "shown": shown_contact, "describe": lambda p: f"Add a note to contact {p.get('contact_id')}: \"{str(p.get('body'))[:80]}\""},
+    "book": {"gate": "send", "run": run_book, "prepare": prep_book, "validate": v_book, "shown": shown_book, "prospect_facing": lambda p: BN.resolve(p.get("notify")),
              "card_note": lambda p: BN.line(BN.resolve(p.get("notify"))),
              "describe": lambda p: f"Book '{p.get('title') or 'Call'}' at {p.get('start')} for contact {p.get('contact_id')}"},
 }, practice, live_note="GHL has no sandbox: use a test sub-account first. Practice mode changes nothing.", test=_t)

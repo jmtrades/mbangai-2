@@ -147,7 +147,7 @@ class MockGHL:
         cal = gcal.LocalCalendar()
         return [{**s, "calendarId": calendar_id or CAL["id"]} for s in gcal.offer_slots(cal, n=n)]
     # ---- writes (called only by apply() after approval)
-    def create_contact(self, first, last="", email="", phone="", tags=None):
+    def create_contact(self, first, last="", email="", phone="", tags=None, source=None):
         if self.real:   # a real lead the owner typed in: stored as real data in the local pipeline, never tagged DEMO
             cid = "local_ct_" + secrets.token_hex(4); tags = [t for t in (tags or []) if t != "DEMO"]
             db.x("INSERT INTO ghl_contacts VALUES(?,?,?,?,?,?,?,?,0)", (cid, first, last, email, phone, json.dumps(tags), config.BRAND, time.time()))
@@ -187,8 +187,14 @@ class LiveGHL:
         if why: raise GHLDisabled(why)
         self._t, self.loc, self.tenant, self.cal_id = c["private_token"], c["location_id"], tenant, c.get("calendar_id") or ""
     def _req(self, method, path, **kw):
+        from ..live import net as _net
+        from .. import provider_errors as _PE
         try: r = ghl_http.request(method, path, token=self._t, location_id=self.loc, tenant=self.tenant, where="adapter", **kw)   # S1: guarded before any I/O
         except ghl_http.Refused as e: raise GHLDisabled(str(e)) from None
+        except _net.LiveError as e:   # S13: a 4xx is GoHighLevel's definite answer: say what it said, what to do, and that a retry won't help
+            pe = _PE.from_live_error(e, path, method) if (e.status and 400 <= int(e.status) < 500 and int(e.status) != 429) else None
+            if pe is None: raise
+            raise pe from None
         return r.json() if r.content else {}
     def verify(self):
         j = self._req("GET", f"/locations/{self.loc}")
@@ -258,8 +264,14 @@ class LiveGHL:
                 out.append({"start": s, "end": (st + dt.timedelta(minutes=30)).isoformat(), "tz": tz, "label": st.strftime("%a %d %b %H:%M"), "calendarId": cal})
                 if len(out) >= n: return out
         return out
-    def create_contact(self, first, last="", email="", phone="", tags=None):
-        return self._req("POST", "/contacts/", json={"locationId": self.loc, "firstName": first, "lastName": last, "email": email or None, "phone": phone or None, "tags": tags or []}).get("contact", {})
+    def create_contact(self, first, last="", email="", phone="", tags=None, source=None):
+        """S13: an UPSERT (POST /contacts/upsert) with tags and source. An email that already exists links that contact instead of
+        answering 'This location does not allow duplicated contacts.'; the result says which happened ('new')."""
+        body = {"locationId": self.loc, "firstName": first, "lastName": last, "tags": list(tags or []),
+                **({"email": email} if email else {}), **({"phone": phone} if phone else {}), **({"source": source} if source else {})}
+        j = self._req("POST", "/contacts/upsert", json=body, idempotent=True)
+        c = j.get("contact") or {}
+        return {**c, "new": bool(j.get("new", True))}
     def move_stage(self, opp_id, stage_id): return self._req("PUT", f"/opportunities/{opp_id}", json={"pipelineStageId": stage_id})
     def add_note(self, contact_id, body): return self._req("POST", f"/contacts/{contact_id}/notes", json={"body": body[:5000]})
     def book(self, calendar_id, contact_id, start, end, title, notify=False):
@@ -269,8 +281,10 @@ class LiveGHL:
                                                                       "toNotify": BN.resolve(notify)})
 
 # ---------------------------------------------------------------- writes go through the approval queue
-ACTIONS = {"create_contact": ("first", "last", "email", "phone"), "move_stage": ("opp_id", "stage_id"), "add_note": ("contact_id", "body"),
+ACTIONS = {"create_contact": ("first", "last", "email", "phone", "tags", "source"), "move_stage": ("opp_id", "stage_id"), "add_note": ("contact_id", "body"),
            "book": ("calendar_id", "contact_id", "start", "end", "title", "notify")}
+
+REQUIRED_IDS = {"add_note": ("contact_id",), "move_stage": ("opp_id", "stage_id"), "book": ("calendar_id", "contact_id")}
 
 def self_check():
     """S8: every ACTIONS entry's argument names are parameters of that method on BOTH adapters (apply() calls it with **args).
@@ -311,6 +325,13 @@ def propose(action, args, by, why=""):
     args = {k: str(raw.get(k) or "")[:2000] for k in ACTIONS[action]}
     a = adapter()
     notify = False
+    if action == "create_contact":   # S13 / R7: a contact can be labelled at creation (tags) and carries where it came from
+        t = raw.get("tags") or []
+        args["tags"] = [str(x)[:60] for x in (t if isinstance(t, (list, tuple)) else [t]) if str(x).strip()]
+        args["source"] = str(raw.get("source") or "")[:120]
+    _bad = [k for k in REQUIRED_IDS.get(action, ()) if str(args.get(k) or "").strip().lower() in ("", "none", "null", "undefined")]
+    if _bad and a.mode == "live":   # S12: a live CRM change always names what it changes
+        raise ValueError(f"GoHighLevel {action.replace('_', ' ')} needs a real {' and '.join(b.replace('_', ' ') for b in _bad)}, so nothing was queued.")
     if action == "book":   # S3: an explicit choice on every booking; the card says it and the request carries it
         from .. import booking_notify as BN
         notify = args["notify"] = BN.resolve(raw.get("notify"))
@@ -333,6 +354,9 @@ def apply(queue_row):
     a = adapter()
     res = getattr(a, act["action"])(**act["args"])
     db.audit(queue_row.get("decided_by") or "owner", "ghl_change_applied", f"queue:{queue_row['id']}", f"{act['action']} ({a.mode})")
+    if act["action"] == "create_contact" and a.mode == "live" and isinstance(res, dict) and res.get("new") is False:   # S13: say it was linked, not created
+        nm = " ".join(x for x in (res.get("firstName"), res.get("lastName")) if x).strip() or res.get("contactName") or res.get("email") or "an existing contact"
+        return f"Applied on the LIVE GoHighLevel adapter: Already exists as {nm}; I linked that contact instead (no duplicate was created). Contact id {res.get('id')}."
     return f"Applied on the {'LIVE' if a.mode == 'live' else 'MOCK'} GoHighLevel adapter: {act['action']} -> {json.dumps(res, default=str)[:200]}"
 
 self_check()   # S8: fail at startup, not on the owner's tap

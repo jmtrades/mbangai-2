@@ -32,7 +32,7 @@ CRED_SUPPLIER = "vault"      # the one credential supplier a live action may use
 class ExError(Exception):
     def __init__(self, msg, fix="", kind="provider", code=None, retry=False):
         super().__init__(msg); self.fix, self.kind, self.code, self.retry = fix, kind, code, retry
-    def public(self): return {"message": str(self), "fix": self.fix, "kind": self.kind, "code": self.code}
+    def public(self): return {"message": str(self), "fix": self.fix, "kind": self.kind, "code": self.code, "retry": bool(self.retry)}
 
 class SetupNeeded(ExError):
     def __init__(self, area):
@@ -379,7 +379,7 @@ class Http:
             if r.status_code == 429 or r.status_code >= 500:
                 last = ExError(f"{AREAS[self.aid]['label']} is busy (HTTP {r.status_code}).", "It retried with backoff; try again shortly.", "rate_limit" if r.status_code == 429 else "provider", r.status_code, True)
                 ra = r.headers.get("Retry-After"); SLEEP(min(float(ra), 30) if (ra or "").isdigit() else 2 ** i); continue
-            raise map_error(self.aid, r.status_code, j)
+            raise map_error(self.aid, r.status_code, j, url, method)
         raise last
     def _unknown(self, e):
         lab = AREAS[self.aid]["label"]
@@ -397,8 +397,16 @@ def _provider_msg(j):
     if isinstance(errs, list) and errs: return str(errs[0].get("message") if isinstance(errs[0], dict) else errs[0])[:240]
     return ""
 
-def map_error(aid, code, j):
+def map_error(aid, code, j, url="", method="GET"):
+    """S13: a 4xx quotes what the provider said, says what to do and whether a retry can help. Never 'something went wrong'."""
     lab = AREAS[aid]["label"]; pm = _provider_msg(j)
+    try:
+        from . import provider_errors as _PE
+        from .live import ghl_http as _ghl
+        from urllib.parse import urlsplit as _us
+        pe = _PE.ghl(code, j, _us(url).path, method) if _ghl.is_ghl(url) else _PE.generic(lab, code, j)
+        return ExError(pe.plain, pe.fix, pe.kind if pe.kind != "busy" else "provider", code, pe.retry)
+    except Exception: _sw.note("exec_hub.map_error")
     if code == 401: return ExError(f"{lab} rejected the login (it may have expired or been revoked).", "Reconnect it on the setup card.", "auth", code)
     if code == 403: return ExError(f"{lab} says this login isn't allowed to do that{': ' + pm if pm else ''}.", "Grant the missing permission/scope, then reconnect.", "permission", code)
     if code == 404: return ExError(f"{lab} couldn't find that item{': ' + pm if pm else ''}.", "Check the account / id on the setup card.", "not_found", code)
@@ -512,7 +520,8 @@ def propose(aid, op, payload, user, thread_id=None):
     db.audit("exec_hub", "ex_proposed", xid, f"{aid}.{op} {m} gate={gate} auto={auto}")
     if status == "awaiting":
         try:
-            qid = db.enqueue(None, "exec_hub", f"ex-{aid}", aid, _to or a["label"], f"{a['label']}: {summ['text'][:120]}",
+            _shown_to = next((x[len("Contact: "):] for x in summ.get("shown") or [] if x.startswith("Contact: ") and "<" in x), None)   # S12: the resolved name and email, never a raw id alone
+            qid = db.enqueue(None, "exec_hub", f"ex-{aid}", aid, _shown_to or _to or a["label"], f"{a['label']}: {summ['text'][:120]}",
                              card_body(summ, payload), {"ex_action": xid, "prospect_facing": bool(o["prospect_facing"](payload)) if o.get("prospect_facing") else False, "needs_person": bool(_person and o.get("gate") == "send"),
                                                         "verbatim": True, "payload_hash": summ["payload_hash"]},   # S2: stored byte-for-byte; hash re-checked at run
                              demo=(m == "practice"))

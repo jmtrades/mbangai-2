@@ -37,6 +37,9 @@ def plain(exc):
     """(reason, retryable) in plain words for any exception; never the class name, a path, a token or provider text."""
     t = f"{type(exc).__name__} {exc}"
     if isinstance(exc, ActionError): return exc.message, exc.retry
+    if type(exc).__name__ == "ProviderError" and getattr(exc, "plain", None):   # S13: the provider's definite answer, already plain and safe to show
+        return str(exc.text).rstrip("."), bool(exc.retry)
+    if isinstance(exc, ValueError) and str(exc).startswith("GoHighLevel ") and "so nothing was" in str(exc): return str(exc).rstrip("."), False   # S12
     for rx, why, retry in _PLAIN:
         if rx.search(t): return why, retry
     return "something went wrong while doing it", True
@@ -99,7 +102,7 @@ def safe_deliver(row, fn, label, by="owner"):
             notifications.add(by or "owner", f"Not delivered: {(row.get('subject') or label)[:80]}", href="/queue", kind="alert",
                               body=f"{why.capitalize()}. Your approved draft is saved" + ("; tap Retry on the card." if retry else "; fix the connection, then tap Retry."))
         except Exception: _sw.note("action_safety.safe_deliver")
-        return {"ok": False, "text": f"NOT SENT: {why}. Your approved draft is saved" + (", tap Retry to try again." if retry else "; fix that, then tap Retry."),
+        return {"ok": False, "text": f"NOT SENT: {why}. Your approved draft is saved" + (", tap Retry to try again." if retry else "; trying again as it is won't help."),
                 "reason": why, "retry": retry, "attempts": f["attempts"]}
 
 MAX_RETRIES = 5
@@ -131,8 +134,9 @@ def confirm(row, delivery=None):
     if st == "approved":
         if d and not d.get("ok"):
             return {"state": "failed", "what_happened": f"Approved '{subj}', but {d.get('text', 'it did not go through')}",
-                    "waiting_for": "you to tap Retry" if d.get("retry", True) else "you to fix the connection",
-                    "next": "Nothing was sent. The approved draft is saved on the card.", "retry": f"/api/queue/{row['id']}/retry-delivery"}
+                    "waiting_for": "you to tap Retry" if d.get("retry", True) else "you to fix what it names",
+                    "next": "Nothing was sent. The approved draft is saved on the card.",
+                    **({"retry": f"/api/queue/{row['id']}/retry-delivery"} if d.get("retry", True) else {})}   # S13: no Retry button when a retry cannot work
         txt = (d or {}).get("text") or ""
         if "MOCK" in txt.upper() or "mock" in txt or "practice" in txt.lower() or not txt:
             happened = f"Approved '{subj}'. " + ("It ran in practice mode only (mock): nobody outside this app received anything." if txt else "It's marked ready; nothing was sent by the app.")

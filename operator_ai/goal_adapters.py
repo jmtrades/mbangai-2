@@ -231,9 +231,12 @@ class SystemAdapter:
                 return {"id": None, "mode": "live", "approval": qid, "state": "standard", "standard": _g.standard_field(name)}
             dtype = _g.field_type(name, kind)
             body = {"name": str(name), "dataType": dtype, **({"options": ["Yes"]} if dtype == "CHECKBOX" else {})}
+            from . import provider_errors as _PE
             try: j = a._req("POST", f"/locations/{a.loc}/customFields", json=body) or {}
+            except _PE.ProviderError as e:   # a definite no (4xx): it did not happen; say it in GoHighLevel's words
+                raise _g.CrmRefused(e.provider_message or e.plain, e.status) from None
             except _net.LiveError as e:
-                if e.status and 400 <= int(e.status) < 500 and int(e.status) != 429:   # a definite no: it did not happen; say it in GoHighLevel's words
+                if e.status and 400 <= int(e.status) < 500 and int(e.status) != 429:
                     raise _g.CrmRefused(_g.provider_message(e), e.status) from None
                 raise
             fid = (j.get("customField") or {}).get("id") or j.get("id")
