@@ -32,11 +32,17 @@ _PATTERNS = (
     ("ads_launch", re.compile(r"\b(?:(?:paid|meta|facebook|instagram|fb|ig)\s+ads?|ads?\s+(?:launch\w*|campaigns?|tests?|packs?|accounts?|sets?|creatives?)|ad\s+campaigns?|"
                               r"(?:launch|run|start|test)\w*\s+(?:\w+\s+){0,4}ads?|ad\s+spend|advertis\w+)\b", re.I)),
     ("followup_lifecycle", re.compile(r"\bfollow[- ]?ups?\b|\bfollowing up\b|\b(?:haven'?t|have not|hasn'?t|has not|not|never)\s+replied\b|\bno[- ]repl(?:y|ies)\b|"
-                                      r"\bchase\s+(?:up\s+)?(?:my\s+|the\s+|our\s+)?leads\b|\breactivat\w+\b", re.I)),
+                                      r"\bchase\s+(?:up\s+)?(?:my\s+|the\s+|our\s+)?leads\b|\breactivat\w+\b|"
+                                      # real-model review of b789e869 (R2): the same job in a member's other words. "enquiries" here says WHO to follow up
+                                      r"\b(?:chas(?:e|ing)|nudg(?:e|ing)|re-?engag\w+|win(?:ning)?\s+back|bring(?:ing)?\s+back|get(?:ting)?\s+back\s+to|check(?:ing)?\s+back\s+(?:in\s+)?with)\b"
+                                      r"[^.\n]{0,40}\b(?:leads?|enquir\w+|inquir\w+|prospects?|people|everyone|contacts?)\b|"
+                                      r"\b(?:went|gone|go|going)\s+(?:quiet|cold)\b|\benquired\s+but\s+(?:didn'?t|did not|never|haven'?t|have not)\b", re.I)),
     ("onboarding_roadmap", re.compile(r"\bon-?board\w*\b|\b(?:client|member|launch|build)\s+roadmap\b", re.I)),
     ("accountability", re.compile(r"\baccountab\w+\b|\bcheck[- ]?ins?\b", re.I)),
     ("fulfilment", re.compile(r"\bfulfil+\w*\b|\bclient\s+delivery\b|\bdeliver(?:y|ing|ables?)\s+(?:for|to)\s+(?:my\s+|the\s+|our\s+|a\s+)?clients?\b", re.I)),
-    ("reporting", re.compile(r"\b(?:weekly|monthly|kpi|performance|eod|end[- ]of[- ]day)\s+reports?\b|\breporting\b|\bkpis?\b|\breports?\s+on\s+(?:my|our)\b", re.I)),
+    ("reporting", re.compile(r"\b(?:weekly|monthly|kpi|performance|eod|end[- ]of[- ]day)\s+(?:\w+\s+){0,2}(?:reports?|summar(?:y|ies)|round-?ups?|digests?)\b|\breporting\b|\bkpis?\b|"
+                             r"\breports?\s+(?:on|of|showing|covering)\b|"
+                             r"\b(?:reports?|summar(?:y|ies))\b[^.\n]{0,50}\b(?:every|each|per|a)\s+(?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b", re.I)),
     ("vsl", re.compile(r"\bvsls?\b|\bvideo\s+sales\s+letters?\b", re.I)),
     ("organic_content", re.compile(r"\borganic\b|\bcontent\s+(?:calendar|plan|engine|strategy|schedule)\b|\b(?:social(?:\s+media)?\s+)?posts?\b|\breels?\b", re.I)),
 )
@@ -233,9 +239,11 @@ def h_ads_creatives(ctx):
     ids = (ctx.intake.get("resources") or {}).get("creative_jobs")
     crs = [c for c in AM.creative_inputs(None, _user(ctx), job_ids=list(ids) if isinstance(ids, list) and ids else None) if c.get("path") and os.path.exists(str(c["path"]))]
     if not crs:
-        why = "no finished ad creative of yours was found, so there is nothing to launch. Make one first (ask in chat: 'make me an ad'), then ask for a fresh plan"
+        # R11: the stop names the next step and offers it. Making the ads is a build (drafts, no spend); the launch still needs the card.
+        why = ("no finished ad creative of yours was found, so there is nothing to launch yet. Next step: I can make the ads for you. Say 'make me ads' in chat "
+               "and I'll make them from your offer; then ask for a fresh plan here and this job picks them up")
         ctx.emit("blocker", f"Collect creatives: stopped, {why}. Nothing was built or proposed.", "nocreative")
-        raise goals.Blocked({"blocked": why, "creatives": 0}, why)
+        raise goals.Blocked({"blocked": why, "creatives": 0, "next_step": {"offer": "make_ads", "say": "Make me ads", "where": "chat", "then": "ask for a fresh plan"}}, why)
     _GE()._put(ctx.gid, "ads:creatives", "ads", crs)
     return {"creatives": len(crs), "jobs": [c.get("job") for c in crs], "note": f"Found {len(crs)} finished ad creative(s) of yours."}
 
@@ -548,7 +556,7 @@ def evaluate(outcome, plan, st, out):
         R("d_tap", ok("ads_follow") and f.get("launched") and f.get("decided_by") and not f.get("auto"),
           (f"approved by {f.get('decided_by')}" if f.get("launched") else f"not launched (card {f.get('action_status') or 'never queued'})"))
         R("d_readback", ok("ads_follow") and f.get("launched") and f.get("campaigns"), f"{len(f.get('campaigns') or [])} campaign(s) read back")
-        if not ok("ads_creatives"): todo.append("make a finished ad creative first, then ask for a fresh plan")
+        if not ok("ads_creatives"): todo.append("next step: have me make the ads (say 'make me ads' in chat), then ask for a fresh plan so this job picks them up")
         elif not f.get("launched"): todo.append("no ad was launched and nothing was spent" + ("" if st.get("ads_card") != "done" else ": the launch card was not approved"))
         else: todo.append("watch the first results; pausing or changing budget is its own approval card")
     elif outcome == "followup_lifecycle":
@@ -647,6 +655,10 @@ TOPICS = {
 FALLBACK_TOPIC = "bottleneck analysis track your numbers and fix one metric at a time"
 ARTIFACT_REF = re.compile(r"^(?:flw|ge|ft|evt|wb|ma|q)_[0-9a-z]+$", re.I)
 _CITES: dict = {}
+_DIAG: dict = {"errors": [], "searched": 0, "unlicensed": 0}   # what the citation searches of the current attach_citations() call ran into
+
+def _diag_reset():
+    _DIAG.clear(); _DIAG.update(errors=[], searched=0, unlicensed=0)
 
 def _licensed_roots():
     from . import library_licences
@@ -709,13 +721,23 @@ def cites_for(ix, query, k=2):
     """Up to k chunk references for one step topic: licensed sources only, screened, not garbled, one per document."""
     key = (id(ix), getattr(ix, "sig", None), query, k)
     if key in _CITES: return [dict(c) for c in _CITES[key]]
-    from . import config, guardrails
+    from . import config, guardrails, library_licences as LL
     _n = lambda x: str(x or "").replace("\\", "/")
     roots = _licensed_roots(); sop = _n(config.SOPS_DIR); out, docs = [], set()
+    # R3: licensed by absolute prefix here OR by the same store-relative path (after views/<view>/) when the pack was built under another
+    # root. A failed search is recorded and reported on the plan (knowledge.errors), never swallowed into "no citations".
+    failed = False
     try:
-        hits = [h for h in ix.search(query, k=60) if roots and _n(getattr(h["chunk"], "path", "")).startswith(roots)]
+        found = list(ix.search(query, k=60))
+        hits = [h for h in found if LL.allowed(getattr(h["chunk"], "path", ""), roots)]
+        _DIAG["searched"] += len(found); _DIAG["unlicensed"] += len(found) - len(hits)
+        if found and not hits and not _DIAG.get("sample_path"): _DIAG["sample_path"] = _n(getattr(found[0]["chunk"], "path", ""))[-120:]
         hits, _ = guardrails.screen_results(hits)
-    except Exception: hits = []
+    except Exception as e:
+        hits = []; failed = True
+        msg = f"{type(e).__name__}: {str(e)[:160]}"
+        if msg not in _DIAG["errors"]: _DIAG["errors"].append(msg)
+        __import__("logging").getLogger("operator_ai.goal_jobs").warning("citation search failed for %r: %s", query, msg)
     for h in hits:
         c = h["chunk"]
         if getattr(c, "quality", "ok") == "garbled" or c.doc_id in docs or not getattr(c, "id", None): continue
@@ -725,9 +747,11 @@ def cites_for(ix, query, k=2):
             title = MM.neutral_title(MM._clean(getattr(c, "title", "") or "")) or "Programme lesson"
             origin = AT.origin_of(str(c.path), c.doc_id, getattr(c, "title", ""), "", "")
         except Exception: title, origin = "Programme lesson", "programme"
-        out.append({"chunk_id": str(c.id), "doc_id": str(c.doc_id), "title": title, "kind": "SOP" if _n(c.path).startswith(sop) else "lesson",
+        is_sop = _n(c.path).startswith(sop) or str(LL.store_rel(c.path) or "").startswith("sops/")
+        out.append({"chunk_id": str(c.id), "doc_id": str(c.doc_id), "title": title, "kind": "SOP" if is_sop else "lesson",
                     "source": "programme" if origin == "programme" else "library", "lines": f"{getattr(c, 'line_start', '')}-{getattr(c, 'line_end', '')}"})
         if len(out) >= k: break
+    if failed: return out   # never cache a failure as "this topic has no passages"
     _CITES[key] = [dict(c) for c in out]
     if len(_CITES) > 400: _CITES.pop(next(iter(_CITES)))
     return out
@@ -735,6 +759,7 @@ def cites_for(ix, query, k=2):
 def attach_citations(steps_):
     """Put `cites` on every step and return the plan's knowledge record. Honest when there is no pack: status says so, cites stay []."""
     ix, info = pack()
+    _diag_reset()
     for s in steps_:
         # the step's own topic first; when no licensed passage matches it, the step's label, then the general method of working from numbers
         s["cites"] = (cites_for(ix, TOPICS.get(s["kind"]) or s["label"]) or cites_for(ix, s["label"]) or cites_for(ix, FALLBACK_TOPIC)) if ix is not None else []
@@ -748,6 +773,17 @@ def attach_citations(steps_):
         info = {**info, "status": "ok" if n == len(steps_) else "partial", "steps_cited": n, "steps": len(steps_),
                 "cites": sum(len(s["cites"]) for s in steps_), "cites_resolved_in": info["pack"], "cites_dropped": len(dropped),
                 "note": f"each step cites the method passages it follows, by chunk id in {info['pack']} (signature {info['sig']}; licensed sources only)"}
+        # R3: why a plan has no (or too few) citations is said on the plan, not hidden
+        if _DIAG["errors"]:
+            info["errors"] = list(_DIAG["errors"])[:5]
+            info["note"] = f"the citation search failed ({info['errors'][0]}); steps without a citation are uncited, not grounded. " + info["note"]
+        if not info["cites"] and not _DIAG["errors"]:
+            if not _licensed_roots(): why = "every licensed source is switched off"
+            elif _DIAG["searched"] and _DIAG["unlicensed"] == _DIAG["searched"]:
+                why = (f"{_DIAG['searched']} passage(s) matched but none is under a licensed source path "
+                       f"(a pack path looks like '...{_DIAG.get('sample_path', '')}'; licensed paths are matched after 'views/<view>/')")
+            else: why = "no passage in this pack matched the step topics"
+            info["why_uncited"] = why; info["note"] = f"no method citations: {why}. The plan is not grounded in the pack."
     else:
         info = {**info, "steps_cited": 0, "steps": len(steps_), "note": "no method citations: " + info["why"] + ". The plan is not grounded in the course pack on this machine."}
     return info

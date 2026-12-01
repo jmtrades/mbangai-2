@@ -69,7 +69,7 @@ Fill `OPERATOR_BUILD_SHA` at release time where there is no git. Nothing writes 
 sudo useradd --system --create-home --home-dir /srv/operator-ai operator
 sudo -u operator mkdir -p /srv/operator-ai/{app,data,backups}
 sudo -u operator git clone <repo-url> /srv/operator-ai/app
-cd /srv/operator-ai/app && sudo -u operator git checkout <release-commit> && sudo -u operator git lfs pull
+cd /srv/operator-ai/app && sudo -u operator git checkout <release-commit> && sudo -u operator git lfs install --local && sudo -u operator git lfs pull
 cd /srv/operator-ai/app/web && npm ci && npm run build          # node 20; web/dist is not committed (Dockerfile builds it the same way)
 cd /srv/operator-ai/app && scripts/ensure_venv.sh               # python3.13 venv from requirements.lock, stamped with the lock hash
 OPERATOR_KNOWLEDGE_STORE=/srv/operator-ai/app/data/knowledge_store .venv/bin/python scripts/ks_hydration_check.py   # must print HYDRATED
@@ -112,7 +112,7 @@ Optional weekly DR: `sudo systemctl enable --now operator-ai-dr.timer` (off by d
 ## 4. Shape B, step by step (verbatim; never built)
 
 ```bash
-git lfs pull && python scripts/ks_hydration_check.py
+git lfs install && git lfs pull && python scripts/ks_hydration_check.py
 cp deploy/.env.template deploy/.env && chmod 600 deploy/.env
 OPERATOR_KS_HOST_DIR=$PWD/data/knowledge_store docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 ```

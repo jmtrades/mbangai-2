@@ -630,10 +630,20 @@ def step_label(sentence, c):
     obj = _rule_obj(c)
     return next((label for stem, label in STEP_LABELS.items() if stem in obj), "one step")
 
+# R9 (real-model review of b789e869): "never send without approval" / "nothing goes out until I've signed it off" is how the product
+# already works, and every draft agrees with it. Read as a content rule it ruled out the words 'send' and 'approval', so any sentence
+# such as "I'll send it to your approval queue" was replaced by "Left out on purpose ... your saved rule" in an unrelated answer.
+_APPROVAL_RULE = re.compile(r"\b(?:without|unless|until|before|pending|subject to)\b[^.;\n]{0,40}\b(?:approv\w+|ok(?:ay)?(?:ed|'d)?|sign(?:ed|ing|s)?[- ]?off|permission|consent|say[- ]so|go[- ]ahead|"
+                            r"asking(?:\s+me)?|checking(?:\s+with\s+me)?|i(?:'ve| have)?\s+(?:seen|checked|read|reviewed)\b)|\bask\s+me\s+(?:first|before)\b|\bwait(?:s|ing)?\s+for\s+my\b|"
+                            r"\b(?:drafts?|approval)\s+only\b|\bonly\s+(?:with|after|on)\s+my\s+(?:approval|ok(?:ay)?|sign[- ]?off)\b", re.I)
+def is_approval_rule(c):
+    """True for a rule that only says sends / posts / spend wait for the member's approval. Never a reason to leave a step out."""
+    return bool(_APPROVAL_RULE.search(c or ""))
+
 def honour(text, constraints):
     """(text, hits): every sentence (or list item / table row) that recommends something the member ruled out is replaced with a note
     repeating their own rule, so a member opt-out / limit is never contradicted. Code blocks and headings are left alone."""
-    cs = [c.strip() for c in (constraints or []) if c and str(c).strip() and not is_tone_rule(str(c))]
+    cs = [c.strip() for c in (constraints or []) if c and str(c).strip() and not is_tone_rule(str(c)) and not is_approval_rule(str(c))]
     if not cs or not text: return text, []
     hits, out, code = [], [], False
     for line in text.split("\n"):

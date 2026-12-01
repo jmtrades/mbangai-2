@@ -805,6 +805,12 @@ def _bp_clean(text):
 def write(skill, request, ev, ctx_line, r=None, pbx=""):
     """One LLM call -> structured deliverable. Rules-only fallback when AI is off."""
     ai = llm.available() or llm._proxied()
+    _fit = ""
+    try:   # R7 / R8 (real-model review of b789e869): the sections and the brief fit the member's business type, offer and audience
+        from . import business_fit as _bf
+        _ft = _bf.identity(ctx_line, clean_request(request))
+        skill = _bf.fit_skill(skill, _ft); _fit = _bf.fit_line(skill["key"], _ft)
+    except Exception: pass
     if ai:
         try:
             _facts = ""
@@ -813,7 +819,7 @@ def write(skill, request, ev, ctx_line, r=None, pbx=""):
                 _facts = _og.proof_facts(_og.PROFILE.get() or {})
             from . import completeness as _cm   # fix-all P0-4: an explicit count fixes the number and the kind of parts (Story 1..7, not Day 1..7)
             _lock = _cm.lock_line(_cm.requested(clean_request(request)), first=PART_CHUNK)   # P0-4: the first call writes parts 1..4 only
-            out, secs = llm.chat(_prompt(skill, _extra(skill, request) + (pbx or "") + _facts + _lock), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}",
+            out, secs = llm.chat(_prompt(skill, _extra(skill, request) + _fit + (pbx or "") + _facts + _lock), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}",
                                  json_mode=True, max_tokens=2600, temperature=0.4)
             if r is not None: r.llm_used.append(f"mbang:{skill['key']}")
             return out, True
@@ -926,6 +932,9 @@ def _unset_prices(md):
         m = re.search(r"(?im)^##\s*(?:upsell|ascension)[^\n]*\n[\s\S]*?(?=^##\s|\Z)", out)
         out = (out[:m.end()].rstrip() + "\n\n" + PRICE_ASK + "\n\n" + out[m.end():]) if m else out.replace("\n---\n_AI-generated", "\n" + PRICE_ASK + "\n\n---\n_AI-generated", 1)
     return out
+# R4: a saved document either cites at least one passage or says, in these words, that it cites none
+UNCITED = "No sources cited. This draft does not rest on a cited passage; it is built from your own details and general practice."
+
 def render(skill, d, ev, ai, allow_guarantee=False):
     md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · {BYLINE}_", ""]
     script_first = skill["key"] == "vsl"   # a VSL opens on the spoken hook; the summary is a note after the script
@@ -943,8 +952,19 @@ def render(skill, d, ev, ai, allow_guarantee=False):
     if ns: md += ["## Next steps", ""] + [f"{i}. {_clean(x, ev)}" for i, x in enumerate(ns, 1)] + [""]
     body = "\n".join(md)
     used = [e for e in ev if f"{e['ref']}]" in body or f"{e['ref']}," in body]
+    if not used and ev and not (tenancy.is_client() and not tenancy.is_programme()):
+        # R4 (real-model review of b789e869): fulfilment and webinar documents were saved with 0 sources because the draft carried no [S#].
+        # A line gets a ref only where a retrieved passage really states its words (tools.support_citations, deterministic, no AI);
+        # a line no passage supports stays uncited. Buyer workspaces keep their source-free text.
+        try:
+            marked = tools.support_citations(body, ev)
+            got = [e for e in ev if f"{e['ref']}]" in marked or f"{e['ref']}," in marked]
+            if got: body, used = marked, got
+        except Exception: pass
     if used:
         body += "\n## Sources\n\n" + "\n".join(f"- [{e['ref']}] {e['title']} ({'SOP' if e.get('kind') == 'sop' else 'lesson' if e.get('kind') == 'transcript' else 'your programme library'})" for e in used) + "\n"
+    else:
+        body += "\n## Sources\n\n" + UNCITED + "\n"
     body += "\n---\n_AI-generated draft by MBang AI. Check it before you use it; nothing has been sent._\n"
     return body, used   # addendum s.1: the same "MBang AI" byline in every workspace (buyers no longer get a stale "Operator" swap)
 
@@ -1045,7 +1065,20 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
                                              **({"built_for_client": _cx["client"]["id"]} if _cx.get("client") else {})}
         except LookupError: raise
         except Exception: pass
+    else:   # R10: the owner workspace too. Ad work is written in the account's currency (the profile's, else the ad account's), never the lessons' dollars
+        try:
+            from . import member_context as _mcu
+            _ads = skill in _mcu.ADS_SKILLS
+            _cur = _mcu.account_currency(owner, request or None, ads=_ads)
+            if _cur:
+                md = _mcu.one_currency(md, _cur) if _ads else _mcu.ad_budget_currency(md, _cur)
+                meta = {**(meta or {}), "currency": _cur}
+        except Exception: pass
     src = [{k: e.get(k) for k in ("ref", "title", "method", "kind", "file", "lines", "quote")} for e in used]
+    # R4: the record says how many sources the document carries; with none it is marked uncited, and the document says so itself
+    meta = {**(meta or {}), "sources_count": len(src), **({} if src else {"uncited": True, "sources_note": UNCITED})}
+    if not src and UNCITED not in md:
+        md = md.rstrip("\n") + "\n\n_" + UNCITED + "_\n"
     did = db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,run_id,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
                (owner, skill, title[:160], request[:2000], md, json.dumps(src)[:60000], json.dumps(meta, default=str)[:20000], run_id, time.time(), int(demo)))
     from . import sample_scope; sample_scope.own("deliv", did)
@@ -1144,6 +1177,15 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             md = r.tool("complete_parts", {"skill": k}, lambda sk=sk, md=md, ev=ev, wctx=wctx: fill_parts(sk, md, text, ev, wctx.strip(), r), plan_idx=None,
                         summarize=lambda o: {"chars": len(o or "")}) or md
         if k in ("onboarding", "fulfilment", "client_plan", "sales_call"): md = _uninvent(md, f"{text} {ctx_line or ''} {user.get('name') or ''}")
+        try:   # R7 / R8: deterministic nets behind the brief (business_fit.py)
+            from . import business_fit as _bf
+            if k in ("onboarding", "fulfilment"):
+                md, _ho = _bf.agency_handover(md, _bf.identity(ctx_line, clean_request(text)))
+                if _ho: meta["business_fit"] = {"agency_handover_removed": _ho}; r.note(f"Business fit: {_ho} agency hand-over line(s) (logins, list size, contract) removed; this business serves the public.")
+            if k in ("vsl", "webinar", "ads", "copy", "funnel"):
+                md, _fp = _bf.first_person(md, f"{_member_words(text)}\n{ctx_line or ''}")
+                if _fp: meta["first_person_fixed"] = _fp; r.note(f"First person: {_fp} experience claim(s) you never gave me were reworded or left as a slot for your own line.")
+        except Exception: pass
         if k in ("retention", "offer", "client_plan", "onboarding", "fulfilment"): md = _unset_prices(md)
         if k in ("icp", "offer"):   # Packages 04/05: structured CPO / offer check with provenance; hypothetical figures and the retention leap never read as facts
             try:

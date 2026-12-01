@@ -102,6 +102,49 @@ def one_currency(text, code):
     return re.sub(esc + r"(\s?)(\d{4,})(?![\d,]|\.\d)", lambda m: f"{sym}{m.group(1)}{int(m.group(2)):,}", out)
 
 
+# ---- R10 (real-model review of b789e869): ad budgets were written in USD for a GBP owner. The account's currency is used instead.
+ADS_SKILLS = ("ads", "media_buying", "optimise", "funnel", "kpis", "report")
+_MONEY_ANY = re.compile(r"(?<![A-Za-z])(US\$|A\$|AU\$|C\$|CA\$|NZ\$|[$£€])(\s?\d[\d,]*(?:\.\d+)?\s?k?)", re.I)
+_BUDGET_CTX = re.compile(r"\b(?:budgets?|spend(?:ing)?|ad\s?sets?|campaigns?|daily|per\s+day|a\s+day|each\s+day|/\s?day|per\s+week|a\s+week|/\s?week|per\s+month|a\s+month|/\s?month|"
+                         r"cpl|cpa|cpm|cpc|cost\s+per|per\s+(?:lead|click|result|booking|call)|test(?:ing)?\s+at|scale\s+to|cap(?:ped)?\s+at)\b|/\s?(?:day|week|month)\b", re.I)
+
+
+def account_currency(user=None, text=None, ads=False):
+    """The currency this account's money is written in: the one the member typed in this message, else their profile's, else their Get
+    started answers'. For ad work (ads=True) with none of those, the connected ad account's currency (what the spend card will show).
+    '' when nothing says; never guessed from the lesson material."""
+    try: prof = profile(user) if user else {}
+    except Exception: prof = {}
+    cur = offer_currency(prof, text)
+    if not cur:
+        try:
+            from . import settings as _st
+            cur = offer_currency(_st.get("business", {}) or {}, "")
+        except Exception: cur = ""
+    if not cur and ads:
+        try:
+            from . import meta_ads as _ma
+            cur = str(_ma._currency(_ma.mode()) or "").upper()
+        except Exception: cur = ""
+    from . import workers
+    return cur if cur in workers.SYMBOL else ""
+
+
+def ad_budget_currency(text, code):
+    """Budget amounts in running text ('$20/day', 'a daily budget of $50', 'CPL under $30') take the account currency's symbol. A relabel,
+    never a conversion, and only where the words around the amount are about ad budget or spend; other amounts are left as written."""
+    sym = symbol(code)
+    if not text or not sym: return text
+    def _f(m):
+        if m.group(1) == sym: return m.group(0)
+        s = m.string   # the amount's own sentence decides: "The offer is $497." next to a budget line is not a budget
+        a = max(s.rfind(x, 0, m.start()) for x in (". ", "! ", "? ", "\n", "; ")) + 1
+        ends = [i for i in (s.find(x, m.end()) for x in (". ", "! ", "? ", "\n", "; ")) if i != -1]
+        b = min(ends) if ends else len(s)
+        return sym + m.group(2) if _BUDGET_CTX.search(s[a:b]) else m.group(0)
+    return _MONEY_ANY.sub(_f, text)
+
+
 def currency_rule(code):
     sym = symbol(code)
     if not sym: return ""

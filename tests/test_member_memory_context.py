@@ -157,4 +157,5 @@ def test_offline_replay_never_shows_one_members_memory_shaped_answer_to_another(
         out_b = coach.run(q, None, b)   # AI off: B must not get A's memory-shaped answer replayed
         assert "roofing programme" not in out_b["answer"] and (out_b.get("replayed") or {}).get("run_id") != rid
         out_a = coach.run(q, None, a)   # A gets their own saved answer back, with today's rules applied
-        assert out_a["replayed"]["run_id"] == rid and "roofing" in out_a["answer"] and "Never send SMS to my leads" in out_a["answer"]
+        assert out_a["replayed"]["run_id"] == rid and "roofing" in out_a["answer"] and "From what you told me before" in out_a["answer"]
+        assert "saved rule" not in out_a["answer"]   # R9 (real-model review of b789e869): a rule is named only where a step was left out because of it

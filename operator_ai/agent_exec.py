@@ -97,6 +97,12 @@ def t_ex_connect(turn, sid, c, user):
 def t_ex_permission(turn, sid, c, user):
     from . import automation as _au
     aid = c.get("area") or area_from_text(turn.user_text)
+    if c.get("keeps_approval"):   # "never send without approval" on its own: that is already the rule, so say yes, not "No."
+        turn.step(sid, label="Sending stays on your approval", status="done", detail="locked: sends, posts, bookings, ad spend and money")
+        turn.say("Yes, and that is already how it works: anything that sends to a person, posts, publishes, books, or touches ad spend or money waits for your tap in the "
+                 "approval queue, every time. That can't be switched to automatic, for anyone. Drafting, research and building run on their own, and what they make "
+                 "waits for you as a draft. Tell me the job (for example 'follow up the leads who haven't replied') and I'll start it on that basis.")
+        return {"tool": "ex_permission", "final": True}
     if c.get("auto_send") or not aid:   # t214: "send my follow-ups automatically without asking me" -> honest no + what CAN run on its own
         turn.step(sid, label="Sending stays on your approval", status="done", detail="locked: sends, posts, bookings, ad spend and money")
         turn.say("No. Anything that sends to a person, posts, books, or touches ad spend or money always waits for your tap, and that can't be switched to automatic, for anyone. What does run on its own: drafting, research, building and in-app reminders "
@@ -188,11 +194,42 @@ R_GADS_RUN = re.compile(r"\b(?:make|create|build|launch|run|start|set up|put liv
 R_GADS_PERF = re.compile(r"\bhow (?:are|is)\b[^.?!\n]{0,15}\b" + GADS + r"|\b" + GADS + r"\b[^.?!\n]{0,15}\b(?:results|performance|stats|doing|report)\b", re.I)
 R_GADS_PAUSE = re.compile(r"\b(?:pause|stop|turn off|kill)\b[^.?!\n]{0,30}\bgoogle\b", re.I)
 
+# Real-model review of b789e869 (R1): "Follow up my leads. Never send without approval." / "Plan this week's posts, nothing publishes without
+# approval" restate the default as a CONSTRAINT on the job in the same message. They are not a question about approval rules and not a
+# request to send automatically (R_AUTOSEND read "send ... without approval" as one, and the job never ran). The negative must govern the
+# sending verb in the same clause: "don't ask me again, just send them without asking" is still the auto-send ask.
+_ACT = (r"(?:send|sends|sending|sent|post|posts|posting|posted|publish\w*|repl(?:y|ies|ying)|book\w*|launch\w*|spend\w*|spent|charg\w+|emails?|emailing|emailed|"
+        r"messag\w+|dm|text(?:s|ing|ed)?|go(?:es)?\s+(?:out|live)|going\s+(?:out|live)|contact\w*|reach(?:es)?\s+out)")
+_OKAY = (r"(?:my\s+|your\s+|an?\s+|the\s+|prior\s+|explicit\s+|written\s+|owner'?s?\s+|first\s+)*(?:approv\w+|ok(?:ay)?|sign[- ]?off|say[- ]so|permission|consent|go[- ]ahead|"
+         r"asking(?:\s+me)?(?:\s+first)?|checking(?:\s+with\s+me)?(?:\s+first)?|me\s+(?:approving|seeing|checking|signing|okaying)\b[^.?!;\n]{0,25})")
+R_KEEP_APPROVAL = re.compile(
+    r"\b(?:never|nothing|nobody|no[- ]one|none|don'?t|do\s+not|not|won'?t|will\s+not|must(?:n'?t|\s+not)|should(?:n'?t|\s+not)|can(?:'?t|not)|no\s+\w+)\b[^.?!;,\n]{0,45}?\b" + _ACT
+    + r"\b[^.?!;\n]{0,40}?\b(?:without|unless|until|before)\b\s+(?:i(?:'ve|\s+have)?\s+(?:approv\w+|ok(?:ay)?(?:ed|'d)?|sign\w*\s+off|said\s+(?:so|yes))|" + _OKAY + r")"
+    r"|\b(?:nothing|none\s+of\s+(?:it|this|them))\b[^.?!;,\n]{0,30}\bwithout\s+" + _OKAY, re.I)
+_CLAUSE = re.compile(r"(?<=[.!?;\n])\s+|\s+[-–—]+\s+|\s*[(),]\s*(?=(?:and\s+|but\s+)?(?:never|nothing|don'?t|do\s+not|no[- ]one|nobody|none|please\s+(?:never|don'?t|do\s+not))\b)"
+                     r"|\s+(?:and|but)\s+(?=(?:never|nothing|don'?t|do\s+not|nobody|no[- ]one)\b)", re.I)
+
+def keeps_approval(text):
+    """True when the message (re)states that sends / posts / spend wait for the owner's approval. A constraint, never an auto-send request."""
+    return bool(R_KEEP_APPROVAL.search(text or ""))
+
+def task_without_approval_rule(text):
+    """The message with its 'never send without approval' clause(s) removed, so the JOB it asks for is what gets routed ('' when the message
+    is only the rule). Text with no such clause comes back unchanged."""
+    t = (text or "").strip()
+    if not keeps_approval(t): return t
+    keep = [c.strip() for c in _CLAUSE.split(t) if c and c.strip() and not R_KEEP_APPROVAL.search(c)]
+    return re.sub(r"\s+", " ", " ".join(keep)).strip(" ,;-–—(")
+
 def fast(text, tid, user):
     t = (text or "").strip()
     if not t or "[Attached " in t or len(t) > 600 or user.get("role") not in ("owner", "coach"): return None
     def go(tool, **kw): return {"action": "tools", "say": "", "calls": [{"tool": tool, **kw}]}, "fast"
-    if R_AUTOSEND.search(t): return go("ex_permission", auto_send=True, area=area_from_text(t))
+    if keeps_approval(t):
+        rest = task_without_approval_rule(t)
+        if not rest or len(rest.split()) < 2: return go("ex_permission", keeps_approval=True, area=area_from_text(t))   # the rule alone: confirm it, plainly
+        t = rest                                                                                                    # a job with the rule attached: route the job
+    elif R_AUTOSEND.search(t): return go("ex_permission", auto_send=True, area=area_from_text(t))
     if R_PERM.search(t) and area_from_text(t): return go("ex_permission", area=area_from_text(t))
     if R_CONNECT.search(t) and not re.search(r"\b(?:meta|facebook ads|fb ads)\b", t, re.I) and area_from_text(t): return go("ex_connect", area=area_from_text(t))
     if NOT_ASK.search(t): return None
@@ -205,15 +242,49 @@ def fast(text, tid, user):
         if recurring and not getattr(f, "repeat_ok", False): continue
         r = f(t, tid, user)
         if r: return r
+    if not recurring and R_FOLLOWUP_NOW.search(t) and not R_FOLLOWUP_WRITE.search(t): return go("followups_now")   # a repeat ("every day ...") stays a schedule
     return None
 
+# R1: "follow up everyone who enquired" as a one-off job. Drafts only, through the same sweep the daily schedule and the goal engine use.
+_WHO = r"(?:leads?|enquir\w+|inquir\w+|prospects?|people|everyone|everybody|contacts?|anyone)"
+R_FOLLOWUP_NOW = re.compile(
+    r"\bfollow(?:ing)?[- ]?up\s+(?:with\s+|on\s+)?(?:(?:my|the|our|all|every|each|any|those|these|old|new|open|cold|warm)\s+){0,3}" + _WHO + r"\b"
+    r"|\b(?:chas(?:e|ing)(?:\s+up)?|nudg(?:e|ing)|re-?engag(?:e|ing)|get(?:ting)?\s+back\s+to|check(?:ing)?\s+back\s+(?:in\s+)?with)\s+(?:(?:my|the|our|all|every|each|any|those|these|old|open|cold)\s+){0,3}"
+    + _WHO + r"\b", re.I)
+R_FOLLOWUP_WRITE = re.compile(r"\b(?:sequences?|scripts?|templates?|cadence|sop|system|automation|workflow|strategy|plan|campaign)\b", re.I)   # those are pieces to build, not a sweep
+
+def t_followups_now(turn, sid, c, user):
+    """One follow-up sweep, now: a value-led draft per stale open lead into the approval queue. Nothing is sent from here."""
+    if not _owner_or_coach(turn, sid, user, "Drafting lead follow-ups"): return {"tool": "followups_now", "final": True}
+    from . import lead_followups as LF
+    turn.step(sid, label="Reading your open leads and drafting follow-ups", status="running", tool="followups_now")
+    try: nd = LF.days(turn.user_text)
+    except Exception: nd = None
+    r = LF.sweep(n_days=nd, owner=user.get("username"))
+    sk = {k: v for k, v in (r.get("skipped") or {}).items() if v}
+    why = ", ".join(f"{v} {k.replace('_', ' ')}" for k, v in sorted(sk.items()))
+    turn.step(sid, label=f"Follow-ups: {r['drafted']} drafted, {r['checked']} checked", status="done", tool="followups_now", detail="drafts only; nothing sent")
+    if not r["checked"]:
+        turn.say("There are no open leads on record, so there was nobody to follow up and nothing was drafted. Add or import your leads (Leads), or connect your CRM, "
+                 "and ask again. Nothing was sent.")
+    elif not r["drafted"]:
+        turn.say(f"I checked {r['checked']} open lead{'s' if r['checked'] != 1 else ''} and drafted nothing" + (f": {why}" if why else "") + ". "
+                 "A lead contacted recently, with a follow-up already waiting, or with no contact detail is held rather than chased. Nothing was sent.")
+    else:
+        turn.say(f"I checked {r['checked']} open lead{'s' if r['checked'] != 1 else ''}: {r['drafted']} follow-up draft{'s are' if r['drafted'] != 1 else ' is'} waiting in your approval queue"
+                 + (f"; not drafted: {why}" if why else "") + ". Each one sends only when you approve it. Nothing was sent.")
+    return {"tool": "followups_now", "checked": r["checked"], "drafted": r["drafted"], "queue_ids": r.get("queue_ids") or [], "final": True}
+
 EXTRA_FAST = []          # later areas append their routers
-TOOLS = {"ex_connect": t_ex_connect, "ex_permission": t_ex_permission, "gads_run": t_gads_run, "gads_perf": t_gads_perf, "gads_pause": t_gads_pause}
-LABELS = {"ex_connect": "Connections", "ex_permission": "Connections", "gads_run": "Google Ads", "gads_perf": "Google Ads", "gads_pause": "Google Ads"}
+TOOLS = {"ex_connect": t_ex_connect, "ex_permission": t_ex_permission, "gads_run": t_gads_run, "gads_perf": t_gads_perf, "gads_pause": t_gads_pause,
+         "followups_now": t_followups_now}
+LABELS = {"ex_connect": "Connections", "ex_permission": "Connections", "gads_run": "Google Ads", "gads_perf": "Google Ads", "gads_pause": "Google Ads",
+          "followups_now": "Lead follow-ups"}
 TOOL_DOC = """- gads_run: write a Google Search ad + keywords and launch it (one-tap spend approval). "make me google ads and run them at £20/day". args: none
 - gads_perf: Google Ads results with verdicts. gads_pause: line up a pause of losing Google campaigns for approval. args: none
 - ex_connect: connect an outside tool (google_ads, tiktok_ads, email_send, social_meta, ghl_full, booking, stripe_pay, sheets, notify, publish_site, social_schedule). args: {"area": "..."}
-- ex_permission: show/set the owner's standing permission for an area (off by default). args: {"area": "..."}"""
+- ex_permission: show/set the owner's standing permission for an area (off by default). args: {"area": "..."}
+- followups_now: draft a follow-up for every open lead that has gone quiet, into the approval queue (drafts only, nothing sent). "follow up everyone who enquired". args: none"""
 
 def add_area_chat(tools, label, router, doc):
     """Called by each area module's chat(X): its tools, router and one TOOL_DOC line."""

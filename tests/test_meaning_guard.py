@@ -65,6 +65,7 @@ def _member(monkeypatch, answer, programme=True):
 
 def test_red_sentence_through_the_real_coach_best_practice_path(monkeypatch):
     _member(monkeypatch, RED.replace("your SOP", "your SOP [S1]") + " Your move today: check the list.")
+    monkeypatch.setattr(coach, "inline_refs", lambda q: False)   # R6 made inline markers the default; this test is about the source-free path keeping the opt-out clause
     r = NS(note=lambda *a, **k: None, tool=lambda name, args, fn, **k: fn(), llm_used=[])
     out = coach._best_practice("How should I run follow-up?", r)
     assert out and RED_CLAUSE in out and "[S" not in out and "as explained in your SOP" not in out

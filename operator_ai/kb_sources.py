@@ -145,15 +145,29 @@ def store_managed(kb=None):
     the one-disk deploy (Render: OPERATOR_DATA_DIR=/data, store at /data/knowledge_store, KB_DIR defaults to /data/kb while the sync
     source is /app/data/kb). Before this the deploy read a stale /data/kb/ACTIVE.json, so ads_library (and every visual note) was 0
     on live although the promoted view c0031739 carries 4584 ads_library docs. A test fixture pointing KB_DIR elsewhere is still
-    read as-is (its store is not under its data dir)."""
+    read as-is (its store is not under its data dir).
+    Third case (real-model review of b789e869, R12): the operator named a store (OPERATOR_KNOWLEDGE_STORE) and did NOT name a KB dir
+    (OPERATOR_KB_DIR), and that store's view carries a promoted KB. An isolated server on a fresh data dir then reads the hydrated
+    store instead of an empty DATA_DIR/kb ('ads_library has 0 active docs'). An explicit OPERATOR_KB_DIR still wins."""
     kb = Path(config.KB_DIR) if kb is None else Path(kb)
     try:
         if kb.resolve() == Path(config.KB_STORE_SOURCE).resolve(): return True
         data = Path(config.DATA_DIR).resolve()
         store = Path(config.KNOWLEDGE_STORE).resolve()
-        return kb.resolve() == data / "kb" and (store == data / "knowledge_store" or data in store.parents) \
-            and (Path(config.STORE_VIEW) / "kb" / "ACTIVE.json").exists()
+        has_view = (Path(config.STORE_VIEW) / "kb" / "ACTIVE.json").exists()
+        if kb.resolve() == data / "kb" and (store == data / "knowledge_store" or data in store.parents) and has_view: return True
+        return bool(getattr(config, "KS_EXPLICIT", False) and not getattr(config, "KB_DIR_EXPLICIT", False) and kb.resolve() == data / "kb" and has_view)
     except OSError: return False
+
+def read_reason():
+    """Why the KB is read from where it is, in one plain line (startup log, /ready)."""
+    kb = Path(config.KB_DIR); view = Path(config.STORE_VIEW) / "kb"
+    if store_managed(kb): return f"reading the knowledge store's promoted view ({view})"
+    has_view = (view / "ACTIVE.json").exists()
+    if getattr(config, "KB_DIR_EXPLICIT", False):
+        return f"OPERATOR_KB_DIR is set, so {kb} is read as-is" + (f"; the store's promoted KB at {view} is NOT read (unset OPERATOR_KB_DIR to read it)" if has_view else "")
+    if not has_view: return f"reading {kb}: the knowledge store at {config.KNOWLEDGE_STORE} has no promoted KB view (views/current/kb/ACTIVE.json is missing)"
+    return f"reading {kb}; the store's promoted KB at {view} is NOT read (set OPERATOR_KNOWLEDGE_STORE to that store, without OPERATOR_KB_DIR, to read it)"
 
 def manifest_path(cid): return Path(config.KB_DIR) / cid / "manifest.jsonl"   # ingestion write side
 

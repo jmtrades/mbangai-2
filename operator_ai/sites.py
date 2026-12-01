@@ -64,7 +64,7 @@ def _rules_copy(kind, md, prof, lock, title):
     bullets = [b for b in bullets if 18 <= len(b) <= 160 and not _INTERNAL_LINE.search(b)][:12]   # build1: no coaching-internal lines on a buyer page
     offer = (lock or {}).get("offer") or prof.get("offer") or "the programme"
     mech = (lock or {}).get("mechanism") or prof.get("mechanism") or ""
-    niche = prof.get("niche") or "business owners"
+    niche = prof.get("niche") or __import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners")
     # master I-2: the generic "a predictable way to win clients" made the copy gate hold the whole register/confirm page ("check back soon").
     # Without a saved result, use the build's own promise (the first plain line under the title), else a neutral phrase.
     para = next((l for l in lines if l and not l.startswith("#") and not re.match(r"^(?:[-*]|\d+[.)])\s", l) and 10 <= len(l) <= 140), "")

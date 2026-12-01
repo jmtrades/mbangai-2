@@ -23,6 +23,20 @@
 
 A white-label, agentic AI operator for a growth-operator training programme. It runs on the programme's own course transcripts and SOPs. The brand is configurable (`OPERATOR_BRAND`, default "MBang AI"). It is a separate app from GrowthOps: own repo, own venv, own data dir, own port.
 
+## Setup (after cloning)
+
+The knowledge store is committed in `data/knowledge_store`; eight of its large files are Git LFS objects. Install the LFS filters once and
+pull them, or the store holds 130-byte pointer files instead of the data and the app answers from an incomplete library:
+
+```bash
+git lfs install && git lfs pull
+python scripts/ks_hydration_check.py     # "HYDRATED": all 8 payloads present, none a pointer, hashes match
+```
+
+`/ready` reports this too: when the filters were never installed it answers 503 with `lfs.message` naming the pointer files and the command
+above. To read the knowledge base from a store somewhere else, set `OPERATOR_KNOWLEDGE_STORE` to it and leave `OPERATOR_KB_DIR` unset
+(an explicit `OPERATOR_KB_DIR` is always read as-is); the startup line `library health` says which one is being read and why.
+
 ## Run
 
 ```bash

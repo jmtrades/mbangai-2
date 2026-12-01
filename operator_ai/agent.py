@@ -486,6 +486,12 @@ class Turn:
             from . import meaning_guard as _mg
             self.text, _h = _mg.honour(self.text, Turn.constraints(self))
         except Exception: pass
+        try:   # R10: ad budgets in a reply are written in the account's currency ('$20/day' for a GBP account becomes '£20/day'; a relabel)
+            _u = getattr(self, "user", None)
+            if isinstance(_u, dict) and _u.get("username") and self.text:
+                _cur = member_context.account_currency(_u["username"], getattr(self, "user_text", None))
+                if _cur: self.text = member_context.ad_budget_currency(self.text, _cur)
+        except Exception: pass
         if self.text != start:
             self.stream_fixups = getattr(self, "stream_fixups", 0) + 1
             self.emit({"t": "final_text", "text": self.text, "orig": len(start)})
@@ -916,6 +922,12 @@ def plan(text, tid, user):
         from . import agent_roleplay as _rp
         rp = _rp.fast(t0, tid, user)
         if rp: return rp
+    except Exception: traceback.print_exc()
+    try:   # R1 (real-model review of b789e869): "…never send without approval" is a constraint on the job, so the JOB is what gets routed
+        from . import agent_exec as _axr
+        job = _axr.task_without_approval_rule(t0)
+        if job and job != t0 and len(job.split()) >= 2: return plan(job, tid, user)
+    except RecursionError: raise
     except Exception: traceback.print_exc()
     if tid and GO_BUILD.match(t0) and len(t0.split()) <= 8:
         po = _pending_offer(tid)
@@ -1492,7 +1504,7 @@ def _kinetic_lines(hook, head, offer, cta):
 
 def _ad_copy(item, prof):
     from . import inhouse_ad as I
-    offer = str(prof.get("offer") or "the programme"); niche = str(prof.get("niche") or prof.get("avatar") or "business owners")
+    offer = str(prof.get("offer") or "the programme"); niche = str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners"))
     base = I.default_copy(offer, niche)
     hook = str(item.get("hook") or ""); head = str(item.get("headline") or "") or hook
     if not _GUAR.search(json.dumps(prof, default=str)):   # a promise the business never made doesn't go on a rendered ad
@@ -1537,7 +1549,7 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
     try: prof = member_context.profile(user)   # P9 #13
     except Exception: prof = {}
     if not pkg:   # outline-only build (AI off): still hand over real creatives, from plain lines built on the profile
-        niche = str(prof.get("niche") or prof.get("avatar") or "business owners"); result = str(prof.get("result") or ""); offer = str(prof.get("offer") or "the programme")
+        niche = str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners")); result = str(prof.get("result") or ""); offer = str(prof.get("offer") or "the programme")
         pkg = [{"angle": "The problem", "hook": "One clear plan beats ten random tactics.", "headline": f"{niche[:1].upper() + niche[1:]}: stop guessing what works", "aspect": "4:5"},
                {"angle": "The plan", "hook": "Simple steps, in the right order, built for your week.", "headline": f"The step-by-step plan for {result}" if result else "The step-by-step plan, built around your week", "aspect": "1:1"},
                {"angle": "Next step", "hook": "Watch the free training and decide for yourself.", "headline": f"See how {offer} works", "aspect": "9:16"}]
@@ -2176,7 +2188,7 @@ def _creative_brief(kind, req, user):
     """Turn 'make me a video ad' into a concrete, ad-safe text-to-image/video prompt from the saved profile."""
     try: prof = member_context.profile(user)   # P9 #13
     except Exception: prof = {}
-    offer = str(prof.get("offer") or "a coaching programme"); niche = str(prof.get("niche") or prof.get("avatar") or "business owners")
+    offer = str(prof.get("offer") or "a coaching programme"); niche = str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners"))
     fb_head = re.sub(r"\s+", " ", f"{offer}".strip())[:48]
     fallback = ({"prompt": f"Scroll-stopping square ad graphic for {offer} aimed at {niche}. Bold clean headline text '{fb_head}', high-contrast editorial layout, "
                            "one striking object metaphor for the transformation, warm studio lighting, premium magazine look, generous negative space.", "headline": fb_head, "angle": "The offer, stated plainly"}
@@ -2261,7 +2273,7 @@ def t_creative(turn, sid, c, user):
             try: prof = member_context.profile(user)   # P9 #13
             except Exception: prof = {}
             turn.step(sid, label="Planning the 10-15 s cut: hook, shots, captions, voice-over", status="running")
-            cp = creative_cut.plan(req, mbang._context(user["username"]), str(prof.get("offer") or "the programme"), str(prof.get("niche") or prof.get("avatar") or "business owners"), aspect)
+            cp = creative_cut.plan(req, mbang._context(user["username"]), str(prof.get("offer") or "the programme"), str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners")), aspect)
             cut = creative_cut.new_cut(cp, user["username"])
             turn.emit({"t": "card", "kind": "cut_plan", "cut": creative_cut.public(cut), "credits_per_shot": creative_jobs.C.HIGGSFIELD_QUALITY["video"]["credits"]})
         except Exception: traceback.print_exc()

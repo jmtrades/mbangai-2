@@ -208,3 +208,31 @@ Full suite on f962d961 (657 files): no blocked-network error. test_L04_charge_le
 Left as is: with a webinar named, the classifier still drops follow-up / reporting.
 Reviewer rerun: python scripts/e2e_http_goals.py --sig 39705b8a4cfe --pack-root <live data dir> --kb-dir <live data dir>/kb
 Pushed to windows-local-setup only. Not merged, not deployed. Live stays 5b679e4d.
+
+2026-11-30 Europe/London (GMT) | Claude Code | session 18: real-model review of b789e869 (R1-R13)
+Reviewer ran xAI grok-4.20 on b789e869 (123 calls, full live pack). No model call and no spend from this session; every fix is tested offline.
+R1 "never send without approval" / "nothing publishes without approval" is a constraint on the job: the clause is taken out before routing
+   (agent_exec.task_without_approval_rule, agent.plan), so the follow-up / report / posts job runs. The rule alone gets "yes, that is how it
+   works". The auto-send ask still gets the no. New chat tool followups_now: one sweep, drafts only.
+R2 Goal classifier: chase / nudge / re-engage / get back to / went quiet / "enquired but didn't" are follow-ups; weekly summary / report of /
+   report ... every week are reporting. "Qualify inbound enquiries" stays qualification.
+R3 library_licences.allowed(): licensed by absolute prefix here or by the same store-relative path (after views/<view>/), used by
+   goal_jobs.cites_for and member_method. A failed citation search is on the plan (knowledge.errors); 0 cites says why (why_uncited).
+R4 mbang.render: a draft with no [S#] gets refs only where a retrieved passage states the line (tools.support_citations); with none, the
+   document says "No sources cited..." under Sources. mbang.save records sources_count / uncited on every saved document.
+R5 provenance: unconfirmed course material reads "Taught in the course (source unconfirmed)"; notes, summaries of outside material and
+   public videos read "Reference material (outside source, not a course lesson)". The old label is gone (webinar chain too).
+R6 coach.inline_refs: [S#] stay inline by default (owner workspace, programme members); markers with no citation behind them are removed.
+   OPERATOR_MEMBER_CITES=0 turns them off. Buyer workspaces and voice keep source-free text. This reverses the Package 03 default.
+R7/R8 operator_ai/business_fit.py: business type from the member's own words; onboarding sections and brief for a patient / member / student
+   (no logins, list size, conversion rates, contract), agency hand-over lines removed from a consumer onboarding document; audience from
+   the member's facts (never "business owners" for a consumer offer); first-person experience claims only from what the member supplied.
+   Not verified with the model on: the brief and the deterministic nets are tested, the model's output is not.
+R9 An approval rule is not a content rule (meaning_guard.is_approval_rule); the rules-only addendum no longer lists saved rules.
+R10 member_context.account_currency / ad_budget_currency: ad budgets in replies and saved ads documents use the account currency (relabel).
+R11 No finished creative: chat offers to make the ads and "yes" runs meta_make_run with the original ask; the goal-engine stop names it.
+R12 OPERATOR_KNOWLEDGE_STORE set and OPERATOR_KB_DIR not set = read that store's KB view. Explicit OPERATOR_KB_DIR still wins;
+    library health carries "why". tests/conftest.py names its own KB dir so the suite does not read the live library.
+R13 operator_ai/lfs_check.py: /ready carries lfs{} and is 503 with the reason and "git lfs install && git lfs pull" when payloads are
+    pointer files; startup logs it. README, deploy/README, docs/DEPLOYMENT_LINUX give both commands.
+Tests: tests/test_realmodel_review_r1_r13.py (64). Three older tests follow the new R6 / R9 contract.

@@ -140,7 +140,17 @@ def _propose_launch(turn, sid, user, text, crs):
         turn.step(sid, label="Launch plan needs a fix first", status="blocked", detail=spec["problems"][0][:160])
         pub = {"id": None, "kind": "launch", "status": "draft", "mode": spec["mode"], "spec": {**spec, "creatives": [{k: v for k, v in x.items() if k not in ("path", "thumb")} for x in spec["creatives"]]}, "summary": summ, "progress": []}
         turn.emit({"t": "card", "kind": "meta_preview", "action": pub, "problems": spec["problems"], "can_approve": False, "status": ma.status()})
-        turn.say("Before I can launch: " + " ".join(spec["problems"]) + _send_note(text))
+        if not spec["creatives"]:
+            # R11 (real-model review of b789e869): no finished creative is not the end of the job. Offer the next step and arm it, so
+            # "yes" makes the ads and brings the launch back on one approval card (nothing is launched or spent by making them).
+            others = [p for p in spec["problems"] if not p.startswith("No finished ad creative")]
+            turn.say("There's no finished ad creative yet, so there is nothing to launch and nothing was spent. Next step: I can make the ads for you now "
+                     "from your offer, then bring the launch back here on one approval card. Shall I make them? Say yes, or 'make me ads and run them'."
+                     + ((" Also needed before launch: " + " ".join(others)) if others else "") + _send_note(text))
+            turn.emit({"t": "offer_build", "say": "On it. Making the ads now; the launch comes back here for your approval.",
+                       "calls": [{"tool": "meta_make_run", "prompt": text}]})
+        else:
+            turn.say("Before I can launch: " + " ".join(spec["problems"]) + _send_note(text))
         sug = ["Make me ads and run them"] if not spec["creatives"] else []
         if any("link" in p for p in spec["problems"]): sug.append("Run them to https://")
         turn.emit({"t": "suggest", "items": sug + ["Connect Meta"]})
@@ -165,7 +175,7 @@ def t_meta_make_run(turn, sid, c, user):
     """'Make me ads and run them': generate creatives, wait for them, then put a launch on one-tap approval."""
     if not _guard(turn, sid, user, "Launching ads"): return {"tool": "meta_make_run", "status": "not_allowed", "final": True}
     from . import creative_jobs
-    text = turn.user_text or ""
+    text = str(c.get("prompt") or "") or turn.user_text or ""   # R11: an accepted "shall I make them?" carries the original ask, not the word "yes"
     kind = "video" if re.search(r"\bvideos?\b", text, re.I) else "image"
     n = 1 if kind == "video" or not re.search(r"\b(?:ads|creatives|a few|some|two|2|three|3|couple)\b", text, re.I) else 2
     brief = re.split(r"\b(?:and|then)\s+(?:run|launch|publish|put)\b", text, maxsplit=1, flags=re.I)[0]

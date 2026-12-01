@@ -10,7 +10,26 @@ ownership claim. Which material is really his own is an open question for MBang 
 import re
 
 CONFIRMED, UNCONFIRMED = "mbang_confirmed", "source_unconfirmed"
-NEUTRAL = "Method taught in the course"      # label for unconfirmed material with no named method
+# Real-model review of b789e869 (R5): 88 of 89 coaching citations read "Method taught in the course" while their provenance was
+# source_unconfirmed, including summaries of outside books and web articles. The label now says what the provenance says:
+#   a course lesson / SOP / portal module that is not confirmed as the programme's own -> NEUTRAL (taught in the course, source unconfirmed)
+#   anything that is not a course lesson (notes, reading, summaries of outside material, public videos) -> REFERENCE
+NEUTRAL = "Taught in the course (source unconfirmed)"      # unconfirmed course material with no named method
+REFERENCE = "Reference material (outside source, not a course lesson)"
+COURSE_CORPORA = ("course", "sops", "kajabi")
+_OUTSIDE = re.compile(r"\b(?:book|books|summar(?:y|ies)|article|articles|blog|recommended (?:material|reading)|reading list|further reading|podcast|newsletter)\b", re.I)
+_COURSE_HOST = re.compile(r"kajabi|wistia|skool", re.I)
+
+def source_class(c):
+    """'course' | 'reference' for an owner-licensed chunk: is this passage a lesson the course teaches, or outside material kept with it?"""
+    corpus = getattr(c, "corpus", "course") or "course"
+    if corpus not in COURSE_CORPORA: return "reference"
+    if getattr(c, "kind", "") == "article" and str(getattr(c, "doc_type", "") or "") in ("reading", "summary", "article", "show_notes"): return "reference"
+    url = str(getattr(c, "url", "") or "")
+    if url and not _COURSE_HOST.search(url): return "reference"
+    title = f"{getattr(c, 'title', '')} {getattr(c, 'internal_title', '')}"
+    stem = str(getattr(c, "path", "") or "").replace("\\", "/").rsplit("/", 1)[-1].replace("_", " ")
+    return "reference" if _OUTSIDE.search(f"{title} {stem}") else "course"
 OWN = "Programme method"                      # label for material he has confirmed as his own
 
 # Named methods: key -> (pattern, neutral label, status, internal basis). Order matters only for display.
@@ -57,7 +76,7 @@ def for_chunk(c):
     unconf = [k for k in named if METHODS[k][2] == UNCONFIRMED]
     prov = UNCONFIRMED if unconf or doc == UNCONFIRMED else CONFIRMED
     if prov == CONFIRMED: label = OWN
-    else: label = METHODS[unconf[0]][1] if unconf else (METHODS[named[0]][1] if named else NEUTRAL)
+    else: label = METHODS[unconf[0]][1] if unconf else (METHODS[named[0]][1] if named else (REFERENCE if source_class(c) == "reference" else NEUTRAL))
     return prov, label, [{"method": METHODS[k][1], "provenance": METHODS[k][2]} for k in named]
 
 # Ownership claims attached to an unconfirmed method, or a generic "MBang's method", in student-facing text.

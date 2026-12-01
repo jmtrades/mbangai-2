@@ -27,7 +27,7 @@ LOCKED = {
 }
 TOOL_KIND = {
     **{t: "research" for t in ("research", "browse", "client_research", "prospect_find", "find_leads", "screen_applicants")},
-    **{t: "draft" for t in ("review_work", "review_call", "video_review", "edit", "email_sequence", "social_schedule_plan", "scaling_plan", "report_now", "plan_goal", "hire")},
+    **{t: "draft" for t in ("review_work", "review_call", "video_review", "edit", "email_sequence", "social_schedule_plan", "scaling_plan", "report_now", "plan_goal", "hire", "followups_now")},
     **{t: "schedule" for t in ("schedule",)},
     **{t: "build" for t in ("build", "creative", "video_ads", "funnel_edit", "assistant_create", "goal_start")},
     **{t: "send" for t in ("email_send", "notify_send", "social_reply", "ghl_enroll", "ghl_add", "calendly_link")},

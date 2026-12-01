@@ -12,7 +12,7 @@ from . import config, db, critique, tools, settings, guardrails
 from .runtime import Run, scrub
 
 # Mixed sources (library SOP + signed SOPs + lessons) -> provenance unconfirmed -> neutral label, no ownership claim.
-METHOD = {"label": "Method taught in the course", "provenance": "source_unconfirmed", "internal": "MBang programme: Mastering Webinars SOP structure + signed Show Rate/VSL SOPs + course rulebook + Kajabi lessons"}
+METHOD = {"label": __import__("operator_ai.provenance", fromlist=["NEUTRAL"]).NEUTRAL, "provenance": "source_unconfirmed", "internal": "MBang programme: Mastering Webinars SOP structure + signed Show Rate/VSL SOPs + course rulebook + Kajabi lessons"}
 MW = "Mastering Webinars SOP (library)"; RB = "Programme rulebook (course)"; LRN = "Kajabi learnings (programme notes)"
 SR = "Show Rate & Connection Rate guide (signed)"; VSL = "Mastering VSLs (signed)"; IT = "If This Then That SOP (library)"
 

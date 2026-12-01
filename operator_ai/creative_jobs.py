@@ -563,7 +563,7 @@ def _copy_for(j):
         from . import mbang
         prof = member_context.profile(j.get("user") or "-"); ctx = mbang._context(j.get("user") or "-")
     except Exception: pass
-    c, _ = I.write_copy(j["kind"], ((j.get("ask") or "") + "\nCREATIVE IDEA: " + (j.get("brief") or "")).strip(), ctx, str(prof.get("offer") or "the programme"), str(prof.get("niche") or "business owners"))
+    c, _ = I.write_copy(j["kind"], ((j.get("ask") or "") + "\nCREATIVE IDEA: " + (j.get("brief") or "")).strip(), ctx, str(prof.get("offer") or "the programme"), str(prof.get("niche") or __import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners")))
     return c
 
 def _copy_charged(j, jid):

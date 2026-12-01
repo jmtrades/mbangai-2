@@ -1,6 +1,7 @@
 import os, sys, tempfile
 _tmp = tempfile.mkdtemp(prefix="opai_test_")
 os.environ["OPERATOR_DATA_DIR"] = _tmp            # never touch the live data dir
+os.environ.setdefault("OPERATOR_KB_DIR", os.path.join(_tmp, "kb"))   # R12: the suite's KB is its own (empty) dir, named explicitly, so a gate run that sets OPERATOR_KNOWLEDGE_STORE does not pull the full live library into every test
 os.environ.setdefault("OPERATOR_DEMO_DB", os.path.join(_tmp, "operator.db"))   # older test files: one file (tests/test_demo_split.py splits it)
 os.environ.setdefault("OPERATOR_AGENTPC_BASE", os.path.join(_tmp, "agentpc-off"))   # agentpc-v1: suite never touches a real member-computer base
 os.environ["OPERATOR_AD_CAPS_DEFAULT"] = '{"max_daily_budget": 1000000, "max_increase_pct": 1000000, "max_changes_per_day": 200}'   # legacy tests; test_spend_guard sets strict caps

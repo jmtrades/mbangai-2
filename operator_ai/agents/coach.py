@@ -137,9 +137,9 @@ def _memory_addendum(mem, question):
         from .. import agent_memory
         lines = []
         if mem.get("facts"): lines.append("From what you told me before: " + "; ".join(agent_memory.as_you(f).rstrip(".") for f in mem["facts"]) + ".")
-        q = set(_mg._cwords(question))
-        rel = [r for r in mem.get("rules") or [] if q & _mg._cwords(r)] or (mem.get("rules") or [])[:1]
-        if rel: lines.append("Your saved rule" + ("s" if len(rel) > 1 else "") + ", which this keeps to: " + "; ".join(f'"{r.rstrip(".")}"' for r in rel[:3]) + ".")
+        # R9 (real-model review of b789e869): a saved rule is named only where a step was actually left out because of it. That note is
+        # written by meaning_guard.honour at the place the step stood; nothing here lists the member's rules under an unrelated answer
+        # (before, the first saved rule was appended to every rules-only answer, whether or not it had anything to do with the question).
         return "\n\n".join(lines)
     except Exception:
         return ""
@@ -347,8 +347,10 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             if len(_kept) != len(cites): r.note(f"Citations: {len(cites) - len(_kept)} without a verified verbatim quote were dropped.")
             cites = _kept
         except Exception: pass
-    if answer and not visible_refs(question):   # Package 03: member text is source-free by default; `citations` above keep the provenance
+    if answer and not (inline_refs(question) and cites):   # no citation behind the text (or markers switched off): source-free, as Package 03
         answer = _mg.strip_pointers(answer)
+    elif answer:   # R6: each claim keeps its [S#]; a marker whose citation was dropped above goes with it
+        answer = keep_refs(answer, [c.get("ref") for c in cites])
     translated = False
     if src_lang != "en" and answer and (not note or demo_ai):   # AI budget on: translate the cited answer into the student's language (row 34)
         from .. import translate as _tr
@@ -444,6 +446,28 @@ def visible_refs(question):
     if v == "1": return True
     if v == "0": return False
     return bool(_SRC_Q.search(question or ""))
+
+def inline_refs(question):
+    """Real-model review of b789e869 (R6): written answers keep their inline [S#] markers, so each claim maps to the source in the
+    citations list beside it. On by default for the owner workspace and programme members; OPERATOR_MEMBER_CITES=0 switches them off,
+    =1 forces them. A buyer / white-label workspace keeps the earlier rule (source-free text unless the member asks where it comes from),
+    and so does anything spoken (voice uses visible_refs)."""
+    v = os.environ.get("OPERATOR_MEMBER_CITES")
+    if v == "1": return True
+    if v == "0": return False
+    try:
+        from .. import tenancy as _tn
+        if _tn.is_client() and not _tn.is_programme(): return bool(_SRC_Q.search(question or ""))
+    except Exception: pass
+    return True
+
+def keep_refs(text, refs):
+    """Inline markers that point at a citation the answer really carries stay; a marker with no citation behind it is removed."""
+    refs = {str(x) for x in refs or () if x}
+    def _f(m):
+        keep = [x.strip() for x in re.split(r"[,;]", m.group(1)) if x.strip() in refs]
+        return "[" + ", ".join(keep) + "]" if keep else ""
+    return re.sub(r"[ \t]+([.,;:!?])", r"\1", tools.REF.sub(_f, text or ""))
 
 def final_rescrub(known=""):
     """The coach's own non-dropping clean-ups, re-applied to a sentence the meaning guard restores."""
@@ -1277,7 +1301,7 @@ def _best_practice(question, r=None, history=None):
         if r is not None: r.method_cites = member_method.public_cites(nm, used, ans)
         if r is not None and vstate["used"]: _attach_still(r, nm)
         if r: r.note(f"Programme member: {len(used)} lesson/SOP citation(s) kept after verification.")
-        if not visible_refs(question): ans = _mg.strip_pointers(ans)   # Package 03: refs live in method_cites (payload); the text is source-free unless asked
+        if not (inline_refs(question) and used): ans = _mg.strip_pointers(ans)   # R6: verified [S#] stay inline beside method_cites; with none (or switched off) the text is source-free
     elif cite:
         ans = tools.REF.sub("", ans)
     if r is not None and vstate["used"]: r.member_stills = member_stills(r)   # P9 #1: stills reach every member, not only via a citation

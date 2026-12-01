@@ -15,7 +15,7 @@ sudo -u operator mkdir -p /srv/operator-ai/{app,data,backups}
 # 2. code + the permanent knowledge store: a git checkout of the release pin WITH its LFS payloads
 #    (data/knowledge_store is committed; its 8 large payloads are Git LFS objects). App state lives in /srv/operator-ai/data.
 sudo -u operator git clone <repo-url> /srv/operator-ai/app
-cd /srv/operator-ai/app && sudo -u operator git checkout <release-commit> && sudo -u operator git lfs pull
+cd /srv/operator-ai/app && sudo -u operator git checkout <release-commit> && sudo -u operator git lfs install --local && sudo -u operator git lfs pull
 #    web UI: build once on the server (node 20) or copy web/dist from the box
 cd /srv/operator-ai/app/web && npm ci && npm run build
 # 3. knowledge store hydration (course transcripts, SOPs, method and KB are read from its views/current; licence: owner tenant only)
@@ -51,7 +51,7 @@ Firewall: open 80 and 443 only. Port 8850 listens on 127.0.0.1.
 
 ## B. Docker Compose
 ```bash
-git lfs pull && python scripts/ks_hydration_check.py             # the store the container will mount, hydrated
+git lfs install && git lfs pull && python scripts/ks_hydration_check.py             # the store the container will mount, hydrated
 cp deploy/.env.template deploy/.env && chmod 600 deploy/.env    # fill OPERATOR_DOMAIN, ACME_EMAIL, XAI_API_KEY
 OPERATOR_KS_HOST_DIR=$PWD/data/knowledge_store \
   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build

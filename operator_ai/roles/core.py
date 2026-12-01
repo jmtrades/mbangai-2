@@ -81,7 +81,7 @@ def facts(username, request=""):
     try:   # t214 round 4: what the member told us in chat ("I sell X for £349", "my ideal client is Y") is in member memory; use it before generic defaults
         mf = memory_facts(username); p = {**{k: v for k, v in mf.items() if v}, **{k: v for k, v in p.items() if v}}
     except Exception: pass
-    niche = r["audience"] or p.get("niche") or p.get("avatar") or "business owners"
+    niche = r["audience"] or __import__("operator_ai.business_fit", fromlist=["x"]).audience(p, default="business owners")
     return {"offer": str(r["offer"] or p.get("offer") or p.get("offer_name") or "your programme"), "niche": str(niche),
             "avatar": str(r["audience"] or p.get("avatar") or p.get("niche") or "your ideal client"), "price": str(r["price"] or p.get("price") or ""),
             "promise": str(r["promise"] or p.get("promise") or p.get("outcome") or "a predictable result"),

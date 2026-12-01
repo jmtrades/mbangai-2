@@ -61,8 +61,10 @@ def notes_meta(question, k=5, maxc=520):
         return []
     _n = lambda x: str(x or "").replace("\\", "/")   # one separator on both sides (Windows chunk paths use '\', roots end in '/')
     roots = tuple(_n(x) for x in _roots()); sop = _n(config.SOPS_DIR)
+    from . import library_licences as _LL
+    _lic = lambda p: _LL.allowed(p, roots)   # R3: by absolute prefix here, or the same store-relative path when the pack was built under another root
     if not roots: return []   # every source switched Off: members get solid general practice, no notes, no refs
-    hits = [h for h in hits if _n(getattr(h["chunk"], "path", "")).startswith(roots)]
+    hits = [h for h in hits if _lic(getattr(h["chunk"], "path", ""))]
     hits, _ = guardrails.screen_results(hits)
     top = max([h.get("score", 0) for h in hits] or [0])
     out, per = [], {}
@@ -71,7 +73,7 @@ def notes_meta(question, k=5, maxc=520):
         from . import mbang_method as _mm
         md = _mm.source_docs(question)
         if md:
-            fh = [h for h in ix.search(question, k=6, doc_ids=md) if _n(getattr(h["chunk"], "path", "")).startswith(roots)]
+            fh = [h for h in ix.search(question, k=6, doc_ids=md) if _lic(getattr(h["chunk"], "path", ""))]
             fh = [h for h in guardrails.screen_results(fh)[0] if getattr(h["chunk"], "quality", "ok") != "garbled"]
             sops = [h for h in fh if _n(h["chunk"].path).startswith(sop)]   # an SOP states the step plainly: one SOP + one lesson when both exist
             lead = [dict(h, _lead=True) for h in (sops[:1] + [h for h in fh if h not in sops[:1]])[:2]]
@@ -83,7 +85,7 @@ def notes_meta(question, k=5, maxc=520):
         if _vk.is_visual_question(question) and not any(_vk.wid_of(getattr(h["chunk"], "path", "")) for h in lead):
             vh = _vk.best_visual_hit([h for h in hits if getattr(h["chunk"], "quality", "ok") != "garbled"], top, question=question)
             if vh is None:   # retest 29b01706 (v12/v19/v21): no visual note in the general top hits -> a visual-notes-only search
-                _okh = lambda h: (_n(getattr(h["chunk"], "path", "")).startswith(roots) and getattr(h["chunk"], "quality", "ok") != "garbled"
+                _okh = lambda h: (_lic(getattr(h["chunk"], "path", "")) and getattr(h["chunk"], "quality", "ok") != "garbled"
                                   and bool(guardrails.screen_results([h])[0]))
                 vh = _vk.fallback_visual_hit(ix, question, ok=_okh)
             if vh is not None: lead = lead[:1] + [dict(vh, _lead=True)] + lead[1:]

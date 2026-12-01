@@ -58,6 +58,10 @@ METHOD_FILE = Path(_env("OPERATOR_METHOD_FILE", STORE_VIEW / "method" / "mbang_m
 # Extended knowledge base (SPEC_MBANG_v2.md). Ingested public material lives under KB_DIR/<corpus>/ (gitignored, never in /workspace/course or /sops).
 KB_DIR = Path(_env("OPERATOR_KB_DIR", DATA_DIR / "kb"))   # ingestion WRITE side; the app reads kb_sources.read_root()
 KB_STORE_SOURCE = Path(_env("OPERATOR_KS_KB_SRC", REPO_ROOT / "data" / "kb"))   # the KB dir the store syncs from
+# R12: which of the two the operator named. OPERATOR_KNOWLEDGE_STORE given and OPERATOR_KB_DIR not given = "read the KB from that store"
+# (kb_sources.store_managed); an explicit OPERATOR_KB_DIR is always read as-is.
+KS_EXPLICIT = bool(_env("OPERATOR_KNOWLEDGE_STORE", ""))
+KB_DIR_EXPLICIT = bool(_env("OPERATOR_KB_DIR", ""))
 # Third-party public material (licence_status=licence_pending). Junior switched it ON (21 Oct 2026, 13:10 UK, via Grok Bot).
 # Public still does not mean licensed for a paid product: every third-party chunk carries licence_pending, the owner view shows it,
 # and students only ever see neutral method labels. Set OPERATOR_KB_THIRD_PARTY_PUBLIC=0 to switch it off again.

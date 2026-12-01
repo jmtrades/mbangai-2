@@ -57,6 +57,32 @@ def roots():
         out += [str(_kb.read_root() / cid) + "/" for cid in meta["kb"]]
     return tuple(dict.fromkeys(out))
 
+_VIEW = __import__("re").compile(r"/views/[^/]+/(.+)$")
+
+def store_rel(path):
+    """The store-relative part of a passage path or root: what follows '<store>/views/<view>/' ('kb/ads_library/x.txt',
+    'course/transcripts/3.txt', 'sops/a.md'), with '/' separators. None when the path is not inside a store view.
+    Real-model review of b789e869 (R3): a pack records the absolute paths of the machine that BUILT it. Comparing those with this
+    machine's absolute roots gave 0 licensed passages for every pack built somewhere else; the store-relative part is the same on both."""
+    p = str(path or "").replace("\\", "/")
+    m = _VIEW.search(p)
+    return m.group(1) if m else None
+
+def allowed(path, roots_=None):
+    """True when a passage path is under a licensed, switched-on root: by absolute prefix on this machine, or by the same
+    store-relative prefix when the pack was built under another root. `roots_` defaults to roots(); with none, nothing is allowed."""
+    rs = tuple(str(x or "").replace("\\", "/") for x in (roots() if roots_ is None else roots_))
+    if not rs: return False
+    p = str(path or "").replace("\\", "/")
+    if p.startswith(rs): return True
+    rel = store_rel(p)
+    if rel is None: return False
+    for r in rs:
+        m = _VIEW.search(r.rstrip("/"))   # '.../views/current/sops' and '.../views/current/kb/ads_library/' alike
+        pre = m.group(1) if m else None
+        if pre and (rel == pre or rel.startswith(pre + "/")): return True
+    return False
+
 def source_of(path):
     """'mbang' | 'haynes' | None for one passage path (None = not a licensed source: never used for members)."""
     from . import config, kb_sources as _kb
@@ -64,7 +90,7 @@ def source_of(path):
     for s, meta in SOURCES.items():
         pre = [str(_kb.read_root() / cid) + "/" for cid in meta["kb"]]
         if meta["course"]: pre += [str(config.TRANSCRIPTS_DIR), str(config.SOPS_DIR), str(config.COURSE_DIR) + "/"]
-        if any(p.startswith(x) for x in pre): return s
+        if any(p.startswith(x) for x in pre) or allowed(p, pre): return s
     return None
 
 def set_enabled(source, on, by="owner"):
@@ -119,6 +145,8 @@ def library_health():
     act = _kb.active_ids().get("ads_library", {})
     vis = sum(1 for k in act if str(k).startswith("visual-"))
     out = {"read_root": str(_kb.read_root()), "store_managed": _kb.store_managed(), "ads_library_active": len(act), "visual_active": vis, "problems": []}
+    try: out["why"] = _kb.read_reason()   # R12: say plainly which KB is read and why, so "0 active docs" names its cause
+    except Exception: pass
     if licensed("haynes"):
         if not act: out["problems"].append("haynes licence is on but ads_library has 0 active docs in the read view")
         if not vis: out["problems"].append("haynes licence is on but there are 0 visual notes in the read view")

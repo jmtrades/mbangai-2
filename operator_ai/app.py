@@ -218,7 +218,7 @@ _re_browser_input = _re_mod.compile(r"^/api/browser/sessions/[^/]+/input/?$")
 
 def _start_ops_worker(every=300):
     """Leader-only ops_worker loop (api_ops): at most every 5 minutes; drafts and approval-queue rows only."""
-    import threading, time as _t, traceback as _tb
+    import threading, traceback as _tb
     from . import shutdown as _sd
     def loop():
         while not _sd.wait(every):   # ends when the app shuts down
@@ -827,8 +827,15 @@ def _ready_compute():
         checks = {"db": bool(db.q("SELECT 1 x", one=True)), "index": index.get_index().N > 0, "workers": jw, "workers_source": src,
                   "embeddings": STATE["embeddings"], "llm": llm.status(probe=False)["state"], **_live_status()}
     finally: db.unbind(dtok); _tn._CUR.reset(tok)
-    ok = checks["db"] and checks["index"] and checks["workers"] > 0
-    if not ok and checks["db"] and checks["index"]:   # P0-11: only the worker count is missing, and only because the heartbeat is late
+    try:   # R13 / B6: LFS payloads still pointer files (git lfs install never ran) are said plainly, with the fix, and are not "ready"
+        from . import lfs_check as _lfs
+        _ls = _lfs.state()
+        checks["lfs"] = {k: _ls[k] for k in ("required", "pointers", "missing", "filters_installed", "ok")}
+        if _ls.get("message"): checks["lfs"]["message"] = _ls["message"]
+    except Exception: _ls = {"pointers": 0}
+    ok = checks["db"] and checks["index"] and checks["workers"] > 0 and not _ls.get("pointers")
+    if _ls.get("pointers"): checks["reason"] = _ls.get("message")
+    if not ok and checks["db"] and checks["index"] and not _ls.get("pointers"):   # P0-11: only the worker count is missing, and only because the heartbeat is late
         hit = _READY["body"]; age = time.time() - _READY["at"]
         if hit is not None and _leader_blip(src, age):
             return 200, {**hit, "workers_source": "leader_stale", "age_s": round(age, 1)}   # the cache and its age are left as they are
@@ -1877,8 +1884,12 @@ async def _threads():
         from . import library_licences as _ll; _h = _ll.library_health()
         __import__("logging").getLogger("operator_ai.library").log(30 if _h["problems"] else 20, "library health: %s", _h)
     except Exception as e: __import__("logging").getLogger("operator_ai.library").warning("library health failed: %s", e)
+    try:   # R13 / B6: a checkout without `git lfs install` leaves pointer files in the store; say so at startup with the fix
+        from . import lfs_check as _lfs0; _l = _lfs0.state(fresh=True)
+        if _l.get("message"): __import__("logging").getLogger("operator_ai.library").warning("knowledge store LFS: %s", _l["message"])
+        else: __import__("logging").getLogger("operator_ai.library").info("knowledge store LFS: %s required payload(s) present, none a pointer file", _l["required"])
+    except Exception as e: __import__("logging").getLogger("operator_ai.library").warning("knowledge store LFS check failed: %s", e)
     def _footage_sweeper():   # launch FINAL A-1: on boot and every 5 minutes, refund renders a restart left stuck
-        import time as _t
         from . import footage_ads as _fa
         from . import shutdown as _sd
         while True:

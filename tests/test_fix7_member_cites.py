@@ -34,7 +34,10 @@ def test_programme_member_answer_is_source_free_with_verified_citations_in_the_p
     calls = _member(monkeypatch, ANS)
     r = NS(note=lambda *a, **k: None, tool=lambda name, args, fn, **k: fn(), llm_used=[])
     out = coach._best_practice("How should I price my offer?", r)
-    assert out and "[S" not in out
+    assert out and "[S1]" in out and "[S2]" in out and "[S7]" not in out   # R6 (real-model review of b789e869): verified markers stay inline by default; the unknown one goes
+    monkeypatch.setattr(coach, "inline_refs", lambda q: False)
+    out = coach._best_practice("How should I price my offer?", r)
+    assert out and "[S" not in out   # markers off (a buyer workspace, or the switch): the Package 03 source-free text, citations still in the payload
     assert "anchor it against the cost of the problem staying unsolved" in out and "restate that cost before you name the price, then stop talking" in out
     assert "rewrite your price line" in out   # the sentence whose only ref (S7) was unknown keeps its content
     assert "PROGRAMME NOTES" in calls[0] and "[S1] (lesson: How To Raise The Value Of The Price)" in calls[0]
