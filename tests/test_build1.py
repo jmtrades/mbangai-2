@@ -170,10 +170,21 @@ def test_t228u_start_build_runs_live_on_public_link(monkeypatch):
     c = client("owner")
     rid = c.post("/api/mbang/ask", json={"text": "build me a sales funnel and publish it"}).json()["run_id"]   # F-143: live only when asked   # webrun: webinar/VSL asks go to the approval-gated done-for-you builders
     run = wait(c, rid, 120); s = run["output"]["sites"][0]
-    assert (s.get("published") or {}).get("url", "").startswith(f"https://funnels.example.test/s/{s['slug']}/")
+    # audit 596 item 1: the ask to publish makes one approval card; the build itself publishes nothing and claims nothing
+    from operator_ai import db, exec_hub as hub
+    monkeypatch.setattr(hub, "SYNC", True)
+    assert not (s.get("published") or {}).get("url")
     assert s["kit"]["zip"]   # the copy is still there
     notes = " ".join(n for n in run["trace"].get("notes", []) if isinstance(n, str))
-    assert "Your funnel is live: https://funnels.example.test/s/" in notes and not re.search(r"\b(?:unzip|upload)\b", notes, re.I)
+    assert "Your funnel is live" not in notes and not re.search(r"\b(?:unzip|upload)\b", notes, re.I)
+    with db.use(db.DB):
+        assert not sites._meta(s["slug"]).get("published")
+        acts = [a for a in hub.recent("hosted_site", 30) if a["status"] == "awaiting" and a["op"] == "publish" and (a.get("payload") or {}).get("slug") == s["slug"]]
+    assert len(acts) == 1 and acts[0]["summary"]["gate"] == "post", acts
+    r = c.post(f"/api/mbang/exec/actions/{acts[0]['id']}/decide", json={"decision": "approved"})   # the owner's tap: now it runs live on the public link
+    assert r.status_code == 200 and r.json()["status"] == "done", r.text
+    with db.use(db.DB): pub = sites._meta(s["slug"]).get("published") or {}
+    assert pub.get("url", "").startswith(f"https://funnels.example.test/s/{s['slug']}/")
     h = c.get(f"/s/{s['slug']}/{s['pages'][0]['key']}").text
     assert "Preview, not live" not in h
 

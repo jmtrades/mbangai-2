@@ -78,7 +78,16 @@ def _short(path, resp):
         sha = str(body.get("sha") or body.get("commit") or "")[:40] if isinstance(body, dict) else ""
         if sha: out["sha"] = sha
         return out
-    return {"ready": ok} if path != "/api/health" else {"ok": ok}
+    if path == "/api/health": return {"ok": ok}
+    out = {"ready": ok}
+    code = body.get("status") if isinstance(body, dict) and not ok else None
+    if path == "/ready" and code in READY_STATUS:   # audit 596 items 15/24/28: WHY it is not ready, as a fixed phrase (no sizes, names or paths)
+        out["status"] = code; out["reason"] = READY_STATUS[code]
+    return out
+
+
+READY_STATUS = {"building_index": "building index", "index_failed": "index failed to build", "storage_low": "storage low",
+                "test_switch_on": "test switch on in production"}
 
 
 def public_host():

@@ -8,6 +8,7 @@ deterministic rules otherwise) and passes the same claim scrubs as every answer:
 The slug is a random 12-char token (unguessable). The listing / submissions / zip API only ever returns sites made in the caller's own
 workspace (tenant id + username for non-owners)."""
 from __future__ import annotations
+from . import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 from . import member_context   # P9 #13: the one member-context contract
 import datetime as dt, html, io, json, os, re, secrets, threading, time, zipfile
 from zoneinfo import ZoneInfo
@@ -44,7 +45,7 @@ def _recover(m):
         m.update(archived=False, archived_at=None, published=None, unpublished_at=m.get("archived_at") or time.time(), recovered_v2=True)
         try:
             with _LOCK: (_dir(m["slug"]) / "site.json").write_text(json.dumps(m))
-        except OSError: pass
+        except OSError: _sw.note("sites._recover")
     return m
 
 # ---------------- copy ----------------
@@ -121,7 +122,7 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
                 for k, v in j.items():
                     if k in base and v: base[k] = v
                 used_ai = True
-        except Exception: pass
+        except Exception: _sw.note("sites.copy_for")
     out = {}
     for k, v in base.items():
         if isinstance(v, list):
@@ -142,7 +143,7 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
         from . import tenancy
         bn = _clean(str(prof.get("business_name") or ""), 60)
         if bn and tenancy.is_client() and not re.search(r"\bfor (?:a|an|my client|this client)\b", ask or "", re.I): out["brand"] = bn
-    except Exception: pass
+    except Exception: _sw.note("sites.copy_for")
     if (lock or {}).get("brand"): out["brand"] = _clean(str(lock["brand"]), 60) or out["brand"]   # domains-v1: a named brand always wins over guesses
     out["brand"] = out["brand"][:1].upper() + out["brand"][1:]
     member = member_money(prof, lock, instruction)   # Package 27/55: the member's own price / terms / refund / qualifier sentences stay; AI money goes
@@ -186,7 +187,7 @@ def _amounts(text):
         raw = m.group(0); num = re.search(r"\d[\d,]*(?:\.\d+)?", raw)
         if not num: continue
         try: v = float(num.group(0).replace(",", ""))
-        except ValueError: continue
+        except ValueError: _sw.note("sites._amounts"); continue
         tail = raw[num.end():].strip().lower()
         if tail.startswith("k"): v *= 1000
         elif tail.startswith("m"): v *= 1_000_000
@@ -477,12 +478,17 @@ def latest(user, tid=None, kind=None):
         for s in ss:
             try:
                 if _meta(s["slug"]).get("thread_id") == tid: return s
-            except Exception: pass
-    return ss[0] if ss else None
+            except Exception: _sw.note("sites.latest")
+    for s in ss:   # audit 596beae5 item 1: otherwise the requester's OWN newest page. An owner or coach sees every page in the workspace
+        try:       # (mine), but "it" in their chat never means a page somebody else built.
+            if _meta(s["slug"]).get("username") == user["username"]: return s
+        except Exception: _sw.note("sites.latest")
+    return None
 
 def edit(slug, user, changes):
     """Apply copy/design changes to a built funnel. Returns (public(meta), list of human-readable changes). Raises ValueError on a refused change."""
     m = _own(slug, user); c = m["copy"]; done = []
+    if is_live(m) and not gate_is_open(slug): raise NeedsTap(LIVE_EDIT_TAP)
     if m.get("kind") in ("vslf", "webr"): raise ValueError("Change this from its card: Edit copy, Booking, Video or Tracking.")
     if m.get("kind") == "tool": raise ValueError("Tools are rebuilt rather than edited: ask me to build it again with the change.")
     for k in ("headline", "sub", "cta", "eyebrow", "order_head"):
@@ -520,6 +526,7 @@ def customise(slug, user, instruction, mode=""):
     """Customise with AI (t208u): rewrite the page copy from a free-text instruction ('more aggressive on the offer', 'aim it at dentists'),
     from scratch, or on the method. The previous copy is kept in versions. AI only: when it is unavailable nothing changes and it says so."""
     m = _own(slug, user)
+    if is_live(m) and not gate_is_open(slug): raise NeedsTap(LIVE_EDIT_TAP)
     if m.get("kind") in ("vslf", "webr"): raise ValueError("Change this from its card: Edit copy, Booking, Video or Tracking.")
     if m.get("kind") == "tool": raise ValueError("Tools are rebuilt rather than customised: ask me to build it again with the change.")
     instruction = _clean(str(instruction or ""), 800)
@@ -546,10 +553,25 @@ def customise(slug, user, instruction, mode=""):
 def restore(slug, user, idx):
     """Go back to an earlier copy version (the current one is kept as a version too)."""
     m = _own(slug, user); vs = m.get("versions") or []
+    if is_live(m) and not gate_is_open(slug): raise NeedsTap(LIVE_EDIT_TAP)
     if not (0 <= idx < len(vs)): raise ValueError("That version doesn't exist.")
     cur = {"at": time.time(), "copy": m["copy"], "instruction": m.get("last_instruction") or ""}
     v = vs.pop(idx); m["copy"] = v["copy"]; m["last_instruction"] = v.get("instruction") or ""; vs.append(cur); m["versions"] = vs[-10:]
     with _LOCK: (_dir(slug) / "site.json").write_text(json.dumps(m))
+    return public(m)
+
+def set_when(slug, user, when):
+    """Write a webinar page's date (and its linked event). On a live page this runs only inside gate_open (the approved card)."""
+    m = _own(slug, user)
+    if is_live(m) and not gate_is_open(slug): raise NeedsTap(LIVE_EDIT_TAP)
+    if not (isinstance(when, dict) and when.get("iso") and when.get("label")): raise ValueError("That date couldn't be read.")
+    m["when"] = when; m["copy"]["when_label"] = when["label"]
+    if m.get("webinar"):   # t215u: the linked event (reminder timing, calendar file) moves with the page date
+        try:
+            from . import webinar_system as _W
+            ev = _W.load(m["webinar"]); ev["when"] = {**_W.when_obj(dt.datetime.fromisoformat(when["iso"]).timestamp(), ev["when"].get("tz") or "Europe/London"), "picked": True}; _W.save(ev)
+        except Exception as ex: print("webinar date sync failed:", type(ex).__name__)
+    with _LOCK: (root() / slug / "site.json").write_text(json.dumps(m))
     return public(m)
 
 def set_domain(slug, d):
@@ -559,7 +581,7 @@ def pending_domains():
     out = []
     for f in root().glob("*/site.json"):
         try: m = json.loads(f.read_text())
-        except Exception: continue
+        except Exception: _sw.note("sites.pending_domains"); continue
         if m.get("tenant") == _tid() and (m.get("domain") or {}).get("status") == "pending": out.append(m)
     return out
 
@@ -569,12 +591,75 @@ def landing_url(user):
         for s in mine(user):
             u = (s.get("published") or {}).get("url") or ""
             if u.startswith("https://"): return u
-    except Exception: pass
+    except Exception: _sw.note("sites.landing_url")
     return ""
 
-def publish_hosted(slug, user, base):
-    """'Publish it' with no Netlify: the app itself hosts the pages at the public URL (the preview footer goes away)."""
+# ---- audit 596beae5 item 1: ONE gate for everything that changes what the public can open ---------------------------------------
+# publish_hosted, and edit / customise / restore on a page that is already live, run only inside gate_open(slug). The only code that
+# opens it is the approved 'hosted_site' action in areas/publish_site.py (the workspace owner's tap on its approval card, kind "post").
+# Chat, goals, builds and the HTTP routes ask through request_change(); none of them can publish by calling these functions.
+import contextlib as _ctxlib, contextvars as _ctxvars
+_GATE = _ctxvars.ContextVar("site_gate_open", default=None)
+class NeedsTap(ValueError):
+    """Raised when a publish or a live-page change is tried outside an approved card."""
+NEEDS_TAP = "Publishing waits for the workspace owner's tap on its approval card, so nothing went live."
+LIVE_EDIT_TAP = "This page is live, so the change waits for the workspace owner's tap on its approval card. Nothing on the live page changed."
+
+@_ctxlib.contextmanager
+def gate_open(slug):
+    tok = _GATE.set(slug)
+    try: yield
+    finally: _GATE.reset(tok)
+
+def gate_is_open(slug): return _GATE.get() == slug
+def is_live(m): return bool((m.get("published") or {}).get("url")) and not m.get("archived")
+
+def request_change(slug, user, op, payload=None, thread_id=None, tap=False):
+    """Ask for a publish / live edit / domain. Always creates (or returns) the one approval card; nothing changes here. tap=True is the
+    workspace owner's own explicit button press over HTTP: the card is created and decided by that same tap, so it is still on record."""
+    from . import exec_hub as hub
+    hub.load_areas()
     m = _own(slug, user)
+    import hashlib as _hl
+    # the page's state right now is part of the request: asking twice for the same thing on the same state is the same card, but
+    # publish -> unpublish -> publish again (or headline A -> B -> A) is a new request, never a copy of the finished one
+    _state = [(m.get("published") or {}).get("at"), m.get("unpublished_at"), bool(m.get("unpublished")), bool(m.get("archived")), m.get("copy"), m.get("when"), m.get("domain")]
+    p = {"slug": slug, "title": m.get("title") or "your page", "by": user["username"], **(payload or {}),
+         "rev": _hl.sha1(json.dumps(_state, sort_keys=True, default=str).encode()).hexdigest()[:10]}
+    a = hub.propose("hosted_site", op, p, user, thread_id)
+    if tap and a.get("status") == "awaiting" and hub.can_approve(user): a = hub.decide(a["id"], "approved", user, wait=True)
+    return a
+
+def _live_change(slug, u, op, payload):
+    """An HTTP button press that changes a LIVE page. The workspace owner's press is the tap (card created and decided on the record);
+    anyone else's becomes a pending card for the owner and the live page is untouched."""
+    act = request_change(slug, u, op, payload, tap=True)
+    if act.get("status") == "awaiting":
+        return {**public(_meta(slug)), "pending": True, "action": act.get("id"),
+                "message": "This page is live, so the change was sent for approval. The live page is unchanged until the workspace owner taps Approve."}
+    if act.get("status") == "failed": raise ValueError(((act.get("error") or {}).get("message")) if isinstance(act.get("error"), dict) else "Nothing was changed.")
+    return public(_meta(slug))
+
+def pre_publish_check(slug, user):
+    """Every reason publish_hosted would refuse, raised as ValueError before any card is made (so a card is never queued for a page
+    that can't go live)."""
+    m = _own(slug, user)
+    if m.get("kind") in ("vslf", "webr"): raise ValueError("This goes live from its own card after the quality check: tap Approve & go live there.")
+    eng = m.get("engine")
+    if eng and eng.get("demo"): raise ValueError("This is demo content, so it can't be published.")
+    if eng and not eng.get("publishable"): raise ValueError("This funnel didn't pass the quality check yet: " + ", ".join((eng.get("gate") or {}).get("failed") or ["see the to-do list"]) + ".")
+    held = held_pages(m)
+    if held:
+        names = {"register": "Registration", "confirm": "Confirmation", "optin": "Opt-in", "watch": "Video", "apply": "Application"}
+        raise ValueError(f"{names.get(held[0], held[0].capitalize())} isn't built, so I can't put this live: it still has template wording. "
+                         "Ask me to rewrite the page copy, then publish again.")
+    return m
+
+def publish_hosted(slug, user, base):
+    """'Publish it' with no Netlify: the app itself hosts the pages at the public URL (the preview footer goes away).
+    Runs only inside gate_open(slug): see the gate note above."""
+    m = _own(slug, user)
+    if not gate_is_open(slug): raise NeedsTap(NEEDS_TAP)
     if m.get("kind") in ("vslf", "webr"): raise ValueError("This goes live from its own card after the quality check: tap Approve & go live there.")   # webrun: no QA-gate bypass
     eng = m.get("engine")
     if eng and eng.get("demo"): raise ValueError("This is demo content, so it can't be published.")
@@ -584,7 +669,7 @@ def publish_hosted(slug, user, base):
         names = {"register": "Registration", "confirm": "Confirmation", "optin": "Opt-in", "watch": "Video", "apply": "Application"}
         raise ValueError(f"{names.get(held[0], held[0].capitalize())} isn't built, so I can't put this live: it still has template wording. "
                          "Ask me to rewrite the page copy, then publish again.")
-    m["published"] = {"at": time.time(), "by": user["username"], "where": "hosted", "url": f"{base}/s/{slug}/{m['pages'][0]}"}
+    m["published"] = {"at": time.time(), "by": user["username"], "where": "hosted", "url": f"{base}/s/{slug}/{page_path(m, m['pages'][0])}"}
     from . import journey
     # addendum 12: a link on a local / private host is not proof a public page exists: say so on the record, never claim public reachability
     m["published"]["local_only"] = journey.is_local_url(m["published"]["url"]); m["published"]["public_verified"] = False
@@ -601,7 +686,7 @@ def held_pages(m):
         for p in m.get("pages") or []:
             try:
                 if copy_gate.held(build_kit.page_html(m, p, live=True)): out.append(p)
-            except Exception: pass
+            except Exception: _sw.note("sites.held_pages")
     except Exception: return []
     return out
 
@@ -625,10 +710,15 @@ def advance_page(slug, user, to, evidence=None):
 
 # F-143: a chat build is a private draft preview until the member asks for it to go live ('publish it', 'put it live'). Only an
 # explicit ask in the same message publishes on build; anything else waits for 'publish it' (areas/publish_site.t_pub).
-PUBLISH_ASK = re.compile(r"\b(?:publish(?:ed|ing)?|go(?:es)?[\s-]+live|(?:put|make|take|push|set)\s+(?:it|them|this|that|these|the\s+\w+(?:\s+\w+)?)\s+(?:up\s+)?live|launch\s+(?:it|them|this))\b", re.I)
+PUBLISH_ASK = re.compile(r"\b(?:publish(?:ed|ing)?|go(?:es)?[\s-]+live|(?:put|make|take|push|set|get)\s+(?:it|them|this|that|these|(?:the|my)\s+\w+(?:\s+\w+)?)\s+(?:up\s+)?(?:live|online|public)|launch\s+(?:it|them|this))\b", re.I)
 _NO_PUBLISH = re.compile(r"\b(?:don'?t|do\s+not|never|not|without|before\s+you)\s+(?:\w+\s+){0,2}(?:publish|go(?:ing)?\s+live|put\s+it\s+live|launch)", re.I)
+_ASKS_STATE = re.compile(r"^\s*(?:is|are|was|were|has|have|did|does|do|when|where|why|how|what|which|who|can you tell me)\b[^.!]*\?\s*$", re.I)
+def is_question(text):
+    """A question about state ('Is my landing page online yet?', 'Has it been published?'). Questions never act."""
+    return bool(_ASKS_STATE.match(str(text or "").strip()))
 def asked_to_publish(text):
     t = str(text or "")
+    if is_question(t): return False
     return bool(PUBLISH_ASK.search(t)) and not _NO_PUBLISH.search(t)
 
 def go_live(site, user, ask=None):
@@ -642,8 +732,8 @@ def go_live(site, user, ask=None):
         from . import oauth_connect
         base = (oauth_connect.public_base(None) or "").rstrip("/")
         if not base.startswith("https://"): return site
-        publish_hosted(site["slug"], user, base)
-        return {**site, **public(_meta(site["slug"]))}
+        a = request_change(site["slug"], user, "publish", {"base": base}, thread_id=site.get("thread_id") or _meta(site["slug"]).get("thread_id"))   # item 1: a card, never a publish
+        return {**site, **public(_meta(site["slug"])), "publish_pending": {"action": a.get("id"), "status": a.get("status")}}
     except Exception:
         import traceback; traceback.print_exc(); return site
 
@@ -705,7 +795,7 @@ def _tenant_name():
         t = tenancy.current() or {}
         n = _clean(str(t.get("name") or ""), 48)
         return "" if not n or n.lower() in ("default", "owner", "main") else n
-    except Exception: return ""
+    except Exception: _sw.note("sites._tenant_name"); return ""
 
 # E-07: a date agreed in the build ("Date: Wed 26 Nov, 7pm" in the plan, or the build's title) goes on the page, not "to be announced"
 _WHEN_LINE = re.compile(r"^\s*[-*#>]*\s*\**\s*(?:date|when|date and time|date & time|scheduled(?: for)?|live on|goes live|starts?)\b\s*\**\s*[:\-–]\s*(.{4,80})$", re.I | re.M)
@@ -724,7 +814,7 @@ def _signup_name():
     try:
         from . import settings
         return _clean(str((settings.get("business") or {}).get("name") or ""), 48)
-    except Exception: return ""
+    except Exception: _sw.note("sites._signup_name"); return ""
 
 _VIDEO = re.compile(r"\bvsls?\b|\bvideo\b|sales letter|\bwatch page\b", re.I)
 def _wants_video(ask, title, md=""):
@@ -733,6 +823,15 @@ def _wants_video(ask, title, md=""):
 OPTIN_ASK = re.compile(r"\bopt-?in\b|lead magnet|squeeze|\bfunnel\b", re.I)
 NO_OPTIN = re.compile(r"\blanding page\b|\bbooking page\b|\bsales page\b|\bvsl page\b|\bone page\b|\bsingle page\b|\bwebinar\b|\bno opt-?in\b", re.I)
 BOOK_ASK = re.compile(r"\bbooking (?:page|form|step)|\bbook(?:ing)?[- ]a[- ]call (?:page|form)|\bcall booking\b|\b(?:calendar|appointment|consult\w*) (?:page|form)\b", re.I)
+
+def is_landing(m):
+    """A page set whose first page is a landing page (copy only, no video). Its public address says /landing, not /watch."""
+    c = m.get("copy") or {}
+    return m.get("kind") == "vsl" and (m.get("pages") or [""])[0] == "watch" and bool(c.get("landing")) and not c.get("video")
+
+def page_path(m, p):
+    """The URL segment a page is served at: audit 596beae5 item 30 (a published landing page was served at /s/<slug>/watch)."""
+    return "landing" if p == "watch" and is_landing(m) else p
 
 def page_label(m, p):
     c = m.get("copy") or {}
@@ -778,7 +877,7 @@ def _engine_others(limit=200):
     out, tid = [], _tid()
     for f in sorted(root().glob("*/site.json"), key=lambda x: -x.stat().st_mtime)[:limit]:
         try: m = json.loads(f.read_text()); fp = (m.get("engine") or {}).get("fingerprint")
-        except Exception: continue
+        except Exception: _sw.note("sites._engine_others"); continue
         if fp and m.get("tenant") != tid: fp = {k: fp[k] for k in ("variants", "identity", "ref_id", "niche") if k in fp}   # P9 #18: structure only across workspaces
         if fp: out.append(fp)
     return out
@@ -813,7 +912,7 @@ ENGINE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; font-src 'self' da
 def public(m):
     base = f"/s/{m['slug']}"
     return {"slug": m["slug"], "kind": m["kind"], "title": m["title"], "brand": m.get("brand"), "created": m["created"], "ai": m.get("ai"),
-            "url": f"{base}/{m['pages'][0]}", "pages": [{"key": p, "label": page_label(m, p), "url": f"{base}/{p}"} for p in m["pages"]],
+            "url": f"{base}/{page_path(m, m['pages'][0])}", "pages": [{"key": p, "label": page_label(m, p), "url": f"{base}/{page_path(m, p)}"} for p in m["pages"]],
             "zip": f"/api/assistant/sites/{m['slug']}/zip", "submissions": _count(m["slug"]), "when": m.get("when"),
             "published": None if m.get("archived") else m.get("published"), "unpublished_at": m.get("unpublished_at"), "domain": m.get("domain"), "accent": (m.get("copy") or {}).get("accent"), "pay_url": (m.get("copy") or {}).get("pay_url"),
             "versions": [{"index": i, "at": v.get("at"), "instruction": v.get("instruction") or ""} for i, v in enumerate(m.get("versions") or [])], "last_instruction": m.get("last_instruction") or "",
@@ -834,7 +933,7 @@ def _login_state(m):
 def _count(slug):
     f = root() / slug / "submissions.jsonl"
     try: return sum(1 for _ in f.open())
-    except OSError: return 0
+    except OSError: _sw.note("sites._count"); return 0
 
 _IDX: dict = {}   # site.json path -> (mtime, tenant): one stat per site per call instead of a JSON read, and no global top-200 cut
 def for_deliverable(did):
@@ -842,7 +941,7 @@ def for_deliverable(did):
     tid, best = _tid(), None
     for f in root().glob("*/site.json"):
         try: m = json.loads(f.read_text())
-        except Exception: continue
+        except Exception: _sw.note("sites.for_deliverable"); continue
         if m.get("tenant") == tid and str(m.get("deliverable_id") or "") == str(did) and (not best or m.get("created", 0) > best.get("created", 0)): best = m
     return best["slug"] if best else None
 
@@ -851,18 +950,18 @@ def mine(u):
     files = []
     for f in root().glob("*/site.json"):
         try: mt = f.stat().st_mtime
-        except OSError: continue
+        except OSError: _sw.note("sites.mine"); continue
         k = str(f); live.add(k); hit = _IDX.get(k)
         if not hit or hit[0] != mt:
             try: hit = (mt, json.loads(f.read_text()).get("tenant"))
-            except Exception: continue
+            except Exception: _sw.note("sites.mine"); continue
             _IDX[k] = hit
         if hit[1] == tid: files.append((mt, f))
     for k in [k for k in _IDX if k not in live]: _IDX.pop(k, None)
     from . import sample_scope; _hid = sample_scope.hidden("site")
     for _, f in sorted(files, key=lambda x: -x[0])[:200]:   # this workspace's newest 200
         try: m = _recover(json.loads(f.read_text()))
-        except Exception: continue
+        except Exception: _sw.note("sites.mine"); continue
         if m.get("tenant") != tid: continue
         if u["role"] not in ("owner", "coach") and m.get("username") != u["username"]: continue
         if m.get("slug") in _hid: continue   # another sample visitor's build, or an expired one
@@ -878,7 +977,7 @@ def unpublish(slug, u):
     if m.get("webinar"):   # master I-3: a light webinar's pending reminder drafts are withdrawn with the page
         try:
             from . import webinar_system as _W; _W.withdraw_pending(m["webinar"], by=u.get("username") or "owner", why="page unpublished")
-        except Exception: pass
+        except Exception: _sw.note("sites.unpublish")
     m.update(published=None, unpublished_at=time.time(), archived=False, archived_at=None)
     lc = m.get("lifecycle")
     if isinstance(lc, dict): lc["indexable"] = False
@@ -895,7 +994,7 @@ def archived(u, tid=None):
     out = []
     for f in root().glob("*/site.json"):
         try: m = json.loads(f.read_text())
-        except Exception: continue
+        except Exception: _sw.note("sites.archived"); continue
         if m.get("tenant") == _tid() and m.get("archived") and (u["role"] in ("owner", "coach") or m.get("username") == u["username"]): out.append(m)
     out.sort(key=lambda m: -(m.get("archived_at") or 0))
     return [m for m in out if m.get("thread_id") == tid] + [m for m in out if m.get("thread_id") != tid]
@@ -951,7 +1050,7 @@ def site_root(slug: str, request: Request):
     draft_gate(m, request)   # c87 E-17: an unpublished/removed page is one 404 here, never a redirect into a 404
     if not m.get("pages"): raise HTTPException(404, "not found")
     qs = request.url.query if m.get("kind") in ("vslf", "webr") else ""   # vslfn: ad UTMs survive the short link
-    return RedirectResponse(f"/s/{slug}/{m['pages'][0]}" + (f"?{qs}" if qs else ""))
+    return RedirectResponse(f"/s/{slug}/{page_path(m, m['pages'][0])}" + (f"?{qs}" if qs else ""))
 def draft_gate(m, request):
     """Launch v2 CP-01 (Junior, 12 Nov): the ONE place that decides who may see a hosted page. Public only when the member has
     published it (the publish path is the QA-approved one) and not taken it offline. A draft is the owner's: their own login
@@ -970,14 +1069,17 @@ def draft_gate(m, request):
 @router.get("/s/{slug}/{page}", include_in_schema=False)
 def site_page(slug: str, page: str, request: Request, e: str = ""):
     """Stress test 12 Nov: a public page that still carries template leftovers or unfilled slots is held, not served."""
-    draft_gate(_meta(slug), request)
+    _m0 = _meta(slug); draft_gate(_m0, request)
+    if is_landing(_m0):   # item 30: the landing page lives at /landing; an old /watch link still reaches it (permanent redirect)
+        if page == "watch": return RedirectResponse(f"/s/{slug}/landing" + (f"?{request.url.query}" if request.url.query else ""), status_code=308)
+        if page == "landing": page = "watch"
     resp = _site_page(slug, page, request, e)
     try:
         if isinstance(resp, HTMLResponse) and resp.status_code == 200:
             from . import copy_gate
             if copy_gate.held(resp.body.decode("utf-8", "ignore")) and not copy_gate.fallback_allowed():   # offline suite: template pages by design
                 return HTMLResponse(copy_gate.PAGE_HELD, status_code=200, headers={**_HDR, "X-Robots-Tag": "noindex, nofollow"})   # fix 13 Nov: not an outage
-    except Exception: pass
+    except Exception: _sw.note("sites.site_page")
     return resp
 def _site_page(slug, page, request, e=""):
     m = _meta(slug)
@@ -1095,7 +1197,7 @@ async def site_submit(slug: str, request: Request):
             try: _W.queue_person(m["webinar"], r)
             except Exception as ex: print("webinar reminder queue failed:", type(ex).__name__)
             return RedirectResponse(f"/s/{slug}/{nxt}?r={r['token']}", status_code=303)
-        except Exception: pass
+        except Exception: _sw.note("sites.site_submit")
     if (m.get("kind") != "tool" and not m.get("webinar")) or (m.get("tool") == "form" and ((m.get("params") or {}).get("form") or {}).get("leads")):   # domains-v1: funnel form entries also land in the workspace lead pipeline (leads table, the site's own tenant)
         try:
             from . import autofunnel; autofunnel.capture_lead(m, page, fields, answers)
@@ -1111,7 +1213,7 @@ def site_unpublish(slug: str, u=Depends(R("mbang"))):
     m = unpublish(slug, u)
     try:
         from . import db as _db; _db.audit(u["username"], "site_unpublished", slug, m.get("kind") or "")
-    except Exception: pass
+    except Exception: _sw.note("sites.site_unpublish")
     return {"ok": True, "slug": slug, "published": None, "archived": False,
             "message": "Taken offline. Visitors now see 'not found'. It stays in your list and you can still preview it while logged in. Press Publish to put it live again."}
 @router.post("/api/mbang/sites/{slug}/publish")
@@ -1133,12 +1235,17 @@ def site_publish(slug: str, request: Request, u=Depends(R("mbang"))):
         elif kind == "tool": raise ValueError("A tool goes live from its own card.")
         elif not (_meta(slug).get("published") or {}).get("url"):
             from . import oauth_connect
-            publish_hosted(slug, u, (oauth_connect.public_base(request) or "").rstrip("/"))
+            pre_publish_check(slug, u)   # the same refusals publish_hosted gives, before a card is made
+            act = request_change(slug, u, "publish", {"base": (oauth_connect.public_base(request) or "").rstrip("/")}, tap=True)
+            if act.get("status") == "awaiting":   # not the workspace owner: the card waits for the owner's tap, nothing is public
+                return {"ok": False, "slug": slug, "published": False, "pending": True, "action": act.get("id"),
+                        "message": "Sent for approval. It goes live when the workspace owner taps Approve on its card; nothing is public yet."}
+            if act.get("status") == "failed": raise ValueError(((act.get("error") or {}).get("message")) if isinstance(act.get("error"), dict) else "It didn't publish.")
     except ValueError as e: raise HTTPException(400, str(e))
     m = _meta(slug); pub = m.get("published") or {}
     try:
         from . import db as _db; _db.audit(u["username"], "site_published", slug, kind or "")
-    except Exception: pass
+    except Exception: _sw.note("sites.site_publish")
     if not pub:
         return {"ok": False, "slug": slug, "published": False, "message": "Approved, but it isn't live yet. Open its card to finish going live."}
     first = (m.get("pages") or [""])[0]
@@ -1157,14 +1264,14 @@ def _bring_back(slug, u):
         with _LOCK: (root() / slug / "site.json").write_text(json.dumps(m))
     try:
         from . import db as _db; _db.audit(u["username"], "site_restored", slug, m.get("kind") or "")
-    except Exception: pass
+    except Exception: _sw.note("sites._bring_back")
     return {"ok": True, "slug": slug, "archived": False, "published": None,
             "message": "Back in your list as an unpublished draft. Visitors still see 'not found' until you press Publish."}
 @router.get("/api/mbang/sites/{slug}/submissions")
 def site_subs(slug: str, u=Depends(R("mbang"))):
     m = _own(slug, u); rows = []
     try: rows = [json.loads(l) for l in (root() / slug / "submissions.jsonl").read_text().splitlines()[-500:]]
-    except OSError: pass
+    except OSError: _sw.note("sites.site_subs")
     return {"site": public(m), "submissions": rows[::-1], "note": "Stored in your workspace only. Nothing was emailed or sent."}
 @router.post("/api/mbang/sites/{slug}/when")
 def site_when(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
@@ -1181,25 +1288,26 @@ def site_when(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
         when = parse_when(v)
         if not when["picked"]: raise HTTPException(400, "I couldn't read that date. Try 'Thursday 12 November 7pm'.")
     if dt.datetime.fromisoformat(when["iso"]) < dt.datetime.now(UK): raise HTTPException(400, "That time has already passed")
-    m["when"] = when; m["copy"]["when_label"] = when["label"]
-    if m.get("webinar"):   # t215u: the linked event (reminder timing, calendar file) moves with the page date
-        try:
-            from . import webinar_system as _W
-            ev = _W.load(m["webinar"]); ev["when"] = {**_W.when_obj(dt.datetime.fromisoformat(when["iso"]).timestamp(), ev["when"].get("tz") or "Europe/London"), "picked": True}; _W.save(ev)
-        except Exception as ex: print("webinar date sync failed:", type(ex).__name__)
-    with _LOCK: (root() / slug / "site.json").write_text(json.dumps(m))
-    return public(m)
+    try:
+        if is_live(m): return _live_change(slug, u, "when", {"when": when})   # item 1: a live page's date changes on the owner's tap
+        return set_when(slug, u, when)
+    except ValueError as e: raise HTTPException(400, str(e))
 @router.post("/api/mbang/sites/{slug}/customise")
 def site_customise(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
     mode = p.get("mode") if p.get("mode") in ("scratch", "method") else ""
-    try: return customise(slug, u, str(p.get("instruction") or "")[:800], mode)
+    try:
+        if is_live(_own(slug, u)):   # item 1: a change to a live page is the owner's tap (on record), or waits for it
+            return _live_change(slug, u, "customise", {"instruction": str(p.get("instruction") or "")[:800], "mode": mode})
+        return customise(slug, u, str(p.get("instruction") or "")[:800], mode)
     except ValueError as e: raise HTTPException(400, str(e))
 @router.post("/api/mbang/sites/{slug}/restore")
 def site_restore(slug: str, p: dict = Body(default={}), u=Depends(R("mbang"))):
     """Copy-version restore when an index is given; with no index on a page that was taken offline it means 'bring it back' (never public)."""
     m = _own(slug, u)
     if "index" not in (p or {}) and (m.get("archived") or m.get("unpublished_at")): return _bring_back(slug, u)
-    try: return restore(slug, u, int((p or {}).get("index", -1)))
+    try:
+        if is_live(m): return _live_change(slug, u, "restore", {"index": int((p or {}).get("index", -1))})
+        return restore(slug, u, int((p or {}).get("index", -1)))
     except (ValueError, TypeError) as e: raise HTTPException(400, str(e))
 @router.get("/api/mbang/sites/{slug}/zip")
 def site_zip(slug: str, u=Depends(R("mbang"))):
@@ -1221,7 +1329,7 @@ def published_all():
     out = []
     for f in sorted(root().glob("*/site.json")):
         try: m = json.loads(f.read_text(encoding="utf-8"))
-        except (OSError, ValueError): continue
+        except (OSError, ValueError): _sw.note("sites.published_all"); continue
         pub = m.get("published") or {}
         if m.get("archived") or not (pub.get("url") or pub.get("at")): continue
         out.append({"slug": m.get("slug") or f.parent.name, "tenant": m.get("tenant") or "main", "kind": m.get("kind") or "site",

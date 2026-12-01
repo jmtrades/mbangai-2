@@ -34,6 +34,7 @@ uses that to tell a live process's in-flight reservation from one orphaned by a 
 The ledger is never created implicitly: a human runs `python -m operator_ai.ai_ledger init` once. Supplier/verifier: supplier()
 reports where the key comes from (env/file/none) and a sha256 fingerprint prefix only - the key is never stored or logged.
 """
+from . import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 import contextlib
 import contextvars
 import datetime as _dt
@@ -179,7 +180,7 @@ def _funlock(fh):
             os.lseek(fh.fileno(), 0, os.SEEK_SET)
             _msvcrt.locking(fh.fileno(), _msvcrt.LK_UNLCK, 1)
     except OSError:
-        pass
+        _sw.note("ai_ledger._funlock")
 
 
 @contextlib.contextmanager
@@ -239,6 +240,7 @@ def _owner_alive(tok) -> bool:
     try:
         fh = open(p, "a+b")
     except OSError:
+        _sw.note("ai_ledger._owner_alive")
         return True
     try:
         _flock(fh, nonblocking=True)
@@ -250,7 +252,7 @@ def _owner_alive(tok) -> bool:
     try:
         p.unlink()
     except OSError:
-        pass
+        _sw.note("ai_ledger._owner_alive")
     return False
 
 
@@ -275,6 +277,7 @@ def pricing_sha256():
     try:
         return hashlib.sha256(_pricing_path().read_bytes()).hexdigest()
     except Exception:
+        _sw.note("ai_ledger.pricing_sha256")
         return None
 
 
@@ -287,6 +290,7 @@ def prices_fingerprint(path=None):
         rows = {m: {k: v for k, v in (r or {}).items() if k != "verification"} for m, r in (d.get("models") or {}).items()}
         return hashlib.sha256(_canon({"currency": d.get("currency"), "units": d.get("units"), "models": rows}).encode()).hexdigest()
     except Exception:
+        _sw.note("ai_ledger.prices_fingerprint")
         return None
 
 
@@ -297,7 +301,7 @@ def _standing_pricing_ok(rec) -> bool:
     if cur is None: return False
     if rec.get("pricing_prices_sha256"): return str(rec["pricing_prices_sha256"]) == cur
     try: shipped_sha = hashlib.sha256(PRICING_FILE.read_bytes()).hexdigest()
-    except Exception: return False
+    except Exception: _sw.note("ai_ledger._standing_pricing_ok"); return False
     return str(rec.get("pricing_sha256")) == shipped_sha and prices_fingerprint(PRICING_FILE) == cur   # older records bound the shipped file
 
 
@@ -339,6 +343,7 @@ def estimate(model, prompt_tokens, completion_tokens):
             row = {**row, "prompt": lc.get("prompt", row["prompt"]), "completion": lc.get("completion", row["completion"])}
         return _usd(_dx(prompt_tokens or 0) / 1000 * _dx(row["prompt"]) + _dx(completion_tokens or 0) / 1000 * _dx(row["completion"]))
     except Exception:
+        _sw.note("ai_ledger.estimate")
         return None
 
 
@@ -350,6 +355,7 @@ def estimate_units(model, units):
     try:
         return _usd(_dx(row["per_unit"]) * _dx(units))
     except Exception:
+        _sw.note("ai_ledger.estimate_units")
         return None
 
 
@@ -366,6 +372,27 @@ def estimate_request(model, messages, max_tokens, images=0):
         else:
             chars += len(str(c))
     return estimate(model, (chars + 3) // 4 + 16 + int(images or 0) * IMAGE_INPUT_TOKENS, int(max_tokens or 0))
+
+
+WORST_CASE_PER_MESSAGE_TOKENS = 8   # role + framing tokens a provider adds around each message
+
+
+def worst_case_request(model, messages, max_tokens, images=0):
+    """Audit 596beae5 item 23: the amount HELD against the caps before a token call. estimate_request guesses 4 characters a token;
+    digits, symbols, code, JSON and non-English text run well above that, so a call could settle for more than was reserved and
+    carry the total past the cap ($0.30285 committed on a $0.30 cap). A token is never shorter than one UTF-8 byte, so the byte
+    length of everything sent (plus framing per message and the per-image allowance) bounds the prompt, and max_tokens bounds the
+    completion. The hold is this worst case; the true cost replaces it when the call settles. None when the model can't be priced."""
+    nbytes, n = 0, 0
+    for m in (messages or []):
+        n += 1
+        c = (m or {}).get("content", "")
+        if isinstance(c, list):
+            nbytes += sum(len(str(p.get("text", "")).encode("utf-8", "replace")) for p in c if isinstance(p, dict))
+        else:
+            nbytes += len(str(c).encode("utf-8", "replace"))
+        nbytes += len(str((m or {}).get("role", "")))
+    return estimate(model, nbytes + 16 + n * WORST_CASE_PER_MESSAGE_TOKENS + int(images or 0) * IMAGE_INPUT_TOKENS, int(max_tokens or 0))
 
 
 def cost_from_usage(model, usage):
@@ -401,6 +428,7 @@ def _read_head():
     try:
         return json.loads(_head_path().read_text(encoding="utf-8"))
     except FileNotFoundError:
+        _sw.note("ai_ledger._read_head")
         return None
     except Exception:
         return {"_corrupt": True}
@@ -492,7 +520,7 @@ def _append(entry: dict) -> dict:
             f.write(_canon(e) + "\n")
             f.flush()
             try: os.fsync(f.fileno())
-            except Exception: pass
+            except Exception: _sw.note("ai_ledger._append")
         _write_head(e)
         return e
 
@@ -525,6 +553,7 @@ def _ledger_id_on_disk():
     try:
         return json.loads(_id_path().read_text(encoding="utf-8")).get("ledger_id")
     except Exception:
+        _sw.note("ai_ledger._ledger_id_on_disk")
         return None
 
 
@@ -557,7 +586,7 @@ def current_candidate():
         r = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(config.ROOT), capture_output=True, text=True, timeout=5)
         if r.returncode == 0 and r.stdout.strip(): val = r.stdout.strip()
     except Exception:
-        pass
+        _sw.note("ai_ledger.current_candidate")
     if not val:   # a container without .git (Render): the commit the host deployed
         val = next(((os.environ.get(k) or "").strip() for k in ("RENDER_GIT_COMMIT", "SOURCE_COMMIT", "GIT_COMMIT") if (os.environ.get(k) or "").strip()), None)
     _CAND.update(at=time.time(), val=val)
@@ -622,6 +651,7 @@ def _parse_ts(v):
     try:
         t = _dt.datetime.fromisoformat(str(v).strip().replace("Z", "+00:00"))
     except Exception:
+        _sw.note("ai_ledger._parse_ts")
         return None
     return t if t.tzinfo else t.replace(tzinfo=_dt.timezone.utc)
 
@@ -794,8 +824,10 @@ def config_default(which):
 def _today(): return _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%d")
 
 
-def _standing_problem(st, est, purpose, provider, model, tenant, res):
-    """None when the standing approval covers this call; else (code, reason). est is a Decimal worst-case estimate."""
+def _standing_problem(st, est, purpose, provider, model, tenant, res, hold=None):
+    """None when the standing approval covers this call; else (code, reason). est is the Decimal per-call estimate (compared with the
+    per-call max); hold is the Decimal worst case that is held against the totals (defaults to est)."""
+    hold = est if hold is None else hold
     rec, caps = st["record"], st["caps"]
     if str(purpose) not in STANDING_PURPOSES: return ("no_approval", f"the standing approval covers member {', '.join(STANDING_PURPOSES)} calls only, not {purpose}")
     if provider != PROVIDER or str(model) not in [str(m) for m in rec["models"]]:
@@ -803,11 +835,11 @@ def _standing_problem(st, est, purpose, provider, model, tenant, res):
     if est > caps["max_cost_usd"]: return ("over_call_max", f"estimate ${est:.4f} exceeds the standing per-call max ${caps['max_cost_usd']:.4f}")
     sid, day = standing_approval_id(rec), _today()
     mine = [r for r in res.values() if r.get("approval_id") == sid]
-    if _dsum(_counted_d(r) for r in mine) + est > caps["total_cap_usd"]:
+    if _dsum(_counted_d(r) for r in mine) + hold > caps["total_cap_usd"]:
         return ("over_cap", f"the standing approval's ${caps['total_cap_usd']:.2f} total is used up")
-    if _dsum(_counted_d(r) for r in res.values() if str(r.get("ts") or "")[:10] == day) + est > caps["daily_global_usd"]:
+    if _dsum(_counted_d(r) for r in res.values() if str(r.get("ts") or "")[:10] == day) + hold > caps["daily_global_usd"]:
         return ("over_daily_cap", f"today's ${caps['daily_global_usd']:.2f} AI budget is used up (resets 00:00 UTC)")
-    if _dsum(_counted_d(r) for r in mine if str(r.get("ts") or "")[:10] == day and str(r.get("tenant")) == str(tenant)) + est > caps["daily_tenant_usd"]:
+    if _dsum(_counted_d(r) for r in mine if str(r.get("ts") or "")[:10] == day and str(r.get("tenant")) == str(tenant)) + hold > caps["daily_tenant_usd"]:
         return ("over_tenant_daily_cap", f"this workspace's ${caps['daily_tenant_usd']:.2f} AI budget for today is used up (resets 00:00 UTC)")
     return None
 
@@ -941,9 +973,11 @@ def _find_approval(approvals, tenant, member, purpose, provider, model):
 
 
 # ---------------------------------------------------------------- the gate
-def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant=None, member=None, parts=None, run=None, ad=None) -> dict:
+def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant=None, member=None, parts=None, run=None, ad=None, hold_usd=None) -> dict:
     """Raise LedgerHeld (with .code / .reason) unless every condition in the module docstring holds for this call. Returns
-    the matching approval. parts: extra (model, unit) pairs priced into the same call (e.g. an image-edit input)."""
+    the matching approval. parts: extra (model, unit) pairs priced into the same call (e.g. an image-edit input).
+    hold_usd (audit 596 item 23): the WORST-CASE cost that will be held against every total (approval, record, cap, smoke, daily);
+    never less than est_usd, which stays the figure compared with the per-call max."""
     model = model or config.LLM_MODEL
     with _locked():
         h = health()
@@ -965,9 +999,14 @@ def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant
         try: est = _dx(est_usd)
         except Exception: raise LedgerHeld(f"estimate {est_usd!r} is not an amount", "no_estimate") from None
         if not est.is_finite() or est < 0: raise LedgerHeld("negative or non-finite estimate", "no_estimate")
+        hold = est
+        if hold_usd is not None:
+            try: hold = max(est, _dx(hold_usd))
+            except Exception: raise LedgerHeld(f"worst-case estimate {hold_usd!r} is not an amount", "no_estimate") from None
+            if not hold.is_finite(): raise LedgerHeld("non-finite worst-case estimate", "no_estimate")
         ap = _find_approval(act["approvals"], tenant, member, purpose, provider, model) if act["state"] == "ACTIVE" else None
         if not ap and st["state"] == "ACTIVE":
-            sp = _standing_problem(st, est, purpose, provider, model, tenant, _state())
+            sp = _standing_problem(st, est, purpose, provider, model, tenant, _state(), hold)
             if sp: raise (LedgerOverCap if sp[0].startswith("over") else LedgerHeld)(sp[1], sp[0])
             _supplier_gate(provider, purpose)
             c = st["caps"]
@@ -982,17 +1021,17 @@ def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant
         used = _dsum(_counted_d(r) for r in res.values())
         ap_used = _dsum(_counted_d(r) for r in res.values() if r.get("approval_id") == ap["id"])
         ap_mt = _dx(ap["max_total_usd"]) if ap.get("standing") or (act.get("limits") or {}).get("single_use_run") else _lifted(ap["max_total_usd"])
-        if ap_used + est > ap_mt:
-            raise LedgerOverCap(f"over approval {ap['id']} budget: {ap_used:.4f}+{est:.4f} > {ap_mt:.2f}", "over_approval")
-        lp = _record_limit_check(act, res, run, est)
+        if ap_used + hold > ap_mt:
+            raise LedgerOverCap(f"over approval {ap['id']} budget: {ap_used:.4f}+{hold:.4f} > {ap_mt:.2f}", "over_approval")
+        lp = _record_limit_check(act, res, run, hold)
         if lp: raise (LedgerOverCap if lp[0] == "over_record_total" else LedgerHeld)(lp[1], lp[0])
         cap = _dx(act["cap_usd"])
-        if used + est > cap:
-            raise LedgerOverCap(f"over cap: estimate {est:.4f} > remaining {max(Decimal(0), cap - used):.4f} of {cap:.2f} (reserved+committed+unknown count)", "over_cap")
+        if used + hold > cap:
+            raise LedgerOverCap(f"over cap: estimate {hold:.4f} > remaining {max(Decimal(0), cap - used):.4f} of {cap:.2f} (reserved+committed+unknown count)", "over_cap")
         if _is_smoke(purpose):
             smoke = _dsum(_counted_d(r) for r in res.values() if _is_smoke(r["purpose"]))
-            if smoke + est > _dx(SMOKE_CAP_USD):
-                raise LedgerOverCap(f"over smoke cap: {smoke:.4f}+{est:.4f} > {SMOKE_CAP_USD:.2f} (smoke is included in the {TOTAL_CAP_USD:.2f} total)", "over_smoke_cap")
+            if smoke + hold > _dx(SMOKE_CAP_USD):
+                raise LedgerOverCap(f"over smoke cap: {smoke:.4f}+{hold:.4f} > {SMOKE_CAP_USD:.2f} (smoke is included in the {TOTAL_CAP_USD:.2f} total)", "over_smoke_cap")
         _supplier_gate(provider, purpose)
         return ap
 
@@ -1012,6 +1051,7 @@ def allowed(cost_estimate, purpose="eval", **kw) -> bool:
         check(cost_estimate, b["purpose"], tenant=b["tenant"], member=b["member"], **kw)
         return True
     except LedgerError:
+        _sw.note("ai_ledger.allowed")
         return False
 
 
@@ -1077,9 +1117,11 @@ def recover() -> list:
 
 
 # ---------------------------------------------------------------- entries (the only ways to write)
-def reserve(purpose, est_usd, meta=None, *, provider=PROVIDER, model=None, unit="tokens", tenant=None, member=None, parts=None) -> str:
+def reserve(purpose, est_usd, meta=None, *, provider=PROVIDER, model=None, unit="tokens", tenant=None, member=None, parts=None, hold_usd=None) -> str:
     """Hold est_usd against the caps before a chargeable call. Fails closed (LedgerHeld/LedgerOverCap, with .code and .reason)
-    unless the full gate passes. Binding (tenant, member, purpose) defaults to the request context."""
+    unless the full gate passes. Binding (tenant, member, purpose) defaults to the request context.
+    hold_usd (audit 596 item 23): the worst-case cost of the call. When given (and larger) THAT is what the reservation holds, so
+    reserved + committed + unknown cannot pass a cap however the call settles; est_usd is kept on the entry as expected_usd."""
     model = model or config.LLM_MODEL
     b = current_binding(purpose, tenant, member)
     with _locked():
@@ -1087,11 +1129,13 @@ def reserve(purpose, est_usd, meta=None, *, provider=PROVIDER, model=None, unit=
         if not h["ok"]: raise LedgerHeld(h["reason"], h["code"])
         recover()
         ap = check(est_usd, b["purpose"], provider=provider, model=model, unit=unit, tenant=b["tenant"], member=b["member"], parts=parts,
-                   run=b.get("run"), ad=b.get("ad"))
+                   run=b.get("run"), ad=b.get("ad"), hold_usd=hold_usd)
+        held = _dx(est_usd) if hold_usd is None else max(_dx(est_usd), _dx(hold_usd))
         owner = _ensure_owner()
         rid = "r-" + uuid.uuid4().hex[:16]
         act = activation()
-        _append({"op": "reserve", "rid": rid, "purpose": b["purpose"], "est_usd": _usd(est_usd), "meta": _public_meta(meta), "owner": owner,
+        _append({"op": "reserve", "rid": rid, "purpose": b["purpose"], "est_usd": _usd(held), "meta": _public_meta(meta), "owner": owner,
+                 **({"expected_usd": _usd(est_usd)} if _qd(held) != _qd(est_usd) else {}),
                  "binding": {"approval_id": ap["id"], "tenant": b["tenant"], "member": b["member"], "provider": provider, "model": model,
                              "unit": unit, "max_cost_usd": float(ap["max_cost_usd"]), "activation": act["record"],
                              **({"run": b["run"]} if b.get("run") else {}), **({"ad": b["ad"]} if b.get("ad") else {})}})
@@ -1248,13 +1292,20 @@ def begin(body, purpose="chat", images=0) -> str:
     """Pre-call gate for llm.chat/stream/vision: estimate, full gate, reserve. Raises LedgerHeld before any network I/O."""
     model = body.get("model")
     est = estimate_request(model, body.get("messages"), body.get("max_tokens"), images=images)
-    return reserve(purpose, est, {"model": model, "max_tokens": body.get("max_tokens")}, provider=PROVIDER, model=model, unit="tokens")
+    worst = worst_case_request(model, body.get("messages"), body.get("max_tokens"), images=images)   # item 23: hold the worst case, not the guess
+    return reserve(purpose, est, {"model": model, "max_tokens": body.get("max_tokens")}, provider=PROVIDER, model=model, unit="tokens", hold_usd=worst)
 
 
 def finish(rid, body, usage) -> dict:
     """Post-call: commit with the actual usage; if the usage cannot be priced the request stays UNKNOWN (never released)."""
     cost = cost_from_usage(body.get("model"), usage)
     if cost is None: return unknown(rid, "response usage could not be priced")
+    try:   # item 23: a call that settles above its worst-case hold means the bound or the price table is wrong: say so, never hide it
+        held = (_state().get(rid) or {}).get("est_usd")
+        if held is not None and _dx(cost) > _dx(held):
+            print(f"[ai_ledger] OVERRUN: reservation {rid} held ${_dx(held):.6f} but the call cost ${_dx(cost):.6f} (model {body.get('model')}); "
+                  "the true cost is committed. Check the pricing table and the worst-case bound.", flush=True)
+    except Exception: _sw.note("ai_ledger.finish")
     return commit(rid, cost, usage)
 
 
@@ -1265,7 +1316,7 @@ def failed(rid, http_status=None, error=None, sent=True) -> dict:
         try:
             from . import metrics
             metrics.incr("provider_429s")
-        except Exception: pass
+        except Exception: _sw.note("ai_ledger.failed")
     if not sent:
         return release(rid, f"request never sent ({str(error)[:120] or 'connect failed'})")
     if http_status in NEVER_BILLED_HTTP:

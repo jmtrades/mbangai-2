@@ -5,6 +5,27 @@ server, domain, certificate, mail provider or paid AI provider. Every real step 
 approvals named in it. Evidence levels used here: BUILT (code + offline tests), CONTROLLED (exercised against a local fixture),
 BLOCKED (needs access, money or a decision that this package does not have).
 
+## 0. Release checklist: what has never been run (read before every release)
+
+- [ ] **The Docker image has never been built.** `deploy/Dockerfile` and `deploy/docker-compose.yml` (Shape B) have only been
+      syntax-checked. The first build on a machine with Docker is a release task of its own, not a formality.
+- [ ] **Shape A has never run on a real host.** The systemd units, the health / backup / logrotate timers, Caddy and
+      `deploy/healthcheck.sh` (`docs/DEPLOYMENT_LINUX.md` section 3) have never been started on a Linux server. Treat the first
+      install as a rehearsal: expect to fix the units.
+- [ ] The only layouts that have run are the Linux box's cron watchdog scripts and the Render service. Anything this runbook
+      says about Shape A or Shape B is a procedure, not a record.
+- [ ] `OPERATOR_SECRET_KEY` is set on the host (Google sign-in is off without it), and neither `OPERATOR_DRAFT_PREVIEW_OPEN`
+      nor `OPERATOR_LLM_STUB` is set (`/ready` answers 503 in production while either is on). `docs/ENV_VARS.md` lists every variable.
+- [ ] **The real-pack citation test has been run against the knowledge pack this release ships, and it passed (not skipped).**
+      It is skipped by default on any checkout with no built pack, and CI (`.github/workflows/tests.yml`) has no pack, so a green
+      suite does not show that it ran. On the release host, or any machine holding the built pack, point `OPERATOR_REAL_PACK_PATH`
+      at the pack directory (the `kbpack_<sig>` folder that holds `meta.json`) and run the one test by name:
+
+      `OPERATOR_REAL_PACK_PATH=/path/to/kbpack_<sig> OPERATOR_REQUIRE_REAL_PACK=1 .venv/bin/python -m pytest -q -rs tests/test_goal_jobs.py::test_real_pack_every_plan_step_cites_ids_that_resolve_in_the_live_knowledge_pack`
+
+      Expect `1 passed`. `1 skipped`, a failure, or a path with no `meta.json` (the test fails on that, it does not skip) blocks
+      the release. Record the pack's `sig` and the result in the release ticket. (`tests/test_audit_596_ops.py` keeps this item here.)
+
 ## 1. Release candidate and pin
 
 1. Builder chooses the release commit `<release-commit>` on the integration branch and records it in the release ticket.

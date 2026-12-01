@@ -96,6 +96,7 @@ ROAST_RULES = [
 ]
 CTA = r"\b(dm|message me|reply|book|apply|link in bio|click|join|comment)\b"
 def roast(text, title="Untitled", kind="auto", by="owner"):
+    if not isinstance(text, (str, type(None))): raise ValueError("The document must be text")   # audit 596 item 21: 123 / a list used to be an AttributeError
     text = (text or "").strip()
     if len(text) < 40: raise ValueError("Paste the document (40+ characters)")
     sents = [s for s in re.split(r"(?<=[.!?])\s+|\n+", text) if s.strip()]

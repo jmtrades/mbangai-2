@@ -8,6 +8,7 @@
     - on the MOCK transport (pitch demo, and any channel whose live switch is OFF), or
     - live, only when the tenant's live_<channel>_enabled switch is ON (box-only) AND the vault has that channel's keys.
 * Replies come back in the language the person wrote in (translate.localize; citations [S#] untouched)."""
+from . import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 import hashlib, hmac, json, re, secrets, time
 from . import db, settings, channels, translate, guardrails, connections
 from .runtime import scrub
@@ -31,14 +32,14 @@ def wa_verify_token():
     from . import live_ops
     if live_ops.real():
         try: return connections.get("whatsapp", "verify_token")
-        except Exception: return None
+        except Exception: _sw.note("channels_ext.wa_verify_token"); return None
     if _hosted(): return settings.get("whatsapp_verify_token") or None   # master II-8: the demo secret never answers on a hosted server
     return settings.get("whatsapp_verify_token") or "demo-wa-verify-token"
 def wa_app_secret():
     from . import live_ops
     if live_ops.real():
         try: return connections.get("whatsapp", "app_secret")
-        except Exception: return None
+        except Exception: _sw.note("channels_ext.wa_app_secret"); return None
     if _hosted(): return settings.get("whatsapp_app_secret") or None
     return settings.get("whatsapp_app_secret") or "demo-wa-app-secret-not-a-secret"
 def wa_handshake(mode, token, challenge):

@@ -28,7 +28,8 @@ LOCKED = {
 TOOL_KIND = {
     **{t: "research" for t in ("research", "browse", "client_research", "prospect_find", "find_leads", "screen_applicants")},
     **{t: "draft" for t in ("review_work", "review_call", "video_review", "edit", "email_sequence", "social_schedule_plan", "scaling_plan", "report_now", "plan_goal", "hire", "followups_now")},
-    **{t: "schedule" for t in ("schedule",)},
+    **{t: "schedule" for t in ("schedule", "schedule_change", "schedule_from_parent")},
+    **{t: "draft" for t in ("assistant_edit", "scaling_edit", "crm_tag")}, **{t: "build" for t in ("creative_edit",)}, **{t: "book" for t in ("booking_change",)},
     **{t: "build" for t in ("build", "creative", "video_ads", "funnel_edit", "assistant_create", "goal_start")},
     **{t: "send" for t in ("email_send", "notify_send", "social_reply", "ghl_enroll", "ghl_add", "calendly_link")},
     **{t: "post" for t in ("social_post", "netlify_publish", "funnel_domain", "netlify_domain", "social_schedule_queue")},

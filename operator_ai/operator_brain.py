@@ -1164,7 +1164,7 @@ def api_start(p: dict = Body(...), u=Depends(_ME)):
 def api_start_goal(p: dict = Body(...), u=Depends(_ME)):
     """LB-09 / AP-07: the Start Autopilot card (and onboarding's last step): the member's goal in their own words -> one job per part."""
     text = str(p.get("goal") or "").strip()[:300]
-    if not text: raise HTTPException(400, "Tell me the goal, for example: book 5 calls this month with a $20/day ad spend cap.")
+    if not text: raise HTTPException(400, "Tell me the goal, for example: book 5 calls this month with a £20/day ad spend cap.")
     return start_goal(u["username"], text, source=str(p.get("source") or "start_card")[:20])
 
 

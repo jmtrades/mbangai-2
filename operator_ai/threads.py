@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS uploads(id INTEGER PRIMARY KEY, username TEXT, thread
   text TEXT, method TEXT, words INTEGER, status TEXT, created REAL);
 """
 MAX_BYTES = 10 * 1024 * 1024
-OCR_PY = os.environ.get("OPERATOR_OCR_PY", "/home/box/.venvs/ocr/bin/python")
+OCR_PY = os.environ.get("OPERATOR_OCR_PY", "/srv/operator-ai/ocr-venv/bin/python")   # audit 596 item 29: the Shape A path (deploy/.env.template), not a dev box's home; a missing path = "OCR not available"
 ROOT = Path(__file__).resolve().parent.parent
 
 def init():
@@ -124,6 +124,7 @@ def parse(name, data):
     return None, "unsupported"
 
 def upload(user, name, b64, thread_id=None):
+    if not isinstance(name, (str, type(None))) or not isinstance(b64, (str, bytes, type(None))): raise ValueError("the file name and its data must be text")   # audit 596 item 21
     name = re.sub(r"[^\w.\- ]", "_", Path(name or "file").name)[:120]
     data = base64.b64decode(b64 or "", validate=False)
     if not data: raise ValueError("empty file")

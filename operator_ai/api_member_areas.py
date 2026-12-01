@@ -252,7 +252,8 @@ def _propose_followups(lid, row, to, first, slot, fmt):
         try:
             if str(json.loads(w["meta"] or "{}").get("lead_id")) == str(lid): return []
         except Exception: pass
-    brand = ((settings.get("business", {}) or {}).get("name") or "the team")
+    from . import member_facts as _mf   # audit 596beae5 item 11: the sign-off is the workspace's own business name (profile, then Get started)
+    brand = _mf.business_name() or ((settings.get("business", {}) or {}).get("name") or "the team")
     ask = f"{fmt(slot)} is still free for a short call if you'd like it."
     cad = list(_fc.days()); out = []
     for i, day in enumerate(cad):
@@ -260,7 +261,7 @@ def _propose_followups(lid, row, to, first, slot, fmt):
         elif i == len(cad) - 1: body = (f"Hi {first},\n\nLast note from me on this. If now isn't the right time, no problem at all. Whenever you're ready, "
                                        f"reply here and I'll pick it up.\n\nSpeak soon,\n{brand}")
         else: body = f"Hi {first},\n\nA quick nudge in case the times got buried. Reply with a time that suits you and I'll send the invite.\n\nSpeak soon,\n{brand}"
-        q = db.enqueue(None, "sales", f"follow-up {i + 1}", "email", to, "Re: a time for our call", body,
+        q = db.enqueue(None, "sales", f"follow-up {i + 1}", "email", to, "A time for our call", body,   # audit 596beae5 item 13: no "Re:", there is no thread to reply to yet
                        meta={"prospect_facing": True, "lead_id": lid, "draft_only": True, "source": "propose_time", "day": day, "followup": True,
                              "send_at": _t.time() + day * 86400})
         if q: out.append({"queue_id": q, "day": day})
@@ -394,7 +395,7 @@ def followup_draft(p: dict = Body(...), u=Depends(R("inbox"))):
 
 HELD = {"followup_waiting": "a follow-up for them is already waiting in your approval queue", "no_asset": "there's nothing new and real to offer them yet (build a page or add a resource first)",
         "no_contact_detail": "they have no email address", "unknown_prior_send": "an earlier follow-up was approved but we can't tell whether it went, so I won't repeat it",
-        "recent_contact": "you were in touch recently"}
+        "recent_contact": "you were in touch recently", "never_contacted": "nothing has been sent to them yet, so there is nothing to follow up (draft a first message instead)"}
 
 def _agent_draft(lead, u):
     from . import lead_followups

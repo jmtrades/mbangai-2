@@ -51,6 +51,10 @@ def route(turn, text, user, tid=None):
     except Exception: pass
     if R_BIZ.search(t) and len(t) > 25: return business_turn(turn, t, user)
     if _schedule_ask(t): return None
+    try:   # audit 596 items 2 + 4: "resume it" / "pause it" right after a schedule card means that schedule (thread_followups), not Autopilot
+        from . import thread_followups as _tf
+        if tid and _tf.is_followup(t) and (_tf.last_artefact(tid) or {}).get("type") in ("schedule", "booking"): return None
+    except Exception: pass
     try:   # AUTOPILOT_TRAINING AP-07: "pause autopilot" / "resume autopilot" / "stop my ads job" (the member's own jobs only)
         from . import operator_brain
         if operator_brain.control_turn(turn, t, user): return True

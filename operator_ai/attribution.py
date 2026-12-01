@@ -363,6 +363,10 @@ def text_net(s):
     s = _HIGH_TICKET_LABEL.sub(LIB_ADS, s)
     s = re.sub(r"\bKajabi lesson:\s*", "Lesson: ", s); s = re.sub(r"\(\s*signed SOP,\s*Kajabi Resources\s*\)", "(SOP)", s, flags=re.I)
     s = re.sub(r"\bKajabi (weekly group call|live training|live|resources?)\b", lambda m: m.group(1), s, flags=re.I)
+    try:   # audit 596 item 12: whole phrases first ("section on Kajabi" -> "section on your course platform"), so the swaps below leave no nonsense
+        from . import brand_copy as _bc
+        s = _bc.net(s)
+    except Exception: _bc = None
     rx = ban_rx()
     def rep(m):
         t = m.group(0)
@@ -371,7 +375,8 @@ def text_net(s):
         if re.match(r"kajabi|mykajabi", t, re.I): return "programme"
         if re.match(r"ads_library|course_library|method_internal", t, re.I): return "programme library"
         return "the programme library"
-    return rx.sub(rep, s)
+    s = rx.sub(rep, s)
+    return _bc.net(s) if _bc else s   # ...and what a swap below still broke ("section on programme") is put right, phrase for phrase
 
 def member_text(raw):
     """A JSON response body for a member: structural pass, then the text pass. Non-JSON falls back to the text pass."""

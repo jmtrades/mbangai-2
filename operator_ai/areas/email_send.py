@@ -3,6 +3,7 @@ refresh token) or plain SMTP (STARTTLS 587 / SSL 465). Every send is one-tap app
 a sequence is approved once for all its steps and recipients, then the scheduler sends each step when it is due.
 Every email carries the AI disclosure, the sender's postal address and an unsubscribe line (+ List-Unsubscribe header).
 Replies of 'unsubscribe' / anyone on the suppression list are skipped forever. Max 50 recipients per action, each sent individually."""
+from .. import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 import base64, imaplib, json, re, smtplib, time, uuid
 from email.message import EmailMessage
 from email.utils import formataddr
@@ -108,7 +109,7 @@ def send_one(h, c, mode, to, subject, body):
     except smtplib.SMTPRecipientsRefused: raise hub.ExError(f"The SMTP server refused {to}.", "Check the address.", "provider")
     finally:
         try: s.quit()
-        except Exception: pass
+        except Exception: _sw.note("areas.email_send.send_one")
     return None   # SMTP accepted it (250) but hands back no message id: receipt "none", not a made-up one
 
 def _receipt(mid):
@@ -164,7 +165,7 @@ DUE_HOOKS = []    # Package 15 (lifecycle): fn(recipient, due, step) -> due; mov
 def _due_for(recipient, due, step=None):
     for fn in DUE_HOOKS:
         try: due = float(fn(recipient, due, step))
-        except Exception: continue
+        except Exception: _sw.note("areas.email_send._due_for"); continue
     return due
 STUCK_AFTER = 15 * 60
 
@@ -175,12 +176,12 @@ def _skip_reason(recipient):
     try:
         from .. import action_safety as _AS
         if _AS.never_contact(recipient): return "never_contact"
-    except Exception: pass
+    except Exception: _sw.note("areas.email_send._skip_reason")
     for fn in SKIP_HOOKS:
         try:
             why = fn(rl)
             if why: return str(why)[:40]
-        except Exception: continue
+        except Exception: _sw.note("areas.email_send._skip_reason"); continue
     return None
 
 def _step_check(row):
@@ -189,7 +190,7 @@ def _step_check(row):
         try:
             why = fn(row)
             if why: return str(why)[:40]
-        except Exception: continue
+        except Exception: _sw.note("areas.email_send._step_check"); continue
     return None
 
 def cancel_sequence(xid, by="owner", why="cancelled"):
@@ -412,10 +413,10 @@ def chat(X):
             from ..roles import core as _c; f = _c.facts(user["username"], text)
             biz = biz or (f.get("business") or "")[:60]; offer = offer or ("" if f["offer"] == "your programme" else f["offer"][:160])
             extra = {"audience": f.get("niche"), "price": f.get("price"), "promise": f.get("promise"), "known": _c.memory_lines(user["username"])}
-        except Exception: pass
+        except Exception: _sw.note("areas.email_send._draft")
         if not biz:
             try: from .. import tenancy as _tn; biz = str((_tn.current() or {}).get("name") or "")[:60]
-            except Exception: pass
+            except Exception: _sw.note("areas.email_send._draft")
         biz = biz or "our team"; offer = offer or p.get("niche") or "what we do"
         topic = re.sub(r"https?://\S+|\S+@\S+", "", text or "").strip()[:200]
         out = None

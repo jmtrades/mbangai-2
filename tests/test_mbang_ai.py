@@ -47,7 +47,9 @@ def test_outward_items_only_reach_the_approval_queue(monkeypatch):
     _no_ai(monkeypatch)
     fake = {"title": "Outreach plan", "summary": "Volume first. [S1]", "sections": [{"heading": "Opener scripts", "body": "- Lead with their page. [S1]"}],
             "best_practice": "- Track replies daily.", "next_steps": ["Send 20 today"],
-            "outbound": [{"channel": "instagram_dm", "to": "[prospect first name]", "subject": "Quick one", "body": "Hey [first name], saw your last post on [topic]. Open to a quick idea?"}]}
+            # audit 596beae5 item 3: a draft addressed to "[prospect first name]" is no longer queued (tests/test_audit_596_claims.py);
+            # this test is about a real outward item reaching ONLY the approval queue, so it names a real handle.
+            "outbound": [{"channel": "instagram_dm", "to": "@janesmith_physio", "subject": "Quick one", "body": "Hey [first name], saw your last post on [topic]. Open to a quick idea?"}]}
     monkeypatch.setattr(llm, "available", lambda: True)
     monkeypatch.setattr(llm, "chat", lambda *a, **k: (fake, 0.01))
     o = client("owner")

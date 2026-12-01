@@ -257,12 +257,56 @@ def request_build(data_dir, why="new KB signature"):
     root = config.ROOT; log = data_dir / "logs"; log.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, MALLOC_ARENA_MAX="2", PYTHONPATH=str(root), OPERATOR_KB_BUILDER="off")
     try:
+        from . import shutdown as _sd
+        if _sd.requested(): return False   # the app is going down: nothing new is started
         with open(log / "kb_pack.log", "ab") as out:
-            subprocess.Popen(["nice", "-n", "10", sys.executable, str(root / "scripts" / "kb_pack.py"), "--why", why], cwd=str(root), env=env,
-                             stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, close_fds=True)
+            p = subprocess.Popen(["nice", "-n", "10", sys.executable, str(root / "scripts" / "kb_pack.py"), "--why", why], cwd=str(root), env=env,
+                                 stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, close_fds=True)
+        with _CH_LK: _CHILDREN[:] = [c for c in _CHILDREN if c.poll() is None] + [p]
         return True
     except Exception as e:
         print("kb_pack spawn failed:", type(e).__name__, e); return False
+
+# Audit of 596beae5, item 16: the builder is started in its own session (so a terminal's Ctrl-C or the worker's process group does not
+# take it), which also meant nothing ended it: after the server stopped, `scripts/kb_pack.py --why "embeddings missing"` kept running,
+# reparented to init. Every builder this process starts is tracked and ended when the app stops (the shutdown signal's hook, the same
+# one the timer loops use) and at interpreter exit. Ending it is safe: packs and embeddings are written to a temp name and renamed, and
+# kbpack.lock is a flock the kernel releases, so the next start simply asks for the build again.
+_CHILDREN, _CH_LK = [], threading.Lock()
+def children():
+    """The builders this process started that are still running."""
+    with _CH_LK:
+        _CHILDREN[:] = [c for c in _CHILDREN if c.poll() is None]
+        return list(_CHILDREN)
+
+def _end(p, sig_name):
+    import signal
+    try:
+        if os.name == "posix": os.killpg(p.pid, getattr(signal, sig_name))   # its own session = its own group: `nice` and python together
+        elif sig_name == "SIGKILL": p.kill()
+        else: p.terminate()
+    except (ProcessLookupError, PermissionError, OSError): pass
+
+def stop_children(grace_s=5.0):
+    """Terminate every running builder; one that has not gone after `grace_s` is killed. Returns how many were asked to stop."""
+    kids = children()
+    for p in kids: _end(p, "SIGTERM")
+    end = time.time() + max(0.0, float(grace_s))
+    for p in kids:
+        try: p.wait(timeout=max(0.05, end - time.time()))
+        except Exception:
+            _end(p, "SIGKILL")
+            try: p.wait(timeout=5)
+            except Exception: pass
+    children()
+    return len(kids)
+
+def _register_stop():
+    import atexit
+    from . import shutdown as _sd
+    _sd.on_stop(stop_children); atexit.register(stop_children)
+    return True
+AT_EXIT_REGISTERED = _register_stop()
 
 def status(data_dir):
     """For /ready and the owner command centre: is the live signature packed and embedded?"""

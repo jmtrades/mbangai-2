@@ -11,8 +11,13 @@ pkg20 (durability): every row carries provenance (source, thread, timestamp, key
 version and keeps the old one marked superseded (never recalled); delete removes the whole lineage and leaves a tombstone for the key so a
 write still in flight from a long turn is cancelled (save() checks tombstone()); per-member row/byte caps prune the oldest low-value rows with an
 audit line, never goals or corrections; context_for() returns the block plus the ids it used so generators can log provenance."""
-import json, re, threading, time
+import json, logging, re, threading, time
 from . import db
+
+_LOG = logging.getLogger("operator_ai.member_memory")
+
+class SecretRefused(ValueError):
+    """save() refused key / password / card-like text. A ValueError, so every existing caller that catches ValueError is unchanged."""
 
 KINDS = ("fact", "preference", "goal", "progress", "coaching", "deliverable", "conversation", "recommendation")   # fix4: recommendation = worked money/metric advice (advice_math)
 ABOUT = ("fact", "preference", "goal", "progress")
@@ -200,7 +205,7 @@ def save(user, kind, text, source="chat", tid=None, key=None, started=None):
     if len(text) < 3: raise ValueError("Nothing to remember.")
     if _secret(text):
         _audit(user, "refused_secret", kind, json.dumps({"source": source, "thread": tid, "key": key, "len": len(text)}))
-        raise ValueError("I don't store passwords, keys, card numbers or codes. Keep those in your password manager.")
+        raise SecretRefused("I don't store passwords, keys, card numbers or codes. Keep those in your password manager.")
     now = time.time()
     if key:
         ts = tombstone(user, key, kind)
@@ -326,7 +331,17 @@ def _summary(turn):
     return s
 
 def after_turn(turn, status="done"):
-    """Called when a chat turn finishes (agent.Turn.finish). Never raises."""
+    """Called when a chat turn finishes (agent.Turn.finish). Never raises.
+    Audit 596 item 35: a turn whose text reads like a password, key or card number used to end in a printed traceback, because the
+    chat summary (which quotes the member) was refused by save() and nothing caught it here. Every automatic save below now goes
+    through _auto(): a refused one is skipped (nothing secret-like is stored; save() has already written its audit line) and the
+    turn logs ONE line naming the kinds skipped and the chat, never the text."""
+    refused = []
+    def _auto(user, kind, text, source="auto", tid=None, key=None):
+        try: return save(user, kind, text, source, tid, key)
+        except SecretRefused: refused.append(kind)
+        except ValueError: pass   # nothing worth keeping (too short): same as before for the extracted facts
+        return None
     try:
         u = (turn.user or {}).get("username") if isinstance(turn.user, dict) else None
         if not u or status == "stopped" or not getattr(turn, "tid", None): return
@@ -334,9 +349,7 @@ def after_turn(turn, status="done"):
         if re.match(r"^\s*(?:remember|forget)\b", txt, re.I): return   # explicit memory commands are handled by agent_memory
         pasted = bool(re.match(r"^\s*(?:please\s+)?(?:review|critique|rate|score|audit|check|give me feedback on|qualify|rewrite|edit|improve)\b", txt, re.I)) or \
                  "[Attached " in txt or len(txt) > 1500   # their copy / a lead's details / a transcript: not facts about the member
-        for kind, t, key in ([] if pasted else extract(txt)):
-            try: save(u, kind, t, "auto", turn.tid, key)
-            except ValueError: pass
+        for kind, t, key in ([] if pasted else extract(txt)): _auto(u, kind, t, "auto", turn.tid, key)
         evs = getattr(turn, "events", []) or []
         tools = {e.get("tool") for e in evs if e.get("tool")}
         if "coach" in tools and turn.text:
@@ -345,22 +358,27 @@ def after_turn(turn, status="done"):
                 if e.get("t") == "card" and e.get("kind") == "sources":
                     refs = [_clean(i.get("title") or i.get("file") or "", 60) for i in (e.get("items") or [])][:3]
             gist = _clean(re.sub(r"\[[A-Z]{1,2}\d+\]|[*#>`_]", "", turn.text), 220)
-            save(u, "coaching", f"Coaching ({time.strftime('%d %b %Y')}): you asked \"{_clean(txt, 140)}\". Gist: {gist}" + (f" Lessons: {'; '.join(r for r in refs if r)}." if refs else ""),
+            _auto(u, "coaching", f"Coaching ({time.strftime('%d %b %Y')}): you asked \"{_clean(txt, 140)}\". Gist: {gist}" + (f" Lessons: {'; '.join(r for r in refs if r)}." if refs else ""),
                  "auto", turn.tid)
         for e in evs:
             if e.get("t") == "deliverable" and e.get("id"):
-                save(u, "deliverable", f"{_clean(e.get('title') or (str(e.get('skill') or 'deliverable').replace('_', ' ').title()), 90)} (deliverable #{e['id']}, /api/mbang/deliverables/{e['id']})",
+                _auto(u, "deliverable", f"{_clean(e.get('title') or (str(e.get('skill') or 'deliverable').replace('_', ' ').title()), 90)} (deliverable #{e['id']}, /api/mbang/deliverables/{e['id']})",
                      "auto", turn.tid, key=f"dl:{e['id']}"); continue
             if e.get("t") != "card": continue
             if e.get("kind") == "site" and isinstance(e.get("site"), dict):
                 s = e["site"]; link = ((s.get("published") or {}).get("url")) or s.get("url") or s.get("preview") or (f"/sites/{s['slug']}" if s.get("slug") else "")
-                save(u, "deliverable", f"{s.get('kind') or 'Page'}: {_clean(s.get('title') or s.get('name') or s.get('slug') or 'funnel page', 80)} {link}".strip(), "auto", turn.tid,
+                _auto(u, "deliverable", f"{s.get('kind') or 'Page'}: {_clean(s.get('title') or s.get('name') or s.get('slug') or 'funnel page', 80)} {link}".strip(), "auto", turn.tid,
                      key="site:" + str(s.get("slug") or link))
             elif e.get("kind") == "review":
-                save(u, "deliverable", f"Review of your {e.get('type_label') or 'work'}: score {e.get('score')}/100. {_clean(e.get('summary'), 160)}", "auto", turn.tid)
-        save(u, "conversation", _summary(turn), "auto", turn.tid, key=f"thread:{turn.tid}")
+                _auto(u, "deliverable", f"Review of your {e.get('type_label') or 'work'}: score {e.get('score')}/100. {_clean(e.get('summary'), 160)}", "auto", turn.tid)
+        _auto(u, "conversation", _summary(turn), "auto", turn.tid, key=f"thread:{turn.tid}")
     except Exception:
-        import traceback; traceback.print_exc()
+        import traceback; traceback.print_exc()   # a real fault (not a refused secret) still shows itself
+    finally:
+        if refused:
+            try: _LOG.warning("after_turn: %d automatic memory save(s) skipped for chat %s (secret-like text, nothing stored): %s",
+                           len(refused), getattr(turn, "tid", None), ", ".join(sorted(set(refused))))
+            except Exception: pass
 
 # ---------------- retrieval ----------------
 def _score(q, t):

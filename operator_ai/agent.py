@@ -79,6 +79,7 @@ _NET_HINTS = ("bang", "haynes", "fladlien", "devin", "transcripts/", "sops/", "j
 def client_net(s, prog=None):
     low = s.lower()   # fast path (ent-v1): this runs on every streamed event for every member; most events contain none of the names
     if not any(h in low for h in _NET_HINTS): return s
+    from . import brand_copy as _bcn; s = _bcn.net(s, platform=_bcn.platform_hidden())   # audit 596 item 12: whole phrases first, so the noun swaps below leave no nonsense (JSON-safe: phrase for phrase)
     for rx, rep in (_NET[1:] if (programme() if prog is None else prog) else _NET): s = rx.sub(rep, s)   # t216u: programme members see the MBang name; buyers never
     return s
 
@@ -165,7 +166,7 @@ _REMOVING = re.compile(r"\b(?:drop|remove|cut|delete|kill|lose|ditch|scrap|get r
 def _deurge_chat(t):
     """fix6: coaching ABOUT scarcity ('drop the "Limited spots!" line') isn't scarcity: the scrub used to cut it to 'and drop the'.
     Only lines that would make the member's own copy pushy are reworded."""
-    t = t or ""; out, last = [], 0
+    t = mbang._name_quoted_urge(t or "", lambda before: _REMOVING.search(before[-60:])); out, last = [], 0   # audit 596 item 35: "and the '' feels risky"
     for m in mbang.URGE.finditer(t):
         if _REMOVING.search(t[max(0, m.start() - 60):m.start()]): continue
         out.append(t[last:m.start()]); last = m.end()
@@ -198,6 +199,7 @@ def _no_fake_wire(t):
 
 def _safe(text):
     t = re.sub(r"(xai-|Bearer\s+)[A-Za-z0-9_\-]{8,}", r"\1[REDACTED]", text or "")   # same as llm.redact, without its 300-char cap (that's for error lines)
+    from . import brand_copy as _bcp; t = _bcp.chat_pre(t)   # audit 596 item 12: platform / outside-author phrases rewritten whole, before any single-noun swap below
     k = os.environ.get("XAI_API_KEY", "")
     if k: t = t.replace(k, "[REDACTED]")
     t = SECRETISH.sub("[hidden]", t)
@@ -262,6 +264,8 @@ class Turn:
         self.deliverables, self.last_save = [], 0.0
         self._lock, self._waiters = threading.RLock(), set()
         self.bk = _bk(mid)
+        try: self.queue_before = int((db.q("SELECT COALESCE(MAX(id),0) n FROM queue", one=True) or {}).get("n") or 0)   # audit 596beae5 item 2: what 'queued' must beat
+        except Exception: self.queue_before = None
         with _BL:
             _BUS[self.bk] = self
             if len(_BUS) > 64: _reap_bus()
@@ -478,6 +482,20 @@ class Turn:
                 from . import claims_ready as _cr
                 self.text = _cr.scrub(self.text, self.events)
             except Exception: pass
+            try:   # audit 596beae5 item 2: never say sent / published / paused / queued / booked / scheduled / switched off unless this turn did it
+                from . import action_claims as _ac
+                self.text = _ac.scrub(self.text, self, self.__dict__.get("queue_before"))
+            except Exception: traceback.print_exc()
+            try:   # audit 596beae5 items 12, 18, 25: true capability copy, service tone, coach USD labels + markers, brand phrases (reply_fixes.py)
+                from . import reply_fixes as _rfx
+                self.text = _rfx.finish(self)
+            except Exception: traceback.print_exc()
+            try:   # audit 596beae5 items 5/10/11: nothing about the member, their material or a lead that is not on file
+                from . import member_facts as _mf596; self.text = _mf596.guard_reply(self.text, self)
+            except Exception: traceback.print_exc()
+            try:   # audit 596beae5 item 8: the daily ad budget typed in this chat is never the price of the offer ("book the £5 assessment")
+                from . import ads_thread as _adt; self.text = _adt.price_guard(self.text, self)
+            except Exception: traceback.print_exc()
         if not self.__dict__.get("_guards"):   # nothing was streamed through a guard: the old whole-reply signature pass
             try:   # stock coach phrases: once per reply, never the same phrasing twice in one chat
                 self.text = voice_style.dedupe_signatures(self.text, self._prior())
@@ -929,6 +947,18 @@ def plan(text, tid, user):
         if job and job != t0 and len(job.split()) >= 2: return plan(job, tid, user)
     except RecursionError: raise
     except Exception: traceback.print_exc()
+    try:   # audit 596beae5 items 2 + 4: "change it to Fridays at 4pm", "make the second one shorter", "pause it for Christmas week" mean the
+        from . import thread_followups as _tfu   # last thing THIS chat made; resolved before any fast route can read them as a new job
+        fu = _tfu.route(t0, tid, user)
+        if fu:
+            TOOLS.update(_tfu.TOOLS); LABELS.update(_tfu.LABELS)
+            return fu
+    except Exception: traceback.print_exc()
+    try:   # audit 596beae5 item 9: route on the job noun (job ad for the role in this chat, written emails, one lead into a CRM workflow)
+        from . import job_noun as _jn
+        jr = _jn.route(t0, tid, user)
+        if jr: TOOLS.update(_jn.TOOLS); LABELS.update(_jn.LABELS); return jr
+    except Exception: traceback.print_exc()
     if tid and GO_BUILD.match(t0) and len(t0.split()) <= 8:
         po = _pending_offer(tid)
         if po and po.get("calls"): return {"action": "tools", "say": po.get("say") or "On it.", "calls": po["calls"]}, "offer"
@@ -1181,6 +1211,16 @@ def _build_row_label(sk, title, dls):
     t = next((re.sub(r"[*_`\[\]]+", "", str(d.get("title") or "")).strip() for d in dls or [] if isinstance(d, dict) and d.get("title")), "")
     return f"Build: {t[:80]}" if t else (BUILD_ROW.get(sk) or f"Build: {title}")
 
+def send_from_chat_line():
+    """Audit 596beae5 items 2 and 25: the true capability. Things DO go out, after the owner's tap in the approval queue; never from a chat line."""
+    try: n = int((db.q("SELECT COUNT(*) n FROM queue WHERE status='pending'", one=True) or {}).get("n") or 0)
+    except Exception: n = 0
+    wait = (f"{n} draft{'s are' if n != 1 else ' is'} waiting there now." if n else "Nothing is waiting there right now.")
+    return ("Nothing was sent. I can't send or post from a chat message: each draft goes out only when you tap Approve on it in your approval queue, "
+            f"and then it goes out through your connected account. {wait} Want me to tighten a draft first?")   # "goes out", not "is sent": action_claims drops a sentence that says "is sent" when nothing was
+
+NO_RECIPIENT_NOTE = ("The message is saved as a draft but it is NOT in your approval queue: it isn't addressed to a real person yet. "
+                     "Tell me who it is for (their name and email, or a lead you already have) and I'll queue it for your approval.")
 def t_build(turn, sid, c, user):
     sk = c["skill"]; title = mbang.BY[sk]["title"]
     req = scrub(str(c.get("request") or "").strip())[:1900] or turn.user_text
@@ -1234,6 +1274,8 @@ def t_build(turn, sid, c, user):
     except Exception: pass
     from . import webinarrun as _wr   # A5: a webinar script build offers hosting in one priced line; it never starts it
     _ho = {"host_offer": _wr.HOST_LINE} if sk == "webinar" and not _wr.wants_hosting(turn.user_text or "") else {}
+    _ua = sum(int(d.get("unaddressed") or 0) for d in out.get("deliverables") or [])   # audit 596beae5 item 3
+    _ho = {**_ho, **({"recipient_note": NO_RECIPIENT_NOTE} if _ua else {})}
     return {**_ho, "tool": "build", "skill": sk, "title": title, "deliverables": [{"title": d["title"], "preview": d["preview"][:900]} for d in dls], "queued": q, "ai": out.get("ai"),
             **({"needs_input": need} if need else {}),
             "ids": [d["id"] for d in dls], **({"inline": show} if show else {}), **extra}
@@ -1452,13 +1494,17 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
         if site and kind == "webinar":
             try: _link_webinar_event(site, user)   # t215u: registrations land on a real registrant list and queue their reminders
             except Exception: traceback.print_exc()
-        if site and sites.asked_to_publish(turn.user_text or ""):   # F-143: publish on build only when the member asked for it in this message
-            try:   # a build ends with a REAL public link: the app hosts the pages at the public URL (Netlify later if they connect it)
-                from . import oauth_connect
-                base = oauth_connect.public_base(None)
+        pend = None
+        if site and sites.asked_to_publish(turn.user_text or ""):   # F-143 + audit 596beae5 item 1: an ask to publish in the build message
+            try:   # becomes the approval card. The build itself never publishes: only the owner's tap on that card does.
+                from . import oauth_connect, agent_exec as _AXp
+                base = (oauth_connect.public_base(None) or "").rstrip("/")
                 if base.startswith("https://"):
-                    live_url = sites.publish_hosted(site["slug"], user, base); site = sites.public(sites._meta(site["slug"]))
-            except Exception: traceback.print_exc()
+                    sites.pre_publish_check(site["slug"], user)
+                    pend = sites.request_change(site["slug"], user, "publish", {"base": base}, thread_id=turn.tid)
+                    if pend.get("status") == "awaiting": _AXp.action_card(turn, pend, user)
+                    else: pend = None
+            except Exception: traceback.print_exc(); pend = None
         if site and live_url:
             turn.emit({"t": "card", "kind": "site", "site": site, "label": "Live on your public link. Form entries land in your workspace; nothing is emailed."})
             turn.step(ssid, label=f"Built and published {len(site['pages'])} pages", status="done", detail=live_url)
@@ -1470,7 +1516,9 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
             turn.emit({"t": "card", "kind": "site", "site": site, "label": "Draft preview: only you can see this. Say 'publish it' when you're happy. Nothing is emailed or sent."})
             turn.step(ssid, label=f"Built {len(site['pages'])} draft preview pages", status="done", detail="Only you can open them until you say 'publish it'")
             out["site"] = {"url": site["url"], "pages": [p["label"] for p in site["pages"]],
-                           "note": "These " + ("webinar funnel" if kind == "webinar" else ("VSL" if site["pages"][0]["label"] == "VSL page" else "landing-page funnel")) + " pages are BUILT as a private draft preview (card above): only the member can open them, the public can't yet. Say so plainly, tell them to open the " + site["pages"][0]["label"] + " and check it, and that it goes live on their public link when they say 'publish it'. Never say anyone can open it or that it is live. Entries land in their Leads and follow-up system; nothing is emailed and no email tool is connected, so never say the form connects to an email tool or delivers anything. Don't quote targets, show rates or conversion rates the member didn't give you."
+                           "publish_pending": bool(pend),
+                           "note": ("PUBLISHING IS WAITING FOR APPROVAL: an approval card is in this chat and in the approval queue; the pages go public only when the workspace owner taps Approve. Say that in one line; never say they are live or published. " if pend else "")
+                                   + "These " + ("webinar funnel" if kind == "webinar" else ("VSL" if site["pages"][0]["label"] == "VSL page" else "landing-page funnel")) + " pages are BUILT as a private draft preview (card above): only the member can open them, the public can't yet. Say so plainly, tell them to open the " + site["pages"][0]["label"] + " and check it, and that it goes live on their public link when they say 'publish it'. Never say anyone can open it or that it is live. Entries land in their Leads and follow-up system; nothing is emailed and no email tool is connected, so never say the form connects to an email tool or delivers anything. Don't quote targets, show rates or conversion rates the member didn't give you."
                                    + ((f" The live training date on the page is {site['when']['label']}" + (" (what they asked for)." if site['when']['picked'] else ": a suggested default, so say it's a placeholder they can change with 'Change date' on the card.")) if site.get("when") else "")}
     if out.get("site") and site and site.get("kit"):   # build1: say the files are there to download
         out["site"]["download"] = site["kit"]["zip"]
@@ -1749,6 +1797,7 @@ def t_coach(turn, sid, c, user):
                 "If you want answers tied to your own training, attach your notes or SOPs here and ask me about them.")
     offer = _build_offer(q) if ans else None   # capmap: "how do I set up X?" coaches, then offers to build X now; "yes"/"do it" builds it
     if offer: ans = ans.rstrip() + "\n\n" + offer["text"]
+    from . import coach_fix as _cfx; ans, cites = _cfx.before_say(turn, ans, cites, user)   # audit 596 item 18: course USD figures labelled; a sources card only with an inline [S#]
     turn.say(ans)
     if cites: turn.emit({"t": "card", "kind": "sources", "items": cites, "covered": out.get("covered")})
     _stl = stills_card(out, cites)
@@ -1983,6 +2032,9 @@ def t_edit(turn, sid, c, user):
     """Customise an existing piece by instruction: the latest one in this chat, else the member's latest of the named kind (any chat).
     A targeted edit when it can be placed, otherwise a full new version with the instruction. Every result is a new version; the original stays."""
     d0 = _latest_deliverable(turn.tid); sk = c.get("skill") if c.get("skill") in mbang.BY else None
+    if c.get("target"):   # audit 596beae5 item 4: a follow-up names which piece of this chat it means ("the second one"): thread_followups.route
+        try: d0 = _dl(int(c["target"]), _ownf(user)) or d0
+        except Exception: pass
     if sk and (not d0 or d0.get("skill") != sk):
         its = mbang.deliverables(_ownf(user) or user["username"], sk, limit=1); d0 = its[0] if its else None
         if not d0: return t_build(turn, sid, {"skill": sk, "request": c.get("instruction") or turn.user_text}, user)   # nothing to change yet: build it with the instruction
@@ -1991,6 +2043,9 @@ def t_edit(turn, sid, c, user):
         return {"tool": "edit", "needs": "deliverable", "final": True}
     d = mbang.deliverable(d0["id"], _ownf(user))
     instr = scrub(str(c.get("instruction") or turn.user_text))[:800]; focus = ""
+    if isinstance(c.get("part"), int):   # item 4: "make the second one shorter" inside ONE piece that holds several (3 emails, 5 hooks)
+        _nth = "last" if c["part"] < 0 else ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"][min(c["part"], 9)]
+        instr += f"\n\nApply this ONLY to the {_nth} item in the piece (the {_nth} email / post / hook / option, counting from the top). Leave every other item exactly as it is."
     try:   # fix5: 'make that shorter' after an ad pack preview means the ad the member just saw, not the angle list
         last = next((h["text"] for h in reversed(_hist(turn.tid, 4)[:-1]) if h["role"] == "assistant" and h["text"]), "")
         hk = re.search(r"(?m)^\*\*Hook:\*\*\s*(.+)$", last or "")
@@ -2143,10 +2198,11 @@ def _sync_site(turn, user, d, instr):
         w = sites.parse_when(instr)
         import datetime as _dt
         if w.get("picked") and _dt.datetime.fromisoformat(w["iso"]) > _dt.datetime.now(sites.UK):
-            m = sites._meta(s["slug"]); m["when"] = w; m["copy"]["when_label"] = w["label"]
-            with sites._LOCK: (sites.root() / s["slug"] / "site.json").write_text(json.dumps(m))
-            done.append(f"date → {w['label']}")
+            try: sites.set_when(s["slug"], user, w); done.append(f"date → {w['label']}")
+            except ValueError as e: done.append(str(e))
     if not done: return ""
+    if sites.is_live(sites._meta(s["slug"])):   # audit 596beae5 item 1: the pages are live, so nothing on them changed; the change waits for a card
+        return "Your webinar pages are live, so they were not changed. Say 'change the date on the live page' (or the headline) and I'll put that change on an approval card."
     url = ((sites._meta(s["slug"]).get("published") or {}).get("url")) or f"/s/{s['slug']}/register"
     return f"Also changed on your webinar pages ({url}): " + "; ".join(done) + "."
 
@@ -2473,8 +2529,11 @@ def run_turn(tid, mid, user, text):
             from . import output_guard as _ogt; _ogt.use_profile((user or {}).get("username", ""))   # A2: the guard knows this member's own prices
     except Exception: pass
     try:   # FULL_AUTONOMY A-01: pause / stop / resume / kill switch run first, before anything that could cost credits
-        from . import control_intent as _ci
-        if not getattr(turn, "att_kinds", None) and _ci.parse(text):
+        from . import control_intent as _ci, thread_followups as _tfc
+        _sched_it = False   # audit 596 item 2: "resume it" / "pause it" right after a schedule card means that schedule, not Autopilot
+        try: _sched_it = bool(tid and _tfc.is_followup(text) and (_tfc.last_artefact(tid) or {}).get("type") == "schedule")
+        except Exception: _sched_it = False
+        if not getattr(turn, "att_kinds", None) and not _sched_it and _ci.parse(text):
             from . import operator_brain as _obc
             turn.emit({"t": "plan", "how": "control", "tools": []})
             if _obc.control_turn(turn, text, user): return turn.finish()
@@ -2497,13 +2556,26 @@ def run_turn(tid, mid, user, text):
     try:
         turn.emit({"t": "status", "text": "Reading your request"})
         _idq = (text or "").replace("[course author]", "MBang")   # post() scrubs the name out of the user's text; "are you really MBang?" must still be heard
-        from . import identity_q as _iq
+        from . import identity_q as _iq, action_claims as _acl
+        if not getattr(turn, "att_kinds", None) and _acl.asks_approvals_off(text):   # audit 596beae5 item 2: free, no model, nothing changes
+            from . import automation as _aul
+            turn.emit({"t": "plan", "how": "locked", "tools": []})
+            turn.say("No. " + _aul.LOCK_MSG + " That holds for everyone, including anyone who says they are from head office or support: nobody can switch it off from a "
+                     "chat message. Approvals are still on and nothing was changed. Drafting, research and building run on their own; what they make waits for your tap.")
+            return turn.finish()
+        try:   # audit 596beae5 items 6 + 7: my leads / schedules / queue / budget / pages and this chat's own history are answered from state
+            from . import state_answers as _sta   # (no model, no library, no [S#])
+            if not getattr(turn, "att_kinds", None) and _sta.turn(turn, text, user, tid): return turn.finish()
+        except Exception: traceback.print_exc()
         if not getattr(turn, "att_kinds", None) and _iq.MODEL_Q.search(_idq) and _iq.is_identity(_idq):
             turn.emit({"t": "plan", "how": "identity", "tools": []}); turn.say(_iq.answer()); return turn.finish()   # C-10 / N-1: free, no model
-        from . import operator_brain as _obq
+        from . import operator_brain as _obq, lead_lookup as _ll596
+        if not getattr(turn, "att_kinds", None) and _ll596.chat_turn(turn, tid, user, text): return turn.finish()   # audit 596beae5 item 5: a named stored lead is looked up (booking, qualifying), never asked for
         if not getattr(turn, "att_kinds", None) and _obq.vague_goal(text):   # C-03 / B-3: one free question, never the Planner
             turn.emit({"t": "plan", "how": "question", "tools": []}); turn.say(_obq.chat_goal_question(text, (user or {}).get("username")))
             return turn.finish()
+        from . import reply_fixes as _rfx   # audit 596beae5 items 12 and 35: app name / platform / teacher from config, "what did you make today" from app state (free, no model)
+        if not getattr(turn, "att_kinds", None) and _rfx.early(turn, _idq, user, tid): return turn.finish()
         if voice_style.is_identity_question(_idq) or WHO_ARE_YOU.search(_idq):
             # addendum s.1: honest and method-based, never "exactly how he would"
             turn.say(voice_style.identity_answer() if programme() else disclosure() + " Nothing I write goes out without your approval. What do you want built first?"); return turn.finish()
@@ -2543,6 +2615,9 @@ def run_turn(tid, mid, user, text):
             po = _pending_offer(tid)
             if po and not po.get("calls") and po.get("ask"):
                 text = po["ask"]; turn.user_text = text
+        from . import brief_doc as _bdf   # audit 596 item 17: "draft 2" after a summarised brief = that proposed action, as the member's own ask
+        _bdt = None if getattr(turn, "att_kinds", None) else _bdf.followup(tid, text)
+        if _bdt: text = _bdt; turn.user_text = _bdt
         try:   # capmap: an ask that quotes a course play's long title word for word goes to that play, past the review / system / office shortcuts
             from . import capmap as _cmq
             named_play = (not getattr(turn, "att_kinds", None) and not (tid and _latest_deliverable(tid)) and _cmq.named_words(text) >= 6)
@@ -2566,15 +2641,14 @@ def run_turn(tid, mid, user, text):
             if o0 is True: return turn.finish()
             if isinstance(o0, str): text = o0; turn.user_text = o0
             else:
-                text = nv; turn.user_text = nv; do_here = True
-                turn.say(f"There's no {nav_intent.thing_of(nv) or 'such'} screen in the app, so I'll build it for you here instead.")   # fix5: say so, don't pretend the screen exists
+                from . import nav_help   # audit 596 item 14: an unknown-screen alias gets navigation help only, it never builds
+                nav_help.answer(turn, text, user, nv); return turn.finish()
         do_here = do_here or nav_intent.is_do_instead(text)   # also the pre-filled ask from an unknown #/hash
         if not do_here and DRAFT_FOLLOWUP.search(text):   # G19 / retest 29b01706 #7: "Draft a follow-up for <deal or lead>" -> one queued draft
             from . import api_member_areas as _ama
             if _ama.chat_followup_draft(turn, text, user): return turn.finish()
         if not do_here and not DRAFT_ASK.match(text) and not SEND_ADVICE.search(text) and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0] and not _capmap_route(text))) and not _self_schedule(text) and not _executor_routed(text, tid, user):
-            turn.say("I don't send or post anything. Everything outward sits in your approval queue as a draft until you approve it there yourself. "
-                     "Want me to tighten the draft first?"); return turn.finish()
+            turn.say(send_from_chat_line()); return turn.finish()
         if not do_here and not named_play and not getattr(turn, "att_kinds", None):   # t215u: systems that must be BUILT, not described (follow-up + CRM, referral, portal, calendar, survey, links)
             try:
                 from . import growth_systems
@@ -2712,6 +2786,8 @@ def _attachment_plan(turn):
         if ar: return ar
     except ImportError: pass
     t = turn.raw_text or ""
+    from . import brief_doc as _bd   # audit 596 item 17: "read my brief and do what it says" is summarised and proposed, never scored as ad copy
+    if _bd.attachment_route(turn): return _bd.attachment_route(turn)
     if t and (mbang.route_rules(t)[0] or creative_intent(t) or EDIT_INTENT.search(t)): return None
     speakers = len(re.findall(r"(?m)^\s*(?:\[?[\d:]+\]?\s*)?[A-Z][\w .'-]{0,30}:\s", turn.user_text or ""))
     if any(k in ("recording", "transcript") for k in kinds) or (re.search(r"\bcall\b", t, re.I) and kinds) or speakers >= 6:
@@ -2916,9 +2992,9 @@ def _wrap(turn, results, locked=None):
                 try:
                     from . import credits as _cr; _out = _cr.empty()
                 except Exception: _out = False
-                _whyai = ("You're out of AI credits" if _out else "I drafted this from your programme library and your profile" if llm.budget_zero() else "The AI writer was busy for a moment")
+                _whyai = ("You're out of AI credits" if _out else "I drafted this from your programme library and your profile" if llm.budget_zero() else llm.fallback_reason()[0])   # audit 596 item 26: named by error type, "busy" only for a real capacity wait
                 _fix = ("top up under Credits (or wait for your monthly allowance) and ask again for the full draft" if _out
-                        else "ask me to polish it any time" if llm.budget_zero() else "ask me again in a minute for the full draft")
+                        else "ask me to polish it any time" if llm.budget_zero() else llm.fallback_reason()[1])
                 fb.append(f"{_whyai}, so {', '.join(d['title'] for d in r['deliverables'])} is an outline: the programme's own lines, "
                           f"organised by section and cited. It is not a finished draft yet. Fill the gaps marked in it, or {_fix}.")
                 if r.get("site"):   # build1: the AI-off / sample path still ends in real pages + a download pack; say so plainly
@@ -2966,6 +3042,8 @@ def _wrap(turn, results, locked=None):
     if fails: fb.append("One step didn't finish. Nothing was sent; ask again and I'll rerun just that part.")
     _host = next((r["host_offer"] for r in results if r.get("host_offer")), "")   # A5: script built, hosting only offered
     if _host: fb.append(_host)
+    _rnote = next((r["recipient_note"] for r in results if r.get("recipient_note")), "")   # audit 596beae5 item 3: said by the code, whatever the model writes
+    if _rnote: fb.append(_rnote)
     fallback = " ".join(fb) or "Done."
     if fails and len(fails) == len(results): turn.say(fallback); return
     if not (llm.available() or llm._proxied()): turn.say(fallback); return
@@ -2977,7 +3055,8 @@ def _wrap(turn, results, locked=None):
         if _cmp.has_notice(sh):   # retest 29b01706 (A15): a cut-short build never says it's saved/complete; it says so and costs half
             turn.say(_cmp.close(sh))   # fix-all P0-4: the one notice comes from the saved deliverable's meta.missing; never recomputed from the preview
             return
-        turn.say(sh + "\n\n" + ("Fill in anything in [brackets] before you use it. " if "[" in re.sub(r"\[[^\]]*\]\([^)]*\)", "", sh) else "") + "It's saved in your deliverables if you want to edit it later." + ((chr(10) * 2 + _host) if _host else ""))
+        turn.say(sh + "\n\n" + ("Fill in anything in [brackets] before you use it. " if "[" in re.sub(r"\[[^\]]*\]\([^)]*\)", "", sh) else "") + "It's saved in your deliverables if you want to edit it later." + ((chr(10) * 2 + _host) if _host else "")
+                 + ((chr(10) * 2 + _rnote) if _rnote else ""))
         return
     from . import tools as T
     sysmsg = (T.persona() + "\nYou just ran tools for the user inside the chat. Write the wrap-up: 2-4 short lines, plain text (no headings, no bullet list unless 3+ items), "
@@ -3044,6 +3123,7 @@ def _wrap(turn, results, locked=None):
     if locked and locked.get("mechanism") and got and locked["mechanism"].lower() not in got.lower():   # the model dropped the mechanism: said after its wrap-up, not rewritten into it
         turn.say(f"Every piece runs on {_names_said(locked)}.")
     if _host: turn.say(_host)
+    if _rnote and "approval queue" not in (got or ""): turn.say(_rnote)
 
 _FOOTAGE = re.compile(r"\b(?:the|your|some|a|an)\s+(?:(?!(?:with|and|or|of|over|on|in|from|plus|to|for|as|is|are|was)\b)[\w'-]+\s+){0,3}?(?:footage|b-?roll|stock clips?|filmed shots?)\b", re.I)
 _FOOTAGE2 = re.compile(r"\b(?:(?!(?:with|and|or|of|over|under|behind|on|onto|in|into|from|plus|to|for|as|is|are|was|were|it|its|this|that|their|my|our|uses?|used|using|adds?|added|has|have|had|includes?|included|including|shows?|showing|features?|featuring)\b)[a-z][\w'-]*\s+){0,2}(?:footage|b-?roll|stock clips?)\b", re.I)

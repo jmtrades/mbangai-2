@@ -28,6 +28,11 @@ def persona(mode="coach"):
         if mb: base = base + "\n\n" + mb
     except Exception:
         pass
+    try:   # audit 596 item 25: a turn run by a patient / customer FAQ assistant uses a plain service tone, not the coaching voice
+        from . import capability_copy as _cc
+        base = _cc.persona_tone(base)
+    except Exception:
+        pass
     try:
         from . import llm, console
         if llm.budget_zero() and not llm._proxied(): return base

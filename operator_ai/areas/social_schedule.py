@@ -149,6 +149,8 @@ def chat(X):
 
     def t_plan(turn, sid, c, user):
         if not X._owner_or_coach(turn, sid, user, "Scheduling posts"): return {"tool": "social_schedule_plan", "final": True}
+        from .. import member_facts as _mf   # audit 596beae5 item 11: "plan two weeks of posts" is a draft plan; planning needs no connected account
+        if _mf.plan_only(turn.user_text): return _mf.t_plan_only(turn, sid, c, user)
         pl = plan_from_text(turn.user_text)
         if "instagram" in pl["networks"] and not pl["images"]:
             turn.say("Instagram posts need a photo. Add https links to your images (one per post, or one to reuse), or say 'facebook' to schedule text posts there.")

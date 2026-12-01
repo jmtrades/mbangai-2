@@ -198,5 +198,8 @@ def first_person(md, said=""):
     out = _CLAIM_FULL.sub(_claim, out)
     return out, n
 
-_COUNTED = re.compile(r"(?P<lead>[ \t]*)(?:[^.!?\n]*?\b)?(?P<c>i(?:'ve| have) (?:seen|helped|worked with|coached|treated|spoken (?:to|with))\s+(?:hundreds|thousands|dozens|countless|so many|\d[\d,]*\+?))\b[^.!?\n]*[.!?]?", re.I)
+# audit 596beae5 item 10: "we've solved it for hundreds of patients" is the same counted claim as "I've helped hundreds of"
+_COUNTED = re.compile(r"(?P<lead>[ \t]*)(?:[^.!?\n]*?\b)?(?P<c>(?:i|we)(?:'ve|’ve| have) (?:seen|helped|worked with|coached|treated|spoken (?:to|with)|"
+                      r"(?:solved|fixed|sorted|done|cracked) (?:it|this|that|them|these) for|taught|trained|guided)\s+(?:over |more than |around |nearly |well over )?"
+                      r"(?:hundreds|thousands|dozens|countless|so many|\d[\d,]*\+?))\b[^.!?\n]*[.!?]?", re.I)
 _CLAIM_FULL = re.compile(r"(?P<claim>" + FIRST_CLAIM.pattern + r")(?P<tail>\s*,?[ \t]*)(?P<nxt>\w)?", re.I)

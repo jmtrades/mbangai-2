@@ -7,6 +7,7 @@ that area's standing permission (OFF by default; spend areas also need a daily c
 Every call is audited (names, never secret values), retried with backoff on 429/5xx, mapped to plain-English errors, and an identical
 op proposed again within 15 minutes returns the first action instead of running twice (idempotency)."""
 from __future__ import annotations
+from . import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 import contextvars, hashlib, json, re, secrets, threading, time
 from . import connections, db, settings
 from . import spend_guard as SG
@@ -15,7 +16,7 @@ def _count_429():   # observability only: never changes the outcome of a call
     try:
         from . import metrics
         metrics.incr("provider_429s")
-    except Exception: pass
+    except Exception: _sw.note("exec_hub._count_429")
 
 SYNC = False                 # tests: run approved actions inline
 SLEEP = time.sleep           # tests patch this so backoff costs nothing
@@ -77,7 +78,7 @@ def load_areas():
             if not (e.name or "").endswith(f"areas.{n}"): raise
 
 # ------------------------------------------------------------------ mode, switches, standing permission
-def connected(aid): return connections.has(AREAS[aid]["conn"])
+def connected(aid): return True if AREAS[aid]["conn"] is None else connections.has(AREAS[aid]["conn"])   # conn None: the app itself does the work (hosted pages)
 def _real():
     from . import live_ops
     return live_ops.no_fakes()
@@ -122,7 +123,7 @@ def standing(aid):
             return {"on": True, "locked": False, "practice_only": True, "daily_cap": round(float(autonomy.get()["ad_cap_month"] or 0) / 30.0, 2),
                     "why": "Standing approval from your autonomy setup (practice mode only: nothing is sent or spent)."}
     except Exception:
-        pass
+        _sw.note("exec_hub.standing")
     return {"on": False, "locked": True, "why": LOCK_MSG}
 
 def set_standing(aid, on, user, daily_cap=None):
@@ -141,8 +142,9 @@ VOLATILE_FIELDS = {"token"}   # rotated by oauth_connect.fresh() between proposa
 def generation(cid):
     """A read-only 'generation' of one connection: changes whenever the owner saves or clears its credentials (read from the vault,
     never written; the vault's own save/clear are the only writers). Rotating access tokens are ignored; the OAuth account id is not."""
+    if cid is None: return "app"
     try: v = connections._load()
-    except Exception: return "unreadable"
+    except Exception: _sw.note("exec_hub.generation"); return "unreadable"
     cur = {k: x for k, x in (v.get(cid) or {}).items() if k not in VOLATILE_FIELDS}
     acct = ((v.get("_oauth") or {}).get(cid) or {}).get("account")
     return hashlib.sha256(json.dumps([cur, acct], sort_keys=True, default=str).encode()).hexdigest()[:16]
@@ -160,6 +162,7 @@ def _acct_fp(acct):
 def conn_stamp(cid):
     """{gen, account} for one connection right now: integer generation + a hash of the account id (OAuth readback or verified
     identity). No values, no tokens."""
+    if cid is None: return {"gen": None, "account": None}
     try: v = connections._load()
     except Exception: return {"gen": None, "account": None}
     ident = (v.get(connections.IDENT_KEY) or {}).get(cid) or {}
@@ -169,7 +172,7 @@ def conn_stamp(cid):
 def conn_block(cid, stamp, mode="live", now=None):
     """None when a step may still act through connection `cid`, else the plain reason it may not. Only live steps touch an account;
     practice runs answer from the simulator (a reconnect there still moves the binding hash, see _binding_violation)."""
-    if mode != "live": return None
+    if mode != "live" or cid is None: return None
     lab = (connections.CONN.get(cid) or {}).get("label") or cid
     try: v = connections._load()
     except Exception: return f"the {lab} connection could not be read"
@@ -216,7 +219,7 @@ def _session_live(by, sh):
         rows = db.q("SELECT s.token FROM sessions s JOIN users u ON u.id=s.user_id WHERE u.username=?", (by,))
         # F-013: the table holds 's2$' + sha256(token); the proposal stored the first 32 hex of the same sha256
         return any((str(r["token"])[3:35] if str(r["token"]).startswith("s2$") else hashlib.sha256(str(r["token"]).encode()).hexdigest()[:32]) == sh for r in rows)
-    except Exception: return False   # no sessions table to check against: fail closed
+    except Exception: _sw.note("exec_hub._session_live"); return False   # no sessions table to check against: fail closed
 
 def _binding_violation(r):
     """None when the action is still exactly what was proposed, else the plain reason it may not run."""
@@ -235,14 +238,18 @@ def _binding_violation(r):
 
 def _live_conn(aid):
     """Vault values for a live call, with an OAuth access token refreshed first when it's about to expire (Calendly, HighLevel)."""
-    cid = AREAS[aid]["conn"]; c = connections.get(cid)
+    cid = AREAS[aid]["conn"]
+    if cid is None: return {}
+    c = connections.get(cid)
     try:
         from . import oauth_connect
         return oauth_connect.fresh(cid, c)
     except Exception: return c
 
 def area_status(aid):
-    a = AREAS[aid]; st = connections.status(a["conn"])[0]
+    a = AREAS[aid]
+    st = (connections.status(a["conn"])[0] if a["conn"] is not None else
+          {"ready": True, "label": a["label"], "login": "", "how": "", "fields": [], "last_test": None})
     return {"id": aid, "label": a["label"], "mode": mode(aid), "connected": st["ready"], "live_on": live_on(aid), "standing": standing(aid),
             "spend": a["spend"], "conn": a["conn"], "conn_label": st["label"], "login": st["login"], "how": st["how"],
             "fields": st["fields"], "last_test": st["last_test"], "live_note": a["live_note"],
@@ -267,7 +274,7 @@ def _oauth_info(aid):
         if i: i["account"] = (oauth_connect.oauth_meta(AREAS[aid]["conn"]) or {}).get("account")
         if i and _is_member(): i.update({"missing": [], "redirect_uri": "", "docs": ""})   # Phase 4: members see "Coming soon", not setup steps
         return i
-    except Exception: return None
+    except Exception: _sw.note("exec_hub._oauth_info"); return None
 
 def all_status(): load_areas(); return [area_status(k) for k in AREAS if not AREAS[k].get("hidden")]
 
@@ -329,7 +336,7 @@ class Http:
                 except ValueError: return {"_text": r.text[:500]}
             j = {}
             try: j = r.json()
-            except ValueError: pass
+            except ValueError: _sw.note("exec_hub.req")
             if r.status_code == 429: _count_429()
             if r.status_code >= 500 and method.upper() == "POST" and "Idempotency-Key" not in headers and not _SAFE_POST.search(url.split("?")[0]):
                 # The provider may have acted before it failed, and nothing would stop a repeat: hold it for a readback, as with a timeout.
@@ -407,6 +414,11 @@ def propose(aid, op, payload, user, thread_id=None):
     if o.get("validate"):   # the op's own payload check (amount range, currency, address) runs before anything is queued or shown
         try: o["validate"](payload)
         except ExError as e: return _refuse(e, "ex_invalid")
+    from . import recipients as _rcp   # audit 596beae5 item 3: an op addressed to a person names that person, or it is refused here
+    _person, _to = _rcp.of_payload(payload)
+    if o.get("gate") == "send" and _person and (not _to or all(_rcp.placeholder(x) for x in _to.split(", "))):
+        return _refuse(ExError(f"{a['label']}: this needs a recipient (a real contact, email or number), so nothing was queued or sent.",
+                               "Tell me who it is for, or add them as a contact first.", "recipient", 422), "ex_refused_no_recipient")
     if o.get("owner_only") and m == "live" and not can_approve(user):   # money / outside-account writes: only the owner may even propose them live
         return _refuse(ExError(f"{a['label']}: only the workspace owner can ask for this on the live account, so nothing ran.",
                                "Ask the owner to do it, or rehearse in practice mode.", "role", 403), "ex_refused_role")
@@ -456,12 +468,13 @@ def propose(aid, op, payload, user, thread_id=None):
     db.audit("exec_hub", "ex_proposed", xid, f"{aid}.{op} {m} gate={gate} auto={auto}")
     if status == "awaiting":
         try:
-            qid = db.enqueue(None, "exec_hub", f"ex-{aid}", aid, "", f"{a['label']}: {summ['text'][:120]}",
-                             f"Mode: {summ['mode_label']}\n{summ['text']}", {"ex_action": xid, "prospect_facing": False}, demo=(m == "practice"))
+            qid = db.enqueue(None, "exec_hub", f"ex-{aid}", aid, _to or a["label"], f"{a['label']}: {summ['text'][:120]}",
+                             f"Mode: {summ['mode_label']}\n{summ['text']}", {"ex_action": xid, "prospect_facing": False, "needs_person": bool(_person and o.get("gate") == "send")},
+                             demo=(m == "practice"))
             db.x("UPDATE ex_actions SET qid=? WHERE id=?", (qid, xid))
             if _guarded(aid, op):
                 SG.link_queue("ex", xid, qid)
-        except Exception: pass
+        except Exception: _sw.note("exec_hub.propose")
         return public(xid)
     _run(xid); return public(xid)
 
@@ -519,7 +532,7 @@ def _expire(r, why="expired"):
         SG.close("ex", r["id"], why)
     if r["qid"]:
         try: db.x("UPDATE queue SET status=?, decided=?, decided_by=? WHERE id=? AND status='pending'", (why, time.time(), "system", r["qid"]))
-        except Exception: pass
+        except Exception: _sw.note("exec_hub._expire")
     db.audit("exec_hub", f"ex_{why}", r["id"], f"{r['area']}.{r['op']}")
 
 def expire_stale(now=None):
@@ -554,14 +567,14 @@ def decide(xid, decision, user, wait=None):
                     db.x("UPDATE ex_actions SET status='failed', error=? WHERE id=? AND status='awaiting'", (json.dumps(e.public()), xid))
                     if r["qid"]:
                         try: db.x("UPDATE queue SET status='failed', decided=? WHERE id=? AND status IN ('pending','approved')", (time.time(), r["qid"]))
-                        except Exception: pass
+                        except Exception: _sw.note("exec_hub.decide")
                     settle_message(xid); return public(xid)
             else: SG.reject("ex", xid, user)
         db.x("UPDATE ex_actions SET status=?, decided=?, decided_by=? WHERE id=?", ("running" if decision == "approved" else "rejected", time.time(), _who(user), xid))
     db.audit(_who(user), f"ex_{decision}", xid, f"{r['area']}.{r['op']}")
     if r["qid"]:
         try: db.x("UPDATE queue SET status=?, decided=?, decided_by=? WHERE id=? AND status='pending'", (decision, time.time(), _who(user), r["qid"]))
-        except Exception: pass
+        except Exception: _sw.note("exec_hub.decide")
     if decision != "approved": settle_message(xid); return public(xid)
     if SYNC or wait: _run(xid)
     else:
@@ -572,7 +585,7 @@ def on_queue_decision(item, decision, by="owner"):
     xid = json.loads(item.get("meta") or "{}").get("ex_action")
     if xid:
         try: decide(xid, decision, {"role": "owner", "username": by})
-        except (KeyError, PermissionError): pass
+        except (KeyError, PermissionError): _sw.note("exec_hub.on_queue_decision")
 
 def _refuse_bound(r, why, by="system"):
     """Close an action whose binding no longer matches: nothing runs, the card and the queue item say why."""
@@ -581,7 +594,7 @@ def _refuse_bound(r, why, by="system"):
     if r["area"] in AD_AREAS: SG.close("ex", r["id"], "void")
     if r.get("qid"):
         try: db.x("UPDATE queue SET status='failed', decided=?, decided_by=? WHERE id=? AND status IN ('pending','approved')", (time.time(), by, r["qid"]))
-        except Exception: pass
+        except Exception: _sw.note("exec_hub._refuse_bound")
     db.audit(by, "ex_refused_binding", r["id"], f"{r['area']}.{r['op']}: {why}")
     settle_message(r["id"])
 
@@ -619,11 +632,12 @@ def _run(xid):
             try:
                 from . import metrics
                 metrics.incr("unknown_outcome_holds")
-            except Exception: pass
+            except Exception: _sw.note("exec_hub._run")
         else:
             db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?", (json.dumps(e.public()), json.dumps(h.calls), xid))
             db.audit("exec_hub", "ex_failed", xid, f"{aid}.{op} {e.kind} {e.code}")
     except SG.Duplicate:
+        _sw.note("exec_hub._run")
         return   # already ran / running elsewhere: change nothing
     except SG.Blocked as e:
         db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?", (json.dumps(e.public()), json.dumps(h.calls), xid))

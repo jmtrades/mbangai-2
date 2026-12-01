@@ -1,6 +1,7 @@
 """Schedules made from chat ("every Monday send me my numbers summary"). IN-APP ONLY: each run posts into the schedule's own chat
 thread and drops a notification on the bell. Nothing is emailed, texted or posted anywhere. Stored per workspace (agent_memory.scope_dir),
 so a buyer's schedules live beside that buyer's own database. The ticker walks the owner databases and each active client workspace."""
+from . import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 import json, os, re, threading, time, uuid, traceback, contextvars
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -84,8 +85,13 @@ def parse_once(t, now=None):
 # pasted part ("every evening", "each week") is content. Only the instruction before the colon / first line break is read for a schedule.
 PASTE_HEAD = re.compile(r"^\s*(?:please\s+)?(?:can you\s+)?(?:review|critique|score|rate|grade|rewrite|improve|fix|check|analy[sz]e|audit|tighten|edit|proofread|roast|feedback on)\b[^:\n]{0,140}[:\n]", re.I)
 
+_DAY = r"(?:" + "|".join(DAYS) + r"|mon|tue|wed|thu|fri|sat|sun)s?"
+DAY_LIST = re.compile(r"\b(?:(?:on|every|each)\s+)?" + _DAY + r"(?:\s*(?:,\s*(?:and\s+)?|/|&|\+|\band\b)\s*(?:(?:on|every|each)\s+)?" + _DAY + r")+\b", re.I)
+LAST_DOM = re.compile(r"\b(?:on\s+)?(?:the\s+)?last\s+day\s+of\s+(?:each|every|the)\s+month\b", re.I)
+
 def parse(text):
-    """Cadence + what to run. Returns None when it isn't a schedule request."""
+    """Cadence + what to run. Returns None when it isn't a schedule request, and {"error": plain reason} (no 'freq', nothing to
+    store: create() refuses it) when it is one but names a time that doesn't exist, e.g. "daily at 25:00"."""
     t = (text or "").strip()
     ph = PASTE_HEAD.match(t)
     if ph: t = ph.group(0).rstrip(":\n ").strip()
@@ -101,24 +107,53 @@ def parse(text):
         return None   # fix4 hunt: "a weekly report template I can fill in each Friday" is a writing request, not a job for me to run
     if t.endswith("?") and not re.match(r"(?i)\s*(?:can|could|will|would) you\b", t): return None
     low = t.lower()
-    freq, dow, dom = "weekly", 0, 1
+    freq, dow, dom, dows, assumed = "weekly", 0, 1, None, None
     m = re.search(r"\b(" + "|".join(DAYS) + r"|mon|tue|wed|thu|fri|sat|sun)s?\b", low)
     if re.search(r"\bweekdays?\b|every weekday", low): freq = "weekdays"
-    elif m: freq, dow = "weekly", [d[:3] for d in DAYS].index(m.group(1)[:3])
+    elif m:
+        freq, dow = "weekly", [d[:3] for d in DAYS].index(m.group(1)[:3])
+        dl = DAY_LIST.search(low)   # audit 596 item 20: "every Monday and Thursday" is both days, not the first one named
+        if dl and dl.start() <= m.start() < dl.end():
+            ds = sorted({[d[:3] for d in DAYS].index(x[:3]) for x in re.findall(r"\b(" + "|".join(DAYS) + r"|mon|tue|wed|thu|fri|sat|sun)s?\b", dl.group(0))})
+            if len(ds) > 1: dows, dow = ds, ds[0]
     elif re.search(r"\b(?:every|each)\s+(?:day|morning|evening)\b|\bdaily\b", low): freq = "daily"
-    elif re.search(r"\b(?:every|each)\s+month\b|\bmonthly\b", low): freq = "monthly"
+    elif re.search(r"\b(?:every|each)\s+month\b|\bmonthly\b", low):
+        freq = "monthly"
+        if LAST_DOM.search(low): dom = -1   # item 20: the last day of the month (28-31), not the 1st
     hh, mm = (8, 0) if "morning" in low else (18, 0) if "evening" in low else (9, 0)
     tm = re.search(r"\bat\s+(\d{1,2})(?::|\.)?(\d{2})?\s*(am|pm)?\b", low) or re.search(r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b", low)
     if tm:
-        hh = int(tm.group(1)) % 24; mm = int(tm.group(2) or 0) % 60
-        if tm.group(3) == "pm" and hh < 12: hh += 12
-        if tm.group(3) == "am" and hh == 12: hh = 0
+        h0, m0, ap = int(tm.group(1)), int(tm.group(2) or 0), tm.group(3)
+        if (tm.group(2) is not None or ap) and (h0 > 23 or m0 > 59 or (ap and not 1 <= h0 <= 12)):
+            # item 20: "daily at 25:00" used to wrap round to 01:00. A clock time that doesn't exist is refused, with the reason.
+            shown = tm.group(0).replace("at ", "", 1).strip()
+            return {"error": f"\"{shown}\" isn't a time of day, so I haven't scheduled anything. Hours run from 00 to 23 (or 1 to 12 with am/pm) "
+                             "and minutes from 00 to 59. Tell me the time again, for example \"at 9am\" or \"at 16:30\".", "outside_asked": bool(OUTSIDE.search(t))}
+        if h0 > 23: tm = None   # "look at 30 leads every Monday": a bare number that can't be an hour is not a time; the default hour stands
+    if tm:
+        hh, mm = h0, m0
+        if ap == "pm" and hh < 12: hh += 12
+        if ap == "am" and hh == 12: hh = 0
+        if not ap and 1 <= h0 <= 6 and not tm.group(1).startswith("0"):
+            # item 20: a bare "at 4" used to mean 04:00. Nobody means that: inside the working day (08:00-18:00) it is 4pm. "at 4am",
+            # "at 04:00" and "in the morning at 4" stay 04:00. The assumption is carried in the result and shown in the label.
+            if re.search(r"\b(?:afternoon|evening|tonight|night)\b", low): hh += 12
+            elif not re.search(r"\b(?:morning|early)\b", low):
+                hh += 12; said = f"{h0}{(':%02d' % m0) if m0 else ''}"
+                assumed = f"I read \"at {said}\" as {said}pm ({hh:02d}:{mm:02d}), inside the working day. Say \"at {said}am\" if you meant the morning."
+    else:
+        nm = re.search(r"\b(noon|midday|midnight)\b", low)   # item 20: "at noon" used to fall back to 09:00
+        if nm: hh, mm = (0, 0) if nm.group(1) == "midnight" else (12, 0)
     what = re.split(r"\b(?:send me|give me|show me|remind me(?: to)?|email me|text me|post me|write me|make me|draft me|tell me)\b", t, maxsplit=1, flags=re.I)
     body = what[1] if len(what) > 1 else t
+    body = LAST_DOM.sub(" ", body); body = DAY_LIST.sub(" ", body) if dows else body
     body = SCHEDULE.sub(" ", body)
-    body = re.sub(r"\b(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\bat\s+\d{1,2}(?::\d{2})?\b|\b(?:on|every|each)\s+(?:" + "|".join(DAYS) + r")s?\b|\b(?:in the )?(?:morning|evening)\b|\bplease\b", " ", body, flags=re.I)
+    body = re.sub(r"\b(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\bat\s+\d{1,2}(?::\d{2})?\b|\b(?:on|every|each)\s+(?:" + "|".join(DAYS) + r")s?\b|\b(?:in the )?(?:morning|evening)\b|\bplease\b|\b(?:at\s+)?(?:noon|midday|midnight)\b", " ", body, flags=re.I)
     body = re.sub(r"\s+", " ", body).strip(" ,.:;-")
-    if WEEKLY_REPORT.search(low) and not re.search(r"\b(?:google )?sheets?\b|\bspreadsheet\b|\bnumbers?\b|\bkpis?\b|\bscaling plan\b|\bcheck[- ]?ins?\b", low):
+    # item 20: "Send me a report every Tuesday at 16:30" left the two-word body "a report" and was dropped as a fragment. A bare report on
+    # a named weekday is the built-in weekly report, on that day.
+    rep_only = freq == "weekly" and m and re.fullmatch(r"(?i)(?:me\s+)?(?:a|an|my|the)?\s*(?:(?:weekly|progress|business)\s+)?report", body or "")
+    if (WEEKLY_REPORT.search(low) or rep_only) and not re.search(r"\b(?:google )?sheets?\b|\bspreadsheet\b|\bnumbers?\b|\bkpis?\b|\bscaling plan\b|\bcheck[- ]?ins?\b", low):
         if freq not in ("weekly",) or not m: freq, dow = "weekly", 0
         if not tm: hh, mm = 8, 0
         kind, prompt = "weekly_report", "Weekly report"
@@ -137,20 +172,42 @@ def parse(text):
     else: kind, title, prompt = "prompt", (body[:1].upper() + body[1:])[:70] if body else "Scheduled request", body or t
     if kind == "prompt" and (len(prompt.split()) < 3 or re.fullmatch(r"(?i)(?:set|make|create|start|get|schedule)\s+(?:a|an|the|my|me)\b.*", prompt.strip()) and len(prompt.split()) < 4):
         return None   # F-26: a fragment ("Set a") is never a schedule's name or its prompt
-    return {"freq": freq, "dow": dow, "dom": dom, "hour": hh, "minute": mm, "kind": kind, "title": title, "prompt": prompt, "outside_asked": bool(OUTSIDE.search(t))}
+    # Storage (audit 596 item 20), backwards compatible: 'dow' stays the single weekday every older reader knows (the first of the days);
+    # 'dows' is added ONLY when more than one weekday was named; 'dom' -1 means the last day of the month; 'assumed' is the sentence
+    # about a bare hour read as pm. Records written before this have none of the new keys and mean what they always meant.
+    return {"freq": freq, "dow": dow, "dom": dom, "hour": hh, "minute": mm, "kind": kind, "title": title, "prompt": prompt, "outside_asked": bool(OUTSIDE.search(t)),
+            **({"dows": dows} if dows else {}), **({"assumed": assumed} if assumed else {})}
+
+def _days_of(s):
+    """The weekdays a weekly schedule runs on: 'dows' when it has several, else its one 'dow'."""
+    ds = [d for d in (s.get("dows") or []) if isinstance(d, int) and 0 <= d <= 6]
+    return sorted(set(ds)) or [s["dow"]]
 
 def label(s):
+    if s.get("error"): return "Not scheduled"
     at = f"{s['hour']:02d}:{s['minute']:02d}"
     if s.get("freq") == "once": return "Once, " + datetime.fromtimestamp(s.get("at") or 0, TZ).strftime("%a %d %b at %H:%M") + " (UK time)"
-    return {"daily": f"Every day at {at}", "weekdays": f"Weekdays at {at}", "monthly": f"1st of each month at {at}"}.get(s["freq"], f"Every {DAYS[s['dow']].title()} at {at}") + " (UK time)"
+    names = [DAYS[d].title() for d in _days_of(s)] if s["freq"] not in ("daily", "weekdays", "monthly") else []
+    weekly = "Every " + (", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else (names[0] if names else ""))
+    out = {"daily": f"Every day at {at}", "weekdays": f"Weekdays at {at}",
+           "monthly": ("Last day of each month" if s.get("dom") == -1 else "1st of each month") + f" at {at}"}.get(s["freq"], f"{weekly} at {at}") + " (UK time)"
+    if s.get("assumed") and s["hour"] >= 13:   # the assumption stays visible wherever the schedule is shown
+        said = f"{s['hour'] - 12}{(':%02d' % s['minute']) if s['minute'] else ''}"
+        out += f" (\"at {said}\" read as {said}pm)"
+    return out
 
 def next_run(s, after=None):
     if s.get("freq") == "once":
         return s["at"] if s.get("at") and s["at"] > (after or time.time()) - 1 and not s.get("runs") else None
     now = datetime.fromtimestamp(after or time.time(), TZ)
     c = now.replace(hour=s["hour"], minute=s["minute"], second=0, microsecond=0)
+    days = _days_of(s) if s["freq"] == "weekly" else ()
     for _ in range(400):
-        ok = c > now and (s["freq"] == "daily" or (s["freq"] == "weekdays" and c.weekday() < 5) or (s["freq"] == "weekly" and c.weekday() == s["dow"]) or (s["freq"] == "monthly" and c.day == s.get("dom", 1)))
+        ok = c > now and (s["freq"] == "daily" or (s["freq"] == "weekdays" and c.weekday() < 5) or (s["freq"] == "weekly" and c.weekday() in days)
+                          or (s["freq"] == "monthly" and ((c + timedelta(days=1)).day == 1 if s.get("dom", 1) == -1 else c.day == s.get("dom", 1))))
+        if ok and s.get("skip"):   # audit 596 item 2: a run inside a pause window ("pause it for Christmas week") is stepped over
+            from . import thread_followups as _tf
+            if _tf.in_skip(s, c.timestamp()): ok = False
         if ok: return c.timestamp()
         c += timedelta(days=1)
     return None
@@ -161,6 +218,7 @@ def _ctx():
     return {"tenant": t["id"] if t else None, "db": None if t else str(db.path())}
 
 def create(user, parsed, thread_id):
+    if isinstance(parsed, dict) and parsed.get("error"): raise ValueError(parsed["error"])   # a refused parse ("at 25:00") is never stored
     s = {"id": uuid.uuid4().hex[:10], **{k: v for k, v in parsed.items() if k != "outside_asked"}, "user": user["username"], "role": user.get("role"),
          "thread_id": thread_id, "active": True, "created": time.time(), "runs": [], "ctx": _ctx(), "delivery": "in-app"}
     s["next_run"] = next_run(s)
@@ -189,10 +247,13 @@ def public(s):
         try:
             row = db.q("SELECT meta FROM messages WHERE id=?", (r.get("message_id"),), one=True)
             if row: st = json.loads(row["meta"] or "{}").get("status") or st
-        except Exception: pass
+        except Exception: _sw.note("agent_schedules.public")
         runs.append({"at": r["at"], "status": st, "thread_id": r.get("thread_id"), "message_id": r.get("message_id"), "manual": r.get("manual", False)})
     return {"id": s["id"], "title": s["title"], "kind": s["kind"], "prompt": s["prompt"], "label": label(s), "active": s["active"],
-            "next_run": s.get("next_run") if s["active"] else None, "thread_id": s.get("thread_id"), "runs": runs, "delivery": "in-app"}
+            "next_run": s.get("next_run") if s["active"] else None, "thread_id": s.get("thread_id"), "runs": runs, "delivery": "in-app",
+            # audit 596 items 2 + 4: pause windows still ahead, and the version a follow-up change produced (thread_followups)
+            "paused": [{"from": w.get("from"), "to": w.get("to"), "label": w.get("label")} for w in (s.get("skip") or []) if float(w.get("to") or 0) > time.time()],
+            "version": int(s.get("version") or 1)}
 
 import contextlib as _cl, fcntl as _fcntl
 _ULOCKS = {}; _ULOCK = threading.Lock()
@@ -221,7 +282,7 @@ def _run_locked(user_row, sid, manual=False, now=None):
     except Exception:
         tid = agent.new_thread(user_row); s["thread_id"] = tid
     try: db.x("UPDATE threads SET title=?, archived=0 WHERE id=?", (f"Scheduled: {s['title']}"[:80], tid))
-    except Exception: pass
+    except Exception: _sw.note("agent_schedules._run_locked")
     if s["kind"] == "weekly_report":   # G30: no agent turn, no AI: build from measured numbers -> Deliverable + bell + optional email draft
         from . import weekly_report
         res = weekly_report.deliver(user_row, now, manual=manual)
@@ -231,7 +292,7 @@ def _run_locked(user_row, sid, manual=False, now=None):
         _save(user_row["username"], xs)
         if not res.get("deliverable_id"):   # addendum c87a9f85 E-08: a skipped run says why on the bell (a built one is announced by deliver)
             try: notifications.add(user_row["username"], f"Weekly report skipped: {res.get('skipped') or 'nothing new to report'}", "#/deliverables", kind="schedule")
-            except Exception: pass
+            except Exception: _sw.note("agent_schedules._run_locked")
         # E-08: a non-chat run is finished when it returns: a result, never None (None means "a chat turn is still running" -> 409)
         return {"kind": "weekly_report", "status": "done" if res.get("deliverable_id") else "skipped", "deliverable_id": res.get("deliverable_id"),
                 "queue_id": res.get("queue_id"), "skipped": res.get("skipped")}
@@ -244,7 +305,7 @@ def _run_locked(user_row, sid, manual=False, now=None):
         if res["drafted"]: notifications.add(user_row["username"], f"{res['drafted']} lead follow-up{'s' if res['drafted'] != 1 else ''} drafted for your approval", "#/queue", kind="schedule")
         else:
             try: notifications.add(user_row["username"], "Lead follow-ups checked: none due", "#/leads", kind="schedule")
-            except Exception: pass
+            except Exception: _sw.note("agent_schedules._run_locked")
         return {"kind": "lead_followups", "status": "done", "drafted": res["drafted"], "checked": res["checked"]}
     text = f"Reminder: {s['prompt']}" if s["kind"] == "reminder" else s["prompt"]
     try: mid = agent.post(tid, user_row, text)
@@ -266,7 +327,7 @@ def _contexts():
     try:
         for t in tenancy.all_tenants():
             if t.get("kind") != "owner" and t.get("status") == "active" and not t.get("legacy"): yield ("tenant", t)
-    except Exception: pass
+    except Exception: _sw.note("agent_schedules._contexts")
 
 def tick(now=None, hub=True):
     """Run every due schedule in every workspace. Returns how many ran.
@@ -281,7 +342,7 @@ def tick(now=None, hub=True):
                 d = agent_memory.scope_dir("schedules")
                 for f in d.glob("*.json"):
                     try: xs = json.loads(f.read_text())
-                    except Exception: continue
+                    except Exception: _sw.note("agent_schedules.tick"); continue
                     for s in xs:
                         if s.get("active") and s.get("next_run") and s["next_run"] <= now:
                             u = db.q("SELECT * FROM users WHERE username=?", (s["user"],), one=True)

@@ -1,0 +1,278 @@
+"""Audit 596beae5 item 9: the wrong job was produced. Route on the JOB NOUN the member typed, before any topic word can claim it.
+
+  "Help me hire a part-time receptionist" -> "Write the job ad."   was "Role: Marketing Funnel & Copywriter... We help business owners"
+      -> job_ad: a job ad for THAT role (taken from this message, else from this chat) at the member's own business (workspace profile).
+  "Write a 3-email nurture sequence"                               was followup_system: "6 steps... built and switched on"
+      -> write_sequence: the emails, drafted and saved. A writing request never builds, connects or switches on an automation.
+  "Add Jane Smith to my CRM nurture workflow"                      was followup_system as well
+      -> crm_enrol: that stored lead, on a HighLevel approval card (or an honest "connect your CRM"); no new system, nobody messaged.
+
+route(text, tid, user) is called early in agent.plan(); claims(text) lets growth_systems.wants() stand down for the same messages.
+Rules only: no model call decides the route. Nothing here sends, posts or switches anything on."""
+import re
+
+_Q = re.compile(r"^\s*(?:what(?:'s| is| are| should)|how (?:do|does|should|can|would|long|many|much)|why|should|is it|is there|do i need|does|explain|tell me about|which|when)\b", re.I)
+_WRITE = r"(?:write|draft|compose|give me|put together|prepare|knock up|type up|make|create|produce|i need|i want|can i (?:have|get))"
+_NOT_WRITING = re.compile(r"\b(?:review|critique|score|rate|check|improve|feedback on|post|publish|share|rewrite|edit|shorten|change)\b", re.I)   # those act on an ad that exists
+
+# ---------------------------------------------------------------------------------------------------------------- job ad
+JOB_AD = re.compile(r"\b(?:job\s+(?:ad(?:vert(?:isement)?)?s?|post(?:ing)?s?|descriptions?|listings?|spec(?:ification)?s?)|role\s+description|hiring\s+(?:ad|post)|\bjd\b)", re.I)
+_HIRE = re.compile(r"\b(?:hire|hiring|recruit(?:ing)?|take on|bring on|looking for|need)\b", re.I)
+_EMPLOY = re.compile(r"\b(part[- ]time|full[- ]time|freelance|temporary|temp|contract|casual|weekend|evening|saturday)\b", re.I)
+_ROLE_JUNK = re.compile(r"^(?:new|another|second|good|great|reliable|experienced|junior|senior|local|remote|in-house|my|our|the|first)\s+", re.I)
+_NOT_ROLE = re.compile(r"^(?:job|ad|advert|post|posting|description|listing|it|this|that|them|someone|somebody|help|people|staff|person|me|us|one|role|position)$", re.I)
+
+# (role words, duties, what we're looking for, screening questions). Front-of-house roles first: the audit's receptionist.
+FRONT_DESK = (r"receptionist|front[- ]of[- ]house|front[- ]desk|practice (?:administrator|manager|assistant|coordinator)|clinic (?:administrator|assistant|coordinator|manager)|"
+              r"office (?:administrator|manager|assistant)|administrator|secretary|patient coordinator|client coordinator|bookings? (?:coordinator|administrator|assistant)",
+              ["Welcome everyone who comes in or calls, and make them feel looked after", "Answer the phone, email and messages, and book, move and confirm appointments in the diary",
+               "Take payments and keep records accurate and confidential", "Send reminders and follow up missed or cancelled appointments", "Keep the front desk and waiting area tidy and ready"],
+              ["Warm, calm and clear with people, in person and on the phone", "Organised and accurate with a diary or booking system", "Comfortable with email and everyday computer work",
+               "Reliable on the days and hours agreed", "Discreet with personal information"],
+              ["Tell us about a time you looked after a customer or patient who was worried or upset. What did you do?", "Which diary or booking systems have you used, and how did you avoid double bookings?",
+               "Two phones are ringing and someone is waiting at the desk. What do you do first, and why?", "Which days and hours can you reliably work?",
+               "How do you keep personal information private at a busy front desk?"])
+
+
+def _clean_role(r):
+    r = re.sub(r"\s+", " ", str(r or "")).strip(" .,:;!?'\"-")
+    emp = None
+    for _ in range(4):
+        m = _EMPLOY.match(r)
+        if m: emp = emp or m.group(1).lower().replace(" ", "-"); r = r[m.end():].strip(" ,-"); continue
+        n = _ROLE_JUNK.sub("", r)
+        if n == r: break
+        r = n
+    r = re.sub(r"\s+(?:please|asap|now|today|this week|this month)$", "", r, flags=re.I).strip()
+    if not r or len(r) < 2 or _NOT_ROLE.match(r) or JOB_AD.search(r) or len(r.split()) > 5: return "", emp
+    return r, emp
+
+
+def role_in(text):
+    """(role, employment) a message names: 'hire a part-time receptionist' -> ('receptionist', 'part-time'). ('', None) when it names none."""
+    t = str(text or "")
+    try:
+        from . import agent_web
+        raw = agent_web._role_from(t)
+    except Exception: raw = ""
+    m = re.search(r"\b(?:job\s+(?:ad(?:vert(?:isement)?)?|post(?:ing)?|description|listing|spec)|jd)\s+for\s+(?:an?\s+|my\s+|our\s+|the\s+)?([a-z][a-z /&-]{1,50}?)(?=\s+(?:for|to|who|in|at|on|from|and|role|position)\b|\s*[,.!?;:]|\s*$)", t, re.I) \
+        or re.search(r"\b(?:an?|my|our)\s+((?:part[- ]time |full[- ]time )?[a-z][a-z /&-]{1,40}?)\s+(?:job\s+(?:ad(?:vert)?|post(?:ing)?|description|listing|spec)|role|position|vacancy)\b", t, re.I)
+    for cand in ((m.group(1) if m else ""), raw):
+        role, emp = _clean_role(cand)
+        if role:
+            e2 = _EMPLOY.search(t)
+            return role, emp or (e2.group(1).lower().replace(" ", "-") if e2 else None)
+    return "", None
+
+
+def role_in_thread(tid, text):
+    """The role for 'Write the job ad.': named in this message, else the latest one named in this chat's own messages."""
+    role, emp = role_in(text)
+    if role or not tid: return role, emp
+    try:
+        from . import agent
+        for h in reversed(agent._hist(tid, 14)):
+            if h.get("role") != "user": continue
+            t = (h.get("text") or "")[:600]
+            if not (_HIRE.search(t) or JOB_AD.search(t)): continue
+            role, emp2 = role_in(t)
+            if role: return role, emp or emp2
+    except Exception: pass
+    return "", emp
+
+
+def _profile(user):
+    try:
+        from .roles import core
+        return core.profile((user or {}).get("username")) or {}
+    except Exception: return {}
+
+
+def _biz(p):
+    name = str(p.get("business_name") or p.get("business") or "").strip()
+    if not name:
+        try:
+            from .roles import core
+            name = core._biz_name()
+        except Exception: name = ""
+    return name[:80]
+
+
+def job_ad_md(role, employment, profile):
+    """The job ad, screening questions and a short trial task for one role at the member's business. Facts come from the profile only;
+    anything it doesn't hold is a [slot] for the member, never a guess."""
+    from . import hiring
+    title = role.strip().title() if not role.isupper() else role
+    biz = _biz(profile)
+    serves = str(profile.get("niche") or profile.get("avatar") or "").strip()[:100]
+    offer = str(profile.get("offer") or "").strip()[:100]
+    if re.search(FRONT_DESK[0], role, re.I): duties, wants, qs = FRONT_DESK[1], FRONT_DESK[2], FRONT_DESK[3]
+    else:
+        fam = hiring.family(role)
+        if fam != "generic":
+            _, _, duties, wants, _ = hiring.FAMILIES[fam]
+            qs = [f"Tell us about the most relevant {title.lower()} work you've done. What was your part in it?", "Show us one or two examples of your work and say what you'd do differently now.",
+                  "Which tools do you use day to day for this kind of work?", "Which days and hours can you reliably work?", "What would you want to know from us before you started?"]
+        else:
+            duties = ["[main duty 1]", "[main duty 2]", "[main duty 3]"]; wants = ["Relevant experience as " + ("an " if title[:1].lower() in "aeiou" else "a ") + title.lower(), "Clear communication", "Reliable and organised"]
+            qs = [f"Tell us about your most relevant experience as {'an' if title[:1].lower() in 'aeiou' else 'a'} {title.lower()}.", "Describe a problem you solved at work recently and how.",
+                  "Which tools or systems have you used for this kind of work?", "Which days and hours can you reliably work?", "What would you want to know from us before you started?"]
+    emp = (employment or "").strip()
+    about = (f"{biz} " + (f"looks after {serves}" + (f" ({offer})." if offer else ".") if serves else (f"offers {offer}." if offer else "[one line about what you do and who for].")) if biz
+             else "[Your business name and one line about what you do and who for].")
+    lines = [f"# Job ad: {title}" + (f" at {biz}" if biz else ""), "",
+             "## Job ad", f"**Role:** {title}" + (f" ({emp})" if emp else ""), f"**Where:** {biz + ', ' if biz else ''}[address or area]",
+             f"**Hours:** {'[days and hours]' + (', ' + emp if emp else '')}", "**Pay:** [to set]", "",
+             f"**About us:** {about}", "",
+             f"We're looking for {'an' if title[:1].lower() in 'aeiou' else 'a'} {emp + ' ' if emp else ''}{title.lower()} to join {biz or 'us'}.", "",
+             "**What you'll do**", *[f"- {d}" for d in duties], "", "**What we're looking for**", *[f"- {w}" for w in wants], "",
+             "**How to apply:** send a short note about your relevant experience and when you could start to [your email or how to apply].", "",
+             "We welcome applicants of every background and assess job-related skills only.", "",
+             "## Screening questions", *[f"{i + 1}. {q}" for i, q in enumerate(qs)], "",
+             "## Short trial task (paid)", ("Cover a one-hour busy period at the desk alongside one of the team: greet, answer the phone and book two appointments."
+                                            if re.search(FRONT_DESK[0], role, re.I) else f"A one-hour sample of the real work for this {title.lower()} role, paid at your trial rate."), "",
+             "Slots in [brackets] are yours to fill in: pay, hours and where to apply. Nothing has been posted anywhere."]
+    return title, "\n".join(lines)
+
+
+def t_job_ad(turn, sid, c, user):
+    from .roles import core
+    role = str(c.get("role") or "").strip(); emp = c.get("employment")
+    if not role: role, emp = role_in_thread(getattr(turn, "tid", None), getattr(turn, "raw_text", None) or turn.user_text)
+    if not role:
+        turn.step(sid, label="Which role?", status="blocked")
+        turn.question("Which role is the job ad for? Tell me the job title (for example receptionist, practice manager, assistant) and I'll write it for your business.",
+                      ["Receptionist", "Administrator", "Assistant", "Something else"])
+        return {"tool": "job_ad", "needs": "role", "final": True}
+    p = _profile(user)
+    turn.step(sid, label=f"Writing the job ad for {role}", status="running", detail="from your business profile; nothing is posted")
+    title, md = job_ad_md(role, emp, p)
+    did = core.save(user, "job_ad", f"Job ad: {title}", turn.user_text, md, meta={"ai": False, "role": role})
+    core.emit_deliverable(turn, did, user)
+    turn.step(sid, label=f"Job ad for {title} written and saved", status="done", detail="Not posted anywhere")
+    biz = _biz(p)
+    turn.say(f"Here's the job ad for your {(emp + ' ') if emp else ''}{title.lower()}" + (f" at {biz}" if biz else "") + ", with screening questions. It's saved as a draft and hasn't been posted anywhere.\n\n"
+             + core.inline(core.scrub(md), did, f"{title.lower()} job ad")
+             + "\n\nFill in the [bracketed] slots (pay, hours, how to apply), or tell me them and I'll put them in. When applications come in, paste them here and I'll score them against the same criteria.")
+    return {"tool": "job_ad", "role": title, "ids": [did], "final": True}
+
+
+# ---------------------------------------------------------------------------------------------------------------- written sequence
+_NUM = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7}
+_SEQ = re.compile(r"\b(?:write|draft|compose|give me|put together|prepare|type up|word)\b[^.?!\n]{0,60}?\b(?:(?:\d{1,2}|two|three|four|five|six|seven)[\s-]*(?:part[\s-]+|step[\s-]+)?(?:e-?mails?|messages?)\b|"
+                  r"(?:e-?mail|nurture|welcome|follow[\s-]?up|drip|onboarding|re-?activation|win-?back|re-?engagement)\s+(?:e-?mail\s+)?(?:sequence|series|campaign|e-?mails))", re.I)
+_SEQ_N = re.compile(r"\b(?:make|create|do|need|want)\b[^.?!\n]{0,30}?\b(?:\d{1,2}|two|three|four|five|six|seven)[\s-]*(?:part[\s-]+|step[\s-]+)?e-?mails?\b[^.?!\n]{0,30}\b(?:sequence|series)\b", re.I)
+# words that make it a request to BUILD / RUN something, not to write: those stay with the system builders and their approval cards
+_SYSTEMY = re.compile(r"\b(?:systems?|automations?|automate[ds]?|automatic(?:ally)?|workflows?|set (?:it |this |that )?up|setup|switch(?:ed)? (?:it )?on|turn(?:ed)? (?:it )?on|go(?:es)? live|"
+                      r"triggers?|crm|ghl|gohighlevel|highlevel|webhook|zapier|queue (?:it|them|this)|send (?:it|them|this)|start (?:it|them|this|sending)|schedule (?:it|them|this))\b", re.I)
+_ADDR = re.compile(r"[^@\s,;<>()]+@[^@\s,;<>()]+\.[a-z]{2,}", re.I)
+
+
+def is_written_sequence(text):
+    t = str(text or "")
+    return bool(len(t) < 400 and (_SEQ.search(t) or _SEQ_N.search(t)) and not _SYSTEMY.search(t) and not _ADDR.search(t) and not _Q.search(t))
+
+
+def t_write_sequence(turn, sid, c, user):
+    """The emails, written and saved as one draft (the email area's own draft writer). Says plainly that nothing was switched on."""
+    from . import agent
+    seq = agent.TOOLS.get("email_sequence")
+    if not seq:
+        from . import agent_exec
+        seq = agent_exec.TOOLS["email_sequence"]
+    r = seq(turn, sid, c, user) or {}
+    if r.get("ids"):
+        turn.say("Nothing was switched on: this is writing only, so no automation, follow-up system or CRM workflow was created or changed, and no drafts were queued for your leads. "
+                 "If you want these to go out on their own schedule, say \"build me a follow-up system\" and I'll set that up for your approval.")
+    return {**r, "tool": "write_sequence", "final": True}
+
+
+# ---------------------------------------------------------------------------------------------------------------- CRM workflow
+_CRMW = r"(?:crm|ghl|gohighlevel|go ?high ?level|highlevel|high level)"
+_ENROL = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+)?(?:add|enrol|enroll|put|move|start|drop|pop)\s+(?P<who>.{2,60}?)\s+(?:to|in|into|on|onto|through)\s+(?:my|the|our)\s+"
+                    r"(?P<what>[\w' -]{0,50}?)\s*(?:workflow|automation|sequence|campaign|nurture|drip)\b(?P<tail>[^.?!\n]{0,40})", re.I)
+_GROUP = re.compile(r"^(?:all|every|each|my|the|our|new|these|those|them|everyone|everybody|leads?|contacts?|people|clients?|patients?|customers?|subscribers?)\b", re.I)
+
+
+def crm_ask(text):
+    """{'who', 'workflow'} when a message asks to put ONE named person into a CRM workflow; None otherwise (groups stay with the system builder)."""
+    t = str(text or "")
+    if len(t) > 300 or _Q.search(t): return None
+    m = _ENROL.match(t)
+    if not m: return None
+    who = re.sub(r"\s+", " ", m.group("who")).strip(" ,'\"")
+    if _GROUP.match(who) or _ADDR.search(who) or not re.match(r"^[A-Z][\w'.-]+(?:\s+[A-Z][\w'.-]+){0,3}$", who): return None
+    whole = m.group(0)
+    if not (re.search(r"\b" + _CRMW + r"\b", t, re.I) or re.search(r"\bworkflow\b", whole, re.I)): return None
+    wf = re.sub(r"\b" + _CRMW + r"\b", " ", m.group("what") or "", flags=re.I)
+    tail = re.search(r"\b(nurture|drip)\b", whole[m.start("what"):], re.I)
+    wf = re.sub(r"\s+", " ", wf).strip(" -'") or (tail.group(1).lower() if tail else "")
+    if tail and tail.group(1).lower() not in wf.lower(): wf = (wf + " " + tail.group(1).lower()).strip()
+    return {"who": who, "workflow": wf[:40] or "nurture"}
+
+
+def t_crm_enrol(turn, sid, c, user):
+    """One stored lead -> the HighLevel workflow, as an approval card. Not connected: say so with the Connect card. Never a new system."""
+    from . import db, exec_hub as hub, agent_exec as X
+    who = str(c.get("who") or "").strip(); wf = str(c.get("workflow") or "nurture").strip()
+    if not X._owner_or_coach(turn, sid, user, "Changing the CRM"): return {"tool": "crm_enrol", "final": True}
+    lead = None
+    try: lead = db.q("SELECT id, name, email FROM leads WHERE lower(name)=lower(?) ORDER BY id DESC LIMIT 1", (who,), one=True)
+    except Exception: lead = None
+    if not lead:
+        turn.step(sid, label="Nothing was changed", status="done", detail=f"no lead called {who}")
+        turn.say(f"Nothing was changed: I can't find a lead called {who} in your workspace, so there's nobody to add to the {wf} workflow. Check the spelling, or add them as a lead first.")
+        return {"tool": "crm_enrol", "status": "none", "final": True}
+    hub.load_areas()
+    if hub.mode("ghl_full") == "setup":
+        turn.step(sid, label="Your CRM isn't connected", status="blocked", detail="nothing was changed")
+        X.connect_card(turn, "ghl_full", user, "Paste your Private Integration token and Location ID here. They're stored encrypted, never shown in chat.")
+        turn.say(f"Nothing was changed: your CRM (HighLevel) isn't connected yet, so I can't add {lead['name']} to the {wf} workflow. Connect it with the box above (not in the chat) "
+                 f"and ask me again: adding {lead['name']} to the workflow will then wait on a card for your approval. No follow-up system was built and nobody was messaged.")
+        return {"tool": "crm_enrol", "status": "needs_connection", "final": True}
+    if not (lead.get("email") or "").strip():
+        turn.step(sid, label="Needs an email address", status="blocked")
+        turn.say(f"Nothing was changed: {lead['name']} has no email on their lead record, and the CRM needs one to find or create the contact. Add it on the Leads screen and ask me again.")
+        return {"tool": "crm_enrol", "status": "needs_email", "final": True}
+    turn.step(sid, label=f"Finding {lead['name']} in the CRM", status="running")
+    a = hub.propose("ghl_full", "upsert_contact", {"email": lead["email"], "name": lead["name"], "firstName": (lead["name"] or "").split(" ")[0], "source": "MBang AI"}, user, turn.tid)
+    cid = ((a.get("result") or {}).get("contact_id")) if a.get("status") == "done" else None
+    if not cid:
+        X.action_card(turn, a, user)
+        turn.step(sid, label="The CRM didn't accept the contact", status="failed")
+        turn.say(((a.get("error") or {}).get("message") or "The CRM didn't accept the contact.") + f" {lead['name']} was not added to any workflow.")
+        return {"tool": "crm_enrol", "status": "failed", "final": True}
+    turn.say(f"{lead['name']} ({lead['email']}) is in your CRM as a contact. Adding them to the **{wf}** workflow would let its automations message them, so that part waits for your approval:")
+    b = X.propose_and_report(turn, sid, user, "ghl_full", "enroll", {"contact_ids": [cid], "workflow_name": wf}, "CRM workflow",
+                             lambda x: f"{lead['name']} was added to the {wf} workflow under your standing permission. {X.mode_line('ghl_full')}")
+    return {"tool": "crm_enrol", "status": b.get("status"), "lead": lead["id"], "final": True}
+
+
+# ---------------------------------------------------------------------------------------------------------------- routing
+TOOLS = {"job_ad": t_job_ad, "write_sequence": t_write_sequence, "crm_enrol": t_crm_enrol}
+LABELS = {"job_ad": "Job ad", "write_sequence": "Write the emails", "crm_enrol": "CRM workflow"}
+
+
+def is_job_ad(text):
+    t = str(text or "")
+    if len(t) > 400 or not JOB_AD.search(t) or _Q.search(t) or _NOT_WRITING.search(t): return False
+    return bool(re.search(r"\b" + _WRITE + r"\b", t, re.I) or len(t.split()) <= 6)
+
+
+def claims(text):
+    """True when one of the job-noun routes owns this message (growth_systems.wants and other topic routers stand down)."""
+    return bool(is_written_sequence(text) or crm_ask(text))
+
+
+def route(text, tid, user):
+    """(plan, how) for agent.plan(), or None."""
+    t = str(text or "").strip()
+    if not t or "[Attached " in t: return None
+    go = lambda call: ({"action": "tools", "say": "", "calls": [call]}, "job_noun")
+    ca = crm_ask(t)
+    if ca: return go({"tool": "crm_enrol", **ca})
+    if is_written_sequence(t): return go({"tool": "write_sequence"})
+    if is_job_ad(t):
+        role, emp = role_in_thread(tid, t)
+        return go({"tool": "job_ad", "role": role, "employment": emp})
+    return None

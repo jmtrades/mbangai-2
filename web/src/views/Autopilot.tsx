@@ -72,7 +72,7 @@ export default function AutopilotView({ me, go }: { me: Me; go: (k: string) => v
         <CardHeader title="Start Autopilot" subtitle="Your goal in your own words, with your spend cap. I set up one job per part and show it below." />
         <div className="flex flex-wrap items-center gap-2">
           <input className="min-w-[260px] flex-1 rounded-md border border-border bg-background px-3 py-2 text-[13px]" value={goal} aria-label="Your goal"
-            placeholder="Book 5 calls this month with a $20/day ad spend cap" onChange={(e) => setGoal(e.target.value)} />
+            placeholder="Book 5 calls this month with a £20/day ad spend cap" onChange={(e) => setGoal(e.target.value)} />
           <Button disabled={busy === -1 || !goal.trim()} onClick={startGoal}>Start</Button>
         </div>
       </Card>

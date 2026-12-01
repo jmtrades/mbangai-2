@@ -415,11 +415,29 @@ LASTCH = re.compile(r"\blast\s+chance\b", re.I)
 URGE = re.compile(r"[ \t]*[–—-]?[ \t]*(?:\b(?:with|just|only)\s+)?(?:\b\d+\s+)?(?:(?:spots?|seats?|places?|space)\s+(?:are|is)\s+(?:limited|filling(?:\s+up)?(?:\s+fast)?|running out)|only\s+\d+\s+(?:spots?|seats?|places?)(?:\s+left)?|limited\s+(?:spots?|seats?|places?|time|availability|spaces?)|(?:spots?|seats?|places?)\s+(?:are\s+)?(?:limited|fill(?:ing|s)?|run(?:ning)?\s+out|go(?:ing)?\s+fast)|before\s+(?:the\s+)?(?:spots?|seats?|places?)\s+(?:fill|run|go|sell)|(?:spots?|seats?|places?)\s+left|while\s+(?:spots?|seats?|stocks?|places?)\s+last|filling\s+(?:up\s+)?fast|limited\s+(?:intake|numbers|cohort|enrol?ments?|availability)|(?:spots?|seats?|places?)\s+(?:are\s+|now\s+)?open\s+for\s+(?:the\s+)?(?:next|this|our)\s+(?:group|cohort|intake|round|batch)|(?:doors?|offer|cart)\s+closes?\s+(?:tonight|soon|forever)|ends\s+tonight)(?:[^.!\n'’\"”]|['’](?=\w))*(?:[.!](?=\s|$))?", re.I)   # fix6 t214: stops at a closing quote, so "…starts [date] – only 8 places left.' Then post it" keeps its quote and the rest
 GONE = re.compile(r"\s+before\s+(?:they(?:'|’)re|they\s+are|it(?:'|’)s|it\s+is|they)\s+(?:all\s+)?(?:gone|sold\s+out|taken)\b", re.I)   # fix6: 'grab your spot before they're gone'
 _EMPTYBR = re.compile(r"\[\s*(?:\]|$)", re.M)
+# Audit 596 item 35 (grammar: "and the feels risky"). A sentence that TALKS ABOUT a quoted scarcity line, e.g. "the headline is vague
+# and the 'only 3 spots left' feels risky", lost the quoted words to URGE and kept the empty quotes: "and the '' feels risky". A quoted
+# phrase that is nothing but scarcity wording, in a sentence that carries on after it, is now named ("the scarcity line") before the
+# scrub runs. The pressure wording itself still never ships, and the sentence stays whole.
+_URGE_QUOTED = re.compile(r"(?:\b((?i:the|that|this|your|their|its|a|an))\s+)?"
+                          r"(?:\"([^\"\n]{3,80})\"|“([^”\n]{3,80})”|‘([^’\n]{3,80})’|(?<!\w)'((?:[^'\n]|'(?=\w)){3,80})'(?!\w))(?=\s+[a-z])")
+_URGE_NOUN = re.compile(r"\s+(?:line|claim|wording|phrase|bit|part|banner|message|tactic|angle|copy|language|urgency)\b", re.I)
+def _name_quoted_urge(t, keep=None):
+    """'... and the "only 3 spots left" feels risky' -> '... and the scarcity line feels risky'. Only a quote that is ALL scarcity wording.
+    keep(text before the quote) -> truthy leaves that quote exactly as written (chat: 'drop the "Limited spots!" line' keeps its quote)."""
+    if not t or not URGE.search(t): return t
+    def _name(m):
+        q = next(g for g in m.groups()[1:] if g is not None)
+        if URGE.sub("", q).strip(" \t.,;:!?-–—"): return m.group(0)   # the quote says more than the scarcity line: left to the normal scrub
+        if keep and keep(m.string[:m.start()] + (m.group(1) or "") + " "): return m.group(0)
+        return f"{m.group(1) or 'the'} scarcity" + ("" if _URGE_NOUN.match(m.string, m.end()) else " line")
+    return _URGE_QUOTED.sub(_name, t)
 def _deurge(t):
     """guardrails "scarcity pressure": reworded, never shipped. Drops only the '[ ]' a removed phrase leaves behind;
     brackets that were already empty in the text (code output 'hits []', a list opening 'x = [') stay."""
     keep = []
     def _hold(m): keep.append(m.group(0)); return f"\x00apcbr{len(keep) - 1}\x00"
+    t = _name_quoted_urge(t or "")
     t = _EMPTYBR.sub(_hold, GONE.sub("", t or ""))
     t = _EMPTYBR.sub("", LASTCH.sub(lambda m: "Final reminder" if m.group(0)[0].isupper() else "final reminder", URGE.sub("", t)))
     return re.sub(r"\x00apcbr(\d+)\x00", lambda m: keep[int(m.group(1))], t) if keep else t
@@ -789,6 +807,7 @@ def _clean_core(text, ev, allow_refs=True, ads=False, allow_guarantee=False):
     t = voice_style.human(_deoutcome(_deproof(_scrub_claims(_deurge(t))), repair=True))
     if ads: t = _align_ads(_ad_safe(_de_before_after(t), allow_guarantee))
     if hasattr(voice_style, "brand_safe"): t = voice_style.brand_safe(t)
+    from . import brand_copy as _bcd; t = _bcd.chat_pre(t)   # audit 596 item 12: platform / outside-author phrases rewritten whole before the name scrub swaps a noun
     return _tidy(scrub(t)).strip()
 
 def _today():
@@ -810,6 +829,7 @@ def write(skill, request, ev, ctx_line, r=None, pbx=""):
         from . import business_fit as _bf
         _ft = _bf.identity(ctx_line, clean_request(request))
         skill = _bf.fit_skill(skill, _ft); _fit = _bf.fit_line(skill["key"], _ft)
+        from . import member_facts as _mf596; _fit += _mf596.people_line(clean_request(request))   # audit 596beae5 item 11: a lead named in the request is not the business
     except Exception: pass
     if ai:
         try:
@@ -995,6 +1015,12 @@ def _queue_outbound(skill, d, run_id, demo):
         ch = str(o.get("channel") or "email")[:20]
         if ch not in ("email", "instagram_dm", "linkedin", "sms"): ch = "email"
         kind = {"outreach": "Outreach", "onboarding": "Onboarding message", "report": "Client report", "retention": "Retention message"}.get(skill["key"], "Message")
+        from . import recipients as _rcp   # audit 596beae5 item 3: only a message addressed to a real person is queued; the rest stays a draft
+        _row = {"kind": kind, "channel": ch, "meta": {"source": "ask_mbang_ai", "skill": skill["key"]}}
+        if _rcp.is_send(_row) and not _rcp.real(str(o.get("to") or ""), _row["meta"]):
+            d["unaddressed"] = int(d.get("unaddressed") or 0) + 1
+            db.audit("mbang_ai", "not_queued_no_recipient", f"{kind} -> {str(o.get('to') or '')[:60]!r}", "the draft is in the deliverable; it is queued once it names who it is for")
+            continue
         ids.append(db.enqueue(run_id, "mbang_ai", kind, ch, str(o.get("to") or "[recipient]")[:120], str(o.get("subject") or skill["title"])[:160],
                               _outbound_clean(BARE_UNSET.sub("the price you set", UNSET_PRICE.sub("", str(o.get("body")))))[:4000], {"source": "ask_mbang_ai", "skill": skill["key"]}, demo=demo))
     return [q for q in ids if q]   # c87 E-15
@@ -1080,6 +1106,9 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
     meta = {**(meta or {}), "sources_count": len(src), **({} if src else {"uncited": True, "sources_note": UNCITED})}
     if not src and UNCITED not in md:
         md = md.rstrip("\n") + "\n\n_" + UNCITED + "_\n"
+    try:   # audit 596beae5 items 10/11: every saved piece (builders and roles alike): stored facts only, a lead is never the business or the sender
+        from . import member_facts as _mf596; title, md = _mf596.guard_deliverable(title, md, owner, request, skill)
+    except Exception: pass
     did = db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,run_id,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
                (owner, skill, title[:160], request[:2000], md, json.dumps(src)[:60000], json.dumps(meta, default=str)[:20000], run_id, time.time(), int(demo)))
     from . import sample_scope; sample_scope.own("deliv", did)
@@ -1258,6 +1287,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
         if sk.get("outbound") and not OWN_REPORT.match(text or ""):   # fix6: the member's OWN weekly report is for them; it never drafts an email to a client
             meta["queued"] = list(meta.get("queued") or []) + r.tool("approval_queue.add", {"items": len(d.get("outbound") or [])}, lambda sk=sk, d=d: _queue_outbound(sk, d, r.id, demo), plan_idx=i,
                                     summarize=lambda ids: {"queued": len(ids)}); i += 1
+            if d.get("unaddressed"): meta["unaddressed"] = int(d["unaddressed"])
     r.mark(i, "doing")
     flags = []
     for sk, d, md, used, meta in results:
@@ -1273,6 +1303,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
         import traceback; traceback.print_exc(); built = []
     out = {"request": text, "skills": ks, "route": how, "sites": built, "deliverables": [{"id": x, "skill": sk["key"], "stage": sk["stage"], "title": scrub(str(d.get("title") or sk["title"]))[:160], "flags": m.get("flags", []),
                             "practice_build": bool(m.get("practice_build")), "queued": len(m.get("queued") or []), "missing": list(m.get("missing") or []),
+                            **({"unaddressed": m["unaddressed"]} if m.get("unaddressed") else {}),
                             **({"needs_input": m["needs_input"]} if m.get("needs_input") else {}),
                             **({"claims_flagged": m["claims_flagged"]} if m.get("claims_flagged") else {})} for x, (sk, d, _md, _u, m) in zip(ids, results)], "queued": sum(len(m.get("queued") or []) for *_, m in results),
            "ai": any(m["ai"] for *_, m in results)}
@@ -1337,11 +1368,13 @@ def _build_real(text, user, results, ids, r):
                 except Exception:
                     import traceback; traceback.print_exc()
         site = sites.go_live(site, user, ask=text)   # t228u + F-143: live only when the request asked to publish; otherwise a private draft preview
+        _pend = bool((site.get("publish_pending") or {}).get("status") == "awaiting")   # audit 596beae5 item 1: the ask to publish became an approval card
         if did: _attach(did, site)
         site = sites.public(sites._meta(site["slug"]))
         k = site.get("kit") or {}
         live = (site.get("published") or {}).get("url")
-        r.note((f"Your funnel is live: {live}" if live else f"Built {len(site.get('pages') or [])} real page(s) for {site['title']} as a draft preview only you can open from the card. Say 'publish it' when you want it live")
+        r.note((f"Your funnel is live: {live}" if live else f"Built {len(site.get('pages') or [])} real page(s) for {site['title']} as a draft preview only you can open from the card. "
+                + ("Publishing is waiting on its approval card: it goes live when the workspace owner taps Approve" if _pend else "Say 'publish it' when you want it live"))
                + (". A copy can be downloaded too (optional)." if k else ".")
                + (" The page copy is built from your business profile; edit any line before it goes live." if k.get("fallback") else ""))
         r.mark(idx, "done")

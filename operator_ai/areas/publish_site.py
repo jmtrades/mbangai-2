@@ -2,6 +2,7 @@
 publish = create the Netlify site once (POST /api/v1/sites), then a zip deploy (POST /sites/{id}/deploys, application/zip): gated "post".
 domain  = PATCH /sites/{id} {custom_domain}: gated "post", returns the exact DNS records to add (we never touch the registrar).
 Forms become Netlify Forms (entries land in the owner's Netlify dashboard; nothing is emailed by us). The 'drafted with AI' note stays."""
+from .. import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 import io, json, re, time, zipfile
 from .. import connections, settings, exec_hub as hub
 
@@ -105,6 +106,77 @@ hub.area("publish_site", "Netlify publishing", "netlify", {
     "domain": {"gate": "post", "run": run_domain, "describe": lambda p: f"Point {p.get('domain')} at '{p.get('title') or 'your funnel'}' on Netlify"},
 }, practice, live_note="Publishes only to your Netlify account; DNS changes are yours to make at the registrar.", test=_t)
 
+# ------------------------------------------------------------------ hosted pages: the one gate (audit 596beae5 item 1)
+# Publishing on the workspace's own public link, any change to a page that is already live, and pointing a domain at it are 'post'
+# actions like any other: proposed here, approved by the workspace owner's tap on the card, and only then run. sites.publish_hosted
+# and the live-edit functions refuse to run outside sites.gate_open(), and the only place that opens it is this block.
+def _as(p): return {"username": p.get("by") or "owner", "role": "owner"}   # ownership was checked when the card was made (sites.request_change)
+
+def _gated(slug, fn):
+    from .. import sites
+    try:
+        with sites.gate_open(slug): return fn()
+    except hub.ExError: raise
+    except ValueError as e: raise hub.ExError(str(e), "Fix that, then ask again and I'll show a fresh card.", "invalid")
+    except Exception as e:
+        if getattr(e, "status_code", None) == 404: raise hub.ExError("I can't find that page in this workspace any more, so nothing changed.", "Build it again, then publish.", "not_found")
+        raise
+
+def run_hosted_publish(h, p, ctx):
+    from .. import sites
+    m = _site(p.get("slug")); base = str(p.get("base") or "").rstrip("/")
+    if not base: raise hub.ExError("This workspace has no public address set, so nothing was published.", "Set the public address, then ask again.", "setup")
+    url = _gated(m["slug"], lambda: sites.publish_hosted(m["slug"], _as(p), base))
+    return {"url": url, "pages": len(m["pages"]), "where": "hosted", "note": "Form entries land in your workspace; nothing is emailed."}
+
+def run_hosted_edit(h, p, ctx):
+    from .. import sites
+    m = _site(p.get("slug"))
+    pub, done = _gated(m["slug"], lambda: sites.edit(m["slug"], _as(p), dict(p.get("changes") or {})))
+    return {"changed": done, "url": (pub.get("published") or {}).get("url")}
+
+def run_hosted_customise(h, p, ctx):
+    from .. import sites
+    m = _site(p.get("slug"))
+    pub = _gated(m["slug"], lambda: sites.customise(m["slug"], _as(p), p.get("instruction") or "", p.get("mode") or ""))
+    return {"changed": ["page copy rewritten: " + str(p.get("instruction") or p.get("mode") or "")[:160]], "url": (pub.get("published") or {}).get("url")}
+
+def run_hosted_restore(h, p, ctx):
+    from .. import sites
+    m = _site(p.get("slug"))
+    pub = _gated(m["slug"], lambda: sites.restore(m["slug"], _as(p), int(p.get("index", -1))))
+    return {"changed": ["earlier copy restored"], "url": (pub.get("published") or {}).get("url")}
+
+def run_hosted_when(h, p, ctx):
+    from .. import sites
+    m = _site(p.get("slug"))
+    pub = _gated(m["slug"], lambda: sites.set_when(m["slug"], _as(p), p.get("when") or {}))
+    return {"changed": [f"date \u2192 {(pub.get('when') or {}).get('label')}"], "url": (pub.get("published") or {}).get("url")}
+
+def run_hosted_domain(h, p, ctx):
+    """Forward-mode own domain: the page goes live on the public link if it isn't yet, and the forwarding target is recorded. The
+    registrar change is the owner's to make; the records are in the result."""
+    from .. import sites, domains
+    m = _site(p.get("slug")); d = str(p.get("domain") or "").lower().strip()
+    if not DOMAIN.match(d): raise hub.ExError(f"'{d}' doesn't look like a domain.", "Use something like yourbrand.com or join.yourbrand.com.", "invalid")
+    url = (m.get("published") or {}).get("url") or run_hosted_publish(h, p, ctx)["url"]
+    recs = domains.records(d, "forward", url)
+    sites.set_domain(m["slug"], {"name": d, "mode": "forward", "target": url, "records": recs, "status": "pending", "since": time.time()})
+    ok, why = domains.verify({"name": d, "mode": "forward", "target": url})
+    if ok: sites.set_domain(m["slug"], {**sites._meta(m["slug"])["domain"], "status": "live", "detail": why, "checked": time.time()})
+    return {"url": url, "domain": d, "dns": [{"type": r["type"], "name": r["host"], "value": r["value"]} for r in recs], "status": "live" if ok else "pending",
+            "note": "At your registrar: Domain, then URL forwarding / redirect (permanent 301). It is checked every 10 minutes."}
+
+def _what(p): return "; ".join(str(x) for x in (p.get("what") or []))[:200] or "the change you asked for"
+hub.area("hosted_site", "Public link", None, {
+    "publish": {"gate": "post", "run": run_hosted_publish, "describe": lambda p: f"Publish '{p.get('title') or 'your page'}' on your public link (anyone with the link can open it)"},
+    "edit": {"gate": "post", "run": run_hosted_edit, "describe": lambda p: f"Change the LIVE page '{p.get('title') or 'your page'}': {_what(p)}"},
+    "customise": {"gate": "post", "run": run_hosted_customise, "describe": lambda p: f"Rewrite the copy on the LIVE page '{p.get('title') or 'your page'}': {str(p.get('instruction') or p.get('mode') or '')[:160]}"},
+    "restore": {"gate": "post", "run": run_hosted_restore, "describe": lambda p: f"Put an earlier copy version back on the LIVE page '{p.get('title') or 'your page'}'"},
+    "when": {"gate": "post", "run": run_hosted_when, "describe": lambda p: f"Change the date on the LIVE page '{p.get('title') or 'your page'}' to {(p.get('when') or {}).get('label') or 'the new time'}"},
+    "domain": {"gate": "post", "run": run_hosted_domain, "describe": lambda p: f"Point {p.get('domain')} at '{p.get('title') or 'your page'}' and put the page on your public link"},
+}, lambda method, url, body: {}, live_note="Runs only after the workspace owner taps Approve. Nothing is emailed.", mode_fn=lambda: "live", hidden=True)
+
 # ------------------------------------------------------------------ own-domain auto-verification (scheduler tick)
 def tick(now):
     from .. import sites, domains
@@ -162,10 +234,12 @@ def site_is_latest(tid, user):
             m = json.loads(r["meta"] or "{}")
             kinds = [e.get("kind") for e in m.get("events") or [] if e.get("t") == "card"]
             if any(k in ("site", "domain") for k in kinds): return True
+            if any(e.get("t") == "card" and e.get("kind") == "ex_action" and (e.get("action") or {}).get("area") in ("hosted_site", "publish_site")
+                   for e in m.get("events") or []): return True   # a publish / live-change card is about the page
             if m.get("deliverables") or any(k in ("creative", "creatives", "ads", "ex_action", "meta_launch", "video", "image") for k in kinds): return False
-    except Exception: pass
+    except Exception: _sw.note("areas.publish_site.site_is_latest")
     try: return any(sites._meta(x["slug"]).get("thread_id") == tid for x in sites.mine(user)[:40])
-    except Exception: return False
+    except Exception: _sw.note("areas.publish_site.site_is_latest"); return False
 
 FIRST = []
 def first(t, tid, user):
@@ -173,18 +247,22 @@ def first(t, tid, user):
     if not FIRST: return None   # any role: it is their own funnel (Netlify stays owner/coach-only inside the tools)
     if not site_is_latest(tid, user):
         # a fresh chat: 'publish my funnel online' still means their newest funnel, if they have one
-        if not (SITE_WORD.search(t) and re.search(r"\b(?:publish|live|online|domain|host)\b", t, re.I) and not re.search(r"\b(?:build|make|create|write|draft)\b", t, re.I)): return None
+        if not (SITE_WORD.search(t) and re.search(r"\b(?:publish|live|online|domain|host)\b", t, re.I) and not re.search(r"\b(?:build|make|create|write|draft|plan|design|outline|sketch|map out|structure|brainstorm)\b", t, re.I)): return None
         from .. import sites
         try:
             if not sites.mine(user):
                 if user.get("role") in ("owner", "coach"): return None   # the publish tool explains it in their words
                 return {"action": "reply", "reply": "There's no funnel in your workspace yet, so there's nothing to publish. Say \"build me a VSL funnel for <your offer>\" (or a webinar funnel) "
                         "and I'll build the pages and put them on a live public link in one go."}, "funnel"
-        except Exception: return None
+        except Exception: _sw.note("areas.publish_site.first"); return None
+        from .. import sites as _s
+        if _s.is_question(t): return None   # audit 596beae5 item 1: 'Is my landing page online yet?' is answered from state, never acted on
         fp = FIRST[0](t, tid, user)
         if fp: return fp
-        if re.search(r"\b(?:publish|live|online|host)\b", t, re.I): return {"action": "tools", "say": "", "calls": [{"tool": "netlify_publish"}]}, "fast"
+        if _s.asked_to_publish(t): return {"action": "tools", "say": "", "calls": [{"tool": "netlify_publish"}]}, "fast"   # an ask, not the words 'online' / 'live'
         return None
+    from .. import sites as _s
+    if _s.is_question(t) and not (R_DOM_CHK.search(t) or R_DOM_BUY.search(t)): return None
     return FIRST[0](t, tid, user)
 
 R_REG_ME = re.compile(r"\b(?:register|buy|purchase|grab|secure)\b[^.?!\n]{0,40}\bfor me\b|\b(?:register|buy|purchase)\s+(?:it|that|this|the domain|that domain)\b", re.I)
@@ -199,12 +277,33 @@ def chat(X):
 
     def _thread_site(tid, user):
         try: return sites.latest(user, tid) if any(sites._meta(s["slug"]).get("thread_id") == tid for s in sites.mine(user)[:40]) else None
-        except Exception: return None
+        except Exception: _sw.note("areas.publish_site._thread_site"); return None
 
     def _card(turn, s, label):
         turn.emit({"t": "card", "kind": "site", "site": s, "label": label})
 
     def _base(): return oauth_connect.public_base(None)
+
+    def _ask(turn, sid, user, s, op, payload, label, tool):
+        """The one way chat publishes or changes a live page: an approval card (kind 'post'). Nothing changes until the owner taps it."""
+        try: a = sites.request_change(s["slug"], user, op, payload, thread_id=turn.tid)
+        except hub.ExError as e:
+            turn.step(sid, label=f"{label}: not queued", status="failed", detail=str(e)[:200]); turn.say(f"{e} {getattr(e, 'fix', '')}".strip())
+            return {"tool": tool, "status": "failed", "final": True}
+        if a["status"] == "awaiting":
+            turn.step(sid, label=f"{label}: waiting for approval", status="done", detail=a["summary"]["text"][:200])
+            X.action_card(turn, a, user)
+            who = "Tap Approve" if hub.can_approve(user) else "The workspace owner needs to tap Approve (it's also in the approval queue)"
+            turn.say(f"{a['summary']['text']}. {who} and I'll do it. Nothing has been sent or spent yet. "
+                     + ("Nothing is public yet: it stays a private draft until then." if op in ("publish", "domain") and not sites.is_live(sites._meta(s["slug"]))
+                        else "The live page is unchanged until then.")
+                     + (" Netlify isn't connected, so it will be hosted here on your workspace's public link; connect Netlify any time and say 'publish it to Netlify' for your own hosting."
+                        if op == "publish" and not hub.connected("publish_site") else ""))
+        else:
+            e = a.get("error") if isinstance(a.get("error"), dict) else {}
+            turn.step(sid, label=f"{label}: stopped", status="failed", detail=str(e.get("message") or "")[:200]); X.action_card(turn, a, user)
+            turn.say(f"{e.get('message') or 'It stopped, so nothing changed.'} {e.get('fix') or ''}".strip())
+        return {"tool": tool, "status": a["status"], "queued": a["status"] == "awaiting", "action": a.get("id"), "final": True}
 
     def _none(turn, name):
         turn.say("There's no built funnel here yet. Say 'build me a VSL funnel' (or a webinar funnel) and I'll build the pages first.")
@@ -220,7 +319,7 @@ def chat(X):
                             json_mode=True, max_tokens=120, temperature=0.7)
             v = (j or {}).get("text") if isinstance(j, dict) else None
             if v and v.strip() != (c.get(field) or "").strip(): return v.strip()[:lim]
-        except Exception: pass
+        except Exception: _sw.note("areas.publish_site._rewrite")
         return None
 
     def parse_edit(t, c):
@@ -272,6 +371,8 @@ def chat(X):
                          "or say 'create a payment link for <product> at £<price>' once Stripe is connected and approved, and I'll put it on an order page. "
                          "The page itself never shows prices; Stripe's checkout does.")
                 if not ch: return {"tool": "funnel_edit", "final": True}
+        if not ch and len(turn.user_text.split()) >= 3 and sites.is_live(m):   # item 1: an AI rewrite of a live page waits for the tap too
+            return _ask(turn, sid, user, s, "customise", {"instruction": turn.user_text[:800]}, "Live page rewrite", "funnel_edit")
         if not ch and len(turn.user_text.split()) >= 3:   # t208u: a broad instruction ('make the page more aggressive on the offer') rewrites the copy with the AI
             try:
                 pub = sites.customise(s["slug"], user, turn.user_text)
@@ -284,6 +385,10 @@ def chat(X):
             turn.say("Tell me what to change: 'change the headline to …', 'make the button say …', 'make it green', 'add my video https://youtu.be/…', or paste a Stripe payment link.")
             return {"tool": "funnel_edit", "final": True}
         added = ch.pop("_added", None)
+        if sites.is_live(m):   # item 1: a live page never changes from a chat sentence. The change becomes a card for the owner's tap.
+            what = [f"{ {'sub': 'subheadline', 'cta': 'button text', 'accent': 'main colour', 'pay_url': 'payment link', 'eyebrow': 'line above the headline'}.get(k, k)} \u2192 {str(ch.get('accent_name') if k == 'accent' else v)[:80] or 'removed'}"
+                    for k, v in ch.items() if k != "accent_name"]
+            return _ask(turn, sid, user, s, "edit", {"changes": ch, "what": what}, "Live page change", "funnel_edit")
         try: pub, done = sites.edit(s["slug"], user, ch)
         except ValueError as e:
             turn.step(sid, label="Funnel edit: not applied", status="failed", detail=str(e)[:200]); turn.say(str(e)); return {"tool": "funnel_edit", "final": True}
@@ -297,20 +402,37 @@ def chat(X):
         return {"tool": "funnel_edit", "status": "done", "final": True}
 
     # ---- publish ----------------------------------------------------------------------------------------
+    def _state_line(s):
+        m = sites._meta(s["slug"]); live = (m.get("published") or {}).get("url") if sites.is_live(m) else None
+        wait = [a for a in hub.recent("hosted_site", 30) if a["status"] == "awaiting" and (a.get("payload") or {}).get("slug") == s["slug"] and a["op"] in ("publish", "domain")]
+        if live: return f"Yes: '{s['title']}' is live at {live}"
+        if wait: return f"No: '{s['title']}' is a private draft. Publishing is waiting for the workspace owner's tap on its approval card, so nobody outside the workspace can open it yet"
+        return f"No: '{s['title']}' is a private draft that only your workspace can open. Say 'publish it' and I'll put it on an approval card"
+
     def t_pub(turn, sid, c, user):
         s = _pick(user, turn.user_text, turn.tid)
         if not s: return _none(turn, "netlify_publish")
+        ut = turn.user_text or ""
+        if sites.is_question(ut) or not (sites.asked_to_publish(ut) or R_PUB.search(ut) or R_PUB_IT.search(ut)):
+            # audit 596beae5 item 1: a question, or a message that only describes something as 'online' / 'live', never publishes
+            # (whatever the planner chose). It gets the page's real state.
+            turn.step(sid, label="Checked the page", status="done", detail="nothing was published or changed")
+            turn.say(_state_line(s) + ". Nothing was published or changed just now.")
+            return {"tool": "netlify_publish", "status": "state", "final": True}
         if hub.connected("publish_site") and user.get("role") in ("owner", "coach") and not re.search(r"\b(?:here|in[- ]app|hosted|your link|your hosting)\b", turn.user_text, re.I):
             a = X.propose_and_report(turn, sid, user, "publish_site", "publish", {"slug": s["slug"], "title": s["title"]}, "Publish funnel",
                                      lambda a: f"Published to Netlify: {(a.get('result') or {}).get('url') or ''} {X.mode_line('publish_site')}".strip())
             return {"tool": "netlify_publish", "status": a["status"], "final": True}
-        url = sites.publish_hosted(s["slug"], user, _base())
-        pub = sites.public(sites._meta(s["slug"]))
-        turn.step(sid, label="Funnel published", status="done", detail=url)
-        _card(turn, pub, "Live on your workspace's public link. Form entries land in your workspace; nothing is emailed.")
-        turn.say(f"It's live: {url}\nAnyone with the link can open it now. Netlify isn't connected, so it's hosted here; connect Netlify any time and say 'publish it to Netlify' for your own hosting. "
-                 "Want it on your own domain? Say 'put it on my own domain'.")
-        return {"tool": "netlify_publish", "status": "done", "final": True}
+        live = (sites._meta(s["slug"]).get("published") or {}).get("url")
+        if live and sites.is_live(sites._meta(s["slug"])):   # already live: say so, change nothing
+            turn.step(sid, label="Already live", status="done", detail=live)
+            _card(turn, sites.public(sites._meta(s["slug"])), "Live on your workspace's public link.")
+            turn.say(f"It's already live: {live}\nNothing changed just now.")
+            return {"tool": "netlify_publish", "status": "already_live", "final": True}
+        try: sites.pre_publish_check(s["slug"], user)
+        except ValueError as e:
+            turn.step(sid, label="Not ready to publish", status="failed", detail=str(e)[:200]); turn.say(str(e)); return {"tool": "netlify_publish", "status": "failed", "final": True}
+        return _ask(turn, sid, user, s, "publish", {"base": (_base() or "").rstrip("/")}, "Publish", "netlify_publish")
 
     # ---- domains ----------------------------------------------------------------------------------------
     def t_dom(turn, sid, c, user):
@@ -330,18 +452,14 @@ def chat(X):
                 a = X.propose_and_report(turn, sid, user, "publish_site", "domain", {"slug": s["slug"], "title": s["title"], "domain": d}, "Custom domain",
                                          lambda a: "Domain set on Netlify. Add the DNS records on the card at your registrar; I check them every 10 minutes and tell you when it's live.")
                 return {"tool": "funnel_domain", "status": a["status"], "final": True}
-            url = (s.get("published") or {}).get("url") or sites.publish_hosted(s["slug"], user, _base())
-            recs = domains.records(d, "forward", url)
-            sites.set_domain(s["slug"], {"name": d, "mode": "forward", "target": url, "records": recs, "status": "pending", "since": time.time()})
-            ok, why = domains.verify({"name": d, "mode": "forward", "target": url})
-            if ok: sites.set_domain(s["slug"], {**sites._meta(s["slug"])["domain"], "status": "live", "detail": why, "checked": time.time()})
-            X.table_card(turn, "publish_site", f"Set these at your registrar for {d}", ["Type", "Host", "Points to"], [[r["type"], r["host"], r["value"]] for r in recs],
-                         "In your registrar's dashboard: Domain → URL forwarding / redirect (permanent 301). I check it every 10 minutes and confirm when it works.")
-            turn.step(sid, label=f"DNS for {d}", status="done" if ok else "running", detail=why)
-            turn.say(f"{d} is now forwarding to your funnel. " if ok else
-                     f"Add the forwarding on the card at the registrar where you bought {d}. It usually works within minutes; I'll keep checking and the funnel card turns green when {d} opens your funnel. "
-                     "If you'd rather the address bar keep showing your domain, connect Netlify and I'll switch it to proper DNS records.")
-            return {"tool": "funnel_domain", "status": "live" if ok else "pending", "final": True}
+            if not (s.get("published") or {}).get("url"):
+                try: sites.pre_publish_check(s["slug"], user)
+                except ValueError as e:
+                    turn.step(sid, label="Not ready to publish", status="failed", detail=str(e)[:200]); turn.say(str(e)); return {"tool": "funnel_domain", "status": "failed", "final": True}
+            r = _ask(turn, sid, user, s, "domain", {"domain": d, "base": (_base() or "").rstrip("/")}, f"Own domain {d}", "funnel_domain")
+            if r.get("queued"):
+                turn.say(f" Once it's approved the card shows the forwarding to set at the registrar where you bought {d}, and I check it every 10 minutes.")
+            return r
         # search / price / checkout hand-off
         brand = (s or {}).get("brand") or (sites._meta(s["slug"])["copy"].get("brand") if s else "") or ""
         cands = [d] if d else domains.suggest(brand)

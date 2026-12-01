@@ -37,7 +37,7 @@ optional units that have not run. The compose file still defines one web process
 | `OPERATOR_DATA_DIR` | `/srv/operator-ai/data` | `/data` (volume `opai-data`) | `<repo>/data` | app (`config.DATA_DIR`), backup/restore, metrics, ledger |
 | `OPERATOR_BACKUP_DIR` | `/srv/operator-ai/backups` | `/backups` (volume `opai-backups`) | `<repo>/backups` | `scripts/backup.sh`, retention, restore drill |
 | `OPERATOR_EMB_DIR` | `/srv/operator-ai/data` | `/data` | `<repo>/data` | `operator_ai/embeddings.py` (model + vector cache) |
-| `OPERATOR_KNOWLEDGE_STORE` | `/srv/operator-ai/app/data/knowledge_store` | `/knowledge_store` (read-only bind of `OPERATOR_KS_HOST_DIR`, default `../data/knowledge_store`) | `/workspace/operator-ai/data/knowledge_store` in `config.py`; `<repo>/data/knowledge_store` in the scripts | app read view, hydration check, backup pointer |
+| `OPERATOR_KNOWLEDGE_STORE` | `/srv/operator-ai/app/data/knowledge_store` | `/knowledge_store` (read-only bind of `OPERATOR_KS_HOST_DIR`, default `../data/knowledge_store`) | `<repo>/data/knowledge_store` (`config.py` and the scripts) | app read view, hydration check, backup pointer |
 | `OPERATOR_KS_EXPECT_LFS` | `8` | `8` | `8` | `scripts/ks_hydration_check.py` |
 | `OPERATOR_KS_LFS_LIST` | unset (uses `git lfs ls-files`) | `/app/.gitattributes` | unset | hydration check when the store is a mount without git |
 | `OPERATOR_KB_PACK_PATH` | unset | unset | unset | proof runs only: the directory of one existing built pack (`.../kbpack_<sig>`), opened as it is and never rebuilt (`operator_ai/index.py`, `scripts/e2e_http_goals.py --pack-path`). Leave unset on a serving deploy: new documents are not picked up while it is set |
@@ -45,7 +45,7 @@ optional units that have not run. The compose file still defines one web process
 | `OPERATOR_COOKIE_SECURE` | `1` | from `.env` | unset | session cookies (must be 1 behind HTTPS) |
 | `OPERATOR_SESSION_DAYS` | `30` | from `.env` | | sign-in lifetime |
 | `OPERATOR_KB_THIRD_PARTY_PUBLIC` | `1` | from `.env` | `1` | third-party KB material switch |
-| `XAI_API_KEY` or `OPERATOR_SECRETS_FILE` | one of them | one of them | `SECRETS_FILE=/home/box/.config/growthops/secrets.env` | `operator_ai/llm.py` reads the key from env, else the file |
+| `XAI_API_KEY` or `OPERATOR_SECRETS_FILE` | one of them | one of them | `XAI_API_KEY` unset; `config.SECRETS_FILE` = `/etc/operator-ai/secrets.env` (optional; not read on the public host unless set on purpose) | `operator_ai/llm.py` reads the key from env, else the file |
 | `OPERATOR_LOG_DIR` | `/srv/operator-ai/data/logs` (unit `Environment=`) | unset | `<repo>/data/logs` | `scripts/ensure_venv.sh` only; the app writes `DATA_DIR/logs/errors.jsonl` regardless |
 | `OPERATOR_DOMAIN`, `ACME_EMAIL` | required | required (`:?` in compose) | | Caddy site address and ACME account |
 | `OPERATOR_UPSTREAM` | `127.0.0.1:8850` (Caddyfile default) | `app:8850` | | Caddy `reverse_proxy` |
@@ -58,7 +58,7 @@ optional units that have not run. The compose file still defines one web process
 | `OPERATOR_OFFSITE_BACKUP` | optional | optional | empty = no copy | `deploy/offsite_backup.sh` (rclone if it contains `:` and rclone exists, else rsync) |
 | `OPERATOR_WD_*` | box watchdog tuning | n/a | | `scripts/watchdog.sh`, `deploy/healthcheck.sh` (`OPERATOR_WD_FAILS`, `OPERATOR_WD_TIMEOUT`) |
 | `OPERATOR_AGENTPC_BASE` / `_STAGE_BASE` | not in the template | not in compose | `/var/lib/mbang-agentpc` / `-stage` | `deploy/agentpc_install.sh`, `operator_ai/agentpc/sandbox.py` |
-| `OPERATOR_OCR_PY` | `/srv/operator-ai/ocr-venv/bin/python` | same value from `.env`; no such path in the image, so "OCR not available" | `/home/box/.venvs/ocr/bin/python` | `operator_ai/threads.py` screenshot OCR (rapidocr in its own venv) |
+| `OPERATOR_OCR_PY` | `/srv/operator-ai/ocr-venv/bin/python` | same value from `.env`; no such path in the image, so "OCR not available" | `/srv/operator-ai/ocr-venv/bin/python` | `operator_ai/threads.py` screenshot OCR (rapidocr in its own venv) |
 
 Template gap closed: `tests/test_dr_gaps.py` checks that every variable in `deploy/.env.template` appears in the code, scripts or deploy files.
 Fill `OPERATOR_BUILD_SHA` at release time where there is no git. Nothing writes it automatically, so the release procedure must.
@@ -101,14 +101,26 @@ Timers: `operator-ai-health.timer` (every 30 s after 3 min boot delay) runs `dep
 (`00/6:15`, persistent) runs `deploy/offsite_backup.sh` as `operator`; `operator-ai-logrotate.timer` (hourly) runs
 `scripts/rotate_logs.sh` (copy-truncate, 20 MB x 5 gzipped).
 
+Cold start and the health timer (audit of 596beae5, item 28). On a fresh disk the knowledge index is built at the first start, which
+took about four minutes on the audit run. The health timer's first check is 3 minutes after boot and it restarts the service after 4
+missed `/health` answers 30 seconds apart, so a start that kept the port closed for the build was restarted at about five minutes. With
+`OPERATOR_ENV=production` the build now runs on a background thread: the port opens at once, `/health` answers (so the timer counts no
+miss), and `/ready` answers 503 with `"status": "building_index"` and a reason that starts "building index" until the build is done,
+then 200. A request that needs the index before then waits for it. `OPERATOR_INDEX_BACKGROUND=1` / `0` forces this on / off; unset it
+is on in production except on Render (Render keeps traffic on the previous instance until the new one opens its port, so there the
+start still waits for the index unless the variable is set to 1 and the health check path is `/ready`). `/ready` also answers 503 while
+free space in the data directory is below `THROTTLE_MIN_FREE_MB` (`"status": "storage_low"`), and in production while
+`OPERATOR_DRAFT_PREVIEW_OPEN` or `OPERATOR_LLM_STUB` is on (`"status": "test_switch_on"`). Not run on a Linux host.
+
 Note on the hardening lines: `ProtectHome=true` and `ProtectSystem=strict` mean the service can only write under the three
-`ReadWritePaths`. The code's defaults for `OPERATOR_OCR_PY` (`/home/box/.venvs/ocr/...`) and `config.SECRETS_FILE`
-(`/home/box/.config/growthops/secrets.env`) are unreachable under this unit. **Conflict resolved in the units:** `operator-ai.service`,
+`ReadWritePaths`. The code's defaults are `/srv/operator-ai/ocr-venv/bin/python` for `OPERATOR_OCR_PY` (`operator_ai/threads.py`) and
+`/etc/operator-ai/secrets.env` for `config.SECRETS_FILE` (`operator_ai/config.py`); neither is under a home directory, and `/etc` is
+readable under this unit. **The units still set both explicitly:** `operator-ai.service`,
 `operator-ai-web@.service` and `operator-ai-jobworker.service` use `/srv/operator-ai/secrets.env` and `/srv/operator-ai/ocr-venv/bin/python` when
 `deploy/.env` leaves those blank, and a value in `deploy/.env` still wins. They do this in the `ExecStart` shell because systemd lets an `EnvironmentFile`
 override `Environment=`, and a blank `KEY=` line counts. The template's `OPERATOR_SECRETS_FILE=` stays blank on purpose: a filled value would make
 `preflight_live.py` report a key that may not exist. Not run on a Linux host.
-`missing: needs an OCR venv step in the deploy procedure (rapidocr_onnxruntime is not in requirements.lock).` Other `/home/box` default left in the code: `agent_ops.py` `YTDLP`.
+`missing: needs an OCR venv step in the deploy procedure (rapidocr_onnxruntime is not in requirements.lock).` No `/home/box` default is left in the `operator_ai` package: the video downloader is read from `OPERATOR_YTDLP` only (unset = public Loom / Vimeo links get an honest "upload the file" answer; PATH is never searched). The box-only scripts still name box paths and are not part of a deployment: `scripts/kb_ingest.py` (`YTDLP`), `scripts/public_prod.sh`, `scripts/public_ts.sh`, `scripts/export_clean.sh`.
 
 Optional weekly DR: `sudo systemctl enable --now operator-ai-dr.timer` (off by default; `docs/BACKUP_RESTORE_DR.md` section 8).
 

@@ -108,7 +108,11 @@ def _coach_in_thread(q, hist, username, tid, _started=None):
     return out
 @router.post("/api/uploads")
 def upload(p: dict = Body(...), u=Depends(R("chat"))):
-    return _e(threads.upload, u, p.get("name"), p.get("data_b64"), p.get("thread_id"))
+    from . import input_types
+    input_types.text_fields(p, "name", "data_b64")   # audit 596 item 21: {"name": ["x"]} was a TypeError (500); a wrong type is a 422
+    tid = p.get("thread_id")
+    if tid is not None and (isinstance(tid, bool) or not isinstance(tid, (int, str))): raise HTTPException(422, "'thread_id' must be a thread id")
+    return _e(threads.upload, u, p.get("name"), p.get("data_b64"), tid)
 @router.get("/api/uploads/{uid}")
 def upload_get(uid: int, u=Depends(R("chat"))):
     f = _e(threads.upload_text, uid, u); return {**threads.read_receipt(uid), "text": f["text"][:20000]}
@@ -324,7 +328,11 @@ def queries(u=Depends(R("console"))): return console.recent_queries()
 @router.get("/api/owner/members")
 def members(u=Depends(R("console"))): return console.members()
 @router.post("/api/owner/members/invite")
-def invite(p: dict = Body(...), u=Depends(R("console"))): return console.invite(p.get("rows") or [], u["username"])
+def invite(p: dict = Body(...), u=Depends(R("console"))):
+    rows = p.get("rows") or []
+    if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):   # audit 596 item 21 (found by the wrong-type walk): {"rows": {...}} was a KeyError (500)
+        raise HTTPException(422, "'rows' must be a list of {email, name} objects")
+    return console.invite(rows, u["username"])
 def _no_mock_payments():
     """G12: mock payment routes don't exist on the hosted app. OPERATOR_ENV=production already answers 403 (live_ops guard); on the
     public host without that flag they are a plain 404. Real Stripe events have one path: /api/billing/stripe/webhook."""
@@ -637,6 +645,8 @@ def _b(fn, *a, **k):
 def beyond_index(u=Depends(OWNER_REAL)): return {"features": [{"rank": r, "key": k, "name": n} for r, k, n in beyond.FEATURES]}
 @router.post("/api/beyond/roast")
 def b_roast(p: dict = Body(...), u=Depends(OWNER_REAL)):
+    from . import input_types
+    input_types.text_fields(p, "text", "doc", "title", "kind")   # audit 596 item 21: {"text": 123} was an AttributeError (500); a wrong type is a 422
     try: text = p.get("text") or (beyond.strategy_text(p["doc"]) if p.get("doc") else "")
     except ValueError as e: raise HTTPException(400, str(e))
     return _b(beyond.roast, text, p.get("title") or p.get("doc") or "Untitled", p.get("kind", "auto"), u["username"])

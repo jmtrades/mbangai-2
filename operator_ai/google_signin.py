@@ -33,7 +33,13 @@ PATH = "/api/auth/google"
 
 def client_id(): return (os.environ.get("OPERATOR_GOOGLE_CLIENT_ID") or "").strip()
 def _secret(): return (os.environ.get("OPERATOR_GOOGLE_CLIENT_SECRET") or "").strip()
-def configured(): return bool(client_id() and _secret() and _base())
+def _signing_key():
+    """Audit of 596beae5, item 24: the state cookie is signed with OPERATOR_SECRET_KEY and nothing else. It used to fall back to the
+    Google client secret and then to the literal "opai", so a deployment without the key signed with a value Google also holds, or
+    with a constant anyone can read in this file."""
+    return (os.environ.get("OPERATOR_SECRET_KEY") or "").strip()
+NO_KEY = "OPERATOR_SECRET_KEY is not set: Google sign-in is off until it is (any long random value; it signs the sign-in state cookie)."
+def configured(): return bool(client_id() and _secret() and _base() and _signing_key())   # no signing key = not configured: the button is hidden and start answers "off"
 def ready_flag():
     """P9 #6: GOOGLE_OAUTH_READY. Unset -> None (no opinion: the button shows exactly as before when configured); 'true' -> True;
     'false' -> False: the owner has said Google's console isn't ready (redirect_uri_mismatch), so the button is hidden."""
@@ -45,7 +51,7 @@ OFF_MSG = ("Google sign-in isn't available right now. Please sign in or create y
 def self_check():
     """Startup line for the owner's logs: names and states only, never values."""
     return {"configured": configured(), "GOOGLE_OAUTH_READY": {None: "unset", True: "true", False: "false"}[ready_flag()], "button_shown": enabled(),
-            "redirect_uri_set": bool(_base())}
+            "redirect_uri_set": bool(_base()), "secret_key_set": bool(_signing_key())}
 def _base(): return (os.environ.get("OPERATOR_PUBLIC_URL") or "").strip().rstrip("/")
 def redirect_uri(): return _base() + PATH + "/callback"
 
@@ -68,6 +74,7 @@ def oauth_check():
     notes = []
     if not base: notes.append("OPERATOR_PUBLIC_URL is not set, so no redirect URI can be built and the button stays hidden.")
     if not client_id() or not _secret(): notes.append("The Google client id or secret is not set, so the button stays hidden.")
+    if not _signing_key(): notes.append(NO_KEY + " The button stays hidden.")
     if flag == "false": notes.append("GOOGLE_OAUTH_READY=false: the button is hidden and the start route shows a friendly page instead of Google.")
     if twin: notes.append("The app only ever sends the first redirect URI; a sign-in started on the other host is moved to it first. "
                           "Registering the second one as well is harmless.")
@@ -78,6 +85,7 @@ def oauth_check():
     if not sens: notes.append("OPERATOR_GOOGLE_SENSITIVE_SCOPES is off: Google is used for sign-in only (openid, email, profile). Calendar, Gmail, "
                               "Sheets and Google Ads connections show 'Rolling out' with an alternative until Google verifies those scopes.")
     return {"switch": flag, "button_shown": enabled(), "sign_in_scopes": ["openid", "email", "profile"], "sensitive_scopes": "on" if sens else "off", "client_id_set": bool(client_id()), "client_secret_set": bool(_secret()),
+            "secret_key_set": bool(_signing_key()),
             "public_url_set": bool(base), "redirect_uri": sends,
             "register_redirect_uris": ([sends] + ([twin + PATH + "/callback"] if twin else [])) if sends else [],
             "register_js_origins": ([base] + ([twin] if twin else [])) if base else [], "www_served": bool(twin), "notes": notes}
@@ -91,8 +99,9 @@ def _door(code, view="signin"):
 
 
 def _sign(v):
-    key = (os.environ.get("OPERATOR_SECRET_KEY") or _secret() or "opai").encode()
-    return hmac.new(key, v.encode(), hashlib.sha256).hexdigest()[:32]
+    key = _signing_key()
+    if not key: raise RuntimeError(NO_KEY)   # fail closed: nothing is signed, and nothing signed with an old fallback verifies
+    return hmac.new(key.encode(), v.encode(), hashlib.sha256).hexdigest()[:32]
 
 
 @router.get(PATH + "/start")
@@ -130,6 +139,7 @@ def _read_cookie(request):
     parts = raw.split(".")
     if len(parts) != 6: return None
     val, sig = ".".join(parts[:5]), parts[5]
+    if not _signing_key(): return None   # no key: no cookie can be valid
     if not hmac.compare_digest(sig, _sign(val)): return None
     state, nonce, verifier, intent, ts = parts[:5]
     try:

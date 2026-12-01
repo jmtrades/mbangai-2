@@ -47,6 +47,7 @@ sudo mkdir -p /var/log/caddy && sudo chown caddy /var/log/caddy && sudo systemct
 deploy/healthcheck.sh --ready && curl -fsS https://$OPERATOR_DOMAIN/ready
 ```
 The `operator-ai-health` timer restarts the service only after 4 slow checks in a row (a dead process is restarted by systemd at once).
+Cold start: with `OPERATOR_ENV=production` the port opens before the knowledge index is built (about four minutes on a fresh disk). `/health` answers at once, so the timer counts no miss; `/ready` answers 503 with the reason "building index" until the build is done (`OPERATOR_INDEX_BACKGROUND=0` restores the old blocking start; details in `docs/DEPLOYMENT_LINUX.md` section 3). `/ready` is also 503 while free disk in the data directory is below `THROTTLE_MIN_FREE_MB`, or while `OPERATOR_DRAFT_PREVIEW_OPEN` / `OPERATOR_LLM_STUB` is on in production. Every variable is listed in `docs/ENV_VARS.md`.
 Firewall: open 80 and 443 only. Port 8850 listens on 127.0.0.1.
 
 ## B. Docker Compose

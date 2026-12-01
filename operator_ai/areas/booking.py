@@ -335,8 +335,10 @@ def chat(X):
         q = clarify_when(when)
         if q: turn.step(sid, label="Which time did you mean?", status="done"); turn.say(q + " Nothing has been booked."); return {"tool": "booking_book", "final": True}
         if not em:
-            nm = _who_named(turn.user_text)
-            hit = _lookup_email(nm) if nm else None
+            from .. import lead_lookup as _ll   # audit 596beae5 item 5: a stored lead named in the request is looked up, never asked for
+            _lead = _ll.first(turn.user_text)
+            nm = (_lead or {}).get("name") or _who_named(turn.user_text)
+            hit = ((_lead or {}).get("email") if EMAIL.fullmatch((_lead or {}).get("email") or "") else None) or (_lookup_email(nm) if nm else None)
             if hit: em = [hit]
             elif nm: return _book_by_name(X, turn, sid, user, nm, when)
             else: turn.say("Who's the call with? e.g. 'book a call with sam@example.com tomorrow at 3pm'."); return {"tool": "booking_book", "final": True}

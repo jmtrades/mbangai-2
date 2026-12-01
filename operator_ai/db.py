@@ -1,5 +1,6 @@
 """SQLite store in the app's own data dir. Approval queue: nothing is sent without a person's approval; approved email drafts from the
 member agents go out through exec_hub email_send (delivery_bridge, Phase 1), labelled practice when email isn't connected."""
+from . import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 import contextlib, contextvars, json, os, sqlite3, time, threading
 from pathlib import Path
 from . import config
@@ -39,7 +40,7 @@ def prepared(seen, table):
     replaced at the same path (a restore, a reset file) loses the table, so the module prepares it again rather than trusting its memory."""
     if str(path()) not in seen: return False
     try: return bool(q("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,), one=True))
-    except Exception: return False
+    except Exception: _sw.note("db.prepared"); return False
 def is_demo_db(): return split() and Path(path()) == Path(DEMO_DB)
 def is_tenant_db():
     """True when the current connection is a member workspace DB (DATA_DIR/tenants/...), not the owner's own DB."""
@@ -100,7 +101,7 @@ def _exec(c, sql, args):
 _TL = threading.local(); _KEEP = 3
 def _key(p):
     try: st = os.stat(p); return (st.st_ino, st.st_dev, st.st_mtime_ns)
-    except OSError: return None
+    except OSError: _sw.note("db._key"); return None
 def _cached():
     p = str(path()); k = _key(p)
     cache = getattr(_TL, "c", None)
@@ -112,7 +113,7 @@ def _cached():
     if hit:
         cache.pop(p, None)
         try: hit[1].close()
-        except Exception: pass
+        except Exception: _sw.note("db._cached")
     c = conn(); c.execute("PRAGMA cache_size=-512")
     k = _key(p)
     if k is None: return c
@@ -120,7 +121,7 @@ def _cached():
     while len(cache) > _KEEP:
         _, old = cache.pop(next(iter(cache)))   # least recently used
         try: old.close()
-        except Exception: pass
+        except Exception: _sw.note("db._cached")
     return c
 
 def drop_cached(prefix):
@@ -128,7 +129,7 @@ def drop_cached(prefix):
     cache = getattr(_TL, "c", None) or {}
     for p in [p for p in cache if str(p).startswith(str(prefix))]:
         try: cache.pop(p)[1].close()
-        except Exception: pass
+        except Exception: _sw.note("db.drop_cached")
 
 def _rekey(c):
     """After a write the main file can change (checkpoint): refresh the stored key so the next call doesn't reopen needlessly."""
@@ -166,7 +167,7 @@ def sessions_changed():
     _SC.clear()
     try:
         f = _gen_file(); f.write_text(str(_time.time_ns()))
-    except OSError: pass
+    except OSError: _sw.note("db.sessions_changed")
 def tok_hash(token):
     """What the sessions table stores for a session token (F-013): 's2$' + sha256. A leaked database or backup holds no usable sign-in.
     The raw token lives only in the member's cookie. A stored value presented as a cookie hashes to something else, so it never matches."""
@@ -175,7 +176,7 @@ def tok_hash(token):
 def hash_stored_sessions():
     """One-off, repeatable: rows written before F-013 hold the raw token; replace each with its hash so members stay signed in."""
     try: rows = q("SELECT token FROM sessions WHERE token NOT LIKE 's2$%'")
-    except Exception: return 0
+    except Exception: _sw.note("db.hash_stored_sessions"); return 0
     if not rows: return 0
     with _lock:
         c = _cached()
@@ -192,7 +193,7 @@ def session_live(token):
     hit = _SC.get(k)
     if hit and hit[0] > now: return hit[1]
     try: live = bool(q("SELECT 1 FROM sessions WHERE token=?", (tok_hash(token),), one=True))
-    except Exception: return False
+    except Exception: _sw.note("db.session_live"); return False
     if live:   # only positive answers are cached; a not-yet-seen token is always re-checked
         if len(_SC) > 20000: _SC.clear()
         _SC[k] = (now + SESSION_TTL, True)
@@ -213,6 +214,11 @@ def enqueue(run_id, agent, kind, channel, recipient, subject, body, meta=None, d
         audit(agent, "not_queued_fallback_text", f"{kind} -> {recipient}", "template fallback text")
         return None
     meta = dict(meta or {}); meta.setdefault("prospect_facing", is_prospect_facing(agent, kind)); meta.setdefault("opener", is_opener(agent, kind))
+    from . import member_facts as _mf596   # audit 596beae5 items 10/11: no earlier contact that never happened, no offer not on file, never signed in a lead's name
+    _s596, _b596 = _mf596.guard_draft(agent, kind, recipient, subject, body, meta)
+    if _b596 != body and not _b596.strip():
+        audit(agent, "not_queued_empty_after_fact_check", f"{kind} -> {recipient}", "nothing in the draft was backed by what is on file"); return None
+    subject, body = _s596, _b596
     if meta.get("prospect_facing") or meta.get("opener"):   # P0-2 (fix-all 81b79317): a slot / "Add:" text never reaches a prospect
         from .claim_check import place_slots
         nb, gaps = place_slots(body, "prospect")
@@ -222,11 +228,15 @@ def enqueue(run_id, agent, kind, channel, recipient, subject, body, meta=None, d
                 return None
             body = nb; meta["claims_removed"] = gaps
     meta.setdefault("report", (kind or "").lower() == "client report")
+    from . import recipients as _rcp   # audit 596beae5 item 3: a send addressed to "[client name]", "{first_name}" or nobody is never queued
+    if _rcp.is_send({"kind": kind, "channel": channel, "meta": meta}) and _rcp.placeholder(recipient) and not _rcp.real(recipient, meta):
+        audit(agent, "not_queued_no_recipient", f"{kind} -> {str(recipient)[:60]!r}", "no real recipient: the draft is kept, nothing is queued until it names who it is for")
+        return None
     if demo: meta.setdefault("demo_data", True)   # P0-7: the report "$ labelled DEMO" rule is for demo data only (guardrails._report_demo_rule)
     try:   # P0-7: no merge field ([First Name], {{first_name}}) reaches a queued draft (review_guard's placeholder pass)
         from .review_guard import no_merge_fields
         subject, body = no_merge_fields(subject), no_merge_fields(body)
-    except Exception: pass
+    except Exception: _sw.note("db.enqueue")
     if "reply" in (kind or "").lower(): meta.setdefault("prior_contact", "reply to an inbound message")   # a reply has a real thread
     g = check_item(meta, subject, body); meta["guardrail"] = g
     status = "blocked_guardrail" if g["blocked"] else "pending"

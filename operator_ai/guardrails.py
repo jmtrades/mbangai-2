@@ -445,6 +445,20 @@ def _member_tenant():
         from . import tenancy; return tenancy.is_client()
     except Exception: return False
 
+def ruleset():
+    """Which outreach rule set this workspace uses: 'consumer' when its own profile says it serves the public (a clinic, a gym, a tutor:
+    business_fit.kind), else 'agency' (the house default, unchanged). Audit 596beae5 item 13: a clinic's day 3/7/14 booking follow-up to a
+    patient is not an agency cold opener, so the no-figure 'Let me help [Brand] grow through ...' first line is not asked of it. Every
+    other rule (claims, guarantees, money, deception, fake Re:) applies to both."""
+    try:
+        from . import business_fit as _bf, db as _db, member_context as _mc, settings as _st
+        b = _st.get("business", {}) or {}
+        r = _db.q("SELECT username FROM users WHERE role='owner' ORDER BY id LIMIT 1", one=True)
+        p = (_mc.profile(r["username"]) or {}) if r else {}
+        ident = " ; ".join(str(v) for v in (p.get("business_name"), p.get("niche"), p.get("offer"), p.get("avatar"), b.get("name"), b.get("offer"), b.get("icp")) if v)
+        return "consumer" if _bf.kind(ident) == "consumer" else "agency"
+    except Exception: return "agency"
+
 def check(text, prospect=False, opener=False, report=False, client_asset=False, coaching=False):
     """Return dict(blocked: bool, flags: [...]). Pricing and identity flags block; claims flags block too (owner must rewrite).
     prospect=True adds the money rule: any dollar or income figure blocks (no exception since P6 item 3).
@@ -461,7 +475,7 @@ def check(text, prospect=False, opener=False, report=False, client_asset=False, 
         f = [x for x in f if x["group"] != "pricing"]
     if prospect or opener:
         f = f + money_flags(text)
-    if opener and not _member_tenant():   # the agency opener shape (no-figure line) is the owner's rule; a member's outreach keeps its own first line
+    if opener and not _member_tenant() and ruleset() == "agency":   # the agency opener shape (no-figure line) is the owner's rule; a member's outreach keeps its own first line
         f = f + opener_flags(text)
     if report:
         f = f + report_flags(text)

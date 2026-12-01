@@ -74,9 +74,14 @@ def test_chat_routes_and_practice(net):
     with tenancy.use(t):
         tn = T("publish my funnel to netlify"); X.TOOLS["netlify_publish"](tn, 1, {}, OWNER); assert "no built funnel" in " ".join(tn.said)
         s = sites.build("webinar", {"username": "boss"}, MD, "Webinar plan")
-        tn = T("publish my webinar funnel to netlify"); X.TOOLS["netlify_publish"](tn, 1, {}, OWNER)   # Netlify not connected: hosted here, real link
-        assert not tn.cards("ex_action") and tn.cards("site")[-1]["site"]["published"]["url"].endswith(f"/s/{s['slug']}/register")
-        assert "Netlify isn't connected" in " ".join(tn.said)
+        tn = T("publish my webinar funnel to netlify"); X.TOOLS["netlify_publish"](tn, 1, {}, OWNER)   # Netlify not connected: hosted here, behind the approval card (audit 596 item 1)
+        a = tn.cards("ex_action")[-1]["action"]; said = " ".join(tn.said)
+        assert a["area"] == "hosted_site" and a["op"] == "publish" and a["status"] == "awaiting" and a["payload"]["slug"] == s["slug"]   # the workspace's own link, not Netlify
+        assert not tn.cards("site") and not sites._meta(s["slug"]).get("published")          # asking publishes nothing
+        assert "Tap Approve" in said and "Nothing is public yet" in said and "It's live" not in said
+        d = hub.decide(a["id"], "approved", OWNER, wait=True)                                 # the owner's tap: hosted here, real link
+        assert d["status"] == "done" and d["result"]["where"] == "hosted" and d["result"]["url"].endswith(f"/s/{s['slug']}/register")
+        assert sites._meta(s["slug"])["published"]["url"] == d["result"]["url"]
     t = tenant("netlify", {"token": "nfp_x"}, area="publish_site")   # connected (live off): the gated Netlify publish
     with tenancy.use(t):
         s = sites.build("webinar", {"username": "boss"}, MD, "Webinar plan")

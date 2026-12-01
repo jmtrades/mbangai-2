@@ -1,7 +1,7 @@
 """VSL funnel end to end: follow-up edits (headline, colour, video, Stripe order page), hosted publish, own-domain check/checkout hand-off,
 forwarding records and auto-verification. No network: RDAP / Porkbun / DoH / HTTP are faked."""
 import re, pytest, httpx
-from operator_ai import tenancy, sites, domains, agent_plus as AP, agent_exec as X
+from operator_ai import tenancy, sites, domains, agent_plus as AP, agent_exec as X, exec_hub as hub
 from operator_ai.areas import publish_site as PS
 from tests.exec_fakes import net, tenant, OWNER, Resp  # noqa: F401
 from tests.test_agent_exec import T
@@ -66,7 +66,13 @@ def test_hosted_publish_and_csp(net):
         s = sites.build("vsl", {"username": "boss", "role": "owner"}, MD, "VSL", thread_id=9)
         sites.edit(s["slug"], OWNER, {"video": "https://vimeo.com/76979871"})
         tn = T("now publish it", 9); X.TOOLS["netlify_publish"](tn, 1, {}, OWNER)
-        url = tn.cards("site")[-1]["site"]["published"]["url"]; assert url == f"https://pub.example/s/{s['slug']}/watch" and url in " ".join(tn.said)
+        a = tn.cards("ex_action")[-1]["action"]     # audit 596 item 1: asking makes the approval card; nothing is public until the owner's tap
+        assert a["area"] == "hosted_site" and a["op"] == "publish" and a["status"] == "awaiting" and a["payload"]["slug"] == s["slug"]
+        assert not tn.cards("site") and not sites._meta(s["slug"]).get("published") and "Tap Approve" in " ".join(tn.said) and "pub.example" not in " ".join(tn.said)
+        d = hub.decide(a["id"], "approved", OWNER, wait=True); assert d["status"] == "done", d
+        url = d["result"]["url"]; assert url == f"https://pub.example/s/{s['slug']}/watch" and sites._meta(s["slug"])["published"]["url"] == url
+        tn = T("now publish it", 9); X.TOOLS["netlify_publish"](tn, 1, {}, OWNER)          # live now: the chat shows the card and the link
+        assert tn.cards("site")[-1]["site"]["published"]["url"] == url and url in " ".join(tn.said) and not tn.cards("ex_action")
         m = sites._meta(s["slug"]); h = sites.finish(m, sites.render("vsl", "watch", m["copy"], lambda p: p))
         assert "Preview, not live" not in h and "Template copy · the business can edit it anytime" in h and "drafted with AI" not in h   # build1: AI-off build
     assert net.calls == []
@@ -87,7 +93,12 @@ def test_domain_search_checkout_and_verify(monkeypatch):
         tn = T("is joinacme.com available?", 3); X.TOOLS["funnel_domain"](tn, 1, {}, OWNER); assert tn.cards("domain")[-1]["rows"][0]["domain"] == "joinacme.com"
         # bought -> forwarding records + pending; registrar forward later appears -> tick verifies
         tn = T("I bought acmecoaching.co.uk", 3); X.TOOLS["funnel_domain"](tn, 1, {}, OWNER)
-        tab = tn.cards("ex_table")[-1]; assert tab["rows"][0][0].startswith("URL forward") and tab["rows"][0][2].endswith(f"/s/{s['slug']}/watch")
+        a = tn.cards("ex_action")[-1]["action"]     # audit 596 item 1: the domain (which also publishes the page) waits on an approval card
+        assert a["area"] == "hosted_site" and a["op"] == "domain" and a["status"] == "awaiting" and a["payload"]["domain"] == "acmecoaching.co.uk"
+        assert not tn.cards("ex_table") and not sites._meta(s["slug"]).get("published") and not sites._meta(s["slug"]).get("domain")
+        done = hub.decide(a["id"], "approved", OWNER, wait=True); assert done["status"] == "done", done
+        rec = done["result"]["dns"][0]; assert rec["type"].startswith("URL forward") and rec["value"].endswith(f"/s/{s['slug']}/watch")
+        assert sites._meta(s["slug"])["published"]["url"] == rec["value"]
         d = sites._meta(s["slug"])["domain"]; assert d["status"] == "pending" and d["mode"] == "forward"
         f.fwd["acmecoaching.co.uk"] = d["target"]
         assert PS.tick(10 ** 10) == 1 and sites._meta(s["slug"])["domain"]["status"] == "live"

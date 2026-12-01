@@ -827,7 +827,11 @@ def deletion_queue(limit=200):
 # credential is dropped from every table.
 EXPORT_SKIP = {"sessions", "connections", "join_codes", "invites", "sqlite_sequence", "audit"}   # audit: internal, and it can echo setting values
 EXPORT_SKIP_PREFIX = ("oauth", "tenant", "billing", "sqlite_")
-SECRET_COL = re.compile(r"pass|hash|secret|token|cookie|api_?key|salt|otp|session|refresh|private|signature|webhook", re.I)
+# Audit 596 item 34: the users table keeps the password hash in a column called "pw", which none of the words below matched, so the
+# ZIP carried every teammate's hash (tests/test_audit_596_ops.py). "pw" as a whole word in a column name is dropped, and any value
+# shaped like a stored password hash is masked wherever it turns up.
+SECRET_COL = re.compile(r"(?<![a-z])pw(?![a-z])|pass|hash|secret|token|cookie|api_?key|salt|otp|session|refresh|private|signature|webhook", re.I)
+PW_HASH_VALUE = re.compile(r"^(?:pbkdf2_[a-z0-9]+\$|\$2[aby]\$|\$argon2|scrypt[:$])", re.I)
 SECRET_SETTING = re.compile(r"secret|token|api_?key|password|webhook|oauth|session|private|signature|stripe", re.I)
 EXPORT_MAX_ROWS = 50000
 def export_bytes(user):
@@ -855,6 +859,7 @@ def export_bytes(user):
     def _mask(v):
         if isinstance(v, (bytes, bytearray)): v = v.decode("utf-8", "replace")
         if isinstance(v, str):
+            if PW_HASH_VALUE.match(v): return "[hidden]"
             for h in hidden:
                 if h in v: v = v.replace(h, "[hidden]")
         return v

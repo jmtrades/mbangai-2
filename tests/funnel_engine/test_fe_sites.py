@@ -43,7 +43,10 @@ def test_engine_build_serve_register_and_publish_rules(engine):
     m = sites._meta(s["slug"])
     m["engine"]["publishable"] = False; m["engine"]["gate"]["failed"] = ["truth"]
     (sites._dir(s["slug"]) / "site.json").write_text(json.dumps(m))
-    with pytest.raises(ValueError, match="quality check"): sites.publish_hosted(s["slug"], OWNER, "https://example.test")
+    with pytest.raises(sites.NeedsTap): sites.publish_hosted(s["slug"], OWNER, "https://example.test")   # audit 596 item 1: never outside the approved card
+    with pytest.raises(ValueError, match="quality check"): sites.pre_publish_check(s["slug"], OWNER)      # so no card is even made for it
+    with sites.gate_open(s["slug"]):                                                                       # and the approved card itself is refused too
+        with pytest.raises(ValueError, match="quality check"): sites.publish_hosted(s["slug"], OWNER, "https://example.test")
     assert not sites._meta(s["slug"]).get("published")
 
 
@@ -51,7 +54,10 @@ def test_engine_demo_cannot_publish(engine, monkeypatch):
     s = sites.build("webinar", OWNER, "# Webinar\n", "Demo engine", ask="build me a webinar funnel for Thursday 7pm")
     m = sites._meta(s["slug"]); m["engine"]["demo"] = True
     (sites._dir(s["slug"]) / "site.json").write_text(json.dumps(m))
-    with pytest.raises(ValueError, match="demo"): sites.publish_hosted(s["slug"], OWNER, "https://example.test")
+    with pytest.raises(ValueError, match="demo"): sites.pre_publish_check(s["slug"], OWNER)               # audit 596 item 1: refused before a card is made
+    with sites.gate_open(s["slug"]):                                                                       # and inside the approved card
+        with pytest.raises(ValueError, match="demo"): sites.publish_hosted(s["slug"], OWNER, "https://example.test")
+    assert not sites._meta(s["slug"]).get("published")
 
 
 def test_engine_failure_falls_back_to_classic(engine, monkeypatch):

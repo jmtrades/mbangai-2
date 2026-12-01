@@ -449,6 +449,8 @@ SURVEY = re.compile(r"\b(?:build|make|create|set up|give me|write)\b[^.?!\n]{0,4
 def wants(text):
     t = text or ""
     if len(t) > 800: return None
+    from . import job_noun   # audit 596 item 9: "write a 3-email nurture sequence" is writing, "add Jane Smith to my CRM workflow" is one CRM card: neither builds a system
+    if job_noun.claims(t): return None
     for k, rx in (("followup", FU_ASK), ("crm", CRM_ASK), ("hook_url", HOOK_URL), ("referral", REFERRAL), ("portal", PORTAL), ("objection", OBJ), ("calendar", CAL), ("survey", SURVEY), ("link", LINK_ASK)):
         if rx.search(t):
             if k == "link" and re.search(r"\b(?:build|make|create|write)\b", t, re.I): continue

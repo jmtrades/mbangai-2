@@ -269,7 +269,9 @@ def t_followups_now(turn, sid, c, user):
                  "and ask again. Nothing was sent.")
     elif not r["drafted"]:
         turn.say(f"I checked {r['checked']} open lead{'s' if r['checked'] != 1 else ''} and drafted nothing" + (f": {why}" if why else "") + ". "
-                 "A lead contacted recently, with a follow-up already waiting, or with no contact detail is held rather than chased. Nothing was sent.")
+                 "A lead contacted recently, with a follow-up already waiting, or with no contact detail is held rather than chased. "
+                 + ("A lead marked never contacted came in recently and has not had a first message yet, so there is nothing to follow up: say 'draft outreach to' and their name "
+                    "and I'll write that first message. " if sk.get("never_contacted") else "") + "Nothing was sent.")
     else:
         turn.say(f"I checked {r['checked']} open lead{'s' if r['checked'] != 1 else ''}: {r['drafted']} follow-up draft{'s are' if r['drafted'] != 1 else ' is'} waiting in your approval queue"
                  + (f"; not drafted: {why}" if why else "") + ". Each one sends only when you approve it. Nothing was sent.")

@@ -20,6 +20,7 @@ interface Meta {
 export interface Item {
   id: number; run_id: number | null; agent: string; kind: string; channel: string; recipient: string; subject: string | null;
   body: string | null; meta: Meta; status: string; created: number | string; decided: number | string | null; decided_by: string | null; note: string | null; demo: number;
+  needs_recipient?: boolean; approve_disabled?: boolean; approve_disabled_reason?: string;   // audit 596beae5 item 3: a send addressed to nobody can't be approved
 }
 type Decided = Item & { delivery?: string; delivery_ok?: boolean; delivery_sent?: boolean; delivery_state?: string };
 const HELD: Record<string, string> = {
@@ -333,7 +334,9 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" aria-label="Decision note"
             className="h-8 min-w-0 flex-1 basis-48 rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => decide("rejected")}>Reject</Button>
-          <Button size="sm" variant="primary" disabled={busy || (blocked && !edited)} title={blocked && !edited ? "Edit the flagged wording first" : undefined} onClick={() => decide("approved")}>
+          {item.needs_recipient && <span data-testid="needs-recipient" className="rounded-[10px] px-2 py-1 text-[12.5px] text-bad ring-1 ring-[color-mix(in_oklab,var(--bad)_30%,var(--border))]">Needs a recipient</span>}
+          <Button size="sm" variant="primary" disabled={busy || (blocked && !edited) || !!item.approve_disabled}
+            title={item.approve_disabled ? "This draft needs a recipient before it can be approved" : blocked && !edited ? "Edit the flagged wording first" : undefined} onClick={() => decide("approved")}>
             {isChange(item) ? "Approve change" : edited ? "Approve with edits" : "Approve"}
           </Button>
         </footer>

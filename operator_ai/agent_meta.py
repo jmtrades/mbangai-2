@@ -37,6 +37,8 @@ def fast(text, tid, user):
     if SCHED.search(t): return go("meta_schedule")
     if OTHER_CHANNEL.search(t) and not re.search(r"\b(?:meta|facebook|instagram)\b", t, re.I): return None
     if MAKE_RUN.search(t) and not NOT_ASK.search(t): return go("meta_make_run")
+    from . import ads_thread as _AT   # audit 596 item 8: "set up a £5/day Meta ads test for X" makes the creative in this chat, then the launch card
+    if _AT.is_setup(t) and not NOT_ASK.search(t): return go("meta_launch" if _thread_jobs(tid) else "meta_make_run")
     if PAUSE.search(t) and not NOT_ASK.search(t): return go("meta_pause")
     if SCALE.search(t) and not NOT_ASK.search(t) and re.search(r"\b(?:winners?|winning|ads?|ad sets?|campaigns?|budget|spend|it)\b", t, re.I): return go("meta_scale")
     if PERF.search(t): return go("meta_perf")
@@ -135,6 +137,8 @@ def _propose_launch(turn, sid, user, text, crs):
     ma = _ma()
     try: prof = member_context.profile(user["username"]) or {}
     except Exception: prof = {}
+    from . import ads_thread as _AT   # audit 596 item 8: the budget typed earlier in this chat is carried (never the £20 default)
+    text = _AT.launch_text(turn.tid, text)
     spec = ma.build_spec(user, text, crs, prof); summ = ma.summary(spec)
     if spec["problems"]:
         turn.step(sid, label="Launch plan needs a fix first", status="blocked", detail=spec["problems"][0][:160])
@@ -155,20 +159,22 @@ def _propose_launch(turn, sid, user, text, crs):
         if any("link" in p for p in spec["problems"]): sug.append("Run them to https://")
         turn.emit({"t": "suggest", "items": sug + ["Connect Meta"]})
         return {"tool": "meta_launch", "status": "needs_fix", "problems": spec["problems"], "final": True}
-    pub = ma.propose("launch", spec, summ, user, turn.tid)
+    pub, _same = _AT.card_for(ma, turn.tid, spec, summ, user)   # same launch still waiting: that card again; anything changed: old card cancelled, a NEW one
     turn.step(sid, label=f"Launch plan ready: {summ['daily_txt']}, {summ['days']} days, most it can spend {summ['max_total_txt']}", status="done",
               detail=f"{summ['adsets']} ad set(s), one ad each · ends {summ['end_txt']}")
     turn.emit({"t": "card", "kind": "meta_preview", "action": pub, "problems": [], "can_approve": ma.can_approve(user), "status": ma.status()})
     who = "Tap Approve" if ma.can_approve(user) else "The workspace owner needs to tap Approve (it's also in the approval queue)"
     turn.say(f"Here's the launch: {summ['adsets']} ad set{'s' if summ['adsets'] != 1 else ''} at {summ['per_adset_txt']} each, {summ['daily_txt']} in total, "
              f"ending {summ['end_txt']}, so the most it can ever spend is {summ['max_total_txt']}. {who} and I'll upload the creatives, build the campaign paused, "
-             f"check it, then switch it on. Nothing has been created or spent yet. {_mode_line(ma)}" + _send_note(text))
+             f"check it, then switch it on. Nothing has been created or spent yet. {_mode_line(ma)}" + _same + _send_note(text))
     return {"tool": "meta_launch", "status": "awaiting_approval", "action": pub["id"], "summary": summ, "final": True}
 
 def t_meta_launch(turn, sid, c, user):
     if not _guard(turn, sid, user, "Launching ads"): return {"tool": "meta_launch", "status": "not_allowed", "final": True}
     turn.step(sid, label="Collecting your finished ad creatives", status="running")
-    crs = creative_inputs(turn.tid, user)
+    from . import ads_thread as _AT   # audit 596 item 8: this chat's own creatives, waiting while they render
+    crs, early = _AT.launch_creatives(turn, sid, user)
+    if early: return early
     return _propose_launch(turn, sid, user, turn.user_text, crs)
 
 def t_meta_make_run(turn, sid, c, user):
@@ -179,6 +185,8 @@ def t_meta_make_run(turn, sid, c, user):
     kind = "video" if re.search(r"\bvideos?\b", text, re.I) else "image"
     n = 1 if kind == "video" or not re.search(r"\b(?:ads|creatives|a few|some|two|2|three|3|couple)\b", text, re.I) else 2
     brief = re.split(r"\b(?:and|then)\s+(?:run|launch|publish|put)\b", text, maxsplit=1, flags=re.I)[0]
+    from . import ads_thread as _AT   # audit 596 item 8: the daily budget is not part of what the ad is about (it became "the £5 assessment")
+    if _AT.is_setup(text): brief = _AT.creative_brief(text)
     jobs = []
     for i in range(n):
         r = agent.t_creative(turn, f"{sid}c{i}", {"kind": kind, "prompt": brief + ("" if i == 0 else " (a different angle from the first one)")}, user)

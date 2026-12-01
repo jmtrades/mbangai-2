@@ -12,6 +12,8 @@ Rule for every step: change ONE group, redeploy, run that step's smoke test, and
 - [ ] Owner System panel self-check: every required name present (names only, `env_selfcheck.py`).
 - [ ] Take a backup of `/data` and note the backup file name (this is the rollback point for every step below).
 - [ ] `OPEN_ERRORS.md` has no open item owned by Claude.
+- [ ] Known and accepted: the Docker image has never been built, and Shape A has never run on a real host (`docs/RELEASE_RUNBOOK.md` section 0). This flip is for the Render service only.
+- [ ] `OPERATOR_SECRET_KEY` is set (Google sign-in is off without it); `OPERATOR_DRAFT_PREVIEW_OPEN` and `OPERATOR_LLM_STUB` are not set (`/ready` is 503 in production while either is on).
 
 ## 1. Production mode (refuses all demo / seed / simulate routes)
 | Name | Now (default) | Production | Read in |

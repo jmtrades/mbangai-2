@@ -9,6 +9,7 @@ follow-ups, schedules, agent tools).
 * once(key): an atomic "run this side effect at most once" claim, shared by the 3 workers (SQLite primary key).
 * Idempotency-Key: every mutating /api/ and /t/ request may carry one; a repeat returns the first answer (see app._idem_mw).
 Nothing here sends anything: deliveries still go through the existing per-channel gates (mock unless every live gate is open)."""
+from . import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 import hashlib, json, re, time
 from . import db
 
@@ -63,12 +64,12 @@ def never_contact(addr):
     try:
         from . import settings
         bad |= {_canon(a) for a in [*(settings.get("calendar_blocked_attendees", []) or []), *(settings.get("ex_email_suppress", []) or [])] if "@" in str(a)}
-    except Exception: pass
+    except Exception: _sw.note("action_safety.never_contact")
     if found & bad: return True
     try:   # g21: a contact erased from this workspace (or a deleted member) stays suppressed by its salted hash
         from .erasure import is_erased
         return any(is_erased(a) for a in found)
-    except Exception: return False
+    except Exception: _sw.note("action_safety.never_contact"); return False
 
 def safe_deliver(row, fn, label, by="owner"):
     """Run an approved item's delivery once. Success -> delivery text; failure -> saved state + owner alert + plain message."""
@@ -97,7 +98,7 @@ def safe_deliver(row, fn, label, by="owner"):
             from . import notifications
             notifications.add(by or "owner", f"Not delivered: {(row.get('subject') or label)[:80]}", href="/queue", kind="alert",
                               body=f"{why.capitalize()}. Your approved draft is saved" + ("; tap Retry on the card." if retry else "; fix the connection, then tap Retry."))
-        except Exception: pass
+        except Exception: _sw.note("action_safety.safe_deliver")
         return {"ok": False, "text": f"NOT SENT: {why}. Your approved draft is saved" + (", tap Retry to try again." if retry else "; fix that, then tap Retry."),
                 "reason": why, "retry": retry, "attempts": f["attempts"]}
 

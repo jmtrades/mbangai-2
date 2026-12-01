@@ -37,6 +37,7 @@ FOLLOW-THROUGH authenticated events (HMAC-signed, replay window, deduplicated by
 Everything is scoped to the bound workspace (tenant column + the workspace database) and, for non-owners, to the member who made the
 goal. Nothing here sends, publishes, books, charges or calls a paid provider. Money is Decimal with explicit currency and rounding."""
 from __future__ import annotations
+from . import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 import contextvars, hashlib, hmac, html as _html, json, re, secrets, threading, time
 import datetime as dt
 from decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN
@@ -119,7 +120,7 @@ def tenant_key():
     try:
         from . import tenancy
         return (tenancy.current() or {}).get("id") or "owner"
-    except Exception: return "owner"
+    except Exception: _sw.note("goal_engine.tenant_key"); return "owner"
 
 def _j(v, d=None):
     try: return json.loads(v) if v else (d if d is not None else {})
@@ -133,7 +134,7 @@ def money(v) -> Decimal | None:
     """Exact Decimal to the cent (ROUND_HALF_EVEN), or None. Floats go through str() first; never accumulated as floats."""
     if v is None or isinstance(v, bool): return None
     try: d = Decimal(str(v).strip().replace(",", "").lstrip("£$€"))
-    except (InvalidOperation, ValueError): return None
+    except (InvalidOperation, ValueError): _sw.note("goal_engine.money"); return None
     return d.quantize(CENT, rounding=ROUND_HALF_EVEN) if d.is_finite() else None
 
 
@@ -144,7 +145,7 @@ def _emit(g, kind, summary, key, **kw):
         from . import task_events as te
         return te.safe_emit(kind, task_id=f"goal:{g['id']}", member=g["member"], summary=summary, source="goal_engine",
                             title=(g.get("title") or "")[:120] or None, dedupe=f"ge:{g['id']}:{key}", **kw)
-    except Exception: return None
+    except Exception: _sw.note("goal_engine._emit"); return None
 
 
 # ------------------------------------------------------------------------------------------------------------------- rows + scoping
@@ -292,7 +293,7 @@ def extract_event_start(text, tz=None, now_ts=None):
     m = re.search(r"\b([A-Z][A-Za-z_]+/[A-Z][A-Za-z_]+(?:/[A-Za-z_]+)?)\b", t)
     if m:
         try: ZoneInfo(m.group(1)); zname = m.group(1)
-        except Exception: pass
+        except Exception: _sw.note("goal_engine.extract_event_start")
     if not zname:
         w = re.search(r"\b(" + "|".join(_TZ_WORDS) + r")\b", low)
         if w: zname = _TZ_WORDS[w.group(1)]
@@ -383,7 +384,7 @@ def _assess(g):
         if found:   # A-7: the member already said when; don't ask again
             dec["event_start"] = found; dec["event_start_from"] = "goal text"
             try: _set(g["id"], decisions=dec)
-            except Exception: pass
+            except Exception: _sw.note("goal_engine._assess")
     if outcome == "webinar_funnel" and not (dec.get("event_start") or (intake.get("resources") or {}).get("event_start")):
         ex = dt.datetime.fromtimestamp(now() + 14 * 86400, ZoneInfo("Europe/London")).strftime("%Y-%m-%d") + " 19:00 Europe/London"   # the example is always a future date (it is shown as a sample answer, never applied for the member)
         questions.append({"id": "q_event_start", "text": f"When should the session start? Type the date, time and time zone (for example '{ex}' or 'next Thursday 7pm UK').",
@@ -568,7 +569,7 @@ def _draft_plan(g, assess):
     same build_plan output, labelled draft, every step 'planned', with the question it waits on. None when the outcome is not chosen yet."""
     if not assess.get("outcome"): return None
     try: p = build_plan(g, assess, "draft: waiting for your answer")
-    except Exception: return None
+    except Exception: _sw.note("goal_engine._draft_plan"); return None
     q = assess["questions"][0]
     if not p["strategy"]["chosen"]: p["note"] = "no strategy fits the current resources: " + "; ".join(p["strategy"]["tradeoffs"])[:300]
     return {**p, "state": "draft_needs_input", "blocked_on": {"question": q["id"], "text": q["text"]},
@@ -686,7 +687,7 @@ def answer(user, gid, qid, choice=None, text=None):
             from . import member_memory as mm
             cur = (_j(g["facts"], []) and next((f["value"] for f in _j(g["facts"], []) if f["key"] == "offer.currency"), None)) or "GBP"
             mm.edit(g["member"], q["memory_id"], f"Our assessment price is {SYM.get(cur, cur + ' ')}{val} (corrected {time.strftime('%d %b %Y')})")
-        except Exception: pass
+        except Exception: _sw.note("goal_engine.answer")
         if choice == "my_note": dec["stale_source"] = "offer record price differs from the member's correction: update the offer record"
     elif qid == "q_event_start":   # Launch FINAL A-7: store a real ISO start, never free text the scheduler can't read
         if not str(text or "").strip(): raise GoalError("Type your answer.")
@@ -745,21 +746,21 @@ def control(user, gid, action):
         if g["status"] == "paused": raise TransitionError("Already paused.")
         if rid:
             try: goals.control(rid, "pause", actor)
-            except ValueError: pass
+            except ValueError: _sw.note("goal_engine.control")
         _set(gid, why=g["status"]); _status(gid, "paused", g["status"])
         _emit(g, "blocker", f"Paused by {_who(user)}. Nothing more runs until it is resumed.", f"pause:{int(now())}", actor=_who(user))
     elif action == "resume":
         if g["status"] != "paused": raise TransitionError("Only a paused goal can be resumed.")
         if rid:
             try: goals.control(rid, "resume", actor)
-            except ValueError: pass
+            except ValueError: _sw.note("goal_engine.control")
         back = g.get("why") if g.get("why") in ("executing", "awaiting_approval", "waiting", "needs_input") else "executing"
         _status(gid, back, "resumed")
         _emit(g, "milestone", f"Resumed by {_who(user)}. Picking up from what is already recorded; nothing that acted is repeated.", f"resume:{int(now())}", actor=_who(user))
     else:
         if rid:
             try: goals.control(rid, "cancel", actor)
-            except ValueError: pass
+            except ValueError: _sw.note("goal_engine.control")
         undone = _cancel_internal(g, user)
         _status(gid, "cancelled", f"cancelled by {_who(user)}")
         eff = effects(gid)
@@ -776,13 +777,13 @@ def _cancel_internal(g, user):
         try:
             from . import flows as F
             F.cancel_flow(_user_of(g), f["flow_id"]); n += 1
-        except Exception: pass
+        except Exception: _sw.note("goal_engine._cancel_internal")
     ev = _item(g["id"], "event")
     if ev and ev.get("eid"):
         try:
             from . import webinar_system as W
             e = W.load(ev["eid"]); e["status"] = "cancelled"; W.save(e); n += 1
-        except Exception: pass
+        except Exception: _sw.note("goal_engine._cancel_internal")
     return n
 
 def effects(gid):
@@ -854,7 +855,7 @@ def _prereq(ctx, name):
         try:
             from . import llm
             if not llm.available(): return "AI is unavailable in this environment"
-        except Exception: return "AI is unavailable in this environment"
+        except Exception: _sw.note("goal_engine._prereq"); return "AI is unavailable in this environment"
         return "paid AI copy needs its own spend approval; the goal engine makes no paid calls in this build"
     return None
 
@@ -1091,7 +1092,7 @@ def _find_flow(g, what):
         from . import flows as F
         for f in F.list_flows(_user_of(g)):
             if _flow_tag(g["id"], what) in (f.get("name") or "") and f.get("state") != "cancelled": return f
-    except Exception: return None
+    except Exception: _sw.note("goal_engine._find_flow"); return None
     return None
 
 def _ensure_flow(ctx, what, name, defn):
@@ -1278,7 +1279,7 @@ def _withdraw_offer(g, email, why):
     if ld.get("booking_action"):
         from . import exec_hub as hub
         try: hub.decide(ld["booking_action"], "rejected", {"username": "goal_engine", "role": "owner"})
-        except Exception: pass
+        except Exception: _sw.note("goal_engine._withdraw_offer")
 
 def _qualify(g, plan, a, email, text, run, first_name=None):
     from . import journey as J
@@ -1425,7 +1426,7 @@ def _cmp(v, op, t):
         if op == ">": return v > t
         if op == "==": return v == t
         if op == "<=": return v <= t
-    except TypeError: return False
+    except TypeError: _sw.note("goal_engine._cmp"); return False
     return False
 
 def h_follow_updates(ctx):
@@ -1543,7 +1544,7 @@ def settle_booking_actions(g):
         xid = ld.get("booking_action")
         if not xid or ld.get("state") == "booked": continue
         try: act = hub.public(xid)
-        except Exception: continue
+        except Exception: _sw.note("goal_engine.settle_booking_actions"); continue
         bid = (act.get("result") or {}).get("booking_id")
         if act.get("status") != "done" or not bid or not B.is_confirmed(bid): continue
         subj = "ge:" + g["id"] + ":" + ld["email_hash"]
@@ -1772,9 +1773,9 @@ def _find_event(gid):
             f = d / "event.json"
             if f.is_file():
                 try: ev = json.loads(f.read_text())
-                except Exception: continue
+                except Exception: _sw.note("goal_engine._find_event"); continue
                 if ev.get("goal") == gid and ev.get("tenant") == W._tid(): return ev
-    except Exception: return None
+    except Exception: _sw.note("goal_engine._find_event"); return None
     return None
 
 def v_build_event(ctx, out):
@@ -2079,7 +2080,7 @@ def _reconciler(kind):
     def rec(run, step):
         a = _j(step.get("args")); gid = a.get("gid")
         try: g = _goal(gid)
-        except NotFound: return None
+        except NotFound: _sw.note("goal_engine.rec"); return None
         if kind == "build_flow":
             f = _find_flow(g, "qualification")
             if f:
@@ -2229,7 +2230,7 @@ def tick(at=None):
                     p = db.q("SELECT run_id FROM ge_plans WHERE goal_id=? AND version=?", (g["id"], g["version"]), one=True)
                     if p and p["run_id"]:
                         try: goals.control(p["run_id"], "cancel", {"username": "goal_engine", "role": "owner"})
-                        except Exception: pass
+                        except Exception: _sw.note("goal_engine.tick")
                     _status(g["id"], "expired", "time limit reached")
                     _emit(g, "canceled", "Goal reached its time limit and stopped. Changes already made stay recorded; nothing more runs.", "expired", final=True)
                     n += 1; continue
@@ -2330,6 +2331,32 @@ def view(user, gid, secret=False):
     if secret and _is_owner(user): out["event_secret"] = g["secret"]
     return out
 
+def evaluation_view(user, gid):
+    """GET .../{gid}/evaluation. Audit 596beae5 item 19: while a goal waits on an approval there is no evaluation yet, and the route
+    answered with no criteria at all. Now every success criterion of the current plan is listed with met false and the reason
+    "waiting on approval of <queue id>" (the cards it waits on; "plan v<n>" when it is the plan itself). It is marked provisional and
+    is never stored: view() still shows evaluation null until the evaluate step has really run."""
+    v = view(user, gid)
+    ev = v["evaluation"]
+    if (ev and ev.get("criteria")) or v["status"] not in ("executing", "awaiting_approval", "waiting"): return {"status": v["status"], "evaluation": ev}
+    qids = [n["queue_id"] for n in v["approvals_needed"] if n.get("kind") == "item"]
+    plan_need = next((n for n in v["approvals_needed"] if n.get("kind") == "plan"), None)
+    cur = _plan(gid, v["version"]) if v["version"] else None
+    if cur and cur["run_id"]:   # cards a waiting step opened under another agent name (e.g. an ad spend card)
+        for r in db.q("SELECT output FROM goal_steps WHERE run_id=? AND status='waiting_approval' ORDER BY idx", (cur["run_id"],)):
+            for q in (_j(r["output"], None) or {}).get("queue") or []:
+                if q in qids: continue
+                row = db.q("SELECT status FROM queue WHERE id=?", (q,), one=True)
+                if row and row["status"] in ("pending", "blocked_guardrail"): qids.append(q)
+    if not qids and not plan_need: return {"status": v["status"], "evaluation": ev}
+    what = ", ".join(str(q) for q in qids)
+    if plan_need: what = (what + " and " if what else "") + f"plan v{plan_need['version']}"
+    why = f"waiting on approval of {what}"
+    crit = [{"id": c.get("id"), "text": c.get("text"), "met": False, "reason": why, "evidence": why} for c in ((v.get("plan") or {}).get("success_criteria") or [])]
+    return {"status": v["status"], "evaluation": {"status": "waiting", "provisional": True, "criteria": crit, "plan_version": v["version"],
+                                                  "waiting_on": {"queue_ids": qids, "plan_version": plan_need["version"] if plan_need else None},
+                                                  "remaining_obligations": [why], "at": now()}}
+
 def list_goals(user):
     init()
     if _is_owner(user): rows = db.q("SELECT id, title, status, outcome, version, member, updated FROM ge_goals WHERE tenant=? ORDER BY updated DESC LIMIT 100", (tenant_key(),))
@@ -2384,7 +2411,7 @@ def chat_deadline(text, today=None):
     m = R_DL_ISO.search(t)
     if m:
         try: return _end(dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3))))
-        except ValueError: return None
+        except ValueError: _sw.note("goal_engine.chat_deadline"); return None
     m = R_DL_MONTH.search(t) or R_DL_BARE.match(t)
     if m:
         mon = next((i + 1 for i, name in enumerate(MONTHS) if name.startswith(m.group(2)[:3].lower())), None)
@@ -2494,7 +2521,7 @@ def t_goal_engine_intake(turn, sid, c, user):
     p = dict(c.get("parsed") or {}); tid = getattr(turn, "tid", None)
     if not (p.get("criteria") and p.get("deadline")):
         try: chat_pending_set(tid, user, p)
-        except Exception: pass
+        except Exception: _sw.note("goal_engine.t_goal_engine_intake")
         if not p.get("deadline"):
             q = ("By when do you want this? Give me a date or a window (for example 'by 31 March', 'by the end of June' or 'within 8 weeks'). "
                  "I won't pick a deadline for you.")
@@ -2511,7 +2538,7 @@ def t_goal_engine_intake(turn, sid, c, user):
     except (PermissionError, OverflowError, GoalError, TransitionError) as e:
         turn.step(sid, label="Couldn't take the goal on", status="blocked", tool="goal_engine_intake"); turn.say(str(e)); return {"tool": "goal_engine_intake", "final": True}
     try: chat_pending_clear(tid, user)
-    except Exception: pass
+    except Exception: _sw.note("goal_engine.t_goal_engine_intake")
     q = (v.get("questions") or [None])[0]
     turn.step(sid, label=f"Goal recorded: {v['title'][:80]}", status="done", tool="goal_engine_intake", detail=f"plan v{v.get('version') or 0}, {v['status'].replace('_', ' ')}")
     _chat_card(turn, v)

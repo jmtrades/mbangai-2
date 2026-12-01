@@ -140,6 +140,10 @@ def t_accountability(turn, sid, c, user):
 def t_schedule(turn, sid, c, user):
     from . import agent_schedules as AS
     p = AS.parse(turn.user_text)
+    if p and p.get("error"):   # audit 596 item 20: a time that doesn't exist ("daily at 25:00") is refused with the reason; nothing is stored
+        turn.step(sid, label="Not scheduled", status="done", detail=p["error"][:160])
+        turn.say(p["error"])
+        return {"tool": "schedule", "final": True}
     s = AS.create(user, p, turn.tid)
     from . import db
     try: db.x("UPDATE threads SET title=? WHERE id=?", (f"Scheduled: {s['title']}"[:80], turn.tid))

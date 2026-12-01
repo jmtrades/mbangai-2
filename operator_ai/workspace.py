@@ -5,7 +5,7 @@ and a live web read needs the tenant switch live_web_read_enabled (OFF by defaul
 Rules-only (AI off) is a deterministic planner; with AI budget the model may propose the plan, which is validated against
 the same tool list and limits before anything runs."""
 from . import mbang_method as _mm
-import csv, html, io, ipaddress, json, re, socket, statistics, time, urllib.parse, urllib.request
+import csv, html, http.client, io, ipaddress, json, re, socket, ssl, statistics, time, urllib.parse, urllib.request
 from pathlib import Path
 from . import db, settings, guardrails
 from . import demo_ai as demo_ai_mod
@@ -114,7 +114,7 @@ def _private(host):
         if not ip.is_global or ip.is_multicast or ip.is_reserved: return True
     return False
 
-def check_url(url, resolve=True):
+def _syntax_check(url):
     u = urllib.parse.urlsplit((url or "").strip())
     if u.scheme not in ("http", "https") or not u.hostname: raise ValueError("only http(s) URLs")
     if u.username or u.password: raise ValueError("URLs with credentials are refused")
@@ -122,13 +122,73 @@ def check_url(url, resolve=True):
     if u.hostname == DEMO_HOST: return u
     if re.fullmatch(r"[\d.]+|\[?[0-9a-f:]+\]?", u.hostname, re.I) or u.hostname.endswith((".local", ".internal", ".localhost")) or u.hostname == "localhost":
         raise ValueError("raw IPs and internal hostnames are refused")
+    return u
+
+def check_url(url, resolve=True):
+    u = _syntax_check(url)
+    if u.hostname == DEMO_HOST: return u
     if resolve and _private(u.hostname): raise ValueError("host resolves to a non-public address, so the read is refused")
     return u
 
-class _Redir(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        check_url(newurl)   # every hop re-checked
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+# audit 596beae5 item 27 (DNS rebinding): check_url() resolved the host, then urllib resolved it AGAIN to connect, so a name that
+# answered with a public address for the check and 127.0.0.1 / 169.254.169.254 for the connect got through. A live read now
+# resolves ONCE (check_pinned), refuses unless EVERY answer is public, and connects to exactly that checked address: the host name
+# is never looked up a second time. The Host header and, for https, TLS SNI + certificate verification still use the host name.
+# Every redirect hop goes through the same check-then-pin.
+def check_pinned(url):
+    """-> (parsed url, the one checked public IP to connect to). One DNS lookup; raises ValueError like check_url."""
+    u = _syntax_check(url)
+    if u.hostname == DEMO_HOST: raise ValueError("the sample page is a fixture, not a live read")
+    try: infos = socket.getaddrinfo(u.hostname, u.port or (443 if u.scheme == "https" else 80), type=socket.SOCK_STREAM)
+    except Exception: raise ValueError("host does not resolve") from None
+    ips = []
+    for i in infos:
+        ip = ipaddress.ip_address(i[4][0].split("%")[0])
+        if not ip.is_global or ip.is_multicast or ip.is_reserved: raise ValueError("host resolves to a non-public address, so the read is refused")
+        if str(ip) not in ips: ips.append(str(ip))
+    if not ips: raise ValueError("host does not resolve")
+    return u, ips[0]
+
+class _PinnedHTTPConnection(http.client.HTTPConnection):
+    """Connects to the already-checked IP; self.host stays the host name, so the Host header is unchanged."""
+    def __init__(self, host, pin_ip, **kw):
+        super().__init__(host, **kw); self._pin_ip = pin_ip
+    def connect(self):
+        self.sock = socket.create_connection((self._pin_ip, self.port), self.timeout)
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """Same pin for https: TCP goes to the checked IP, the TLS handshake (SNI + certificate check) is for the host name."""
+    def __init__(self, host, pin_ip, **kw):
+        super().__init__(host, **kw); self._pin_ip = pin_ip
+    def connect(self):
+        sock = socket.create_connection((self._pin_ip, self.port), self.timeout)
+        try: self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
+        except BaseException:
+            sock.close(); raise
+
+MAX_HOPS = 5
+def _fetch_pinned(url, timeout=8):
+    """GET with every hop checked and pinned. -> (final url, content type, body bytes capped at MAX_WEB)."""
+    for _ in range(MAX_HOPS + 1):
+        u, ip = check_pinned(url)   # the first URL and every redirect target: resolved once, validated, pinned
+        if u.scheme == "https":
+            ctx = ssl.create_default_context()   # verifies the certificate against the host name
+            conn = _PinnedHTTPSConnection(u.hostname, ip, port=u.port or 443, timeout=timeout, context=ctx)
+        else:
+            conn = _PinnedHTTPConnection(u.hostname, ip, port=u.port or 80, timeout=timeout)
+        try:
+            conn.request("GET", (u.path or "/") + (("?" + u.query) if u.query else ""),
+                         headers={"User-Agent": "OperatorAI-workspace/1.0 (read-only)", "Accept-Encoding": "identity", "Connection": "close"})
+            r = conn.getresponse()
+            if r.status in (301, 302, 303, 307, 308):
+                loc = r.getheader("Location")
+                if not loc: raise ValueError("redirect without a target")
+                url = urllib.parse.urljoin(u.geturl(), loc); continue
+            if r.status >= 400: raise ValueError(f"the page answered HTTP {r.status}")
+            return u.geturl(), (r.getheader("Content-Type") or ""), r.read(MAX_WEB)
+        finally:
+            conn.close()
+    raise ValueError("too many redirects")
 
 def _text(htm):
     t = re.search(r"<title[^>]*>(.*?)</title>", htm, re.S | re.I)
@@ -144,13 +204,9 @@ def t_web_read(url, full=False, **_):
     else:
         if settings.get("live_web_read_enabled", False) is not True:
             raise PermissionError("Reading live web pages is not switched on for this workspace yet. The sample page works.")
-        check_url(url)
-        op = urllib.request.build_opener(_Redir)
-        req = urllib.request.Request(u.geturl(), headers={"User-Agent": "OperatorAI-workspace/1.0 (read-only)"})
-        with op.open(req, timeout=8) as r:
-            if "html" not in (r.headers.get("Content-Type") or "") and "text" not in (r.headers.get("Content-Type") or ""):
-                raise ValueError("not a text/html page")
-            title, body = _text(r.read(MAX_WEB).decode("utf-8", "replace")); mode = "live read (switch ON)"
+        _final, ctype, raw = _fetch_pinned(url)   # one lookup per hop, connection pinned to the checked address
+        if "html" not in ctype and "text" not in ctype: raise ValueError("not a text/html page")
+        title, body = _text(raw.decode("utf-8", "replace")); mode = "live read (switch ON)"
     prices = re.findall(r"[£$€]\s?\d[\d,]*(?:\.\d\d)?", body)
     claims = [s.strip() for s in re.split(r"(?<=[.!?\n])\s+", body) if re.search(r"\b(guarantee|promise|in \d+ days|first client|income|\d+k)\b", s, re.I)]
     return {"url": u.geturl(), "mode": mode, "title": title[:200], "text": body if full else body[:4000], "prices": prices[:10], "claims_to_check": claims[:5],

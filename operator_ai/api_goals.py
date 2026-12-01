@@ -74,7 +74,7 @@ def ge_summary(gid: str, u=Depends(GOALS)): return _ge(GE.summary, u, gid)
 
 @router.get(E + "/{gid}/evaluation")
 def ge_evaluation(gid: str, u=Depends(GOALS)):
-    v = _ge(GE.view, u, gid); return {"status": v["status"], "evaluation": v["evaluation"]}
+    return _ge(GE.evaluation_view, u, gid)   # while it waits on an approval: every criterion, met false, "waiting on approval of <queue id>"
 
 @router.get(E + "/{gid}/plans/{version}")
 def ge_plan(gid: str, version: int, u=Depends(GOALS)): return _ge(GE.plan_version, u, gid, version)

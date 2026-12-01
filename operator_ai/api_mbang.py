@@ -17,8 +17,10 @@ def init():
 
 def _owner(u): return None if u["role"] in ("owner", "coach") else u["username"]
 def _get(did, u):
-    try: return mbang.deliverable(did, _owner(u))
+    try: d = mbang.deliverable(did, _owner(u))
     except KeyError: raise HTTPException(404, "not found")
+    from . import brand_copy as _bcv   # audit 596 item 12: the .md / print / export downloads are not JSON, so the member name net never saw them
+    return _bcv.deliverable_view(d, u)
 def _fname(t): return (re.sub(r"[^a-z0-9]+", "-", (t or "deliverable").lower()).strip("-") or "deliverable")[:60]
 
 @router.get("/api/mbang/capabilities")

@@ -85,7 +85,7 @@ Nothing here was measured on a Linux host in this session.
 | `pdftotext -layout` (poppler-utils) | `uploads._pdf`, `threads.py:118` | Git-for-Windows `pdftotext` only |
 | `pdftoppm -png -r 110` (poppler-utils) for scanned PDFs | `uploads._pdf_pages`; failing test `tests/test_uploads_scan.py::test_scanned_pdf_is_read_with_vision` | **absent** (reported) |
 | `tesseract` binary | probed by `readiness.py` and `deploy_prereqs.py` (REQUIRED); installed in the Dockerfile; **not called by the app** (screenshot OCR = `OPERATOR_OCR_PY` python with `rapidocr_onnxruntime`, `scripts/ocr_image.py`) | **absent** (reported) |
-| `rapidocr_onnxruntime` in a separate venv at `OPERATOR_OCR_PY` (default `/home/box/.venvs/ocr/bin/python`) | `threads.py:20,103` | not in `requirements.lock`; venv absent here |
+| `rapidocr_onnxruntime` in a separate venv at `OPERATOR_OCR_PY` (default `/srv/operator-ai/ocr-venv/bin/python`) | `threads.py:20,103` | not in `requirements.lock`; venv absent here |
 | `ffmpeg` / `ffprobe` | `deploy_prereqs.py` REQUIRED (video/audio cutting, creative renders); `scripts/stt_worker.py` decodes with ffmpeg | not re-checked in this session |
 
 ## 2. Voice: what the code expects

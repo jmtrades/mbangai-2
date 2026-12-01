@@ -30,6 +30,7 @@ a held send a worker claimed but never finished turns 'unknown' (never resent) a
 Exactly once: app._run_delivery runs each attempt through action_safety.once, and exec_hub.propose returns the same action for the
 same payload within its idempotency window, so a double tap or a retry after success never sends twice.
 """
+from . import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 import json, time, re
 
 from . import db
@@ -90,6 +91,7 @@ def _role(username):
         u = db.q("SELECT role FROM users WHERE username=?", (str(username or ""),), one=True)
         return (u or {}).get("role") or ""
     except Exception:
+        _sw.note("delivery_bridge._role")
         return ""
 
 
@@ -97,13 +99,14 @@ def _send_at(m):
     v = m.get("send_at")
     if v in (None, ""): return None
     try: return float(v)
-    except (TypeError, ValueError): pass
+    except (TypeError, ValueError): _sw.note("delivery_bridge._send_at")
     try:
         import datetime as dt
         d = dt.datetime.fromisoformat(str(v).replace("Z", "+00:00"))
         if d.tzinfo is None: d = d.replace(tzinfo=dt.timezone.utc)
         return d.timestamp()
     except Exception:
+        _sw.note("delivery_bridge._send_at")
         return None
 
 
@@ -291,6 +294,7 @@ def scheduled(qid):
     try:
         _init(); return db.q("SELECT qid, send_at, status, done, result FROM scheduled_sends WHERE qid=?", (int(qid),), one=True)
     except Exception:
+        _sw.note("delivery_bridge.scheduled")
         return None
 
 
@@ -350,7 +354,7 @@ def _sync_waiting():
         m = _meta(r); h = m.get("delivery_held") or {}
         if h.get("state") != "waiting" or not h.get("action"): continue
         try: act = hub.public(h["action"])
-        except Exception: continue
+        except Exception: _sw.note("delivery_bridge._sync_waiting"); continue
         if act.get("status") in ("awaiting", "running"): continue
         try: out = _settled(act, address(r) or r.get("recipient"), act.get("mode"), kind(r))
         except ActionError as e:

@@ -12,6 +12,7 @@ $50k-$100k a month range, no setup fees/pricing talk, no questions/pleasantries 
 openers, targets = established high-ticket info/coaching businesses, banned names scrubbed.
 """
 from __future__ import annotations
+from . import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 
 import json, logging, re, time
 from . import db, guardrails, channels
@@ -356,7 +357,7 @@ def member_words(profile=None, facts=None, text=""):
         from . import story_guard as _sg
         parts.append(_sg.MEMBER_TEXT.get() or "")
     except Exception:
-        pass
+        _sw.note("outreach_loop.member_words")
     parts += [review_guard._flat(profile or {}), review_guard._flat(facts or {})]
     return "\n".join(p for p in parts if p).strip()
 
@@ -475,7 +476,7 @@ def lead_drafts(lead, profile, observation="", days=None, label=None):
                     retried = list(dict.fromkeys(broke)); broke = []
                     _log.info("outreach AI draft broke house rule(s) %s; retrying once", retried)
                     try: db.audit("outreach", "outreach_ai_retry", f"lead:{(lead or {}).get('id') or '?'}", "retry after: " + ", ".join(retried)[:200])
-                    except Exception: pass
+                    except Exception: _sw.note("outreach_loop.lead_drafts")
                 out = _ai_call(facts, prof, days, fix=retried if attempt else None)
                 op = _PLEASANTRY.sub("", _tidy(out.get("opener")), count=1).strip()
                 op = op[:1].upper() + op[1:] if op else op

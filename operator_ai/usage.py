@@ -12,6 +12,7 @@ only the platform owner can (POST /api/owner/usage/limits/{tid}). ai_token_budge
 Over a limit: tools raise UsageLimit (HTTP 429 with a plain message); the AI path just goes quiet (llm._off()) so the rules-only
 fallbacks answer instead. Metering never breaks the action it measures: any error inside record() is swallowed.
 Day boundaries are UTC (one clock for every workspace; the owner view shows the UTC day)."""
+from . import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 import contextvars, threading, time
 from . import db
 
@@ -69,7 +70,7 @@ def begin():
     h = {"user": None}; return _CTX.set(h), h
 def end(tok):
     try: _CTX.reset(tok)
-    except Exception: pass
+    except Exception: _sw.note("usage.end")
 def set_user(username):
     h = _CTX.get()
     if h is not None and username: h["user"] = username
@@ -114,7 +115,7 @@ def over(kind):
         from . import credits
         lim = limits().get(kind); v = (lim is not None and used_today(kind) >= lim) or (credits.cost(kind, 1000 if kind == "tokens" else 1) > 0 and credits.empty())
         _cache[key] = (time.time(), v); return v
-    except Exception: return False
+    except Exception: _sw.note("usage.over"); return False
 
 # ---------------- record
 def record(kind, qty=1, detail="", enforce=False, charge=True):
@@ -127,7 +128,7 @@ def record(kind, qty=1, detail="", enforce=False, charge=True):
     try:
         _init()
         db.x("INSERT INTO usage_events(ts,day,username,kind,qty,detail) VALUES(?,?,?,?,?,?)", (time.time(), _day(), user(), kind, qty, str(detail or "")[:200]))
-    except Exception: pass
+    except Exception: _sw.note("usage.record")
     if enforce or not charge: return
     box = _ONE.get()
     if box is not None and kind == "tokens" and _ACTION.get() is None:   # F-001/F-141: inside one_charge() tokens are added up, charged once
@@ -138,7 +139,7 @@ def record(kind, qty=1, detail="", enforce=False, charge=True):
         if not detail: detail = f"{box.get('label') or box.get('what') or ''} (after the reply)"   # late work after the row was written
     try:
         from . import credits; credits.debit(kind, qty, detail)
-    except Exception: pass
+    except Exception: _sw.note("usage.record")
 
 # ---- F-001: one charge per question. A coach answer can make several model calls (search wording, the answer, a guard rewrite or a
 # retry). Each used to be its own debit, so one question showed as two or three charges (12-26 credits). Inside one_charge() they are
@@ -171,7 +172,7 @@ def cap_open(credits_max):
     turn is charged at most the chat_quick price, not the metered chat-turn cap. No-op outside a box."""
     box = _ONE.get()
     try: n = float(credits_max)
-    except (TypeError, ValueError): return False
+    except (TypeError, ValueError): _sw.note("usage.cap_open"); return False
     if box is None or n <= 0: return False
     with _ONE_LOCK:
         if box.get("closed"): return False
@@ -184,7 +185,7 @@ def cap_open(credits_max):
 def turn_budget(n):
     box = _ONE.get()
     try: n = float(n)
-    except (TypeError, ValueError): return False
+    except (TypeError, ValueError): _sw.note("usage.turn_budget"); return False
     if box is None or n <= 0: return False
     with _ONE_LOCK: box["budget"] = n
     return True
@@ -193,7 +194,7 @@ def _tok_cost(box):
     try:
         from . import credits
         return float(credits.cost("tokens", int(box.get("tokens") or 0))) if int(box.get("tokens") or 0) > 0 else 0.0
-    except Exception: return 0.0
+    except Exception: _sw.note("usage._tok_cost"); return 0.0
 
 def turn_remaining():
     """Credits the open turn can still start (None: no turn budget open). Chat tokens so far count at their real price."""
@@ -206,7 +207,7 @@ def turn_reserve(n, what=""):
     """True when the open turn's quote still covers n more credits (and books them on the turn); False: ask the member first."""
     box = _ONE.get()
     try: n = float(n or 0)
-    except (TypeError, ValueError): return False
+    except (TypeError, ValueError): _sw.note("usage.turn_reserve"); return False
     if box is None or box.get("budget") is None or n <= 0: return True
     with _ONE_LOCK:
         left = turn_remaining()
@@ -225,7 +226,7 @@ def chat_quick_price():
     try:
         from . import price_book
         return float(price_book.estimate("chat_quick")["credits"])
-    except Exception: return 12.0
+    except Exception: _sw.note("usage.chat_quick_price"); return 12.0
 
 CHAT_TURN_MAX_CREDITS = 30.0
 
@@ -262,7 +263,7 @@ def _settle_one(box, what):
         # fix-all P0-9: the over-cap diagnostics go to the owner's audit record only, never into the member's ledger row
         try: db.audit("system", "answer_over_cap", str(box.get("ref") or ""),
                       f"over_cap: {what} run={box.get('ref') or '-'} tokens={tok} calls={box.get('calls')} full={round(full, 2)} cap={cap} absorbed={round(full - cap, 2):g}")
-        except Exception: pass
+        except Exception: _sw.note("usage._settle_one")
     if box.get("cut_short"):   # retest 29b01706 (A15): output cut short -> half price, said on the ledger row
         qty = max(1, qty // 2); miss = [str(m) for m in (box.get("missing") or [])][:8]   # fix-all P0-4: name the same parts as the notice
         note = f" (cut short: {', '.join(miss)} missing, half price)" if miss else " (cut short: half price)"
@@ -276,7 +277,7 @@ def review_cap():
     try:
         from . import price_book
         return float(price_book.estimate("work_review")["credits"])
-    except Exception: return 20.0
+    except Exception: _sw.note("usage.review_cap"); return 20.0
 
 # fix-all P0-9: ONE table for how each metered action is really charged. _settle_one caps a box by its "what" from here and Billing
 # shows the same cap as "up to N", so the published price can never be lower than a charge.
@@ -313,7 +314,7 @@ def settle_now(box):
     token use in the same context is charged as its own labelled row. Returns the credits taken."""
     if not box: return 0
     try: box["credits"] = _settle_one(box, box.get("what") or "") or 0
-    except Exception: pass
+    except Exception: _sw.note("usage.settle_now")
     return box.get("credits") or 0
 
 import contextlib as _cl0
@@ -332,7 +333,7 @@ def one_charge(what="coach", label=None, cap=None):
         _ONE.reset(tok)
         if ok and not box.get("closed"):
             try: box["credits"] = _settle_one(box, what) or 0
-            except Exception: pass
+            except Exception: _sw.note("usage.one_charge")
         else: box["closed"] = True   # a run that raised charges nothing; later use is its own row
 
 import contextlib as _cl
@@ -359,7 +360,7 @@ def record_action(action, qty=1, detail="", hold_id=None, provider_cost_usd=None
         _init()
         db.x("INSERT INTO usage_events(ts,day,username,kind,qty,detail) VALUES(?,?,?,?,?,?)",
              (time.time(), _day(), user(), "action:" + action, qty, str(detail or "")[:200]))
-    except Exception: pass
+    except Exception: _sw.note("usage.record_action")
 
 HOLD_AT = 100   # actions priced at 100 credits or more are held up front (worst case) and settled; cheaper ones are charged on success
 
@@ -409,7 +410,7 @@ def record_llm(u):
         if tok: record("tokens", tok)
         if tok:
             from . import global_cap; global_cap.add(tok)   # launch48: platform-wide daily member AI ceiling
-    except Exception: pass
+    except Exception: _sw.note("usage.record_llm")
 
 # ---------------- views
 def summary(days=7):

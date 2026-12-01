@@ -58,12 +58,32 @@ def _platform_owner(request):
     return u
 
 
+def _own_session_live(tok):
+    """True when `tok` is a live sign-in in the owner workspace's database (or, on a split install, the practice one)."""
+    if not tok or not isinstance(tok, str) or len(tok) > 200: return False
+    for p in ((db.DB, db.DEMO_DB) if db.split() else (db.DB,)):
+        try:
+            with db.use(p):
+                if db.session_live(tok): return True
+        except Exception: pass
+    return False
+
+
 @router.post("/api/owner/view-as/end")
 def end(request: Request, resp: Response):
     tok = request.cookies.get("opai_session") or ""
     pa = parts(tok)
+    t = tenancy.get(pa[0]) if pa else None
+    back = request.cookies.get(RETURN_COOKIE)
+    # Audit 596 item 35: this route sits outside the workspace binding (a view-as cookie has to reach it), so it used to answer anyone,
+    # signed in or not, with 200. It now needs one of: a live view-as session, the owner's own kept session, or an ordinary sign-in.
+    live_view = False
+    if t:
+        with tenancy.use(t): live_view = bool(db.session_live(tok))
+    if not _own_session_live(back): back = None   # a return cookie that is not a live session is never handed back as one
+    if not (live_view or back or auth.current(request)):
+        raise HTTPException(401, "Sign in first.")
     if pa:
-        t = tenancy.get(pa[0])
         if t:
             with tenancy.use(t):
                 db.x("DELETE FROM sessions WHERE token=?", (db.tok_hash(tok),))
@@ -71,7 +91,6 @@ def end(request: Request, resp: Response):
         db.audit("owner", "view_as_end", f"tenant:{pa[0]}", "read-only view ended")
         try: db.sessions_changed()
         except Exception: pass
-    back = request.cookies.get(RETURN_COOKIE)
     if back: resp.set_cookie("opai_session", back, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE, max_age=int(auth.SESSION_TTL))
     else: resp.delete_cookie("opai_session", httponly=True, samesite="lax", secure=auth.COOKIE_SECURE)
     resp.delete_cookie(RETURN_COOKIE, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE)

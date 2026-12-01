@@ -22,6 +22,7 @@ Rules (all enforced here, nowhere else can switch them off):
  8. Low-level writers (Graph client, Meta client, exec_hub Http, ads adapters) call require() and refuse with no live ticket.
 """
 from __future__ import annotations
+from . import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 import sys
 import contextlib, contextvars, hashlib, json, os, secrets, sqlite3, threading, time
 from pathlib import Path
@@ -51,7 +52,7 @@ def _wx(*a, **kw):
 
 def _brand():
     try: return config.brand()
-    except Exception: return "MBang AI"
+    except Exception: _sw.note("spend_guard._brand"); return "MBang AI"
 
 MSG = {
     "frozen": "Ad changes are switched off across {brand} right now (safety freeze), so nothing was changed and nothing was spent. "
@@ -109,7 +110,7 @@ def _tid():
         from . import tenancy
         t = tenancy.current()
         if t and not t.get("legacy"): return str(t["id"])
-    except Exception: pass
+    except Exception: _sw.note("spend_guard._tid")
     return "_demo" if db.is_demo_db() else "_owner"
 
 def caps(tid=None) -> dict:
@@ -117,7 +118,7 @@ def caps(tid=None) -> dict:
     out = dict(DEFAULT_CAPS)
     if "pytest" in sys.modules and os.environ.get("OPERATOR_AD_CAPS_DEFAULT"):   # test suite only: never honoured by the live server
         try: out.update({k: v for k, v in json.loads(os.environ["OPERATOR_AD_CAPS_DEFAULT"]).items() if k in DEFAULT_CAPS})
-        except ValueError: pass
+        except ValueError: _sw.note("spend_guard.caps")
     out.update({k: v for k, v in (c.get("caps") or {}).items() if k in DEFAULT_CAPS})
     out.update({k: v for k, v in ((c.get("tenants") or {}).get(tid, {}).get("caps") or {}).items() if k in DEFAULT_CAPS})
     return out
@@ -158,7 +159,7 @@ def _global_audit(actor, event, ref, detail):
         if _LG.refuse_reason(p, "ad_safety audit"): return   # a test process never appends to the live audit log
         if p.exists() and p.stat().st_size > 5_000_000: os.replace(p, p.with_suffix(".jsonl.1"))   # bounded: keep one rotated file
         with open(p, "a") as f: f.write(json.dumps({"ts": time.time(), "actor": actor, "event": event, "ref": ref, "detail": str(detail)[:500]}) + "\n")
-    except OSError: pass
+    except OSError: _sw.note("spend_guard._global_audit")
 
 # ------------------------------------------------------------------ tables (per workspace database)
 _READY = {}
@@ -178,7 +179,7 @@ def _audit(r, event, actor, detail=""):
         _wx("INSERT INTO ad_spend_audit(ts,rid,system,ref,event,actor,detail) VALUES(?,?,?,?,?,?,?)",
              (time.time(), (r or {}).get("id"), (r or {}).get("system"), (r or {}).get("ref"), event, str(actor)[:80], str(detail)[:1000]))
         db.audit(str(actor)[:80], f"ad_spend_{event}", f"{(r or {}).get('system')}:{(r or {}).get('ref')}", str(detail)[:400])
-    except Exception: pass
+    except Exception: _sw.note("spend_guard._audit")
     if event in ("blocked", "executed", "approved", "interrupted"):
         _global_audit(actor, event, f"{_tid()}/{(r or {}).get('system')}:{(r or {}).get('ref')}", detail)
 
@@ -192,7 +193,7 @@ def _claim(sql, args):
                     c.execute("BEGIN IMMEDIATE"); n = c.execute(sql, args).rowcount; c.execute("COMMIT"); return n
                 except Exception:
                     try: c.execute("ROLLBACK")
-                    except Exception: pass
+                    except Exception: _sw.note("spend_guard._claim")
                     raise
                 finally: c.close()
         except sqlite3.OperationalError as e:
@@ -258,7 +259,7 @@ def register(system, ref, op, params, *, risk, amount_after=None, delta=None, pc
 
 def link_queue(system, ref, qid):
     try: init(); _wx("UPDATE spend_requests SET qid=? WHERE system=? AND ref=?", (qid, system, str(ref)))
-    except Exception: pass
+    except Exception: _sw.note("spend_guard.link_queue")
 
 def preview(system, ref):
     r = get(system, ref)
@@ -447,7 +448,7 @@ def _alive(owner):
         from .proc_start import pstart
         cur = pstart(pid)
         return cur is not None and cur == st
-    except Exception: return False
+    except Exception: _sw.note("spend_guard._alive"); return False
 
 def sweep(now=None):
     """Scheduler / startup: expire stale requests, mark crashed executions 'interrupted' (never re-run), and close the matching
@@ -470,7 +471,7 @@ def _close_system_row(system, ref, why="interrupted"):
         if system == "meta": _wx("UPDATE meta_actions SET status='failed', error=? WHERE id=? AND status='running'", (err, ref))
         elif system == "ex": _wx("UPDATE ex_actions SET status='failed', error=? WHERE id=? AND status='running'", (err, ref))
         elif system == "actions": _wx("UPDATE actions SET status='failed', error=? WHERE id=? AND status='approved'", (_m(why), int(ref)))
-    except Exception: pass
+    except Exception: _sw.note("spend_guard._close_system_row")
 
 # ------------------------------------------------------------------ views
 def status():
@@ -491,5 +492,5 @@ def global_audit_tail(n=100):
     out = []
     for ln in reversed(lines):
         try: out.append(json.loads(ln))
-        except ValueError: pass
+        except ValueError: _sw.note("spend_guard.global_audit_tail")
     return out

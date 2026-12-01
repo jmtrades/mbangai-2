@@ -72,6 +72,10 @@ def parse(text, existing=()):
     if re.search(r"\b(british|uk)\b", t, re.I): instr.append("British spelling.")
     tone = re.search(r"\b(funny|casual|formal|blunt|friendly|direct|warm|bold)\b", t, re.I)
     if tone: instr.append(f"Tone: {tone.group(1).lower()}.")
+    try:   # audit 596 item 25: a patient / customer FAQ assistant answers like a good receptionist, never in the sales-call voice
+        from . import capability_copy as _cc
+        if _cc.is_service(f"{name} {job} {t}"): instr.append(_cc.SERVICE_INSTRUCTION)
+    except Exception: pass
     instr.append("Always say you're an AI if asked; never claim to be a real person. Only draft: anything outgoing waits in the approval queue.")
     return {"name": name, "job": job[:300], "instructions": " ".join(instr)[:900], "starters": kind[1], "persona_refused": persona,
             "outward": bool(OUTWARD.search(t)), "integrations": sorted({i.group(1).lower() for i in INTEG.finditer(t)})}

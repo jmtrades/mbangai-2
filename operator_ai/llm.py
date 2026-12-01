@@ -23,15 +23,92 @@ def _kind(m):
     if "402" in m or "credit" in low or "spending" in low: return "credits"
     if "401" in m or "403" in m: return "auth"
     if "429" in m: return "rate_limit"
+    if low.startswith("ai busy"): return "busy"
+    # audit 596 item 26: name the failure. "ConnectTimeout" is the endpoint not answering at all, so it is checked before "timeout".
+    if any(x in low for x in _UNREACHABLE): return "unreachable"
     if "timeout" in low or "timed out" in low: return "timeout"
+    if any(x in low for x in ("invalid json", "malformed response", "empty response")): return "bad_output"
+    if "not set" in low: return "no_key"
+    if "disabled" in low: return "disabled"
+    if re.search(r"\bhttp 5\d\d\b", low): return "server"
     return "error"
+_UNREACHABLE = ("connecterror", "connecttimeout", "connection refused", "connection reset", "name or service not known", "getaddrinfo", "nodename nor servname",
+                "temporary failure in name resolution", "network is unreachable", "no route to host", "all connection attempts failed", "unsupportedprotocol",
+                "invalidurl", "[errno 111]", "[winerror 10061]", "[errno -2]", "[errno -3]", "[errno 11001]")
+
+# ---- audit 596 item 26: honest labels by error type. On 596beae5 every fallback after a provider error read "The AI writer was busy
+# for a moment ... ask me again in a minute", whatever had failed (a refused key is not a busy spell and asking again does not fix it),
+# and /ready said llm "disabled" while the endpoint was simply unreachable. FALLBACK_WORDS: (what happened, what to do about it).
+RETRY_SOON = "ask me again in a minute for the full draft"
+FALLBACK_WORDS = {
+    "busy": ("The AI writer was busy for a moment", RETRY_SOON),
+    "rate_limit": ("The AI service rate-limited this request", RETRY_SOON),
+    "timeout": ("The AI writer took too long to answer and timed out", "ask me again for the full draft"),
+    "unreachable": ("The AI service couldn't be reached from this server (a connection problem)",
+                    "ask me again once the connection is back; if it keeps happening, tell the workspace owner"),
+    "auth": ("The AI service refused this server's access key (a setup problem)",
+             "ask the workspace owner to check the AI key; asking again won't fix it until that is done"),
+    "no_key": ("AI writing isn't connected on this server (no AI key is set)", "ask the workspace owner to connect it; asking again won't change it until then"),
+    "disabled": ("AI writing is switched off on this server", "ask the workspace owner to switch it on; asking again won't change it until then"),
+    "credits": ("The AI service's spending limit has been reached", "ask the workspace owner to top it up; asking again won't help until then"),
+    "bad_output": ("The AI writer answered with something I couldn't use", "ask me again for the full draft"),
+    "server": ("The AI service had an error on its side", RETRY_SOON),
+    "spend_blocked": ("AI writing is paused for this workspace", "ask the workspace owner to check the AI budget; asking again won't change it until then"),
+    "error": ("The AI writer didn't finish this one", "ask me again for the full draft"),
+}
+NON_TRANSIENT = ("auth", "no_key", "disabled", "credits", "spend_blocked")
+FALLBACK_TTL = 180.0   # an error explains a fallback only while it is recent: one failure never labels every later reply
+_FB = {}; _fbl = threading.Lock()
+def _fb_key():
+    try:
+        from . import tenancy
+        return (tenancy.current() or {}).get("id") or ""
+    except Exception: return ""
+def error_kind(e):
+    """auth | no_key | disabled | credits | rate_limit | busy | timeout | unreachable | bad_output | server | spend_blocked | error."""
+    if isinstance(e, SpendBlocked): return "spend_blocked"
+    m = redact(e)
+    return "spend_blocked" if m.startswith("AI spend blocked:") else _kind(m)
+def note_fallback(e):
+    """Remember why the last model call of this workspace failed (friendly() calls this: every caller that falls back passes through it)."""
+    try:
+        with _fbl:
+            _FB[_fb_key()] = (error_kind(e), time.time())
+            if len(_FB) > 2000: _FB.clear()
+    except Exception: pass
+def clear_fallback():
+    with _fbl: _FB.pop(_fb_key(), None)
+def fallback_kind(now=None):
+    """Why a reply had to fall back right now, by error type; None when no recent failure explains it. A success clears it (_record)
+    and it expires after FALLBACK_TTL, so a single error is never repeated on later replies."""
+    now = now or time.time()
+    with _fbl: hit = _FB.get(_fb_key())
+    if hit and now - hit[1] <= FALLBACK_TTL: return hit[0]
+    with _stl: st = dict(_ST)
+    at = max(st.get("last_err_at") or 0, st.get("model_err_at") or 0)
+    if at and now - at <= FALLBACK_TTL and at > (st.get("last_ok") or 0): return st.get("kind") or "error"
+    return None
+def fallback_reason(now=None):
+    """(what happened, what the member can do) for a build that fell back to the outline. Honest by error type; 'busy' only when the
+    failure really was a capacity wait."""
+    k = fallback_kind(now)
+    if k is None:
+        if config.DISABLE_LLM: k = "disabled"
+        elif not _load_key() and not _proxied(): k = "no_key"
+        else: k = "error"
+    return FALLBACK_WORDS.get(k, FALLBACK_WORDS["error"])
+def ready_state():
+    """The one word /ready reports for the model: disabled (switched off by config) | no_key | unreachable | auth_error | out_of_credits |
+    rate_limited | timeout | budget_off | spend_blocked | degraded | checking | connected. Never 'disabled' for an endpoint that cannot be
+    reached. No probe call is made."""
+    return _status_core(False).get("ready", "degraded")
 
 def _record(ok, err=None, key_ok=False):
     """key_ok: the provider authenticated the key and refused only this request (404 model gone, 429 rate limit). The header still
     shows it (model_err_at), but last_err_at, which un-verifies the supplier in ai_ledger.supplier(), is left alone: otherwise the
     ledger holds the CP-02 backup model in exactly the cases it exists for."""
     with _stl:
-        if ok: _ST.update(last_ok=time.time(), fails=0)
+        if ok: _ST.update(last_ok=time.time(), fails=0); _FB.pop(_fb_key(), None)   # audit 596 item 26: a success ends the last failure's label
         elif key_ok: _ST.update(last_err=redact(err)[:160], model_err_at=time.time(), kind=_kind(str(err)), fails=_ST["fails"] + 1)
         else: _ST.update(last_err=redact(err)[:160], last_err_at=time.time(), kind=_kind(str(err)), fails=_ST["fails"] + 1)
 
@@ -83,7 +160,12 @@ def status(probe=True):
     is always included, and while spend is blocked the state is "spend_blocked" with the plain reason in the label."""
     out = _status_core(probe)
     from . import ai_ledger
-    out["ledger"] = ai_ledger.ledger_status()
+    led = ai_ledger.ledger_status()
+    if led.get("health") == "ledger_missing":
+        # audit 596 item 22: with no ledger set up there is no cap in force and nothing "remaining"; the $40 evaluation ceiling
+        # (ai_ledger.TOTAL_CAP_USD) was shown as if it were this deployment's budget. Unknown is None, never a number.
+        led = {**led, "cap_usd": None, "remaining_usd": None}
+    out["ledger"] = led
     return out
 
 def spend_block_reason(purpose="chat"):
@@ -96,24 +178,37 @@ def spend_block_reason(purpose="chat"):
     except Exception as e:
         return f"spend ledger status unavailable ({type(e).__name__})"
 
+_READY_WORD = {"auth": "auth_error", "rate_limit": "rate_limited", "busy": "rate_limited", "timeout": "timeout", "unreachable": "unreachable",
+               "bad_output": "degraded", "server": "degraded", "error": "degraded"}
+_KIND_LABEL = {"auth": "the AI service refused the key", "rate_limit": "rate-limited", "busy": "at capacity", "timeout": "timed out",
+               "unreachable": "the AI service can't be reached", "bad_output": "unusable answers from the AI service", "server": "the AI service had an error"}
 def _status_core(probe):
+    """`state` keeps the header's vocabulary (the web header reads it); `ready` is the honest one-word state /ready reports (audit 596
+    item 26): "disabled" only when switched off by config, "no_key" when no key is set, "unreachable" when the endpoint cannot be
+    reached (also when the budget is 0 or spend is blocked: an endpoint that is down is not 'disabled')."""
     _probe = _probe_bg if probe else (lambda: None)
-    if config.DISABLE_LLM or not _load_key(): return {"state": "disabled", "label": "AI offline · saved AI runs replayed"}
-    if budget_zero(): return {"state": "disabled", "label": "AI off (budget 0) · saved answers replayed, rules-only otherwise"}
-    why = spend_block_reason()
-    if why: return {"state": "spend_blocked", "reason": why,
-                    "label": f"AI spend blocked: {why}. Saved answers replayed, rules-only otherwise (labelled, not AI answers)."}
+    if config.DISABLE_LLM: return {"state": "disabled", "ready": "disabled", "label": "AI offline (switched off in this server's settings) · saved AI runs replayed"}
+    if not _load_key(): return {"state": "disabled", "ready": "no_key", "label": "AI offline (no AI key set) · saved AI runs replayed"}
     with _stl: st = dict(_ST)
     _ea = max(st.get("last_err_at") or 0, st.get("model_err_at") or 0) or None; st["last_err_at"] = _ea   # the header counts 404/429 too
     err_newer = st["last_err_at"] and (not st["last_ok"] or st["last_err_at"] > st["last_ok"])
+    if err_newer and st["kind"] == "unreachable":   # before the budget / spend checks: those would report "disabled" for a dead endpoint
+        _probe()
+        return {"state": "unreachable", "ready": "unreachable", "kind": "unreachable", "since": st["last_err_at"],
+                "label": "AI unreachable: the AI service can't be reached from this server · some output is rules-only"}
+    if budget_zero(): return {"state": "disabled", "ready": "budget_off", "label": "AI off (budget 0) · saved answers replayed, rules-only otherwise"}
+    why = spend_block_reason()
+    if why: return {"state": "spend_blocked", "ready": "spend_blocked", "reason": why,
+                    "label": f"AI spend blocked: {why}. Saved answers replayed, rules-only otherwise (labelled, not AI answers)."}
     if not st["last_ok"] and not st["last_err_at"]:
-        _probe(); return {"state": "checking", "label": "AI: checking connection"}
+        _probe(); return {"state": "checking", "ready": "checking", "label": "AI: checking connection"}
     if err_newer:
         _probe()   # keep re-checking so it recovers on its own once credits are topped up
-        if st["kind"] == "credits": return {"state": "out_of_credits", "label": "AI paused (credits) · saved AI runs replayed", "since": st["last_err_at"]}
-        return {"state": "degraded", "label": f"AI degraded ({st['kind']}): some output is rules-only", "since": st["last_err_at"]}
+        if st["kind"] == "credits": return {"state": "out_of_credits", "ready": "out_of_credits", "label": "AI paused (credits) · saved AI runs replayed", "since": st["last_err_at"]}
+        return {"state": "degraded", "ready": _READY_WORD.get(st["kind"], "degraded"), "kind": st["kind"], "since": st["last_err_at"],
+                "label": f"AI degraded ({_KIND_LABEL.get(st['kind'], st['kind'])}): some output is rules-only"}
     if time.time() - st["last_ok"] > 900: _probe()
-    return {"state": "connected", "label": "AI connected", "last_ok": st["last_ok"]}
+    return {"state": "connected", "ready": "connected", "label": "AI connected", "last_ok": st["last_ok"]}
 
 KEY_SOURCE = "none"   # "env" | "file" | "none": where the key was found (ai_ledger.supplier reports this, never the key)
 def _load_key():
@@ -219,6 +314,7 @@ def available():
 def real_available(): return (not _off()) and bool(_load_key())
 
 def friendly(e):
+    note_fallback(e)   # audit 596 item 26: the reply that follows this fallback names the real reason (fallback_reason)
     f = _friendly(e)
     return f if f.startswith(("AI offline", "AI busy", "AI spend blocked")) else f + f" [detail: {redact(e)[:160]}]"
 
@@ -232,7 +328,9 @@ def _friendly(e):
     if "402" in m or "credit" in low or "spending" in low: return "AI unavailable: the AI service's spending limit was reached. Showing retrieval-only output."
     if "401" in m or "403" in m: return "AI unavailable: the AI service refused the connection. Showing retrieval-only output."
     if "429" in m: return "AI rate-limited. Showing retrieval-only output."
+    if _kind(m) == "unreachable": return "AI unavailable: the AI service can't be reached from this server (a connection problem). Showing retrieval-only output."
     if "timeout" in low or "timed out" in low: return "AI timed out. Showing retrieval-only output."
+    if _kind(m) == "bad_output": return "AI unavailable: the AI service answered with something unusable. Showing retrieval-only output."
     if "not set" in low or "disabled" in low: return "AI offline right now (rules-only mode). Saved AI output is replayed where one exists, labelled."
     return f"AI unavailable ({m}). Showing retrieval-only output."
 

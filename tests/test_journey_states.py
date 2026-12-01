@@ -122,8 +122,13 @@ def test_sites_hosted_publish_on_a_local_base_is_marked_local_only():
     t = tenant()
     with tenancy.use(t):
         s = sites.build("vsl", OWNER, "# DEMO Bookkeeping for cafés\n\nMonthly close in 5 days.", "DEMO Bookkeeping")
-        url = sites.publish_hosted(s["slug"], OWNER, "http://127.0.0.1:8851")
-        pub = sites._meta(s["slug"])["published"]
+        from operator_ai import exec_hub as hub   # audit 596 item 1: a publish is an approval card; only the owner's tap on it publishes
+        with pytest.raises(sites.NeedsTap): sites.publish_hosted(s["slug"], OWNER, "http://127.0.0.1:8851")
+        a = sites.request_change(s["slug"], OWNER, "publish", {"base": "http://127.0.0.1:8851"})
+        assert a["status"] == "awaiting" and not sites._meta(s["slug"]).get("published")
+        d = hub.decide(a["id"], "approved", OWNER, wait=True); assert d["status"] == "done", d
+        url = d["result"]["url"]
+        pub =sites._meta(s["slug"])["published"]
         assert url.startswith("http://127.0.0.1") and pub["local_only"] is True and pub["public_verified"] is False
         st = sites.page_state(s["slug"]); assert st["state"] == "preview" and st["robots"] == "noindex"
         st = sites.advance_page(s["slug"], OWNER, "reviewed_package", {"reviewed_by": "boss"}); assert st["state"] == "reviewed_package"

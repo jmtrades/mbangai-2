@@ -292,8 +292,8 @@ def test_executor_sends_get_an_approval_card_not_the_blanket_refusal(monkeypatch
     _no_ai(monkeypatch); o = client("owner")
     for q in ("Send an email to sam@example.com about next week's workshop", "Publish my funnel to netlify", "Launch TikTok ads for my coaching offer at £20/day to https://example.com/apply"):
         tid, m = turn(o, q)
-        assert "I don't send or post anything" not in m["text"], (q, m["text"])
-    tid, m = turn(o, "send this DM to all my leads now")
-    assert "I don't send or post anything" in m["text"]
+        assert "I don't send or post anything" not in m["text"] and "I can't send or post from a chat message" not in m["text"], (q, m["text"])
+    tid, m = turn(o, "send this DM to all my leads now")   # audit 596 items 2/25: the blanket line is now agent.send_from_chat_line() (true: it goes out after the tap)
+    assert "Nothing was sent. I can't send or post from a chat message" in m["text"] and "tap Approve" in m["text"] and "I don't send or post anything" not in m["text"], m["text"]
     tid, m = turn(o, "Send an email to sam@example.com about the workshop")
     assert re.search(r"Tap Approve|PRACTICE", m["text"]) and "card:ex_action" in kinds(m), m

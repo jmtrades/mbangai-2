@@ -53,7 +53,10 @@ def _start():
     try:
         from . import schema as _schema; _schema.init_clients()   # buyer workspaces: same tables, each in its own database
     except Exception as e: print("client workspace init:", type(e).__name__, e)
-    index.get_index()
+    bg_index = index_in_background()
+    if bg_index: _INDEX_BUILD.update(state="building", error=None, since=time.time())   # audit 596 item 28: the port opens first; /ready says "building index"
+    else:
+        index.get_index(); _INDEX_BUILD.update(state="ready", error=None, since=time.time())
     try:   # member computers: sessions orphaned by the last restart become failed/runtime_lost_restart now, never 'running'
         from .agentpc import browser_session as _bsn; _bsn.MANAGER.reconcile_restart()
     except Exception as e: print("browser session reconcile:", type(e).__name__, e)
@@ -70,12 +73,40 @@ def _start():
     from . import leader as _leader
     _leader.when_leader(_background)
     def warm():
+        if bg_index and not _build_index_now(): return   # no index: nothing to embed (and /ready says why)
         try:
             from . import embeddings
             embeddings.vectors(build=True); embeddings.search("warm up", k=1); STATE["embeddings"] = "ready"
         except Exception as e:
             STATE["embeddings"] = f"unavailable ({type(e).__name__}); BM25-only"
-    threading.Thread(target=warm, daemon=True).start()
+    threading.Thread(target=warm, name="index-build" if bg_index else "embeddings-warm", daemon=True).start()
+
+# Audit of 596beae5, item 28. A fresh production start built the index inside the startup handler: the port stayed closed for about
+# four minutes, and deploy/systemd/operator-ai-health.timer (first check 3 min after boot, restart after 4 missed /health answers 30 s
+# apart) restarted the service at about five, so a cold box could loop. In production the build now runs on its own thread: the port
+# opens at once, /health answers (liveness), and /ready answers 503 "building index" until the index is there. A request that needs
+# the index before then waits for it (index._OWNER_LK), as it always did. Outside production the start still waits for the index (the
+# tests and local scripts rely on it). On Render the old behaviour is kept unless OPERATOR_INDEX_BACKGROUND=1: Render holds traffic on
+# the previous instance until the new one opens its port, so opening it early would send members to an instance still building.
+_INDEX_BUILD = {"state": "idle", "error": None, "since": None}
+def index_in_background():
+    """True when the startup index load runs on a thread. OPERATOR_INDEX_BACKGROUND=1 / 0 forces it on / off; unset: on in
+    production (OPERATOR_ENV=production|prod|live) except on Render."""
+    v = (os.environ.get("OPERATOR_INDEX_BACKGROUND") or "").strip().lower()
+    if v in ("1", "true", "on", "yes"): return True
+    if v in ("0", "false", "off", "no"): return False
+    from . import live_ops as _lo
+    return _lo.production() and not os.environ.get("RENDER")
+def index_build_state():
+    out = dict(_INDEX_BUILD)
+    if out["state"] == "building" and out.get("since"): out["for_s"] = int(time.time() - out["since"])
+    return out
+def _build_index_now():
+    try:
+        index.get_index(); _INDEX_BUILD.update(state="ready", error=None); return True
+    except Exception as e:
+        _INDEX_BUILD.update(state="failed", error=type(e).__name__)
+        print("index build failed:", type(e).__name__, e, flush=True); return False
 
 def _db_for(request):
     """Which database this request belongs to: the session (cookie / x-session) or MCP bearer token decides. Demo sign-in always
@@ -317,6 +348,8 @@ ERR_LOG = config.DATA_DIR / "logs" / "errors.jsonl"
 @app.exception_handler(Exception)
 async def _unhandled(request, exc):
     import secrets as _sec, traceback as _tb
+    from . import storage_guard as _stg   # audit 596 item 15: a disk-full error raised outside the guard (an outer middleware) is still 507
+    if _stg.is_full_error(exc): return _stg.response()
     ref = _sec.token_hex(4)
     try:
         ERR_LOG.parent.mkdir(parents=True, exist_ok=True)
@@ -331,6 +364,8 @@ async def _unhandled(request, exc):
     from . import public_site as _ps
     if _ps.wants_html(request): return _ps.error_page(500, ref)   # launch D6: a branded page for a browser, never a stack trace
     return JSONResponse({"detail": f"Something went wrong on our side. It's logged (ref {ref}); please try again.", "ref": ref}, status_code=500)
+
+from . import input_types as _input_types; _input_types.install(app)   # audit 596 item 21: a wrong-type JSON body is a 422, never a 500 (real bugs still 500 + logged)
 
 from starlette.exceptions import HTTPException as _StarletteHTTP
 @app.exception_handler(_StarletteHTTP)
@@ -482,6 +517,8 @@ async def _bind_db(request: Request, call_next):
         resp = await call_next(request)
         if t and path.startswith("/api/") and "application/json" in (resp.headers.get("content-type") or "") and await asyncio.to_thread(_student_session, t):
             return await _student_json(resp)   # attribution-v1: students on the owner workspace get the same JSON safety net as member workspaces
+        if path.startswith("/s/") and resp.status_code == 200 and "text/html" in (resp.headers.get("content-type") or ""):
+            return await _public_page_brand(resp)   # audit 596 item 12: a public page never names the course platform or an outside author
         return resp
     finally: db.unbind(tok)
 
@@ -499,6 +536,18 @@ def _student_session(t):
     if len(_ROLE_CACHE) > 5000: _ROLE_CACHE.clear()
     _ROLE_CACHE[t] = (role, now + 30)
     return role == "student"
+
+async def _public_page_brand(resp):
+    """Audit 596 item 12: /s/<slug>/ pages are read by the public, so the J7 owner setting never applies to them. Only a page that
+    carries one of the names is rewritten (whole phrases, brand_copy.public_html); every other page passes through byte for byte."""
+    from . import brand_copy as _bc
+    body = b"".join([c async for c in resp.body_iterator])
+    try:
+        raw = body.decode("utf-8")
+        out = _bc.public_html(raw)
+        if out != raw: body = out.encode("utf-8")
+    except Exception: pass
+    return _rebuilt(resp, body)
 
 async def _student_json(resp):
     from . import attribution as _at
@@ -690,8 +739,10 @@ def classic(request: Request):
 async def health():
     from . import readiness as _rd
     c = _rd.candidate()   # cached after the first call: no git/db work on the hot path
+    # audit 596 item 22: the marker's file path is the absolute data directory of this server; an anonymous probe never gets it
+    persist = {k: v for k, v in _rd.persistence_marker().items() if k != "path"}
     return {"ok": True, "uptime_s": int(time.time() - STATE["started"]), "sha": c.get("sha"), "sha_source": c.get("source"),
-            "persist": _rd.persistence_marker()}   # async: answers even when the threadpool is busy (watchdog liveness)
+            "persist": persist}   # async: answers even when the threadpool is busy (watchdog liveness)
 def _live_status():
     """Live switches for /ready (owner database). Meta stays 'mock' until every gate is open; all OFF by default."""
     from .live import meta as _meta, gcal as _gcal
@@ -784,8 +835,44 @@ def _probe_stale(name, age):
     return JSONResponse({"ready": False, "status": "stale", "age_s": round(age, 1),
                          "reason": f"the last check is {int(age)} s old and its refresh has not answered for {int(time.time() - since)} s"}, status_code=503)
 _REFRESH_L = threading.Lock()
+# Audit of 596beae5 (items 15, 24, 28): gates read on EVERY /ready call, before the cache and before any slow check. Each is cheap (a
+# flag, one statvfs, two environment reads) and none touches the index or the database, so the answer is immediate on a box that is
+# still building its index or has a full disk. First match is the `status`; every match is in `reasons`.
+TEST_SWITCHES = ("OPERATOR_DRAFT_PREVIEW_OPEN", "OPERATOR_LLM_STUB")   # test / load-test switches that must never be on in production
+def _ready_blockers():
+    out = []
+    b = index_build_state()
+    if b["state"] == "building":
+        out.append(("building_index", f"building index: the knowledge index is still being built after this start ({b.get('for_s', 0)} s so far). "
+                                      "The app is up and /health answers; /ready turns 200 when the build is done."))
+    elif b["state"] == "failed":
+        out.append(("index_failed", f"the knowledge index failed to build at start ({b.get('error')}); see the service log, fix the cause and restart"))
+    try:
+        from . import storage_guard as _sg
+        why = _sg.low_reason()
+        if why: out.append(("storage_low", why))
+    except Exception: pass
+    try:
+        from . import live_ops as _lo
+        if _lo.production():
+            on = [n for n in TEST_SWITCHES if (os.environ.get(n) or "").strip() == "1"]
+            if on: out.append(("test_switch_on", "test switch on in production: " + ", ".join(on) + " must be unset (it opens draft previews "
+                               "to anyone / replaces the model with a stub). Remove it from the environment and restart."))
+    except Exception: pass
+    return out
+def _blocked_answer(bl):
+    st = {}
+    try:
+        from . import storage_guard as _sg; st = {"storage": _sg.state()}
+    except Exception: pass
+    return {"ready": False, "status": bl[0][0], "reason": " | ".join(r for _, r in bl), "reasons": [r for _, r in bl],
+            "blocked_by": [c for c, _ in bl], "index_build": index_build_state()["state"], **st}
 @app.get("/ready")
 async def ready_route():   # P0-07: answers on the event loop from the last "ready"; only a miss computes in the threadpool
+    bl = _ready_blockers()
+    if bl:
+        _READY.update(at=0.0, body=None)   # a cached "ready" from before the gate closed is never served after it opens again
+        return JSONResponse(_blocked_answer(bl), status_code=503)
     r = _ready_cached()
     if r is not None: return r
     from starlette.concurrency import run_in_threadpool
@@ -806,6 +893,9 @@ def ready():
     """C-05 / B-5: readiness is the PROCESS's, never the caller's. A signed-in member's request is bound to their own database and
     (empty) index, which made /ready 503 for every member; the checks now run with no tenant bound (the platform database and the
     owner index). P0-07: served from the last "ready" answer while a background refresh runs (route: ready_route)."""
+    bl = _ready_blockers()
+    if bl:
+        _READY.update(at=0.0, body=None); return JSONResponse(_blocked_answer(bl), status_code=503)
     hit = _READY["body"]; age = time.time() - _READY["at"]
     if hit is not None:   # v4 B3: any age
         # P0-06 / AG-35: a cached "ready" is served only while the job-worker source is still fresh (a cheap heartbeat read). A stale
@@ -821,12 +911,18 @@ def ready():
     return JSONResponse(body, status_code=code)
 def _ready_compute():
     from . import tenancy as _tn
+    bl = _ready_blockers()   # also on the background refresh: a gate that closed since the last answer clears the cached "ready"
+    if bl:
+        _READY.update(at=0.0, body=None); return 503, _blocked_answer(bl)
     tok = _tn._CUR.set(None); dtok = db.bind(__import__("pathlib").Path(db.DB))
     try:
         jw, src = _job_workers()
         checks = {"db": bool(db.q("SELECT 1 x", one=True)), "index": index.get_index().N > 0, "workers": jw, "workers_source": src,
-                  "embeddings": STATE["embeddings"], "llm": llm.status(probe=False)["state"], **_live_status()}
+                  "embeddings": STATE["embeddings"], "llm": llm.ready_state(), **_live_status()}   # audit 596 item 26: disabled (config) | no_key | unreachable | ...
     finally: db.unbind(dtok); _tn._CUR.reset(tok)
+    try:
+        from . import storage_guard as _sg; checks["storage"] = _sg.state()   # audit 596 item 15: free space is part of the answer
+    except Exception: checks["storage"] = {"ok": None}
     try:   # R13 / B6: LFS payloads still pointer files (git lfs install never ran) are said plainly, with the fix, and are not "ready"
         from . import lfs_check as _lfs
         _ls = _lfs.state()
@@ -892,9 +988,18 @@ def door():   # the locked public front door (public_proxy) answers this itself 
     return {"public": False}
 
 _API_HEALTH = {}   # c87 E-18: the readiness payload (index size, model status) is cached per workspace for 15 s; uptime monitors use /healthz
+def _health_detail_allowed(request):
+    """Audit of 596beae5, item 22. In production (OPERATOR_ENV=production, or the public host) the ledger state, the cap, the chunk
+    count and the model state are for the signed-in platform owner only; everyone else gets {"ok": true}. Outside production the full
+    body is unchanged (local development and the test suite read it)."""
+    from . import live_ops as _lo, public_edge as _pe
+    if not (_lo.production() or _pe.public_host()): return True
+    try: return _pe._platform_owner(request)
+    except Exception: return False
 @app.get("/api/health")
-async def api_health():   # C-24: async; a cache hit answers on the event loop, a miss computes in the threadpool
+async def api_health(request: Request = None):   # C-24: async; a cache hit answers on the event loop, a miss computes in the threadpool
     from . import tenancy as _tn
+    if request is not None and not _health_detail_allowed(request): return {"ok": True}   # no session cookie = no database read (public_edge does the same check)
     key = ((_tn.current() or {}).get("id") or "main"); hit = _API_HEALTH.get(key)
     if hit:   # P0-07 / v4 B3: serve the last answer at any age; refresh in the background once it's 15 s old
         if time.time() - hit[0] >= 15: _refresh_bg(f"api_health:{key}", _api_health_compute, key)
@@ -1017,8 +1122,9 @@ def owner_notes(q: str = "", k: int = 5, u=Depends(R("settings"))):
             hits.append((sc, c))
     hits.sort(key=lambda x: -x[0])
     db.audit(u["username"], "owner_notes_read", "owner_only", q[:100])
-    return {"visibility": "owner_only", "docs": [d["title"] for d in docs],
-            "results": [{"title": c.title, "lines": f"{c.line_start}-{c.line_end}", "score": sc, "text": c.text} for sc, c in hits[:max(1, min(k, 20))]]}
+    from . import server_paths as _sp   # audit 596 item 22: a title or a note that quotes a server path shows the file name, never the host's folders
+    return _sp.scrub_host_paths({"visibility": "owner_only", "docs": [d["title"] for d in docs],
+            "results": [{"title": c.title, "lines": f"{c.line_start}-{c.line_end}", "score": sc, "text": c.text} for sc, c in hits[:max(1, min(k, 20))]]})
 SOURCE_MAX_LINES = 60   # F-140: one read shows at most this many lines, even for the owner
 
 @app.get("/api/source")
@@ -1378,7 +1484,11 @@ def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queu
     else: where.append("status!='archived_demo'")
     if kinds: where.append(f"agent IN ({','.join('?' * len(kinds))})"); args += list(kinds)
     rows = db.q("SELECT * FROM queue" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY id DESC LIMIT ? OFFSET ?", args + [limit, offset])
-    for r in rows: r["meta"] = json.loads(r["meta"] or "{}")
+    from . import recipients as _rcp
+    for r in rows:
+        r["meta"] = json.loads(r["meta"] or "{}")
+        if r.get("status") in db.OPEN and _rcp.problem(r):   # audit 596beae5 item 3: the card says so and Approve is disabled
+            r["needs_recipient"] = True; r["approve_disabled"] = True; r["approve_disabled_reason"] = _rcp.NEEDS
     return rows
 QUEUE_REVISE_SYS = ("You revise one draft message or asset that is waiting for human approval. Apply the member's instruction and return JSON only: "
     '{"body": "<the full revised draft>", "summary": "<one short line on what changed>"}. Keep the same recipient, purpose, facts, names, links and placeholders '
@@ -1387,6 +1497,7 @@ QUEUE_REVISE_SYS = ("You revise one draft message or asset that is waiting for h
 @app.post("/api/queue/{qid}/revise")
 def queue_revise(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
     """Customise with AI (t208u): rewrite a pending draft from a free-text instruction. It stays a pending draft (approval-gated); the earlier text is kept."""
+    _input_types.text_fields(p, "instruction")   # audit 596 item 21: a list / number here was turned into text by str(); it is a 422
     instr = str(p.get("instruction") or "").strip()[:800]
     if not instr: raise HTTPException(400, "Tell me what to change, e.g. 'shorter and warmer, one question at the end'.")
     item = db.q("SELECT * FROM queue WHERE id=?", (qid,), one=True)
@@ -1461,6 +1572,17 @@ def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
     item = db.q("SELECT kind FROM queue WHERE id=?", (qid,), one=True)
     from . import spend_guard as _SG
     if item and _SG.owner_only_kind(item["kind"]) and u["role"] != "owner": raise HTTPException(403, "Only the workspace owner can approve this: it sends, spends or changes a connected account")
+    if item and p["decision"] == "approved":
+        _full = db.q("SELECT * FROM queue WHERE id=?", (qid,), one=True)
+        from . import recipients as _rcp
+        if _full and _full.get("status") in db.OPEN and _rcp.problem(_full):   # audit 596beae5 item 3: nobody to send it to
+            db.audit(u["username"], "approve_refused_no_recipient", f"queue:{qid}", str(_full.get("recipient") or "")[:80])
+            raise HTTPException(409, _rcp.REFUSAL)
+        if _full and _full.get("status") == "blocked_guardrail" and p.get("body") is None:   # item 13: a held item is not approvable as it stands
+            _g = (json.loads(_full.get("meta") or "{}").get("guardrail") or {})
+            from .guardrails import plain_flags as _pf
+            _why = "; ".join(_pf(list(dict.fromkeys(f["rule"] for f in _g.get("flags") or [])))) or "the copy rules flagged it"
+            raise HTTPException(409, f"This draft is held by the copy rules, so it was not approved: {_why}. Edit the wording, then approve.")
     try:
         with _SG.human_tap(u, "queue", f"queue:{qid}"):   # this request IS the person's tap on this one card
             r = db.decide(qid, p["decision"], u["username"], p.get("note", ""), p.get("body"))
@@ -1856,9 +1978,14 @@ app.add_middleware(_domain_routes.HostRouter)   # registered funnel domain in Ho
 from . import edge_guard as _edge_guard; app.add_middleware(_edge_guard.EdgeGuard)   # G1: member pages sandboxed / pages domain; G9: HEAD on public pages
 from . import live_ops as _live_ops_guard
 _live_ops_guard.install_production_guard(app)   # section 17: seed/reset/sample/simulate routes answer 403 in production (outermost)
+from . import storage_guard as _storage_guard; _storage_guard.install(app)   # audit 596 item 15: a full data disk is 507 "storage full", never 500 or a reset connection
 from . import csrf_guard as _csrf_guard; _csrf_guard.install(app)   # P0-09: inside public_edge (its 403 gets HSTS) and the request log
 from . import public_edge as _public_edge; _public_edge.install(app, config.BRAND)   # inside the request log (added before it), so edge refusals are logged too
 from . import request_log as _request_log; app.add_middleware(_request_log.RequestLogMiddleware)   # one redacted JSON line per API request; added last so it wraps the guard too
+# Audit 596 item 35 (FALLBACK ONLY, changes no handler above): after _unhandled has answered an unknown error with its JSON 500,
+# Starlette raises the error again and uvicorn then closes the keep-alive connection ("a connection reset follows the fuzz 500s").
+# This outermost layer logs that late re-raise and returns normally, so the 500 is the whole story and the connection stays open.
+from . import quiet_500 as _quiet_500; _quiet_500.install(app)
 def _boot_warm():
     """v4 B3: warm the probe caches in each worker at boot, so the first /ready, /readyz, /api/health hit is already cached. On Render
     only, and never under pytest (like the footage sweeper and the connector probe below): every test sign-up with RENDER=true runs

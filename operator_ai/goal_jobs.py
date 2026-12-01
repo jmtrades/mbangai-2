@@ -16,6 +16,7 @@ reporting) that reached intake was planned and run on the qualification template
 Handlers take goal_engine.Ctx and are registered by goal_engine (HANDLERS / VERIFY / META) so they run through the same step wrapper:
 prerequisites, account drift, plan approval, verification, effect ledger."""
 from __future__ import annotations
+from . import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 import json, re
 from . import db, goals
 
@@ -177,7 +178,11 @@ def steps(outcome, S):
     if outcome == "ads_launch":
         body = [S("account", "ads_account", "researcher", "Check which ad account this would run in (PRACTICE or LIVE)", ["inspect"], artifacts=["ad account mode"],
                   acceptance="the mode is read from the account gates and labelled; a practice account is never presented as live", verify="meta_ads.mode read"),
-                S("creatives", "ads_creatives", "builder", "Collect your finished ad creatives", ["inspect"], artifacts=["creative list"],
+                # audit 596 item 8: the plan had no creative step, so a member with no finished ad always ended "partial"
+                S("make", "ads_make", "builder", "Make the ad creatives from your offer when none is finished yet (designed in-house, no spend)", ["inspect"], effect="internal_record",
+                  artifacts=["ad creatives (drafts)"], acceptance="finished creatives of yours are kept as they are; otherwise the ads are made from your own offer and audience, with no invented results",
+                  verify="creative jobs finished"),
+                S("creatives", "ads_creatives", "builder", "Collect your finished ad creatives", ["inspect", "make"], artifacts=["creative list"],
                   acceptance="only finished creatives of yours are used; none is invented (no creative: this branch stops and says so)", verify="creative files exist"),
                 S("spec", "ads_spec", "strategist", "Build the launch spec: one ad per ad set, budget on each ad set, an end date", ["account", "creatives"], artifacts=["launch spec"],
                   acceptance="no spec problems; daily budget, most it can spend and end date are all fixed up front", verify="meta_ads.problems + summary caps"),
@@ -249,10 +254,32 @@ def h_ads_account(ctx):
 
 def v_ads_account(ctx, out): return {"ok": out.get("mode") in ("practice", "live"), "findings": [] if out.get("mode") in ("practice", "live") else ["ad account mode unreadable"]}
 
+def h_ads_make(ctx):
+    """Audit 596 item 8: the creative step. Finished creatives on file are used as they are; with none, the ads are made here from the
+    member's own offer (in-house render: free, nothing leaves the app). Never blocks: 'Collect creatives' is still the gate."""
+    from . import agent_meta as AM, ads_thread as AT, member_context
+    ids = (ctx.intake.get("resources") or {}).get("creative_jobs")
+    have = AM.creative_inputs(None, _user(ctx), job_ids=list(ids) if isinstance(ids, list) and ids else None)
+    if have: return {"made": 0, "found": len(have), "jobs": [], "note": f"You already have {len(have)} finished ad creative(s), so none was made."}
+    try: prof = dict(member_context.profile(_member(ctx)))
+    except Exception: prof = {}
+    made = AT.make_for_goal(_user(ctx), _text(ctx.intake), prof)
+    _GE()._put(ctx.gid, "ads:made", "ads", {"jobs": made})
+    return {"made": len(made), "found": 0, "jobs": made,
+            "note": (f"Made {len(made)} ad creative(s) from your offer (designed in-house, no spend). They are drafts until you approve the launch card." if made
+                     else "No ad creative could be made: your profile has no offer to build one from. Add your offer, or say 'make me ads' in chat.")}
+
+def v_ads_make(ctx, out): return {"ok": True, "findings": [] if (out.get("made") or out.get("found")) else ["no creative was made"]}
+
+def _made_jobs(ctx):
+    """The creative jobs the 'make' step of THIS goal finished, or None (a goal with no such record reads None, never an error)."""
+    try: return (_GE()._item(ctx.gid, "ads:made") or {}).get("jobs") or None
+    except Exception: _sw.note("goal_jobs._made_jobs"); return None
+
 def h_ads_creatives(ctx):
     from . import agent_meta as AM
     import os
-    ids = (ctx.intake.get("resources") or {}).get("creative_jobs")
+    ids = (ctx.intake.get("resources") or {}).get("creative_jobs") or _made_jobs(ctx)
     crs = [c for c in AM.creative_inputs(None, _user(ctx), job_ids=list(ids) if isinstance(ids, list) and ids else None) if c.get("path") and os.path.exists(str(c["path"]))]
     if not crs:
         # R11: the stop names the next step and offers it. Making the ads is a build (drafts, no spend); the launch still needs the card.
@@ -414,7 +441,7 @@ def h_ob_roadmap(ctx):
     rm = MO.roadmap(_member(ctx)); h = GE._h(rm)
     GE._put(ctx.gid, "ob:roadmap", "roadmap", {"roadmap": rm, "hash": h})
     try: GE._write(ctx.gid, "roadmap.md", _roadmap_md(rm))
-    except Exception: pass
+    except Exception: _sw.note("goal_jobs.h_ob_roadmap")
     bl = rm.get("blocked") or []
     return {"hash": h, "phases": [{"id": p["id"], "status": p["status"], "owner": p["owner"], "blocked_reason": p.get("blocked_reason")} for p in rm["phases"]],
             "first_phase": rm.get("first_phase"), "blocked": bl, "missing": rm.get("missing") or [],
@@ -548,7 +575,7 @@ HANDLERS = {k[2:]: v for k, v in list(globals().items()) if k.startswith("h_") a
 VERIFY = {k[2:]: v for k, v in list(globals().items()) if k.startswith("v_") and callable(v)}
 # (side effects, idempotent) for goals.TOOL_META. Every write here is an internal record guarded by its own once/read-back (the launch
 # card by the effect ledger + the stored action id; follow-up drafts by lead_followups' own "one waiting follow-up per lead" rule).
-META = {"ads_account": (False, True), "ads_creatives": (False, True), "ads_spec": (False, True), "ads_card": (True, True), "ads_follow": (False, True),
+META = {"ads_account": (False, True), "ads_make": (True, True), "ads_creatives": (False, True), "ads_spec": (False, True), "ads_card": (True, True), "ads_follow": (False, True),
         "fu_leads": (False, True), "fu_sweep": (True, True), "fu_readback": (False, True), "ob_intake": (False, True), "ob_roadmap": (False, True),
         "ob_readback": (False, True), "acct_status": (False, True), "acct_nudge": (True, True), "ful_plan": (True, True), "ful_order": (False, True),
         "ful_state": (False, True), "rep_numbers": (False, True), "rep_deliver": (True, True), "rep_readback": (False, True)}
@@ -650,6 +677,7 @@ TOPICS = {
     "evaluate": "bottleneck analysis which metric to fix first review your numbers",
     "ads_account": "ad account setup business manager pixel",
     "ads_creatives": "ad creative hook testing creatives",
+    "ads_make": "ad creative hook testing creatives",
     "ads_spec": "ad set budget testing structure one ad per ad set daily budget",
     "ads_card": "ad spend budget how much to spend testing",
     "ads_follow": "launching ads reading results when to kill an ad cost per lead",
@@ -728,7 +756,7 @@ def pack_fingerprint(ix):
     for x in index.column(ix, "id"): h.update(str(x).encode() + b"|")
     fp = "legacy-" + h.hexdigest()[:12]
     try: ix._ge_fingerprint = fp
-    except Exception: pass
+    except Exception: _sw.note("goal_jobs.pack_fingerprint")
     return fp
 
 def has_chunk(ix, chunk_id):
@@ -737,7 +765,7 @@ def has_chunk(ix, chunk_id):
     cid = str(chunk_id or ""); doc = cid.split("#")[0]
     if not doc or "#" not in cid: return False
     try: return any(str(getattr(c, "id", "")) == cid for c in index.chunks_of(ix, doc))
-    except Exception: return False
+    except Exception: _sw.note("goal_jobs.has_chunk"); return False
 
 def cites_for(ix, query, k=2):
     """Up to k chunk references for one step topic: licensed sources only, screened, not garbled, one per document."""

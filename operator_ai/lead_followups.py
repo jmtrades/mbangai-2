@@ -173,7 +173,9 @@ def _rows_for(lead_id):
     return [r for r in db.q("SELECT id, agent, kind, status, created, decided, meta FROM queue WHERE meta LIKE ?", (f'%"lead_id": {int(lead_id)}%',)) if _meta_lead(r["meta"]) == int(lead_id)]
 
 def last_contact(lead, rows):
-    ts = [lead.get("created") or 0]
+    """When something last really went OUT to this lead; 0 = never contacted. Audit 596beae5 item 5: the day the lead was added is not
+    contact (a lead added minutes ago was reported as 'recent contact' and never followed up)."""
+    ts = [0]
     for r in rows:
         if r["status"] in ("sent", "done") or (r["status"] == "approved" and delivered(r)):
             ts.append((_meta(r["meta"]).get("delivery") or {}).get("at") or r.get("decided") or r.get("created") or 0)
@@ -218,7 +220,12 @@ def draft(lead, n_days=3, now=None, owner=None, kind="follow-up", by="lead_follo
         db.audit(by, "followup_held_unknown_send", f"lead:{lid}", json.dumps({"queue_ids": unknown}))
         return {"held": "unknown_prior_send", "queue_ids": unknown}
     if not (lead.get("email") or lead.get("name")): return {"held": "no_contact_detail"}
-    if recent_cut is not None and last_contact(lead, rows) > recent_cut: return {"held": "recent_contact"}
+    if recent_cut is not None:
+        _last = last_contact(lead, rows)
+        if _last > recent_cut: return {"held": "recent_contact"}
+        # audit 596beae5 item 5: a lead added inside the window with nothing sent yet has not been contacted at all. It is not "recent
+        # contact"; it needs a first message, not a chaser (older never-contacted leads are still followed up, as before)
+        if not _last and (lead.get("created") or 0) > recent_cut: return {"held": "never_contacted"}
     from . import followup_cadence as _fc   # G22: the shared cadence; the sweep stops after its last step (no endless chasers)
     cad = _fc.days(); step = sum(1 for r in rows if _is_fu(r) and r["status"] not in ("rejected", "blocked_guardrail"))
     if kind == "follow-up" and step >= len(cad): return {"held": "cadence_done"}
@@ -261,7 +268,7 @@ def sweep(n_days=None, now=None, owner=None):
         r = draft(l, n_days, now, owner, recent_cut=cut)
         if "queue_id" in r: out.append(r["queue_id"]); continue
         skipped[r["held"]] = skipped.get(r["held"], 0) + 1
-        if r["held"] not in ("recent_contact",): held.append({"lead_id": l["id"], "reason": r["held"], **({"queue_ids": r["queue_ids"]} if r.get("queue_ids") else {})})
+        if r["held"] not in ("recent_contact", "never_contacted"): held.append({"lead_id": l["id"], "reason": r["held"], **({"queue_ids": r["queue_ids"]} if r.get("queue_ids") else {})})
     db.audit("lead_followups", "sweep", f"days:{n_days}", f"checked={len(leads)} drafted={len(out)} held={json.dumps(skipped)}")
     return {"checked": len(leads), "drafted": len(out), "queue_ids": out, "skipped": skipped, "held": held}
 

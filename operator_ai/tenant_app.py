@@ -147,6 +147,10 @@ def decide(tid: str, qid: int, request: Request, p: dict = Body(...)):
         from . import spend_guard as _SG
         if _SG.owner_only_kind(item["kind"]) and u["role"] != "owner":
             raise HTTPException(403, "Only the workspace owner can approve this: it sends, spends or changes a connected account")
+        if p.get("decision") == "approved":   # audit 596beae5 item 3: a send with no real recipient can't be approved
+            _full = db.q("SELECT * FROM queue WHERE id=?", (qid,), one=True)
+            from . import recipients as _rcp
+            if _full and _full.get("status") in db.OPEN and _rcp.problem(_full): raise HTTPException(409, _rcp.REFUSAL)
         try:
             with _SG.human_tap(u, "queue", f"queue:{qid}"):   # this request IS the person's tap on this one card
                 r = db.decide(qid, p["decision"], u["username"], p.get("note", ""), p.get("body"))

@@ -73,13 +73,19 @@ CTA_ONLY = re.compile(r"^\s*(?:book|buy|click|sign up|register|join|tap|call|get
 def _clean(v, n=60): return re.sub(r"\s+", " ", str(v or "")).strip().strip(".")[:n]
 def _lc(v): v = _clean(v); return v[:1].lower() + v[1:] if v and not re.match(r"^[A-Z]{2,}|^I\b", v) else v
 
+_NOT_TOPIC = re.compile(r"^(?:it|this|that|them|these|those|one|mine|ours|the (?:ad|ads|creative|headline|headlines|hook|hooks|offer|thing|one)|my (?:ad|ads|offer|thing))$", re.I)
+
 def brief_from(d):
     b = {k: _clean(d.get(k)) for k in ("topic", "audience", "outcome", "problem", "mechanism", "common_advice", "action", "goal", "objection", "authority", "stat", "proof", "tested", "offer")}
+    if _NOT_TOPIC.match(b["topic"]): b["topic"] = ""   # audit 596 item 8: "it" is not a topic (it made "The it plan for business owners")
     if not b["topic"]: b["topic"] = b["offer"] or b["mechanism"] or ""
     if not b["topic"]: raise ValueError("Tell me the core topic (what the offer is about), e.g. 'getting dental patients from ads'.")
-    b["audience"] = b["audience"] or "business owners"
-    b["outcome"] = _lc(b["outcome"]) or "more of the right customers"
-    b["problem"] = _lc(b["problem"]) or "inconsistent results"
+    from . import business_fit as _bf   # audit 596 item 8: who it is for comes from the member's own facts; a business that serves the public is never "business owners"
+    said = " ".join(str(d.get(k) or "") for k in ("topic", "offer", "mechanism", "outcome", "problem", "business_name", "business", "niche", "avatar"))
+    public = _bf.kind(said) == "consumer"
+    b["audience"] = b["audience"] or _bf.audience({k: d.get(k) for k in ("niche", "avatar", "icp", "offer", "business_name")}, said, default="business owners")
+    b["outcome"] = _lc(b["outcome"]) or ("the right help" if public else "more of the right customers")
+    b["problem"] = _lc(b["problem"]) or ("guesswork" if public else "inconsistent results")
     b["goal"] = _lc(b["goal"]) or _lc(b["outcome"])
     b["action"] = _lc(b["action"]) or b["topic"]
     b["mechanism"] = re.sub(r"^(?:a|an|the|my|our|your)\s+", "", _lc(b["mechanism"]), flags=re.I) or "simple system"   # templates add their own article
