@@ -239,3 +239,26 @@ Tests: tests/test_realmodel_review_r1_r13.py (64). Three older tests follow the 
 Full suite on edb66ba4 (regate13, one file per process): green. Two reds under load, both pass alone: test_L04_charge_le_shown
     (300 s timeout; 4 passed in 174 s alone) and test_cm_add_c87_ub::test_u02 (stop timing; 5 passed alone). Pushed to
     windows-local-setup only. Not merged, not deployed. R7 / R8 not yet re-run with the model on.
+
+2026-12-01 Europe/London (GMT) | Claude Code | session 19: Junior's independent review of 5f971863 (16 items) (branch windows-local-setup, not master)
+Commit 82dd4c07. Tests: tests/test_review_5f971863.py (58; 56 fail on 5f971863, 2 are controls), groups test_item01 .. test_item16.
+1  Approval clause joined by "..." is split off; the job verb routes (follow-up sweep, content plan), never the approval FAQ.
+2  goal_jobs.match: follow-ups named inside what a report covers is the report, one job.
+3  Real-pack citation test takes OPERATOR_REAL_PACK_PATH; a named pack that is missing fails, never skips. Core fix was in edb66ba4.
+4  Fulfilment / webinar documents: a resolving source or the visible uncited label (fixed in edb66ba4; tested with the reviewer's titles).
+5  Citations carry source_type course | library | third_party and its label, through to saved documents and the Sources list.
+   Judgement call: SOPs whose title page names another author are labelled third-party.
+6  coach.mark_claims puts [S#] on each sentence a cited passage states. 7 / 8 business_fit: agency hand-over lines removed from a patient
+   onboarding; VSL audience from the adapter; "Most X I speak to tell me" reworded. 6, 7, 8 tested at the deterministic nets only.
+9 / 10 / 11 already fixed in edb66ba4; tested with the reviewer's wording.
+12 showwork.fetch_page and ad_design.site_colours refuse non-http(s) schemes before any lookup or socket call.
+13 NOT reproduced: test_demo_split passes here in a shared-process run of every file before it. The five endpoints are the owner answers
+   that echoed absolute server paths, so the likely cause is a marker word in the run's temp / data path. They now name files by root
+   (operator_ai/server_paths.py). This is an inference until the reviewer's run confirms it; the test now prints what leaked.
+14 OPERATOR_KB_PACK_PATH / e2e_http_goals.py --pack-path open one built pack as-is; a signature mismatch stops before the server starts.
+15 /ready carries ks_hydration (ok | pointer_files | missing_files); both deploy docs say so. 16 /api/voice/start: consent must be JSON
+   true, the 400 names the field, docs/API_VOICE.md; the UI already sends it.
+Full suite on 82dd4c07 (regate13, Windows, one file per process, 659 files): 8490 passed, 100 skipped, 20 xfailed, no outbound call.
+   Two reds under load, both pass alone: test_L04_charge_le_shown (300 s timeout; 4 passed in 173 s alone) and
+   test_acceptance_b::TestScenario10Autonomy::test_two_different_goals... (73 passed when the file is run alone).
+   Pushed to windows-local-setup only. Not merged, not deployed. No model call was made; nothing here is a launch claim.
