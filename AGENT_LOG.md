@@ -2592,3 +2592,25 @@ Mock / demo only: every booking in tests is on the Demo calendar; the Google ada
 Not done: W0 fresh baseline (paused at 48 of 641), W0.3 socket guard, W1.2 adapters for the 7 review modules, W1.3 wiring, W1.4-W1.7, W2-W8.
 Not deployed. master untouched; the v4 fast-forward is still owed (the new file says no deploys: needs Ramsey's word).
 Open questions: "MBang" banned in member text vs brand "MBang AI"; v4 deploy vs "no deploys"; voice_clone.py vs "no cloned voice".
+
+Date/time: 2026-12-01 Europe/London, UTC+0
+Author: Claude Code
+What done: Junior's exhaustive audit of 596beae5, items 1-35, on windows-local-setup (7dadeb5c, c1842b94, e881ebf8). One publish gate
+  (every hosted publish / live-page edit / own-domain set is an approval card), reply guard against unbacked action claims, no
+  placeholder recipients (never queued, 409 on approve), follow-up turns keep their object, app-state and thread-recall answers from the
+  database, plus the high / medium / ops / low items. New modules: action_claims, recipients, thread_followups, state_answers, swallowed,
+  storage_guard, input_types, quiet_500, lead_lookup, member_facts, nav_help, brief_doc, job_noun, ads_thread, brand_copy, coach_fix,
+  capability_copy, made_today, reply_fixes; docs/ENV_VARS.md.
+Tests/results: tests/test_audit_596_*.py, 12 files, 92 tests: all pass on e881ebf8. On 596beae5: 88 fail, 4 pass (the 4 are controls
+  meant to pass before and after). Full suite on e881ebf8 (Windows, one file per process, 4 streams, 300 s cap, no loopback proxy):
+  671 files; 653 passed, 5 skip-only, 12 hit the cap, 1 failed on a 0.5 s timing assertion under load. All 13 re-run alone with a
+  900 s cap: 12 pass first time; test_acceptance_b failed Scenario10 once, passed on the second run (red on and off in earlier baselines).
+  Test totals: 8381 passed, 97 skipped, 20 xfailed in the 4-stream run, plus the 13 files alone. No Linux run from this machine.
+  Full suite on c1842b94 first: 5 real reds (recipient rule too strict for named people / short ids; test_studio and test_tenancy
+  expected the old behaviour; one gate wording hit; one stale allow-list entry), fixed in e881ebf8.
+What's next: Junior's review. Not done: the real-model run; browse.py DNS-rebinding window; unknown #/hash "do it here" still builds;
+  ai_ledger.budget_status() default cap with no ledger; CI unchanged. Google sign-in needs OPERATOR_SECRET_KEY set on Render.
+  tests/test_audit_596_inputs.py runs 136 s alone but over 300 s on a loaded machine.
+Blockers: Needs Junior (never counted as pass): Stripe test key, sandbox and live accounts, GitHub Actions billing, Render auto-deploy
+  setting, staging load test, real-host Shape A install and Docker build. Not deployed. master, main, staging, live and the rollback
+  tags untouched. Nothing here is called launch-ready.
