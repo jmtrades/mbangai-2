@@ -87,7 +87,12 @@ class GHLProvider:
     def week(self, start, end):
         """This week's figures for the report, each straight from the API: appointments booked / showed per calendar, new contacts,
         open deals by stage and the value won."""
-        ev = self.appointments(start, end)
+        # "booked this week" = made during the window (the event's dateAdded), whenever the call itself is; an event with no dateAdded
+        # counts by its start time. So the read looks ahead as well as back.
+        def _in(x):
+            try: return start.timestamp() <= _ts(x) <= end.timestamp()
+            except Exception: return False
+        ev = [e for e in self.appointments(start, end + dt.timedelta(days=60)) if (_in(e["dateAdded"]) if e.get("dateAdded") else _in(e.get("startTime")))]
         new = [c for c in self.contacts(limit=500) if c.get("dateAdded") and start.timestamp() <= _ts(c["dateAdded"]) <= end.timestamp()]
         won = [o for o in self.opportunities(status="won")]
         return {"source": self.label, "appointments": len([e for e in ev if str(e.get("appointmentStatus") or "").lower() != "cancelled"]),

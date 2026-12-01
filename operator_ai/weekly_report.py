@@ -54,7 +54,8 @@ def numbers(username, now=None):
         b = db.q("SELECT COUNT(*) n FROM bookings WHERE state='confirmed' AND updated>=? AND updated<=? AND COALESCE(mode,'')='live'", (s, e), one=True)["n"]
         out.append(_num("Calls booked on your calendar", int(b), "your connected calendar (confirmed bookings)", e))
     else:
-        out.append(_num("Calls booked on your calendar", None, "your connected calendar", e, "calendar not connected or no bookings yet"))
+        out.append(_num("Calls booked on your calendar", None, "your connected calendar", e, _gcal_why()))
+    out += crm_numbers(s, e) + ads_numbers(s, e)   # S7: GoHighLevel and Google Ads, each with where it came from, or why there is no record
     if _has("queue"):
         appr = db.q("SELECT COUNT(*) n FROM queue WHERE status='approved' AND decided>=? AND decided<=? AND COALESCE(demo,0)=0", (s, e), one=True)["n"]
         wait = db.q("SELECT COUNT(*) n FROM queue WHERE status IN ('pending','blocked_guardrail') AND COALESCE(demo,0)=0", one=True)["n"]
@@ -75,6 +76,65 @@ def numbers(username, now=None):
     return out
 
 
+NOT_CONNECTED = "not connected"
+
+def _gcal_why():
+    try:
+        from . import connections
+        return "no bookings recorded yet" if connections.has("google_calendar") else "Google Calendar is not connected"
+    except Exception: return "Google Calendar is not connected"
+
+
+def crm_numbers(s, e):
+    """S7: this week's GoHighLevel figures straight from its API (appointments per calendar, new contacts, open deals by stage,
+    deals and value won), each labelled "GoHighLevel (location name)". Not connected, or a read that failed, is said in words."""
+    try:
+        from . import crm
+        p = crm.provider()
+    except Exception: p = None
+    if p is None:
+        return [_num("GoHighLevel appointments booked", None, "GoHighLevel", e, f"GoHighLevel is {NOT_CONNECTED}"),
+                _num("GoHighLevel open deals by stage", None, "GoHighLevel", e, f"GoHighLevel is {NOT_CONNECTED}")]
+    try:
+        w = p.week(dt.datetime.fromtimestamp(s, dt.timezone.utc), dt.datetime.fromtimestamp(e, dt.timezone.utc))
+    except Exception as ex:
+        return [_num("GoHighLevel appointments booked", None, p.label, e, f"GoHighLevel did not answer ({type(ex).__name__}); nothing is shown rather than guessed")]
+    src = p.label; out = []
+    cal = ", ".join(f"{k} {v}" for k, v in w["by_calendar"].items())
+    out.append(_num("GoHighLevel appointments booked", int(w["appointments"]), f"{src}: calendar events" + (f" ({cal})" if cal else ""), e))
+    out.append(_num("GoHighLevel appointments showed", int(w["showed"]), f"{src}: calendar events marked showed", e))
+    out.append(_num("GoHighLevel new contacts", int(w["new_contacts"]), f"{src}: contacts (date added)", e))
+    if not w["by_stage"]: out.append(_num("GoHighLevel open deals by stage", None, src, e, "GoHighLevel returned no pipelines"))
+    for r in w["by_stage"]:
+        out.append(_num(f"GoHighLevel open deals: {r['pipeline']} / {r['stage']}", int(r["deals"]), f"{src}: opportunities (open, by stage)", e))
+    out.append(_num("GoHighLevel deals won", int(w["won"]), f"{src}: opportunities (status won)", e))
+    out.append(_num("GoHighLevel value won", f"{w['won_value']:,.2f}", f"{src}: opportunities (status won, monetary value)", e))
+    return out
+
+
+def ads_numbers(s, e):
+    """S7: Google Ads impressions, clicks, spend (what Google calls cost) and conversions from the area's own read (GAQL, last 7 days), labelled with the
+    customer id. Only a LIVE connection is read: the practice simulator's numbers never appear in a report."""
+    names = ("Google Ads impressions", "Google Ads clicks", "Google Ads spend", "Google Ads conversions")
+    try:
+        from . import exec_hub as hub, connections
+        hub.load_areas()
+        live = connections.has("google_ads") and hub.mode("google_ads") == "live"
+    except Exception: live = False
+    if not live: return [_num(n, None, "Google Ads", e, f"Google Ads is {NOT_CONNECTED}") for n in names]
+    try:
+        from .areas import google_ads as GA
+        ctx = hub.ctx_for("google_ads", "live")
+        rows = GA.run_perf(hub.Http("google_ads", "live", read_only=False), {}, ctx).get("rows") or []
+        cust = GA._cust(ctx)
+    except Exception as ex:
+        return [_num(n, None, "Google Ads", e, f"Google Ads did not answer ({type(ex).__name__}); nothing is shown rather than guessed") for n in names]
+    src = f"Google Ads (customer {cust}): campaigns, last 7 days"
+    if not rows: return [_num(n, None, src, e, "Google Ads returned no campaigns for this period") for n in names]
+    return [_num(names[0], sum(int(r["impressions"]) for r in rows), src, e), _num(names[1], sum(int(r["clicks"]) for r in rows), src, e),
+            _num(names[2], f"{sum(float(r['spend']) for r in rows):,.2f}", src, e), _num(names[3], round(sum(float(r["conversions"]) for r in rows), 1), src, e)]
+
+
 def build(username, now=None):
     """-> {'title', 'markdown', 'numbers', 'period'}. Plain UK English; no AI; every number sourced."""
     s, e, label = window(now)
@@ -85,7 +145,8 @@ def build(username, now=None):
         lines.append(f"| {x['name']} | {x['value']}{' (' + x['note'] + ')' if x.get('note') else ''} | {x['source']} |")
     missing = [x["name"] for x in nums if x["value"] == NO_RECORD]
     lines += ["", "## What's missing" if missing else "## Next", ""]
-    lines.append(("These have no record this week: " + ", ".join(missing) + ". Log your weekly check-in and they'll be filled in next time.")
+    lines.append(("These have no record this week: " + ", ".join(x["name"] + (f" ({x['note']})" if x.get("note") else "") for x in nums if x["value"] == NO_RECORD)
+                  + ". Connect the source, or log your weekly check-in, and they'll be filled in next time.")
                  if missing else "Everything above was recorded this week. Keep the check-in going so next week compares like for like.")
     lines += ["", f"_Period: {label} (UK time). Generated {dt.datetime.fromtimestamp(e, TZ).strftime('%a %d %b %Y %H:%M')}._"]
     return {"title": f"{TITLE}: {label}", "markdown": "\n".join(lines), "numbers": nums, "period": {"start": _iso(s), "end": _iso(e), "label": label}}

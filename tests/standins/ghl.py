@@ -61,7 +61,8 @@ class GHLStandin:
     def add_appt(self, contact_id, start, minutes=30, title="MBANG-TEST strategy call", status="confirmed"):
         aid = self._id("ap"); st = start if isinstance(start, dt.datetime) else dt.datetime.fromisoformat(start)
         self.appts[aid] = {"id": aid, "calendarId": CAL, "locationId": self.loc, "contactId": contact_id, "title": title, "appointmentStatus": status,
-                           "startTime": st.isoformat(), "endTime": (st + dt.timedelta(minutes=minutes)).isoformat()}
+                           "startTime": st.isoformat(), "endTime": (st + dt.timedelta(minutes=minutes)).isoformat(),
+                           "dateAdded": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
         return aid
     def seed(self):
         for i, (f, l, dom) in enumerate((("Ava", "Brooks (Example)", "example.invalid"), ("Leo", "Marsh (Example)", "example.invalid"), ("Maya", "Okafor (Example)", "example.invalid"),
@@ -210,7 +211,7 @@ class GHLStandin:
         aid = self._id("ap")
         self.appts[aid] = {"id": aid, "calendarId": b["calendarId"], "locationId": self.loc, "contactId": b["contactId"], "title": b.get("title"),
                            "appointmentStatus": b.get("appointmentStatus") or "confirmed", "startTime": b.get("startTime"), "endTime": b.get("endTime"),
-                           "toNotify": b.get("toNotify", True)}   # HighLevel's default is true: confirmations + automations run
+                           "toNotify": b.get("toNotify", True), "dateAdded": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}   # HighLevel's default is true: confirmations + automations run
         return 201, self.appts[aid]
     # ---- workflows, conversations
     def get_workflows(self, q, b): return 200, {"workflows": self.workflows}
