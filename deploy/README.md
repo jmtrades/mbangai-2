@@ -116,6 +116,7 @@ UNBUILT: no Docker build or Render deploy has run yet. Dockerfile path `deploy/D
 
 - The image carries the committed knowledge store at `/opt/knowledge_store`. On first boot `deploy/entrypoint.sh` copies it to `$OPERATOR_KNOWLEDGE_STORE` (default `/data/knowledge_store`) when that path does not exist yet. Later boots never overwrite it.
 - The entrypoint starts as root only to give the disk to the `operator` user (uid 10001), then runs everything as that user.
+- Git LFS: the knowledge store's 8 large payloads are Git LFS objects. On a fresh clone run `git lfs install && git lfs pull` (the two together: without `git lfs install` git leaves ~130-byte pointer files and the pull does nothing useful). `/ready` reports it: `ks_hydration` is `ok`, `pointer_files` or `missing_files`, `lfs` carries the counts, and pointer files make `/ready` answer 503 with the reason and the fix. The startup log says the same. `scripts/ks_hydration_check.py` is the full check (it also hashes every payload).
 - If Render's clone did not include the Git LFS payloads, the build logs say so, and on first boot `scripts/ks_lfs_fetch.py` downloads the 8 payloads from GitHub's LFS service and checks each sha256. That needs `OPERATOR_KS_LFS_TOKEN`, a read-only token for the repository, set as a Render secret. With no pointers it makes no request.
 - The store is about 2.3 GB (1.0 GB of LFS payloads). Size the disk for that, the embedding cache, the databases and `/data/backups`.
 - Render health check path: `/health`. The app listens on `$PORT` (8850 when set so).

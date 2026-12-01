@@ -129,13 +129,14 @@ def drive_status(u=Depends(R("drive"))):
     from . import connections, config
     from pathlib import Path
     has = connections.has("drive")
-    inbox = str(Path(config.DATA_DIR) / "drive_inbox")
+    from . import server_paths
+    inbox = server_paths.show(Path(config.DATA_DIR) / "drive_inbox")   # item 13: "<data>/drive_inbox" (the server's data folder), never the host's absolute path
     return {"staged": drive_sync.staged(), "connected": has,
             "adapter": "google-drive" if has else "local_folder",
             "local_inbox": inbox,
             "needs": None if has else None,  # local folder is the working path; Google key optional
             "note": ("Google Drive connected." if has else
-                     f"Practice/local path: drop .txt/.md/.csv into {inbox} and Sync. Live Google Drive still needs the vault key later.")}
+                     f"Practice/local path: drop .txt/.md/.csv into {inbox} (the drive_inbox folder in the server's data directory) and Sync. Live Google Drive still needs the vault key later.")}
 @router.post("/api/owner/drive/sync")
 def drive_run(u=Depends(R("drive"))):
     try: return drive_sync.sync(u["username"])

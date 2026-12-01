@@ -5,6 +5,8 @@ Prints one PASS / FAIL line per check and exits 1 on any FAIL. Nothing is sent o
     python scripts/e2e_http_goals.py                      # newest kbpack_<sig> under data/ if there is one, else the course-only index
     python scripts/e2e_http_goals.py --sig 39705b8a4cfe --pack-root /path/to/live/data --kb-dir /path/to/live/data/kb
     python scripts/e2e_http_goals.py --course-only        # the small index the server builds itself (kbpack_legacy)
+    python scripts/e2e_http_goals.py --pack-path /path/to/data/kbpack_39705b8a4cfe --knowledge-store /path/to/knowledge_store
+                                                          # prove ONE named, already built pack: opened as it is, never rebuilt
 
 Which knowledge pack the server answers from:
   * the full pack kbpack_<sig> is opened only when the server's own knowledge signature equals <sig>. The signature hashes the enabled
@@ -13,6 +15,11 @@ Which knowledge pack the server answers from:
   * with no KB documents the server builds the course-only index (kbpack_legacy) inside the temp dir. A plan then says
     scope "course_only" and names it "legacy-<fingerprint>". That is a FAIL here unless --course-only was asked for, because ids from
     that index are not ids of a full pack.
+  * --pack-path <dir> opens that existing built pack as-is (OPERATOR_KB_PACK_PATH), under the signature in its own meta.json, whatever
+    this box's document signature is today. Use it when the live store has moved on (new documents ingested) and the pack you want to
+    prove is an older one. Nothing is rebuilt. With --sig as well, the two must agree or the run stops before the server starts.
+  * with --sig (no --pack-path) the server's own signature is worked out FIRST. If it is not <sig> the run stops there and says so;
+    it does not let the server build a different pack and then fail the check.
 Every cited chunk id is checked against the pack THE PLAN NAMES (plan.knowledge.pack / .sig), opened from the server's data dir."""
 import argparse, json, os, secrets, socket, subprocess, sys, tempfile, time
 from pathlib import Path
@@ -25,9 +32,18 @@ ap.add_argument("--sig", help="signature of the full pack the server must open (
 ap.add_argument("--pack-root", default=str(REPO / "data"), help="directory that holds kbpack_<sig> (default: <repo>/data)")
 ap.add_argument("--kb-dir", default=None, help="OPERATOR_KB_DIR the pack was built with (default: <pack-root>/kb)")
 ap.add_argument("--knowledge-store", default=os.environ.get("OPERATOR_KNOWLEDGE_STORE") or str(REPO / "data" / "knowledge_store"))
+ap.add_argument("--pack-path", default=None, help="an existing built pack directory (holds meta.json) to open as-is; nothing is rebuilt")
 ap.add_argument("--course-only", action="store_true", help="expect the course-only index (no full pack linked)")
 A = ap.parse_args()
 PACK_ROOT = Path(A.pack_root); SIG = A.sig or A.sig_pos
+PIN = Path(A.pack_path).resolve() if A.pack_path else None
+if PIN is not None:
+    if A.course_only: raise SystemExit("--pack-path and --course-only cannot be used together")
+    if not (PIN / "meta.json").exists(): raise SystemExit(f"--pack-path {PIN}: no built pack there (meta.json is missing). Nothing was built.")
+    pin_sig = json.loads((PIN / "meta.json").read_text()).get("sig")
+    if not pin_sig: raise SystemExit(f"--pack-path {PIN}: this pack has no signature (it is a course-only index); use --course-only for that")
+    if SIG and SIG != pin_sig: raise SystemExit(f"--sig {SIG} does not match the pack at {PIN} (its meta.json says {pin_sig}). Nothing was started.")
+    SIG = pin_sig
 if not SIG and not A.course_only:
     found = []
     for d in PACK_ROOT.glob("kbpack_*"):
@@ -40,7 +56,11 @@ tmp = Path(tempfile.mkdtemp(prefix="opai_e2e_")); data = tmp / "data"; data.mkdi
 env = dict(os.environ, OPERATOR_DATA_DIR=str(data), OPERATOR_LOG_DIR=str(data / "logs"), OPERATOR_DISABLE_LLM="1", OPERATOR_KS_NO_FLAGS="1", PYTHONUTF8="1",
            OPERATOR_KNOWLEDGE_STORE=A.knowledge_store, OPERATOR_KB_BUILDER="off", OPERATOR_UPKEEP="0", PYTHONPATH=str(REPO), OPERATOR_PW_ITERATIONS="1000")
 for k_ in ("OPERATOR_SECRETS_FILE", "OPERATOR_DEMO_DB", "OPERATOR_KB_DIR"): env.pop(k_, None)
-if SIG:
+if PIN is not None:
+    env["OPERATOR_KB_PACK_PATH"] = str(PIN)   # the server opens exactly this pack, read-only, and never builds another
+    if A.kb_dir: env["OPERATOR_KB_DIR"] = str(Path(A.kb_dir))
+    print(f"pinned pack: {PIN} (signature {SIG}); opened as-is, no rebuild")
+elif SIG:
     src_pack = PACK_ROOT / f"kbpack_{SIG}"
     if not (src_pack / "meta.json").exists(): raise SystemExit(f"no pack at {src_pack}")
     link = data / f"kbpack_{SIG}"
@@ -49,6 +69,16 @@ if SIG:
     # The KB is read from the knowledge store's view when OPERATOR_KB_DIR is the store's sync source (<data>/kb; the directory itself
     # need not exist). With the temp dir's own default (<tmp>/data/kb) the KB corpora are off and the server builds the course-only index.
     env["OPERATOR_KB_DIR"] = str(Path(A.kb_dir) if A.kb_dir else PACK_ROOT / "kb")
+if SIG and PIN is None:
+    # Before anything starts: is <sig> the signature this server would work out for itself? If not, say so and stop. (It used to start,
+    # see a different signature, build that one, and only then fail the "opened the pack that was asked for" check.)
+    pre = subprocess.run([PY, "-c", "from operator_ai import index; print('SIG=' + str(index._signature()))"], cwd=str(REPO), env=env, capture_output=True, text=True)
+    got = next((l[4:] for l in pre.stdout.splitlines() if l.startswith("SIG=")), None)
+    if got != SIG:
+        print(f"FAIL the server's knowledge signature here is {got}, not {SIG}: the documents under --kb-dir / --knowledge-store are not the ones "
+              f"kbpack_{SIG} was built from (new packs ingested since?). Nothing was started and nothing was rebuilt.\n"
+              f"     To prove that exact pack, open it as-is:  python scripts/e2e_http_goals.py --pack-path {PACK_ROOT / ('kbpack_' + SIG)} --knowledge-store {A.knowledge_store}")
+        print("RESULT FAILURES | server not started"); sys.exit(1)
 s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
 log = open(tmp / "server.log", "wb")
 def start(): return subprocess.Popen([PY, "-m", "uvicorn", "operator_ai.app:app", "--host", "127.0.0.1", "--port", str(port)], cwd=str(REPO), env=env, stdout=log, stderr=subprocess.STDOUT)
@@ -154,7 +184,7 @@ try:
     else: line(pk_name == "kbpack_legacy" and str(pk_sig).startswith("legacy-") and pk_scope == "course_only", "course-only run: the plan says so and names the index by its own fingerprint", f"{pk_name} sig={pk_sig}")
     sys.path.insert(0, str(REPO)); os.environ.update({k_: env[k_] for k_ in ("OPERATOR_DATA_DIR", "OPERATOR_KS_NO_FLAGS", "OPERATOR_KNOWLEDGE_STORE", "OPERATOR_DISABLE_LLM", "OPERATOR_KB_DIR") if k_ in env})
     from operator_ai import kbstore, index, goal_jobs
-    d = data / str(pk_name)
+    d = PIN if PIN is not None else data / str(pk_name)
     if not (d / "meta.json").exists(): line(False, f"the pack the plans name exists in the server's data dir ({d})")
     else:
         meta = json.loads((d / "meta.json").read_text()); ix = kbstore.PackedIndex(d)

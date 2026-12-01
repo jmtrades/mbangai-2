@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 
 export interface Capability { key: string; stage: string; group: string; title: string; makes: string; starters: string[]; screen: string; outbound: boolean }
 export interface Caps { brand: string; capabilities: Capability[] }
-export interface DelivSource { ref: string; title?: string; method?: string; kind?: string; file?: string; lines?: string; quote?: string }
+export interface DelivSource { ref: string; title?: string; method?: string; source_type?: "course" | "library" | "third_party"; source_label?: string; kind?: string; file?: string; lines?: string; quote?: string }
 export interface Deliverable {
   id: number; owner: string; skill: string; title: string; request: string; markdown: string; sources: DelivSource[]; created: number; demo: number;
   stage: string; skill_title: string; run_id?: number; site?: import("@/components/SiteCard").Site | null;

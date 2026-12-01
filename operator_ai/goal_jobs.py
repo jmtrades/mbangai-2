@@ -53,7 +53,23 @@ R_CLIENT = re.compile(r"\bfor\s+(?:my\s+|our\s+|the\s+)?client[:,]?\s+([A-Z0-9][
 def match(text):
     """Job ids (built and not built) named in the goal text, in a fixed order. 'No paid ads' is a rule, not an ads job."""
     t = _NEG_ADS.sub(" ", str(text or ""))
-    return [k for k, rx in _PATTERNS if rx.search(t)]
+    found = [k for k, rx in _PATTERNS if rx.search(t)]
+    if "reporting" in found and "followup_lifecycle" in found and _report_covers_followups(t): found.remove("followup_lifecycle")
+    return found
+
+_PAT = dict(_PATTERNS)
+_R_REPORT_OF = re.compile(r"\b(?:reports?|summar(?:y|ies)|round-?ups?|digests?)\b\s*(?:of|on|showing|covering|with|about|for|:)", re.I)
+
+def _report_covers_followups(t):
+    """Review of 5f971863, item 2: 'Prepare a weekly report of enquiries, bookings and follow-ups for the owner' is ONE job, the report.
+    True when every follow-up wording in the text sits inside what a report is asked to cover (after 'report of / on / showing ...', same
+    sentence), so 'follow-ups' is a line of the report and not a second job. 'Follow up my leads and send me a weekly report' keeps both."""
+    m = _R_REPORT_OF.search(t)
+    if not m: return False
+    end = len(t)
+    stop = re.search(r"[.!?;\n]", t[m.end():])
+    if stop: end = m.end() + stop.start()
+    return all(m.end() <= f.start() < end for f in _PAT["followup_lifecycle"].finditer(t))
 
 def not_built_message(keys):
     what = " and ".join(NOT_BUILT[k][0] for k in keys)
@@ -668,6 +684,11 @@ def pack():
     """(index, info) for the knowledge pack this process answers from. Never builds an index: with no pack it returns (None, why)."""
     from . import index, config, kbstore
     ix = index._INDEX
+    import os
+    pin = os.environ.get("OPERATOR_KB_PACK_PATH")
+    if pin and getattr(ix, "pinned_from", None) != pin:   # item 14: a named pack is opened as it is, or the plan says why it could not be
+        try: ix = index._pinned_index(pin)
+        except Exception as e: return None, {"status": "unavailable", "why": f"the pinned knowledge pack could not be opened ({type(e).__name__}: {str(e)[:160]})"}
     if ix is None:
         try:
             if not any(config.DATA_DIR.glob("kbpack_*/meta.json")): return None, {"status": "unavailable", "why": "no knowledge pack on this machine"}
@@ -690,6 +711,7 @@ def pack():
     full = isinstance(sig, str) and bool(sig)
     info = {"status": "ok", "pack": f"kbpack_{sig}" if full else "kbpack_legacy", "sig": sig if full else pack_fingerprint(ix),
             "scope": "full" if full else "course_only", "chunks": int(n) if n is not None else None}
+    if getattr(ix, "pinned_from", None): info["pinned"] = True   # opened as-is from OPERATOR_KB_PACK_PATH, not chosen by this box's signature
     if not full:   # said on the plan, never implied: this process answers from the course-only index, not the full knowledge pack
         info["scope_note"] = ("course-only index (kbpack_legacy): the wider knowledge library is not switched on for this data directory, so these ids "
                               "resolve in this index and not in a full kbpack_<signature>")

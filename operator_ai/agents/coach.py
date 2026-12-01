@@ -351,6 +351,9 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         answer = _mg.strip_pointers(answer)
     elif answer:   # R6: each claim keeps its [S#]; a marker whose citation was dropped above goes with it
         answer = keep_refs(answer, [c.get("ref") for c in cites])
+        _before = len(tools.REF.findall(answer))
+        answer = mark_claims(answer, cites)   # item 6: an answer whose writer left the markers out gets them where a cited passage states the claim
+        if len(tools.REF.findall(answer)) > _before: r.note(f"Inline markers: {len(tools.REF.findall(answer)) - _before} claim(s) matched to the cited passage that states them.")
     translated = False
     if src_lang != "en" and answer and (not note or demo_ai):   # AI budget on: translate the cited answer into the student's language (row 34)
         from .. import translate as _tr
@@ -468,6 +471,22 @@ def keep_refs(text, refs):
         keep = [x.strip() for x in re.split(r"[,;]", m.group(1)) if x.strip() in refs]
         return "[" + ", ".join(keep) + "]" if keep else ""
     return re.sub(r"[ \t]+([.,;:!?])", r"\1", tools.REF.sub(_f, text or ""))
+
+def mark_claims(text, cites):
+    """Review of 5f971863, item 6: 20 of 20 coach answers carried citations and no inline [S#], so no claim could be traced to its source.
+    When the answer carries citations but not one marker, each sentence of 40+ characters gets the ref of the ONE cited passage that
+    states its words (tools.support_citations: no AI, idf-weighted word overlap). A sentence no cited passage supports stays unmarked:
+    a marker is never invented. An answer that already has markers is left exactly as it is."""
+    if not text or not cites or tools.REF.search(text): return text
+    ev = [c for c in cites if isinstance(c, dict) and c.get("ref") and c.get("quote")]
+    if not ev: return text
+    out = []
+    for line in text.split("\n"):
+        st = line.lstrip()
+        if not st or st.startswith(("#", ">", "|")): out.append(line); continue
+        parts = re.split(r"(?<=[.!?])[ \t]+(?=[A-Z0-9\"'(])", line)
+        out.append(" ".join(tools.support_citations("\n".join(parts), ev).split("\n")))
+    return "\n".join(out)
 
 def final_rescrub(known=""):
     """The coach's own non-dropping clean-ups, re-applied to a sentence the meaning guard restores."""

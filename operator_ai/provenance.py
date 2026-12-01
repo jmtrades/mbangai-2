@@ -15,7 +15,15 @@ CONFIRMED, UNCONFIRMED = "mbang_confirmed", "source_unconfirmed"
 #   a course lesson / SOP / portal module that is not confirmed as the programme's own -> NEUTRAL (taught in the course, source unconfirmed)
 #   anything that is not a course lesson (notes, reading, summaries of outside material, public videos) -> REFERENCE
 NEUTRAL = "Taught in the course (source unconfirmed)"      # unconfirmed course material with no named method
-REFERENCE = "Reference material (outside source, not a course lesson)"
+# Review of 5f971863, item 5: every citation says which of THREE things it is, in its label and in `source_type`:
+#   course       a lesson / SOP / portal module of the course
+#   library      the programme's wider library (the licensed ads library, the owner's notes and public videos): not a course lesson
+#   third_party  outside material (a book summary, a web article, another author's public content)
+THIRD_PARTY = "Third-party material (outside source, not a course lesson)"
+LIBRARY = "Library material (not a course lesson)"
+REFERENCE = THIRD_PARTY                        # older name
+SOURCE_TYPES = ("course", "library", "third_party")
+SOURCE_LABELS = {"course": "Course lesson", "library": "Library material", "third_party": "Third-party material"}
 COURSE_CORPORA = ("course", "sops", "kajabi")
 _OUTSIDE = re.compile(r"\b(?:book|books|summar(?:y|ies)|article|articles|blog|recommended (?:material|reading)|reading list|further reading|podcast|newsletter)\b", re.I)
 _COURSE_HOST = re.compile(r"kajabi|wistia|skool", re.I)
@@ -31,6 +39,38 @@ def source_class(c):
     stem = str(getattr(c, "path", "") or "").replace("\\", "/").rsplit("/", 1)[-1].replace("_", " ")
     return "reference" if _OUTSIDE.search(f"{title} {stem}") else "course"
 OWN = "Programme method"                      # label for material he has confirmed as his own
+
+def _is_outside(c):
+    """A book summary, an article, a reading list: outside material by its own title / document type, whatever folder it sits in."""
+    if getattr(c, "kind", "") == "article" and str(getattr(c, "doc_type", "") or "") in ("reading", "summary", "article", "show_notes"): return True
+    title = f"{getattr(c, 'title', '')} {getattr(c, 'internal_title', '')}"
+    stem = str(getattr(c, "path", "") or "").replace("\\", "/").rsplit("/", 1)[-1].replace("_", " ")
+    key = stem.rsplit(".", 1)[0].lower().replace(" ", "_")
+    if key in BOOK_SOPS or (key in OTHER_AUTHOR_SOPS and "/sops/" in "/" + str(getattr(c, "path", "") or "").replace("\\", "/")): return True
+    return bool(_OUTSIDE.search(f"{title} {stem}"))
+
+# SOP files in the store that are digests of other authors' published books (the title IS the book's title). They are kept with the
+# programme's SOPs but are third-party material, never "taught in the course" as the programme's own lesson.
+BOOK_SOPS = {"boron_letters", "breakthrough_advertising", "cashvertising", "copywriting_secrets", "tested_advertising_methods"}
+# SOP files under sops/ whose own title page names another author ("Presented By Jeremy Haynes"), read from the store on 2026-11-30.
+# The programme hands them out, but they are that author's documents: third-party, whatever the folder.
+OTHER_AUTHOR_SOPS = {"ad_diversification", "ad_scaling", "book_funnel", "challenge_funnel", "confirmation_page", "direct_response_ad_creation",
+                     "email_matrix", "emergency_revenue", "forester", "hammer_them", "if_this_then_that", "mastering_webinars", "messaging_mastery",
+                     "thunderdome", "venus_fly_trap"}
+
+def source_type(c):
+    """'course' | 'library' | 'third_party' for any chunk (item 5). Never 'course' for a book summary, a web article or another
+    author's material, whatever folder it sits in."""
+    lic = getattr(c, "licence_status", "owner") or "owner"
+    corpus = getattr(c, "corpus", "course") or "course"
+    if corpus == "ads_library": return "library"                      # the licensed ads library (kb_sources.LIBRARY)
+    if lic != "owner": return "third_party"                           # another author's public material
+    if corpus == "owner_public": return "library"                     # the owner's own public videos: his, but not a course lesson
+    if _is_outside(c): return "third_party"
+    if corpus in COURSE_CORPORA:
+        url = str(getattr(c, "url", "") or "")
+        return "third_party" if url and not _COURSE_HOST.search(url) else "course"
+    return "library"                                                  # the owner's notes and digests
 
 # Named methods: key -> (pattern, neutral label, status, internal basis). Order matters only for display.
 METHODS = {
@@ -76,7 +116,7 @@ def for_chunk(c):
     unconf = [k for k in named if METHODS[k][2] == UNCONFIRMED]
     prov = UNCONFIRMED if unconf or doc == UNCONFIRMED else CONFIRMED
     if prov == CONFIRMED: label = OWN
-    else: label = METHODS[unconf[0]][1] if unconf else (METHODS[named[0]][1] if named else (REFERENCE if source_class(c) == "reference" else NEUTRAL))
+    else: label = METHODS[unconf[0]][1] if unconf else (METHODS[named[0]][1] if named else ({"course": NEUTRAL, "library": LIBRARY, "third_party": THIRD_PARTY}[source_type(c)]))
     return prov, label, [{"method": METHODS[k][1], "provenance": METHODS[k][2]} for k in named]
 
 # Ownership claims attached to an unconfirmed method, or a generic "MBang's method", in student-facing text.

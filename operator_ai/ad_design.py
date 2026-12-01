@@ -57,7 +57,8 @@ def site_colours(url, fetch=None, max_age=7 * 86400):
     """Brand colours from the person's own website (cached a week per workspace). Guarded GET only; None if unreadable."""
     url = (url or "").strip()
     if not url: return None
-    if not re.match(r"https?://", url): url = "https://" + url
+    if re.match(r"(?i)[a-z][a-z0-9+.\-]*:(?!\d)", url) and not re.match(r"(?i)https?://", url): return None   # file:, ftp:, data: ... are never fetched (review of 5f971863, item 12)
+    if not re.match(r"(?i)https?://", url): url = "https://" + url
     p = _kit_dir() / "site_colours.json"
     try:
         c = json.loads(p.read_text())

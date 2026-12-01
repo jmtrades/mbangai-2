@@ -27,7 +27,12 @@ def _public(host):
 def fetch_page(url, limit=3500):
     """Read one public page (no login, no bot-check bypass). Returns {url, title, text} or None."""
     import httpx
-    if not url.startswith("http"): url = "https://" + url
+    url = str(url or "").strip()
+    # Review of 5f971863, item 12: a scheme that is not http(s) (file:, ftp:, gopher:, data:, javascript:, mailto: ...) is refused BEFORE
+    # any name lookup or socket call. It used to get "https://" put in front, which turned file:///etc/passwd into a connect to host "file".
+    # "example.com:8080/x" (host:port, digits after the colon) is still a bare host and still gets https://.
+    if not url or re.match(r"(?i)[a-z][a-z0-9+.\-]*:(?!\d)", url) and not re.match(r"(?i)https?://", url): return None
+    if not re.match(r"(?i)https?://", url): url = "https://" + url
     u = urlparse(url)
     if u.scheme not in ("http", "https") or not u.hostname or not _public(u.hostname): return None
     try:

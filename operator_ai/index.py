@@ -165,11 +165,31 @@ _OWNER_LK = _threading.Lock()
 PACK_ON = lambda: _os.environ.get("OPERATOR_KB_PACK", "1") != "0"
 INLINE_MAX = lambda: int(_os.environ.get("OPERATOR_KB_INLINE_MAX", "20000"))   # corpora this small are packed/embedded in-process (tests, sandboxes)
 
+def _pinned_index(pin):
+    """Review of 5f971863, item 14: OPERATOR_KB_PACK_PATH=<directory of an existing built pack> opens THAT pack as it is, read-only, under
+    the signature in its own meta.json. Nothing is rebuilt and no build is requested, whatever this box's document signature is now, so a
+    named pack (say kbpack_39705b8a4cfe) can be proved after the live store has moved on. A path with no built pack is an error said
+    plainly; it never falls back to building a different one. For proof runs and checks, not for a serving deploy: new documents are
+    not picked up while it is set."""
+    global _INDEX
+    if _INDEX is not None and getattr(_INDEX, "pinned_from", None) == pin: return _INDEX
+    with _OWNER_LK:
+        if _INDEX is not None and getattr(_INDEX, "pinned_from", None) == pin: return _INDEX
+        from pathlib import Path
+        from . import kbstore
+        d = Path(pin)
+        if not (d / "meta.json").exists():
+            raise FileNotFoundError(f"OPERATOR_KB_PACK_PATH={pin}: no built knowledge pack there (meta.json is missing). Nothing was rebuilt in its place.")
+        pk = kbstore.PackedIndex(d); pk.pinned_from = pin
+        _INDEX = pk; return _INDEX
+
 def _owner_index(rebuild=False):
     """scale1: the owner index is ONE memory-mapped pack shared by every worker (operator_ai/kbstore.py). A worker that sees a new
     KB signature keeps serving the index it has and asks ONE separate process (scripts/kb_pack.py) to build the new pack; it never
     rebuilds a 150k-chunk index or re-embeds the corpus inside its own heap. The lock stops N request threads building at once."""
     global _INDEX
+    pin = _os.environ.get("OPERATOR_KB_PACK_PATH")
+    if pin: return _pinned_index(pin)
     sig = signature()
     if _INDEX is not None and not rebuild and getattr(_INDEX, "sig", None) == sig: return _INDEX
     with _OWNER_LK:

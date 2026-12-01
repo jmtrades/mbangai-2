@@ -72,8 +72,8 @@ def test_every_owner_get_has_zero_demo_markers(env):
     bad = {}
     for p in owner_gets(env["app"]):
         r = env["owner"].get(p)
-        n = len(MARK.findall(r.text))
-        if n: bad[p] = n
+        hits = list(MARK.finditer(r.text))
+        if hits: bad[p] = (len(hits), [r.text[max(0, m.start() - 60):m.end() + 30] for m in hits[:2]])   # the count and WHAT leaked (review of 5f971863, item 13)
     assert not bad, f"demo markers on owner endpoints: {bad}"
 
 def test_owner_actions_stay_real_and_marker_free(env):

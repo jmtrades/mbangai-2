@@ -1074,7 +1074,8 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
                 md = _mcu.one_currency(md, _cur) if _ads else _mcu.ad_budget_currency(md, _cur)
                 meta = {**(meta or {}), "currency": _cur}
         except Exception: pass
-    src = [{k: e.get(k) for k in ("ref", "title", "method", "kind", "file", "lines", "quote")} for e in used]
+    src = [{**{k: e.get(k) for k in ("ref", "title", "method", "kind", "file", "lines", "quote")},
+            **{k: e[k] for k in ("source_type", "source_label") if e.get(k)}} for e in used]   # item 5: course | library | third_party travels with the saved source
     # R4: the record says how many sources the document carries; with none it is marked uncited, and the document says so itself
     meta = {**(meta or {}), "sources_count": len(src), **({} if src else {"uncited": True, "sources_note": UNCITED})}
     if not src and UNCITED not in md:
@@ -1185,6 +1186,8 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             if k in ("vsl", "webinar", "ads", "copy", "funnel"):
                 md, _fp = _bf.first_person(md, f"{_member_words(text)}\n{ctx_line or ''}")
                 if _fp: meta["first_person_fixed"] = _fp; r.note(f"First person: {_fp} experience claim(s) you never gave me were reworded or left as a slot for your own line.")
+                md, _aw = _bf.audience_words(md, _bf.identity(ctx_line, clean_request(text)), f"{_member_words(text)}\n{ctx_line or ''}")   # item 8
+                if _aw: meta["audience_fixed"] = _aw; r.note(f"Audience: {_aw} mention(s) of 'business owners' reworded; this offer is for the public, not for businesses.")
         except Exception: pass
         if k in ("retention", "offer", "client_plan", "onboarding", "fulfilment"): md = _unset_prices(md)
         if k in ("icp", "offer"):   # Packages 04/05: structured CPO / offer check with provenance; hypothetical figures and the retention leap never read as facts

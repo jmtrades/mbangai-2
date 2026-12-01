@@ -126,9 +126,12 @@ def _method(c):
     neutral method name with no ownership claim (provenance.py). Third-party material keeps its neutral corpus label."""
     if getattr(c, "licence_status", "owner") != "owner":
         # licence_pending travels with the evidence: the owner view shows it, students see only the neutral method label
-        return {"method": getattr(c, "method_label", "Reference"), "provenance": provenance.UNCONFIRMED, "licence": "licence_pending"}
+        st = provenance.source_type(c)
+        return {"method": getattr(c, "method_label", "Reference"), "provenance": provenance.UNCONFIRMED, "licence": "licence_pending",
+                "source_type": st, "source_label": provenance.SOURCE_LABELS[st]}
     prov, label, _ = provenance.for_chunk(c)
-    return {"method": label, "provenance": prov}
+    st = provenance.source_type(c)   # item 5: course | library | third_party on every citation, beside the label
+    return {"method": label, "provenance": prov, "source_type": st, "source_label": provenance.SOURCE_LABELS[st]}
 
 def evidence_from(results, prefix="S", start=1, query=None):
     ev = []

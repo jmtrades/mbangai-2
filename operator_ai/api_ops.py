@@ -494,8 +494,13 @@ def grok(u=Depends(OWNER)): return F.grok_status()
 
 @router.get(P + "/ai-budget")   # E3 (c0c8e26a): the owner's AI budget panel (platform owner only, read-only)
 def ai_budget(u=Depends(OWNER)):
-    from . import ai_ledger
-    return ai_ledger.owner_panel()
+    from . import ai_ledger, server_paths
+    panel = server_paths.scrub(ai_ledger.owner_panel())   # item 13: files are named by their root (<data>/..., <app>/...), never by the host's absolute path
+    m = panel.get("member") if isinstance(panel, dict) else None
+    if isinstance(m, dict):
+        for k in ("standing_file", "pricing_file"):
+            if m.get(k): m[k] = server_paths.show(m[k])
+    return panel
 
 # ------------------------------------------------------------------ worker (owner): run the ops tick for THIS workspace now
 @router.post(P + "/worker/tick")

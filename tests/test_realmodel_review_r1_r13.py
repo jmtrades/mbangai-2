@@ -212,7 +212,7 @@ def test_r5_labels_follow_provenance():
                     NS(title="recommended_material.md", text="x", path="/ks/views/current/kb/owner_notes/recommended_material.txt", corpus="owner_notes", kind="article", provenance=provenance.UNCONFIRMED),
                     NS(title="How I think about pricing", text="x", path="/ks/views/current/kb/owner_public/v.txt", corpus="owner_public", kind="transcript", provenance=provenance.UNCONFIRMED)):
         prov, label, _ = provenance.for_chunk(outside)
-        assert prov == provenance.UNCONFIRMED and label == provenance.REFERENCE, outside.title
+        assert prov == provenance.UNCONFIRMED and label == (provenance.LIBRARY if outside.corpus == "owner_public" else provenance.THIRD_PARTY), outside.title
         assert "taught in the course" not in label.lower()
     signed = NS(title="Mastering VSLs", text="x", path="/ks/views/current/sops/mastering_vsls.txt", corpus="sops", kind="sop", provenance=provenance.CONFIRMED)
     assert provenance.for_chunk(signed)[1] == provenance.OWN

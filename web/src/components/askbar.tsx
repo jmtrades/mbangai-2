@@ -165,7 +165,7 @@ export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onD
                 className={cn("grid w-full grid-cols-[22px_1fr] gap-2 rounded-[10px] px-2.5 py-2 text-left text-[12.5px] transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_4%,transparent)]", open === s.ref && "bg-[color-mix(in_oklab,var(--signal)_8%,transparent)]")}>
                 <span className="font-medium text-signal tabular-nums">{s.ref.slice(1)}</span>
                 <span className="min-w-0"><span className="block truncate font-medium text-foreground">{scrub(s.title || s.method || "Programme material")}</span>
-                  <span className="text-muted-foreground">{s.kind === "sop" ? "SOP" : s.kind === "transcript" ? "Lesson" : "Programme material"}</span>
+                  <span className="text-muted-foreground">{s.source_label ? `${s.source_label}${s.source_type === "course" && s.kind === "sop" ? " (SOP)" : ""}` : s.kind === "sop" ? "SOP" : s.kind === "transcript" ? "Lesson" : "Programme material"}</span>
                   {open === s.ref && s.quote && <span className="mt-1.5 block border-l-2 border-signal pl-2 leading-[1.5] text-muted-foreground">“{scrub(s.quote).slice(0, 320)}{(s.quote ?? "").length > 320 ? "…" : ""}”</span>}</span>
               </button>
             </li>))}</ol> : <p className="text-[12.5px] text-muted-foreground">Built from the programme’s frameworks and operator best practice.</p>}

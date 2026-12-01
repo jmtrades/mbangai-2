@@ -45,6 +45,12 @@ def filters_installed(repo=None):
     if p.returncode not in (0, 1): return None      # not a git checkout (an image, an export): nothing to say about filters
     return bool(p.stdout.strip())
 
+def _shown(p):
+    try:
+        from . import server_paths
+        return server_paths.show(p)
+    except Exception: return Path(str(p)).name
+
 def _payload(store, name):
     return Path(store) / "blobs" / name[:2] / name
 
@@ -68,7 +74,7 @@ def state(store=None, repo=None, fresh=False):
         out["message"] = (f"{why}: {len(pointers)} of {len(rows)} knowledge files are still LFS pointer files (about 130 bytes each), not the real data, "
                           f"so the knowledge library is incomplete. Run: {FIX}")
     elif missing:
-        out["message"] = (f"{len(missing)} of {len(rows)} knowledge files kept in Git LFS are not in the store at {store}. In a git checkout run: {FIX}. "
+        out["message"] = (f"{len(missing)} of {len(rows)} knowledge files kept in Git LFS are not in the knowledge store ({_shown(store)}). In a git checkout run: {FIX}. "
                           "On a deploy, the store on the data disk was not hydrated from the image.")
     if pointers: out["pointer_files"] = pointers[:8]
     _cache.update(at=now, key=key, value=dict(out))

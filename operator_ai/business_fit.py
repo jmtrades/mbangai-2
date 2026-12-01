@@ -39,10 +39,16 @@ CONSUMER = re.compile("|".join(f"(?:{rx.pattern})" for _n, rx in _NOUN_RX), re.I
 HANDOVER = re.compile(r"\b(?:log-?ins?|passwords?|ad ?accounts?|ads? manager|business manager|pixels?|crm access|admin access|domain (?:access|registrar)|dns|hosting|brand (?:assets?|kit|guidelines)|"
                       r"creative assets?|raw footage|(?:email )?list size|subscriber (?:count|numbers?)|conversion rates?|close rates?|show rates?|cost per (?:lead|click|acquisition)|cpl|cpa|roas|"
                       r"ad spend|monthly revenue|analytics access|google analytics|tracking access|sales scripts?|current funnel|landing page access|"
-                      r"contracts? (?:is |are )?(?:attached|enclosed|signed)|signed contract|statement of work|sow\b|retainer|invoice (?:is )?attached|onboarding form for your business)\b", re.I)
+                      r"contracts? (?:is |are )?(?:attached|enclosed|signed)|signed contract|statement of work|sow\b|retainer|invoice (?:is )?attached|onboarding form for your business|"
+                      # review of 5f971863, item 7: the physio patient plan still said "we'll launch your funnel" and "send the contract"
+                      r"(?:send|sends|sending|sent|sign|signs|signing|countersign\w*|issue|issues|issuing)\s+(?:you\s+|them\s+)?(?:the|a|an|your|our|their)\s+(?:\w+\s+){0,2}(?:contracts?|proposals?|service agreements?)|"
+                      r"launch(?:es|ing|ed)?\s+(?:your|their|the)\s+(?:\w+\s+){0,2}(?:funnels?|ad campaigns?|campaigns?|ads|webinars?)|(?:your|their) (?:funnels?|ad campaigns?)|"
+                      r"testimonials? (?:and|or) (?:assets|logins|case studies)|(?:assets|logins|case studies) (?:and|or) testimonials?)\b", re.I)
 _FIRST = (r"\b(?P<q>most|many|a lot of|lots of|almost every|nearly every|every|all the|so many|countless|half the|the majority of)\s+(?P<who>[^.,;:!?\n]{2,60}?)\s+"
           r"(?:that\s+|who\s+|whom\s+)?i(?:'ve| have)?\s+(?:speak|spoke|spoken|talk|talked|work|worked|chat|chatted|sit down|sat down|meet|met|coach|coached|see|seen|treat|treated|help|helped)"
-          r"(?:\s+(?:to|with))?\b")
+          r"(?:\s+(?:to|with))?\b"
+          # review of 5f971863, item 8: "Most business owners I speak to tell me they ..." is the same invented anecdote with a tail
+          r"(?P<t>\s+(?:tell|tells|told)\s+me(?:\s+that)?(?P<they>\s+they\b)?)?")
 FIRST_AUDIENCE = re.compile(_FIRST, re.I)
 FIRST_CLAIM = re.compile(r"\b(?:in my (?:experience|\d+ years)|over the (?:years|last \d+ years) i(?:'ve| have)|i(?:'ve| have) (?:seen|helped|worked with|coached|treated|spoken (?:to|with))\s+(?:hundreds|thousands|dozens|countless|so many|\d[\d,]*\+?)|"
                          r"(?:my|our) (?:clients|patients|members|students|customers) (?:always|often|usually|typically|tell me|say)|"
@@ -142,6 +148,21 @@ def agency_handover(md, text):
         if " ".join(keep).strip(): out.append(" ".join(keep))
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)), n
 
+_BIZ_OWNERS = re.compile(r"\b(?P<a>an?\s+)?(?:small[- ]|local[- ]|busy[- ])?business[- ]owner(?P<s>s)?\b", re.I)
+
+def audience_words(md, text, said=""):
+    """Review of 5f971863, item 8: the VSL for a physio's back pain assessment was written to "business owners". For a business that
+    serves the public, copy that addresses "business owners" is reworded to the people it serves ("people" / "someone"), unless the
+    member's own words say the offer is for business owners. -> (markdown, number changed). Any other business: unchanged."""
+    if not md or kind(text) != "consumer" or _BIZ_OWNERS.search(str(said or "")): return md, 0
+    n = 0
+    def _f(m):
+        nonlocal n
+        n += 1
+        w = "people" if m.group("s") else "someone"
+        return w.capitalize() if m.group(0)[:1].isupper() else w
+    return _BIZ_OWNERS.sub(_f, str(md)), n
+
 def _said(said, *needles):
     s = str(said or "").lower()
     return any(x and x.lower() in s for x in needles)
@@ -156,7 +177,7 @@ def first_person(md, said=""):
         nonlocal n
         if _said(said, m.group(0)): return m.group(0)
         n += 1
-        return f"{m.group('q')} {m.group('who')}"
+        return f"{m.group('q')} {m.group('who')}" + ("" if (m.group("they") or not m.group("t")) else " say")
     out = FIRST_AUDIENCE.sub(_aud, str(md))
     def _counted(m):   # "I've helped hundreds of people fix it." is a number the member never gave: the whole sentence becomes their slot
         nonlocal n

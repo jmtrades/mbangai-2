@@ -40,6 +40,7 @@ optional units that have not run. The compose file still defines one web process
 | `OPERATOR_KNOWLEDGE_STORE` | `/srv/operator-ai/app/data/knowledge_store` | `/knowledge_store` (read-only bind of `OPERATOR_KS_HOST_DIR`, default `../data/knowledge_store`) | `/workspace/operator-ai/data/knowledge_store` in `config.py`; `<repo>/data/knowledge_store` in the scripts | app read view, hydration check, backup pointer |
 | `OPERATOR_KS_EXPECT_LFS` | `8` | `8` | `8` | `scripts/ks_hydration_check.py` |
 | `OPERATOR_KS_LFS_LIST` | unset (uses `git lfs ls-files`) | `/app/.gitattributes` | unset | hydration check when the store is a mount without git |
+| `OPERATOR_KB_PACK_PATH` | unset | unset | unset | proof runs only: the directory of one existing built pack (`.../kbpack_<sig>`), opened as it is and never rebuilt (`operator_ai/index.py`, `scripts/e2e_http_goals.py --pack-path`). Leave unset on a serving deploy: new documents are not picked up while it is set |
 | `OPERATOR_PORT` | `8850` | `8850` | `8850` | uvicorn bind, healthcheck |
 | `OPERATOR_COOKIE_SECURE` | `1` | from `.env` | unset | session cookies (must be 1 behind HTTPS) |
 | `OPERATOR_SESSION_DAYS` | `30` | from `.env` | | sign-in lifetime |
@@ -61,6 +62,8 @@ optional units that have not run. The compose file still defines one web process
 
 Template gap closed: `tests/test_dr_gaps.py` checks that every variable in `deploy/.env.template` appears in the code, scripts or deploy files.
 Fill `OPERATOR_BUILD_SHA` at release time where there is no git. Nothing writes it automatically, so the release procedure must.
+
+Git LFS: the knowledge store's 8 large payloads are Git LFS objects. On a fresh clone run `git lfs install && git lfs pull` (the two together: without `git lfs install` git leaves ~130-byte pointer files and the pull does nothing useful). `/ready` reports it: `ks_hydration` is `ok`, `pointer_files` or `missing_files`, `lfs` carries the counts, and pointer files make `/ready` answer 503 with the reason and the fix. The startup log says the same. `scripts/ks_hydration_check.py` is the full check (it also hashes every payload).
 
 ## 3. Shape A, step by step (verbatim from `deploy/README.md`; every command exists)
 

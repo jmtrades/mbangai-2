@@ -288,8 +288,14 @@ def _ch_status(u):
     return {**{c: {"transport": "mock", "go_live": channels.GO_LIVE[c], "linked": linked.get(c, 0)} for c in ("telegram", "slack", "email", "sms", "whatsapp")},
             "phone": {"transport": "mock", "go_live": channels.GO_LIVE["phone"], "linked": linked.get("sms", 0)},
             "voice": {"provider": "mock", "go_live": channels.GO_LIVE["voice"], "quota": channels.voice_quota(u["username"])}}
-@router.post("/api/voice/start")
-def v_start(p: dict = Body(...), u=Depends(R("voice"))): return {"session_id": _e(channels.voice_start, u, bool(p.get("consent"))), "quota": channels.voice_quota(u["username"]), "provider": "mock"}
+@router.post("/api/voice/start", summary="Start a voice call (needs consent)")
+def v_start(p: dict = Body(..., examples=[{"consent": True}]), u=Depends(R("voice"))):
+    """Start a voice session. Body: {"consent": true}. `consent` (boolean, required) is the caller's agreement to the call being
+    transcribed and saved to their chats; it must be the JSON value true (a string or a number is not consent). Without it the
+    answer is 400 and no session is created. 200: {"session_id": int, "quota": {...}, "provider": "mock"}. See docs/API_VOICE.md."""
+    if p.get("consent") is not True:
+        raise HTTPException(400, "Voice calls need the caller's consent to record and transcribe first. Send {\"consent\": true} in the request body.")
+    return {"session_id": _e(channels.voice_start, u, True), "quota": channels.voice_quota(u["username"]), "provider": "mock"}
 @router.post("/api/voice/{sid}/say")
 def v_say(sid: int, p: dict = Body(...), u=Depends(R("voice"))):
     text = V.s(p, "text", maxlen=4000).strip()
@@ -507,7 +513,9 @@ def LIVE(request: Request):
 @router.get("/api/live/summary")
 def live_summary(u=Depends(LIVE)):
     from . import live_data as L
-    s = L.summary(); L.audit(u["username"], "summary", s["prospects"]); return s
+    from . import server_paths
+    s = L.summary(); L.audit(u["username"], "summary", s["prospects"])
+    return {**s, "sources": [{**x, "path": server_paths.show(x.get("path"))} for x in s.get("sources") or []]}   # item 13: the file, not the host's folders
 @router.get("/api/live/prospects")
 def live_prospects(u=Depends(LIVE)):
     from . import live_data as L

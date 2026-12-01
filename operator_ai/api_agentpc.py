@@ -19,7 +19,10 @@ def _owner(u):
 def _caps(u):
     """Full diagnosis (server paths, install hints) for the platform owner only; everyone else gets the same states in plain words."""
     c = sb.capabilities()
-    return c if (u["role"] == "owner" and not tenancy.is_client()) else sb.member_view(c)
+    if u["role"] == "owner" and not tenancy.is_client():
+        from . import server_paths
+        return server_paths.scrub(c)   # item 13: the full diagnosis, with each folder named by its root (<member-computers>, <data>), not the host's absolute path
+    return sb.member_view(c)
 
 @router.get(P + "/status")
 def status(u=Depends(R("mbang"))):

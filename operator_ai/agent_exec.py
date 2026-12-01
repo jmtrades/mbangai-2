@@ -206,7 +206,7 @@ R_KEEP_APPROVAL = re.compile(
     r"\b(?:never|nothing|nobody|no[- ]one|none|don'?t|do\s+not|not|won'?t|will\s+not|must(?:n'?t|\s+not)|should(?:n'?t|\s+not)|can(?:'?t|not)|no\s+\w+)\b[^.?!;,\n]{0,45}?\b" + _ACT
     + r"\b[^.?!;\n]{0,40}?\b(?:without|unless|until|before)\b\s+(?:i(?:'ve|\s+have)?\s+(?:approv\w+|ok(?:ay)?(?:ed|'d)?|sign\w*\s+off|said\s+(?:so|yes))|" + _OKAY + r")"
     r"|\b(?:nothing|none\s+of\s+(?:it|this|them))\b[^.?!;,\n]{0,30}\bwithout\s+" + _OKAY, re.I)
-_CLAUSE = re.compile(r"(?<=[.!?;\n])\s+|\s+[-–—]+\s+|\s*[(),]\s*(?=(?:and\s+|but\s+)?(?:never|nothing|don'?t|do\s+not|no[- ]one|nobody|none|please\s+(?:never|don'?t|do\s+not))\b)"
+_CLAUSE = re.compile(r"\s*(?:…|\.{2,})\s*|(?<=[.!?;\n])\s+|\s+[-–—]+\s+|\s*[(),]\s*(?=(?:and\s+|but\s+)?(?:never|nothing|don'?t|do\s+not|no[- ]one|nobody|none|please\s+(?:never|don'?t|do\s+not))\b)"
                      r"|\s+(?:and|but)\s+(?=(?:never|nothing|don'?t|do\s+not|nobody|no[- ]one)\b)", re.I)
 
 def keeps_approval(text):

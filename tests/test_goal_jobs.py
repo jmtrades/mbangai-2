@@ -416,6 +416,14 @@ def test_with_no_pack_the_plan_says_so_and_invents_no_ids(monkeypatch):
 
 
 def _real_pack_dir():
+    # Review of 5f971863, item 3: the reviewer's pack was built under another root, so this test skipped ("no real knowledge pack under
+    # data/"). OPERATOR_REAL_PACK_PATH names ONE built pack directory anywhere (it holds meta.json); a path with no pack is a failure,
+    # not a skip. OPERATOR_REAL_DATA_DIR (+ OPERATOR_REAL_PACK_SIG) still names a data dir to look in.
+    named = os.environ.get("OPERATOR_REAL_PACK_PATH")
+    if named:
+        d = Path(named)
+        if not (d / "meta.json").exists(): pytest.fail(f"OPERATOR_REAL_PACK_PATH={named}: no built pack there (meta.json is missing)")
+        return d, json.loads((d / "meta.json").read_text())
     root = Path(os.environ.get("OPERATOR_REAL_DATA_DIR") or Path(__file__).resolve().parents[1] / "data")
     want = os.environ.get("OPERATOR_REAL_PACK_SIG")
     packs = []
@@ -433,7 +441,8 @@ def test_real_pack_every_plan_step_cites_ids_that_resolve_in_the_live_knowledge_
     from operator_ai import kbstore, library_licences
     d, meta = _real_pack_dir()
     if d is None:
-        msg = "no real knowledge pack under data/ (kbpack_<sig>): the LFS payloads / pack build are not present on this machine"
+        msg = ("no real knowledge pack under data/ (kbpack_<sig>): the LFS payloads / pack build are not present on this machine. "
+               "Point at one built elsewhere with OPERATOR_REAL_PACK_PATH=/path/to/kbpack_<sig>")
         if os.environ.get("OPERATOR_REQUIRE_REAL_PACK") == "1": pytest.fail(msg)
         pytest.skip(msg)
     before = {p.name: (p.stat().st_size, p.stat().st_mtime_ns) for p in d.iterdir()}

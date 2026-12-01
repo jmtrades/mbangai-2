@@ -832,7 +832,9 @@ def _ready_compute():
         _ls = _lfs.state()
         checks["lfs"] = {k: _ls[k] for k in ("required", "pointers", "missing", "filters_installed", "ok")}
         if _ls.get("message"): checks["lfs"]["message"] = _ls["message"]
-    except Exception: _ls = {"pointers": 0}
+        # review of 5f971863, item 15: one word for the store's hydration (the cheap form of scripts/ks_hydration_check.py)
+        checks["ks_hydration"] = "pointer_files" if _ls.get("pointers") else "missing_files" if _ls.get("missing") else "ok"
+    except Exception: _ls = {"pointers": 0}; checks["ks_hydration"] = "unknown"
     ok = checks["db"] and checks["index"] and checks["workers"] > 0 and not _ls.get("pointers")
     if _ls.get("pointers"): checks["reason"] = _ls.get("message")
     if not ok and checks["db"] and checks["index"] and not _ls.get("pointers"):   # P0-11: only the worker count is missing, and only because the heartbeat is late
