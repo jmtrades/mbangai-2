@@ -257,6 +257,11 @@ def sweep(n_days=None, now=None, owner=None):
     reactivation path, not the daily sweep."""
     if n_days is None:
         from . import followup_cadence as _fc; n_days = _fc.days()[0]   # G22
+    try:   # S5: with a CRM connected the candidates are ITS contacts and open opportunities, not the in-app leads table
+        from . import crm, crm_followups
+        _p = crm.provider()
+    except Exception: _p = None
+    if _p is not None: return crm_followups.sweep(_p, n_days=n_days, now=now, owner=owner or _owner())
     now = now or time.time(); cut = now - n_days * 86400
     if not db.q("SELECT name FROM sqlite_master WHERE name='leads'"): return {"checked": 0, "drafted": 0, "queue_ids": [], "skipped": {}, "held": []}
     _init(); owner = owner or _owner()
@@ -274,6 +279,12 @@ def sweep(n_days=None, now=None, owner=None):
 
 
 def open_leads():
-    """JI-04: the leads the follow-up sweep may work (never a closed or suggested one)."""
+    """JI-04: the leads the follow-up sweep may work (never a closed or suggested one). S5: the connected CRM's contacts when there is one."""
+    try:
+        from . import crm, crm_followups
+        _p = crm.provider()
+        if _p is not None: return [{"id": r["contact"]["id"], "name": _p.display(r["contact"]), "email": r["contact"].get("email"), "source": _p.label}
+                                   for r in crm_followups.candidates(_p) if not r["closed"]]
+    except Exception: pass
     if not db.q("SELECT name FROM sqlite_master WHERE name='leads'"): return []
     return db.q("SELECT * FROM leads WHERE COALESCE(status,'') NOT IN (%s)" % ",".join("?" * len(CLOSED)), CLOSED)

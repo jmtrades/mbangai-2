@@ -919,6 +919,11 @@ def chat_turn(turn, text, user, tid=None, _depth=0):
     t = (text or "").strip()
     if not t or "[Attached " in t: return None
     if not _depth:
+        try:   # S4: a connected CRM (GoHighLevel) answers pipeline / contacts / free-slot / booking asks first; the in-app routes only when none is connected
+            from . import crm_chat
+            if crm_chat.route(turn, t, user, tid): return True
+        except Exception:
+            import logging; logging.getLogger(__name__).exception("crm_chat route failed")
         try:   # credits, approvals, pipeline, board pack, team directory, business profile, mini-app sign-in (office_chat.py)
             from . import office_chat
             r = office_chat.route(turn, t, user, tid)

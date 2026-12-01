@@ -248,7 +248,7 @@ def fast(text, tid, user):
 # R1: "follow up everyone who enquired" as a one-off job. Drafts only, through the same sweep the daily schedule and the goal engine use.
 _WHO = r"(?:leads?|enquir\w+|inquir\w+|prospects?|people|everyone|everybody|contacts?|anyone)"
 R_FOLLOWUP_NOW = re.compile(
-    r"\bfollow(?:ing)?[- ]?up\s+(?:with\s+|on\s+)?(?:(?:my|the|our|all|every|each|any|those|these|old|new|open|cold|warm)\s+){0,3}" + _WHO + r"\b"
+    r"\bfollow(?:ing)?[- ]?ups?\s+(?:with\s+|on\s+|for\s+|to\s+)?(?:(?:my|the|our|all|every|each|any|those|these|old|new|open|cold|warm|ghl|gohighlevel|highlevel|crm)\s+){0,3}" + _WHO + r"\b"   # S4d/S5: "draft follow-ups for GHL contacts"
     r"|\b(?:chas(?:e|ing)(?:\s+up)?|nudg(?:e|ing)|re-?engag(?:e|ing)|get(?:ting)?\s+back\s+to|check(?:ing)?\s+back\s+(?:in\s+)?with)\s+(?:(?:my|the|our|all|every|each|any|those|these|old|open|cold)\s+){0,3}"
     + _WHO + r"\b", re.I)
 R_FOLLOWUP_WRITE = re.compile(r"\b(?:sequences?|scripts?|templates?|cadence|sop|system|automation|workflow|strategy|plan|campaign)\b", re.I)   # those are pieces to build, not a sweep
@@ -264,7 +264,13 @@ def t_followups_now(turn, sid, c, user):
     sk = {k: v for k, v in (r.get("skipped") or {}).items() if v}
     why = ", ".join(f"{v} {k.replace('_', ' ')}" for k, v in sorted(sk.items()))
     turn.step(sid, label=f"Follow-ups: {r['drafted']} drafted, {r['checked']} checked", status="done", tool="followups_now", detail="drafts only; nothing sent")
-    if not r["checked"]:
+    if r.get("source"):   # S5: read from the connected CRM; the reply names it and lists who was skipped and why
+        who = "; ".join(f"{x['name']}: {x['reason']}" for x in (r.get("skipped_list") or [])[:12])
+        turn.say(f"From {r['source']}: I checked {r['checked']} contact{'s' if r['checked'] != 1 else ''}. "
+                 + (f"{r['drafted']} follow-up draft{'s are' if r['drafted'] != 1 else ' is'} waiting in your approval queue, each addressed to the real contact. "
+                    if r["drafted"] else "I drafted nothing. ")
+                 + (f"Skipped: {who}. " if who else "") + "Each draft sends only when you approve it. Nothing was sent.")
+    elif not r["checked"]:
         turn.say("There are no open leads on record, so there was nobody to follow up and nothing was drafted. Add or import your leads (Leads), or connect your CRM, "
                  "and ask again. Nothing was sent.")
     elif not r["drafted"]:
