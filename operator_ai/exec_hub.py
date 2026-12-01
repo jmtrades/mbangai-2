@@ -206,6 +206,37 @@ def _session_hash(user):
 def _canon(payload):
     return json.dumps(payload if isinstance(payload, dict) else json.loads(payload or "{}"), sort_keys=True, default=str)
 
+def payload_hash(payload):
+    """S2: sha256 of the canonical payload. Stored on the action and on its approval card; execution re-checks both."""
+    return hashlib.sha256(_canon(payload).encode()).hexdigest()
+
+_RENDER_SKIP = {"token", "access_token", "password", "secret", "api_key"}
+def render_payload(payload):
+    """S2: the payload's own fields, one per line, exactly as they will be sent (no trimming, no rewriting): what the card shows under
+    its one-line summary. Strings are shown raw; lists and objects as JSON. Secret-named fields never appear."""
+    p = payload if isinstance(payload, dict) else json.loads(payload or "{}")
+    out = []
+    for k in sorted(p):
+        if k.lower() in _RENDER_SKIP or p[k] in (None, "", [], {}): continue
+        v = p[k]
+        out.append(f"- {k}: {v if isinstance(v, str) else json.dumps(v, ensure_ascii=False, default=str)}")
+    return "\n".join(out)
+
+def card_body(summ, payload):
+    return f"Mode: {summ['mode_label']}\n{summ['text']}" + ("\n" + "\n".join(summ["shown"]) if summ.get("shown") else "") + (f"\n{summ['note']}" if summ.get("note") else "") + (f"\n\nExactly what will go out:\n{render_payload(payload)}" if render_payload(payload) else "")
+
+def _card_drift(r):
+    """S2: None when the approval card still shows exactly this payload, else why not (the card or the payload was changed)."""
+    s = json.loads(r["summary"] or "{}")
+    if s.get("payload_hash") and s["payload_hash"] != payload_hash(r["payload"]): return "what it would do no longer matches the card that was approved"
+    if not r.get("qid") or not s.get("payload_hash"): return None
+    try: q = db.q("SELECT body, meta FROM queue WHERE id=?", (r["qid"],), one=True)
+    except Exception: _sw.note("exec_hub._card_drift"); return None
+    if not q: return None
+    if json.loads(q["meta"] or "{}").get("payload_hash") != s["payload_hash"] or card_body(s, r["payload"]) != (q["body"] or ""):
+        return "the approval card no longer shows exactly what would go out"
+    return None
+
 def binding(aid, op, payload, by, session=None, tenant=None, gen=None):
     """sha256(tenant, actor, session, area, op, canonical payload incl. amount/currency/recipient/resource, connection generation, supplier)."""
     cid = AREAS[aid]["conn"]
@@ -313,6 +344,8 @@ class Http:
             body = json_body if json_body is not None else (data if isinstance(data, dict) else {"_raw": True})
             self.last = {"status": 200, "headers": {}}   # the simulator never hands out a provider receipt
             return AREAS[self.aid]["practice"](method, url, body or {})
+        from .live import ghl_http as _ghl   # S1: no live GoHighLevel request leaves here for a location this workspace may not touch
+        _ghl.hub_check(self.aid, url, params, json_body if json_body is not None else data)
         import requests
         last = None; write = method.upper() not in ("GET", "HEAD", "OPTIONS"); headers = dict(headers or {})
         if write and self.action and "api.stripe.com" in url and "Idempotency-Key" not in headers:
@@ -385,6 +418,9 @@ def propose(aid, op, payload, user, thread_id=None):
     """Plan an op. Ungated ops (reads, pauses, internal writes) run now. Gated ones wait for the owner's tap unless standing permission covers them."""
     load_areas(); _init()
     a = AREAS[aid]; o = a["ops"][op]; m = mode(aid)
+    if o.get("prepare"):   # S2: anything the op would add to what goes out (an SMS opt-out line) is added BEFORE the card is made, so the card shows it
+        try: payload = o["prepare"](dict(payload or {}))
+        except Exception: _sw.note("exec_hub.prepare")
     try:   # the owner's per-tool rule (Approval rules page). It can only tighten: block the tool, or ask before every action.
         from . import office as _office
         rule = _office.rule(aid)
@@ -402,7 +438,11 @@ def propose(aid, op, payload, user, thread_id=None):
     money = o.get("money", lambda p: None)(payload)
     summ = {"text": o["describe"](payload), "money": money, "gate": o.get("gate"), "area_label": a["label"],
             "mode_label": mode_label(aid, m), "practice": m == "practice", "tenant": _tenant_id(), "conn_gen": generation(a["conn"]),
-            "conn": conn_stamp(a["conn"])}   # integer generation + account hash this approval is for (re-checked at every execution step)
+            "conn": conn_stamp(a["conn"]),   # integer generation + account hash this approval is for (re-checked at every execution step)
+            "payload_hash": payload_hash(payload)}   # S2: the card is for exactly this payload
+    if o.get("card_note"):   # S2/S3: what the provider or the app adds around the payload (a legal footer, a notification), in plain words
+        try: summ["note"] = str(o["card_note"](payload) or "")
+        except Exception: _sw.note("exec_hub.card_note")
     sess = _session_hash(user)
     def _refuse(err, audit_as):
         xid = "ex_" + secrets.token_hex(5)
@@ -437,6 +477,9 @@ def propose(aid, op, payload, user, thread_id=None):
                   json.dumps(ExError(pol["reason"], "Nothing was changed.", "ad_policy", 403).public())))
             db.audit("exec_hub", "ex_refused_protected", xid, f"{aid}.{op}")
             return public(xid)
+    if o.get("shown") and m == "live":   # S3/S12: names read from the provider BEFORE a card exists (reads only); a missing contact / calendar refuses here
+        try: summ["shown"] = [str(x) for x in (o["shown"](Http(aid, m, read_only=True), payload, {"conn": _live_conn(aid), "mode": m}) or [])]
+        except ExError as e: return _refuse(e, "ex_invalid")
     if m == "setup":   # real workspace, area not connected: say so, never simulate
         xid = "ex_" + secrets.token_hex(5)
         db.x("INSERT INTO ex_actions(id,area,op,status,mode,payload,summary,idem,created,by,thread_id,calls,auto,error) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -453,6 +496,7 @@ def propose(aid, op, payload, user, thread_id=None):
     xid = "ex_" + secrets.token_hex(5)
     if _guarded(aid, op):   # hardening2: every ad write is registered with spend_guard (caps, kill switch, dry-run preview)
         payload = json.loads(json.dumps(payload, default=str))
+        summ["payload_hash"] = payload_hash(payload)
         try:
             summ["safety"] = SG.register("ex", xid, f"{aid}.{op}", payload, account=str(payload.get("account") or ""), mode=m, by=_who(user),
                                          **_ad_risk(aid, op, payload, money))
@@ -469,7 +513,8 @@ def propose(aid, op, payload, user, thread_id=None):
     if status == "awaiting":
         try:
             qid = db.enqueue(None, "exec_hub", f"ex-{aid}", aid, _to or a["label"], f"{a['label']}: {summ['text'][:120]}",
-                             f"Mode: {summ['mode_label']}\n{summ['text']}", {"ex_action": xid, "prospect_facing": False, "needs_person": bool(_person and o.get("gate") == "send")},
+                             card_body(summ, payload), {"ex_action": xid, "prospect_facing": bool(o["prospect_facing"](payload)) if o.get("prospect_facing") else False, "needs_person": bool(_person and o.get("gate") == "send"),
+                                                        "verbatim": True, "payload_hash": summ["payload_hash"]},   # S2: stored byte-for-byte; hash re-checked at run
                              demo=(m == "practice"))
             db.x("UPDATE ex_actions SET qid=? WHERE id=?", (qid, xid))
             if _guarded(aid, op):
@@ -605,7 +650,7 @@ def _run(xid):
     stamp = (json.loads(r["summary"] or "{}") or {}).get("conn") or {}
     h = Http(aid, r["mode"], xid, bound=stamp)
     try:
-        why = _binding_violation(r)
+        why = _binding_violation(r) or _card_drift(r)   # S2: the card and the payload must still be the same thing
         if why:   # re-checked here too: a worker restarted on a stale 'running' row re-checks before anything goes out
             _refuse_bound(r, why); return
         if not _workspace_active():

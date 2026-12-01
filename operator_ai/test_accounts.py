@@ -21,6 +21,10 @@ META_APP = "OPERATOR_META_APP_ID"
 GADS_LOGIN = "OPERATOR_TEST_GOOGLE_ADS_LOGIN_CUSTOMER_ID"
 GHL_LOCATION = "OPERATOR_TEST_GHL_LOCATION_ID"
 GHL_APP = "OPERATOR_TEST_GHL_APP_ID"
+GHL_ALLOWLIST = "OPERATOR_TEST_GHL_LOCATION_ALLOWLIST"   # S1: optional extra sandbox locations, comma-separated (never a production one)
+# S1: production GoHighLevel locations that the owner / test workspace can never reach, whatever the env says (Alderstone Systems).
+GHL_NEVER = frozenset({"c50h278bZfa5sMg0Lo58"})
+SANDBOX_ONLY_MSG = "This workspace may only connect the MBang AI Sandbox location."
 NAMES = (META_AD_ACCOUNT, META_PAGE, META_APP, GADS_LOGIN, GHL_LOCATION, GHL_APP)
 SCOPE_FLAG = "use_test_accounts"   # box-only (settings.BOX_ONLY): a tenant the box marked as a test workspace
 
@@ -71,6 +75,11 @@ def meta_ad_account():
 def meta_page(): return digits(_env(META_PAGE))
 def google_login_customer_id(): return digits(_env(GADS_LOGIN))
 def ghl_location(): return _env(GHL_LOCATION)
+def ghl_allowed():
+    """The GoHighLevel locations the owner / test workspace may operate on: the sandbox one plus the optional allowlist, minus every
+    production location in GHL_NEVER (even if someone put one in the env). Empty when nothing is set: the guard then fails closed."""
+    ids = {ghl_location()} | {x.strip() for x in _env(GHL_ALLOWLIST).split(",")}
+    return {x for x in ids if x and x not in GHL_NEVER}
 def ghl_app_id(): return _env(GHL_APP)
 
 
@@ -105,9 +114,9 @@ def ghl_location_reason(location_id):
     """None when this GoHighLevel location may be operated on here; else why not. Outside the sandbox scope a member's own location is
     theirs. In the owner / test workspace only OPERATOR_TEST_GHL_LOCATION_ID is allowed (fail closed when it isn't set)."""
     if not in_scope(): return None
-    sb = ghl_location()
-    if not sb: return f"GoHighLevel is limited to the sandbox location in this workspace, and {GHL_LOCATION} isn't set on the server."
-    if str(location_id or "").strip() != sb:
+    ok = ghl_allowed()
+    if not ok: return f"GoHighLevel is limited to the sandbox location in this workspace, and {GHL_LOCATION} isn't set on the server."
+    if str(location_id or "").strip() not in ok:
         return "This workspace may only operate on the GoHighLevel sandbox location (MBang AI Sandbox). That location is blocked."
     return None
 

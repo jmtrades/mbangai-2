@@ -208,18 +208,22 @@ def enqueue(run_id, agent, kind, channel, recipient, subject, body, meta=None, d
     """Every outgoing item passes the guardrail first. Flagged items are held as 'blocked_guardrail' and cannot be approved until edited clean."""
     from .guardrails import check_item, is_prospect_facing, is_opener
     from .runtime import scrub
-    subject, body = scrub(subject or ""), scrub(body or "")
+    # S2 (sandbox wiring run): a card that QUOTES a payload (meta.verbatim: every executor / CRM-change card) is stored byte-for-byte.
+    # The owner approves exactly what goes out; the white-label scrub is for the assistant's own prose and never rewrites such a card.
+    verbatim = bool((meta or {}).get("verbatim"))
+    if verbatim: subject, body = subject or "", body or ""
+    else: subject, body = scrub(subject or ""), scrub(body or "")
     from .outbound_filter import is_fallback
     if is_fallback(body) or is_fallback(subject):   # L-02: template fallback text is never queued to go out
         audit(agent, "not_queued_fallback_text", f"{kind} -> {recipient}", "template fallback text")
         return None
     meta = dict(meta or {}); meta.setdefault("prospect_facing", is_prospect_facing(agent, kind)); meta.setdefault("opener", is_opener(agent, kind))
     from . import member_facts as _mf596   # audit 596beae5 items 10/11: no earlier contact that never happened, no offer not on file, never signed in a lead's name
-    _s596, _b596 = _mf596.guard_draft(agent, kind, recipient, subject, body, meta)
+    _s596, _b596 = (subject, body) if verbatim else _mf596.guard_draft(agent, kind, recipient, subject, body, meta)
     if _b596 != body and not _b596.strip():
         audit(agent, "not_queued_empty_after_fact_check", f"{kind} -> {recipient}", "nothing in the draft was backed by what is on file"); return None
     subject, body = _s596, _b596
-    if meta.get("prospect_facing") or meta.get("opener"):   # P0-2 (fix-all 81b79317): a slot / "Add:" text never reaches a prospect
+    if (meta.get("prospect_facing") or meta.get("opener")) and not verbatim:   # P0-2 (fix-all 81b79317): a slot / "Add:" text never reaches a prospect
         from .claim_check import place_slots
         nb, gaps = place_slots(body, "prospect")
         if nb != body:
@@ -235,7 +239,7 @@ def enqueue(run_id, agent, kind, channel, recipient, subject, body, meta=None, d
     if demo: meta.setdefault("demo_data", True)   # P0-7: the report "$ labelled DEMO" rule is for demo data only (guardrails._report_demo_rule)
     try:   # P0-7: no merge field ([First Name], {{first_name}}) reaches a queued draft (review_guard's placeholder pass)
         from .review_guard import no_merge_fields
-        subject, body = no_merge_fields(subject), no_merge_fields(body)
+        if not verbatim: subject, body = no_merge_fields(subject), no_merge_fields(body)
     except Exception: _sw.note("db.enqueue")
     if "reply" in (kind or "").lower(): meta.setdefault("prior_contact", "reply to an inbound message")   # a reply has a real thread
     g = check_item(meta, subject, body); meta["guardrail"] = g

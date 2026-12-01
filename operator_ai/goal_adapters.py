@@ -44,7 +44,7 @@ class SystemAdapter:
                  is not revoked/expired (exec_hub.conn_block) and the owner switch live_calendar_enabled is ON (gcal.gates). Otherwise
                  availability() is None (the engine then offers NO slots) and calendar_status() carries the plain reason. The tenant's
                  LocalCalendar is never consulted here: its slots would be invented for a real workspace.
-      crm        operator_ai/adapters/ghl.py LiveGHL (services.leadconnectorhq.com through live/net.py). Only when the ghl connection
+      crm        operator_ai/adapters/ghl.py LiveGHL (the LeadConnector API through live/ghl_http.py). Only when the ghl connection
                  exists, is not blocked and live_ghl_enabled is ON (ghl.gates). crm_session() reports the real connection stamp and
                  logged_in=False when nothing is connected. Field reads (crm_field_exists, inspect().crm.fields/stages) come from the
                  location's custom fields and pipelines; when they cannot be read they are False / None, never a DEMO list (MockGHL is

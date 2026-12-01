@@ -21,6 +21,12 @@ def _mode():
     return "practice"
 
 
+def _prep_send(p):
+    """S2: the opt-out line is part of the text the owner approves (it used to be added after the tap, so the card and the text differed)."""
+    body = str(p.get("body") or "").strip()
+    if body and not re.search(r"\bstop\b", body, re.I): p["body"] = body + " Reply STOP to opt out."
+    return p
+
 def run_send(h, p, ctx):
     to = str(p.get("to") or "").strip()
     if not E164.match(to): raise hub.ExError("The text needs a mobile number in international format (like +447700900123).", "Fix the number and ask again.", "invalid")
@@ -42,5 +48,5 @@ def practice(method, url, body):
 
 
 hub.area("sms_send", "Text messages", "twilio", {
-    "send": {"gate": "send", "run": run_send, "describe": lambda p: f"Text {p.get('to')}: \"{str(p.get('body'))[:80]}\""},
+    "send": {"gate": "send", "run": run_send, "prepare": _prep_send, "describe": lambda p: f"Text {p.get('to')}: \"{str(p.get('body'))[:80]}\""},
 }, practice, live_note="Texts go only to people who agreed to receive them; STOP replies are honoured.", mode_fn=_mode, hidden=True)

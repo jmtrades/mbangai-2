@@ -3,7 +3,7 @@
 Two implementations, one interface:
   MockGHL  - the default and the pitch demo: a tenant-local copy with fictional DEMO contacts (example.com), the same shapes the
              live API returns. Nothing leaves the app.
-  LiveGHL  - services.leadconnectorhq.com (API v2, Version 2021-07-28, Private Integration token from this tenant's encrypted
+  LiveGHL  - the LeadConnector API through live/ghl_http.py, the one guarded GHL chokepoint (API v2, Version 2021-07-28, Private Integration token from this tenant's encrypted
              vault) through live/net.py (retries, rate limit, redaction). Used ONLY when the tenant's live_ghl_enabled switch is ON
              (flipped on the box with scripts/tenant_admin.py) AND the token + location id are in the vault.
 READS run directly. WRITES (create contact, move stage, add note, book appointment) are never called from a chat or an agent:
@@ -11,8 +11,8 @@ propose() puts them in the approval queue as kind 'ghl-change' (owner-only appro
 import datetime as dt, json, secrets, time
 from .. import config, db, settings
 
-BASE = "https://services.leadconnectorhq.com"
-VERSION = "2021-07-28"
+from ..live import ghl_http
+BASE, VERSION = ghl_http.BASE, ghl_http.VERSION
 SCHEMA = ["CREATE TABLE IF NOT EXISTS ghl_contacts(id TEXT PRIMARY KEY, first TEXT, last TEXT, email TEXT, phone TEXT, tags TEXT, source TEXT, created REAL, demo INTEGER DEFAULT 1)",
           "CREATE TABLE IF NOT EXISTS ghl_opps(id TEXT PRIMARY KEY, contact_id TEXT, pipeline_id TEXT, stage_id TEXT, name TEXT, value REAL, status TEXT, updated REAL)",
           "CREATE TABLE IF NOT EXISTS ghl_notes(id INTEGER PRIMARY KEY, contact_id TEXT, body TEXT, created REAL)",
@@ -24,6 +24,17 @@ DEMO = [("Ava", "Brooks", "qualified"), ("Leo", "Marsh", "new"), ("Maya", "Okafo
         ("Noah", "Patel", "showed"), ("Zara", "Hughes", "qualified"), ("Owen", "Clarke", "lost")]
 
 class GHLDisabled(Exception): pass
+
+import re as _re
+_DATE_KEY = _re.compile(r"^\d{4}-\d{2}-\d{2}$")
+def _ts(x):
+    """Epoch seconds from GoHighLevel's two time shapes: epoch milliseconds, or an ISO string."""
+    if isinstance(x, (int, float)): return float(x) / (1000.0 if x > 1e11 else 1.0)
+    return dt.datetime.fromisoformat(str(x).replace("Z", "+00:00")).timestamp()
+def tags_equal(a, b):
+    """S14: GoHighLevel lowercases tags ("MBANG-TEST" reads back "mbang-test"): compare them case-insensitively."""
+    return sorted(str(x).strip().lower() for x in (a or [])) == sorted(str(x).strip().lower() for x in (b or []))
+def has_tag(tags, tag): return str(tag).strip().lower() in {str(x).strip().lower() for x in (tags or [])}
 
 def gates():
     from .. import connections
@@ -98,12 +109,12 @@ class MockGHL:
     def move_stage(self, opp_id, stage_id):
         if stage_id not in {s["id"] for s in PIPE["stages"]}: raise ValueError("unknown stage")
         db.x("UPDATE ghl_opps SET stage_id=?, updated=? WHERE id=?", (stage_id, time.time(), opp_id)); return {"id": opp_id, "pipelineStageId": stage_id}
-    def add_note(self, cid, body): return {"id": db.x("INSERT INTO ghl_notes(contact_id,body,created) VALUES(?,?,?)", (cid, body[:5000], time.time()))}
+    def add_note(self, contact_id, body): return {"id": db.x("INSERT INTO ghl_notes(contact_id,body,created) VALUES(?,?,?)", (contact_id, body[:5000], time.time()))}
     # Package 12: without GoHighLevel connected there is no calendar provider. In a REAL workspace the appointment is only RECORDED on the
     # in-app calendar ('recorded_local': nobody invited, nothing confirmed, the opportunity stays out of the "Call booked" stage). In the
     # fictional DEMO workspace it is a labelled simulation ('demo_simulated'), never 'confirmed'.
     BOOK_STATUS = {True: "recorded_local", False: "demo_simulated"}
-    def book(self, calendar_id, contact_id, start, end, title):
+    def book(self, calendar_id, contact_id, start, end, title, notify=False):
         from ..live import gcal
         aid = ("local_ap_" if self.real else "demo_ap_") + secrets.token_hex(4)
         status = self.BOOK_STATUS[bool(self.real)]
@@ -125,32 +136,72 @@ class LiveGHL:
         if why: raise GHLDisabled(why)
         self._t, self.loc, self.tenant, self.cal_id = c["private_token"], c["location_id"], tenant, c.get("calendar_id") or ""
     def _req(self, method, path, **kw):
-        from ..live import net
-        r = net.request(method, BASE + path, tenant=self.tenant, headers={"Authorization": f"Bearer {self._t}", "Version": VERSION, "Accept": "application/json"}, **kw)
+        try: r = ghl_http.request(method, path, token=self._t, location_id=self.loc, tenant=self.tenant, where="adapter", **kw)   # S1: guarded before any I/O
+        except ghl_http.Refused as e: raise GHLDisabled(str(e)) from None
         return r.json() if r.content else {}
     def verify(self):
         j = self._req("GET", f"/locations/{self.loc}")
         return {"ok": True, "mode": "live", "location": (j.get("location") or {}).get("name", self.loc)}
-    def contacts(self, query="", limit=50):
-        j = self._req("GET", "/contacts/", params={"locationId": self.loc, "query": query or None, "limit": min(int(limit), 100)})
-        return [{k: c.get(k) for k in ("id", "firstName", "lastName", "email", "phone", "tags", "source")} for c in j.get("contacts", [])]
+    CONTACT_KEYS = ("id", "firstName", "lastName", "contactName", "email", "phone", "tags", "source", "dnd", "dndSettings", "dateAdded", "isExample")
+    def contacts(self, query="", limit=50, filters=None):
+        """S14: POST /contacts/search (API v2; GET /contacts/ is deprecated), paged until `limit` or the end."""
+        out, page, size = [], 1, min(max(int(limit), 1), 100)
+        while len(out) < int(limit) and page <= 50:
+            body = {"locationId": self.loc, "pageLimit": size, "page": page, **({"query": query} if query else {}), **({"filters": filters} if filters else {})}
+            j = self._req("POST", "/contacts/search", json=body, idempotent=True)
+            rows = j.get("contacts") or []
+            out += [{k: c.get(k) for k in self.CONTACT_KEYS} for c in rows]
+            if len(rows) < size or len(out) >= int(j.get("total") or 0): break
+            page += 1
+        return out[: int(limit)]
+    def find_contact(self, email=None, name=None):
+        """One contact by exact email (preferred) or by name; None when there is no single clear match. Read back by id, never guessed."""
+        if email:
+            rows = [c for c in self.contacts(query=email, limit=20) if (c.get("email") or "").lower() == email.lower()]
+            return rows[0] if rows else None
+        if name:
+            want = " ".join(name.lower().split())
+            rows = [c for c in self.contacts(query=name, limit=20)
+                    if want in " ".join(str(c.get(k) or "") for k in ("firstName", "lastName")).lower() or want in str(c.get("contactName") or "").lower()]
+            return rows[0] if len(rows) == 1 else None
+        return None
     def get_contact(self, cid): return self._req("GET", f"/contacts/{cid}").get("contact", {})
     def pipelines(self):
         return [{"id": p["id"], "name": p["name"], "stages": [{"id": s["id"], "name": s["name"]} for s in p.get("stages", [])]}
                 for p in self._req("GET", "/opportunities/pipelines", params={"locationId": self.loc}).get("pipelines", [])]
-    def opportunities(self, pipeline_id=None):
-        j = self._req("GET", "/opportunities/search", params={"location_id": self.loc, **({"pipeline_id": pipeline_id} if pipeline_id else {}), "limit": 100})
+    def opportunities(self, pipeline_id=None, status=None):
+        j = self._req("GET", "/opportunities/search", params={"location_id": self.loc, **({"pipeline_id": pipeline_id} if pipeline_id else {}),
+                                                              **({"status": status} if status else {}), "limit": 100})
         return [{"id": o["id"], "name": o.get("name"), "contactId": o.get("contactId") or (o.get("contact") or {}).get("id"),
-                 "pipelineStageId": o.get("pipelineStageId"), "status": o.get("status")} for o in j.get("opportunities", [])]
+                 "pipelineId": o.get("pipelineId"), "pipelineStageId": o.get("pipelineStageId"), "status": o.get("status"),
+                 "monetaryValue": float(o.get("monetaryValue") or 0), "contact": o.get("contact") or {}} for o in j.get("opportunities", [])]
+    def events(self, calendar_id, start, end):
+        """Appointments on one calendar between two datetimes (GET /calendars/events; times in epoch milliseconds)."""
+        j = self._req("GET", "/calendars/events", params={"locationId": self.loc, "calendarId": calendar_id,
+                                                          "startTime": int(start.timestamp() * 1000), "endTime": int(end.timestamp() * 1000)})
+        return j.get("events") or []
+    def last_outbound(self, contact_id):
+        """Epoch seconds of the last message WE sent this contact (None when there is none): the conversation's own record, not dateAdded."""
+        j = self._req("GET", "/conversations/search", params={"locationId": self.loc, "contactId": contact_id})
+        best = None
+        for cv in j.get("conversations") or []:
+            cand = cv.get("lastOutboundMessageDate") or (cv.get("lastMessageDate") if str(cv.get("lastMessageDirection") or "").lower() == "outbound" else None)
+            if cand is None and cv.get("id"):
+                msgs = (self._req("GET", f"/conversations/{cv['id']}/messages").get("messages") or {})
+                msgs = msgs.get("messages") if isinstance(msgs, dict) else msgs
+                outs = [m.get("dateAdded") for m in (msgs or []) if str(m.get("direction") or "").lower() == "outbound" and m.get("dateAdded")]
+                cand = max(outs, key=_ts) if outs else None
+            if cand is not None and (best is None or _ts(cand) > best): best = _ts(cand)
+        return best
     def calendars(self): return [{"id": c["id"], "name": c.get("name")} for c in self._req("GET", "/calendars/", params={"locationId": self.loc}).get("calendars", [])]
-    def free_slots(self, n=2, calendar_id=None):
+    def free_slots(self, n=2, calendar_id=None, days=10, lead_hours=12):
         cal = calendar_id or self.cal_id or (self.calendars() or [{}])[0].get("id")
         if not cal: return []
         now = dt.datetime.now(dt.timezone.utc); tz = settings.get("calendar_timezone", "Europe/London") or "Europe/London"
-        j = self._req("GET", f"/calendars/{cal}/free-slots", params={"startDate": int((now + dt.timedelta(hours=12)).timestamp() * 1000),
-                                                                      "endDate": int((now + dt.timedelta(days=10)).timestamp() * 1000), "timezone": tz})
+        j = self._req("GET", f"/calendars/{cal}/free-slots", params={"startDate": int((now + dt.timedelta(hours=lead_hours)).timestamp() * 1000),
+                                                                      "endDate": int((now + dt.timedelta(days=days)).timestamp() * 1000), "timezone": tz})
         out = []
-        for day, v in sorted((k, v) for k, v in j.items() if isinstance(v, dict)):
+        for day, v in sorted((k, v) for k, v in j.items() if _DATE_KEY.match(str(k)) and isinstance(v, dict)):   # S14: date keys only ("traceId" is not a day)
             for s in v.get("slots", []):
                 st = dt.datetime.fromisoformat(s)
                 out.append({"start": s, "end": (st + dt.timedelta(minutes=30)).isoformat(), "tz": tz, "label": st.strftime("%a %d %b %H:%M"), "calendarId": cal})
@@ -159,24 +210,66 @@ class LiveGHL:
     def create_contact(self, first, last="", email="", phone="", tags=None):
         return self._req("POST", "/contacts/", json={"locationId": self.loc, "firstName": first, "lastName": last, "email": email or None, "phone": phone or None, "tags": tags or []}).get("contact", {})
     def move_stage(self, opp_id, stage_id): return self._req("PUT", f"/opportunities/{opp_id}", json={"pipelineStageId": stage_id})
-    def add_note(self, cid, body): return self._req("POST", f"/contacts/{cid}/notes", json={"body": body[:5000]})
-    def book(self, calendar_id, contact_id, start, end, title):
+    def add_note(self, contact_id, body): return self._req("POST", f"/contacts/{contact_id}/notes", json={"body": body[:5000]})
+    def book(self, calendar_id, contact_id, start, end, title, notify=False):
+        from .. import booking_notify as BN   # S3: toNotify is always sent (HighLevel defaults it to true); S14: one ISO form for both ends
         return self._req("POST", "/calendars/events/appointments", json={"calendarId": calendar_id, "locationId": self.loc, "contactId": contact_id,
-                                                                      "startTime": start, "endTime": end, "title": title, "appointmentStatus": "confirmed"})
+                                                                      "startTime": BN.iso(start), "endTime": BN.iso(end), "title": title, "appointmentStatus": "confirmed",
+                                                                      "toNotify": BN.resolve(notify)})
 
 # ---------------------------------------------------------------- writes go through the approval queue
 ACTIONS = {"create_contact": ("first", "last", "email", "phone"), "move_stage": ("opp_id", "stage_id"), "add_note": ("contact_id", "body"),
-           "book": ("calendar_id", "contact_id", "start", "end", "title")}
+           "book": ("calendar_id", "contact_id", "start", "end", "title", "notify")}
+
+def self_check():
+    """S8: every ACTIONS entry's argument names are parameters of that method on BOTH adapters (apply() calls it with **args).
+    Run at import: a mismatch (add_note took `cid` while the card passed `contact_id`) fails at startup, not on the owner's tap."""
+    import inspect
+    bad = []
+    for cls in (MockGHL, LiveGHL):
+        for action, names in ACTIONS.items():
+            fn = getattr(cls, action, None)
+            params = set(inspect.signature(fn).parameters) if fn else set()
+            miss = [n for n in names if n not in params]
+            if miss or fn is None: bad.append(f"{cls.__name__}.{action} is missing {miss or 'the method'}")
+    if bad: raise RuntimeError("GHL ACTIONS do not match the adapter methods: " + "; ".join(bad))
+    return True
+
+def _book_lines(a, args):
+    """S3: what a booking card shows besides the raw ids: the calendar's name, the time in the workspace timezone with the zone
+    named, who it is with, and whether that person is notified."""
+    from .. import booking_notify as BN
+    out = []
+    try:
+        cal = next((c for c in a.calendars() if c.get("id") == args["calendar_id"]), None)
+        out.append(f"Calendar: {cal['name']}" if cal else "Calendar: not found in this location")
+    except Exception: out.append("Calendar: could not be read")
+    try: out.append("When: " + BN.when_line(args["start"], args["end"] or None))
+    except Exception: out.append(f"When: {args['start']}")
+    try:
+        c = a.get_contact(args["contact_id"]) if args.get("contact_id") else {}
+        nm = " ".join(x for x in (c.get("firstName"), c.get("lastName")) if x).strip() or c.get("contactName") or ""
+        out.append(f"Contact: {nm} <{c.get('email') or 'no email on file'}>" if (nm or c.get("email")) else "Contact: not found")
+    except Exception: out.append("Contact: not found")
+    out.append(BN.line(args["notify"]))
+    return out
+
 def propose(action, args, by, why=""):
     if action not in ACTIONS: raise ValueError(f"unknown GHL action {action}")
-    args = {k: str(args.get(k) or "")[:2000] for k in ACTIONS[action]}
+    raw = args or {}
+    args = {k: str(raw.get(k) or "")[:2000] for k in ACTIONS[action]}
     a = adapter()
+    notify = False
+    if action == "book":   # S3: an explicit choice on every booking; the card says it and the request carries it
+        from .. import booking_notify as BN
+        notify = args["notify"] = BN.resolve(raw.get("notify"))
     body = f"GoHighLevel change ({a.mode}): {action}\n\n" + "\n".join(f"- {k}: {v}" for k, v in args.items()) + (f"\n\nWhy: {why}" if why else "")
+    if action == "book": body += "\n\n" + "\n".join(_book_lines(a, args))
     who = " ".join(x for x in (args.get("first"), args.get("last")) if x).strip()   # A19: the full recipient, not just "Test"
     to = f"{who} <{args['email']}>" if who and args.get("email") else who or args.get("email") or args.get("contact_id") or "-"
     qid = db.enqueue(None, "ghl", "ghl-change", f"GoHighLevel ({'LIVE' if a.mode == 'live' else 'mock'})", to,
-                     f"GHL {action.replace('_', ' ')}", body, {"ghl_action": {"action": action, "args": args}, "mode": a.mode, "prospect_facing": False,
-                      "transactional": True}, a.mode != "live")   # A19: an internal CRM change, not prospect mail: "New lead from MBang AI" isn't held
+                     f"GHL {action.replace('_', ' ')}", body, {"ghl_action": {"action": action, "args": args}, "mode": a.mode, "prospect_facing": bool(notify),
+                      "transactional": not notify, "notify": bool(notify), "verbatim": True}, a.mode != "live")   # S3: a notifying booking reaches a person   # A19: an internal CRM change, not prospect mail: "New lead from MBang AI" isn't held
     db.audit(by, "ghl_change_proposed", f"queue:{qid}", action); return {"queue_id": qid, "mode": a.mode}
 
 def apply(queue_row):
@@ -184,9 +277,11 @@ def apply(queue_row):
     meta = queue_row.get("meta") or {}
     act = meta.get("ghl_action") or {}
     if not act and meta.get("slot"):   # voice setter booking
-        s = meta["slot"]; act = {"action": "book", "args": {"calendar_id": s.get("calendarId") or CAL["id"], "contact_id": "", "start": s["start"], "end": s["end"], "title": "Strategy call (DEMO caller)"}}
+        s = meta["slot"]; act = {"action": "book", "args": {"calendar_id": s.get("calendarId") or CAL["id"], "contact_id": "", "start": s["start"], "end": s["end"], "title": "Strategy call (DEMO caller)", "notify": False}}
     if act.get("action") not in ACTIONS: return "nothing to apply"
     a = adapter()
     res = getattr(a, act["action"])(**act["args"])
     db.audit(queue_row.get("decided_by") or "owner", "ghl_change_applied", f"queue:{queue_row['id']}", f"{act['action']} ({a.mode})")
     return f"Applied on the {'LIVE' if a.mode == 'live' else 'MOCK'} GoHighLevel adapter: {act['action']} -> {json.dumps(res, default=str)[:200]}"
+
+self_check()   # S8: fail at startup, not on the owner's tap

@@ -19,6 +19,8 @@
 import base64, datetime, hashlib, json, os, re, secrets, threading, time, urllib.parse
 import requests
 from . import config, connections, db
+from .live import ghl_http as _ghl_http   # S1: the LeadConnector host is named in one module only
+_GHL_TOKEN_URL = _ghl_http.TOKEN_URL
 
 class SetupNeeded(Exception):
     def __init__(self, provider, missing):
@@ -79,7 +81,7 @@ PROV = {
  "calendly": dict(label="Calendly", env=("OPERATOR_CALENDLY_CLIENT_ID", "OPERATOR_CALENDLY_CLIENT_SECRET"), pkce=True,
                   auth="https://auth.calendly.com/oauth/authorize", token="https://auth.calendly.com/oauth/token"),
  "leadconnector": dict(label="HighLevel", env=("OPERATOR_GHL_CLIENT_ID", "OPERATOR_GHL_CLIENT_SECRET"),
-             auth="https://marketplace.gohighlevel.com/v2/oauth/chooselocation", token="https://services.leadconnectorhq.com/oauth/token", sep=" ",
+             auth="https://marketplace.gohighlevel.com/v2/oauth/chooselocation", token=_GHL_TOKEN_URL, sep=" ",
              scopes=["contacts.readonly", "contacts.write", "opportunities.readonly", "opportunities.write", "workflows.readonly",
                      "conversations.readonly", "conversations.write", "conversations/message.write", "calendars.readonly", "calendars/events.write", "locations.readonly"]),
  "slack": dict(label="Slack", env=("OPERATOR_SLACK_CLIENT_ID", "OPERATOR_SLACK_CLIENT_SECRET"),
@@ -555,7 +557,10 @@ def _ghl(code, cid, sec, ru, row, aid, by):
     granted = _guard_scopes("leadconnector", aid, j.get("scope"))
     connections.save("ghl_full", {"token": j["access_token"], "location_id": j["locationId"]}, by)
     _meta("ghl_full", provider="leadconnector", refresh_token=j.get("refresh_token"), expires_at=time.time() + int(j.get("expires_in") or 86399), account=j.get("locationId"), at=time.time())
-    me = _get(f"https://services.leadconnectorhq.com/locations/{j['locationId']}", {"Authorization": f"Bearer {j['access_token']}", "Version": "2021-07-28"}).get("location") or {}
+    _lu = _ghl_http.url(f"/locations/{j['locationId']}")
+    try: _ghl_http.check(_lu, None, None, j["locationId"], "oauth_callback")   # S1: the same guard as every other GHL call
+    except _ghl_http.Refused as e: raise OAuthError(str(e), "Pick the MBang AI Sandbox sub-account when HighLevel asks.") from None
+    me = _get(_lu, {"Authorization": f"Bearer {j['access_token']}", "Version": _ghl_http.VERSION}).get("location") or {}
     ok = str(me.get("id") or "") == str(j["locationId"])
     _identity("ghl_full", "leadconnector", aid, (f"{me.get('name')} ({j['locationId']})" if me.get("name") else j["locationId"]) if ok else None, ok, granted)
 

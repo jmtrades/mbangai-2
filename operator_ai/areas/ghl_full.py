@@ -3,8 +3,10 @@ Ungated (inside your own CRM, nothing goes to anyone): upsert contacts, add tags
 Gated (reaches a person): enrol a contact in a workflow (its automations send), send an SMS/email from the conversation, book an appointment."""
 import datetime as dt, re, uuid
 from .. import connections, exec_hub as hub
+from ..live import ghl_http
+from .. import booking_notify as BN
 
-B = "https://services.leadconnectorhq.com"
+B = ghl_http.BASE   # S1: the host is named in live/ghl_http.py only
 F = connections.F
 EMAIL = re.compile(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+")
 
@@ -24,8 +26,10 @@ def api(h, c, method, path, body=None, params=None):
         from .. import test_accounts as TA
         why = TA.ghl_location_reason(c.get("location_id"))
         if why: raise hub.ExError(why, "Connect the MBang AI Sandbox location instead.", "blocked")
-    hd = {"Authorization": f"Bearer {c.get('token')}", "Version": "2021-07-28", "Accept": "application/json"} if h.mode == "live" else {}
-    return h.req(method, B + path, headers=hd, json_body=body, params=params) or {}
+        try: ghl_http.check(ghl_http.url(path), params, body, c.get("location_id"), "ex:ghl_full")   # S1: path, query, body and stored location
+        except ghl_http.Refused as e: raise hub.ExError(str(e), "Connect the MBang AI Sandbox location instead.", "blocked", 403) from None
+    hd = ghl_http.headers(c.get("token")) if h.mode == "live" else {}
+    return h.req(method, ghl_http.url(path), headers=hd, json_body=body, params=params) or {}
 
 def _loc(ctx): return ctx["conn"].get("location_id") if ctx["mode"] == "live" else "practiceLoc"
 
@@ -80,6 +84,12 @@ def run_message(h, p, ctx):
     j = api(h, ctx["conn"], "POST", "/conversations/messages", body)
     return {"message_id": j.get("messageId"), "type": t}
 
+def prep_message(p):
+    """S2: the opt-out line an SMS always carries is part of the payload the owner approves (it used to be added after the tap)."""
+    msg = str(p.get("message") or "").strip()
+    if msg and p.get("type", "SMS") == "SMS" and not re.search(r"\bstop\b", msg, re.I): p["message"] = msg + " Reply STOP to opt out."
+    return p
+
 def run_note(h, p, ctx):
     """Phase 1: an approved CRM note on one contact (nothing is messaged)."""
     txt = str(p.get("body") or "").strip()
@@ -89,11 +99,34 @@ def run_note(h, p, ctx):
     if not nid: raise hub.ExError("The CRM answered without a note id, so it's unknown whether the note was saved.", "Check the contact before trying again.", "unknown")
     return {"note_id": nid}
 
+def prep_book(p):
+    """S3: the notify choice is part of the payload the owner approves (default: nobody in the sandbox, the owner's choice elsewhere)."""
+    p["notify"] = BN.resolve(p.get("notify")); return p
+
+def _book_times(p):
+    s = dt.datetime.fromisoformat(str(p["start"]).replace("Z", "+00:00")); return s, s + dt.timedelta(minutes=int(p.get("minutes") or 30))
+
 def run_book(h, p, ctx):
-    s = dt.datetime.fromisoformat(p["start"]); e = s + dt.timedelta(minutes=int(p.get("minutes") or 30))
+    s, e = _book_times(p)
     j = api(h, ctx["conn"], "POST", "/calendars/events/appointments", {"calendarId": p["calendar_id"], "locationId": _loc(ctx), "contactId": p["contact_id"],
-                                                                      "startTime": s.isoformat(), "endTime": e.isoformat(), "title": p.get("title") or "Call", "appointmentStatus": "confirmed"})
-    return {"appointment_id": j.get("id"), "start": s.isoformat()}
+                                                                      "startTime": BN.iso(s), "endTime": BN.iso(e), "title": p.get("title") or "Call", "appointmentStatus": "confirmed",
+                                                                      "toNotify": BN.resolve(p.get("notify"))})   # S3: always sent; HighLevel's own default is true
+    return {"appointment_id": j.get("id"), "start": BN.iso(s), "notified": BN.resolve(p.get("notify"))}
+
+def _contact_line(h, c, cid):
+    ct = api(h, c, "GET", f"/contacts/{cid}").get("contact") or {}
+    nm = " ".join(x for x in (ct.get("firstName"), ct.get("lastName")) if x).strip() or ct.get("contactName") or ""
+    return f"Contact: {nm} <{ct.get('email') or 'no email on file'}>" if (nm or ct.get("email")) else "Contact: found, no name or email on file"
+
+def shown_book(h, p, ctx):
+    """S3: the booking card names the calendar, the time in the workspace timezone (zone labelled) and the person, not just ids."""
+    out = []
+    cals = api(h, ctx["conn"], "GET", "/calendars/", params={"locationId": _loc(ctx)}).get("calendars") or []
+    cal = next((c for c in cals if c.get("id") == p.get("calendar_id")), None)
+    if not cal: raise hub.ExError("That calendar isn't in this GoHighLevel location, so nothing was booked or queued.", "Pick one of: " + ", ".join(c.get("name") or "?" for c in cals)[:200], "invalid")
+    s, e = _book_times(p)
+    out += [f"Calendar: {cal.get('name')}", "When: " + BN.when_line(s, e), _contact_line(h, ctx["conn"], p["contact_id"])]
+    return out
 
 def practice(method, url, body):
     p = url.replace(B, "")
@@ -115,9 +148,11 @@ hub.area("ghl_full", "GoHighLevel", "ghl_full", {
     "pipeline": {"gate": None, "run": run_pipeline, "describe": lambda p: "Read pipelines and open deals by stage"},
     "opportunity": {"gate": None, "run": run_opportunity, "describe": lambda p: f"{'Move' if p.get('opportunity_id') else 'Create'} deal {p.get('name') or p.get('opportunity_id')}"},
     "enroll": {"gate": "send", "run": run_enroll, "describe": lambda p: f"Enrol {len(p.get('contact_ids', []))} contact(s) in workflow '{p.get('workflow_name') or p.get('workflow_id')}' (its automations will message them)"},
-    "message": {"gate": "send", "run": run_message, "describe": lambda p: f"Send {p.get('type', 'SMS')} to contact {p.get('contact_id')}: \"{str(p.get('message'))[:80]}\""},
+    "message": {"gate": "send", "run": run_message, "prepare": prep_message, "describe": lambda p: f"Send {p.get('type', 'SMS')} to contact {p.get('contact_id')}: \"{str(p.get('message'))[:80]}\""},
     "note": {"gate": "send", "run": run_note, "describe": lambda p: f"Add a note to contact {p.get('contact_id')}: \"{str(p.get('body'))[:80]}\""},
-    "book": {"gate": "send", "run": run_book, "describe": lambda p: f"Book '{p.get('title') or 'Call'}' at {p.get('start')} for contact {p.get('contact_id')} (they get the confirmation)"},
+    "book": {"gate": "send", "run": run_book, "prepare": prep_book, "shown": shown_book, "prospect_facing": lambda p: BN.resolve(p.get("notify")),
+             "card_note": lambda p: BN.line(BN.resolve(p.get("notify"))),
+             "describe": lambda p: f"Book '{p.get('title') or 'Call'}' at {p.get('start')} for contact {p.get('contact_id')}"},
 }, practice, live_note="GHL has no sandbox: use a test sub-account first. Practice mode changes nothing.", test=_t)
 
 # ------------------------------------------------------------------ chat
@@ -129,7 +164,7 @@ def chat(X):
     HAS = re.compile(r"\b" + W + r"\b", re.I)
 
     def _contacts(text):
-        tags = [t.strip().lower() for t in re.findall(r"\btag(?:ged)?(?: (?:as|with))?\s+['\"]?([\w-]{2,30})", text, re.I)]
+        tags = [t.strip() for t in re.findall(r"\btag(?:ged)?(?: (?:as|with))?\s+['\"]?([\w-]{2,30})", text, re.I)]   # S2: sent as typed (GoHighLevel lowercases on its side)
         return [{"email": e, "tags": tags} for e in dict.fromkeys(EMAIL.findall(text))]
 
     def t_add(turn, sid, c, user):

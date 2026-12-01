@@ -322,7 +322,8 @@ def practice(method, url, body):
     return {}
 
 hub.area("email_send", "Email", "email_send", {
-    "send": {"gate": "send", "run": run_send, "describe": lambda p: f"Send '{p.get('subject')}' to {len(p.get('to', []))} recipient(s), one by one"},
+    "send": {"gate": "send", "run": run_send, "describe": lambda p: f"Send '{p.get('subject')}' to {len(p.get('to', []))} recipient(s), one by one",
+             "card_note": lambda p: "Under the body each email also carries the AI disclosure, your postal address and the unsubscribe line."},   # S2: the card says what is added
     "sequence": {"gate": "send", "run": run_sequence,
                  "describe": lambda p: f"Start a {len(p.get('steps', []))}-email sequence for {len(p.get('to', []))} recipient(s) (first now, the rest over {max([float(s.get('day', 0)) for s in p.get('steps', [])] or [0]):g} days)"},
     "replies": {"gate": None, "run": run_replies, "describe": lambda p: "Check for unsubscribe replies and bounces; add them to the do-not-email list"},

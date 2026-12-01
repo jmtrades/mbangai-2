@@ -4,7 +4,9 @@ import contextvars, json, re, threading, time, traceback
 from . import db, llm
 
 # Bylines use several orders ("Joël Daniel Mbang", "Daniel Joël Mbang", "Daniël Joël Mbang"): take every given name with it.
-NAME_SCRUB = re.compile(r"\b(?:(?:david|dani[eë]l|jo[eë]l|juel)\s+){0,3}(?:ambang|m\s?-?\s?bang)(?:'s)?\b(?!\s+AI\b)", re.I)
+NAME_SCRUB = re.compile(r"\b(?:(?:david|dani[eë]l|jo[eë]l|juel)\s+){0,3}(?:ambang|m\s?-?\s?bang)(?:'s)?\b(?!\s+AI\b)(?![\s_-]*TEST\b)", re.I)
+# S2 (sandbox wiring run): the test label "MBANG-TEST" / "MBang TEST ..." (R7) is a label on records, never the person: it passes, like "MBang AI".
+URL_KEEP = re.compile(r"\bhttps?://[^\s<>\"')\]]+", re.I)   # S2: the name filter never rewrites a link (a rewritten URL is a broken URL)
 # ^ addendum s.1: the product name "MBang AI" is platform branding and passes; the person ("MBang", "MBang's", full bylines) is still scrubbed.
 # Third-party method sources: never shown to students (SPEC_MBANG_v2.md section 5). Owner view keeps the real name in method_internal.
 SOURCE_SCRUB = re.compile(r"\b(?:jeremy\s+haynes|haynes|jeremy\s+ai|jason\s+fladlien|fladlien|rapid\s+crush|devin)(?:'s)?\b"
@@ -44,7 +46,11 @@ def scrub(s):
     hosts = []
     def _keep(m): hosts.append(m.group(0)); return f"\x00H{len(hosts) - 1}\x00"
     s = OWN_HOST.sub(_keep, s)
-    s = BRAND_SCRUB.sub("[source brand]", SOURCE_SCRUB.sub("[source author]", NAME_SCRUB.sub("[course author]", neutralise(s))))
+    urls = []
+    def _keep_url(m): urls.append(m.group(0)); return f"\x00U{len(urls) - 1}\x00"
+    s = NAME_SCRUB.sub("[course author]", URL_KEEP.sub(_keep_url, neutralise(s)))
+    if urls: s = re.sub(r"\x00U(\d+)\x00", lambda m: urls[int(m.group(1))], s)
+    s = BRAND_SCRUB.sub("[source brand]", SOURCE_SCRUB.sub("[source author]", s))
     return re.sub(r"\x00H(\d+)\x00", lambda m: hosts[int(m.group(1))], s) if hosts else s
 
 # Income / result claims in third-party enrichment material never reach an answer (no income claims; no borrowed proof).

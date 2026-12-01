@@ -87,10 +87,10 @@ class GHLLive:
         from . import connections
         self.c = connections.get("ghl")
     def _get(self, path, **params):
-        import requests
-        r = requests.get(f"https://services.leadconnectorhq.com/{path}", params=params, timeout=20,
-                         headers={"Authorization": f"Bearer {self.c['private_token']}", "Version": "2021-07-28", "Accept": "application/json"})
-        if r.status_code != 200: raise ValueError(f"GHL read failed: HTTP {r.status_code}")
+        from .live import ghl_http, net   # S1: the one guarded GHL chokepoint
+        try: r = ghl_http.request("GET", "/" + path, token=self.c["private_token"], location_id=self.c.get("location_id"), params=params, where="connectors")
+        except ghl_http.Refused as e: raise ValueError(f"GHL read refused: {e}") from None
+        except net.LiveError as e: raise ValueError(f"GHL read failed: HTTP {getattr(e, 'status', '?')}") from None
         return r.json()
     def verify(self): j = self._get(f"locations/{self.c['location_id']}"); return {"ok": True, "mode": "live", "location": {"id": self.c["location_id"], "name": (j.get("location") or {}).get("name")}}
     def pipeline(self):

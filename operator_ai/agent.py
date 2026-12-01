@@ -2700,7 +2700,7 @@ def run_turn(tid, mid, user, text):
             lab = _lab(c["tool"])
             if p.get("launch") and c.get("skill") in mbang.BY: lab = f"Launch {i + 1}/{len(calls)}: {mbang.BY[c['skill']]['title']}"
             turn.step(sid, label=lab, tool=c["tool"], status="running")
-            try: return TOOLS[c["tool"]](turn, sid, c, user)
+            try: return _call_tool(turn, sid, c, user)
             except Stopped: raise
             except Exception as e:
                 traceback.print_exc()
@@ -2719,7 +2719,7 @@ def run_turn(tid, mid, user, text):
             if p.get("launch") and c.get("skill") in mbang.BY: lab = f"Launch {i + 1}/{len(calls)}: {mbang.BY[c['skill']]['title']}"
             turn.step(sid, label=lab, tool=c["tool"], status="running")
             try:
-                r = TOOLS[c["tool"]](turn, sid, c, user)
+                r = _call_tool(turn, sid, c, user)
             except Exception as e:
                 traceback.print_exc()
                 turn.step(sid, status="error", label=f"{_lab(c['tool'])} didn't finish", detail=safe(llm.friendly(e))[:200] if isinstance(e, llm.LLMError) else "Nothing was sent or lost. Ask again and I'll rerun this part.")
@@ -2769,7 +2769,7 @@ def _capmap_net(turn, text, user, calls, results):
         if not cr: return []
         c = cr["calls"][0]; sid = f"s{len(calls) + 1}"
         turn.step(sid, label=_lab(c["tool"]), tool=c["tool"], status="running")
-        r = TOOLS[c["tool"]](turn, sid, c, user)
+        r = _call_tool(turn, sid, c, user)
         return [r] if r else []
     except Stopped: raise
     except Exception:
@@ -3319,9 +3319,23 @@ def _single_flight(user, tid, text):
 def _single_flight_mark(user, tid, text, mid):
     with _RECENT_L: _RECENT_POSTS[_sf_key(user, text)] = (_single_flight_clock(), mid, tid)
 
+def _call_tool(turn, sid, c, user):
+    """S2 (sandbox wiring run): a tool that builds an outbound payload (every executor-area tool: CRM, ads, email, SMS, bookings,
+    publishing) parses what the member actually typed. The white-label filter is for the assistant's own prose; run over the request
+    first it turned 'tagged MBANG-TEST' into a tag the CRM never got. Every other tool keeps the filtered text, as before."""
+    fn = TOOLS[c["tool"]]
+    typed = getattr(turn, "typed_text", None)
+    import sys as _sys
+    ax = _sys.modules.get(__package__ + ".agent_exec")
+    if not typed or ax is None or c["tool"] not in getattr(ax, "TOOLS", {}): return fn(turn, sid, c, user)
+    shown = turn.user_text; turn.user_text = typed
+    try: return fn(turn, sid, c, user)
+    finally: turn.user_text = shown
+
 def post(tid, user, text, attachments=None, regen=False):
     from . import uploads
-    text = scrub((text or "").strip())[:20000]
+    typed = (text or "").strip()[:20000]   # S2: what the member actually typed; action tools parse THIS (tags, names, links), never the filtered copy
+    text = scrub(typed)[:20000]
     if not attachments and not regen:
         _sf = _single_flight(user, tid, text)
         if _sf: raise ValueError(_sf)
@@ -3347,7 +3361,11 @@ def post(tid, user, text, attachments=None, regen=False):
     mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": [], "w": WORKER_ID, **({"assistant": helper["name"]} if helper else {})})
     if not atts and not regen: _single_flight_mark(user, tid, text, mid)
     full = run_text + _att_text({"attachments": atts}) if atts else run_text
-    turn = Turn(tid, mid, user); turn.user_text = full; turn.raw_text = run_text; turn.att_kinds = [a["kind"] for a in atts]; turn.atts = atts; turn.assistant = helper["name"] if helper else None
+    turn = Turn(tid, mid, user); turn.user_text = full; turn.raw_text = run_text
+    if typed != text:   # S2: only when the filter changed something
+        try: turn.typed_text = agent_assistants.resolve(user["username"], tid, typed)[1] + full[len(run_text):]
+        except Exception: turn.typed_text = None
+    turn.att_kinds = [a["kind"] for a in atts]; turn.atts = atts; turn.assistant = helper["name"] if helper else None
     tok = agent_assistants.ACTIVE.set(helper)
     ctx = contextvars.copy_context()
     agent_assistants.ACTIVE.reset(tok)

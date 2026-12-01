@@ -359,3 +359,14 @@ def _no_real_network():
     text = NET_GUARD.failure_text()
     NET_GUARD.violations.clear()
     if text: _pytest.fail(text, pytrace=False)
+
+
+# S15 (sandbox wiring run): the recorded GoHighLevel + Google Ads stand-ins. A test that takes `standins` has BOTH HTTP layers
+# (requests, and httpx through live/net.py) pointed at them; any other host raises before a socket. The fixture fails the test when a
+# request named a location or customer outside the allowlist and the test did not account for it (standins.clear_violations()).
+@_pytest.fixture
+def standins(monkeypatch):
+    from tests.standins import Standins
+    s = Standins().install(monkeypatch)
+    yield s
+    if s.violations: _pytest.fail("stand-in: request(s) outside the sandbox allowlist: " + "; ".join(s.violations[:5]), pytrace=False)

@@ -97,6 +97,10 @@ def _record(p, ctx, s, e, acct, gen, title):
                                 action_id=ctx.get("action"), note=p.get("notes"), check_collision=False)
     return rec
 
+def _prep_book(p):
+    from .. import booking_notify as _BN
+    p["notify"] = _BN.resolve(p.get("notify")); return p
+
 def run_book(h, p, ctx):
     if not EMAIL.fullmatch(p.get("email") or ""): raise hub.ExError("The booking needs the guest's email address.", "Add it and ask again.", "invalid")
     s = _start(p); e = BS.add_minutes(s, p.get("minutes") or 30)
@@ -119,7 +123,8 @@ def run_book(h, p, ctx):
             "start": {"dateTime": s.isoformat(), "timeZone": str(_z(p))}, "end": {"dateTime": e.isoformat(), "timeZone": str(_z(p))},
             "attendees": [{"email": p["email"]}], "conferenceData": {"createRequest": {"requestId": rid, "conferenceSolutionKey": {"type": "hangoutsMeet"}}},
             "reminders": {"useDefault": True}}
-    try: j = h.req("POST", f"{B}/calendars/{_cal(ctx)}/events", headers=hd, json_body=body, params={"sendUpdates": "all", "conferenceDataVersion": 1}) or {}
+    from .. import booking_notify as _BN   # S3: an explicit notify choice (sandbox default: nobody); the card says which
+    try: j = h.req("POST", f"{B}/calendars/{_cal(ctx)}/events", headers=hd, json_body=body, params={"sendUpdates": "all" if _BN.resolve(p.get("notify")) else "none", "conferenceDataVersion": 1}) or {}
     except hub.ExError as ex:
         if ex.kind == "unknown":
             BS.mark_unknown(rec["id"], rid, str(ex))
@@ -209,7 +214,7 @@ def _t(c):
 
 def _d_book(p):
     return (f"REQUEST to book '{p.get('title') or 'Call'}' with {p.get('email')} for {_label(p)}. Not booked yet: it becomes CONFIRMED only when Google returns "
-            f"the event, and only then is the invite (Meet link) emailed")
+            f"the event" + (", and only then is the invite (Meet link) emailed" if p.get("notify", True) else ""))   # S3: the card's notify line says whether anyone is emailed
 def _d_cancel(p):
     r = BS.get(p.get("booking_id") or "")
     return f"Cancel the {r['state']} booking with {r['attendee']} on {BS.when_label(r)} and email the cancellation" if r else "Cancel a booking"
@@ -220,7 +225,8 @@ def _d_move(p):
 
 hub.area("booking", "Calendar booking", "google_calendar", {
     "slots": {"gate": None, "run": run_slots, "describe": lambda p: f"Read free {p.get('minutes') or 30}-min slots for the next {p.get('days') or 5} working days"},
-    "book": {"gate": "send", "run": run_book, "describe": _d_book, "readback": readback_book},
+    "book": {"gate": "send", "run": run_book, "describe": _d_book, "readback": readback_book, "prepare": _prep_book,
+             "card_note": lambda p: __import__("operator_ai.booking_notify", fromlist=["x"]).line(p.get("notify"), "google")},
     "cancel": {"gate": "send", "run": run_cancel, "describe": _d_cancel},
     "reschedule": {"gate": "send", "run": run_reschedule, "describe": _d_move},
 }, practice, live_note="Invites go to real people: try it with your own second email first.", test=_t)

@@ -143,8 +143,9 @@ def _t_gcal(c):
     from .live import gcal
     cal = gcal.GoogleCalendar(c).calendar_meta(); return True, f"calendar readable ({cal.get('timeZone', '?')})"
 def _t_ghl(c):
-    code, _ = _http("GET", f"https://services.leadconnectorhq.com/locations/{c['location_id']}",
-                    {"Authorization": f"Bearer {c['private_token']}", "Version": "2021-07-28", "Accept": "application/json"})
+    from .live import ghl_http   # S1: the Test button goes through the one guarded GHL chokepoint (refused before any request)
+    try: code, _ = ghl_http.call("GET", f"/locations/{c['location_id']}", token=c.get("private_token") or c.get("token"), location_id=c["location_id"], where="card_test")
+    except ghl_http.Refused as e: return False, str(e)
     return code == 200, "location readable" if code == 200 else f"HTTP {code}"
 def _t_whatsapp(c):
     code, _ = _http("GET", f"https://graph.facebook.com/{GRAPH_VERSION}/{c['phone_number_id']}", {"Authorization": f"Bearer {c['access_token']}"})
@@ -257,6 +258,17 @@ def status(cid=None):
                     "ready": has(k), "last_test": tested, "vault_blocked": key_blocked()})
     return out
 
+GHL_CARDS = ("ghl", "ghl_full")
+def _ghl_location_gate(cid, values, by):
+    """S1: in the owner / test workspace a GoHighLevel card only ever stores an allowlisted sandbox location (fail closed)."""
+    loc = (values or {}).get("location_id")
+    if cid not in GHL_CARDS or not isinstance(loc, str) or not loc.strip(): return
+    from . import test_accounts as TA
+    if TA.ghl_location_reason(loc.strip()):
+        from .live import ghl_http
+        db.audit(by, "ghl_location_refused", f"location:{ghl_http.digest(loc.strip())}", f"connection:{cid} save")   # digest only
+        raise ConnValueError(TA.SANDBOX_ONLY_MSG)
+
 def save(cid, values, by, platform=False, bump=True):
     """platform=True only from oauth_connect (the server writing its own references); typed values can never be references.
     bump=False only for a rotated access token on the SAME grant (oauth_connect.fresh): the generation tracks grant changes."""
@@ -264,6 +276,7 @@ def save(cid, values, by, platform=False, bump=True):
     from . import live_guard as _LG
     if cid in _LG.PROTECTED_CONNECTIONS: _LG.check(_path(), f"connection {cid}"); _LG.check_db(f"connection {cid}")   # Meta config: never from tests against live
     ids = {f["id"] for f in CONN[cid]["fields"]}
+    _ghl_location_gate(cid, values, by)
     v = _load(); cur = v.setdefault(cid, {})
     if not platform:
         if any(isinstance(x, str) and x.strip().startswith(PLATFORM_PREFIX) for x in (values or {}).values()):
