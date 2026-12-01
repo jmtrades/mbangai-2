@@ -857,7 +857,7 @@ def _ready_blockers():
         if _lo.production():
             on = [n for n in TEST_SWITCHES if (os.environ.get(n) or "").strip() == "1"]
             if on: out.append(("test_switch_on", "test switch on in production: " + ", ".join(on) + " must be unset (it opens draft previews "
-                               "to anyone / replaces the model with a stub). Remove it from the environment and restart."))
+                               "to anyone / swaps the real model for a canned one). Remove it from the environment and restart."))
     except Exception: pass
     return out
 def _blocked_answer(bl):
@@ -1582,6 +1582,7 @@ def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
             _g = (json.loads(_full.get("meta") or "{}").get("guardrail") or {})
             from .guardrails import plain_flags as _pf
             _why = "; ".join(_pf(list(dict.fromkeys(f["rule"] for f in _g.get("flags") or [])))) or "the copy rules flagged it"
+            db.audit(u["username"], "approve_refused_guardrail", f"queue:{qid}", _why[:300])
             raise HTTPException(409, f"This draft is held by the copy rules, so it was not approved: {_why}. Edit the wording, then approve.")
     try:
         with _SG.human_tap(u, "queue", f"queue:{qid}"):   # this request IS the person's tap on this one card

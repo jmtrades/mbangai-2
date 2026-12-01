@@ -29,7 +29,7 @@ def test_bad_ids_and_reserved():
 def test_databases_settings_users_queues_are_separate():
     a, b = client("Alpha"), client("Beta")
     with tenancy.use(a):
-        settings.put("brand", "Alpha Co"); db.enqueue(None, "sales", "dm", "instagram", "x", "s", "Hi there, quick question about your funnel.", {}, False)
+        settings.put("brand", "Alpha Co"); db.enqueue(None, "sales", "dm", "instagram", "@alphaco", "s", "Hi there, quick question about your funnel.", {}, False)
         db.current_path() if hasattr(db, "current_path") else None
     with tenancy.use(b):
         assert settings.get("brand") == "Beta"

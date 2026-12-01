@@ -93,7 +93,8 @@ def problem(row):
         except Exception: meta = {}
     if not is_send(row): return None
     if meta.get("needs_recipient"): return NEEDS
-    return None if real(row.get("recipient"), meta) else NEEDS
+    # a named person or a short id the workspace typed is a recipient; only a placeholder / nobody is refused (the same rule db.enqueue applies)
+    return NEEDS if placeholder(row.get("recipient")) and not real(row.get("recipient"), meta) else None
 
 
 def of_payload(payload):

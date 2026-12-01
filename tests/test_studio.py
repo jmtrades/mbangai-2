@@ -65,7 +65,7 @@ def test_bad_brief_is_held_by_the_guardrail(env):
     j = env["o"].post("/api/studio/outreach", json={"brief": {**BRIEF, "observation": "we guarantee you'll make $10k a month"}}).json()
     first = j["assets"][0]; assert first["queue_status"] == "blocked_guardrail" and first["review"]["blocked"]
     r = env["o"].post(f"/api/queue/{first['queue_id']}/decide", json={"decision": "approved"})
-    assert r.status_code == 200 and r.json()["status"] == "blocked_guardrail", r.text   # the tap is answered, but the card stays held
+    assert r.status_code == 409 and "held by the copy rules" in r.json()["detail"], r.text   # audit 596beae5 item 13: 409 with the reason, and the card stays held
     from operator_ai import db
     with db.use(db.DB):
         row = db.q("SELECT status, decided FROM queue WHERE id=?", (first["queue_id"],), one=True)

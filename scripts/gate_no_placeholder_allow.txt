@@ -18,7 +18,6 @@ operator_ai/vslfunnel.py:pretend automation is a human  # writing rule given to 
 operator_ai/story_guard.py:placeholder\|stub\|dummy|stub\|dumm|stub\|dummy  # removes build notes ("replaced the stub") from member-facing copy
 operator_ai/critique.py:stub  # review rule: a three-line page is too short to score as a finished asset
 operator_ai/agent.py:never a flat stub like  # docstring describing the progress-line wording rule
-operator_ai/agent.py:don't pretend the screen  # comment: the reply says the screen does not exist instead of acting as if it did
 operator_ai/agent_exec.py:I won't pretend  # member-facing honesty line: nothing runs for an area that is not connected
 operator_ai/cold_pitch.py:I won't pretend I have  # honesty line in a cold pitch when the asset could not be reviewed
 operator_ai/member_sender.py:never a pretend send  # docstring: sending that is off is said plainly
