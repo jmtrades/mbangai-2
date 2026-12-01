@@ -58,6 +58,7 @@ def test_every_gated_op_waits_and_never_runs(net, monkeypatch):
     with tenancy.use(t):
         for aid, op, o in list(_ops()):
             if not o.get("gate"): continue
+            if aid == "ghl_full" and hub.ghl_class(op, {"probe": f"{aid}.{op}"}) != "person": continue   # sandbox run S9: an internal CRM change runs straight away in PRACTICE (it reaches nobody); person-reaching ops still wait
             monkeypatch.setitem(o, "run", lambda *a, _k=(aid, op), **k: ran.append(_k) or {})
             monkeypatch.setitem(o, "describe", lambda p, _k=(aid, op): f"{_k[0]}.{_k[1]} test")
             monkeypatch.setitem(o, "money", lambda p: 0)

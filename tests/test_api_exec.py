@@ -43,6 +43,7 @@ def test_auth_and_setup_card(app, net):
 def test_connect_checks_never_echoes_secrets_and_blank_keeps(app, net):
     net.on("POST", "oauth2.googleapis.com/token", {"access_token": "ya29.x"})
     net.on("GET", "customers:listAccessibleCustomers", {"resourceNames": ["customers/1234567890"]})
+    net.on("POST", "googleAds:searchStream", [{"results": [{"customer": {"id": "1234567890", "manager": False, "testAccount": True, "descriptiveName": "Client"}}]}])   # sandbox run S10: the client-account check
     c, _ = owner(app)
     r = c.post(P + "/areas/google_ads/connect", json={"values": CONN})
     assert r.status_code == 200 and r.json()["connected"] and r.json()["test"]["ok"], r.text

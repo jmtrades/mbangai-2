@@ -46,7 +46,8 @@ def _need(p, *keys):
     for k in keys:
         if not id_ok(p.get(k)):
             got = "nothing" if p.get(k) in (None, "") else repr(str(p.get(k))[:20])
-            raise hub.ExError(f"This needs {_WHAT.get(k, k)} ({k}) as a real GoHighLevel id, and it got {got}, so nothing was queued, sent or changed.",
+            lead = "This needs a recipient: the contact" if k == "contact_id" else f"This needs {_WHAT.get(k, k)}"   # audit item 3's words for a send with nobody to send it to
+            raise hub.ExError(f"{lead} ({k}) as a real GoHighLevel id, and it got {got}, so nothing was queued, sent or changed.",
                               "Tell me who or what it is for (an email I can look up works) and ask again.", "invalid", 422)
 def v_tag(p):
     _need(p, "contact_id")

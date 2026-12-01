@@ -279,7 +279,7 @@ def binding(outcome, intake, dec, derived):
 
 # ------------------------------------------------------------------------------------------------------------------- ads launch
 def _platform(ctx):
-    return (ctx.plan.get("binding") or {}).get("platform") or "meta"
+    return ((getattr(ctx, "plan", None) or {}).get("binding") or {}).get("platform") or "meta"
 
 def _g_spec(ctx):
     """The Google Search launch spec for this goal (copy, keywords, link, budget), built once and kept with the goal."""

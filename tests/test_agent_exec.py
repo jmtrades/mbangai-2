@@ -35,7 +35,7 @@ def test_run_shows_approval_and_never_claims(net):
         assert r["status"] == "awaiting"
         card = tt.cards("ex_action")[0]; a = card["action"]
         assert card["can_approve"] and a["payload"]["daily_budget"] == 30 and a["payload"]["days"] == 5 and a["payload"]["countries"] == ["US"]
-        assert a["payload"]["name"].startswith("AI Launch · ") and "most it can spend: 150" in a["summary"]["text"]
+        assert a["payload"]["name"].startswith("AI Launch · ") and "most it could spend once switched on: £150.00" in a["summary"]["text"]   # sandbox run S10: created PAUSED, amounts carry the currency
         assert all(len(h) <= 30 for h in a["payload"]["headlines"]) and len(a["payload"]["headlines"]) >= 3
         assert not any(AX.BAD_CLAIMS.search(x) for x in a["payload"]["headlines"] + a["payload"]["descriptions"])
         assert "Nothing has been sent or spent yet" in tt.said[-1] and "PRACTICE" in tt.said[-1]
