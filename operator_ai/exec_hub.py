@@ -542,7 +542,7 @@ def _ad_risk(aid, op, p, money):
         except (TypeError, ValueError): after = None
     try: was = float(p["was"]) if p.get("was") not in (None, "") else None
     except (TypeError, ValueError): was = None
-    delta = (after - was) if (after is not None and was is not None) else (after if op in ("launch", "hook_test") else None)
+    delta = (after - was) if (after is not None and was is not None) else (after if op in ("launch", "hook_test", "switch_on") else None)   # S10: switching a paused campaign on starts its whole daily budget
     pct = ((after / was - 1) * 100) if (after is not None and was) else None
     return {"risk": "spend", "amount_after": after, "delta": delta, "pct": pct, "before": {"daily": was if was is not None else 0},
             "after": {"daily": after, "days": p.get("days")}, "text": f"{AREAS[aid]['label']}: {op}"}

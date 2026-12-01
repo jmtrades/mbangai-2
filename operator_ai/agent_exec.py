@@ -159,7 +159,7 @@ def t_gads_run(turn, sid, c, user):
         turn.say("Before I can launch: " + " ".join(errs) + ask + "\n\nNothing ran and nothing was charged.")
         return {"tool": "gads_run", "status": "needs_fix", "final": True}
     a = propose_and_report(turn, sid, user, "google_ads", "launch", spec, "Google Ads launch",
-                           lambda a: f"Launched under your standing permission: {a['summary']['text']}. {mode_line('google_ads')}")
+                           lambda a: f"Created PAUSED under your standing permission: {a['summary']['text']}. Nothing spends until you switch it on. {mode_line('google_ads')}")
     return {"tool": "gads_run", "status": a["status"], "action": a["id"], "final": True}
 
 def t_gads_perf(turn, sid, c, user):

@@ -94,6 +94,19 @@ def client_of(intake, dec):
     m = R_CLIENT.search(str(intake.get("outcome") or "") + " " + str(intake.get("scope") or ""))
     return m.group(1).strip()[:80] if m else None
 
+def ads_platform():
+    """S10c: which ad platform the ads goal runs on, from what is connected. Google Ads when it is connected and live and Meta is
+    not live; otherwise Meta (live, or its labelled practice account, exactly as before)."""
+    try:
+        from . import meta_ads as MA
+        MA.init(); meta_live = MA.mode() == "live"
+    except Exception: meta_live = False
+    try:
+        from . import connections, exec_hub as hub
+        hub.load_areas(); google_live = connections.has("google_ads") and hub.mode("google_ads") == "live"
+    except Exception: google_live = False
+    return "google" if (google_live and not meta_live) else "meta"
+
 def ads_daily(intake, dec):
     from . import meta_ads as MA
     return MA.parse_request(_text(intake) + " " + str(dec.get("ads_budget") or "")).get("daily")
@@ -175,7 +188,22 @@ def strategy_candidates(outcome, st, derived, intake):
 
 def steps(outcome, S):
     insp = S("inspect", "inspect", "researcher", "Inspect the business and connected accounts as they are now", artifacts=["state snapshot"], acceptance="snapshot read", verify="snapshot read")
-    if outcome == "ads_launch":
+    if outcome == "ads_launch" and ads_platform() == "google":   # S10c: the same step kinds, described as what Google Ads needs
+        body = [S("account", "ads_account", "researcher", "Check the Google Ads account: it must be a client account, not a manager (and a test account in a test workspace)", ["inspect"],
+                  artifacts=["Google Ads account check"], acceptance="the customer id is read back with GAQL; a manager account is refused with its client accounts listed", verify="customer.manager / customer.test_account read"),
+                S("make", "ads_make", "builder", "Write the Google Search ad: headlines, descriptions and keywords from your offer (no spend)", ["inspect"], effect="internal_record",
+                  artifacts=["search ad copy (draft)"], acceptance="copy is written from your own offer, with no invented results, prices or guarantees", verify="copy passes Google's length rules"),
+                S("creatives", "ads_creatives", "builder", "Collect the search ad copy and keywords", ["inspect", "make"], artifacts=["headlines, descriptions, keywords"],
+                  acceptance="at least 3 headlines, 2 descriptions and 1 keyword; none is invented", verify="copy present"),
+                S("spec", "ads_spec", "strategist", "Build the launch spec: one Search campaign, a daily budget and an end date", ["account", "creatives"], artifacts=["launch spec"],
+                  acceptance="no spec problems; daily budget, most it could spend and end date are all fixed up front", verify="google_ads.validate + caps"),
+                S("card", "ads_card", "builder", "Queue ONE spend-approval card for this exact spec (nothing is created or spent)", ["spec"], boundary="plan_approval", effect="internal_record",
+                  artifacts=["spend approval card"], acceptance="one card with the caps, waiting; the ad account is untouched until you approve it", verify="action + queue row read-back",
+                  risk="ad spend: only ever on your approval of the exact card"),
+                S("launch", "ads_follow", "reporter", "Wait for your decision on the card, then read the campaign back from Google Ads (created PAUSED)", ["card"], artifacts=["campaign read-back"],
+                  acceptance="created only by your own tap, every object PAUSED; switching it on is a separate card of its own. A rejected or expired card creates nothing",
+                  verify="google_ads action + campaign status read-back", risk="reporting a launch that did not happen")]
+    elif outcome == "ads_launch":
         body = [S("account", "ads_account", "researcher", "Check which ad account this would run in (PRACTICE or LIVE)", ["inspect"], artifacts=["ad account mode"],
                   acceptance="the mode is read from the account gates and labelled; a practice account is never presented as live", verify="meta_ads.mode read"),
                 # audit 596 item 8: the plan had no creative step, so a member with no finished ad always ended "partial"
@@ -232,9 +260,13 @@ def steps(outcome, S):
 def binding(outcome, intake, dec, derived):
     if outcome == "ads_launch":
         from . import meta_ads as MA
+        if ads_platform() == "google":   # S10c: Google Ads is what is connected
+            return {"recipients": "people searching the keywords in the launch spec", "channels": ["google_ads"], "platform": "google", "ad_account_mode": "live",
+                    "ads_daily": ads_daily(intake, dec), "external": ["Google Ads Search campaign, created PAUSED (its own spend-approval card)",
+                                                                       "Switching the campaign on (a second spend-approval card of its own)"]}
         try: mode = MA.mode()
         except Exception: mode = "practice"
-        return {"recipients": "the ad audience in the launch spec", "channels": ["meta_ads"], "ad_account_mode": mode, "ads_daily": ads_daily(intake, dec),
+        return {"recipients": "the ad audience in the launch spec", "channels": ["meta_ads"], "platform": "meta", "ad_account_mode": mode, "ads_daily": ads_daily(intake, dec),
                 "external": ["Meta ad launch (its own spend-approval card)"]}
     if outcome == "followup_lifecycle":
         return {"recipients": "open leads with no reply (drafts only)", "channels": ["email"] if derived.get("no_sms") else ["email", "sms"], "external": ["each follow-up draft (its own approval)"]}
@@ -246,7 +278,35 @@ def binding(outcome, intake, dec, derived):
 
 
 # ------------------------------------------------------------------------------------------------------------------- ads launch
+def _platform(ctx):
+    return (ctx.plan.get("binding") or {}).get("platform") or "meta"
+
+def _g_spec(ctx):
+    """The Google Search launch spec for this goal (copy, keywords, link, budget), built once and kept with the goal."""
+    GE = _GE(); it = GE._item(ctx.gid, "ads:gspec")
+    if it: return it
+    from . import agent_exec as AX
+    spec = AX.gads_spec(_user(ctx), _text(ctx.intake) + " " + str(ctx.dec.get("ads_budget") or ""))
+    GE._put(ctx.gid, "ads:gspec", "ads", spec)
+    return spec
+
+def _g_account(ctx):
+    from . import exec_hub as hub
+    from .areas import google_ads as GA
+    m = hub.mode("google_ads")
+    if m != "live": return {"mode": m, "platform": "google", "label": "Google Ads is not live", "note": "Google Ads is connected but not switched live, so nothing can be created there."}
+    c = hub.ctx_for("google_ads", "live"); h = hub.Http("google_ads", "live"); hd = GA.headers(h, c["conn"]); cust = GA._cust(c)
+    why = GA.account_problem(h, hd, cust)
+    if why:
+        ctx.emit("blocker", f"Google Ads account: stopped. {why} Nothing was created or spent.", "gads_account")
+        raise goals.Blocked({"blocked": why, "customer": cust}, why)
+    info = GA.account_info(h, hd, cust)
+    return {"mode": "live", "platform": "google", "customer": cust, "test_account": info["test_account"],
+            "label": f"LIVE Google Ads client account {cust}" + (" (a test account: it never serves ads)" if info["test_account"] else ""),
+            "note": f"Google Ads account checked: client account {cust}" + (", a TEST account (it never serves ads or spends)." if info["test_account"] else ": real ads and real money, only on your approval.")}
+
 def h_ads_account(ctx):
+    if _platform(ctx) == "google": return _g_account(ctx)
     from . import meta_ads as MA
     MA.init(); m = MA.mode()
     return {"mode": m, "label": "PRACTICE (simulated Meta account, no money)" if m == "practice" else "LIVE Meta ad account",
@@ -257,6 +317,9 @@ def v_ads_account(ctx, out): return {"ok": out.get("mode") in ("practice", "live
 def h_ads_make(ctx):
     """Audit 596 item 8: the creative step. Finished creatives on file are used as they are; with none, the ads are made here from the
     member's own offer (in-house render: free, nothing leaves the app). Never blocks: 'Collect creatives' is still the gate."""
+    if _platform(ctx) == "google":   # S10c: a Search ad is copy and keywords, written here from the member's own offer
+        spec = _g_spec(ctx); n = len(spec.get("headlines") or [])
+        return {"made": n, "found": 0, "jobs": [], "note": f"Wrote the Google Search ad: {n} headline(s), {len(spec.get('descriptions') or [])} description(s) and {len(spec.get('keywords') or [])} keyword(s). Drafts only."}
     from . import agent_meta as AM, ads_thread as AT, member_context
     ids = (ctx.intake.get("resources") or {}).get("creative_jobs")
     have = AM.creative_inputs(None, _user(ctx), job_ids=list(ids) if isinstance(ids, list) and ids else None)
@@ -279,6 +342,12 @@ def _made_jobs(ctx):
 def h_ads_creatives(ctx):
     from . import agent_meta as AM
     import os
+    if _platform(ctx) == "google":
+        spec = _g_spec(ctx); n = len(spec.get("headlines") or [])
+        if n < 3 or len(spec.get("descriptions") or []) < 2 or not spec.get("keywords"):
+            why = "the search ad copy is not complete (it needs at least 3 headlines, 2 descriptions and a keyword). Add your offer to your profile and ask for a fresh plan"
+            ctx.emit("blocker", f"Collect ad copy: stopped, {why}. Nothing was proposed.", "nocopy"); raise goals.Blocked({"blocked": why, "creatives": 0}, why)
+        return {"creatives": n, "jobs": [], "note": f"Search ad copy ready: {n} headlines, {len(spec['descriptions'])} descriptions, {len(spec['keywords'])} keywords."}
     ids = (ctx.intake.get("resources") or {}).get("creative_jobs") or _made_jobs(ctx)
     crs = [c for c in AM.creative_inputs(None, _user(ctx), job_ids=list(ids) if isinstance(ids, list) and ids else None) if c.get("path") and os.path.exists(str(c["path"]))]
     if not crs:
@@ -292,9 +361,24 @@ def h_ads_creatives(ctx):
 
 def v_ads_creatives(ctx, out): return {"ok": int(out.get("creatives") or 0) > 0, "findings": [] if out.get("creatives") else ["no creative"]}
 
+def _g_summary(spec):
+    import datetime as _dt
+    daily = float(spec.get("daily_budget") or 0); days = int(spec.get("days") or 7); end = _dt.date.today() + _dt.timedelta(days=days)
+    return {"daily_txt": f"£{daily:,.0f}/day" if daily == int(daily) else f"£{daily:,.2f}/day", "days": days, "max_total_txt": f"£{daily * days:,.2f}", "end_txt": end.strftime("%d %b %Y"),
+            "name": spec.get("name"), "link": spec.get("final_url")}
+
 def h_ads_spec(ctx):
     from . import meta_ads as MA, member_context
     GE = _GE()
+    if _platform(ctx) == "google":
+        from .areas import google_ads as GA
+        spec = _g_spec(ctx); problems = GA.validate(spec)
+        if problems:
+            why = "the launch spec is not complete: " + " ".join(problems)[:300]
+            ctx.emit("blocker", f"Launch spec: stopped, {why} Nothing was proposed.", "specproblems"); raise goals.Blocked({"blocked": why, "problems": problems}, why)
+        summ = _g_summary(spec); GE._put(ctx.gid, "ads:spec", "ads", {"spec": spec, "summary": summ, "platform": "google"})
+        return {"summary": summ, "mode": "live", "adsets": 1, "structure": "one Search campaign, one ad group, one responsive search ad", "link": spec.get("final_url"),
+                "note": f"Launch spec built (Google Ads): {summ['daily_txt']} for {summ['days']} days, most it could spend {summ['max_total_txt']}, ends {summ['end_txt']}. Nothing exists in the ad account."}
     crs = GE._item(ctx.gid, "ads:creatives") or []
     try: prof = dict(member_context.profile(_member(ctx)))   # the one profile read every generator goes through (tests/test_p9_item13_member_context.py)
     except Exception: prof = {}
@@ -324,6 +408,7 @@ def h_ads_card(ctx):
     it = GE._item(ctx.gid, "ads:spec") or {}
     spec, summ = it.get("spec"), it.get("summary")
     if not spec: raise goals.Blocked({"blocked": "no launch spec"}, "no launch spec was built")
+    if _platform(ctx) == "google": return _g_card(ctx, spec, summ)
     key = GE._ekey(ctx.gid, "ads_card", "meta", {"spec": GE._h(spec)})
     prior = GE._item(ctx.gid, "ads:action") or {}
     if prior.get("key") == key and prior.get("id"):
@@ -345,7 +430,49 @@ def h_ads_card(ctx):
              "Nothing exists in the ad account and nothing can spend until you approve that card.", "card", phase="waiting")
     return {"action_id": a["id"], "action_status": a["status"], "mode": a["mode"], "summary": s}
 
+def _g_card(ctx, spec, summ):
+    """S10c: the same one-card rule on Google Ads, through the executor hub (spend guard, binding, card == payload)."""
+    from . import exec_hub as hub
+    GE = _GE()
+    key = GE._ekey(ctx.gid, "ads_card", "google", {"spec": GE._h(spec)})
+    prior = GE._item(ctx.gid, "ads:action") or {}
+    if prior.get("key") == key and prior.get("id"): a = hub.public(prior["id"])
+    else:
+        if not GE._effect_begin(ctx.g, key, "ads_card", "google ads launch approval card", {"spec": GE._h(spec)}, ctx.v, ctx.spec["id"]):
+            raise goals.Blocked({"blocked": "a card for this exact spec was already started", "effect": key}, "a spend card for this exact spec was already started; it is not repeated")
+        try: a = hub.propose("google_ads", "launch", spec, _user(ctx))
+        except Exception as e:
+            GE._effect_settle(key, "unknown", evidence={"error": type(e).__name__}); raise
+        GE._put(ctx.gid, "ads:action", "ads", {"id": a["id"], "key": key, "platform": "google"})
+        GE._effect_settle(key, "completed" if a["status"] == "awaiting" else "absent", ref=a["id"], evidence={"readback": f"google_ads action {a['status']}"})
+    if not a or a["status"] == "failed":
+        err = (a or {}).get("error"); why = (err.get("message") if isinstance(err, dict) else str(err or "")) or "the spend guard refused it"
+        ctx.emit("blocker", f"Spend card: not queued, {why[:200]}. Nothing was created or spent.", "cardrefused")
+        raise goals.Blocked({"blocked": why[:300], "action_id": (a or {}).get("id")}, "the launch card was refused: " + why[:200])
+    ctx.emit("approval_requested", f"A spend-approval card is in your approval queue (Google Ads): {summ.get('daily_txt')}, most it could spend {summ.get('max_total_txt')}, ends {summ.get('end_txt')}. "
+             "Approving it creates the campaign PAUSED; nothing spends until you approve a second card to switch it on.", "card", phase="waiting")
+    return {"action_id": a["id"], "action_status": a["status"], "mode": a["mode"], "summary": summ, "platform": "google"}
+
+def _g_follow(ctx, aid):
+    from . import exec_hub as hub
+    GE = _GE(); a = hub.public(aid) if aid else None
+    if not a: raise goals.Blocked({"blocked": "no launch card"}, "there is no launch card to follow")
+    st = a["status"]; dl = ctx.g.get("deadline") or ctx.g.get("expires")
+    if st == "done":
+        res = a.get("result") or {}
+        camps = [{"campaign_id": res.get("campaign"), "status": res.get("status")}] if res.get("campaign") else []
+        return {"action_id": aid, "action_status": "done", "launched": True, "decided_by": a.get("decided_by"), "auto": bool(a.get("auto")), "mode": a["mode"], "campaigns": camps,
+                "platform": "google", "switch_on": res.get("switch_on"),
+                "note": f"You approved the card; the campaign was created on Google Ads and is {res.get('status') or 'PAUSED'}. Nothing spends until you approve the separate card to switch it on."}
+    if st in ("awaiting", "running") and not (st == "awaiting" and dl and GE.now() >= float(dl)):
+        raise goals.Wait({"waiting": True, "needs": "your decision on the spend-approval card" if st == "awaiting" else "the launch to finish", "action_status": st}, GE.now() + 60)
+    return {"action_id": aid, "action_status": st, "launched": False, "mode": a["mode"], "campaigns": [], "platform": "google",
+            "note": f"The launch card is {st}: nothing was created and nothing was spent."}
+
 def _ads_qrow(aid):
+    if str(aid or "").startswith("ex_"):
+        r = db.q("SELECT qid FROM ex_actions WHERE id=?", (aid,), one=True)
+        return db.q("SELECT id, status FROM queue WHERE id=?", (r["qid"],), one=True) if r and r["qid"] else None
     r = db.q("SELECT qid FROM meta_actions WHERE id=?", (aid,), one=True)
     return db.q("SELECT id, status FROM queue WHERE id=?", (r["qid"],), one=True) if r and r["qid"] else None
 
@@ -361,6 +488,7 @@ def h_ads_follow(ctx):
     from . import meta_ads as MA
     GE = _GE()
     aid = (GE._item(ctx.gid, "ads:action") or {}).get("id")
+    if _platform(ctx) == "google": return _g_follow(ctx, aid)
     a = MA.public(aid) if aid else None
     if not a: raise goals.Blocked({"blocked": "no launch card"}, "there is no launch card to follow")
     st = a["status"]; dl = ctx.g.get("deadline") or ctx.g.get("expires")
