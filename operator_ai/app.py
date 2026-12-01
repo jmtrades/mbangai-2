@@ -1581,7 +1581,8 @@ def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
         if _full and _full.get("status") == "blocked_guardrail" and p.get("body") is None:   # item 13: a held item is not approvable as it stands
             _g = (json.loads(_full.get("meta") or "{}").get("guardrail") or {})
             from .guardrails import plain_flags as _pf
-            _why = "; ".join(_pf(list(dict.fromkeys(f["rule"] for f in _g.get("flags") or [])))) or "the copy rules flagged it"
+            _p = _pf(list(dict.fromkeys(f["rule"] for f in _g.get("flags") or [])))   # plain_flags returns one sentence ("Held: ..."), not a list
+            _why = (_p if isinstance(_p, str) else "; ".join(_p)).removeprefix("Held: ") or "the copy rules flagged it"
             db.audit(u["username"], "approve_refused_guardrail", f"queue:{qid}", _why[:300])
             raise HTTPException(409, f"This draft is held by the copy rules, so it was not approved: {_why}. Edit the wording, then approve.")
     try:

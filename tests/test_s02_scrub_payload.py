@@ -56,6 +56,7 @@ def test_scrub_never_touches_payload_or_card(env):
                 r = _row(a["id"]); q = db.q("SELECT * FROM queue WHERE id=?", (r["qid"],), one=True)
                 card = q["subject"] + "\n" + q["body"]
                 assert FILTERED not in card, (aid, op, card)
+                assert q["status"] == "pending", (aid, op, json.loads(q["meta"]).get("guardrail"))     # the MBANG-TEST label never trips the name rule
                 for s in _strings(sent):
                     assert s in q["body"] or json.dumps(s, ensure_ascii=False)[1:-1] in q["body"], (aid, op, s, q["body"])
                 meta = json.loads(q["meta"] or "{}")

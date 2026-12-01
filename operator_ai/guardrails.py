@@ -86,7 +86,8 @@ STYLE = [
     (r"\b(?:did\s+you\s+see\s+my\s+(?:last\s+)?message|bumping\s+this)\b", "needy follow-up"),
     (r"\[(?:TARGET|insert|INSERT|BRAND|Brand|X|owner)[^\]]*\]", "unfilled placeholder"),
 ]
-NAMES = [(r"\bm\s?bang\b", "course provider personal name"), (r"\bjeremy\s+haynes\b|\bjeremy\s+ai\b", "named third party"),
+# S2 (sandbox wiring run): the record label "MBANG-TEST" / "MBang TEST ..." (R7) is a label, never the person, like the product name.
+NAMES = [(r"\bm\s?bang\b(?![\s_-]*test\b)", "course provider personal name"), (r"\bjeremy\s+haynes\b|\bjeremy\s+ai\b", "named third party"),
          (r"\bi\s+am\s+(?:jeremy|david|jo[eë]l|juel)\b", "impersonation")]
 
 # ---- 4) Deceptive tactics: refused in every mode (source: refs/mbang_kajabi/videos/live_26_*/breakdown.md lines 4, 7, 49-52, 62) ----
