@@ -47,7 +47,7 @@ def test_inventory_lists_every_integration_with_exact_scopes_and_no_values(app, 
             assert x["fields_set"] == [], x   # v4 N-9: the practice verify token is kept under practice_*, so no member field reads set
         assert inv["sheets"]["scopes_requested"] == [oc.G + "spreadsheets", "openid", "email"]
         assert inv["email_send"]["scopes_requested"] == [oc.G + "gmail.send", oc.G + "gmail.metadata", "openid", "email"]
-        assert inv["ghl_full"]["scopes_requested"] == oc.PROV["leadconnector"]["scopes"] and inv["notify"]["scopes_requested"] == ["chat:write", "incoming-webhook"]
+        assert inv["ghl"]["scopes_requested"] == oc.PROV["leadconnector"]["scopes"] and "ghl_full" not in inv   # sandbox run S9: one GoHighLevel card and inv["notify"]["scopes_requested"] == ["chat:write", "incoming-webhook"]
         assert inv["stripe_pay"]["scopes_requested"] == ["read_write"] and inv["tiktok_ads"]["scopes_requested"] == []   # TikTok scopes live in the app config
         assert inv["sheets"]["provider"] == "google" and inv["sheets"]["oneclick"] == "supported" and inv["twilio"]["oneclick"] == "manual_only"
         assert inv["social_meta"]["oneclick"] == "unsupported" and inv["social_meta"]["capability"] == "unsupported"   # Meta connects through meta_ads, not here

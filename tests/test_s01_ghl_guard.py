@@ -81,7 +81,7 @@ def test_ghl_card_refuses_alderstone(env, monkeypatch):
         r = o.post(f"/api/owner/connections/{cid}", json={"values": {tok: TOKEN, "location_id": ALDERSTONE}})
         assert r.status_code in (400, 409), r.text
         assert "MBang AI Sandbox" in r.json()["detail"] and ALDERSTONE not in r.text
-        with db.use(db.DB): assert not connections.get(cid, "location_id")                  # nothing was stored
+        with db.use(db.DB): assert connections.get(cid, "location_id") != ALDERSTONE        # the production id was not stored (S9: both names are the one card)
         r = o.post(f"/api/owner/connections/{cid}", json={"values": {tok: TOKEN, "location_id": SANDBOX_LOC}}); assert r.status_code == 200, r.text
         t = o.post(f"/api/owner/connections/{cid}/test").json(); assert t["ok"] is True, t
     # a location that was stored before the guard existed is refused at Test, before any request

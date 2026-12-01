@@ -477,8 +477,9 @@ def callback(p, params, user):
 
 # ------------------------------------------------------------------ exchanges (each stores into the areas' existing fields)
 def _meta(conn, **kw):
+    conn = connections.canon(conn)
     v = connections._load(); m = v.setdefault("_oauth", {}).setdefault(conn, {}); m.update({k: x for k, x in kw.items() if x is not None}); connections._save(v)
-def oauth_meta(conn): return (connections._load().get("_oauth") or {}).get(conn) or {}
+def oauth_meta(conn): return (connections._load().get("_oauth") or {}).get(connections.canon(conn)) or {}
 
 def _google(code, cid, sec, ru, row, aid, by):
     j = _post(PROV["google"]["token"], data={"code": code, "client_id": cid, "client_secret": sec, "redirect_uri": ru, "grant_type": "authorization_code",
@@ -555,14 +556,14 @@ def _ghl(code, cid, sec, ru, row, aid, by):
     why = TA.ghl_location_reason(j["locationId"])
     if why: raise OAuthError(why, "Pick the MBang AI Sandbox sub-account when HighLevel asks.")
     granted = _guard_scopes("leadconnector", aid, j.get("scope"))
-    connections.save("ghl_full", {"token": j["access_token"], "location_id": j["locationId"]}, by)
-    _meta("ghl_full", provider="leadconnector", refresh_token=j.get("refresh_token"), expires_at=time.time() + int(j.get("expires_in") or 86399), account=j.get("locationId"), at=time.time())
+    connections.save("ghl", {"private_token": j["access_token"], "location_id": j["locationId"]}, by)   # S9: the one GoHighLevel card
+    _meta("ghl", provider="leadconnector", refresh_token=j.get("refresh_token"), expires_at=time.time() + int(j.get("expires_in") or 86399), account=j.get("locationId"), at=time.time())
     _lu = _ghl_http.url(f"/locations/{j['locationId']}")
     try: _ghl_http.check(_lu, None, None, j["locationId"], "oauth_callback")   # S1: the same guard as every other GHL call
     except _ghl_http.Refused as e: raise OAuthError(str(e), "Pick the MBang AI Sandbox sub-account when HighLevel asks.") from None
     me = _get(_lu, {"Authorization": f"Bearer {j['access_token']}", "Version": _ghl_http.VERSION}).get("location") or {}
     ok = str(me.get("id") or "") == str(j["locationId"])
-    _identity("ghl_full", "leadconnector", aid, (f"{me.get('name')} ({j['locationId']})" if me.get("name") else j["locationId"]) if ok else None, ok, granted)
+    _identity("ghl", "leadconnector", aid, (f"{me.get('name')} ({j['locationId']})" if me.get("name") else j["locationId"]) if ok else None, ok, granted)
 
 def _slack(code, cid, sec, ru, row, aid, by):
     j = _post(PROV["slack"]["token"], data={"code": code, "redirect_uri": ru}, auth=(cid, sec))
@@ -948,11 +949,11 @@ def _figma(code, cid, sec, ru, row, aid, by):
 EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack,
         "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce, "pipedrive": _pipedrive, "keap": _keap, "clickfunnels": _clickfunnels, "discord": _discord, "pinterest": _pinterest, "linkedin": _linkedin, "paypal": _paypal, "square": _square, "whop": _whop, "quickbooks": _quickbooks, "xero": _xero, "canva": _canva, "vimeo": _vimeo, "tiktok_content": _tiktok_content, "figma": _figma}
 AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
-             "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta",
+             "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl", "notify": "notify", "social_meta": "social_meta",
              **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest_ads", "linkedin": "linkedin", "linkedin_ads": "linkedin_ads", "paypal_pay": "paypal_pay", "square_pay": "square_pay", "whop": "whop", "quickbooks": "quickbooks", "xero": "xero", "canva": "canva", "vimeo": "vimeo", "tiktok_content": "tiktok_content", "figma": "figma"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
-TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token"), "discord": (None, "access_token"), "pinterest": (None, "token"), "linkedin": (None, "token"), "paypal": (None, "token"), "square": (None, "token"), "whop": (None, "token"), "quickbooks": (None, "token"), "xero": (None, "token"), "canva": (None, "token"), "tiktok_content": (None, "token"), "figma": (None, "token")}   # [1] is the vault field
+TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl", "private_token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token"), "discord": (None, "access_token"), "pinterest": (None, "token"), "linkedin": (None, "token"), "paypal": (None, "token"), "square": (None, "token"), "whop": (None, "token"), "quickbooks": (None, "token"), "xero": (None, "token"), "canva": (None, "token"), "tiktok_content": (None, "token"), "figma": (None, "token")}   # [1] is the vault field
 REFRESH_MAX_ATTEMPTS = int(os.environ.get("OPERATOR_OAUTH_REFRESH_ATTEMPTS", "3"))   # consecutive failures before we stop trying for a while
 REFRESH_BACKOFF_S = int(os.environ.get("OPERATOR_OAUTH_REFRESH_BACKOFF_S", "900"))
 _RL, _RLOCKS = threading.Lock(), {}

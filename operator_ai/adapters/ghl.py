@@ -87,10 +87,32 @@ def provider_message(e):
     m = _re.search(r'"message"\s*:\s*"([^"]{1,300})', body)
     return m.group(1) if m else body[:200]
 
+def _stored(k):
+    """A setting's stored value, or None when it was never set (settings.get would answer with the default instead)."""
+    try:
+        settings._init(); r = db.q("SELECT v FROM settings WHERE k=?", (k,), one=True)
+        return json.loads(r["v"]) if r else None
+    except Exception: return None
+
+def live_switch():
+    """S9: the ONE live switch for GoHighLevel, read by BOTH paths (this adapter: goal engine, voice setter; and the executor hub
+    area `ghl_full`: chat). It is the owner's switch on the card (ex_live_ghl_full): whatever they set decides, for both paths.
+    When the owner has never touched it: a workspace the box already switched on (the old box-only live_ghl_enabled) stays on, and
+    otherwise a real workspace is live once connected and the demo workspace is not (exec_hub.live_on's rule for every area).
+    The box keeps an extra lock: ghl_live_locked (box-only) switches both paths off whatever else is set."""
+    if settings.get("ghl_live_locked", False) is True: return False
+    own = _stored("ex_live_ghl_full")
+    if own is not None: return bool(own)
+    if settings.get("live_ghl_enabled", False) is True: return True
+    try:
+        from .. import exec_hub as _hub
+        return bool(_hub._real())
+    except Exception: return False
+
 def gates():
     from .. import connections
     r = []
-    if settings.get("live_ghl_enabled", False) is not True: r.append("owner switch live_ghl_enabled is OFF")
+    if not live_switch(): r.append("owner switch live_ghl_enabled is OFF")
     try:
         c = connections.get("ghl")
         if not c.get("private_token") or not c.get("location_id"): r.append("no GHL Private Integration token + location id in this tenant's vault")
@@ -319,6 +341,13 @@ def _book_lines(a, args):
     out.append(BN.line(args["notify"]))
     return out
 
+def _policy_class(action, notify=False):
+    """S9: the same classification the executor hub uses (exec_hub.ghl_class): read / internal / person."""
+    try:
+        from .. import exec_hub as _hub
+        return _hub.ghl_class(action, {"notify": notify})
+    except Exception: return "person"
+
 def propose(action, args, by, why=""):
     if action not in ACTIONS: raise ValueError(f"unknown GHL action {action}")
     raw = args or {}
@@ -341,7 +370,8 @@ def propose(action, args, by, why=""):
     to = f"{who} <{args['email']}>" if who and args.get("email") else who or args.get("email") or args.get("contact_id") or "-"
     qid = db.enqueue(None, "ghl", "ghl-change", f"GoHighLevel ({'LIVE' if a.mode == 'live' else 'mock'})", to,
                      f"GHL {action.replace('_', ' ')}", body, {"ghl_action": {"action": action, "args": args}, "mode": a.mode, "prospect_facing": bool(notify),
-                      "transactional": not notify, "notify": bool(notify), "verbatim": True}, a.mode != "live")   # S3: a notifying booking reaches a person   # A19: an internal CRM change, not prospect mail: "New lead from MBang AI" isn't held
+                      "transactional": not notify, "notify": bool(notify), "verbatim": True,
+                      "policy": _policy_class(action, notify)}, a.mode != "live")   # S3: a notifying booking reaches a person   # A19: an internal CRM change, not prospect mail: "New lead from MBang AI" isn't held
     db.audit(by, "ghl_change_proposed", f"queue:{qid}", action); return {"queue_id": qid, "mode": a.mode}
 
 def apply(queue_row):

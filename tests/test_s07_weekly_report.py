@@ -60,7 +60,7 @@ def test_a_disconnected_source_says_not_connected(env):
         n = _by(WR.numbers("sbx-owner"))
         assert n["Google Ads spend"]["value"] == WR.NO_RECORD and "not connected" in n["Google Ads spend"]["note"]
         assert n["GoHighLevel appointments booked"]["value"] == 2                                       # GoHighLevel still is
-        settings.put("live_ghl_enabled", False, "box")
+        settings.put("live_ghl_enabled", False, "box"); settings.put("ex_live_ghl_full", False, "test")
         n = _by(WR.numbers("sbx-owner")); md = WR.build("sbx-owner")["markdown"]
         assert n["GoHighLevel appointments booked"]["value"] == WR.NO_RECORD and "not connected" in n["GoHighLevel appointments booked"]["note"]
         assert "GoHighLevel is not connected" in md and "Google Ads is not connected" in md

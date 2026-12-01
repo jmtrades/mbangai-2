@@ -3,7 +3,7 @@
 The script is for Junior's tester against the real sandbox (never CI). These tests prove its two safety properties without any
 network: it refuses a location that is not the allowlisted sandbox before doing anything else, and it never approves a card that
 reaches a person."""
-import importlib.util, json
+import importlib.util
 from pathlib import Path
 import pytest
 from operator_ai import db, exec_hub as hub
@@ -52,7 +52,7 @@ def test_sandbox_check_refuses_wrong_location(env, monkeypatch):
 
 def test_sandbox_check_never_approves_sends(env):
     g = env["s"].ghl
-    K.connect_ghl()
+    K.connect_ghl(calendar_id=SG.CAL)      # the same card values the script saves, so its save changes nothing and the seeded cards stay bound
     with db.use(db.DB):      # cards that reach a person are already waiting: an SMS, a workflow enrolment and a NOTIFYING booking
         slot = [s for day in g.free_slot_starts().values() for s in day][-1]
         seeded = [hub.propose("ghl_full", "message", {"contact_id": g.jane, "type": "SMS", "message": "MBANG-TEST: must never be sent"}, K.OWNER),

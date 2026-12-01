@@ -8,7 +8,7 @@ DEFAULTS = {"brand": config.BRAND, "lead_weights": {"revenue": 25, "capital": 25
             "live_meta_enabled": False, "live_calendar_enabled": False, "meta_allowlist": [],
             # 28 Oct parity build: every new live adapter is OFF by default and flipped only on the box (scripts/tenant_admin.py)
             "live_phone_enabled": False, "live_sms_enabled": False, "live_telegram_enabled": False, "live_slack_enabled": False,
-            "live_whatsapp_enabled": False, "live_ghl_enabled": False, "live_hubspot_enabled": False, "live_voice_enabled": False, "live_voice_clone_enabled": False, "live_web_read_enabled": False,
+            "live_whatsapp_enabled": False, "live_ghl_enabled": False, "ghl_live_locked": False, "live_hubspot_enabled": False, "live_voice_enabled": False, "live_voice_clone_enabled": False, "live_web_read_enabled": False,
             # J7/D12: source names (Kajabi, Haynes, Jeremy...) on the OWNER-only pages; false = neutral "Library source A/B". Members: always neutral
             "show_source_names": True,
             # G22: the one follow-up cadence (days after first contact) for sales, lead_followups, outreach_loop and lead outreach drafts
@@ -23,7 +23,7 @@ SIGNOFF_FLAGS = ("legal_reviewed_at", "legal_reviewer_note", "accountant_vat_sig
 # d1 (GA-01) platform sending: the box-only MASTER kill switch (owner database, scripts/tenant_admin.py platform-send). The owner console
 # switch platform_send_enabled (member_sender.py) only works while this is ON too. Both default OFF.
 SEND_FLAGS = ("live_platform_send_enabled",)
-BOX_ONLY = {"live_meta_enabled", "live_calendar_enabled", "meta_allowlist", "use_test_accounts", "member_course_stills", "approved_course_stills", *LIVE_SWITCHES, *BILLING_FLAGS, *SIGNOFF_FLAGS, *SEND_FLAGS}   # never writable over HTTP
+BOX_ONLY = {"live_meta_enabled", "live_calendar_enabled", "meta_allowlist", "use_test_accounts", "ghl_live_locked", "member_course_stills", "approved_course_stills", *LIVE_SWITCHES, *BILLING_FLAGS, *SIGNOFF_FLAGS, *SEND_FLAGS}   # never writable over HTTP
 _ready = {}
 def _init():
     """Once per database file per process (was a CREATE TABLE write-statement on EVERY settings read). A replaced file re-inits."""

@@ -417,6 +417,40 @@ _L = threading.Lock()
 def _who(user): return (user or {}).get("username") or (user or {}).get("email") or "owner"
 def can_approve(user): return (user or {}).get("role") == "owner"
 
+# ------------------------------------------------------------------ S9: the ONE GoHighLevel approval policy
+# Every GoHighLevel op, whichever path proposes it (chat -> the ghl_full area; the goal engine and the voice setter -> adapters/ghl.py),
+# is classified here and nowhere else. connections.GHL_POLICY_TEXT is this table in the owner's words (shown on the card).
+#   read      runs straight away
+#   internal  a change inside the CRM that reaches nobody: straight away in practice; on the live account one tap, unless the owner
+#             turned on standing permission for internal CRM changes (settings ghl_internal_standing)
+#   person    reaches a person: ALWAYS the owner's tap; no standing permission covers it
+GHL_POLICY = {"read": ("pipeline", "contacts", "slots", "calendars", "search", "verify"),
+              "internal": ("upsert_contact", "create_contact", "tag", "note", "add_note", "opportunity", "move_stage", "custom_field", "create_crm_field"),
+              "person": ("enroll", "message")}
+GHL_INTERNAL_STANDING = "ghl_internal_standing"
+def ghl_class(op, payload=None):
+    """'read' | 'internal' | 'person' for a GoHighLevel op or adapter action. A booking is 'person' when it notifies the contact,
+    'internal' when it notifies nobody. An op nobody classified is treated as reaching a person (fail closed)."""
+    op = str(op or "")
+    if op == "book":
+        from . import booking_notify as BN
+        return "person" if BN.resolve((payload or {}).get("notify")) else "internal"
+    for cls, ops in GHL_POLICY.items():
+        if op in ops: return cls
+    return "person"
+def ghl_internal_standing(): return settings.get(GHL_INTERNAL_STANDING, False) is True
+def set_ghl_internal_standing(on, user):
+    """Owner-only: let internal CRM changes (never anything that reaches a person) run on the live account without a tap each."""
+    if not can_approve(user): raise PermissionError("Only the workspace owner can change this.")
+    settings.put(GHL_INTERNAL_STANDING, bool(on), _who(user)); db.audit(_who(user), "ghl_internal_standing", "ghl", "ON" if on else "OFF")
+    return {"on": bool(on), "covers": "internal CRM changes only", "never": "workflow enrolments, messages and notifying bookings"}
+def ghl_gate(op, payload, m):
+    """The gate the policy gives this op in mode `m`: None (run now), 'write' (one tap for an internal change) or 'send' (always a tap)."""
+    cls = ghl_class(op, payload)
+    if cls == "read": return None
+    if cls == "person": return "send"
+    return "write" if (m == "live" and not ghl_internal_standing()) else None
+
 def _spent_today(aid):
     t0 = time.time() - 86400
     rows = db.q("SELECT summary FROM ex_actions WHERE area=? AND status='done' AND auto=1 AND created>?", (aid, t0))
@@ -426,6 +460,8 @@ def propose(aid, op, payload, user, thread_id=None):
     """Plan an op. Ungated ops (reads, pauses, internal writes) run now. Gated ones wait for the owner's tap unless standing permission covers them."""
     load_areas(); _init()
     a = AREAS[aid]; o = a["ops"][op]; m = mode(aid)
+    if aid == "ghl_full":   # S9: the gate comes from the one policy table, not from the op's own entry
+        o = {**o}
     if o.get("prepare"):   # S2: anything the op would add to what goes out (an SMS opt-out line) is added BEFORE the card is made, so the card shows it
         try: payload = o["prepare"](dict(payload or {}))
         except Exception: _sw.note("exec_hub.prepare")
@@ -443,6 +479,8 @@ def propose(aid, op, payload, user, thread_id=None):
     try: _um.check("send")
     except _um.OutOfCredits as e: raise ExError(str(e), e.fix, "credits", 402) from None
     except _um.UsageLimit as e: raise ExError(str(e), "Wait for tomorrow (UTC) or ask the workspace owner to raise the limit.", "limit", 429) from None
+    if aid == "ghl_full":   # S9 (after prepare: a booking's notify choice is on the payload by now)
+        o["gate"] = ghl_gate(op, payload, m); o["always_ask"] = bool(o.get("always_ask")) or ghl_class(op, payload) == "person"
     money = o.get("money", lambda p: None)(payload)
     summ = {"text": o["describe"](payload), "money": money, "gate": o.get("gate"), "area_label": a["label"],
             "mode_label": mode_label(aid, m), "practice": m == "practice", "tenant": _tenant_id(), "conn_gen": generation(a["conn"]),

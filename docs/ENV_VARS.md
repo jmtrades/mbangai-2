@@ -503,3 +503,23 @@ purpose; this list is kept by hand.
 - Deploy-only names read by `deploy/` files, not by `operator_ai/` or `scripts/`: `OPERATOR_DOMAIN`, `ACME_EMAIL`, `OPERATOR_UPSTREAM`,
   `FORWARDED_ALLOW_IPS`, `OPERATOR_OFFSITE_BACKUP`, `OPERATOR_BACKUP_KEY_FILE`, `OPERATOR_DR_KEEP`, `OPERATOR_HEALTH_BASE`,
   `OPERATOR_HEALTH_STATE`, `OPERATOR_KS_HOST_DIR` (`docs/DEPLOYMENT_LINUX.md` section 2).
+
+## Sandbox test accounts (the owner / test workspace)
+
+Read by `operator_ai/test_accounts.py` through named constants (the scanner above does not see them), and by `scripts/sandbox_check.py`.
+They are non-secret public ids except the token file's contents. In the owner workspace and in any workspace the box marked
+`use_test_accounts`, these are the ONLY outside accounts the app may operate on; a missing name is a plain BLOCKED state, never a
+fallback to a production account.
+
+| Name | Default | What it is for |
+|---|---|---|
+| `OPERATOR_TEST_GHL_LOCATION_ID` | unset | The one GoHighLevel sandbox location the owner / test workspace may read or write. Every GoHighLevel request goes through `operator_ai/live/ghl_http.py`, which refuses any other location (in the path, the query, the body or the stored card) and fails closed when this is unset. |
+| `OPERATOR_TEST_GHL_LOCATION_ALLOWLIST` | unset | Optional extra sandbox locations, comma-separated. A production location listed in `test_accounts.GHL_NEVER` is refused even if it is put here. |
+| `OPERATOR_TEST_GHL_APP_ID` | unset | GoHighLevel marketplace app id (private draft); never the OAuth client id. |
+| `OPERATOR_TEST_GOOGLE_ADS_LOGIN_CUSTOMER_ID` | unset | Google Ads test MANAGER id, sent as the `login-customer-id` header (digits only). The customer id on the card must be a test CLIENT account under it: a manager id is refused. |
+| `OPERATOR_TEST_META_AD_ACCOUNT` | unset | Meta sandbox ad account (`act_...`). Can never be the protected Ramsey Ads account. |
+| `OPERATOR_TEST_META_PAGE_ID` | unset | Meta test Page. |
+| `OPERATOR_TEST_GHL_TOKEN_FILE` | unset | `scripts/sandbox_check.py` only: path of a file holding the sandbox Private Integration token (**secret**; the file is read, the value is never printed, logged or committed). |
+| `OPERATOR_TEST_GHL_CALENDAR_ID` | unset | `scripts/sandbox_check.py` only: the test calendar to book on (optional; the only calendar is used when there is one). |
+| `OPERATOR_TEST_GHL_PIPELINE_ID` | unset | `scripts/sandbox_check.py` only: the test pipeline (optional). |
+| `CI` | unset | `scripts/sandbox_check.py` refuses to run when this is set: it talks to a real sandbox account and is run by the tester only. |

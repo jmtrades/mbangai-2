@@ -60,7 +60,7 @@ def connect_calendar(wire, busy=()):
 def connect_crm(live):
     connections.save("ghl", GHL_CREDS, "test")
     connections.set_identity("ghl", "ghl", "loc_DEMO", True)
-    settings.put("live_ghl_enabled", live, "test")
+    settings.put("live_ghl_enabled", live, "test"); settings.put("ex_live_ghl_full", live, "test")   # sandbox run S9: one live switch (the owner's) for both GoHighLevel paths
 
 
 def card(a, payload, by="boss", status="approved"):

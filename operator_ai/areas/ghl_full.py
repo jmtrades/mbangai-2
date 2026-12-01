@@ -14,12 +14,15 @@ def _t(c):
     h = hub.Http("ghl_full", "live"); j = api(h, c, "GET", f"/locations/{c['location_id']}")
     return True, f"sub-account '{(j.get('location') or {}).get('name', '?')}' reachable"
 
-connections.CONN.setdefault("ghl_full", dict(
-    label="GoHighLevel (contacts, pipeline, workflows, messages, appointments)", rows=[], login="GoHighLevel sub-account admin",
-    how="In the sub-account: Settings > Private Integrations > Create, tick contacts, opportunities, workflows, conversations/message, "
-        "calendars/events and locations (read). Copy the token. Location id is in Settings > Business Profile. "
-        "Adding contacts and moving deals happen straight away; workflow enrolments, messages and bookings wait for your tap.",
-    fields=[F("token", "Private Integration token"), F("location_id", "Location (sub-account) id", False)], test=_t))
+# S9: there is ONE GoHighLevel card ("ghl" in connections.CONN). This area uses it; "ghl_full" is only an alias of the same vault entry.
+def _tok(c): return c.get("private_token") or c.get("token")
+
+def _mode():
+    """S9: live when the one card is connected and the one live switch is on (adapters.ghl.live_switch, the same answer the goal
+    engine and the voice setter get); otherwise the usual rule (a real workspace says 'setup' unless practice was chosen)."""
+    from ..adapters import ghl as AG
+    if connections.has("ghl") and AG.live_switch(): return "live"
+    return "setup" if (hub._real() and not hub.practice_on("ghl_full")) else "practice"
 
 def api(h, c, method, path, body=None, params=None):
     if h.mode == "live":   # WIRING 2026-11-23: in the owner / test workspace only the sandbox location (Alderstone is never reached)
@@ -28,7 +31,7 @@ def api(h, c, method, path, body=None, params=None):
         if why: raise hub.ExError(why, "Connect the MBang AI Sandbox location instead.", "blocked")
         try: ghl_http.check(ghl_http.url(path), params, body, c.get("location_id"), "ex:ghl_full")   # S1: path, query, body and stored location
         except ghl_http.Refused as e: raise hub.ExError(str(e), "Connect the MBang AI Sandbox location instead.", "blocked", 403) from None
-    hd = ghl_http.headers(c.get("token")) if h.mode == "live" else {}
+    hd = ghl_http.headers(_tok(c)) if h.mode == "live" else {}
     return h.req(method, ghl_http.url(path), headers=hd, json_body=body, params=params) or {}
 
 def _loc(ctx): return ctx["conn"].get("location_id") if ctx["mode"] == "live" else "practiceLoc"
@@ -187,7 +190,7 @@ def practice(method, url, body):
     if p.startswith("/calendars/events/appointments"): return {"id": f"ap_{uuid.uuid4().hex[:8]}"}
     return {}
 
-hub.area("ghl_full", "GoHighLevel", "ghl_full", {
+hub.area("ghl_full", "GoHighLevel", "ghl", {
     "upsert_contact": {"gate": None, "run": run_upsert, "describe": lambda p: f"Add/update contact {p.get('email') or p.get('phone')}" + (f" tagged {', '.join(p.get('tags') or [])}" if p.get("tags") else "")},
     "tag": {"gate": "send", "run": run_tag, "validate": v_tag, "shown": shown_contact, "describe": lambda p: f"Tag contact {p.get('contact_id')} with {', '.join(p.get('tags') or [])}"},
     "pipeline": {"gate": None, "run": run_pipeline, "describe": lambda p: "Read pipelines and open deals by stage"},
@@ -198,7 +201,7 @@ hub.area("ghl_full", "GoHighLevel", "ghl_full", {
     "book": {"gate": "send", "run": run_book, "prepare": prep_book, "validate": v_book, "shown": shown_book, "prospect_facing": lambda p: BN.resolve(p.get("notify")),
              "card_note": lambda p: BN.line(BN.resolve(p.get("notify"))),
              "describe": lambda p: f"Book '{p.get('title') or 'Call'}' at {p.get('start')} for contact {p.get('contact_id')}"},
-}, practice, live_note="GHL has no sandbox: use a test sub-account first. Practice mode changes nothing.", test=_t)
+}, practice, live_note="GHL has no sandbox: use a test sub-account first. Practice mode changes nothing. " + connections.GHL_POLICY_TEXT, test=_t, mode_fn=_mode)
 
 # ------------------------------------------------------------------ chat
 def chat(X):
@@ -218,7 +221,12 @@ def chat(X):
         if not cs: turn.say("Who should I add? e.g. 'add sam@example.com to GHL tagged lead'."); return {"tool": "ghl_add", "final": True}
         out = [hub.propose("ghl_full", "upsert_contact", {**ct, "source": "MBang AI"}, user, turn.tid) for ct in cs]
         for a in out: X.action_card(turn, a, user)
-        ok = [a for a in out if a["status"] == "done"]
+        ok = [a for a in out if a["status"] == "done"]; wait = [a for a in out if a["status"] == "awaiting"]
+        if wait:   # S9: on the live account an internal CRM change waits for one tap (unless standing permission for internal changes is on)
+            turn.step(sid, label=f"{len(wait)} contact change(s) waiting for your approval", status="done")
+            turn.say((f"Added {len(ok)} to GoHighLevel. " if ok else "") + f"{len(wait)} contact{'s are' if len(wait) != 1 else ' is'} ready to add and waiting for your approval "
+                     f"(an internal CRM change on your live GoHighLevel: nothing is added until you tap Approve). Nobody is messaged either way. {X.mode_line('ghl_full', pending=True)}")
+            return {"tool": "ghl_add", "status": "awaiting", "final": True}
         turn.step(sid, label=f"Added {len(ok)} contact(s) to GoHighLevel", status="done" if len(ok) == len(out) else "blocked")
         turn.say(f"Added {len(ok)} of {len(out)} to GoHighLevel. Nobody was messaged. {X.mode_line('ghl_full')}"); return {"tool": "ghl_add", "final": True}
 
@@ -235,10 +243,24 @@ def chat(X):
         if not X._owner_or_coach(turn, sid, user, "Enrolling contacts"): return {"tool": "ghl_enroll", "final": True}
         m = R_ENROLL.search(turn.user_text); cs = _contacts(turn.user_text)
         if not (m and cs): turn.say("Say who and which workflow, e.g. 'add sam@example.com to the new lead nurture workflow in GHL'."); return {"tool": "ghl_enroll", "final": True}
-        ids = []
+        ids = []; held = 0
+        try:
+            from .. import crm as _crm
+            _p = _crm.provider()
+        except Exception: _p = None
         for ct in cs:
+            have = None
+            try: have = _p.find(email=ct["email"]) if _p else None   # S9/S12: someone already in the CRM is enrolled by their real id
+            except Exception: have = None
+            if have: ids.append(have["id"]); continue
             a = hub.propose("ghl_full", "upsert_contact", {**ct, "source": "MBang AI"}, user, turn.tid)
             if a["status"] == "done": ids.append(a["result"]["contact_id"])
+            elif a["status"] == "awaiting": held += 1; X.action_card(turn, a, user)
+        if not ids:
+            turn.step(sid, label="Nobody to enrol yet", status="done")
+            turn.say((f"{held} contact{'s are' if held != 1 else ' is'} not in GoHighLevel yet: adding them is waiting for your approval. Approve that first, then ask me to enrol them. "
+                      if held else "I couldn't find or add those contacts in GoHighLevel, so there is nobody to enrol. ") + "Nobody was enrolled or messaged.")
+            return {"tool": "ghl_enroll", "status": "awaiting" if held else "failed", "final": True}
         a = X.propose_and_report(turn, sid, user, "ghl_full", "enroll", {"contact_ids": ids, "workflow_name": m.group(1).strip()}, "GHL workflow",
                                  lambda a: f"Enrolled under your standing permission. {X.mode_line('ghl_full')}")
         return {"tool": "ghl_enroll", "status": a["status"], "final": True}

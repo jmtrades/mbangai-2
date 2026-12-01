@@ -1,13 +1,19 @@
-"""GHL executor: LeadConnector v2 shapes + Version header, ungated CRM writes, gated workflow/message/appointment."""
+"""GHL executor: LeadConnector v2 shapes + Version header. Sandbox run S9/S12: on the LIVE account an internal CRM write waits for
+one tap, anything that reaches a person always does, and the contact is read (and must exist) before a card is made."""
+C1 = {"contact": {"id": "C1", "firstName": "Sam", "email": "sam@example.com"}}
+C2 = {"contact": {"id": "C2", "firstName": "Ada", "email": "ada@example.com"}}
 import json, pytest
 from operator_ai import tenancy, exec_hub as hub
 from tests.exec_fakes import net, tenant, OWNER, COACH, Resp  # noqa: F401
 
 CONN = {"token": "pit-secret", "location_id": "LOC1"}
 
-def test_upsert_ungated_live_shape(net):
+def test_upsert_live_waits_for_one_tap_then_has_the_real_shape(net):
     net.on("POST", "/contacts/upsert", {"new": True, "contact": {"id": "C9"}}); t = tenant("ghl_full", CONN, live=True)
-    with tenancy.use(t): a = hub.propose("ghl_full", "upsert_contact", {"email": "sam@example.com", "tags": ["lead"]}, OWNER)
+    with tenancy.use(t):
+        a = hub.propose("ghl_full", "upsert_contact", {"email": "sam@example.com", "tags": ["lead"]}, OWNER)
+        assert a["status"] == "awaiting" and a["summary"]["gate"] == "write" and net.calls == []      # S9: an internal CRM change on the live account is one tap
+        a = hub.decide(a["id"], "approved", OWNER)
     assert a["status"] == "done" and a["result"]["contact_id"] == "C9"
     c = net.calls[0]; assert c["url"] == "https://services.leadconnectorhq.com/contacts/upsert"
     assert c["headers"]["Authorization"] == "Bearer pit-secret" and c["headers"]["Version"] == "2021-07-28"
@@ -15,23 +21,25 @@ def test_upsert_ungated_live_shape(net):
 
 def test_enroll_gated_finds_published_workflow(net):
     net.on("GET", "/workflows/", {"workflows": [{"id": "W0", "name": "Nurture (old)", "status": "draft"}, {"id": "W1", "name": "New Lead Nurture", "status": "published"}]})
-    net.on("POST", "/workflow/W1", {"succeded": True}); t = tenant("ghl_full", CONN, live=True)
+    net.on("POST", "/workflow/W1", {"succeded": True}); net.on("GET", "/contacts/C1", C1); net.on("GET", "/contacts/C2", C2); t = tenant("ghl_full", CONN, live=True)
     with tenancy.use(t):
-        a = hub.propose("ghl_full", "enroll", {"contact_ids": ["C1", "C2"], "workflow_name": "new lead nurture"}, OWNER); assert a["status"] == "awaiting" and not net.calls
+        a = hub.propose("ghl_full", "enroll", {"contact_ids": ["C1", "C2"], "workflow_name": "new lead nurture"}, OWNER)
+        assert a["status"] == "awaiting" and not net.urls("POST")          # the contacts were read (S12); nothing was written or enrolled
         d = hub.decide(a["id"], "approved", OWNER)
     assert d["result"] == {"workflow": "New Lead Nurture", "enrolled": 2}
-    assert [c["url"].split(".com")[1] for c in net.calls[1:]] == ["/contacts/C1/workflow/W1", "/contacts/C2/workflow/W1"] and net.calls[1]["json"]["eventStartTime"]
+    posts = [c for c in net.calls if c["method"] == "POST"]
+    assert [c["url"].split(".com")[1] for c in posts] == ["/contacts/C1/workflow/W1", "/contacts/C2/workflow/W1"] and posts[0]["json"]["eventStartTime"]
 
 def test_enroll_unknown_workflow_lists_published(net):
-    net.on("GET", "/workflows/", {"workflows": [{"id": "W1", "name": "New Lead Nurture", "status": "published"}]}); t = tenant("ghl_full", CONN, live=True)
+    net.on("GET", "/workflows/", {"workflows": [{"id": "W1", "name": "New Lead Nurture", "status": "published"}]}); net.on("GET", "/contacts/C1", C1); t = tenant("ghl_full", CONN, live=True)
     with tenancy.use(t): d = hub.decide(hub.propose("ghl_full", "enroll", {"contact_ids": ["C1"], "workflow_name": "webinar"}, OWNER)["id"], "approved", OWNER)
     assert d["status"] == "failed" and d["error"]["kind"] == "not_found" and "New Lead Nurture" in d["error"]["fix"]
 
 def test_sms_gets_opt_out_and_appointment_shape(net):
     net.on("POST", "/conversations/messages", {"messageId": "M1"}); net.on("POST", "/calendars/events/appointments", {"id": "AP1"})
     # sandbox run S3/S12: the contact and the calendar are read (and must exist) before a card is made, so the card can name them
+    net.on("GET", "/free-slots", {"2026-11-03": {"slots": ["2026-11-03T10:00:00+00:00"]}})     # before "/calendars/": the fake matches the first route whose text is in the URL
     net.on("GET", "/contacts/C1", {"contact": {"id": "C1", "firstName": "Sam", "email": "sam@example.com"}}); net.on("GET", "/calendars/", {"calendars": [{"id": "CAL", "name": "Calls"}]})
-    net.on("GET", "/free-slots", {"2026-11-03": {"slots": ["2026-11-03T10:00:00+00:00"]}})
     t = tenant("ghl_full", CONN, live=True)
     with tenancy.use(t):
         d = hub.decide(hub.propose("ghl_full", "message", {"contact_id": "C1", "message": "Hi Sam, your call is confirmed."}, OWNER)["id"], "approved", OWNER)
@@ -50,7 +58,8 @@ def test_pipeline_rows_and_401(net):
         assert [(r["stage"], r["deals"], r["value"]) for r in a["result"]["rows"]] == [("New", 2, 150.0), ("Won", 0, 0)]
         net.routes.clear(); net.on("POST", "/contacts/upsert", Resp(401, {"message": "Invalid JWT"}))
         e = hub.propose("ghl_full", "upsert_contact", {"email": "x@example.com"}, OWNER)
-    assert e["status"] == "failed" and e["error"]["kind"] == "auth"
+        e = hub.decide(e["id"], "approved", OWNER)                               # S9: the live upsert is one tap; the 401 shows when it runs
+    assert e["status"] == "failed" and e["error"]["kind"] == "auth" and e["error"]["retry"] is False
 
 def test_coach_cannot_approve_message(net):
     t = tenant()

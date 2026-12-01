@@ -76,6 +76,6 @@ def test_without_a_crm_the_in_app_routes_answer_and_ghl_named_says_not_connected
     from operator_ai import connections, settings
     with db.use(db.DB):
         for cid in ("ghl", "ghl_full"): connections.clear(cid, "test")
-        settings.put("live_ghl_enabled", False, "box")
+        settings.put("live_ghl_enabled", False, "box"); settings.put("ex_live_ghl_full", False, "test")
     _, m = K.turn(o, A)
     assert "GoHighLevel isn't connected" in m["text"] and standins.ghl.requests == []

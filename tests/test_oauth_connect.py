@@ -147,7 +147,7 @@ def test_calendly_ghl_refresh_and_revoke(app, net, creds):
     gx = [x for x in net.calls if "leadconnectorhq.com/oauth/token" in x["url"]][0]["data"]
     assert gx["user_type"] == "Location" and gx["grant_type"] == "authorization_code" and gx["client_secret"] == "hsec"
     with tenancy.use(tid):
-        assert connections.get("ghl_full") == {"token": "ghl_a1", "location_id": "LOC1"}
+        assert connections.get("ghl_full") == {"private_token": "ghl_a1", "token": "ghl_a1", "location_id": "LOC1"}   # sandbox run S9: one GoHighLevel card, read under either name
         from operator_ai import exec_hub as hub
         assert hub._live_conn("calendly")["token"] == "cal_a1"                   # not near expiry: no refresh call
         oc._meta("calendly", expires_at=time.time() + 60)

@@ -190,12 +190,13 @@ def test_a_member_workspace_keeps_its_own_ghl_location(sandbox_env):
 # ---------------------------------------------------------------- approval gates (section 5)
 def test_pending_and_rejected_cards_never_hit_the_provider_and_an_approved_one_does_exactly_once(sandbox_env, net):
     net.on("POST", "/conversations/messages", {"messageId": "m1"})
+    net.on("GET", "/contacts/c", {"contact": {"id": "c1", "firstName": "Test", "email": "test+1@example.invalid"}})   # sandbox run S12: the contact is read before a card is made
     with tenancy.use(tenant("ghl_full", {"token": "pit", "location_id": LOC}, live=True)):
         _scoped()
         a = hub.propose("ghl_full", "message", {"contact_id": "c1", "type": "SMS", "message": "Hi from the sandbox"}, OWNER)
-        assert a["status"] == "awaiting" and net.calls == []                                 # pending: nothing sent
+        assert a["status"] == "awaiting" and net.urls("POST") == []                          # pending: nothing sent (the contact was only read)
         b = hub.propose("ghl_full", "message", {"contact_id": "c2", "type": "SMS", "message": "Second"}, OWNER)
-        hub.decide(b["id"], "rejected", OWNER); assert net.calls == []                       # rejected: nothing sent
+        hub.decide(b["id"], "rejected", OWNER); assert net.urls("POST") == []                # rejected: nothing sent
         d = hub.decide(a["id"], "approved", OWNER)
         assert d["status"] == "done" and len(net.urls("POST")) == 1
         hub.decide(a["id"], "approved", OWNER); assert len(net.urls("POST")) == 1           # a second tap sends nothing more

@@ -571,16 +571,19 @@ def conns(u=Depends(OWNER_REAL)):
 @router.post("/api/owner/connections/{cid}")
 def conn_save(cid: str, p: dict = Body(...), u=Depends(OWNER_REAL)):
     from . import connections
+    cid = connections.canon(cid)   # S9: "ghl_full" is the one GoHighLevel card
     if cid not in connections.CONN: raise HTTPException(404)
     return connections.save(cid, p.get("values") or {}, u["username"])
 @router.post("/api/owner/connections/{cid}/test")
 def conn_test(cid: str, u=Depends(OWNER_REAL)):
     from . import connections
+    cid = connections.canon(cid)   # S9: "ghl_full" is the one GoHighLevel card
     if cid not in connections.CONN: raise HTTPException(404)
     return connections.test(cid, u["username"])
 @router.delete("/api/owner/connections/{cid}")
 def conn_clear(cid: str, u=Depends(OWNER_REAL)):
     from . import connections
+    cid = connections.canon(cid)   # S9: "ghl_full" is the one GoHighLevel card
     if cid not in connections.CONN: raise HTTPException(404)
     return connections.clear(cid, u["username"])
 

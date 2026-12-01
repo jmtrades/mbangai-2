@@ -134,7 +134,7 @@ def propose_block(aid, conn, mode, op, payload):
     try:
         from . import connections
         if aid == "ghl_full" and mode == "live":
-            return ghl_location_reason(connections.get(conn or "ghl_full", "location_id"))
+            return ghl_location_reason(connections.get(conn or "ghl", "location_id"))
         from .ad_policy import _OPS, _n, NON_WRITE
         opcls = next((c for c, rx in _OPS if rx.search(_n(op))), None)
         if opcls in NON_WRITE: return None

@@ -74,7 +74,47 @@ def _load():
         if sc not in _KEY_WARNED:
             _KEY_WARNED.add(sc); logging.getLogger("operator.connections").error("vault key missing for scope %s: stored connections are unavailable until it is restored", sc)
         return {}
-    return _practice_migrate(_open(p.read_bytes()))
+    return _one_ghl_card(_practice_migrate(_open(p.read_bytes())))
+
+# S9 (sandbox wiring run): ONE GoHighLevel card. There used to be two for the same thing: "ghl" (private_token, location_id,
+# calendar_id, pipeline_id: the goal engine, the voice setter) and "ghl_full" (token, location_id: chat and the executor hub), so the
+# owner pasted the token twice. The card is "ghl"; "ghl_full" is only another name for it (ALIAS), with `token` read and written as
+# `private_token`. A vault that still holds both is merged the first time it is read: the values of the old second card are carried
+# over (nothing is lost), its OAuth grant / identity / state move with them, and the generation moves ONCE so an approval made on
+# either old card is not silently re-bound. The merged shape is written back by the next save.
+ALIAS = {"ghl_full": "ghl"}
+ALIAS_FIELDS = {"ghl_full": {"token": "private_token"}}
+def canon(cid): return ALIAS.get(cid, cid)
+def _alias_in(cid, values):
+    m = ALIAS_FIELDS.get(cid) or {}
+    return {m.get(k, k): v for k, v in (values or {}).items()}
+def _alias_out(d):
+    """The one card's values under both spellings, for code that still reads `token`."""
+    out = dict(d or {})
+    if out.get("private_token") and not out.get("token"): out["token"] = out["private_token"]
+    return out
+def _one_ghl_card(v):
+    if not isinstance(v, dict): return v
+    old = v.get("ghl_full") if isinstance(v.get("ghl_full"), dict) else None
+    had = bool(old)
+    if had:
+        cur = v.setdefault("ghl", {})
+        for k, val in old.items():
+            if val not in (None, ""): cur[ALIAS_FIELDS["ghl_full"].get(k, k)] = val
+    moved = had
+    for key in ("_oauth", "_identity", "_state"):
+        d = v.get(key)
+        if isinstance(d, dict) and "ghl_full" in d:
+            if had: d["ghl"] = d["ghl_full"]; moved = True
+            d.pop("ghl_full", None)
+    if isinstance(v.get("_tests"), dict): v["_tests"].pop("ghl_full", None)
+    g = v.get("_gen")
+    if "ghl_full" in v or (isinstance(g, dict) and "ghl_full" in g):
+        g = v.setdefault("_gen", {})
+        g["ghl"] = max(int(g.get("ghl") or 0), int(g.get("ghl_full") or 0)) + (1 if moved else 0)
+        g.pop("ghl_full", None)
+    v.pop("ghl_full", None)
+    return v
 
 def _practice_migrate(v):
     """v4 N-9 (LT-176): provisioning used to store the per-tenant practice webhook token as meta_ads.verify_token, so the member's
@@ -121,11 +161,14 @@ def _resolve(v):
     return v
 def get(cid, field=None):
     """For the app's own wiring (never for API output)."""
+    cid = canon(cid)
     c = _load().get(cid, {})
+    if cid == "ghl": c = _alias_out(c)   # S9: the one GoHighLevel card answers to `token` as well as `private_token`
     if field: return _resolve(c.get(field))
     return {k: _resolve(v) for k, v in c.items()}
 def has(cid):
     """Every required field is set AND the grant is not marked revoked (a revoked grant never counts as connected)."""
+    cid = canon(cid)
     if _flag(cid) == "revoked": return False
     return all(get(cid, f["id"]) for f in CONN[cid]["fields"] if f.get("required", True))
 
@@ -189,6 +232,11 @@ def _t_hosting(c):
     return code == 200, "public URL reaches this app" if code == 200 else f"HTTP {code} (is the app deployed there?)"
 
 F = lambda i, label, secret=True, required=True: {"id": i, "label": label, "secret": secret, "required": required}
+# S9: the one written approval policy for GoHighLevel. exec_hub.GHL_POLICY applies it; this is the same table in the owner's words.
+GHL_POLICY_TEXT = ("How approvals work here: reads (pipeline, contacts, free slots) run straight away. Internal CRM changes (add or update a contact, "
+                   "tags, notes, creating or moving a deal, custom fields, a booking that notifies nobody) run straight away in practice; on your live "
+                   "account each waits for one tap unless you turn on standing permission for internal CRM changes. Anything that reaches a person "
+                   "(a workflow enrolment, an SMS or email, a booking that notifies the contact) ALWAYS waits for your tap; standing permission never covers it.")
 CONN = {
  "meta_ads": dict(label="Meta Ads (run ads: launch, monitor, pause, scale)", rows=[10, 20], login="Meta Business Manager admin login",
                   how="Business Settings > System users > add a system user, assign the ad account, generate a token with ads_read.",
@@ -204,9 +252,10 @@ CONN = {
                       "Invites only go out after an approval tap.",
                   fields=[F("client_id", "OAuth client id", False), F("client_secret", "OAuth client secret"), F("refresh_token", "OAuth refresh token"),
                           F("calendar_id", "Calendar id (e.g. bookings@yourdomain or the calendar's id)", False)], test=lambda c: _t_gcal(c)),
- "ghl": dict(label="GoHighLevel (pipeline, contacts, calendar)", rows=[21], login="GHL agency or sub-account admin login",
-             how="Sub-account Settings > Private Integrations > new token with contacts, opportunities, calendars and calendars/events scopes "
-                 "(read-only scopes are enough until you want approved writes). Writes only ever run after an owner approval tap.",
+ "ghl": dict(label="GoHighLevel", rows=[21], login="GoHighLevel sub-account admin login",
+             how="In the sub-account: Settings > Private Integrations > Create, tick contacts, opportunities, workflows, conversations/message, "
+                 "calendars, calendars/events and locations (read-only scopes are enough until you want approved changes). Copy the token; the "
+                 "location id is in Settings > Business Profile. One card for everything: chat, goals and the voice setter all use it. " + GHL_POLICY_TEXT,
              fields=[F("private_token", "Private Integration token"), F("location_id", "Location id", False),
                      F("calendar_id", "Booking calendar id (optional)", False, False), F("pipeline_id", "Sales pipeline id (optional)", False, False)], test=_t_ghl),
  "hubspot": dict(label="HubSpot (read-only export for migration)", rows=[], login="HubSpot super admin login",
@@ -246,10 +295,10 @@ CONN = {
 
 def needs(cid):
     """'needs <exact login>' text for empty states."""
-    c = CONN[cid]; return f"needs {c['login']}"
+    c = CONN[canon(cid)]; return f"needs {c['login']}"
 
 def status(cid=None):
-    v = _load(); out = []
+    v = _load(); out = []; cid = canon(cid) if cid else cid
     for k, c in CONN.items():
         if cid and k != cid: continue
         have = v.get(k, {}); tested = v.get("_tests", {}).get(k)
@@ -258,7 +307,7 @@ def status(cid=None):
                     "ready": has(k), "last_test": tested, "vault_blocked": key_blocked()})
     return out
 
-GHL_CARDS = ("ghl", "ghl_full")
+GHL_CARDS = ("ghl", "ghl_full")   # both names of the one card
 def _ghl_location_gate(cid, values, by):
     """S1: in the owner / test workspace a GoHighLevel card only ever stores an allowlisted sandbox location (fail closed)."""
     loc = (values or {}).get("location_id")
@@ -272,6 +321,7 @@ def _ghl_location_gate(cid, values, by):
 def save(cid, values, by, platform=False, bump=True):
     """platform=True only from oauth_connect (the server writing its own references); typed values can never be references.
     bump=False only for a rotated access token on the SAME grant (oauth_connect.fresh): the generation tracks grant changes."""
+    if cid in ALIAS: values = _alias_in(cid, values); cid = canon(cid)   # S9: the second GoHighLevel card is the first one
     if cid not in CONN: raise KeyError(cid)
     from . import live_guard as _LG
     if cid in _LG.PROTECTED_CONNECTIONS: _LG.check(_path(), f"connection {cid}"); _LG.check_db(f"connection {cid}")   # Meta config: never from tests against live
@@ -296,6 +346,7 @@ def save(cid, values, by, platform=False, bump=True):
     return status(cid)[0]
 
 def clear(cid, by):
+    cid = canon(cid)
     from . import live_guard as _LG
     if cid in _LG.PROTECTED_CONNECTIONS: _LG.check(_path(), f"connection {cid}"); _LG.check_db(f"connection {cid}")   # Meta config: never from tests against live
     v = _load(); had = bool(v.get(cid)) or bool((v.get("_oauth") or {}).get(cid))
@@ -307,6 +358,7 @@ def clear(cid, by):
 
 def test(cid, by):
     """Runs the read-only connection test, only when every required field is set."""
+    cid = canon(cid)
     if not has(cid): return {"ok": False, "ran": False, "message": needs(cid)}
     try: ok, msg = CONN[cid]["test"](get(cid))
     except Exception as e: ok, msg = False, f"{type(e).__name__}"      # never echo request details (they can carry the key)
@@ -333,13 +385,14 @@ def _bump(v, cid):
     g = v.setdefault(GEN_KEY, {}); g[cid] = int(g.get(cid) or 0) + 1; return g[cid]
 def generation(cid):
     """Integer that moves on every save()/clear() of this connection in THIS tenant's vault (0 = never saved)."""
-    return int((_load().get(GEN_KEY) or {}).get(cid) or 0)
+    return int((_load().get(GEN_KEY) or {}).get(canon(cid)) or 0)
 def _flag(cid, v=None):
-    st = ((v if v is not None else _load()).get(STATE_KEY) or {}).get(cid) or {}
+    st = ((v if v is not None else _load()).get(STATE_KEY) or {}).get(canon(cid)) or {}
     return st.get("state")
 def set_state(cid, state, by, reason=""):
     """Mark a lifecycle flag (revoked / refresh_failed) or clear it (state=None). Flags never carry values."""
     if state is not None and state not in ("revoked", "refresh_failed"): raise ValueError(state)
+    cid = canon(cid)
     v = _load(); flags = v.setdefault(STATE_KEY, {})
     if state is None: flags.pop(cid, None)
     else: flags[cid] = {"state": state, "at": time.time(), "by": by, "reason": str(reason)[:200]}
@@ -347,12 +400,13 @@ def set_state(cid, state, by, reason=""):
 def set_identity(cid, provider, account, verified, scopes_requested=(), scopes_granted=(), by="oauth"):
     """Record who the grant belongs to. `verified` is True only when a separate authenticated readback answered; a token
     exchange alone never counts (a fake exchange must not look like a connected account)."""
+    cid = canon(cid)
     v = _load()
     v.setdefault(IDENT_KEY, {})[cid] = {"provider": provider, "account": (str(account).strip() if account else "") or UNKNOWN, "verified": bool(verified),
                                        "scopes_requested": sorted({str(x) for x in scopes_requested or ()}), "scopes_granted": sorted({str(x) for x in scopes_granted or ()}),
                                        "at": time.time(), "by": by}
     _save(v); db.audit(by, "connection_identity", f"connection:{cid}", "verified" if verified else "unverified")
-def identity(cid): return dict((_load().get(IDENT_KEY) or {}).get(cid) or {})
+def identity(cid): return dict((_load().get(IDENT_KEY) or {}).get(canon(cid)) or {})
 
 def add_notice(cid, kind, text, by="system"):
     """Owner notification about a grant (e.g. revoked by the provider). Stored in the vault (per tenant), bounded, no values."""

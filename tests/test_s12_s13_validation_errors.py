@@ -94,7 +94,6 @@ def test_create_contact_is_an_upsert_with_tags(env):
 
 def test_provider_errors_specific(env):
     from operator_ai.adapters import ghl
-    from operator_ai import connections
     g = env.ghl; o = K.real_owner()
     DUP = {"message": "This location does not allow duplicated contacts.", "meta": {"contactName": "MBANG-TEST Sam Card", "contactId": g.sam, "matchingField": "email"}}
     cases = []
