@@ -88,7 +88,9 @@ class Resp:
 def _guard(url):
     from . import browser_service as BS
     try: BS.guard_url(url)
-    except BS.BrowseError: raise LinkError(BLOCKED_ADDR, "blocked_address") from None
+    except BS.BrowseError as e:   # a name that doesn't resolve (DNS down or a typo) is not a private address: don't call it one
+        if getattr(e, "kind", "") == "dns": raise LinkError(NO_ANSWER, "no_answer") from None
+        raise LinkError(BLOCKED_ADDR, "blocked_address") from None
     except Exception: raise LinkError(BLOCKED_ADDR, "blocked_address") from None
 
 

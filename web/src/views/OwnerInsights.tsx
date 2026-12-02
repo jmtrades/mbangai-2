@@ -4,7 +4,7 @@
    thread titles, counts and times only. A member's detail page opens at #/insights?m=<workspace id>. */
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
-import { Card, CardHeader, ErrorBox, PageHeader, Skeleton, Stat, TableScroll, useAsync } from "@/components/ui";
+import { Card, CardHeader, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
 import { TestTag, useShowTest } from "@/components/TestFilter";
 import { cn } from "@/lib/utils";
 
@@ -112,7 +112,7 @@ function Members({ inc }: { inc: number }) {
         </>} />
       {d.error ? <ErrorBox error={d.error} /> : !d.data ? <Skeleton className="h-40" /> : (
         <>
-          <TableScroll>
+          <div className="max-w-full overflow-x-auto">
             <table className="w-full min-w-[980px] text-left text-[13px]">
               <thead className="text-[12px] text-muted-foreground"><tr>
                 {COLS.map((c) => (
@@ -125,7 +125,7 @@ function Members({ inc }: { inc: number }) {
               </tr></thead>
               <tbody>
                 {d.data.rows.map((r) => (
-                  <tr key={r.id} className="cursor-pointer border-t border-rule hover:bg-muted/50" onClick={() => { location.hash = `#/insights?m=${encodeURIComponent(r.id)}`; }}>
+                  <tr key={r.id} role="link" tabIndex={0} aria-label={`Open ${r.name}`} className="cursor-pointer border-t border-rule hover:bg-muted/50" onClick={() => { location.hash = `#/insights?m=${encodeURIComponent(r.id)}`; }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); location.hash = `#/insights?m=${encodeURIComponent(r.id)}`; } }}>
                     <td className="py-2 pr-3"><div className="flex items-center gap-1.5 font-medium">{r.name}{r.test && <TestTag />}</div><div className="text-[12px] text-muted-foreground">{r.email || r.username}</div></td>
                     <td className="py-2 pr-3">{r.plan || "–"}</td>
                     <td className="py-2 pr-3">{r.source || "–"}{r.code_hint ? <span className="text-muted-foreground"> …{r.code_hint}</span> : null}</td>
@@ -142,7 +142,7 @@ function Members({ inc }: { inc: number }) {
                 {!d.data.rows.length && <tr><td colSpan={12} className="py-6 text-center text-muted-foreground">No members match.</td></tr>}
               </tbody>
             </table>
-          </TableScroll>
+          </div>
           <div className="mt-3 flex items-center justify-between text-[12.5px] text-muted-foreground">
             <span>{n(d.data.total)} members</span>
             <span className="flex gap-2">
