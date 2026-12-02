@@ -17,6 +17,7 @@ certificates are still checked against the host name by the client. Nothing is c
 checked address, allowed or why not) kept in memory for the tests and the owner's diagnostics."""
 import collections
 import ipaddress
+import os
 import select
 import socket
 import socketserver
@@ -34,9 +35,24 @@ _SRV = {"srv": None, "addr": None}
 _LK = threading.Lock()
 
 
+# Chrome's own updater / field-trial endpoints. Since N-3 these reach this proxy like page requests do; they are never page
+# content, so they are refused rather than sent out from the server.
+CHROME_SERVICE = ("update.googleapis.com", "clients2.google.com", "optimizationguide-pa.googleapis.com", "safebrowsing.googleapis.com")
+# In OPERATOR_ENV=test, headless Chrome's start-up probes (sign-in, connectivity) are refused too, so a browser test never reaches
+# the internet through this proxy. In the app these names are left alone: real pages load from them.
+CHROME_TEST_PROBES = ("accounts.google.com", "www.gstatic.com", "www.google.com")
+
+
+def _chrome_service(host):
+    h = (host or "").lower().rstrip(".")
+    if h in CHROME_SERVICE or h.endswith(".gvt1.com"): return True
+    return os.environ.get("OPERATOR_ENV") == "test" and h in CHROME_TEST_PROBES
+
+
 def resolve_pinned(host, port):
     """-> the one checked address to connect to for host:port. Raises ValueError (plain reason) when it must be refused."""
     if port not in PORTS: raise ValueError("only ports 80/443")
+    if _chrome_service(host): raise ValueError("browser background service, not page content")
     url = f"{PORTS[port]}://{host}:{port}/"
     try:
         _u, ip = workspace.check_pinned(url)
@@ -54,6 +70,16 @@ def resolve_pinned(host, port):
             if str(ip) not in ips: ips.append(str(ip))
         if ips and egress_dns.public_name(host)[0]: return ips[0]
         raise
+
+
+def _test_host(host, port):
+    """tests/test_browser_service.py's local fixture server (browser_service.ALLOW_TEST_HOSTS, a tests-only set that is empty in the app):
+    the same exemption guard_url gives it, so the browser tests still reach their fixture now that Chrome always uses this proxy (N-3)."""
+    try:
+        from . import browser_service as _bs
+        return f"{host}:{port}" in _bs.ALLOW_TEST_HOSTS
+    except Exception:
+        return False
 
 
 def connect_upstream(ip, port, timeout=20):
@@ -112,9 +138,10 @@ class _Handler(socketserver.BaseRequestHandler):
         try:
             if method.upper() == "CONNECT":
                 host, port = _split_host(target, 443)
-                if port not in (443, 80): raise ValueError("only https on port 443 (or http on 80) may be tunnelled")
-                ip = resolve_pinned(host, port)
-                if port == 80:
+                test = _test_host(host, port)
+                if port not in (443, 80) and not test: raise ValueError("only https on port 443 (or http on 80) may be tunnelled")
+                ip = host if test else resolve_pinned(host, port)
+                if port == 80 or (test and port != 443):
                     # N-3: Playwright's own fetch tunnels plain http too. The tunnel is plaintext, so the read-only rule still applies:
                     # the request inside is read BEFORE anything outside is dialled, and only GET / HEAD / OPTIONS go on.
                     c.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
@@ -123,23 +150,27 @@ class _Handler(socketserver.BaseRequestHandler):
                         chunk = c.recv(8192)
                         if not chunk: return
                         inner += chunk
-                    if inner.split(b" ", 1)[0].decode("latin-1").upper() not in READ_ONLY:
+                    # (the tests' loopback fixture is exempt: it stands in for an https site, where a form POST is tunnelled unread)
+                    if inner.split(b" ", 1)[0].decode("latin-1").upper() not in READ_ONLY and not test:
                         LOG.append((host, port, None, "read-only: that request method is refused"))
                         return _refuse(c, "read-only: that request method is refused")
                     rest = inner
                 up = connect_upstream(ip, port)
                 LOG.append((host, port, ip, "ok"))
-                if port != 80: c.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
+                if port != 80 and not (test and port != 443): c.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
                 if rest: up.sendall(rest)
             else:
-                if method.upper() not in READ_ONLY: raise ValueError("read-only: that request method is refused")
                 import urllib.parse
                 u = urllib.parse.urlsplit(target)
+                if method.upper() not in READ_ONLY and not _test_host((u.hostname or "").lower(), u.port or 80):
+                    raise ValueError("read-only: that request method is refused")
                 if u.scheme != "http" or not u.hostname: raise ValueError("only http(s) URLs")
                 if u.username or u.password: raise ValueError("URLs with credentials are refused")
                 host, port = u.hostname.lower().rstrip("."), u.port or 80
-                if port != 80: raise ValueError("only http on port 80")
-                ip = resolve_pinned(host, port)
+                if _test_host(host, port): ip = host
+                else:
+                    if port != 80: raise ValueError("only http on port 80")
+                    ip = resolve_pinned(host, port)
                 up = connect_upstream(ip, port)
                 LOG.append((host, port, ip, "ok"))
                 path = (u.path or "/") + (("?" + u.query) if u.query else "")
@@ -181,7 +212,10 @@ def chrome_args():
     """Chrome flags that send EVERY request through the pin proxy: loopback is not exempt (<-loopback>), nothing is pre-resolved,
     and WebRTC cannot open a UDP path around it."""
     return [f"--proxy-server={url()}", "--proxy-bypass-list=<-loopback>", "--dns-prefetch-disable",
-            "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--disable-quic"]
+            "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--disable-quic",
+            # Chrome's own background traffic (component updates, safe-browsing / optimisation lookups) now goes through this proxy too;
+            # it is not part of the page, so it is switched off rather than sent out from the server.
+            "--disable-component-update", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--no-pings"]
 
 
 def playwright_proxy():

@@ -41,6 +41,8 @@ def fast(text, tid, user):
     if owner and CRM.search(t) and not REPORT.search(t):
         return {"action": "tools", "say": "", "calls": [{"tool": "crm"}]}, "fast"
     um = VIDEO_URL.search(t)
+    if um and agent.CALL_WORDS.search(re.sub(agent.URL, " ", t)):   # t866u: 'review my sales call <loom/youtube link>' is a call review, not a VSL review
+        return {"action": "tools", "say": "", "calls": [{"tool": "review_call", "url": um.group(0), "parties": []}]}, "fast"
     embed = re.search(r"\b(?:add|embed|swap|replace|put|use|change)\b[^.?!\n]{0,30}\b(?:my |the |this |that )?(?:new )?(?:video|loom|vsl|link)\b", t, re.I) and not REVIEWISH.search(t)
     if um and not embed and (REVIEWISH.search(t) or len(re.sub(agent.URL, "", t).split()) < 6):   # fix5: 'add my video <link>' is a funnel embed, not a review
         return {"action": "tools", "say": "", "calls": [{"tool": "video_review", "url": um.group(0)}]}, "fast"
@@ -193,8 +195,25 @@ def _video_url_ok(url, resolve=True):
         raise ValueError("I can only open public video links (not internal or private addresses). Share a public link, or upload the file here.")
     return u
 
+class LinkUnreadable(ValueError):
+    """The recording link is private / has no transcript yet: str(e) is the one honest message (make it shareable, paste the transcript)."""
+
+def _published_transcript(url):
+    """t865u: Fathom, Loom and YouTube publish the words of a shared recording, so read those first (free: no downloader, no speech-to-text)."""
+    from . import link_reader as LR
+    if LR.kind_of(url) not in ("fathom", "loom", "youtube"): return None
+    try: got = LR.read(url)
+    except LR.LinkError as e:
+        if e.reason in ("fathom_private", "fathom_not_share_link", "loom_private", "fathom_no_transcript", "blocked_address"): raise LinkUnreadable(e.msg) from None
+        return None   # no captions / blocked: the downloader path (when it is on) can still transcribe the audio
+    text = LR.transcript_text(got)
+    return {"text": text, "duration": float(got.get("duration_s") or (got.get("segments") or [{}])[-1].get("t") or 0), "source": got.get("source"),
+            "segments": got.get("segments") or [], "title": got.get("title") or ""} if text.strip() else None
+
 def fetch_transcript(url, max_secs=600):
     from . import voice
+    pub = _published_transcript(str(url or "").strip())
+    if pub: return pub
     url = _video_url_ok(url, resolve=False)
     from . import video_links   # JI-07: one gate (env on, Loom / Vimeo only, consent, audio only, temp files removed)
     if not video_link_ready(): raise VideoLinkOff(video_links.OFF_MSG)
@@ -223,7 +242,7 @@ def t_video_review(turn, sid, c, user):
         _fb.void_charge()   # retest 29b01706 #4: a video that couldn't be opened is never scored or charged
         turn.step(sid, label="Couldn't open the video", status="blocked", detail=str(e)[:160])
         from . import video_links as _vl
-        turn.say(_ri.UPLOAD_MSG if isinstance(e, VideoLinkOff) else str(e) if isinstance(e, _vl.NeedsConsent) else _ri.VIDEO_MSG)   # G15: no downloader here -> upload the file instead
+        turn.say(_ri.UPLOAD_MSG if isinstance(e, VideoLinkOff) else str(e) if isinstance(e, (_vl.NeedsConsent, LinkUnreadable)) else _ri.VIDEO_MSG)   # G15: no downloader here -> upload the file instead
         if re.search(r"\b(?:funnel|page|site|landing|vsl|webinar|ad)\b", re.sub(agent.URL, " ", turn.user_text or ""), re.I):   # fix5: never a dead end
             turn.emit({"t": "suggest", "items": ["Review my funnel", "Here's the script: ", "Build me a VSL funnel"]})
         return {"tool": "video_review", "blocked": "link", "unfetchable": True, "credits": 0, "final": True}

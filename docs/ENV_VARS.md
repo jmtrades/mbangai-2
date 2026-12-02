@@ -360,6 +360,7 @@ How to read the tables:
 | `OPERATOR_BROWSER_SESSION_TTL_S` | `1800` | Longest a member browser session lives. |
 | `OPERATOR_BROWSER_HANDOFF_WAIT_S` | `900` | How long a session waits for the member to take over (a login, a captcha). |
 | `OPERATOR_BROWSER_APPROVAL_TTL_S` | `3600` | How long an approval for a browser action stays valid. |
+| `OPERATOR_LINK_READER_NET` | unset | Tests only: lets the link reader (pasted Fathom / Loom / YouTube / Docs / page links) reach the real network when `OPERATOR_ENV=test`. Leave unset in the app. |
 | `OPERATOR_BROWSER_DISCONNECT_GRACE_S` | `120` | Grace after the viewer disconnects before the session ends. |
 | `OPERATOR_BROWSER_ARTIFACT_TTL_S` | `86400` | Masked screenshots of an ended session are deleted after this. |
 | `OPERATOR_BROWSER_ORPHAN_S` | `30` | A session record with no heartbeat for this long, from another process, is reconciled as lost. |
