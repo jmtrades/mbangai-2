@@ -2719,3 +2719,13 @@ Not done in this round: K-8..K-13, N-2, N-3, N-8, N-9, P-1, P-4, move_stage word
 - P-4: a coach template answer carries an inline [S#] or no citations. tests/test_p4_template_inline_cites.py
 - move_stage: the card says "Move <deal> from <stage> to <stage>", the applied line "Moved <deal> from <stage> to <stage>." tests/test_move_stage_card_wording.py
 - Not done: the runner header 8,959 is not printed by anything in this repo (CI prints per-file lines; regate prints the file count), so it is in the outside runner. K-13 is NEEDS JUNIOR.
+
+## 2 Dec 2026 - Claude: MASTER_LAUNCH_PROMPT_20261202, B-01 merge + B-03 lint (windows-local-setup only; master and live untouched)
+- Start: master d2e32bd5 (live), windows-local-setup eee772d2 (diverged).
+- B-01: merge commit 6769fec3 (master into windows-local-setup), no conflicts, no file overlap. Both d2e32bd5 and c93c9691 are ancestors.
+  Web build OK. Full suite (711 files, one per process, 300 s cap, 4 streams, no loopback proxy): 2 reds under load (test_A02 timing,
+  test_L04 TIMEOUT300); both pass alone at 6ed45637 (L04 takes 297 s alone: M-01). test_ui_headless 3 passed in real headless Chrome.
+- B-03 lint: cd34e8da fixes the 12 ruff findings (no ignores); CI lint command passes locally.
+- B-03: untracked tests/test_AP08_meta_reader.py (4 red, unbuilt AP-08) parked as tests/_wip/AP08_meta_reader_wip.py (6ed45637). AP-08 NOT DONE.
+- "runner header 8,959": only in the reviewer's prompt files; nothing in the repo prints or quotes it.
+- Open: CI pytest shards and gitleaks (need Actions logs; gh CLI not yet installed), B-02 memory, screenshots vs simple-ui/after/.
