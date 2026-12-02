@@ -1248,7 +1248,7 @@ def site_publish(slug: str, request: Request, u=Depends(R("mbang"))):
     except Exception: _sw.note("sites.site_publish")
     if not pub:
         return {"ok": False, "slug": slug, "published": False, "message": "Approved, but it isn't live yet. Open its card to finish going live."}
-    first = (m.get("pages") or [""])[0]
+    first = page_path(m, (m.get("pages") or [""])[0])   # round on 53d72055, D-3: the route that is served (was the stored page name, /watch for a landing page)
     return {"ok": True, "slug": slug, "published": True, "url": pub.get("url") or f"/s/{slug}/{first}", "path": f"/s/{slug}/{first}", "noindex": True,
             "message": "Live: logged-out visitors can open it now. It stays out of search engines until you ask. Unpublish takes it offline again."}
 @router.post("/api/mbang/sites/{slug}/republish")

@@ -19,6 +19,8 @@ def test_landing_public_url(monkeypatch):
     r = o.post(f"/api/mbang/sites/{s['slug']}/publish")                       # the owner's own tap
     assert r.status_code == 200 and r.json()["published"] is True, r.text
     assert r.json()["url"] == f"https://app.example.test/s/{s['slug']}/landing" and "/watch" not in r.json()["url"]
+    assert r.json()["path"] == f"/s/{s['slug']}/landing", r.json()["path"]     # round on 53d72055, D-3: path is the served route, not /watch
+    assert r.json()["url"].endswith(r.json()["path"])
     a = anon()
     assert a.get(f"/s/{s['slug']}/landing").status_code == 200
     old = a.get(f"/s/{s['slug']}/watch", follow_redirects=False)

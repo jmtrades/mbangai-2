@@ -41,14 +41,16 @@ def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang
         if not (_ci.is_control(text if isinstance(text, str) else "") or __import__("operator_ai.identity_q", fromlist=["x"]).is_free_text(text if isinstance(text, str) else "")): _crq.require("chat_quick")   # F-002: 402 at 0, no empty chat left; A-01: pause/stop/resume are free
     tid, regen = None, False
     if cid and has:   # hardening3: a retried send (worker restarted mid-request) returns the first one, never a second chat
+        if agent.cid_conflict(u, cid, text): raise HTTPException(409, agent.CID_CONFLICT)
         prev = agent.cid_resume(u, cid)
         if prev and prev[1]: return {"id": prev[0], "message_id": prev[1], "replayed": True}
         if prev: tid, regen = prev[0], prev[2]
     if tid is None:
         tid = agent.new_thread(u, test=request.headers.get("x-operator-test") == "1")
-        if cid and has and not agent.cid_claim(u, cid, tid):
+        if cid and has and not agent.cid_claim(u, cid, tid, text):
             prev = agent.cid_resume(u, cid) or (tid, None, False)
             agent.db.x("DELETE FROM threads WHERE id=? AND NOT EXISTS (SELECT 1 FROM messages WHERE thread_id=?)", (tid, tid))
+            if agent.cid_conflict(u, cid, text): raise HTTPException(409, agent.CID_CONFLICT)
             if prev[1]: return {"id": prev[0], "message_id": prev[1], "replayed": True}
             raise HTTPException(409, "Still sending that one. Give it a moment.")
     if "for_client" in p:   # P9 #15: the "For: me / <client>" picker on the first message of a new chat
@@ -95,10 +97,12 @@ def message_post(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
     cid = agent.client_id(p.get("client_id"))
     regen = False
     if cid:   # hardening3: same client message id = the same send; a retry after a worker restart never posts it twice
+        if agent.cid_conflict(u, cid, p.get("text")): raise HTTPException(409, agent.CID_CONFLICT)
         prev = agent.cid_resume(u, cid)
         if prev and prev[1]: return {"message_id": prev[1], "replayed": True}
         if prev: regen = prev[2]
-        elif not agent.cid_claim(u, cid, tid):
+        elif not agent.cid_claim(u, cid, tid, p.get("text")):
+            if agent.cid_conflict(u, cid, p.get("text")): raise HTTPException(409, agent.CID_CONFLICT)
             prev = agent.cid_resume(u, cid)
             if prev and prev[1]: return {"message_id": prev[1], "replayed": True}
             raise HTTPException(409, "Still sending that one. Give it a moment.")

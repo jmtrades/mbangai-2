@@ -223,10 +223,17 @@ def lead_propose_time(lid: int, p: dict = Body(...), u=Depends(R("leads"))):
     if any(d <= now for d in slots): raise HTTPException(400, "That time has already passed. Pick a time in the future.")
     try: minutes = max(10, min(120, int(p.get("minutes") or 30)))
     except (TypeError, ValueError): minutes = 30
-    tz = _s(p, "tz", 60) or "Europe/London"
+    from . import booking_notify as _bn
+    tz = _s(p, "tz", 60) or _bn.tz_name()
     from .member_lead import first_name as _first
     first = _first(row.get("name"))   # P1-5: never "Hi Lead," / "Hi Test,"
-    fmt = lambda d: d.strftime("%a %d %b %Y %H:%M") + (" UTC" if d.utcoffset() == dt.timedelta(0) else d.strftime(" (UTC%z)"))
+    def fmt(d):   # round on 53d72055, D-4: the time as the workspace (and the person invited) reads it, so a June slot is BST, not "UTC"
+        try:
+            from zoneinfo import ZoneInfo
+            l = d.astimezone(ZoneInfo(tz))
+        except Exception:
+            return d.strftime("%a %d %b %Y %H:%M") + (" UTC" if d.utcoffset() == dt.timedelta(0) else d.strftime(" (UTC%z)"))
+        return l.strftime("%a %d %b %Y %H:%M") + (" UK time" if tz == "Europe/London" else f" {l.tzname()} ({tz})")
     times = "\n".join(f"- {fmt(d)}" for d in slots)
     body = (f"Hi {first},\n\nThanks for the chat. Would one of these times work for a {minutes}-minute call?\n{times}\n\n"
             "Reply with the one that suits you and I'll send the invite.")
@@ -263,6 +270,7 @@ def _propose_followups(lid, row, to, first, slot, fmt):
         else: body = f"Hi {first},\n\nA quick nudge in case the times got buried. Reply with a time that suits you and I'll send the invite.\n\nSpeak soon,\n{brand}"
         q = db.enqueue(None, "sales", f"follow-up {i + 1}", "email", to, "A time for our call", body,   # audit 596beae5 item 13: no "Re:", there is no thread to reply to yet
                        meta={"prospect_facing": True, "lead_id": lid, "draft_only": True, "source": "propose_time", "day": day, "followup": True,
+                             "opener": False, "prior_contact": "a time for a call was proposed to this enquiry",
                              "send_at": _t.time() + day * 86400})
         if q: out.append({"queue_id": q, "day": day})
     return out

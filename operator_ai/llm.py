@@ -54,8 +54,16 @@ FALLBACK_WORDS = {
     "bad_output": ("The AI writer answered with something I couldn't use", "ask me again for the full draft"),
     "server": ("The AI service had an error on its side", RETRY_SOON),
     "spend_blocked": ("AI writing is paused for this workspace", "ask the workspace owner to check the AI budget; asking again won't change it until then"),
+    # round on 53d72055, C-1: the hold after a provider failure ("supplier unverified") is a provider problem being re-checked,
+    # never the budget sentence above. The next turn runs the re-check itself (_ensure_supplier).
+    "provider_recheck": ("The AI provider failed a moment ago; I'm re-checking it now", "try again in a minute for the full draft"),
     "error": ("The AI writer didn't finish this one", "ask me again for the full draft"),
 }
+RECHECK_CODE = "supplier_unverified"   # ai_ledger._supplier_gate: no real call has succeeded since the last failure
+RECHECK_NOTE = "The AI provider failed a moment ago; I'm re-checking it now. Try again in a minute. This is not an AI answer: showing rules-only / saved output, labelled."
+def _is_recheck(e):
+    if isinstance(e, SpendBlocked): return getattr(e, "code", "") == RECHECK_CODE
+    return "supplier unverified" in redact(e).lower()
 NON_TRANSIENT = ("auth", "no_key", "disabled", "credits", "spend_blocked")
 FALLBACK_TTL = 180.0   # an error explains a fallback only while it is recent: one failure never labels every later reply
 _FB = {}; _fbl = threading.Lock()
@@ -66,6 +74,7 @@ def _fb_key():
     except Exception: return ""
 def error_kind(e):
     """auth | no_key | disabled | credits | rate_limit | busy | timeout | unreachable | bad_output | server | spend_blocked | error."""
+    if _is_recheck(e): return "provider_recheck"
     if isinstance(e, SpendBlocked): return "spend_blocked"
     m = redact(e)
     return "spend_blocked" if m.startswith("AI spend blocked:") else _kind(m)
@@ -141,7 +150,12 @@ def _ensure_supplier():
         return
     with _sup_lock:
         try:
-            if ai_ledger.supplier()["verified"] or time.time() - _sup["at"] < SUPPLIER_RECHECK: return
+            if ai_ledger.supplier()["verified"]: return
+            # round on 53d72055, C-1: the wait between checks is counted from the last check that ran AFTER the failure. A failure
+            # newer than the last check means nothing has re-checked it yet, so this turn does (one 1-token call, reserved as
+            # usual): the member's next turn after one provider error reaches the provider instead of waiting for the timer.
+            with _stl: _err_at = max(_ST.get("last_err_at") or 0, 0)
+            if _sup["at"] >= _err_at and time.time() - _sup["at"] < SUPPLIER_RECHECK: return
         except Exception: return
         _sup["at"] = time.time()
         try: chat("Reply with OK.", "OK", max_tokens=1, _probe=True)
@@ -316,11 +330,12 @@ def real_available(): return (not _off()) and bool(_load_key())
 def friendly(e):
     note_fallback(e)   # audit 596 item 26: the reply that follows this fallback names the real reason (fallback_reason)
     f = _friendly(e)
-    return f if f.startswith(("AI offline", "AI busy", "AI spend blocked")) else f + f" [detail: {redact(e)[:160]}]"
+    return f if f.startswith(("AI offline", "AI busy", "AI spend blocked", "The AI provider failed")) else f + f" [detail: {redact(e)[:160]}]"
 
 SPEND_BLOCKED_NOTE = "AI spend blocked: {reason}. This is not an AI answer: showing rules-only / saved output, labelled."
 
 def _friendly(e):
+    if _is_recheck(e): return RECHECK_NOTE
     if isinstance(e, SpendBlocked): return SPEND_BLOCKED_NOTE.format(reason=e.reason)
     m = redact(e); low = m.lower()
     if m.startswith("AI spend blocked:"): return SPEND_BLOCKED_NOTE.format(reason=m[len("AI spend blocked:"):].strip())

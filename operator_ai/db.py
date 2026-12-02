@@ -217,7 +217,10 @@ def enqueue(run_id, agent, kind, channel, recipient, subject, body, meta=None, d
     if is_fallback(body) or is_fallback(subject):   # L-02: template fallback text is never queued to go out
         audit(agent, "not_queued_fallback_text", f"{kind} -> {recipient}", "template fallback text")
         return None
-    meta = dict(meta or {}); meta.setdefault("prospect_facing", is_prospect_facing(agent, kind)); meta.setdefault("opener", is_opener(agent, kind))
+    meta = dict(meta or {})
+    from .guardrails import warm_followup
+    if warm_followup(meta): meta["opener"] = False   # round on 53d72055, C-2: a follow-up to an enquiry or to a time the owner proposed is not a cold opener
+    meta.setdefault("prospect_facing", is_prospect_facing(agent, kind)); meta.setdefault("opener", is_opener(agent, kind))
     from . import member_facts as _mf596   # audit 596beae5 items 10/11: no earlier contact that never happened, no offer not on file, never signed in a lead's name
     _s596, _b596 = (subject, body) if verbatim else _mf596.guard_draft(agent, kind, recipient, subject, body, meta)
     if _b596 != body and not _b596.strip():

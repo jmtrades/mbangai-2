@@ -97,6 +97,28 @@ def test_schedule_parse_table():
             [(n1.month, n1.day), (n2.month, n2.day), (n3.month, n3.day)])
         row("last day: the label says so", "last day of each month" in AS.label(p).lower(), AS.label(p))
 
+    # round on 53d72055, C-6: the two sentences that were still wrong
+    p = AS.parse("Remind me on the last day of the month at 5pm to invoice") or {}
+    row("'Remind me on the last day of the month at 5pm to invoice' is monthly, last day, 17:00 (was a one-off on day 2)",
+        (p.get("freq"), p.get("dom"), p.get("hour"), p.get("minute"), p.get("kind")) == ("monthly", -1, 17, 0, "reminder") and "invoice" in str(p.get("prompt")), p)
+    if p.get("freq") == "monthly":
+        d1 = _nx(p, _at(2026, 12, 1)); d2 = _nx(p, _at(2027, 2, 1))
+        row("last day at 5pm: next run Thu 31 Dec 2026 17:00, and Sun 28 Feb 2027 17:00",
+            [(d1.year, d1.month, d1.day, d1.weekday(), d1.hour), (d2.year, d2.month, d2.day, d2.weekday(), d2.hour)] == [(2026, 12, 31, 3, 17), (2027, 2, 28, 6, 17)], (d1, d2))
+    p = AS.parse("Send me a report on the last day of each month") or {}
+    row("'Send me a report on the last day of each month' is monthly, last day, 09:00 by default (was not a schedule)",
+        (p.get("freq"), p.get("dom"), p.get("hour"), p.get("minute")) == ("monthly", -1, 9, 0), p)
+    if p.get("freq") == "monthly":
+        d1 = _nx(p, _at(2026, 12, 1)); d2 = _nx(p, _at(2027, 2, 1))
+        row("monthly report: next run Thu 31 Dec 2026 09:00, and Sun 28 Feb 2027 09:00",
+            [(d1.month, d1.day, d1.weekday(), d1.hour), (d2.month, d2.day, d2.weekday(), d2.hour)] == [(12, 31, 3, 9), (2, 28, 6, 9)], (d1, d2))
+        row("monthly report: the label says the last day", "last day of each month" in AS.label(p).lower(), AS.label(p))
+    for text, want in (("Remind me every Mon and Thu at noon to stretch", ("weekly", [0, 3], 12, 0)),):   # still correct, kept
+        q = AS.parse(text) or {}
+        row(f"'{text}' stays {want}", (q.get("freq"), q.get("dows"), q.get("hour"), q.get("minute")) == want, q)
+    q = AS.parse("Remind me tomorrow at 5pm to invoice") or {}
+    row("a real one-off is still a one-off", q.get("freq") == "once", q)
+
     p = AS.parse(S + "every Monday and Thursday") or {}
     row("'every Monday and Thursday' is both days", p.get("freq") == "weekly" and p.get("dows") == [0, 3] and p.get("dow") == 0, (p.get("dow"), p.get("dows")))
     if p.get("freq") == "weekly":

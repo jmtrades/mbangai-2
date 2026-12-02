@@ -3153,12 +3153,18 @@ def smart_title(text, n=46):
 
 # hardening3: a chat send carries a client message id. If the worker dies mid-send the UI (or the proxy) sends it again with the same
 # id, and this table makes the retry return the first send's thread/reply instead of posting the message twice.
-_CID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+_CID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")   # round on 53d72055, D-2: a short id ("cid-2") was silently ignored, so nothing was deduplicated
+CID_CONFLICT = "client_id already used for a different message"
+def _cid_hash(text):
+    import hashlib
+    return hashlib.sha256(" ".join(str(text or "").split()).encode("utf-8")).hexdigest()[:24]
 _CID_READY = set()
 def _cid_init():
     k = db.path()
     if db.prepared(_CID_READY, "agent_client_msgs"): return
     db.x("CREATE TABLE IF NOT EXISTS agent_client_msgs(username TEXT, cid TEXT, thread_id INTEGER, mid INTEGER, at REAL, PRIMARY KEY(username, cid))")
+    try: db.x("ALTER TABLE agent_client_msgs ADD COLUMN th TEXT")   # D-2: a digest of the message this id was first used for (never the text)
+    except Exception: pass   # already there
     _CID_READY.add(str(k))
 def client_id(v):
     v = str(v or "").strip()
@@ -3166,11 +3172,20 @@ def client_id(v):
 def cid_get(user, cid):
     _cid_init()
     return db.q("SELECT thread_id, mid, at FROM agent_client_msgs WHERE username=? AND cid=?", (user["username"], cid), one=True)
-def cid_claim(user, cid, tid):
+def cid_claim(user, cid, tid, text=None):
     """True -> this request owns the send. False -> an earlier attempt with this id already claimed it."""
     _cid_init()
-    try: db.x("INSERT INTO agent_client_msgs(username,cid,thread_id,mid,at) VALUES(?,?,?,NULL,?)", (user["username"], cid, tid, time.time())); return True
+    try: db.x("INSERT INTO agent_client_msgs(username,cid,thread_id,mid,at,th) VALUES(?,?,?,NULL,?,?)", (user["username"], cid, tid, time.time(), _cid_hash(text) if text is not None else None)); return True
     except Exception: return False
+def cid_conflict(user, cid, text):
+    """D-2: True when this client_id was already used for a DIFFERENT message. The same id with the same text is a retry (replayed);
+    the same id with other text is a client bug and is refused, never stored as a second message. Rows from before the digest
+    column have none and are treated as retries, as before."""
+    try:
+        _cid_init()
+        r = db.q("SELECT th FROM agent_client_msgs WHERE username=? AND cid=?", (user["username"], cid), one=True)
+    except Exception: return False
+    return bool(r and r.get("th") and r["th"] != _cid_hash(text))
 def cid_done(user, cid, mid):
     try: db.x("UPDATE agent_client_msgs SET mid=? WHERE username=? AND cid=?", (mid, user["username"], cid))
     except Exception: traceback.print_exc()

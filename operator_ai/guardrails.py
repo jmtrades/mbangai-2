@@ -518,6 +518,14 @@ PROSPECT_KINDS = {"ad copy", "outreach", "opener", "pitch"}
 def is_opener(agent, kind):
     k = (kind or "").lower()
     return (agent == "sales" and (k == "reply" or k.startswith("follow-up"))) or k in ("outreach", "opener")
+def warm_followup(meta):
+    """Round on 53d72055, C-2: True for a follow-up to someone who enquired, or to a booking time the owner proposed. That is never a
+    cold opener, whatever the workspace's rule set, so the opener first-line rules are not asked of it. It stays prospect-facing:
+    the claims, money and deception rules all still apply."""
+    m = meta or {}
+    if m.get("source") == "propose_time": return True
+    if m.get("followup") and (m.get("lead_id") or m.get("crm_contact_id")): return True
+    return "enquir" in str(m.get("prior_contact") or "").lower()
 def is_prospect_facing(agent, kind):
     k = (kind or "").lower()
     return (agent in PROSPECT_AGENTS and not k.endswith("-change")) or k in PROSPECT_KINDS

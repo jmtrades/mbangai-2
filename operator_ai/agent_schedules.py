@@ -67,7 +67,7 @@ def once_at(t, now=None):
     return c.timestamp()
 
 def parse_once(t, now=None):
-    if not ONCE.search(t) or not ONCE_WHEN.search(t) or SCHEDULE.search(t): return None
+    if not ONCE.search(t) or not ONCE_WHEN.search(t) or SCHEDULE.search(t) or LAST_DOM.search(t): return None   # "the last day of the month" recurs: never a one-off
     if t.endswith("?") and not re.match(r"(?i)\s*(?:can|could|will|would) you\b", t): return None
     at = once_at(t, now)
     if not at: return None
@@ -102,7 +102,8 @@ def parse(text):
     from . import lead_followups as LF
     if LF.days(scan) is not None and not re.search(r"\b(?:numbers?|kpis?|metrics|stats|scorecard|summary|check[- ]?ins?|accountab\w*|remind me|report)\b", scan, re.I):
         return LF.parsed(scan)   # 'follow up with my leads who haven't replied in 3 days': a daily job drafting into the approval queue
-    if not SCHEDULE.search(scan) or not VERB.search(scan): return None
+    last_dom = bool(LAST_DOM.search(scan))   # round on 53d72055, C-6: "on the last day of the month" is itself a monthly cadence
+    if not (SCHEDULE.search(scan) or last_dom) or not VERB.search(scan): return None
     if re.search(r"\b(?:template|checklist|format|sheet|form|worksheet)\b", scan, re.I) and re.search(r"\b(?:i|we)\s+(?:can|could|will|would|should)?\s*(?:fill|use|complete|update|tick|go through)\b", scan, re.I):
         return None   # fix4 hunt: "a weekly report template I can fill in each Friday" is a writing request, not a job for me to run
     if t.endswith("?") and not re.match(r"(?i)\s*(?:can|could|will|would) you\b", t): return None
@@ -116,6 +117,7 @@ def parse(text):
         if dl and dl.start() <= m.start() < dl.end():
             ds = sorted({[d[:3] for d in DAYS].index(x[:3]) for x in re.findall(r"\b(" + "|".join(DAYS) + r"|mon|tue|wed|thu|fri|sat|sun)s?\b", dl.group(0))})
             if len(ds) > 1: dows, dow = ds, ds[0]
+    elif last_dom: freq, dom = "monthly", -1   # before "every day": "the last day of every month" is not daily
     elif re.search(r"\b(?:every|each)\s+(?:day|morning|evening)\b|\bdaily\b", low): freq = "daily"
     elif re.search(r"\b(?:every|each)\s+month\b|\bmonthly\b", low):
         freq = "monthly"
@@ -169,6 +171,9 @@ def parse(text):
                   + ("Also draft a short, friendly nudge for anyone who missed last week's check-in (no guilt, one easy next step). " if re.search(r"\bmiss(?:ed|es|ing)?\b|didn'?t (?:check|reply|show)", low) else "")
                   + "It's a draft for me to post; don't send it to anyone.")
     elif re.match(r"(?i).*\bremind me\b", t): kind, title, prompt = "reminder", ("Reminder: " + body)[:70] if body else "Reminder", body or "your reminder"
+    elif freq == "monthly" and re.fullmatch(r"(?i)(?:me\s+)?(?:a|an|my|the)?\s*(?:(?:monthly|progress|business)\s+)?report", body or ""):
+        # C-6: "Send me a report on the last day of each month" left the two-word body "a report" and was dropped as a fragment
+        kind, title, prompt = "prompt", "Monthly report", "Write my monthly report: what was done this month, the numbers that moved, and what is next"
     else: kind, title, prompt = "prompt", (body[:1].upper() + body[1:])[:70] if body else "Scheduled request", body or t
     if kind == "prompt" and (len(prompt.split()) < 3 or re.fullmatch(r"(?i)(?:set|make|create|start|get|schedule)\s+(?:a|an|the|my|me)\b.*", prompt.strip()) and len(prompt.split()) < 4):
         return None   # F-26: a fragment ("Set a") is never a schedule's name or its prompt

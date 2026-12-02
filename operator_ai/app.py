@@ -1591,7 +1591,11 @@ def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
     except PermissionError as e: raise HTTPException(403, str(e))
     if not r: raise HTTPException(404)
     r["meta"] = json.loads(r["meta"] or "{}") if isinstance(r.get("meta"), str) else (r.get("meta") or {})
-    if r.get("already_decided"):   # double tap / retry / approve-after-reject: the first decision stands and nothing runs again
+    if r.get("already_decided") and (p["decision"] == "rejected") != (r.get("status") == "rejected"):
+        # round on 53d72055, D-1: approve after a reject (or reject after an approve) answered 200 with the item, as if it had worked
+        _was = "rejected" if r.get("status") == "rejected" else "approved"
+        raise HTTPException(409, f"This draft was already decided ({_was}), so nothing changed.")
+    if r.get("already_decided"):   # double tap / retry of the SAME decision: the first decision stands and nothing runs again
         r["delivery"] = "Nothing new: this was already decided, so nothing ran again."; r["confirmation"] = _AS.confirm(r); return r
     if r["status"] == "approved": _run_delivery(r, u["username"])
     r["confirmation"] = _AS.confirm(r, {"ok": r.get("delivery_ok", True), "text": r.get("delivery") or "", "retry": r.get("delivery_retry", True)} if r["status"] == "approved" else None)
