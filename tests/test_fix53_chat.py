@@ -7,11 +7,10 @@ C-4  "Test it: can I cancel 2 hours before?" right after making a patient FAQ as
      sales-call tone and contradicted the assistant's own 24-hour rule.
 C-5  A carousel made without the member's blog post said "Turned my blog post on desk posture into this simple carousel" and
      "images from the blog post", with "Listen." / "Let's go." in the member's copy."""
-import json
 import re
 
 from operator_ai import db
-from tests.audit596_kit import A, cards, client, kinds, me, model, model_off, tools_run, turn
+from tests.audit596_kit import cards, client, kinds, me, model, model_off, tools_run, turn
 
 EDITING = re.compile(r"\bEditing\b")
 
@@ -85,7 +84,7 @@ def test_no_editing_claim_without_artefact(monkeypatch):
 
 def test_scaling_plan_uses_given_numbers(monkeypatch):
     model_off(monkeypatch)
-    o = client("owner"); uo = me(o)
+    o = client("owner")
     tid, m = turn(o, "Make me a 90-day scaling plan for my physio clinic, we do 40 assessments a month at £75")
     assert not cards(m, "scaling_form"), "it asked for numbers that were in the message: " + m["text"]
     low = m["text"].lower()

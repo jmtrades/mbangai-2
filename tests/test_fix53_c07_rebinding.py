@@ -14,7 +14,10 @@ import threading
 
 import pytest
 
-from operator_ai import browse, footage_import, pin_proxy, video_links
+from operator_ai import browse, footage_import, video_links
+from tests.audit596_kit import lazy
+
+pin_proxy = lazy("pin_proxy")   # new module: imported on first use so each test fails on its own item at 53d72055
 
 PUBLIC = "93.184.216.34"
 HOST = "rebind.example"
@@ -51,7 +54,8 @@ def rebinding(monkeypatch, victim):
         if ip.startswith("127."):                                             # if the proxy were fooled, the victim really would be hit
             return socket.create_connection((ip, victim["port"]), timeout)
         raise OSError("the public site is not reachable from the test box")   # the checked public address: recorded, not dialled
-    monkeypatch.setattr(pin_proxy, "connect_upstream", upstream)
+    import importlib
+    monkeypatch.setattr(importlib.import_module("operator_ai.pin_proxy"), "connect_upstream", upstream)   # the module itself, not the lazy handle
     from operator_ai import egress_dns
     monkeypatch.setattr(egress_dns, "tunnel_mode", lambda: False)
     browse._HOST_OK.clear(); pin_proxy.LOG.clear()

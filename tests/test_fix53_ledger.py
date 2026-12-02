@@ -7,7 +7,7 @@
 Real ledger in a temp dir (tests/_spend_fixture.py); no network."""
 import pytest
 
-from operator_ai import ai_ledger, config, llm
+from operator_ai import ai_ledger, config
 from tests import _spend_fixture as F
 from tests.audit596_kit import client
 

@@ -8,7 +8,6 @@ last check, not by the failure. Now a provider failure has its own label, and th
 Real spend ledger (temp dir, tests/_spend_fixture.py, cap $1.00) and the real llm.chat / llm.stream; only httpx is faked (a loopback
 stand-in for the provider), over HTTP through /api/mbang/agent/threads."""
 import json
-import time
 
 import pytest
 
