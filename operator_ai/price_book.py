@@ -49,6 +49,7 @@ DEFAULT_BOOK = {
         "report_weekly": {"credits": 70, "unit": "report"},
         "board_pack": {"credits": 45, "unit": "pack"},
         "human_call_participant_minute": {"credits": 1, "unit": "participant-minute"},
+        "deep_research": {"credits": 490, "unit": "research brief"},   # deep-research (t877u): live web + site/social reads + cited course-lens brief
     },
     # Worst-case provider cost per unit (USD), ESTIMATES for the 4.5x floor check only. Token figures use grok-4.20 list prices
     # ($1.25/M in, $2.50/M out); media and voice use the list prices in ai_pricing.json (checked 11 Nov 2026, unverified).
@@ -72,6 +73,7 @@ DEFAULT_BOOK = {
         "report_weekly": {"usd": 0.05, "basis": "30k in + 3k out tokens"},
         "board_pack": {"usd": 0.03, "basis": "15k in + 1k out tokens"},
         "human_call_participant_minute": {"usd": 0.0005, "basis": "LiveKit WebRTC participant-minute"},
+        "deep_research": {"usd": 0.35, "basis": "live web search (<=20 searches + X posts, ~100k page tokens) + synthesis 60k in / 2.2k out + plan calls"},
     },
     "plans": {
         "free": {"label": "Free (programme)", "monthly_credits": 500, "prices": {}},

@@ -595,7 +595,8 @@ def tool_doc(owner):
 - review_call: review a sales call transcript the user pasted. args: parties [{{name, role}}], consent_confirmed (true ONLY if the user clearly said every person on the call agreed to it being recorded and reviewed)
 - edit: change the latest deliverable in this chat (follow-ups like "make the hook punchier", "shorter", "add a guarantee section"). args: instruction
 - browse: open a public web page in a sandboxed read-only browser (no logins), screenshot it on desktop and phone, and summarise it. Use for "open/look at/check this page" with a URL and no ask to review. args: url
-- research: search the web and read the top results, then answer with sources. Use for "research X", "look up", "what are competitors doing", market questions that need current info. args: query
+- research: the built-in live web: searches the whole open web (and X), opens and reads public pages, follows links, answers with inline sources. Use it on your own whenever the answer depends on anything current, named (a person, brand, company, product, site, handle) or outside the training: news, prices, "who/what is", reviews, competitors, market numbers, "look up". args: query
+- deep_research: a full cited research brief on a client, prospect, brand or competitor (website, offer, pricing, funnel, tech stack, Instagram/TikTok/YouTube/X/LinkedIn/Facebook, ad library, podcasts, press, reviews, Reddit, registry, competitors) through the course lens. Use for "research @handle / brand.com before my call", "deep dive on <brand>". args: target
 - creative: generate one REAL ad image or 5-second 4K ad video on Higgsfield (spends credits; renders inline). If Higgsfield has no credits, hits its daily limit or fails, it's built in-house automatically (designed static ad in 3 sizes and 4 layouts, or a 12-second 9:16 captioned motion ad) and labelled as made in-house. Use for "make me a video ad", "image ad", "generate a creative",
   "make it a video", "another one". args: kind (image|video), prompt (what the creative should show / the angle), aspect (1:1|9:16|16:9; video default 9:16)
 - ads_check: read-only practice check of the DEMO ad account against the course ad rules (never a real account). args: none
@@ -968,6 +969,11 @@ def plan(text, tid, user):
         from . import chat_howto as _howto
         hw = _howto.route(t0)
         if hw: return hw, "fast"
+    except Exception: traceback.print_exc()
+    try:   # deep-research (t877u-t880u): the web is built in. A client/brand research ask runs the deep research job; anything that needs
+        from . import agent_deep_research as _adr   # current, named or outside-the-training facts goes to live web research on its own
+        dr = _adr.fast(t0, tid, user)
+        if dr: return dr
     except Exception: traceback.print_exc()
     cg = _claim_guard(t0, owner)
     if cg: return cg
@@ -2477,6 +2483,10 @@ def _register_plus():
     try:
         from . import agent_web   # w5: guarded browser, cited research, prospects, hiring
         if hasattr(agent_web, "register"): agent_web.register()
+    except ImportError: pass
+    try:
+        from . import agent_deep_research   # deep-research: built-in live web + the client research brief
+        agent_deep_research.register()
     except ImportError: pass
     try:
         from . import agent_video
