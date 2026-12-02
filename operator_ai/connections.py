@@ -305,6 +305,7 @@ def status(cid=None, *, for_member=False):
     executor area's live / practice state for the switch on the page."""
     v = _load(); out = []; cid = canon(cid) if cid else cid
     member = _member_scope() if for_member is None else bool(for_member)   # None: decide from the current tenant
+    wiring = _wiring_map()
     for k, c in CONN.items():
         if cid and k != cid: continue
         if member and not cid and k in PLATFORM_ONLY: continue
@@ -312,7 +313,47 @@ def status(cid=None, *, for_member=False):
         out.append({"id": k, "label": c["label"], "title": TITLES.get(k, c["label"]), "group": group_of(k), "platform": k in PLATFORM_ONLY,
                     "rows": c["rows"], "login": c["login"], "how": c["how"], "needs": needs(k),
                     "fields": [{**{x: f[x] for x in ("id", "label", "secret", "required")}, "display_label": display_label(f), "set": bool(have.get(f["id"]))} for f in c["fields"]],
-                    "ready": has(k), "last_test": tested, "badge": badge(k, have, tested), "vault_blocked": key_blocked(), "areas": _areas_for(k)})
+                    "ready": has(k), "last_test": tested, "badge": badge(k, have, tested), "vault_blocked": key_blocked(), "areas": _areas_for(k),
+                    "connect": connect_info(k, wiring.get(k), member, v)})
+    return out
+
+# ---- one-click Connect on the Connections page (OAuth plan step 1) --------------------------------------------------------------
+KEY_ONLY_GUIDED = ("sms", "twilio", "telegram", "whatsapp", "activecampaign", "email", "smtp", "mailbox", "notify", "community")
+def _wiring_map():
+    """{connection id: (provider, area)} for every connection an executor area signs in to with OAuth (one pass, not per card)."""
+    out = {}
+    try:
+        from . import oauth_connect as oc, exec_hub as hub
+        hub.load_areas()
+        for aid, a in hub.AREAS.items():
+            c = a.get("conn")
+            if c and aid in oc.AREA_PROVIDER and c not in out and oc.AREA_PROVIDER[aid] in oc.EXCH: out[c] = (oc.AREA_PROVIDER[aid], aid)
+    except Exception: pass
+    if "meta_ads" in CONN: out["meta_ads"] = ("meta", None)   # Meta Ads has its own Facebook Login for Business flow (api_meta)
+    return out
+MIXED = {"email_send": "Use SendGrid or SMTP instead", "notify": "Use Telegram or WhatsApp alerts instead"}   # OAuth for one provider, keys for the others
+def provider_label(p):
+    from . import oauth_connect as oc
+    return str((oc.PROV.get(p) or {}).get("label") or p).split(" (")[0].strip()
+def connect_info(cid, wiring, member, v=None):
+    """How this card connects. kind 'oauth': one 'Connect with <Provider>' button (no key fields); when the platform's app credentials
+    are missing (or the provider is still review-gated) a member sees 'Coming soon' and the owner 'Setup needed: <env names>'.
+    kind 'key': a guided key form (providers with no OAuth for this, e.g. Twilio, Telegram, ActiveCampaign, SMTP)."""
+    if not wiring:
+        return {"kind": "key", "guided": True}
+    p, aid = wiring
+    from . import oauth_connect as oc, connector_states as cs
+    miss = oc.missing(p) if p in oc.PROV else []
+    blocked = bool(miss) or (p != "meta" and cs.start_blocked(p))
+    label = provider_label(p)
+    out = {"kind": "oauth", "provider": p, "provider_label": label, "area": aid, "available": not blocked,
+           "button": f"Connect with {label}", "connected": has(cid),
+           "start": "meta" if p == "meta" else "oauth"}
+    if cid in MIXED: out["alt_key"] = MIXED[cid]
+    if blocked:
+        if member: out.update({"status_text": cs.COMING_SOON})
+        else: out.update({"status_text": ("Setup needed: " + ", ".join(miss)) if miss else f"Setup needed: waiting on {label} app review (set OPERATOR_PROVIDERS_READY once approved)",
+                          "missing_env": miss})
     return out
 
 # ---- bot fix on 0811935b: the Connections page (K-2, K-3, K-4, K-5, K-6, K-7) -------------------------------------------------

@@ -11,8 +11,10 @@ const EX = `${ASK_API}/exec`;
 interface CField { id: string; label: string; display_label?: string; secret: boolean; required: boolean; set: boolean }
 interface BadgeT { state: "not_connected" | "untested" | "connected" | "error"; tone: "ok" | "warn" | "neutral"; text: string }
 interface AreaT { id: string; label: string; mode: "live" | "practice" | "setup"; live_on: boolean; practice_on: boolean }
+interface ConnectT { kind: "oauth" | "key"; guided?: boolean; provider?: string; provider_label?: string; area?: string | null; available?: boolean;
+  button?: string; connected?: boolean; start?: "oauth" | "meta"; status_text?: string; missing_env?: string[]; alt_key?: string }
 interface Conn { id: string; label: string; title?: string; group?: string; login: string; how: string; needs: string; fields: CField[]; ready: boolean;
-  last_test: { ok: boolean; at: string; message: string } | null; badge?: BadgeT; areas?: AreaT[] }
+  last_test: { ok: boolean; at: string; message: string } | null; badge?: BadgeT; areas?: AreaT[]; connect?: ConnectT }
 type List = { connections: Conn[]; groups?: string[]; storage: string; tests: string };
 
 function badgeOf(c: Conn): BadgeT {
@@ -45,40 +47,55 @@ function Row({ c, onDone }: { c: Conn; onDone: () => void }) {
   const [vals, setVals] = React.useState<Record<string, string>>({});
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null); const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState("");
   const [b, setB] = React.useState<BadgeT>(badgeOf(c)); React.useEffect(() => setB(badgeOf(c)), [c]);
+  const k = c.connect ?? { kind: "key" as const, guided: true };
+  const oauth = k.kind === "oauth";
   const save = async () => { setErr(undefined); setBusy("save");
     try { await api(`/api/owner/connections/${c.id}`, { values: vals }); setVals({}); setMsg({ ok: true, text: "Saved. The value is stored encrypted and won't be shown again. Press Test connection to check it." }); onDone(); } catch (e) { setErr(e); } finally { setBusy(""); } };
   const test = async () => { setErr(undefined); setBusy("test");
     try { const r = await api<{ ok: boolean; ran: boolean; message: string; badge?: BadgeT }>(`/api/owner/connections/${c.id}/test`, {});
       if (r.badge) setB(r.badge); setMsg({ ok: r.ok, text: r.message }); } catch (e) { setErr(e); } finally { setBusy(""); onDone(); } };   // K-4: always re-list
   const clear = async () => { if (!confirm(`Remove the saved ${c.title || c.label} key from this app?`)) return; try { await send("DELETE", `/api/owner/connections/${c.id}`); setMsg(null); onDone(); } catch (e) { setErr(e); } };
+  const connect = async () => { setErr(undefined); setBusy("connect");   // the provider's own login page, then back here, connected
+    try { const r = k.start === "meta" ? await api<{ url: string }>(`${EX.replace("/exec", "/meta")}/oauth/start`, {}) : await api<{ url: string }>(`/api/oauth/${k.provider}/start`, { area: k.area ?? "" });
+      window.location.assign(r.url); } catch (e) { setErr(e); setBusy(""); } };
+  const disconnect = async () => { if (!confirm(`Disconnect ${k.provider_label ?? c.label}? Chat stops using it until you connect again.`)) return; setErr(undefined); setBusy("disc");
+    try { if (k.start === "meta" || !k.area) await send("DELETE", `/api/owner/connections/${c.id}`); else await api(`/api/oauth/${k.provider}/disconnect`, { area: k.area });
+      setMsg({ ok: true, text: "Disconnected." }); } catch (e) { setErr(e); } finally { setBusy(""); onDone(); } };
   const name = c.title || c.label;
+  const steps = (c.how || "").split(/(?<=[.!?])\s+(?=[A-Z])/).filter((x) => x.trim());
+  const keyForm = (
+    <div className="grid gap-3" data-testid={`conn-keyform-${c.id}`}>
+      <ol className="grid list-decimal gap-1 pl-5 text-[12.5px] text-muted-foreground"><li>Sign in as: {c.login}.</li>{steps.map((x, i) => <li key={i}>{x}</li>)}<li>Paste the values below, press Save, then Test connection.</li></ol>
+      <div className="grid gap-2.5 sm:grid-cols-2">{c.fields.map((f) => (
+        <Field key={f.id} label={f.display_label ?? (f.required || /\(optional\)/i.test(f.label) ? f.label : `${f.label} (optional)`)} hint={f.set ? "Saved. Type a new value to replace it." : undefined}>
+          <Input type={f.secret ? "password" : "text"} autoComplete="off" spellCheck={false} value={vals[f.id] ?? ""} placeholder={f.set ? "••••••••" : ""}
+            onChange={(e) => setVals({ ...vals, [f.id]: e.target.value })} />
+        </Field>))}</div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="primary" onClick={save} disabled={!!busy || !Object.values(vals).some((v) => v.trim())}>{busy === "save" ? "Saving…" : "Save"}</Button>
+        <Button size="sm" onClick={test} disabled={!!busy || !c.ready} title={c.ready ? "One read-only call" : c.needs}>{busy === "test" ? "Testing…" : "Test connection"}</Button>
+        {c.ready && <Button size="sm" variant="danger" onClick={clear}>Remove</Button>}
+      </div>
+    </div>);
+  let action: React.ReactNode;
+  if (oauth && c.ready) action = <><Button size="sm" onClick={test} disabled={!!busy}>{busy === "test" ? "Testing…" : "Test connection"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
+  else if (oauth && k.available) action = <Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-connect-${c.id}`}>{busy === "connect" ? "Opening sign-in…" : k.button}</Button>;
+  else if (oauth) action = <span data-testid={`conn-soon-${c.id}`}><Badge tone="neutral">{k.status_text ?? "Coming soon"}</Badge></span>;
+  else action = <Button size="sm" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid={`conn-open-${c.id}`}>{open ? "Close" : c.ready ? "Manage" : "Connect"}</Button>;
   return (
     <li className="min-w-0 border-t border-rule py-3" data-testid={`conn-${c.id}`}>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <span className="min-w-0"><span className="text-[13px] font-medium">{name}</span></span>
         <span className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {(c.areas ?? []).map((a) => <ModeChip key={a.id} a={a} onDone={onDone} />)}
-          <span className="min-w-0 overflow-hidden" title={b.text} data-testid={`conn-badge-${c.id}`}><Badge tone={b.tone}>{b.text}</Badge></span>
-          <Button size="sm" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? "Close" : c.ready ? "Manage" : "Add key"}</Button>
+          {!(oauth && !c.ready && !k.available) && <span className="min-w-0 overflow-hidden" title={b.text} data-testid={`conn-badge-${c.id}`}><Badge tone={b.tone}>{oauth && !c.ready ? "Not connected" : b.text}</Badge></span>}
+          {action}
         </span>
       </div>
-      {open && (
-        <div className="mt-3 grid gap-3 border-t border-border pt-3">
-          <p className="text-[12.5px] text-muted-foreground"><span className="font-medium text-foreground">Login needed: </span>{c.login}. {c.how}</p>
-          <div className="grid gap-2.5 sm:grid-cols-2">{c.fields.map((f) => (
-            <Field key={f.id} label={f.display_label ?? (f.required || /\(optional\)/i.test(f.label) ? f.label : `${f.label} (optional)`)} hint={f.set ? "Saved. Type a new value to replace it." : undefined}>
-              <Input type={f.secret ? "password" : "text"} autoComplete="off" spellCheck={false} value={vals[f.id] ?? ""} placeholder={f.set ? "••••••••" : ""}
-                onChange={(e) => setVals({ ...vals, [f.id]: e.target.value })} />
-            </Field>))}</div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="primary" onClick={save} disabled={!!busy || !Object.values(vals).some((v) => v.trim())}>{busy === "save" ? "Saving…" : "Save"}</Button>
-            <Button size="sm" onClick={test} disabled={!!busy || !c.ready} title={c.ready ? "One read-only call" : c.needs}>{busy === "test" ? "Testing…" : "Test connection"}</Button>
-            {c.ready && <Button size="sm" variant="danger" onClick={clear}>Remove</Button>}
-          </div>
-          {msg && <p role="status" className={msg.ok ? "text-[12.5px] text-ok" : "text-[12.5px] text-warn"}>{msg.text}</p>}
-          {err !== undefined && <ErrorBox error={err} />}
-        </div>
-      )}
+      {oauth && k.alt_key && !c.ready && <button type="button" className="mt-2 text-[12px] text-muted-foreground underline" onClick={() => setOpen((v) => !v)}>{open ? "Hide" : k.alt_key}</button>}
+      {open && (!oauth || k.alt_key) && <div className="mt-3 border-t border-border pt-3">{keyForm}</div>}
+      {msg && <p role="status" className={msg.ok ? "mt-2 text-[12.5px] text-ok" : "mt-2 text-[12.5px] text-warn"}>{msg.text}</p>}
+      {err !== undefined && <div className="mt-2"><ErrorBox error={err} /></div>}
     </li>
   );
 }
