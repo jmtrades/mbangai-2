@@ -54,6 +54,9 @@ def provider(tmp_path, monkeypatch):
     monkeypatch.setattr(llm, "_proxied", lambda: False); monkeypatch.setattr(llm, "_stub_on", lambda: False)
     monkeypatch.setattr(llm, "_cache_dir", lambda: None); monkeypatch.setattr(llm.time, "sleep", lambda s: None)
     monkeypatch.setattr(llm, "BACKUP_MODEL", "")
+    # the wait between key checks is made long, so the result never depends on how slow the machine is: on 53d72055 the next turn
+    # inside that wait is held (the bug, whatever the clock); now a failure newer than the last check is re-checked straight away
+    monkeypatch.setattr(llm, "SUPPLIER_RECHECK", 3600.0)
     saved = dict(llm._ST); llm._ST.update(last_ok=None, last_err=None, last_err_at=None, kind=None, fails=0, model_err_at=None)
     llm._sup["at"] = 0.0; llm.clear_fallback()
     from operator_ai import embeddings   # keyword search only: loading the embedding model takes minutes on a cold machine and is not under test
