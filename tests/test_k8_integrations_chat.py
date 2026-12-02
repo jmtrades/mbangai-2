@@ -1,7 +1,7 @@
 """K-8 (round on 0811935b): every integration card is reachable from chat. A message naming Notion, Pipedrive, Mailchimp, Square,
 Airtable or the Outlook calendar gets THAT area's action or Connect card (never Stripe's, never the Email card, never "I can't").
 Writes wait for the owner's tap; nothing leaves the box in these tests except the fake provider reads the stand-in answers."""
-import datetime as dt, json, re
+import datetime as dt, re
 import pytest
 from operator_ai import tenancy, connections, exec_hub as hub, llm
 from tests.exec_fakes import net, tenant, OWNER  # noqa: F401

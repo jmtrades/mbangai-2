@@ -1,9 +1,9 @@
 """OAuth plan step 1: every OAuth-capable card on the Connections page is one 'Connect with <Provider>' button over the existing flow.
 Missing app credentials: member sees 'Coming soon' (no env names), owner sees 'Setup needed: <env names>'. Key-only cards stay a guided form.
 Full round trip with a mocked provider (fake network): card -> start -> provider -> callback -> card connected -> disconnect."""
-import json, urllib.parse
+import urllib.parse
 from pathlib import Path
-from operator_ai import tenancy, connections, oauth_connect as oc
+from operator_ai import connections, oauth_connect as oc
 from tests.exec_fakes import net  # noqa: F401
 from tests.test_api_exec import app, owner  # noqa: F401
 from tests.test_oauth_connect import creds, BASE  # noqa: F401
