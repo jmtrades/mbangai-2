@@ -341,6 +341,13 @@ MIXED = {"email_send": "Use SendGrid or SMTP instead", "notify": "Use Telegram o
 # Coming soon with this one plain line (no token form); owners keep the guided form. Slack: Connect with Slack asks for chat:write +
 # incoming-webhook only, not the event scopes the coach card needs (app_mentions:read, im:history); Junior adds them to the Slack app.
 MEMBER_SOON_KEY_CARDS = {"slack": ("slack", "Chatting with the coach in Slack needs a one-click Slack sign-in we're still finishing.")}
+MEMBER_COMMUNITY_SLACK = "Slack community groups need the one-click Slack sign-in we're still finishing. Telegram groups work now."
+def member_refusal(cid, values):
+    """B-05 (2): what a member's workspace may not save by hand, as one plain sentence (None = allowed). The form is not shown to them;
+    this keeps the save endpoint from taking a pasted Slack token anyway (the Slack coach card, or Slack as the Community platform)."""
+    if cid in MEMBER_SOON_KEY_CARDS: return MEMBER_SOON_KEY_CARDS[cid][1]
+    if cid == "community" and str((values or {}).get("platform") or "").strip().lower() == "slack": return MEMBER_COMMUNITY_SLACK
+    return None
 def provider_label(p):
     from . import oauth_connect as oc
     return str((oc.PROV.get(p) or {}).get("label") or p).split(" (")[0].strip()

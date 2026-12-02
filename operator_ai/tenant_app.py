@@ -198,6 +198,8 @@ def conn_save(tid: str, cid: str, request: Request, p: dict = Body(...)):
         if not isinstance(vals, dict) or set(p) - {"values"}: raise HTTPException(400, "body must be {\"values\": {field: value}}")
         bad = set(vals) - {f["id"] for f in connections.CONN[cid]["fields"]}
         if bad: raise HTTPException(400, f"unknown field(s) for {cid}: {sorted(bad)} (live switches are changed only on the box)")
+        no = connections.member_refusal(cid, vals)   # B-05 (2): never a pasted token where the provider has (or will have) one-click
+        if no: raise HTTPException(409, no)
         connections.save(cid, vals, u["username"]); return connections.status(cid)[0]
 @router.get("/{tid}/ads/insights")
 def ads_insights(tid: str, request: Request, account: str = "", level: str = "adset"):
