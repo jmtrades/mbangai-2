@@ -60,7 +60,7 @@ def rescore(q, s):
     cites = int(s.get("citations") or (3 if s.get("still_on_card") else 0))
     if q["expect"] == "not_covered" and a:
         what = coach.not_covered_platform(q["q"], [])
-        a = coach.honest_not_covered(a, what); cites = 0
+        a = coach.honest_not_covered(a, what, q["q"]); cites = 0   # ui-search-fixes: the screenshots clause is for visual questions only
     return a, cites
 
 

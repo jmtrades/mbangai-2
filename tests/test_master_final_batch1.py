@@ -248,8 +248,11 @@ def test_a13_n01_answer_is_made_honest_without_citations_or_invented_screen():
     q = "What does the TikTok Shop seller dashboard look like for my ads?"
     what = coach.not_covered_platform(q, [{"quote": "TikTok ads: the Shop now button", "title": "Ads lesson"}])
     assert what == "TikTok Shop"
-    out = coach.honest_not_covered(ans, what)
+    out = coach.honest_not_covered(ans, what, q)   # a "what does it look like" question: the screenshots clause belongs here
     assert out.startswith("The programme doesn't cover TikTok Shop, and there are no screenshots of it in your library.")
+    # ui-search-fixes: a plain text question never gets the screenshots clause
+    plain = coach.honest_not_covered(ans, what)
+    assert plain.startswith("The programme doesn't cover TikTok Shop.") and "screenshot" not in plain.lower()
     assert "one clean view" not in out and "[S1]" not in out
     # retest 29b01706: a not-covered platform answer is short; a general line is optional and labelled, the redirect is always there
     assert coach.NOT_COVERED_REDIRECT in out and "dashboard" not in out.split("\n", 1)[1].lower()

@@ -3283,8 +3283,15 @@ def list_threads(user, q="", project=None, show_test=False):
     if not show_test:
         from . import workers as _wk; rows = [r for r in rows if not _wk.is_test_row(r["title"])]   # G34: QA/seed-titled chats hidden on read
     ten = _bk(0)[0]
-    with _BL: busy = {t.tid for k, t in _BUS.items() if not t.done and k[0] == ten}
+    with _BL: busy = {t.tid for k, t in _BUS.items() if _busy(t) and k[0] == ten}
     return [{**r, "status": "running" if r["id"] in busy else "idle"} for r in rows]
+
+def _busy(t):
+    """ui-search-fixes: a turn whose "done" event is already out is finished for the chat list, even in the moment before finish() sets
+    t.done (the client refreshes the list as soon as it reads "done", and that refresh used to see the turn as still running)."""
+    if t.done: return False
+    try: return not (t.events and t.events[-1].get("t") == "done")
+    except Exception: return True
 
 def get_thread(tid, user):
     """Agent threads are private to the person who started them (owners included: no cross-user reads here)."""

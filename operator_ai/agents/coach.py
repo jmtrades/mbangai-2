@@ -424,7 +424,8 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         _unc_src = cites or ([{"quote": t} for t in (getattr(r, "method_texts", None) or [])] if _m_used else [])
         _unc = getattr(r, "not_covered", None) or not_covered_platform(question, _unc_src)
         if _unc or (covered == "no" and not getattr(r, "method_cites", None) and not _m_used and not _m_n and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL))):
-            answer = honest_not_covered(answer, _unc, question)
+            _wf = getattr(r, "writer_failed", None)
+            answer = writer_failed_answer(_wf) if (_wf and not _unc) else honest_not_covered(answer, _unc, question)
             if src_lang != "en" and empty_honest(answer) and not_covered_line(src_lang):   # C-09: said in their language
                 answer = not_covered_line(src_lang)
             if cites: r.note(f"Not covered ({_unc or 'covered: no'}): {len(cites)} citation(s) removed; the passages don't cover it.")
@@ -441,7 +442,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     if real and not stills:   # P8 #3: no image is attached, so the text may not point at one
         _a3 = no_still_claims(answer)
         if _a3 != answer: r.note("Still guard: the text referred to stills/screenshots but none is attached; those words were removed."); answer = _a3
-    if cites and real and tenancy_client() and GROUNDED_MARK not in answer:   # FINAL A2: a neutral marker on grounded member answers
+    if cites and real and tenancy_client() and not _has_lesson_line(answer):   # ui-search-fixes: one provenance line, never "_From your programme: From your playbook: X_" under "_From your playbook: X_"   # FINAL A2: a neutral marker on grounded member answers
         answer = answer.rstrip() + "\n\n" + grounded_marker(cites)
     elif tenancy_client() and answer and covered in ("yes", "partial") and not general and not _has_lesson_line(answer):
         rel = related_lessons_line(locals().get("ev") or [])   # addendum c87a9f85 P0-3: a core-topic answer always names a lesson (neutral title)
@@ -589,7 +590,10 @@ def no_still_claims(text):
         if keep: out.append(lead + " ".join(keep))
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
 
-NOT_COVERED_LINE = "The programme doesn't cover {what}, and there are no screenshots of it in your library."
+# ui-search-fixes (2 Dec live check): the screenshots clause only belongs to a named platform / screen question ("what does the TikTok
+# Shop dashboard look like?"). A plain text question used to read "...and there are no screenshots of it in your library", which made no sense.
+NOT_COVERED_LINE = "The programme doesn't cover {what}."
+NOT_COVERED_VISUAL_LINE = "The programme doesn't cover {what}, and there are no screenshots of it in your library."
 NOT_COVERED_CHARGE_NOTE = "Short answer (coach): the programme doesn't cover this"   # P0-3: ledger row "No charge: Short answer (coach): ..."
 NOT_COVERED_BP = "General best practice, not from your programme:"
 _SCREEN_DESC = re.compile(r"\b(?:shows?|displays?|lists?|gives you)\b[^.!?\n]{0,60}\b(?:in one (?:clean )?view|at a glance|on (?:one|a single) (?:screen|page))\b"
@@ -677,12 +681,33 @@ def empty_honest(answer):
     return bool(a) and NOT_COVERED_BP not in a and a.startswith(NOT_COVERED_LINE.split("{")[0])
 
 
+WRITER_FAILED = ("Your playbook does cover this, but I couldn't write the answer up cleanly just now, so nothing was charged. "
+                 "Ask me again and I'll answer from these lessons.")
+def writer_failed_answer(titles):
+    """ui-search-fixes: the lessons were found but the writer's drafts failed the member wording checks (or the AI call failed).
+    Saying "the programme doesn't cover this" there was false. Lesson names only (neutral titles), no passage text, no invented steps."""
+    ts = [t for t in (titles or []) if t][:3]
+    return WRITER_FAILED + ("\n\n_Related lessons: " + "; ".join(ts) + "_" if ts else "")
+
+def _visual_q(question):
+    try:
+        from .. import visual_knowledge as _vk
+        return bool(question) and bool(_vk.is_visual_question(question))
+    except Exception:
+        return False
+
+def _not_covered_head(what=None, question=None):
+    """The honesty line. The screenshots clause only when the member asked what something looks like (a screen, a layout, a
+    dashboard): for a plain text question it read as nonsense ("...and there are no screenshots of it in your library")."""
+    return (NOT_COVERED_VISUAL_LINE if _visual_q(question) else NOT_COVERED_LINE).format(what=what or "this")
+
+
 def honest_not_covered(answer, what=None, question=None):
     """A13: honesty line first, invented UI / screen / metric descriptions removed, anything left labelled general best practice.
     For a named platform (what set) the answer is short: no sentence that names the platform or describes any screen, menu or metric,
     at most 3 general sentences, else just the honesty line and a redirect. With the question (P1-4), a general sentence stays only
     when it shares a content word with it, at most 3, and stock filler ("link your payment processor") is dropped. Idempotent."""
-    head = NOT_COVERED_LINE.format(what=what or "this")
+    head = _not_covered_head(what, question)
     a = answer or ""
     if a.lstrip().startswith(head): return a
     a = re.sub(r"\[S\d+\]", "", a)
@@ -1236,6 +1261,22 @@ def member_stills(r):
         return out
     return out
 
+_ATTRIB = re.compile(r"\b(?:as\s+|like\s+)?(?:the|your)\s+(?:course|programme|program|lessons?|training|playbook)\s+(?:says?|teach(?:es)?|explains?|puts\s+it|recommends?|shows?)"
+                     r"(?:\s+(?:us|you))?(?:\s+that)?\s*,?\s*|\baccording\s+to\s+(?:the|your)\s+(?:course|programme|program|lessons?|training|playbook)\s*,?\s*", re.IGNORECASE)
+_COVERS_CLAIM = re.compile(r"\b(?:the|your)\s+(?:course|programme|program|lessons?|training)\s+covers?\b", re.IGNORECASE)
+_THE_COURSE = re.compile(r"\b(?:in\s+)?the\s+(?:course|lessons?)\b", re.IGNORECASE)
+def deattribute(a):
+    """ui-search-fixes: members' answers present the method plainly. A draft that said "The programme teaches that your first step is X"
+    or "according to the course, ..." used to be REJECTED by the member wording guard (_BP_BAD / _CLIENT_BP_BAD), twice, and the five
+    lesson passages it was built on were thrown away for a bare "not covered" line. The attribution phrase is removed instead (the
+    passage refs stay); names and claims are still checked and still rejected."""
+    if not a: return a
+    if _COVERS_CLAIM.search(a): return a   # "the course covers this" is a coverage claim, not phrasing: left for the guard to reject
+    out = _ATTRIB.sub("", a)
+    out = _THE_COURSE.sub(lambda m: ("in " if m.group(0).lower().startswith("in ") else "") + "your playbook", out)
+    out = re.sub(r"(^|[.!?]\s+|\n\s*(?:[-*]\s+|\d+\.\s+)?)([a-z])", lambda m: m.group(1) + m.group(2).upper(), out)
+    return re.sub(r"[ \t]{2,}", " ", out)
+
 def _best_practice(question, r=None, history=None):
     from .. import tenancy, voice_style
     if not llm.available(): return None
@@ -1306,6 +1347,7 @@ def _best_practice(question, r=None, history=None):
             a = _renumber(a)
             a, red = guardrails.redact_deceptive(a)
             a = voice_style.depersonalise(a)
+            if client: a = deattribute(a)   # ui-search-fixes: "the programme teaches..." is reworded, not a reason to drop the lessons
             if not bad(a):
                 if _HEDGE.search(a) and attempt == 0:   # hedged: one retry asking for the specific call
                     hedged = a; out = None
@@ -1315,14 +1357,21 @@ def _best_practice(question, r=None, history=None):
                     except Exception: pass
                     b2 = _renumber(_FILLER_OPEN.sub("", ((out or {}).get("answer") or "").strip()).lstrip()) if out else ""
                     b2 = voice_style.depersonalise(guardrails.redact_deceptive(b2)[0]) if b2 else ""
+                    if client and b2: b2 = deattribute(b2)
                     a = b2 if (b2 and not bad(b2)) else hedged
                 ans = _dehedge(a) if _HEDGE.search(a) else a; break
     except Exception:
         if r is not None: r.method_n = 0; r.method_used = False   # P0-3: no answer was built on the notes
+        _nm = locals().get("nm") or []
+        if r is not None and client and _nm:   # ui-search-fixes: the AI call failed, the lessons were still found: say so, not "not covered"
+            from .. import member_method as _mm2
+            r.writer_failed = list(dict.fromkeys(t for t in (_mm2.neutral_title(n.get("title")) for n in _nm) if len(t) >= 4))[:3]
         return None
     if not ans:
         if r: r.note("Best-practice answer failed the attribution/guardrail checks twice; showing the not-covered answer instead.")
         if r is not None: r.method_n = 0; r.method_used = False   # P0-3: the not-covered answer does not rest on the notes
+        if r is not None and client and nm:   # ui-search-fixes: lessons WERE found; the member is told so (by neutral title), never "not covered"
+            r.writer_failed = list(dict.fromkeys(t for t in (member_method.neutral_title(n.get("title")) for n in nm) if len(t) >= 4))[:3]
         return None
     if cite and ns:   # keep only refs a note really supports; unknown refs are stripped; the member sees lesson names only
         ev = member_method.evidence(nm)

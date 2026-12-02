@@ -12,10 +12,14 @@ interface CField { id: string; label: string; display_label?: string; secret: bo
 interface BadgeT { state: "not_connected" | "untested" | "connected" | "error"; tone: "ok" | "warn" | "neutral"; text: string }
 interface AreaT { id: string; label: string; mode: "live" | "practice" | "setup"; live_on: boolean; practice_on: boolean }
 interface ConnectT { kind: "oauth" | "key"; guided?: boolean; provider?: string; provider_label?: string; area?: string | null; available?: boolean;
-  button?: string; connected?: boolean; start?: "oauth" | "meta"; access?: string; status_text?: string; missing_env?: string[]; alt_key?: string }
+  button?: string; connected?: boolean; start?: "oauth" | "meta"; access?: string; status_text?: string; missing_env?: string[]; alt_key?: string;
+  reason?: string; rolling_out?: boolean; alternative?: string }
 interface Conn { id: string; label: string; title?: string; group?: string; login: string; how: string; needs: string; fields: CField[]; ready: boolean;
   last_test: { ok: boolean; at: string; message: string } | null; badge?: BadgeT; areas?: AreaT[]; connect?: ConnectT }
-type List = { connections: Conn[]; groups?: string[]; storage: string; tests: string };
+/* ui-search-fixes: one row per provider. A provider with several areas (Google, Microsoft 365, Meta, Pinterest, LinkedIn) is listed once,
+   with what it unlocks; each area keeps its own Connect (its own OAuth scopes), shown as a line inside that one row. */
+interface ProviderT { key: string; group: string; title: string; ids: string[]; unlocks: string[] }
+type List = { connections: Conn[]; providers?: ProviderT[]; groups?: string[]; storage: string; tests: string };
 
 function badgeOf(c: Conn): BadgeT {
   if (c.badge) return c.badge;
@@ -29,20 +33,36 @@ export function Connections({ page = false }: { page?: boolean }) {
   if (!c.data) return <Skeleton className="h-64" />;
   const all = c.data.connections; const ready = all.filter((x) => badgeOf(x).state === "connected").length;
   const order = c.data.groups?.length ? c.data.groups : Array.from(new Set(all.map((x) => x.group || "Other")));
-  const groups = order.map((g) => [g, all.filter((x) => (x.group || "Other") === g)] as const).filter(([, xs]) => xs.length);
+  const byId = new Map(all.map((x) => [x.id, x] as const));
+  const provs: ProviderT[] = c.data.providers?.length ? c.data.providers
+    : all.map((x) => ({ key: `card:${x.id}`, group: x.group || "Other", title: x.title || x.label, ids: [x.id], unlocks: [] }));
+  const groups = order.map((g) => [g, provs.filter((x) => (x.group || "Other") === g)] as const).filter(([, xs]) => xs.length);
   return (
     <Card data-testid="connections">
       <CardHeader title={page ? "Your connected tools" : "Connections"} subtitle={`${ready} of ${all.length} connected and tested. ${c.data.storage} ${c.data.tests}`} />
       {groups.map(([g, xs]) => (
         <section key={g} className="mt-2" data-testid={`conn-group-${g}`}>
           <h3 className="text-[11.5px] font-semibold tracking-wide text-muted-foreground uppercase">{g}</h3>
-          <ul className="grid grid-cols-[minmax(0,1fr)]">{xs.map((x) => <Row key={x.id} c={x} onDone={c.reload} />)}</ul>
+          <ul className="grid grid-cols-[minmax(0,1fr)]">{xs.map((p) => <ProviderRow key={p.key} p={p} cards={p.ids.map((i) => byId.get(i)).filter((x): x is Conn => !!x)} onDone={c.reload} />)}</ul>
         </section>))}
     </Card>
   );
 }
 
-function Row({ c, onDone }: { c: Conn; onDone: () => void }) {
+function ProviderRow({ p, cards, onDone }: { p: ProviderT; cards: Conn[]; onDone: () => void }) {
+  if (!cards.length) return null;
+  if (cards.length === 1) return <Row c={cards[0]} onDone={onDone} />;
+  const reasons = Array.from(new Set(cards.filter((x) => x.connect && !x.connect.available && !x.ready).map((x) => x.connect?.reason).filter(Boolean)));
+  return (
+    <li className="min-w-0 border-t border-rule py-3" data-testid={`conn-provider-${p.key.replace(/^\w+:/, "")}`}>
+      <span className="text-[13px] font-medium">{p.title}</span>
+      <p className="mt-0.5 text-[12px] text-muted-foreground" data-testid="conn-unlocks">Unlocks: {p.unlocks.join(" · ")}</p>
+      {reasons.length === 1 && <p className="mt-0.5 text-[12px] text-muted-foreground" data-testid="conn-reason">{reasons[0]}</p>}
+      <ul className="mt-1 grid grid-cols-[minmax(0,1fr)] pl-3">{cards.map((x, i) => <Row key={x.id} c={x} onDone={onDone} sub={p.unlocks[i] || x.title || x.label} hideReason={reasons.length === 1} />)}</ul>
+    </li>);
+}
+
+function Row({ c, onDone, sub, hideReason }: { c: Conn; onDone: () => void; sub?: string; hideReason?: boolean }) {
   const [open, setOpen] = React.useState(false);
   const [vals, setVals] = React.useState<Record<string, string>>({});
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null); const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState("");
@@ -61,7 +81,7 @@ function Row({ c, onDone }: { c: Conn; onDone: () => void }) {
   const disconnect = async () => { if (!confirm(`Disconnect ${k.provider_label ?? c.label}? Chat stops using it until you connect again.`)) return; setErr(undefined); setBusy("disc");
     try { if (k.start === "meta" || !k.area) await send("DELETE", `/api/owner/connections/${c.id}`); else await api(`/api/oauth/${k.provider}/disconnect`, { area: k.area });
       setMsg({ ok: true, text: "Disconnected." }); } catch (e) { setErr(e); } finally { setBusy(""); onDone(); } };
-  const name = c.title || c.label;
+  const name = sub ?? (c.title || c.label);
   const steps = (c.how || "").split(/(?<=[.!?])\s+(?=[A-Z])/).filter((x) => x.trim());
   const keyForm = (
     <div className="grid gap-3" data-testid={`conn-keyform-${c.id}`}>
@@ -79,19 +99,21 @@ function Row({ c, onDone }: { c: Conn; onDone: () => void }) {
     </div>);
   let action: React.ReactNode;
   if (oauth && c.ready) action = <><Button size="sm" onClick={test} disabled={!!busy}>{busy === "test" ? "Testing…" : "Test connection"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
-  else if (oauth && k.available) action = <Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-connect-${c.id}`}>{busy === "connect" ? "Opening sign-in…" : k.button}</Button>;
+  else if (oauth && k.available) action = <Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-connect-${c.id}`} aria-label={k.button} title={k.button}>{busy === "connect" ? "Opening sign-in…" : "Connect"}</Button>;
   else if (oauth) action = <span data-testid={`conn-soon-${c.id}`}><Badge tone="neutral">{k.status_text ?? "Not available yet"}</Badge></span>;
   else action = <Button size="sm" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid={`conn-open-${c.id}`}>{open ? "Close" : c.ready ? "Manage" : "Connect"}</Button>;
   return (
-    <li className="min-w-0 border-t border-rule py-3" data-testid={`conn-${c.id}`}>
+    <li className={sub ? "min-w-0 py-1.5" : "min-w-0 border-t border-rule py-3"} data-testid={`conn-${c.id}`}>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <span className="min-w-0"><span className="text-[13px] font-medium">{name}</span></span>
+        <span className="min-w-0"><span className={sub ? "text-[12.5px]" : "text-[13px] font-medium"}>{name}</span></span>
         <span className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {(c.areas ?? []).map((a) => <ModeChip key={a.id} a={a} onDone={onDone} />)}
           {!(oauth && !c.ready && !k.available) && <span className="min-w-0 overflow-hidden" title={b.text} data-testid={`conn-badge-${c.id}`}><Badge tone={b.tone}>{oauth && !c.ready ? "Not connected" : b.text}</Badge></span>}
           {action}
         </span>
       </div>
+      {oauth && !c.ready && !k.available && k.reason && !hideReason && <p className="mt-0.5 text-[12px] text-muted-foreground" data-testid={`conn-reason-${c.id}`}>{k.reason}</p>}
+      {oauth && !c.ready && k.rolling_out && k.alternative && !sub && <p className="mt-0.5 text-[12px] text-muted-foreground">{k.alternative}</p>}
       {oauth && k.alt_key && !c.ready && <button type="button" className="mt-2 text-[12px] text-muted-foreground underline" onClick={() => setOpen((v) => !v)}>{open ? "Hide" : k.alt_key}</button>}
       {open && (!oauth || k.alt_key) && <div className="mt-3 border-t border-border pt-3">{keyForm}</div>}
       {msg && <p role="status" className={msg.ok ? "mt-2 text-[12.5px] text-ok" : "mt-2 text-[12.5px] text-warn"}>{msg.text}</p>}

@@ -115,13 +115,13 @@ import { WebinarsScreen } from "@/components/WebinarRunCard";
 import { setCurrency } from "@/lib/currency";
 import { ConnectionsView } from "@/views/ConnectionsView";
 import { SimpleMenu } from "@/components/SimpleMenu";
-import { isSimple, useSimpleLayout } from "@/lib/layout";
+import { useSimpleLayout } from "@/lib/layout";
 import { ArrowLeft } from "lucide-react";
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
   { key: "agent", label: "AI chat", feature: ASK_FEATURE, group: "Start", el: AgentScreen },   // the chat-first main screen (full-bleed, outside the Shell)
-  { key: "start", label: "Home", feature: ASK_FEATURE, group: "Start", el: Start },
+  { key: "start", label: "All tools", feature: ASK_FEATURE, group: "Start", el: Start },   // ui-search-fixes: the old job-picker; the chat is home now
   { key: "today", label: "Today", feature: "office", group: "Start", el: TodayView },
   { key: "watch", label: "Watch it work", feature: ASK_FEATURE, group: "Start", el: Watch },
   { key: "coach", label: "Coach", feature: "coach", group: "Start", el: Coach },
@@ -327,8 +327,10 @@ export default function App() {
   const base = SCREENS.filter((s) => me.features.includes(s.feature) && (s.key !== "credits" || !!me.tenant) && !(me.tenant && MEMBER_HIDDEN.includes(s.key)) && !(s.key === "my-channels" && !me.tenant && me.features.includes("channels")));   // d3: the owner keeps the simulator screen
   // Members reads every real member workspace (/api/buyers/overview is the real owner account only), so a practice/demo owner never gets a menu item that can only show "Owner account only"
   const allowed = me.tenant ? base : [...base, ...OWNER_WS.filter((o) => me.features.includes(o.feature) && !base.some((b) => b.key === o.key) && !(o.key === "members" && me.user.demo))];
-  // t858u: in the simple layout (the default) everyone lands on the one chat; setup and the rest open from its menu. Classic keeps the old landing.
-  const first = isSimple() && allowed.some((s) => s.key === "agent") ? allowed.find((s) => s.key === "agent")
+  // t858u: everyone lands on the one chat; setup and the rest open from its menu.
+  // ui-search-fixes (2 Dec live check): the classic layout and a stale "classic" choice in the browser landed signed-in members on the old
+  // job-picker (#/start). The one chat (#/agent) is now the landing page in both layouts; #/start stays one tap away as "All tools".
+  const first = allowed.some((s) => s.key === "agent") ? allowed.find((s) => s.key === "agent")
     : me.tenant && me.features.includes("setup") ? allowed.find((s) => s.key === "setup") : me.tenant && me.user.role === "student" ? allowed.find((s) => s.key === "home") : undefined;
   // fix3 #2: an unknown or role-hidden hash used to land silently on Get started (members) or the first screen, with the address bar
   // still showing the asked-for screen. Now: known aliases forward to the real screen; anything else goes to the AI chat, which does the job.
@@ -372,10 +374,11 @@ const ALIASES: Record<string, string[]> = {
   emails: ["deliverables"], email: ["deliverables"], scripts: ["deliverables"], vsl: ["deliverables"], docs: ["deliverables"], documents: ["deliverables"],
   approvals: ["queue"], approval: ["queue"], "practice-plan": ["my-practice"], roleplay: ["practice-calls"], "role-play": ["practice-calls"], drills: ["practice-calls"], "thinking-time": ["my-practice"], refunds: ["money-ops", "my-practice"],
   "rev-share": ["money-ops"], experiments: ["money-ops"], ecommerce: ["money-ops"], hiring: ["team-ops"], "lead-magnets": ["growth-kit"], referrals: ["growth-kit"],
-  "content-calendar": ["growth-kit"], retention: ["client-ops"], lifecycle: ["client-ops"], reporting: ["client-ops"], dashboard: ["start"], tools: ["tools", "start"], home: ["today", "start"], scorecard: ["setup", "settings"],
+  "content-calendar": ["growth-kit"], retention: ["client-ops"], lifecycle: ["client-ops"], reporting: ["client-ops"], dashboard: ["agent", "start"], tools: ["tools", "start"], home: ["today", "start"], scorecard: ["setup", "settings"],
   "2fa": ["security"], operator: ["autopilot"], "weekly-report": ["autopilot"], mfa: ["security"], "two-factor": ["security"], password: ["security"],
   domains: ["settings"], domain: ["settings"], integrations: ["connections", "settings"], integration: ["connections", "settings"], account: ["settings"],
-  terms: ["help"], privacy: ["help"], signup: ["start"], login: ["start"], chats: ["agent"], new: ["agent"], ads_ops: ["ads"], webinars: ["webinar"],
+  terms: ["help"], privacy: ["help"], signup: ["agent", "start"], login: ["agent", "start"], signin: ["agent", "start"], "sign-in": ["agent", "start"], "sign-up": ["agent", "start"],
+  join: ["agent", "start"], register: ["agent", "start"], reset: ["agent", "start"], request: ["agent", "start"], sample: ["agent", "start"], welcome: ["agent", "start"],   // ui-search-fixes: a door link while signed in opens the chat chats: ["agent"], new: ["agent"], ads_ops: ["ads"], webinars: ["webinar"],
   console: ["settings"], evals: ["settings"], migration: ["settings"],
   memory: ["settings"], plan: ["billing", "credits"], pricing: ["billing", "credits"], kb: ["knowledge"], kbimport: ["knowledge"], students: ["students", "accountability"],
   // fix prompt v2 / launch I-12: the hashes the audit found dead, and every nav_intent TARGET, land on a real screen for every role

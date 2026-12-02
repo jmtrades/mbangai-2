@@ -167,7 +167,21 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     api<{ items: { name: string; threads: number }[] }>(`${A}/projects`).then((r) => setFolders(r.items)).catch(() => null);
   }, []);
   React.useEffect(() => { const t = setTimeout(refresh, q ? 220 : 0); return () => clearTimeout(t); }, [q, folder, refresh]);
-  const th = useThread(cur, refresh);
+  // ui-search-fixes (2 Dec live check): the rail spinner kept spinning after a reply finished. The list's "running" comes from the server,
+  // which can still say running for a moment after the turn's last event (the refresh fired by "done" raced it), and nothing refreshed
+  // the list again. Now: the open chat's row follows this screen's own turn state, a second refresh follows each finished turn, and
+  // while any other row says running the list is re-read every 4 seconds (for at most 10 minutes).
+  const afterTurn = React.useCallback(() => { refresh(); window.setTimeout(refresh, 1500); }, [refresh]);
+  const th = useThread(cur, afterTurn);
+  const liveRow = React.useCallback((t: ThreadRow): ThreadRow => (t.id === cur && th.msgs ? { ...t, status: th.running ? "running" : "idle" } : t), [cur, th.msgs, th.running]);
+  const otherRunning = !!threads?.some((t) => t.status === "running" && t.id !== cur);
+  const pollUntil = React.useRef(0);
+  React.useEffect(() => {
+    if (!otherRunning) { pollUntil.current = 0; return; }
+    if (!pollUntil.current) pollUntil.current = Date.now() + 10 * 60_000;
+    if (Date.now() > pollUntil.current) return;
+    const t = window.setTimeout(refresh, 4000); return () => window.clearTimeout(t);
+  }, [otherRunning, threads, refresh]);
   React.useEffect(() => {
     // an approval card settled: pull the rewritten reply text (only the text; cards keep their own live state)
     const on = () => { if (!cur) return; api<{ messages: Msg[] }>(`${A}/threads/${cur}`).then((r) => { const byId = new Map(r.messages.map((m) => [m.id, m.text])); th.setMsgs((ms) => (ms ? ms.map((m) => (byId.has(m.id) && byId.get(m.id) ? { ...m, text: byId.get(m.id) as string } : m)) : ms)); }).catch(() => undefined); };
@@ -293,7 +307,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       <ChatFilters q={q} setQ={setQ} folder={folder} setFolder={setFolder} folders={folders} reload={refresh} />
       <ChatList threads={threads} heading={q ? "Results" : folder || "Chats"} onChanged={refresh}
         emptyText={q ? `No chats match “${q}”.` : folder ? "Nothing in this folder yet. Use a chat's ⋯ menu to move it here." : "Your chats show up here. Each one keeps its work, so you can come back and say \"make it punchier\"."}
-        renderItem={(t) => <ThreadItem t={t} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
+        renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
       <div className="grid gap-px border-t border-sidebar-border px-3 py-3">
         <a href="#/start" className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><LayoutGrid size={15} className="text-sidebar-muted" /> All tools <ChevronRight size={14} className="ml-auto text-sidebar-muted" /></a>
         <button onClick={() => { setShowLib(true); setDrawer(false); history.replaceState(null, "", "#/agent?lib=1"); }} className={cn("flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]", showLib && "bg-sidebar-hover")}><Library size={15} className="text-sidebar-muted" /> Everything I've made</button>
@@ -329,7 +343,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       </div>
       <ChatList threads={threads} heading={q ? "Results" : "Recent"} onChanged={refresh}
         emptyText={q ? `No chats match “${q}”.` : "Your chats show up here."}
-        renderItem={(t) => <ThreadItem t={t} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
+        renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
       <div className="border-t border-border px-2 py-2">
         <SimpleMenu can={can ?? (() => true)} name={me.user.display || me.user.username} onLogout={logout} speak={{ on: speakOn, set: setSpeakOn }}
           onLibrary={() => { setShowLib(true); setDrawer(false); history.replaceState(null, "", "#/agent?lib=1"); }} onAsk={(t) => { setDrawer(false); askFromMenu(t); }} />
