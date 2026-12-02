@@ -28,6 +28,8 @@ import { useDialog } from "@/lib/a11y";
 import { VslFunnelCard, VslIntakeCard } from "@/components/VslFunnelCard";
 import { WebinarIntakeCard, WebinarRunCard } from "@/components/WebinarRunCard";
 import { CostConfirmCard } from "@/components/CostConfirmCard";
+import { SimpleMenu } from "@/components/SimpleMenu";
+import { setSimple, useSimpleLayout } from "@/lib/layout";
 import { OutOfCredits, outOfCreditsBody, type OutButton } from "@/components/out-of-credits";
 import { creditsChanged, noteCreditEvent, useCredits } from "@/lib/credits";
 import { CreditsChip } from "@/components/credits";
@@ -52,6 +54,9 @@ const STARTERS: { icon: LucideIcon; title: string; hint: string; text: string; o
   { icon: PackageCheck, title: "Plan client fulfilment", hint: "Onboarding to results, week by week", text: "Plan my client fulfilment" },
   { icon: Users, title: "Find 20 leads", hint: "Ranked from public sources", text: "Find 20 leads for my offer", owner: true },
 ];
+
+/** t858u: the four starters the simple home shows as chips (the rest are one question away in the chat). */
+const SIMPLE_STARTERS = ["Make me ads", "Build my webinar", "Review my sales call", "Find my bottleneck"];
 
 const ago = (t: number) => {
   const s = Date.now() / 1000 - t;
@@ -119,7 +124,8 @@ function useThread(id: number | null, onTurnDone: () => void) {
 }
 
 /* ---------- the screen ---------- */
-export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) => void; logout?: () => void }) {
+export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: string) => void; logout?: () => void; can?: (k: string) => boolean }) {
+  const [simple] = useSimpleLayout();   // t858u: one chat, a thin rail and one menu (lib/layout.ts); "Classic layout" in the menu brings the old chrome back
   const metered = !!me.tenant && !me.tenant.sample && me.features.includes("usage");   // the Shell's rule for the header pill
   const credits = useCredits(metered);
   const [hello, setHello] = React.useState<Hello | null>(null);
@@ -295,6 +301,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
         <button onClick={() => { open(null); setQ(""); setFolder(""); setTimeout(() => submitRef.current("Show my assistants"), 0); }} className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Bot size={15} className="text-sidebar-muted" /> My assistants</button>
         <a href="#/help" onClick={() => setDrawer(false)} className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><LifeBuoy size={15} className="text-sidebar-muted" /> Help &amp; guides</a>
         <a href="#/settings" className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Settings2 size={15} className="text-sidebar-muted" /> Settings</a>
+        <button type="button" onClick={() => setSimple(true)} className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Sparkles size={15} className="text-sidebar-muted" /> Simple layout</button>
         <div className="mt-2 flex items-center gap-2.5 rounded-[8px] px-3 py-2">
           <span className="grid size-7 place-items-center rounded-full bg-white/[0.08] text-[12px] font-medium">{(me.user.display || me.user.username).slice(0, 1).toUpperCase()}</span>
           <span className="min-w-0 flex-1 truncate text-[12.5px] text-sidebar-foreground/85">{me.user.display || me.user.username}</span>
@@ -304,31 +311,59 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
     </div>
   );
 
+  const askFromMenu = (t: string) => { open(null); setQ(""); setFolder(""); setTimeout(() => submitRef.current(t), 0); };
+  const simpleRail = (
+    <div className="flex h-full flex-col" data-testid="simple-rail">
+      <div className="flex items-center gap-2.5 px-4 pt-5 pb-4">
+        <BrandMark size={26} />
+        <p className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-[-0.02em]">{brand}</p>
+        <button className="rounded-md p-1.5 text-muted-foreground hover:bg-muted lg:hidden" onClick={() => setDrawer(false)} aria-label="Close menu"><X size={18} /></button>
+      </div>
+      <div className="grid gap-1 px-3">
+        <button onClick={() => open(null)} className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-[13.5px] font-medium hover:bg-muted">
+          <MessageSquarePlus size={16} className="text-signal" /> New chat
+        </button>
+        <label className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[13.5px] text-muted-foreground focus-within:bg-muted hover:bg-muted">
+          <Search size={15} aria-hidden /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search chats" aria-label="Search chats" className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
+        </label>
+      </div>
+      <ChatList threads={threads} heading={q ? "Results" : "Recent"} onChanged={refresh}
+        emptyText={q ? `No chats match “${q}”.` : "Your chats show up here."}
+        renderItem={(t) => <ThreadItem t={t} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
+      <div className="border-t border-border px-2 py-2">
+        <SimpleMenu can={can ?? (() => true)} name={me.user.display || me.user.username} onLogout={logout} speak={{ on: speakOn, set: setSpeakOn }}
+          onLibrary={() => { setShowLib(true); setDrawer(false); history.replaceState(null, "", "#/agent?lib=1"); }} onAsk={(t) => { setDrawer(false); askFromMenu(t); }} />
+      </div>
+    </div>
+  );
+  const side = simple ? simpleRail : rail;
+  const asideCls = simple ? "rail-light border-r border-border bg-sidebar text-sidebar-foreground" : "dark-surface bg-sidebar text-sidebar-foreground";
+
   return (
     <div className={cn("h-dvh overflow-hidden bg-background lg:grid", browserOpen ? "lg:grid-cols-[272px_minmax(0,1fr)_minmax(380px,42%)]" : "lg:grid-cols-[272px_minmax(0,1fr)]")}>
-      <aside className="dark-surface hidden bg-sidebar text-sidebar-foreground lg:block">{rail}</aside>
+      <aside className={cn(asideCls, "hidden lg:block")}>{side}</aside>
       {drawer && <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal aria-label="Chats" ref={drawerRef} tabIndex={-1}>
         <button type="button" aria-label="Close chats" className="absolute inset-0 h-full w-full cursor-default bg-black/45 backdrop-blur-[2px]" onClick={() => setDrawer(false)} />
-        <aside className="dark-surface relative h-full w-[86%] max-w-[320px] bg-sidebar text-sidebar-foreground shadow-2xl">{rail}</aside></div>}
+        <aside className={cn(asideCls, "relative h-full w-[86%] max-w-[320px] shadow-2xl")}>{side}</aside></div>}
 
       <main id="main" className="flex h-dvh min-w-0 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border/70 bg-background/85 px-4 backdrop-blur lg:px-8">
+        <header className={cn("flex h-14 shrink-0 items-center gap-3 bg-background/85 px-4 backdrop-blur lg:px-8", !simple && "border-b border-border/70")}>
           <button className="-ml-1 rounded-md p-1.5 hover:bg-muted lg:hidden" onClick={() => setDrawer(true)} aria-label="Open chats"><Menu size={19} /></button>
           <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{share ? "Shared chat" : showLib ? "Everything I've made" : cur ? threads?.find((t) => t.id === cur)?.title ?? "Chat" : <span className="text-muted-foreground">New chat</span>}</p>
-          <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] text-muted-foreground sm:inline-flex" title={AI_LINE}><ShieldCheck size={13} className="text-ok" /> Drafts only · nothing is sent</span>
+{!simple && <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] text-muted-foreground sm:inline-flex" title={AI_LINE}><ShieldCheck size={13} className="text-ok" /> Drafts only · nothing is sent</span>}
           {shareNote && <span className="hidden max-w-[320px] truncate text-[11.5px] text-ok md:inline" role="status">{shareNote}</span>}
           {cur && !showLib && !share && <button onClick={shareCur} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground" title="Copy a read-only link for people in this workspace"><ExternalLink size={14} /> <span className="hidden sm:inline">Share</span></button>}
-          <BrowserToggle session={browser.session} open={browserOpen} onToggle={() => setBrowserOpen((o) => !o)} />
+          {(!simple || browserOpen || !!browser.session) && <BrowserToggle session={browser.session} open={browserOpen} onToggle={() => setBrowserOpen((o) => !o)} />}
           {metered && <CreditsChip credits={credits.credits} onOpen={() => { location.hash = "#/credits"; }} />}{/* P1-7 (A20): the same pill as every other page */}
-          <NotificationBell />
+          {!simple && <><NotificationBell />
           <SpeakerToggle on={speakOn} set={setSpeakOn} />
-          <a href="#/start" aria-label="All tools" className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground"><LayoutGrid size={14} aria-hidden /> <span className="hidden sm:inline">All tools</span></a>
+          <a href="#/start" aria-label="All tools" className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground"><LayoutGrid size={14} aria-hidden /> <span className="hidden sm:inline">All tools</span></a></>}
         </header>
 
         <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 140; }} className="min-h-0 flex-1 overflow-y-auto">
           {share ? <SharedView tok={share} Md={Md} /> : showLib ? <LibraryView open={open} /> : empty ? (
             <>{progress.tasks.length > 0 && <div className="mx-auto w-full max-w-[780px] px-4 pt-4 sm:px-6"><TaskProgressFeed progress={progress} onOpenComputer={() => setBrowserOpen(true)} /></div>}
-            <Welcome hello={hello} brand={brand} onPick={(t) => (t.endsWith(": ") || /^@[^ ]+(?: [^ ]+)? $/.test(t) || t.endsWith("\u00a0") ? setDraft(t.replace(/\u00a0$/, " ")) : submit(t))} composer={composerFor(true)} note={note} outCr={outCr} /></>
+            <Welcome simple={simple} hello={hello} brand={brand} onPick={(t) => (t.endsWith(": ") || /^@[^ ]+(?: [^ ]+)? $/.test(t) || t.endsWith("\u00a0") ? setDraft(t.replace(/\u00a0$/, " ")) : submit(t))} composer={composerFor(true)} note={note} outCr={outCr} /></>
           ) : (
             <div className="mx-auto w-full max-w-[780px] px-4 pt-8 pb-10 sm:px-6">
               {th.err && <p className="rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px] text-muted-foreground">{th.err}</p>}
@@ -355,11 +390,33 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   );
 }
 
-function Welcome({ hello, brand, onPick, composer, note, outCr }: { hello: Hello | null; brand: string; onPick: (t: string) => void; composer: React.ReactNode; note: string | null; outCr: { message?: string; button?: OutButton } | null }) {
+function Welcome({ hello, brand, onPick, composer, note, outCr, simple }: { hello: Hello | null; brand: string; onPick: (t: string) => void; composer: React.ReactNode; note: string | null; outCr: { message?: string; button?: OutButton } | null; simple?: boolean }) {
   const p = hello?.profile ?? {};
   const bits = [p.business_name && String(p.business_name).replace(/\s*\(DEMO\)$/, ""), p.niche, p.offer, p.price && amount(Number(p.price)), p.tone && `${p.tone} tone`].filter(Boolean) as string[];
   const hour = new Date().getHours();
   const hi = hour < 5 ? "Hello" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";   // F-30: the browser's own timezone
+  if (simple) return (   // t858u: the whole home screen is one question and one box, like a plain chat app
+    <div className="mx-auto flex min-h-full w-full max-w-[720px] flex-col justify-center px-4 py-10 sm:px-6" data-testid="simple-home">
+      <div className="page-enter">
+        <div className="flex justify-center"><BrandMark size={40} /></div>
+        <h1 className="font-display mt-5 text-center text-[36px] leading-[1.06] tracking-[-0.02em] sm:text-[46px]">{hi}. <span className="text-muted-foreground">What can I help with?</span></h1>
+        <div className="mt-8">{composer}</div>
+        {outCr && <OutOfCredits className="mt-2" message={outCr.message} button={outCr.button} />}
+        {note && <p className="mt-2 text-[12.5px] text-warn">{note}</p>}
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          {STARTERS.filter((s) => SIMPLE_STARTERS.includes(s.title)).map((s) => (
+            <button key={s.title} onClick={() => onPick(s.text)} title={s.hint} className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-2 text-[13px] text-foreground/85 transition hover:border-foreground/25 hover:text-foreground">
+              <s.icon size={14} className="text-muted-foreground" aria-hidden /> {s.title}
+            </button>
+          ))}
+        </div>
+        {bits.length > 0
+          ? <p className="mt-5 text-center text-[12px] text-muted-foreground">Personalised to <span className="text-foreground/80">{bits.join(" · ")}</span> · <a href="#/settings" className="underline decoration-rule underline-offset-2 hover:text-foreground">Edit</a></p>
+          : hello && <p className="mt-5 text-center text-[12.5px] text-muted-foreground">New here? <button type="button" className="underline decoration-rule underline-offset-2 hover:text-foreground" onClick={() => onPick("My business: I sell \u00a0")}>Tell me what you sell</button> and every answer fits your business.</p>}
+        <p className="mt-10 text-center text-[11px] leading-[1.5] text-muted-foreground">{AI_LINE} Anything going out waits for your OK.</p>
+      </div>
+    </div>
+  );
   return (
     <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-center px-4 py-10 sm:px-6">
       <div className="page-enter">
