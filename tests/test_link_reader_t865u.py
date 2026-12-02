@@ -198,7 +198,8 @@ def test_frames_are_sampled_over_the_pin_proxy_https_only(monkeypatch, tmp_path)
     assert LR.sample_frames("http://fathom.video/x.m3u8", [1]) == []                 # plain http media is refused
     assert LR.pick_times(600, [250], n=4) == sorted({250, 120, 240, 360})[:4] or len(LR.pick_times(600, [250], n=4)) == 4
 
-def test_tests_never_reach_the_real_network():
+def test_tests_never_reach_the_real_network(monkeypatch):
+    monkeypatch.setenv("OPERATOR_ENV", "test"); monkeypatch.delenv("OPERATOR_LINK_READER_NET", raising=False)   # conftest doesn't set it
     with pytest.raises(LR.LinkError) as e: LR.read(SHARE)
     assert e.value.reason == "network_off"
 
