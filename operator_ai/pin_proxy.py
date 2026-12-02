@@ -30,12 +30,30 @@ READ_ONLY = ("GET", "HEAD", "OPTIONS")
 MAX_HEAD = 64 * 1024
 IDLE_S = 60
 LOG = collections.deque(maxlen=200)               # (host, port, ip or None, "ok" | reason)
+# Tests only: "127.0.0.1:<port>" of a local fixture server. browser_service.ALLOW_TEST_HOSTS is this same set (B-03, 2 Dec 2026: since
+# N-3 Chrome's requests go through this proxy too, and the proxy refused the fixture the guard had allowed, so every Chrome test read
+# an empty page). Empty in production; only loopback entries are honoured.
+ALLOW_TEST_HOSTS: set[str] = set()
+
+
+def _test_host(host, port):
+    return host == "127.0.0.1" and f"{host}:{port}" in ALLOW_TEST_HOSTS
 _SRV = {"srv": None, "addr": None}
 _LK = threading.Lock()
 
 
 def resolve_pinned(host, port):
     """-> the one checked address to connect to for host:port. Raises ValueError (plain reason) when it must be refused."""
+    ip = _resolve_pinned(host, port)
+    if ALLOW_TEST_HOSTS:
+        # B-03: a test has registered a local fixture site, so the browser is offline but for it. Chrome's own background calls
+        # (clients2.google.com, accounts.google.com, www.gstatic.com) passed every check above and were the suite's "real network
+        # call" errors. The real checks run first, so a test still sees the true refusal reason for metadata or private addresses.
+        raise ValueError("offline in tests: only the registered local fixture site may be opened")
+    return ip
+
+
+def _resolve_pinned(host, port):
     if port not in PORTS: raise ValueError("only ports 80/443")
     url = f"{PORTS[port]}://{host}:{port}/"
     try:
@@ -112,8 +130,10 @@ class _Handler(socketserver.BaseRequestHandler):
         try:
             if method.upper() == "CONNECT":
                 host, port = _split_host(target, 443)
-                if port not in (443, 80): raise ValueError("only https on port 443 (or http on 80) may be tunnelled")
-                ip = resolve_pinned(host, port)
+                if _test_host(host, port): ip = host
+                else:
+                    if port not in (443, 80): raise ValueError("only https on port 443 (or http on 80) may be tunnelled")
+                    ip = resolve_pinned(host, port)
                 if port == 80:
                     # N-3: Playwright's own fetch tunnels plain http too. The tunnel is plaintext, so the read-only rule still applies:
                     # the request inside is read BEFORE anything outside is dialled, and only GET / HEAD / OPTIONS go on.
@@ -138,8 +158,10 @@ class _Handler(socketserver.BaseRequestHandler):
                 if u.scheme != "http" or not u.hostname: raise ValueError("only http(s) URLs")
                 if u.username or u.password: raise ValueError("URLs with credentials are refused")
                 host, port = u.hostname.lower().rstrip("."), u.port or 80
-                if port != 80: raise ValueError("only http on port 80")
-                ip = resolve_pinned(host, port)
+                if _test_host(host, port): ip = host
+                else:
+                    if port != 80: raise ValueError("only http on port 80")
+                    ip = resolve_pinned(host, port)
                 up = connect_upstream(ip, port)
                 LOG.append((host, port, ip, "ok"))
                 path = (u.path or "/") + (("?" + u.query) if u.query else "")
@@ -181,7 +203,15 @@ def chrome_args():
     """Chrome flags that send EVERY request through the pin proxy: loopback is not exempt (<-loopback>), nothing is pre-resolved,
     and WebRTC cannot open a UDP path around it."""
     return [f"--proxy-server={url()}", "--proxy-bypass-list=<-loopback>", "--dns-prefetch-disable",
-            "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--disable-quic"]
+            "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--disable-quic", *QUIET_ARGS]
+
+
+# B-03: Chrome's own background calls (component and safe-browsing updates, field trials, optimization hints, domain reliability
+# pings) are not the member's page and have no business leaving the box; in the tests they were the "real network call" errors.
+# Chrome keeps only the LAST --disable-features flag, so this list also carries agentpc.browser_session's own (PasswordManagerOnboarding).
+QUIET_ARGS = ["--disable-background-networking", "--disable-component-update", "--disable-domain-reliability", "--no-pings",
+              "--disable-client-side-phishing-detection", "--disable-field-trial-config", "--no-default-browser-check", "--metrics-recording-only",
+              "--disable-features=OptimizationHints,MediaRouter,Translate,AutofillServerCommunication,PasswordManagerOnboarding,CertificateTransparencyComponentUpdater,InterestFeedContentSuggestions"]
 
 
 def playwright_proxy():

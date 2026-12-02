@@ -41,6 +41,9 @@ jobs:
         run: python -m pip install -r requirements.lock -r requirements-dev.txt
       - name: Playwright browser (browser-agent tests)
         run: python -m playwright install --with-deps chromium
+      # B-03: the same system tools as deploy/Dockerfile (PDF pages to images for scanned uploads, video checks in the creative gate, OCR).
+      - name: System tools the app uses (same as the Docker image)
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg poppler-utils tesseract-ocr
       # B-03 (2 Dec 2026): the app's start-up warm thread loads the local search model (operator_ai/embeddings.py, BAAI/bge-small-en-v1.5).
       # On a fresh runner it was not on disk, so the thread downloaded it from huggingface.co during the tests and the net-block hook in
       # tests/conftest.py failed the file at teardown. Fetch it once here (outside the tests, where the network is allowed) and cache it;
@@ -67,12 +70,20 @@ jobs:
         # a stack dump is printed at 240 s so a slow file shows what it waits on.
         # B-03: GitHub runs this with `bash -e`; a plain `cmd; rc=$?` ended the whole shard at its FIRST failing file, so CI only ever
         # saw one failure per shard. `|| rc=$?` keeps the loop going and every file is reported.
+        # B-03 environment (run 46967150821):
+        # - OPERATOR_KS_LFS_LIST=/dev/null: the 8 LFS knowledge blobs (~1 GB) are not pulled here, so /ready's hydration gate would be 503
+        #   in every test that reads /ready. The suite's tests use their own small library; the tests OF the gate set their own list.
+        #   Pulling the real blobs would spend ~1 GB of the repo's LFS bandwidth per store change: Junior's call (final report).
+        # - GIT_LFS_SKIP_SMUDGE=1: tests that `git clone` this checkout (test_reliability) do not try to download LFS content.
+        env:
+          OPERATOR_KS_LFS_LIST: /dev/null
+          GIT_LFS_SKIP_SMUDGE: "1"
         run: |
           mkdir -p junit; fail=0; : > pytest-${{ matrix.shard }}.txt
           for f in $(cat shard.txt); do
             n=$(basename "$f" .py); rc=0
             timeout 300 python -m pytest -q -rfEs -p no:cacheprovider -o faulthandler_timeout=240 --junitxml=junit/$n.xml "$f" > one.txt 2>&1 || rc=$?
-            if [ $rc -eq 124 ]; then echo "== $f :: TIMEOUT300" | tee -a pytest-${{ matrix.shard }}.txt; fail=1
+            if [ $rc -eq 124 ]; then echo "== $f :: TIMEOUT300" | tee -a pytest-${{ matrix.shard }}.txt; tail -120 one.txt; fail=1
             elif [ $rc -ne 0 ] && [ $rc -ne 5 ]; then echo "== $f :: rc=$rc $(tail -1 one.txt)" | tee -a pytest-${{ matrix.shard }}.txt; cat one.txt; fail=1
             else echo "== $f :: $(tail -1 one.txt)" >> pytest-${{ matrix.shard }}.txt; fi
           done

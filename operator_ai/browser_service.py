@@ -47,7 +47,8 @@ BLOCKED_HOSTS = re.compile(r"(?:^|\.)(?:localhost|local|internal|intranet|lan|ho
 OWN_TUNNEL_HOSTS = re.compile(r"(?:^|\.)(?:ts\.net|tailscale\.(?:net|com|io)|ngrok(?:-free)?\.(?:io|app|dev)|ngrok\.pizza|localhost\.run|lhr\.life|loca\.lt|trycloudflare\.com)$", re.I)
 WILDCARD_DNS = re.compile(r"(?:^|\.)(?:nip\.io|sslip\.io|xip\.io|traefik\.me|lvh\.me|vcap\.me|localhost\.run)$", re.I)
 EMBEDDED_V4 = re.compile(r"(?<![\d])(\d{1,3})[.-](\d{1,3})[.-](\d{1,3})[.-](\d{1,3})(?![\d])")
-ALLOW_TEST_HOSTS: set[str] = set()   # tests only: hostnames served by a local fixture server
+from . import pin_proxy as _pin_proxy
+ALLOW_TEST_HOSTS: set[str] = _pin_proxy.ALLOW_TEST_HOSTS   # tests only: local fixture servers; the SAME set the pin proxy honours (B-03)
 
 class BrowseError(Exception):
     def __init__(self, msg, kind="blocked"):

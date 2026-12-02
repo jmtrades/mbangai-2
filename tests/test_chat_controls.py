@@ -8,6 +8,10 @@ A = "/api/mbang/agent"
 
 def test_titles_search_rename_folders(monkeypatch):
     _no_ai(monkeypatch); o = client("owner")
+    # B-03: this test is about titles, search and folders; the chat would really open the link in Chrome (CI run 46967150821: a
+    # real network call to www.example.com). Page reading is switched off here, the way a workspace can switch it off.
+    from operator_ai import browse
+    monkeypatch.setattr(browse, "enabled", lambda: False)
     tid, m = turn(o, "Can you please review my landing page https://www.example.com/sales?x=1")
     t = o.get(f"{A}/threads").json()["items"]; row = next(x for x in t if x["id"] == tid)
     assert row["title"] == "Review my landing page example.com"

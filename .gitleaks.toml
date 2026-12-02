@@ -1,19 +1,17 @@
 # gitleaks config (B-03, 2 Dec 2026). Default rules, plus three path allowlists for data that is not ours to rotate and holds no
-# secret of this project. Every other finding fails CI; reviewed one-off false positives are listed by fingerprint in .gitleaksignore.
+# secret of this project (all rules, these paths only: a rule-targeted allowlist is not applied when the rules come from the default
+# config via [extend], run 46967150821). Every other finding fails CI; reviewed one-off false positives are listed by fingerprint in .gitleaksignore.
 [extend]
 useDefault = true
 
 [[allowlists]]
 description = "Knowledge-store view manifests: file path -> content hash of each stored text file (every store change adds a new view)"
-targetRules = ["generic-api-key"]
 paths = ['''^data/knowledge_store/views/[^/]+/\.view\.json$''']
 
 [[allowlists]]
 description = "Saved copies of third-party public web pages (prospect audits): public browser-side keys (reCAPTCHA site keys, analytics write keys) published by those sites"
-targetRules = ["generic-api-key"]
 paths = ['''^prospects/audit/''']
 
 [[allowlists]]
 description = "Saved public X/Twitter API responses: next_token pagination cursors"
-targetRules = ["generic-api-key"]
 paths = ['''^research/sources/x/[^/]+\.json\.txt$''']

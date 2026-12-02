@@ -553,7 +553,12 @@ def test_a_webinar_plan_launch_run_and_follow_through(ws, monkeypatch):
         toks.append(r.headers["location"].split("r=", 1)[1].split("&", 1)[0])
     rem = _queue(agent="webinar_system")
     assert rem and all(q["status"] == "pending" and q["meta"].get("send_at") for q in rem)   # the ladder, queued with send_at
-    assert {q["meta"]["when"] for q in rem} >= {"confirm", "24h before", "at start"} and len({q["recipient"] for q in rem}) == 3
+    # B-03 (CI run 46967150821, a Wednesday 20:51 UTC): "next Thursday 7pm" was then under 24 h away, so the 24h-before reminder
+    # was rightly not queued (its time had passed). Expect it only when the event is more than 24 h out; every reminder that is queued
+    # must still be in the future.
+    want = {"confirm", "at start"} | ({"24h before"} if ev["when"]["starts"] - time.time() > 24 * 3600 + 60 else set())
+    assert {q["meta"]["when"] for q in rem} >= want and len({q["recipient"] for q in rem}) == 3
+    assert "24h before" in {q["meta"]["when"] for q in rem} or ev["when"]["starts"] - time.time() <= 24 * 3600 + 60
     assert all(q["meta"]["send_at"] <= ev["when"]["starts"] for q in rem)
     leads = db.q("SELECT * FROM leads WHERE email LIKE '%@dads-%'")
     assert len(leads) == 3                                                               # each registrant is a CRM lead
