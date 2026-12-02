@@ -113,6 +113,7 @@ import { setCreditsAllowed, useCredits } from "@/lib/credits";
 import { VslFunnelsScreen } from "@/components/VslFunnelCard";
 import { WebinarsScreen } from "@/components/WebinarRunCard";
 import { setCurrency } from "@/lib/currency";
+import { ConnectionsView } from "@/views/ConnectionsView";
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
@@ -181,6 +182,7 @@ export const SCREENS: Screen[] = [
   { key: "kbimport", label: "Knowledge import", feature: "kb_import", group: "Control", el: KbImport },
   { key: "evals", label: "Quality checks", feature: "evals", group: "Control", el: Evals },
   { key: "audit", label: "Audit log", feature: "audit", group: "Control", el: Audit },
+  { key: "connections", label: "Connections", feature: "settings", group: "Control", el: ConnectionsView },   // K-1: one page for every connection
   { key: "settings", label: "Settings", feature: "settings", group: "Control", el: Settings },
   { key: "autopilot", label: "Autopilot", feature: "operator", group: "Workspace", el: AutopilotView },   // addendum c87a9f85 OB-3: what Autopilot is running and why
   { key: "security", label: "Security", feature: "security", group: "Workspace", el: SecurityView },   // master e3: two-factor sign-in
@@ -358,7 +360,7 @@ export default function App() {
 export const MEMBER_HIDDEN = ["channels", "scorecard", "console", "evals", "migration", "voice"];   // B11: the voice agent is unfinished (provider voice not live)
 /** Old, guessed or chat-made hashes that mean a real screen. Tried in order; the first one this role can open wins. */
 const ALIASES: Record<string, string[]> = {
-  connectors: ["channels", "office", "setup"], connect: ["channels", "office", "setup"],   // launch v2 C1
+  connectors: ["connections", "settings"], connect: ["connections", "settings"],   // K-1 (was the channel simulator / Get started)
   creatives: ["studio", "ads"], creative: ["studio", "ads"], billing: ["credits"], wallet: ["credits"],
   funnels: ["agent?lib"], funnel: ["agent?lib"], "my-funnels": ["agent?lib"], pages: ["agent?lib"], "landing-pages": ["agent?lib"], landing: ["agent?lib"],
   sites: ["agent?lib"], site: ["agent?lib"], library: ["agent?lib"], builds: ["agent?lib"],
@@ -367,7 +369,7 @@ const ALIASES: Record<string, string[]> = {
   "rev-share": ["money-ops"], experiments: ["money-ops"], ecommerce: ["money-ops"], hiring: ["team-ops"], "lead-magnets": ["growth-kit"], referrals: ["growth-kit"],
   "content-calendar": ["growth-kit"], retention: ["client-ops"], lifecycle: ["client-ops"], reporting: ["client-ops"], dashboard: ["start"], tools: ["tools", "start"], home: ["today", "start"], scorecard: ["setup", "settings"],
   "2fa": ["security"], operator: ["autopilot"], "weekly-report": ["autopilot"], mfa: ["security"], "two-factor": ["security"], password: ["security"],
-  domains: ["settings"], domain: ["settings"], integrations: ["settings"], connections: ["settings"], account: ["settings"],
+  domains: ["settings"], domain: ["settings"], integrations: ["connections", "settings"], integration: ["connections", "settings"], account: ["settings"],
   terms: ["help"], privacy: ["help"], signup: ["start"], login: ["start"], chats: ["agent"], new: ["agent"], ads_ops: ["ads"], webinars: ["webinar"],
   console: ["settings"], evals: ["settings"], migration: ["settings"],
   memory: ["settings"], plan: ["billing", "credits"], pricing: ["billing", "credits"], kb: ["knowledge"], kbimport: ["knowledge"], students: ["students", "accountability"],

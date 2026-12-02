@@ -3,7 +3,6 @@ import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo } from "@/components/ui";
 import { canOpenSetupWizard, openSetupWizard } from "@/components/Welcome";
 import { PendingDelete, type Pending } from "@/components/DeletionRequests";
-import { Connections } from "@/components/connections";
 import { PersonaliseCard } from "@/components/Personalise";
 import { AutonomySection } from "@/views/Office";
 import { SendingSection } from "@/components/SendingCard";
@@ -94,7 +93,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
           {saved && <span role="status" className="text-[13px] text-ok">{saved}</span>}
           {err !== undefined && <ErrorBox error={err} />}
         </div>
-        {pitch ? <DemoCard s={orig} onDone={st.reload} /> : <div className="lg:col-span-2"><Connections /></div>}
+        {pitch ? <DemoCard s={orig} onDone={st.reload} /> : <Card data-testid="connections-link"><CardHeader title="Connections" subtitle="GoHighLevel, ads, payments, calendars, messaging and every other tool now have their own page." /><Button size="sm" onClick={() => { location.hash = "#/connections"; }}>Open Connections</Button></Card>}
         {!pitch && _.me.user.role === "owner" && <PrivacyCard />}
         {!pitch && _.me.user.role === "owner" && <VideoLinkConsent />}
       </div>

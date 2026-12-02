@@ -1,6 +1,6 @@
 /* App shell (v4 editorial, 29 Oct): ink sidebar with a signal marker, airy top bar, ⌘K finder kept. */
 import * as React from "react";
-import { MessageSquareText,
+import { MessageSquareText, Plug,
   Activity, Building2, CalendarCheck, Clapperboard, Command, Contact, FileCheck2, FlaskConical, Gauge, GraduationCap,
   Handshake, Inbox, LayoutDashboard, ListChecks, LogOut, Megaphone, MessagesSquare, Mic, Monitor, MonitorPlay, Moon, Network,
   PackageCheck, PhoneCall, Presentation, Radio, RadioTower, ScanSearch, ScrollText, Search, Settings, SlidersHorizontal,
@@ -16,7 +16,7 @@ export const ICONS: Record<string, LucideIcon> = {
   chat: MessagesSquare, coach: GraduationCap, profile: Building2, workers: Workflow, reviewer: FileCheck2, coaching: Target, students: Users,
   accountability: ListChecks, onboarding: UserPlus, checkin: CalendarCheck, leads: Contact, sales: Handshake, critique: ScanSearch, calls: PhoneCall,
   deck: Mic, chain: Presentation, webinar: MonitorPlay, ads: Megaphone, fulfilment: PackageCheck, diagnostic: Activity, console: SlidersHorizontal,
-  channels: RadioTower, queue: Inbox, actions: Zap, evals: Gauge, audit: ScrollText, settings: Settings,
+  channels: RadioTower, queue: Inbox, actions: Zap, evals: Gauge, audit: ScrollText, settings: Settings, connections: Plug,
   setup: Rocket, knowledge: BookOpen, team: UsersRound, billing: CreditCard, help: LifeBuoy,
 };
 
@@ -76,6 +76,7 @@ export function ThemeSwitch({ onDark }: { onDark?: boolean }) {
 export interface NavItem { key: string; label: string; group: string }
 
 const PRIMARY = ["Start", "Ask"];
+const PINNED = ["connections"];   // K-1: Connections is always in the sidebar (owner and member), not behind "More tools"
 export function Sidebar({
   items,
   cur,
@@ -108,7 +109,7 @@ export function Sidebar({
           </div>
         </div>
         <nav id="app-screens" aria-label="Screens" className={cn("gap-px px-3 pb-3 lg:grid lg:flex-1 lg:content-start lg:overflow-y-auto lg:px-3 lg:pb-6", menu ? "grid max-h-[70vh] overflow-y-auto" : "hidden")}>
-          {items.filter((s) => more || PRIMARY.includes(s.group) || s.key === cur).map((s, i, items) => {
+          {items.filter((s) => more || PRIMARY.includes(s.group) || PINNED.includes(s.key) || s.key === cur).map((s, i, items) => {
             const I = ICONS[s.key] ?? LayoutDashboard;
             const on = s.key === cur;
             return (
@@ -139,7 +140,7 @@ export function Sidebar({
               </React.Fragment>
             );
           })}
-          {items.some((s) => !PRIMARY.includes(s.group)) && <button type="button" onClick={() => setMore((v) => !v)} className="mt-4 rounded-[8px] px-3 py-[7px] text-left text-[12.5px] whitespace-nowrap text-sidebar-muted hover:bg-[var(--sidebar-hover)] hover:text-sidebar-foreground">{more ? "Fewer tools" : "More tools"}</button>}
+          {items.some((s) => !PRIMARY.includes(s.group) && !PINNED.includes(s.key)) && <button type="button" onClick={() => setMore((v) => !v)} className="mt-4 rounded-[8px] px-3 py-[7px] text-left text-[12.5px] whitespace-nowrap text-sidebar-muted hover:bg-[var(--sidebar-hover)] hover:text-sidebar-foreground">{more ? "Fewer tools" : "More tools"}</button>}
           {items.length === 0 && (
             <p className="px-3 py-2 text-[13px] text-sidebar-muted">No screens for this role yet.</p>
           )}
