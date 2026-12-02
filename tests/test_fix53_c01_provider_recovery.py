@@ -106,6 +106,12 @@ def test_supplier_unverified_label_not_budget(provider, monkeypatch):
     _, m = turn(o, ASK)
     low = _low(m)
     for w in BUDGET_WORDS: assert w not in low, (w, m["text"][:400])
+    # while it stays down the re-check is not repeated on every call: one 1-token check, then at most one per SUPPLIER_RECHECK seconds
+    probes = lambda: len([c for c in provider.calls if c.get("max_tokens") == 1])
+    n = probes()
+    for _ in range(3):
+        with pytest.raises(llm.LLMError): llm.chat("You write short notes.", "One line please.")
+    assert probes() == n, "a provider that stays down was re-checked on every call"
 
     # the ledger's hold itself: its own kind and label
     with pytest.raises(llm.SpendBlocked) as ei: llm._ledger_begin({"model": config.LLM_MODEL, "max_tokens": 50, "messages": []}, "chat")

@@ -165,6 +165,10 @@ def _ensure_supplier():
             if getattr(e, "unbilled", False) and BACKUP_MODEL and BACKUP_MODEL != config.LLM_MODEL:
                 try: chat("Reply with OK.", "OK", max_tokens=1, _probe=True, model=BACKUP_MODEL)
                 except Exception as e2: print(f"[llm] key check on backup failed: {redact(e2)[:160]}", flush=True)
+        finally:
+            # C-1: a check that fails records its own failure. Stamp the check AFTER it, so that failure is not "newer than the last
+            # check": while the provider stays down, checks are SUPPLIER_RECHECK apart, not one per turn.
+            _sup["at"] = time.time()
 
 def status(probe=True):
     """Live AI status for the header: checking | connected | degraded | out_of_credits | disabled.
