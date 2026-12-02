@@ -260,7 +260,32 @@ def current(request: Request):
     if r:
         r.pop("pw", None); r["session"] = t   # Package 41: proposals made over HTTP are bound to this sign-in (hash stored, never the token)
         from . import usage; usage.set_user(r.get("username"))
+        _touch_seen(r, t)
     return r
+
+# owner-analytics: "who is using it" without a fresh sign-in or chat. users.last_seen moves at most every SEEN_EVERY_S per process,
+# and one 'active_day' audit row per member per UK day gives the owner a daily-active history. A view-as session (the owner looking
+# at a member workspace) never counts as the member being active. Never raises into the request.
+SEEN_EVERY_S = 900
+_SEEN: dict = {}
+def _touch_seen(u, tok):
+    try:
+        from . import view_as
+        if view_as.is_view(tok): return
+        now = time.time(); k = (str(db.path()), u.get("id")); last = _SEEN.get(k)
+        if last and now - last < SEEN_EVERY_S: return
+        if len(_SEEN) > 50000: _SEEN.clear()
+        _SEEN[k] = now
+        try: db.x("UPDATE users SET last_seen=? WHERE id=?", (now, u["id"]))
+        except Exception:
+            try: db.x("ALTER TABLE users ADD COLUMN last_seen REAL"); db.x("UPDATE users SET last_seen=? WHERE id=?", (now, u["id"]))
+            except Exception: pass
+        import datetime as _dt
+        from zoneinfo import ZoneInfo as _Z
+        d0 = _dt.datetime.fromtimestamp(now, _Z("Europe/London")).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+        if not db.q("SELECT 1 FROM audit WHERE action='active_day' AND actor=? AND ts>=? LIMIT 1", (u.get("username"), d0), one=True):
+            db.audit(u.get("username"), "active_day", f"user:{u.get('id')}", "")
+    except Exception: pass
 
 ACCESS.update({"setup": {"owner"}, "knowledge": {"owner", "coach"}, "team": {"owner"}, "billing": {"owner"}, "help": set(ROLES), "support": set(ROLES),
                "usage": {"owner", "coach"}, "usage_admin": {"owner"}})

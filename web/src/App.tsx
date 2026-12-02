@@ -105,6 +105,7 @@ const Practice = lazyR(() => import("@/views/Practice"));   // B9: objection rol
 const OpsMigration = lazyR(() => import("@/views/OpsMigration"));
 const Flows = lazyR(() => import("@/views/Flows"));   // automation flows (operator_ai/api_flows.py)
 const GoalRuns = lazyR(() => import("@/views/GoalRuns"));   // closed-loop goals (operator_ai/goal_engine.py)
+const OwnerInsights = lazyR(() => import("@/views/OwnerInsights"));   // owner-analytics: members and usage (owner only)
 import { BuyerDoor, PublicDoc, type DoorTab } from "@/components/buyer";
 import { AI_DISCLOSURE } from "@/lib/docs";
 import { OAuthReturn } from "@/components/OAuthReturn";
@@ -212,6 +213,7 @@ const OWNER_WS: Screen[] = [
   { key: "support", label: "Support queue", feature: "usage_admin", group: "Control", el: SupportQueue },   // attribution-v1: one queue (support.py)
   { key: "client-credits", label: "Client credits", feature: "usage_admin", group: "Control", el: OwnerCredits },
   { key: "members", label: "Members", feature: "settings", group: "Control", el: Members },
+  { key: "insights", label: "Members and usage", feature: "usage_admin", group: "Overview", el: OwnerInsights },   // owner-analytics (owner_analytics.py)
 ];
 
 function useHash() {
@@ -372,6 +374,7 @@ const ALIASES: Record<string, string[]> = {
   funnels: ["agent?lib"], funnel: ["agent?lib"], "my-funnels": ["agent?lib"], pages: ["agent?lib"], "landing-pages": ["agent?lib"], landing: ["agent?lib"],
   sites: ["agent?lib"], site: ["agent?lib"], library: ["agent?lib"], builds: ["agent?lib"],
   emails: ["deliverables"], email: ["deliverables"], scripts: ["deliverables"], vsl: ["deliverables"], docs: ["deliverables"], documents: ["deliverables"],
+  analytics: ["insights"], signups: ["insights"], "members-usage": ["insights"],
   approvals: ["queue"], approval: ["queue"], "practice-plan": ["my-practice"], roleplay: ["practice-calls"], "role-play": ["practice-calls"], drills: ["practice-calls"], "thinking-time": ["my-practice"], refunds: ["money-ops", "my-practice"],
   "rev-share": ["money-ops"], experiments: ["money-ops"], ecommerce: ["money-ops"], hiring: ["team-ops"], "lead-magnets": ["growth-kit"], referrals: ["growth-kit"],
   "content-calendar": ["growth-kit"], retention: ["client-ops"], lifecycle: ["client-ops"], reporting: ["client-ops"], dashboard: ["agent", "start"], tools: ["tools", "start"], home: ["today", "start"], scorecard: ["setup", "settings"],

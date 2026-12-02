@@ -633,6 +633,7 @@ from . import library_licences as _liblic
 app.include_router(_liblic.router)   # F-020: owner Library licences + per-source kill switch (member method layer)
 from . import owner_command as _owner_cmd
 app.include_router(_owner_cmd.router)   # owner command centre: live cross-workspace view (owner only, cached per workspace)
+from . import owner_analytics as _owner_an; app.include_router(_owner_an.router)   # owner-analytics: sign-ups, activity, usage, AI cost, revenue (owner only)
 from . import support as _support
 app.include_router(_support.router)   # attribution-v1: member help requests + the owner's one support queue (support.py)
 import operator_ai.webinar_system as _webinar
