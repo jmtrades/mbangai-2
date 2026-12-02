@@ -2696,3 +2696,8 @@ Not done in this round: K-8..K-13, N-2, N-3, N-8, N-9, P-1, P-4, move_stage word
 - tests/test_gate_no_placeholder.py: the placeholder gate bans the literal "coming soon" outside connector_states; connections.py docstring now names connector_states.COMING_SOON and the UI fallback reads "Not available yet" (the server always sends the label).
 - tests/test_audit_596_infra.py: OPERATOR_CONNECTION_TEST_DEADLINE_S and OPERATOR_SUPPLIER_RECHECK_MIN_S documented in docs/ENV_VARS.md.
 - Note: test_v2 /ready 503 in /var/tmp worktrees is only un-hydrated LFS pointer files (environment), not code.
+
+## 2026-12-02 K-9 / K-10 (Grok Bot for Junior)
+- K-9: "what's on my calendar tomorrow / this week / on Friday", "what meetings do I have" read the connected Google Calendar (new ungated read op booking.events: events.list, times and titles only, attendee emails never shown). Not connected: the Connect card and a plain sentence, nothing invented. The OAuth Google connection (refresh token) is what it reads.
+- K-10: "text Jane that ..." puts a PENDING text in the approval queue addressed to the mobile number on her lead record (UK 07... normalised to +44), with the STOP line; never sent from chat. Texts not connected: the draft still waits, with the Connect card. No number on file: draft shown, number asked for, nothing queued. Several Janes: asks which. WhatsApp to a contact: a draft to copy, said plainly (no sending route).
+- Tests: tests/test_botfix_k9_k10_chat.py (5 fail on old code, pass now); booking.events added to the reviewed read-only ops. 203 routing/booking/sms files: 4,363 tests, the only failures were the two repairs above and LFS environment.

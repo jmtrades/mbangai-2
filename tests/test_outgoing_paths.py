@@ -16,7 +16,7 @@ INTERNAL_OK = {
     ("community_live", "probe"),   # GET-only read of what the bot may do in the connected group; posting is the separate gated op
     ("google_ads", "perf"), ("tiktok_ads", "perf"), ("email_send", "suppressions"), ("social_meta", "inbox"), ("social_meta", "insights"),
     ("ghl_full", "upsert_contact"), ("ghl_full", "pipeline"), ("ghl_full", "opportunity"), ("ghl_full", "contacts"), ("ghl_full", "slots"),
-    ("booking", "slots"), ("calendly", "event_types"), ("calendly", "link"), ("calendly", "find_booking"),   # find_booking: authenticated read-only GET readback that confirms a booking; sends/changes nothing
+    ("booking", "slots"), ("booking", "events"), ("calendly", "event_types"), ("calendly", "link"), ("calendly", "find_booking"),   # find_booking: authenticated read-only GET readback that confirms a booking; sends/changes nothing   # booking.events (K-9): GET events.list read of the connected calendar; times and titles only
     ("stripe_pay", "payment_link"), ("stripe_pay", "balance"),
     ("email_send", "replies"), ("email_send", "suppress"), ("stripe_pay", "payments"),   # inbox read; local do-not-email list (only stops sends); read
     ("sheets", "report"), ("social_schedule", "queue"), ("social_schedule", "cancel"), ("social_schedule", "list"), ("ads_fix", "audit"),

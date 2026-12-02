@@ -71,6 +71,25 @@ def run_slots(h, p, ctx):
     sl = free_slots(b, now, days, mins, z)
     return {"rows": [{"when": s.strftime("%a %d %b %H:%M"), "start": s.isoformat(), "minutes": mins} for s in sl], "tz": str(z)}
 
+def run_events(h, p, ctx):
+    """K-9: read the events on the connected Google Calendar between p['start'] and p['end'] (ungated, read-only). Only times and titles
+    are returned: attendee emails and descriptions stay in Google."""
+    z = _z(p); start, end = dt.datetime.fromisoformat(p["start"]), dt.datetime.fromisoformat(p["end"])
+    j = h.req("GET", f"{B}/calendars/{_cal(ctx)}/events", headers=_tok(h, ctx["conn"]),
+              params={"timeMin": start.isoformat(), "timeMax": end.isoformat(), "singleEvents": "true", "orderBy": "startTime", "maxResults": 50}) or {}
+    rows = []
+    for e in j.get("items") or []:
+        if e.get("status") == "cancelled": continue
+        s, f = e.get("start") or {}, e.get("end") or {}
+        if s.get("date"): when, key = "All day", s["date"]
+        else:
+            a = dt.datetime.fromisoformat(s["dateTime"].replace("Z", "+00:00")).astimezone(z)
+            b = dt.datetime.fromisoformat((f.get("dateTime") or s["dateTime"]).replace("Z", "+00:00")).astimezone(z)
+            multi = (end - start) > dt.timedelta(days=1)
+            when, key = (a.strftime("%a %d %b ") if multi else "") + a.strftime("%H:%M") + "-" + b.strftime("%H:%M"), a.isoformat()
+        rows.append({"when": when, "title": (e.get("summary") or "(no title)")[:120], "start": key})
+    return {"rows": rows, "tz": str(z), "label": p.get("label") or ""}
+
 def _result(rec):
     w = BS.wording(rec)
     return {"booking_id": rec["id"], "state": rec["state"], "event_id": rec.get("provider_event_id"), "link": rec.get("link"), "meet": rec.get("meet"),
@@ -224,6 +243,7 @@ def _d_move(p):
             if r else "Reschedule a booking")
 
 hub.area("booking", "Calendar booking", "google_calendar", {
+    "events": {"gate": None, "run": run_events, "describe": lambda p: f"Read what's on your Google Calendar {p.get('label') or ''}".strip()},
     "slots": {"gate": None, "run": run_slots, "describe": lambda p: f"Read free {p.get('minutes') or 30}-min slots for the next {p.get('days') or 5} working days"},
     "book": {"gate": "send", "run": run_book, "describe": _d_book, "readback": readback_book, "prepare": _prep_book,
              "card_note": lambda p: __import__("operator_ai.booking_notify", fromlist=["x"]).line(p.get("notify"), "google")},
@@ -271,6 +291,24 @@ def parse_when(text, z=None, now=None):
     else: hh, mm = int(t.group(6)), 0; hh = hh + 12 if hh < 8 else hh
     if hh > 23 or mm > 59: return None
     return dt.datetime.combine(day, dt.time(hh, mm), z)
+
+def calendar_range(text, z=None, now=None):
+    """K-9: the window a calendar question means: today (default), tomorrow, a named weekday, or this/next week. Returns (start, end, label)."""
+    z = z or ZoneInfo("Europe/London"); now = (now or dt.datetime.now(z)).astimezone(z); tl = (text or "").lower()
+    d0 = dt.datetime.combine(now.date(), dt.time(0), z)
+    if re.search(r"\bnext week\b", tl):
+        s = d0 + dt.timedelta(days=7 - now.weekday()); return s, s + dt.timedelta(days=7), "next week"
+    if re.search(r"\b(?:this week|the week)\b", tl):
+        return now, d0 + dt.timedelta(days=7 - now.weekday()), "this week"
+    if "tomorrow" in tl: s, lab = d0 + dt.timedelta(days=1), "tomorrow"
+    else:
+        s, lab = None, "today"
+        for i, d in enumerate(DAYS):
+            if re.search(rf"\b(?:next\s+)?{d[:3]}(?:{d[3:]})?\b", tl):
+                from ..dates import days_ahead, week_later
+                s, lab = d0 + dt.timedelta(days=days_ahead(i, now.weekday(), week_later(tl))), "on " + d.title(); break
+        if s is None: s = d0
+    return s, s + dt.timedelta(days=1), f"{lab} ({s.strftime('%a %d %b').replace(' 0', ' ')})"
 
 def clarify_when(when):
     """None when the parsed wall time is fine; otherwise the question to ask (DST gap or overlap) instead of guessing."""
@@ -326,6 +364,35 @@ def chat(X):
     R_BOOK = re.compile(r"\b(?:book|schedule|set up|arrange)\b[^?!\n]{0,60}\b" + CAL + r"\b|\b(?:book|schedule)\s+(?:in\s+)?[\w.+'-]+@", re.I)
     R_SLOTS = re.compile(r"\b(?:when am i free|free (?:slots|times)|open (?:slots|times)|my availability|what times? (?:am i|are) (?:free|open)|free on my calendar)\b", re.I)
 
+    R_EVENTS = re.compile(r"\bwhat(?:'s| is| have i got| do i have)\s+(?:on\s+)?(?:in\s+)?my\s+(?:google\s+)?(?:calendar|diary|schedule|agenda)\b|"
+                          r"\b(?:show|read|check|open)\s+(?:me\s+)?my\s+(?:google\s+)?(?:calendar|diary|agenda)\b|"
+                          r"\bmy\s+(?:google\s+)?(?:calendar|diary|agenda|schedule)\s+(?:for\s+)?(?:today|tomorrow|this week)\b|"
+                          r"\bwhat\s+(?:meetings|calls|appointments|events)\s+(?:do i have|have i got|am i in|are on)\b|\bany\s+(?:meetings|calls|appointments)\s+(?:today|tomorrow|this week)\b", re.I)
+
+    def t_events(turn, sid, c, user):
+        """K-9: 'what's on my calendar tomorrow' reads the connected Google Calendar. Not connected: the Connect card, nothing invented."""
+        if not X._owner_or_coach(turn, sid, user, "Reading the calendar"): return {"tool": "booking_events", "final": True}
+        if hub.mode("booking") != "live":
+            X.connect_card(turn, "booking", user, note="Connect Google Calendar and I'll read it for you.")
+            turn.step(sid, label="Google Calendar isn't connected", status="blocked")
+            turn.say("Your Google Calendar isn't connected yet, so I can't see what's on it (I won't guess). Tap **Connect** on the card, sign in with Google, "
+                     "then ask me again. Nothing was read or changed.")
+            return {"tool": "booking_events", "status": "setup", "final": True}
+        start, end, label = calendar_range(turn.user_text)
+        a = hub.propose("booking", "events", {"start": start.isoformat(), "end": end.isoformat(), "label": label}, user, turn.tid)
+        if a["status"] != "done":
+            X.action_card(turn, a, user); turn.step(sid, label="Couldn't read the calendar", status="failed")
+            turn.say((a.get("error") or {}).get("message") or "I couldn't read your calendar just now. Nothing was changed."); return {"tool": "booking_events", "final": True}
+        rows = a["result"]["rows"]
+        X.table_card(turn, "booking", f"Your calendar {label}", [["when", "When"], ["title", "What"]], rows, X.mode_line("booking"))
+        turn.step(sid, label=f"Read {len(rows)} event{'s' if len(rows) != 1 else ''} {label}", status="done")
+        if not rows: turn.say(f"Nothing on your Google Calendar {label}. Nothing was changed.")
+        else:
+            lines = "\n".join(f"- {r['when']}: {r['title']}" for r in rows[:10])
+            more = f"\n- …and {len(rows) - 10} more (see the table)" if len(rows) > 10 else ""
+            turn.say(f"You have {len(rows)} thing{'s' if len(rows) != 1 else ''} on your Google Calendar {label}:\n{lines}{more}\n\nNothing was changed.")
+        return {"tool": "booking_events", "status": "done", "final": True}
+
     def t_slots(turn, sid, c, user):
         a = hub.propose("booking", "slots", {}, user, turn.tid)
         if a["status"] != "done": X.action_card(turn, a, user); turn.say((a.get("error") or {}).get("message") or "Couldn't read the calendar."); return {"tool": "booking_slots", "final": True}
@@ -362,7 +429,8 @@ def chat(X):
             return ({"action": "tools", "say": "", "calls": [{"tool": "booking_book"}]}, "fast")
         go = lambda tool: ({"action": "tools", "say": "", "calls": [{"tool": tool}]}, "fast")
         if re.search(r"\b(?:ghl|gohighlevel|highlevel)\b", t, re.I): return None
+        if R_EVENTS.search(t) and not R_SLOTS.search(t): return go("booking_events")
         if R_SLOTS.search(t): return go("booking_slots")
         if R_BOOK.search(t) and EMAIL.search(t): return go("booking_book")
-    X.add_area_chat({"booking_slots": t_slots, "booking_book": t_book}, "Calendar", fast,
-                    "- booking_slots: free 30-min slots on the owner's Google Calendar. booking_book: request a call with someone by email at a time; the invite is sent only after the owner's tap and the booking is confirmed only when the calendar returns the event. args: none")
+    X.add_area_chat({"booking_slots": t_slots, "booking_book": t_book, "booking_events": t_events}, "Calendar", fast,
+                    "- booking_events: read what's on the owner's connected Google Calendar for a day or this week (read-only). booking_slots: free 30-min slots on the owner's Google Calendar. booking_book: request a call with someone by email at a time; the invite is sent only after the owner's tap and the booking is confirmed only when the calendar returns the event. args: none")
