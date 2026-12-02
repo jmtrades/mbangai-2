@@ -83,7 +83,12 @@ def thing_of(text):
 def is_prefilled(text):
     """Round on 53d72055, C-8: the ask an unknown '#/hash' pre-fills into the chat box ("I tried to open '<thing>' ..."), in the URL
     form or typed. It is navigation help only: the member did not write a build request, the app did."""
-    return bool(re.match(r"\s*I tried to open\b", text or "", re.I))
+    # N-1: only the app's own template (or a bare "I tried to open X" with nothing else) is navigation help. A real request that
+    # merely starts with those words ("I tried to open Canva but it's down, so write me captions") is the member's own sentence.
+    t = text or ""
+    if re.match(r"\s*I tried to open\b", t, re.I) and "which has no screen of its own" in t: return True
+    return bool(_BARE_OPEN.fullmatch(t))
+_BARE_OPEN = re.compile(r"\s*I tried to open\s+['\"<‘“]?[\w\-/#?=&. ]{1,40}?['\">’”]?(?:\s*(?:…|\.\.\.|,|and)?\s*do it (?:for me )?here(?: instead)?)?\s*[.?!…]*\s*", re.I)
 def prefilled_thing(text):
     m = re.match(r"\s*I tried to open\s+['\"<‘“]?(.+?)['\">’”]?(?:\s*,|\s*…|\.\.\.|\s+which\b|\s+(?:and\s+)?do it\b|[.?!]|$)", text or "", re.I)
     return re.sub(r"\s+(?:screen|page|tab|section|area)$", "", m.group(1).strip(), flags=re.I)[:60] if m else None
