@@ -102,9 +102,9 @@ def landing_items(text=None):
     block = src.split("const RUNS:", 1)[1].split("];", 1)[0]
     out = []
     for g, items in re.findall(r'\{\s*g:\s*[`"]([^`"]+)[`"],\s*items:\s*\[(.*?)\]\s*\}', block, re.S):
-        for m in re.finditer(r'\[\s*"([^"]+)"\s*,\s*"R"\s*\]|"([^"]+)"', items):
+        for m in re.finditer(r'\[\s*"([^"]+)"\s*,\s*"[RS]"\s*\]|"([^"]+)"', items):
             if m.group(1): out.append((g, m.group(1), True))
-            elif m.group(2) and m.group(2) != "R": out.append((g, m.group(2), False))
+            elif m.group(2) and m.group(2) not in ("R", "S"): out.append((g, m.group(2), False))
     return out
 
 

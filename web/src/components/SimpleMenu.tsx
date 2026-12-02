@@ -86,7 +86,7 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk
           {speak && (
             <button type="button" role="menuitemcheckbox" aria-checked={speak.on} onClick={() => speak.set(!speak.on)} className="flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-[13.5px] hover:bg-muted">
               {speak.on ? <Volume2 size={15} className="text-signal" aria-hidden /> : <VolumeX size={15} className="text-muted-foreground" aria-hidden />}
-              <span className="min-w-0 flex-1"><span className="block">Read replies aloud</span><span className="block text-[11.5px] text-muted-foreground">A standard voice, not a copy of anyone's</span></span>
+              <span className="min-w-0 flex-1"><span className="block">Read replies aloud</span><span className="block text-[11.5px] text-muted-foreground">Standard AI voice, not a copy of anyone's</span></span>
               <span className="text-[11.5px] text-muted-foreground">{speak.on ? "On" : "Off"}</span>
             </button>
           )}

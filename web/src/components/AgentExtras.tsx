@@ -38,9 +38,9 @@ export function useSpeaker() {
 }
 export function SpeakerToggle({ on, set }: { on: boolean; set: (v: boolean) => void }) {
   return (
-    <button type="button" onClick={() => set(!on)} aria-pressed={on} title={on ? "Reading replies aloud (tap to mute)" : "Read replies aloud"}
+    <button type="button" onClick={() => set(!on)} aria-pressed={on} title={on ? "Reading replies aloud in a standard AI voice (tap to mute)" : "Read replies aloud (standard AI voice)"}
       className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] transition", on ? "bg-signal/10 text-signal" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
-      {on ? <Volume2 size={14} /> : <VolumeX size={14} />}<span className="hidden sm:inline">{on ? "Voice on" : "Voice off"}</span>
+      {on ? <Volume2 size={14} /> : <VolumeX size={14} />}<span className="hidden sm:inline">{on ? "AI voice on" : "AI voice off"}</span>
     </button>
   );
 }

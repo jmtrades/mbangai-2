@@ -369,10 +369,10 @@ function DiffRows() {
 /* ------------------------------------------------------------------ everything it runs for you (the full inventory)
    Every item maps to a real part of the product. Items marked R are built but not switched on for every member yet, and the
    page says so ("Rolling out"). Source of truth for statuses: the 15 Nov readiness review. Never add an item that doesn't exist. */
-type Item = string | [string, "R"];
+type Item = string | [string, "R" | "S"];   // R = Rolling out (built, being switched on); S = Coming soon (B-08: not working on live yet)
 const RUNS: { g: string; items: Item[] }[] = [
   { g: "24/7 coaching", items: ["Ask anything, day or night", "Coached in the programme's method", "Remembers your business", "Finds your one bottleneck", "Your next moves, in order", "Objection and script practice", "Feedback on anything you paste", ["Cited lessons on every answer", "R"]] },
-  { g: `Talk to ${PRODUCT_BRAND}`, items: [["Speak your question", "R"], ["Hear every answer read aloud", "R"], ["Talking AI avatar sessions", "R"], ["Live voice and video calls with the AI", "R"]] },
+  { g: `Talk to ${PRODUCT_BRAND}`, items: [["Speak your question", "S"], ["Hear every answer read aloud", "R"], ["Talking AI avatar sessions", "R"], ["Live voice and video calls with the AI", "S"]] },
   { g: "Reviews", items: ["Sales call reviews", ["Loom reviews, from the link", "R"], "Ad reviews", "Funnel and page reviews", "VSL reviews", "Webinar reviews", ["Watches the recording itself", "R"]] },
   { g: "Offer and positioning", items: ["Niche and ideal client", "Offer stack", "Unique mechanism", "Price and value logic", "Messaging in your buyer's words"] },
   { g: "Research", items: ["Market research", "Competitor ad breakdowns", "Reads any web page", "Where your buyers hang out", "Who to contact, and how many a day"] },
@@ -390,9 +390,10 @@ const RUNS: { g: string; items: Item[] }[] = [
   { g: "Your command centre", items: ["Everything in one view", "What's waiting for you", "Credits and usage", "Activity across your workspace"] },
   { g: "Control and approvals", items: ["One queue for everything outgoing", "Approve, edit or bin", "Spend caps you set", "Cost shown before it starts", "Practice mode", "Private workspace", "Plain warnings: “This spends money”"] },
 ];
-const RUNS_SOON = RUNS.reduce((n, x) => n + x.items.filter((i) => typeof i !== "string").length, 0);
-const RUNS_LIVE = RUNS.reduce((n, x) => n + x.items.length, 0) - RUNS_SOON;
-const Soon = () => <span className="ml-1 inline-flex -translate-y-px items-center rounded-full bg-[#f1ece2] px-1.5 py-[2px] align-middle text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-[#7a3a12] ring-1 ring-[#e6dccb]">Rolling out</span>;
+const RUNS_SOON = RUNS.reduce((n, x) => n + x.items.filter((i) => typeof i !== "string" && i[1] === "R").length, 0);
+const RUNS_LATER = RUNS.reduce((n, x) => n + x.items.filter((i) => typeof i !== "string" && i[1] === "S").length, 0);
+const RUNS_LIVE = RUNS.reduce((n, x) => n + x.items.length, 0) - RUNS_SOON - RUNS_LATER;
+const Soon = ({ later }: { later?: boolean }) => <span className="ml-1 inline-flex -translate-y-px items-center rounded-full bg-[#f1ece2] px-1.5 py-[2px] align-middle text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-[#7a3a12] ring-1 ring-[#e6dccb]">{later ? "Coming soon" : "Rolling out"}</span>;
 function Inventory() {
   return (
     <div className="mt-12 grid gap-x-10 sm:mt-16 md:grid-cols-2 lg:grid-cols-3">
@@ -402,7 +403,7 @@ function Inventory() {
           <p className="mt-3 text-[14.5px] leading-[1.75] text-[#4a483f] sm:pl-12">
             {items.map((it, i) => {
               const [t, r] = typeof it === "string" ? [it, ""] : it;
-              return <React.Fragment key={t}>{i ? <span aria-hidden="true" className="px-1.5 text-[#b5b1a5]">·</span> : null}<span className={r ? "text-[#7b786d]" : undefined}>{t}{r ? <Soon /> : null}</span></React.Fragment>;
+              return <React.Fragment key={t}>{i ? <span aria-hidden="true" className="px-1.5 text-[#b5b1a5]">·</span> : null}<span className={r ? "text-[#7b786d]" : undefined}>{t}{r ? <Soon later={r === "S"} /> : null}</span></React.Fragment>;
             })}
           </p>
         </article>
@@ -452,7 +453,7 @@ const DAY: [string, string, string, "done" | "wait" | "you"][] = [
   ["09:30", "Reviews your sales call", "Flags the moment the price objection landed, and the line to use next time.", "done"],
   ["11:00", "Builds Thursday's registration page", "Written for your buyer. Publishes when you approve it.", "wait"],
   ["13:00", "Researches three competitors' ads", "Turns what it found into three new angles for your offer.", "done"],
-  ["14:30", "Coaches you through it", "You ask how to answer “I need to think about it”. It talks you through it in chat, in the method. Voice is rolling out.", "you"],
+  ["14:30", "Coaches you through it", "You ask how to answer “I need to think about it”. It talks you through it in chat, in the method. Voice calls are coming soon.", "you"],
   ["16:00", "Cuts two ads from your own footage", "Set up paused in the practice account: no real spend until you connect an account and approve.", "wait"],
   ["18:00", "Drafts follow-ups for today's new leads", "One per lead, from what they told you.", "wait"],
   ["21:00", "Logs the day", "What it did, what it used, and the two things it needs from you tomorrow.", "done"],
@@ -566,6 +567,7 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
           <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
             <p className="max-w-[40rem] text-[17px] leading-relaxed text-[#55534a]">It doesn't just tell you what to do. It does it. Here's every job {PRODUCT_BRAND} takes off your plate, from the first offer to the weekly report, plus {RUNS_SOON} more rolling out.</p>
             <p className="flex items-center gap-2 text-[13px] text-[#66645b]"><span className="inline-flex items-center rounded-full bg-[#f1ece2] px-1.5 py-[2px] text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-[#7a3a12] ring-1 ring-[#e6dccb]">Rolling out</span> Built, being switched on for members now</p>
+            <p className="flex items-center gap-2 text-[13px] text-[#66645b]"><Soon later /> Not switched on yet</p>
           </div>
           <Inventory />
         </div>
