@@ -330,6 +330,11 @@ def _wiring_map():
             if c and aid in oc.AREA_PROVIDER and c not in out and oc.AREA_PROVIDER[aid] in oc.EXCH: out[c] = (oc.AREA_PROVIDER[aid], aid)
     except Exception: pass
     if "meta_ads" in CONN: out["meta_ads"] = ("meta", None)   # Meta Ads has its own Facebook Login for Business flow (api_meta)
+    # connectors-live (2 Dec, t867u "no add-key forms"): the same Facebook login also saves the Page token for Instagram + Facebook
+    # posting (meta_ads._store_token). The card showed only a paste-the-token form; it now gets the one-click button (asking for the
+    # Page posting + inbox permissions, access=social) like every other OAuth card. (The "Slack app" coach card stays a guided form:
+    # Connect with Slack asks for chat:write + incoming-webhook only, not the event scopes that card needs.)
+    if "social_meta" in CONN and "social_meta" not in out: out["social_meta"] = ("meta", None)
     return out
 MIXED = {"email_send": "Use SendGrid or SMTP instead", "notify": "Use Telegram or WhatsApp alerts instead"}   # OAuth for one provider, keys for the others
 def provider_label(p):
@@ -350,6 +355,7 @@ def connect_info(cid, wiring, member, v=None):
            "button": f"Connect with {label}", "connected": has(cid),
            "start": "meta" if p == "meta" else "oauth"}
     if cid in MIXED: out["alt_key"] = MIXED[cid]
+    if cid == "social_meta": out["access"] = "social"   # connectors-live: Page posting + inbox permissions, not the ads set
     if blocked:
         if member: out.update({"status_text": cs.COMING_SOON})
         else: out.update({"status_text": ("Setup needed: " + ", ".join(miss)) if miss else f"Setup needed: waiting on {label} app review (set OPERATOR_PROVIDERS_READY once approved)",
