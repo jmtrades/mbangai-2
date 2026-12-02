@@ -1293,7 +1293,14 @@ def begin(body, purpose="chat", images=0) -> str:
     model = body.get("model")
     est = estimate_request(model, body.get("messages"), body.get("max_tokens"), images=images)
     worst = worst_case_request(model, body.get("messages"), body.get("max_tokens"), images=images)   # item 23: hold the worst case, not the guess
-    worst = tightened_hold(worst)   # round on 53d72055, C-9: after an OVERRUN the hold is the worst case times the worst overrun seen
+    if purpose == PROBE_PURPOSE:
+        # bot fix on 0811935b, N-4: the 1-token key check always settled above its byte-bound hold (real xAI: held $0.000075, cost
+        # $0.000242, x3.23 in 3/3 runs) because the provider adds its own prompt framing and reasoning tokens that max_tokens=1 does
+        # not bound. The probe now holds a realistic floor, and it is never tightened by (nor feeds) the overrun ratio.
+        floor = estimate(model, PROBE_FLOOR_PROMPT_TOKENS, PROBE_FLOOR_COMPLETION_TOKENS)
+        if worst is not None and floor is not None and _dx(floor) > _dx(worst): worst = floor
+    else:
+        worst = tightened_hold(worst)   # round on 53d72055, C-9: after an OVERRUN the hold is the worst case times the worst overrun seen
     return reserve(purpose, est, {"model": model, "max_tokens": body.get("max_tokens")}, provider=PROVIDER, model=model, unit="tokens", hold_usd=worst)
 
 
@@ -1302,11 +1309,15 @@ def finish(rid, body, usage) -> dict:
     cost = cost_from_usage(body.get("model"), usage)
     if cost is None: return unknown(rid, "response usage could not be priced")
     try:   # item 23: a call that settles above its worst-case hold means the bound or the price table is wrong: say so, never hide it
-        held = (_state().get(rid) or {}).get("est_usd")
-        if held is not None and _dx(cost) > _dx(held):
+        _r = _state().get(rid) or {}
+        held = _r.get("est_usd")
+        if held is not None and _dx(cost) > _dx(held) and _r.get("purpose") == PROBE_PURPOSE:
+            # N-4: a key check is not a real workload; its overrun is logged but never tightens later holds or alerts the owner
+            print(f"[ai_ledger] key check {rid} settled above its hold (held ${_dx(held):.6f}, cost ${_dx(cost):.6f}); not counted as an overrun", flush=True)
+        elif held is not None and _dx(cost) > _dx(held):
             print(f"[ai_ledger] OVERRUN: reservation {rid} held ${_dx(held):.6f} but the call cost ${_dx(cost):.6f} (model {body.get('model')}); "
                   "the true cost is committed. Check the pricing table and the worst-case bound.", flush=True)
-            note_overrun(rid, held, cost, body.get("model"))   # C-9: later holds are tightened and the owner is told; a log line alone hid it
+            note_overrun(rid, held, cost, body.get("model"), _r.get("purpose"))   # C-9: later holds are tightened and the owner is told; a log line alone hid it
     except Exception: _sw.note("ai_ledger.finish")
     return commit(rid, cost, usage)
 
@@ -1316,6 +1327,12 @@ def finish(rid, body, usage) -> dict:
 # pass the cap ($0.3318 used on a $0.30 cap against a fake provider). Now the worst overrun ratio seen is kept beside the ledger and
 # every later hold is the worst case times that ratio (never below the worst case), and the owner sees an alert until it is cleared.
 OVERRUN_RATIO_MAX = Decimal("20")
+# N-4: the key check's hold floor (the provider's own framing plus reasoning tokens a max_tokens=1 call can still bill).
+PROBE_FLOOR_PROMPT_TOKENS = 1024
+PROBE_FLOOR_COMPLETION_TOKENS = 512
+# N-4: overrun.json files written by the old key check (no "purpose", a hold below this) are ignored, so the x3.2 ratio they carry
+# stops inflating every hold and the ai_overrun alert stops firing after this fix is deployed.
+LEGACY_PROBE_HOLD_USD = 0.0002
 def _overrun_path() -> Path: return _dir() / "overrun.json"
 
 
@@ -1323,20 +1340,23 @@ def overrun_state() -> dict:
     """{"ratio": float >= 1, "count": int, "last": {...}} from the file beside the ledger; ratio 1.0 when no overrun was ever seen."""
     try:
         d = json.loads(_overrun_path().read_text(encoding="utf-8"))
+        _l = d.get("last") or {}
+        if "purpose" not in _l and float(_l.get("held_usd") or 1) < LEGACY_PROBE_HOLD_USD and int(d.get("count") or 0) <= 1:
+            return {"ratio": 1.0, "count": 0, "last": None}   # N-4: a legacy record from the old key check, not a real overrun
         r = float(d.get("ratio") or 1.0)
         return {"ratio": r if r > 1.0 else 1.0, "count": int(d.get("count") or 0), "last": d.get("last") or None}
     except Exception:
         return {"ratio": 1.0, "count": 0, "last": None}
 
 
-def note_overrun(rid, held, cost, model=None) -> dict:
+def note_overrun(rid, held, cost, model=None, purpose=None) -> dict:
     """Records one overrun (cost > hold): keeps the largest ratio seen, counts it, audits it for the owner. Never raises."""
     try:
         h, c = _dx(held), _dx(cost)
         ratio = min(OVERRUN_RATIO_MAX, (c / h) if h > 0 else OVERRUN_RATIO_MAX)
         st = overrun_state()
         new = {"ratio": float(max(Decimal(str(st["ratio"])), ratio)), "count": st["count"] + 1,
-               "last": {"rid": rid, "held_usd": float(h), "cost_usd": float(c), "model": model, "at": _now()}}
+               "last": {"rid": rid, "held_usd": float(h), "cost_usd": float(c), "model": model, "at": _now(), "purpose": purpose}}
         p = _overrun_path(); p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_name(p.name + f".{os.getpid()}.tmp")
         tmp.write_text(json.dumps(new), encoding="utf-8"); os.replace(tmp, p)
