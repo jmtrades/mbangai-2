@@ -2678,3 +2678,4 @@ Rollback tag: rollback-pre-bot-fix-20261202 -> 0811935b. Each change has a test 
 - N-1: only the app's pre-filled "no screen of its own" template is navigation help. tests/test_botfix_n1_prefilled.py
 - P-3 (partial): sandbox_check polls the label and booking readbacks longer (GHL search lag).
 Not done in this round: K-8..K-13, N-2, N-3, N-8, N-9, P-1, P-4, move_stage wording. Not deployed; no Render/env changes. Not launch-ready.
+- K-12 (batch 2): the workspace's own name is never brand-scrubbed ("MBANG-TEST Clinic" stays as typed). tests/test_botfix_k12_tenant_name.py

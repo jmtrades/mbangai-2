@@ -187,6 +187,8 @@ def client_scrub_text(s, prog=None):
     hosts = []
     def _keep(m): hosts.append(m.group(0)); return f"opaihost{len(hosts) - 1}x"
     s = OWN_HOST.sub(_keep, s)
+    for nm in _own_names():   # K-12: the workspace's own name (typed by its owner, e.g. "MBANG-TEST Clinic") is never scrubbed
+        if nm in s: s = s.replace(nm, _keep(_re.match(r"[\s\S]+", nm)))
     if prog is None:
         try:
             from . import tenancy as _tq
@@ -194,6 +196,14 @@ def client_scrub_text(s, prog=None):
         except Exception: prog = False
     for rx, rep in (_NAME_NET_PROG if prog else _NAME_NET): s = rx.sub(rep, s)
     return _re.sub(r"opaihost(\d+)x", lambda m: hosts[int(m.group(1))] if int(m.group(1)) < len(hosts) else m.group(0), s) if hosts else s
+
+def _own_names():
+    try:
+        from . import tenancy as _tq
+        cur = _tq.current(); t = cur if isinstance(cur, dict) else (_tq.get(cur) if cur else None)
+        nm = str((t or {}).get("name") or "").strip()
+        return [nm] if len(nm) >= 3 and any(h in nm.lower() for h in _NET_HINTS) else []
+    except Exception: return []
 
 def member_json_text(s, prog=None):
     """Member-workspace JSON: owner/author names (client_scrub_text), then vendors, env names and hf ids (whitelabel, master I-4)."""
