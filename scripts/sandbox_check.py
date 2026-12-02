@@ -169,7 +169,7 @@ class Check:
         email = f"test+{self.n}@example.invalid"
         m = self.turn(f"add {email} to GHL tagged {TAG}"); self.decide_all()
         cid = None
-        for _ in range(10):      # search is eventually consistent: find the id once, then read back BY ID
+        for _ in range(24):      # search is eventually consistent (seen > 15 s on the sandbox): find the id once, then read back BY ID
             code, j = self.api("POST", "/contacts/search", body={"locationId": self.loc, "pageLimit": 20, "page": 1, "query": email})
             hit = [c for c in (j.get("contacts") or []) if (c.get("email") or "").lower() == email]
             if hit: cid = hit[0]["id"]; break
@@ -194,9 +194,12 @@ class Check:
         self.decide_all()
         import datetime as dt
         s = dt.datetime.fromisoformat(str(p["start"]).replace("Z", "+00:00"))
-        code, j = self.api("GET", "/calendars/events", params={"locationId": self.loc, "calendarId": p["calendar_id"],
-                                                              "startTime": int((s - dt.timedelta(hours=1)).timestamp() * 1000), "endTime": int((s + dt.timedelta(hours=2)).timestamp() * 1000)})
-        mine = [e for e in (j.get("events") or []) if e.get("contactId") == self.contact_id]
+        for _ in range(10):   # P-3: the approved booking runs in the background; poll the readback for up to 15 s instead of reading once
+            code, j = self.api("GET", "/calendars/events", params={"locationId": self.loc, "calendarId": p["calendar_id"],
+                                                                  "startTime": int((s - dt.timedelta(hours=1)).timestamp() * 1000), "endTime": int((s + dt.timedelta(hours=2)).timestamp() * 1000)})
+            mine = [e for e in (j.get("events") or []) if e.get("contactId") == self.contact_id]
+            if mine: break
+            self.sleep(1.5)
         self.row("book", "PASS" if mine else "FAIL", f"GET /calendars/events -> {code}, {len(mine)} appointment(s) for the test contact at {p['start']}; toNotify sent = false; card said 'Nobody is notified'")
 
     def step_chat(self):

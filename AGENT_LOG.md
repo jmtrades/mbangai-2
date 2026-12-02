@@ -2661,3 +2661,20 @@ Tests corrected, on purpose: test_master_final_batch2 (slot text), test_ai_ledge
 Not done: the real-model runs (C-3, C-4, C-5, S4): paid, and the ledger needs a named price verifier; $0 spent. sandbox_check.py has
 only run against the stand-in. Other Chrome launches (browser_service, agentpc, funnel_qa, screens, inhouse_ad) are not behind the pin
 proxy: C-7 named browse.py and yt-dlp only. Not deployed; master, main, staging, live and the rollback tags untouched. Not launch-ready.
+
+## 2026-12-02 — Grok Bot (for Junior), branch windows-local-setup from 0811935b (Claude unavailable; launch-day subset)
+Rollback tag: rollback-pre-bot-fix-20261202 -> 0811935b. Each change has a test that fails on 0811935b and passes now.
+- N-4: the startup key probe holds a fixed small floor and never feeds the overrun ratio; legacy probe overrun files are ignored (no 3x
+  reservations, no overspend alert on deploy). tests/test_botfix_n4_probe_hold.py
+- C-1/P-2: after one provider error the supplier is re-checked after 1 s, backing off (2, 4 ... up to the old window) only on repeated
+  failures. tests/test_botfix_p2_recheck.py
+- K-2..K-7 backend + N-5: one badge per card (Not connected / Saved, not tested yet / Connected · tested <time> / Error: <reason> · <time>),
+  plain test messages (never a bare exception name, never a stored value), a 20 s test deadline, the GHL env-missing message, "(optional)"
+  once, distinct titles (two Stripe cards say how they differ), groups, platform-only cards hidden from client workspaces, live/practice
+  per area on each card; Square's test calls /v2/locations and live can't be switched on until a test passed. tests/test_botfix_connections.py
+  (tests/exec_fakes.py marks a passing test before switching such an area live.)
+- K-1 + UI: a Connections page (#/connections, #/connectors, #/integrations), pinned in the sidebar for owner and member, grouped cards,
+  server badge updates without reload, always re-lists after Test, Live/Practice switch per area. tests/test_botfix_k1_connections_page.py
+- N-1: only the app's pre-filled "no screen of its own" template is navigation help. tests/test_botfix_n1_prefilled.py
+- P-3 (partial): sandbox_check polls the label and booking readbacks longer (GHL search lag).
+Not done in this round: K-8..K-13, N-2, N-3, N-8, N-9, P-1, P-4, move_stage wording. Not deployed; no Render/env changes. Not launch-ready.
