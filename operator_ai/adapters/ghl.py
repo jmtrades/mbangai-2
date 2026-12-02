@@ -342,6 +342,18 @@ def _book_lines(a, args):
     out.append(BN.line(args["notify"]))
     return out
 
+def _move_names(a, opp_id, stage_id):
+    """The deal's name, its current stage's name and the target stage's name (each falls back to the raw id), read before the move."""
+    stages, deal, cur = {}, opp_id, ""
+    try:
+        for p in a.pipelines(): stages.update({s["id"]: s["name"] for s in p.get("stages") or []})
+    except Exception: pass
+    try:
+        o = next((o for o in a.opportunities() if o.get("id") == opp_id), None)
+        if o: deal, cur = o.get("name") or opp_id, o.get("pipelineStageId") or ""
+    except Exception: pass
+    return deal, (stages.get(cur, cur) or "an unknown stage"), stages.get(stage_id, stage_id)
+
 def _policy_class(action, notify=False):
     """S9: the same classification the executor hub uses (exec_hub.ghl_class): read / internal / person."""
     try:
@@ -367,6 +379,7 @@ def propose(action, args, by, why=""):
         notify = args["notify"] = BN.resolve(raw.get("notify"))
     body = f"GoHighLevel change ({a.mode}): {action}\n\n" + "\n".join(f"- {k}: {v}" for k, v in args.items()) + (f"\n\nWhy: {why}" if why else "")
     if action == "book": body += "\n\n" + "\n".join(_book_lines(a, args))
+    if action == "move_stage": body += "\n\nChange: Move {} from {} to {}".format(*_move_names(a, args["opp_id"], args["stage_id"]))
     who = " ".join(x for x in (args.get("first"), args.get("last")) if x).strip()   # A19: the full recipient, not just "Test"
     to = f"{who} <{args['email']}>" if who and args.get("email") else who or args.get("email") or args.get("contact_id") or "-"
     qid = db.enqueue(None, "ghl", "ghl-change", f"GoHighLevel ({'LIVE' if a.mode == 'live' else 'mock'})", to,
@@ -383,7 +396,11 @@ def apply(queue_row):
         s = meta["slot"]; act = {"action": "book", "args": {"calendar_id": s.get("calendarId") or CAL["id"], "contact_id": "", "start": s["start"], "end": s["end"], "title": "Strategy call (DEMO caller)", "notify": False}}
     if act.get("action") not in ACTIONS: return "nothing to apply"
     a = adapter()
+    moved = _move_names(a, act["args"].get("opp_id"), act["args"].get("stage_id")) if act["action"] == "move_stage" else None
     res = getattr(a, act["action"])(**act["args"])
+    if moved:   # the delivery line names the deal and both stages, never the raw GoHighLevel JSON
+        db.audit(queue_row.get("decided_by") or "owner", "ghl_change_applied", f"queue:{queue_row['id']}", f"move_stage ({a.mode})")
+        return f"Applied on the {'LIVE' if a.mode == 'live' else 'MOCK'} GoHighLevel adapter: Moved {moved[0]} from {moved[1]} to {moved[2]}."
     db.audit(queue_row.get("decided_by") or "owner", "ghl_change_applied", f"queue:{queue_row['id']}", f"{act['action']} ({a.mode})")
     if act["action"] == "create_contact" and a.mode == "live" and isinstance(res, dict) and res.get("new") is False:   # S13: say it was linked, not created
         nm = " ".join(x for x in (res.get("firstName"), res.get("lastName")) if x).strip() or res.get("contactName") or res.get("email") or "an existing contact"

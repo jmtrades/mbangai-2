@@ -231,7 +231,11 @@ def fast(text, tid, user):
         t = rest                                                                                                    # a job with the rule attached: route the job
     elif R_AUTOSEND.search(t): return go("ex_permission", auto_send=True, area=area_from_text(t))
     if R_PERM.search(t) and area_from_text(t): return go("ex_permission", area=area_from_text(t))
-    if R_CONNECT.search(t) and not re.search(r"\b(?:meta|facebook ads|fb ads)\b", t, re.I) and area_from_text(t): return go("ex_connect", area=area_from_text(t))
+    from . import agent_integrations as _ai   # K-8: "connect my Notion" / "connect Square" is that card, not a generic one
+    _named = _ai.named_area(t) if re.search(r"^\s*(?:please\s+)?(?:connect|set ?up|link|hook up|reconnect)\b", t, re.I) and len(t) < 120 else None
+    if (R_CONNECT.search(t) or _named) and not re.search(r"\b(?:meta|facebook ads|fb ads)\b", t, re.I):
+        _aid = _named or _ai.named_area(t) or area_from_text(t)
+        if _aid: return go("ex_connect", area=_aid)
     if NOT_ASK.search(t): return None
     if R_GADS_PAUSE.search(t): return go("gads_pause")
     if R_GADS_PERF.search(t): return go("gads_perf")
@@ -310,7 +314,9 @@ def _load_area_chat():
         if hasattr(m, "chat") and not getattr(m, "_chat_on", False): m.chat(sys.modules[__name__]); m._chat_on = True
 
 def register():
-    _load_area_chat(); agent.TOOLS.update(TOOLS); agent.LABELS.update(LABELS)
+    import sys
+    from . import agent_integrations as _ai   # K-8: every named integration with a card reaches its own ops from chat
+    _load_area_chat(); _ai.register(sys.modules[__name__]); agent.TOOLS.update(TOOLS); agent.LABELS.update(LABELS)
     from . import goals as _g
     agent.TOOLS.update(_g.TOOLS_CHAT); agent.LABELS.update({k: "Goal run" for k in _g.TOOLS_CHAT})
 

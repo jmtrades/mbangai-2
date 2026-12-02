@@ -1108,9 +1108,14 @@ def weekly_report(member, now=None, queue=True):
             if d["status"] in ("queued", "waiting"): needs.append(line)
         if jr["status"] in ("running",): nexts.append(f"{jr['name']}: next check {time.strftime('%a %d %b', time.gmtime(jr['next_check']))}.")
         if jr["status"] in ("needs_member", "blocked"): needs.append(f"{jr['name']}: {(_j(jr['blocked'], {}) or {}).get('reason') or 'waiting for you'}.")
-    rep = {"did": did, "worked": worked, "killed": killed, "scaling": scaling, "next": nexts, "needs_you": needs, "provenance": prov}
+    try:   # K-8: each connected integration gets a line from a read of it (or "connected, nothing to report")
+        from . import agent_integrations as _ai
+        tools = [x["line"] for x in _ai.weekly_lines({"role": "owner", "username": member})]
+    except Exception: tools = []
+    rep = {"did": did, "worked": worked, "killed": killed, "scaling": scaling, "next": nexts, "needs_you": needs, "provenance": prov, "tools": tools}
     if queue and any(rep[k] for k in ("did", "worked", "killed", "scaling", "needs_you")):
-        sec = [("What I did", did), ("What worked", worked), ("What I stopped", killed), ("What I'm scaling", scaling), ("What's next", nexts), ("What needs you", needs)]
+        sec = [("What I did", did), ("What worked", worked), ("What I stopped", killed), ("What I'm scaling", scaling), ("What's next", nexts), ("What needs you", needs),
+               ("Your connected tools", tools)]
         body = "\n\n".join(f"{h}\n" + "\n".join(f"- {x}" for x in xs) for h, xs in sec if xs)
         rep["queue_id"] = db.enqueue(None, "operator_brain", "weekly operator report", "internal (not sent)", member, "Your weekly operator report", body,
                                      meta={"report": True, "internal": True, "prospect_facing": False, "provenance": prov})

@@ -207,12 +207,13 @@ class PlaywrightDriver:
 
     def _launch(self, pw):
         errs = []
+        from .. import pin_proxy   # N-3: Chrome AND route.fetch go through the pin proxy; no second lookup of a checked name
         args = ["--disable-extensions", "--no-first-run", "--disable-sync", "--mute-audio", "--disable-background-networking",
-                "--disable-features=PasswordManagerOnboarding,AutofillServerCommunication,Translate", "--password-store=basic"]
+                "--disable-features=PasswordManagerOnboarding,AutofillServerCommunication,Translate", "--password-store=basic", *pin_proxy.hardening_args()]
         for ch in _channels():
             try:
                 kw = dict(headless=True, viewport={"width": self.viewport[0], "height": self.viewport[1]}, accept_downloads=False,
-                          service_workers="block", permissions=[], args=args)
+                          service_workers="block", permissions=[], args=args, proxy=pin_proxy.playwright_proxy())
                 if ch.startswith("/") or ch.endswith(".exe"): kw["executable_path"] = ch
                 elif ch != "chromium": kw["channel"] = ch
                 ctx = pw.chromium.launch_persistent_context(str(self.profile), **kw)

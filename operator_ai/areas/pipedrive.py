@@ -79,13 +79,21 @@ def run_update(h, p, ctx):
     d = (h.req("PUT", f"{_base(ctx)}/{KINDS[k]}/{rid}", headers=_H(ctx), json_body=body) or {}).get("data") or {}
     return {"kind": k, "id": d.get("id") or int(rid)}
 
+def run_deals(h, p, ctx):
+    """K-8 weekly report / chat: open deals (read only), newest first."""
+    j = h.req("GET", f"{_base(ctx)}/deals", headers=_H(ctx), params={"status": "open", "limit": 100, "sort": "update_time DESC"}) or {}
+    return {"deals": [{"id": d.get("id"), "title": d.get("title"), "value": d.get("value"), "currency": d.get("currency"),
+                       "stage": d.get("stage_id"), "updated": d.get("update_time")} for d in j.get("data") or []]}
+
 def practice(method, url, body):
+    if url.endswith("/deals") and method == "GET": return {"data": []}
     if url.endswith("/users/me"): return {"data": {"id": 1, "email": "practice@example.invalid"}}
     if url.endswith("/itemSearch"): return {"data": {"items": []}}
     return {"data": {"id": 101}}
 
 hub.area("pipedrive", "Pipedrive", "pipedrive", {
     "find": {"gate": None, "run": run_find, "describe": lambda p: f"Search Pipedrive for '{p.get('term')}' (read only)"},
+    "deals": {"gate": None, "run": run_deals, "describe": lambda p: "Read your open Pipedrive deals (read only)"},
     "create": {"gate": "write", "run": run_create, "describe": lambda p: f"Create a Pipedrive {p.get('kind')} '{p.get('name') or p.get('title') or p.get('subject')}'"},
     "update": {"gate": "write", "run": run_update, "describe": lambda p: f"Update Pipedrive {p.get('kind')} {p.get('id')}"},
 }, practice, live_note="Each write waits for your approval.", test=_t)

@@ -1,0 +1,482 @@
+"""K-8 (round on 0811935b): every integration that has a card on the Connections page is reachable from chat.
+
+A message that names an integration ("add a page to my Notion", "make a £50 Square payment link", "add x@y to my Mailchimp list")
+is routed here before the generic words (so "Square payment link" is Square's, not Stripe's). Each intent maps to one of that
+area's own ops and goes through hub.propose, so the gate, the approval card (R1) and practice/live labelling are the hub's, unchanged.
+ - not connected: that area's Connect card and one honest sentence; nothing runs;
+ - an op needs an id (audience, base, board, workspace...): taken from the area's own read op (the only one, or the one named in
+   the message), otherwise the choices are shown and the owner is asked; nothing is guessed;
+ - named but no intent matched: the area's card plus what it can do here. Never "I can't" about an integration that has a card.
+Writing requests that merely mention a platform ("write me a LinkedIn post", "I tried to open Canva, so write captions") are left alone."""
+import re
+from . import exec_hub as hub
+
+# Order matters: the more specific name first (Pinterest Ads before Pinterest, Outlook calendar before Outlook mail).
+NAMES = [
+    ("pinterest_ads", r"pinterest ads?"), ("pinterest", r"pinterest"),
+    ("linkedin_ads", r"linked ?in ads?"), ("linkedin", r"linked ?in"),
+    ("microsoft_calendar", r"outlook calendar|(?:microsoft|office) ?365 calendar|m365 calendar|microsoft calendar|outlook\b(?=.{0,40}\b(?:calendar|diary|meetings?|events?)\b)"),
+    ("microsoft_files", r"one ?drive|sharepoint"),
+    ("microsoft_teams", r"microsoft teams|ms teams|(?:in|on|to) teams(?= channel| chat|\s*$|[.?!,:])"),
+    ("microsoft_mail", r"outlook(?: mail| email| inbox)?|(?:microsoft|office) ?365 (?:mail|email|inbox)"),
+    ("notion", r"notion"), ("airtable", r"air ?table"), ("clickup", r"click ?up"), ("asana", r"asana"),
+    ("monday", r"monday\.com|monday (?:boards?|items?|workspace|account)"),
+    ("dropbox", r"drop ?box"), ("mailchimp", r"mail ?chimp"), ("klaviyo", r"klaviyo"),
+    ("kit", r"convert ?kit|kit\.com|kit (?:subscribers?|tags?|broadcasts?|account|list)|(?:in|to|into|on|from) (?:my )?kit(?= list| account|\s*$|[.?!,])"),
+    ("typeform", r"type ?form"), ("close", r"close\.com|close\.io|close crm"), ("salesforce", r"sales ?force|sfdc"),
+    ("pipedrive", r"pipe ?drive"), ("keap", r"keap|infusionsoft"), ("activecampaign", r"active ?campaign"),
+    ("clickfunnels", r"click ?funnels?"), ("community_discord", r"discord"),
+    ("paypal_pay", r"pay ?pal"),
+    ("square_pay", r"square(?= (?:payment|checkout|invoice|link|account|customer|refund|pay|up)\b)|(?:in|on|with|via|through|from|using) (?:my )?square\b"),
+    ("quickbooks", r"quick ?books|qbo"), ("xero", r"xero"), ("whop", r"whop"), ("canva", r"canva"), ("vimeo", r"vimeo"),
+    ("tiktok_content", r"tik ?tok (?:account|videos?|posts?|profile|inbox|drafts?)|(?:to|on) (?:my )?tik ?tok\b(?! ads?)"),
+    ("figma", r"figma"),
+]
+_NAMES = [(a, re.compile(rf"\b(?:{w})", re.I)) for a, w in NAMES]
+
+def named_area(t):
+    """The integration the message names, or None."""
+    hub.load_areas()
+    for aid, rx in _NAMES:
+        if aid in hub.AREAS and rx.search(t or ""): return aid
+    return None
+
+# ------------------------------------------------------------------ text helpers
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+_Q = re.compile(r"[\"“]([^\"”]{2,160})[\"”]|‘([^’]{2,160})’|(?:^|[\s(:])'([^']{2,160})'(?=$|[\s.,!?):])")
+_CALLED = re.compile(r"\b(?:called|named|titled)\s+(.+?)(?=\s+(?:to|in|on|into|for|under|with|at)\b|[.?!,]|$)", re.I)
+_MONEY = re.compile(r"([£$€])\s?(\d{1,6}(?:[.,]\d{1,2})?)|(\d{1,6}(?:\.\d{1,2})?)\s?(gbp|usd|eur|pounds?|quid|dollars?|euros?)\b", re.I)
+_CUR = {"£": "GBP", "$": "USD", "€": "EUR", "gbp": "GBP", "usd": "USD", "eur": "EUR", "pound": "GBP", "pounds": "GBP", "quid": "GBP",
+        "dollar": "USD", "dollars": "USD", "euro": "EUR", "euros": "EUR"}
+READ = re.compile(r"\b(?:list|show|see|view|pull|get|read|check|what(?:'s| is| are)?|which|how many|find|search|look ?up|any)\b", re.I)
+WRITING = re.compile(r"\b(?:write|draft|rewrite|caption|captions|ideas?|script|copy(?:writing)?|hooks?|improve|tips|advice|strategy|plan|"
+                     r"how (?:do|can|should|to)|why|should i|is it worth|vs\.?|versus|compare|best way|teach|explain)\b", re.I)
+ACTION = re.compile(r"\b(?:add|create|make|put|send|post|publish|sync|push|update|log|list|show|pull|read|check|get|find|search|upload|share|"
+                    r"export|import|move|pause|stop|cancel|invoice|charge|bill|subscribe|tag|book|schedule|open up|set up)\b", re.I)
+
+def quoted(t):
+    m = _Q.search(t or "")
+    if m: return next(g for g in m.groups() if g).strip()
+    m = _CALLED.search(t or "")
+    return m.group(1).strip(" '\"") if m else ""
+
+def money(t):
+    m = _MONEY.search(t or "")
+    if not m: return None, None
+    if m.group(1): return float(m.group(2).replace(",", ".")), _CUR[m.group(1)]
+    return float(m.group(3)), _CUR.get(m.group(4).lower(), "USD")
+
+def after_colon(t):
+    m = re.search(r":\s*(.{3,})$", t or "", re.S)
+    return m.group(1).strip() if m else ""
+
+def hex32(t):
+    m = re.search(r"([0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12})(?![0-9a-f])", (t or "").lower())
+    return m.group(1).replace("-", "") if m else ""
+
+class Ask(Exception):
+    """The op needs something only the owner can say (a page link, a table name). Shown as a question; nothing runs."""
+    def __init__(self, q, rows=None, cols=None, title=""): super().__init__(q); self.rows, self.cols, self.title = rows, cols, title
+
+# id resolution from the area's own read op: the only row, or the row named in the message
+def resolve(turn, user, aid, op, rows_key, what, idk="id", namek="name", payload=None):
+    a = hub.propose(aid, op, payload or {}, user, turn.tid)
+    if a["status"] != "done": raise Ask((a.get("error") or {}).get("message") or f"I couldn't read your {what}s just now.")
+    rows = a["result"].get(rows_key) or []
+    if len(rows) == 1: return rows[0]
+    low = (turn.user_text or "").lower()
+    hit = [r for r in rows if str(r.get(namek) or "").strip() and str(r.get(namek)).lower() in low]
+    if len(hit) == 1: return hit[0]
+    if not rows: raise Ask(f"You don't have any {what}s there yet. Create one first, then ask again.")
+    raise Ask(f"Which {what}? Say it again with the {what}'s name, for example \"…to {rows[0].get(namek)}\".",
+              rows=[{"name": r.get(namek), "id": r.get(idk)} for r in rows[:20]], cols=[["name", what.capitalize()], ["id", "Id"]], title=f"Your {what}s")
+
+# ------------------------------------------------------------------ intents: (regex, op, builder(turn, user) -> payload)
+def _title(turn, what):
+    t = quoted(turn.user_text)
+    if not t: raise Ask(f"What should the {what} be called? Put the name in quotes, e.g. 'Add a {what} called \"Launch plan\"'.")
+    return t
+
+def _email(turn):
+    m = EMAIL.search(turn.user_text or "")
+    if not m: raise Ask("Which email address? Include it in the message.")
+    return m.group(0)
+
+def b_notion_page(turn, user):
+    title = _title(turn, "page"); t = turn.user_text
+    pid = hex32(t)
+    if not pid: raise Ask("Which Notion page should it go under? Paste that page's link (in Notion: Share → Copy link). Notion only lets me write to pages you shared with MBang AI.")
+    key = "database_id" if re.search(r"\b(?:database|table|row|entry)\b", t, re.I) else "page_id"
+    return {"title": title, key: pid, "text": after_colon(t) if ":" in t else ""}
+
+def b_notion_query(turn, user):
+    did = hex32(turn.user_text)
+    if not did: raise Ask("Which Notion database? Paste its link (Share → Copy link).")
+    return {"database_id": did, "limit": 25}
+
+def b_airtable_row(turn, user):
+    base = resolve(turn, user, "airtable", "list_bases", "bases", "base")
+    m = re.search(r"\b(?:table|sheet)\s+[\"'“‘]?([\w][\w &'-]{0,60}?)[\"'”’]?(?=\s+(?:in|on|of|at)\b|[.?!,]|$)", turn.user_text or "", re.I)
+    if not m: raise Ask(f"Which table in {base['name']}? Say 'add … to table Leads'.")
+    return {"base_id": base["id"], "table": m.group(1).strip(), "fields": {"Name": _title(turn, "row")}}
+
+def b_asana_task(turn, user):
+    ws = resolve(turn, user, "asana", "list_workspaces", "workspaces", "workspace", idk="gid")
+    return {"workspace_id": ws["gid"], "name": _title(turn, "task")}
+
+def b_clickup_task(turn, user):
+    m = re.search(r"/li/(\d+)|/l/(?:li/)?(\d+)|\blist(?: id)?\s+(\d{4,})", turn.user_text or "", re.I)
+    if not m: raise Ask("Which ClickUp list? Paste the list's link (open the list in ClickUp, copy the address).")
+    return {"list_id": next(g for g in m.groups() if g), "name": _title(turn, "task")}
+
+def b_monday_item(turn, user):
+    b = resolve(turn, user, "monday", "list_boards", "boards", "board")
+    return {"board_id": b["id"], "name": _title(turn, "item")}
+
+def b_mailchimp_member(turn, user):
+    au = resolve(turn, user, "mailchimp", "list_audiences", "audiences", "audience")
+    return {"email": _email(turn), "list_id": au["id"], "consent": bool(re.search(r"\b(?:opted in|signed up|consented|gave consent)\b", turn.user_text, re.I))}
+
+def b_klaviyo(turn, user):
+    if re.search(r"\b(?:opted in|signed up|consented|gave consent)\b", turn.user_text, re.I):
+        li = resolve(turn, user, "klaviyo", "list_lists", "lists", "list")
+        return ("subscribe", {"email": _email(turn), "list_id": li["id"], "consent": True})
+    return ("upsert_profile", {"email": _email(turn)})
+
+def b_kit(turn, user):
+    nm = re.search(r"\b(?:first name|name)\s+(?:is\s+)?([A-Z][a-z]+)", turn.user_text or "")
+    return {"email": _email(turn), **({"first_name": nm.group(1)} if nm else {})}
+
+def b_typeform_responses(turn, user):
+    f = resolve(turn, user, "typeform", "list_forms", "forms", "form", namek="title")
+    return {"form_id": f["id"], "limit": 25}
+
+def b_close_lead(turn, user): return {"name": _title(turn, "lead")}
+def b_close_find(turn, user): return {"query": quoted(turn.user_text) or ""}
+
+def b_sf_query(turn, user):
+    t = turn.user_text or ""
+    obj = next((o for o, w in (("Opportunity", r"opportunit|deals?"), ("Contact", r"contacts?"), ("Account", r"accounts?"), ("Lead", r"leads?"))
+                if re.search(rf"\b(?:{w})", t, re.I)), "Lead")
+    fields = {"Opportunity": "Id, Name, StageName, Amount", "Contact": "Id, Name, Email", "Account": "Id, Name", "Lead": "Id, Name, Company, Status"}[obj]
+    return {"soql": f"SELECT {fields} FROM {obj} ORDER BY LastModifiedDate DESC LIMIT 20"}
+
+def b_sf_lead(turn, user):
+    name = _title(turn, "lead"); parts = name.split()
+    f = {"LastName": parts[-1], "Company": quoted(re.sub(re.escape(name), "", turn.user_text or "", count=1)) or name}
+    if len(parts) > 1: f["FirstName"] = " ".join(parts[:-1])
+    m = EMAIL.search(turn.user_text or "")
+    if m: f["Email"] = m.group(0)
+    return {"object": "Lead", "fields": f}
+
+def b_pd_create(turn, user):
+    t = turn.user_text or ""
+    if re.search(r"\b(?:person|contact)\b", t, re.I):
+        p = {"kind": "person", "name": _title(turn, "person")}
+        m = EMAIL.search(t)
+        if m: p["email"] = m.group(0)
+        return p
+    if re.search(r"\b(?:organi[sz]ation|company|org)\b", t, re.I): return {"kind": "organization", "name": _title(turn, "organisation")}
+    p = {"kind": "deal", "title": _title(turn, "deal")}
+    v, cur = money(t)
+    if v is not None: p.update(value=v, currency=cur)
+    return p
+
+def b_pd_find(turn, user):
+    term = quoted(turn.user_text) or (EMAIL.search(turn.user_text or "") or [None])[0]
+    if not term: raise Ask("What should I search Pipedrive for? Put a name in quotes.")
+    return {"term": term}
+
+def b_email_only(turn, user): return {"email": _email(turn)}
+
+def b_discord_post(turn, user):
+    text = after_colon(turn.user_text) or quoted(turn.user_text)
+    if not text: raise Ask("What should the Discord message say? Put it after a colon, e.g. 'post to #general on Discord: Live Q&A at 6pm'.")
+    ch = resolve(turn, user, "community_discord", "list_channels", "channels", "channel")
+    return {"channel_id": ch["id"], "content": text}
+
+def b_board(turn, user): return {"name": _title(turn, "board")}
+
+def b_campaign_pause(aid, rows_key):
+    def b(turn, user):
+        c = resolve(turn, user, aid, "list_campaigns", rows_key, "campaign")
+        return {"campaign_id": c["id"]}
+    return b
+
+def b_linkedin_post(turn, user):
+    text = after_colon(turn.user_text) or quoted(turn.user_text)
+    if not text: raise Ask("What should the LinkedIn post say? Put the text after a colon, e.g. 'post this to my LinkedIn: …'. If you want me to write it first, say 'write a LinkedIn post about …'.")
+    return {"text": text}
+
+def b_pay_link(currency_default):
+    def b(turn, user):
+        v, cur = money(turn.user_text)
+        if v is None: raise Ask("For how much? Say the amount, e.g. '£50'.")
+        return {"amount": v, "currency": cur or currency_default, "name": quoted(turn.user_text) or "Payment", "description": quoted(turn.user_text) or ""}
+    return b
+
+def b_named_contact(turn, user):
+    p = {"name": _title(turn, "customer")}
+    m = EMAIL.search(turn.user_text or "")
+    if m: p["email"] = m.group(0)
+    return p
+
+def b_canva_design(turn, user): return {"title": _title(turn, "design"), "type": "presentation" if re.search(r"\b(?:presentation|slides?|deck)\b", turn.user_text, re.I) else "doc"}
+
+def b_figma(turn, user):
+    m = re.search(r"figma\.com/(?:file|design|proto)/([A-Za-z0-9]{10,})", turn.user_text or "")
+    if not m: raise Ask("Which Figma file? Paste its link.")
+    return {"file_key": m.group(1)}
+
+def b_dropbox_share(turn, user):
+    m = re.search(r"(/[\w ./-]+\.\w{1,6})", turn.user_text or "")
+    if not m: raise Ask("Which Dropbox file? Give its path, e.g. /Clients/proposal.pdf.")
+    return {"path": m.group(1).strip()}
+
+def b_ms_draft(turn, user):
+    to = EMAIL.findall(turn.user_text or "")
+    if not to: raise Ask("Who is the Outlook email to? Include their email address.")
+    m = re.search(r"\babout\s+(.+?)(?:[.?!]|$)", turn.user_text or "", re.I)
+    subj = quoted(turn.user_text) or (m.group(1).strip() if m else "")
+    if not subj: raise Ask("What's the subject? Say 'about …' or put it in quotes.")
+    return {"to": to, "subject": subj[:200], "body": after_colon(turn.user_text)}
+
+def b_teams_post(turn, user):
+    t = turn.user_text or ""
+    m = re.search(r"teams\.microsoft\.com/l/channel/([^/\s]+)/[^?\s]*\?[^\s]*groupId=([0-9a-f-]{36})", t, re.I)
+    if not m: raise Ask("Which Teams channel? Paste the channel's link (in Teams: … next to the channel → Get link to channel).")
+    import urllib.parse
+    text = after_colon(re.sub(r"https?://\S+", "", t)) or quoted(t)
+    if not text: raise Ask("What should the Teams message say? Put it after a colon.")
+    return {"team_id": m.group(2), "channel_id": urllib.parse.unquote(m.group(1)), "text": text}
+
+def b_onedrive_upload(turn, user):
+    body = after_colon(turn.user_text)
+    if not body: raise Ask("What should the file contain? Put the text after a colon, e.g. 'save to my OneDrive as notes.txt: …'.")
+    m = re.search(r"\bas\s+([\w -]{1,60}\.(?:txt|md|csv))\b", turn.user_text or "", re.I)
+    return {"path": f"MBang AI/{(m.group(1) if m else 'note.txt').strip()}", "content": body}
+
+def b_none(turn, user): return {}
+
+ADD = r"\b(?:add|create|make|new|put|start|set up|log|save|open)\b"
+INTENTS = {
+    "notion": [(ADD + r".{0,60}\b(?:page|note|doc|row|entry)\b", "create_page", b_notion_page),
+               (READ.pattern + r".{0,40}\b(?:database|rows|table)\b", "query_database", b_notion_query)],
+    "airtable": [(ADD + r".{0,60}\b(?:row|record|entry|line)\b", "create_records", b_airtable_row),
+                 (READ.pattern + r".{0,40}\b(?:bases?|tables?)\b", "list_bases", b_none)],
+    "asana": [(ADD + r".{0,60}\btasks?\b", "create_task", b_asana_task), (READ.pattern + r".{0,40}\bworkspaces?\b", "list_workspaces", b_none)],
+    "clickup": [(ADD + r".{0,60}\btasks?\b", "create_task", b_clickup_task), (READ.pattern + r".{0,40}\b(?:workspaces?|spaces?)\b", "list_workspaces", b_none)],
+    "monday": [(ADD + r".{0,60}\b(?:item|task|row|pulse)\b", "create_item", b_monday_item), (READ.pattern + r".{0,40}\bboards?\b", "list_boards", b_none)],
+    "dropbox": [(r"\b(?:share|link)\b", "share_link", b_dropbox_share), (READ.pattern + r".{0,40}\b(?:files?|folders?)\b", "list_folder", b_none)],
+    "mailchimp": [(r"\b(?:add|subscribe|put|sign up|import)\b[^?]{0,80}@", "upsert_member", b_mailchimp_member),
+                  (READ.pattern + r".{0,40}\b(?:audiences?|lists?|subscribers?|contacts?)\b", "list_audiences", b_none)],
+    "klaviyo": [(r"\b(?:add|subscribe|put|sign up|import)\b[^?]{0,80}@", None, b_klaviyo),
+                (READ.pattern + r".{0,40}\blists?\b", "list_lists", b_none)],
+    "kit": [(r"\b(?:add|subscribe|put|sign up|import)\b[^?]{0,80}@", "upsert_subscriber", b_kit), (READ.pattern + r".{0,40}\btags?\b", "list_tags", b_none)],
+    "typeform": [(READ.pattern + r".{0,40}\b(?:responses?|submissions?|answers?|entries)\b", "read_responses", b_typeform_responses),
+                 (READ.pattern + r".{0,40}\bforms?\b", "list_forms", b_none)],
+    "close": [(ADD + r".{0,60}\bleads?\b", "create_lead", b_close_lead), (READ.pattern + r".{0,40}\bleads?\b", "find_leads", b_close_find)],
+    "salesforce": [(ADD + r".{0,60}\bleads?\b", "create_record", b_sf_lead), (READ.pattern + r".{0,40}\b(?:leads?|opportunit\w+|deals?|contacts?|accounts?)\b", "query", b_sf_query)],
+    "pipedrive": [(ADD + r".{0,60}\b(?:deal|person|contact|organi[sz]ation|company|org)\b", "create", b_pd_create),
+                  (READ.pattern + r".{0,30}\b(?:open |my |the )?deals\b(?![^?]{0,20}[\"“'])", "deals", b_none),
+                  (READ.pattern + r".{0,60}", "find", b_pd_find)],
+    "keap": [(r"\b(?:add|create|put|import|save)\b[^?]{0,80}@", "upsert_contact", b_email_only), (READ.pattern + r"[^?]{0,80}@", "find_contacts", b_email_only)],
+    "activecampaign": [(r"\b(?:add|create|put|import|save|sync)\b[^?]{0,80}@", "upsert_contact", b_email_only), (READ.pattern + r"[^?]{0,80}@", "find_contact", b_email_only)],
+    "clickfunnels": [(r"\b(?:add|create|put|import|save)\b[^?]{0,80}@", "upsert_contact", b_email_only), (READ.pattern + r".{0,40}\bcontacts?\b", "list_contacts", b_none)],
+    "community_discord": [(r"\b(?:post|send|announce|share)\b", "post_message", b_discord_post), (READ.pattern + r".{0,40}\bchannels?\b", "list_channels", b_none)],
+    "pinterest": [(ADD + r".{0,60}\bboard\b", "create_board", b_board), (READ.pattern + r".{0,40}\bboards?\b", "list_boards", b_none)],
+    "pinterest_ads": [(r"\b(?:pause|stop|turn off)\b", "pause_campaign", b_campaign_pause("pinterest_ads", "campaigns")), (READ.pattern, "list_campaigns", b_none)],
+    "linkedin_ads": [(r"\b(?:pause|stop|turn off)\b", "pause_campaign", b_campaign_pause("linkedin_ads", "campaigns")), (READ.pattern, "list_campaigns", b_none)],
+    "linkedin": [(r"\b(?:post|publish|share|put)\b[^?]{0,40}\b(?:to|on)\s+(?:my\s+)?linked ?in\b", "post", b_linkedin_post)],
+    "paypal_pay": [(r"\b(?:payment|checkout|pay)\s*links?\b|\b(?:charge|bill|request)\b|\border\b", "create_order", b_pay_link("USD"))],
+    "square_pay": [(r"\b(?:payment|checkout|pay)\s*links?\b|\b(?:charge|bill)\b", "create_payment_link", b_pay_link("USD")),
+                   (READ.pattern + r".{0,40}\b(?:payments?|takings|sales|revenue)\b", "payments", lambda turn, user: {"since": _since()})],
+    "quickbooks": [(ADD + r".{0,60}\bcustomer\b", "create_customer", b_named_contact)],
+    "xero": [(ADD + r".{0,60}\b(?:contact|customer|client)\b", "create_contact", b_named_contact)],
+    "whop": [(READ.pattern + r".{0,40}\b(?:members?|memberships?|subscribers?|customers?)\b", "list_memberships", b_none)],
+    "canva": [(r"\b(?:create|make|new|start)\b.{0,40}\b(?:design|presentation|deck|doc)\b.{0,30}\bcanva\b|\bcanva\b.{0,30}\b(?:create|make|new)\b.{0,30}\b(?:design|presentation|deck|doc)\b", "create_design", b_canva_design),
+              (READ.pattern + r".{0,40}\btemplates?\b", "list_brand_templates", b_none)],
+    "vimeo": [(READ.pattern + r".{0,40}\bvideos?\b", "list_videos", b_none)],
+    "tiktok_content": [(READ.pattern + r".{0,40}\b(?:videos?|posts?)\b", "list_videos", b_none)],
+    "figma": [(READ.pattern + r"|\b(?:open|pull|summari[sz]e)\b", "get_file", b_figma)],
+    "microsoft_calendar": [(READ.pattern + r"|\bwhat(?:'s| is)\b|\bmeetings?\b", "events", None)],
+    "microsoft_mail": [(r"\b(?:draft|write|prepare)\b.{0,40}\b(?:email|mail|message)\b", "draft", b_ms_draft)],
+    "microsoft_teams": [(r"\b(?:post|send|share|announce)\b", "post_channel", b_teams_post)],
+    "microsoft_files": [(r"\b(?:save|upload|put|store)\b", "upload", b_onedrive_upload)],
+}
+_INTENTS = {k: [(re.compile(r, re.I | re.S), op, b) for r, op, b in v] for k, v in INTENTS.items()}
+
+def intent(aid, t):
+    for rx, op, b in _INTENTS.get(aid, []):
+        if rx.search(t or ""): return op, b
+    return None
+
+def can_do(aid):
+    """Plain list of what chat can do in this area (the fallback sentence)."""
+    a = hub.AREAS[aid]
+    seen, out = set(), []
+    for _rx, op, _b in _INTENTS.get(aid, []):
+        for o in ([op] if op else [k for k in a["ops"] if k in ("subscribe", "upsert_profile")]):
+            if o in a["ops"] and o not in seen:
+                seen.add(o)
+                try: out.append(a["ops"][o]["describe"]({}).split(" '")[0].split(" for ")[0].replace(" None", "").strip())
+                except Exception: out.append(o.replace("_", " "))
+    return out
+
+# ------------------------------------------------------------------ the chat tool
+def _rows_of(res):
+    for v in (res or {}).values():
+        if isinstance(v, list) and (not v or isinstance(v[0], dict)): return v
+    return None
+
+def _cols(rows):
+    ks = []
+    for r in rows[:5]:
+        for k, v in r.items():
+            if k not in ks and not isinstance(v, (dict, list)) and k not in ("uri",): ks.append(k)
+    pref = [k for k in ("name", "title", "when", "status", "email", "link", "url", "id") if k in ks]
+    ks = pref + [k for k in ks if k not in pref]
+    return [[k, k.replace("_", " ").capitalize()] for k in ks[:5]]
+
+def t_area_do(turn, sid, c, user):
+    from . import agent_exec as X
+    aid = c.get("area") or named_area(turn.user_text)
+    tool = {"tool": "area_do", "area": aid, "final": True}
+    if not aid or aid not in hub.AREAS: turn.say("Which tool do you mean? Name it (for example Notion or Mailchimp) and say what to do."); return tool
+    if not X._owner_or_coach(turn, sid, user, hub.AREAS[aid]["label"]): return tool
+    st = hub.area_status(aid); label = st["label"]
+    hit = intent(aid, turn.user_text)
+    if st["mode"] == "setup":   # nothing can run: the card for exactly this area, and what will happen once it's connected
+        X.connect_card(turn, aid, user, note=f"Connect {label} and ask again.")
+        turn.step(sid, label=f"{label} isn't connected", status="blocked")
+        what = ("I'll " + hub.AREAS[aid]["ops"][hit[0]]["describe"]({}).split(" '")[0].lower().rstrip(". ") + " for you") if hit and hit[0] in hub.AREAS[aid]["ops"] else \
+               ("I can " + "; ".join(x.lower() for x in can_do(aid)[:4])) if can_do(aid) else "I'll take it from there"
+        turn.say(f"{label} isn't {'switched on' if st['connected'] else 'connected yet'}, so nothing ran. Tap **Connect** on the {label} card, then ask again and {what}. "
+                 "Anything that writes, sends or spends waits for your tap first.")
+        tool["status"] = "setup"; return tool
+    if not hit:   # named, connected, but no intent matched: the area's card and what it can do here (never "I can't")
+        X.connect_card(turn, aid, user)
+        turn.step(sid, label=f"{label}: what I can do", status="done")
+        turn.say(f"In {label} I can: " + "; ".join(can_do(aid) or ["read and update what you connected"]) + ". Tell me which one (with the name or email), and "
+                 "anything that writes, sends or spends waits for your tap first.")
+        tool["status"] = "menu"; return tool
+    op, build = hit
+    if aid == "microsoft_calendar" and op == "events": return _ms_events(turn, sid, user, X, tool)
+    try:
+        payload = build(turn, user) if build else {}
+        if op is None: op, payload = payload
+    except Ask as q:
+        if q.rows: X.table_card(turn, aid, q.title or label, q.cols, q.rows, X.mode_line(aid))
+        else: X.connect_card(turn, aid, user, note=str(q))   # the card is this area's, so the owner sees where it will go
+        turn.step(sid, label=f"{label}: one thing to check", status="done"); turn.question(str(q), [])
+        tool["status"] = "ask"; return tool
+    except hub.ExError as e:
+        turn.step(sid, label=f"{label}: stopped", status="failed"); turn.say(f"{e} {e.fix}".strip()); tool["status"] = "error"; return tool
+    tool["op"] = op
+    if not hub.AREAS[aid]["ops"][op].get("gate"):   # a read: run it and show the rows
+        a = hub.propose(aid, op, payload, user, turn.tid)
+        if a["status"] != "done":
+            X.action_card(turn, a, user); turn.step(sid, label=f"{label}: couldn't read", status="failed")
+            turn.say((a.get("error") or {}).get("message") or f"I couldn't read {label} just now. Nothing was changed."); tool["status"] = "error"; return tool
+        rows = _rows_of(a["result"])
+        if rows is not None:
+            X.table_card(turn, aid, f"{label}: {a['summary']['text']}", _cols(rows) or [["id", "Id"]], rows[:50], X.mode_line(aid))
+            turn.step(sid, label=f"{label}: {len(rows)} found", status="done")
+            names = [str(r.get("name") or r.get("title") or r.get("email") or r.get("id")) for r in rows[:8]]
+            turn.say((f"{len(rows)} in {label}: " + ", ".join(names) + ("…" if len(rows) > 8 else "") + "." if rows else f"Nothing found in {label}.") + f" {X.mode_line(aid)} Nothing was changed.")
+        else:
+            X.action_card(turn, a, user); turn.step(sid, label=f"{label}: read", status="done")
+            turn.say(f"{a['summary']['text']}: done. {X.mode_line(aid)} Nothing was changed.")
+        tool["status"] = "done"; return tool
+    a = X.propose_and_report(turn, sid, user, aid, op, payload, label,
+                             done_say=lambda a: turn.say(f"{a['summary']['text']}: done. {X.mode_line(aid)}"))
+    tool["status"] = a["status"]; tool["action_id"] = a.get("id"); return tool
+
+def _ms_events(turn, sid, user, X, tool):
+    """K-9 for Microsoft 365: the same read as Google Calendar, from the connected Outlook calendar (times and titles only)."""
+    from .areas import booking as BK
+    start, end, label = BK.calendar_range(turn.user_text)
+    a = hub.propose("microsoft_calendar", "events", {"start": start.isoformat(), "end": end.isoformat(), "label": label}, user, turn.tid)
+    if a["status"] != "done":
+        X.action_card(turn, a, user); turn.step(sid, label="Couldn't read the Outlook calendar", status="failed")
+        turn.say((a.get("error") or {}).get("message") or "I couldn't read your Outlook calendar just now. Nothing was changed."); tool["status"] = "error"; return tool
+    rows = a["result"]["rows"]
+    X.table_card(turn, "microsoft_calendar", f"Your Outlook calendar {label}", [["when", "When"], ["title", "What"]], rows, X.mode_line("microsoft_calendar"))
+    turn.step(sid, label=f"Read {len(rows)} event{'s' if len(rows) != 1 else ''} {label}", status="done")
+    if not rows: turn.say(f"Nothing on your Outlook calendar {label}. Nothing was changed.")
+    else: turn.say(f"You have {len(rows)} thing{'s' if len(rows) != 1 else ''} on your Outlook calendar {label}:\n" + "\n".join(f"- {r['when']}: {r['title']}" for r in rows[:10]) + "\n\nNothing was changed.")
+    tool["status"] = "done"; return tool
+
+# ------------------------------------------------------------------ weekly report: one line per connected integration
+def _since(days=7):
+    import datetime as dt
+    return (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+def _sum_by_cur(rows, amt="amount", cur="currency"):
+    tot = {}
+    for r in rows:
+        try: tot[str(r.get(cur) or "").upper()] = tot.get(str(r.get(cur) or "").upper(), 0) + float(r.get(amt) or 0)
+        except (TypeError, ValueError): pass
+    return ", ".join(f"{c} {v:,.2f}".strip() for c, v in tot.items() if v) or "0"
+
+def _n(x, word): return f"{x} {word}{'' if x == 1 else 's'}"
+
+DIGEST = {   # area -> (read op, payload(), line(result)) ; reads only, never a write
+    "stripe_pay": ("payments", dict, lambda r: f"{_n(sum(1 for x in r.get('rows') or [] if x.get('status') == 'succeeded'), 'paid charge')} in the last {len(r.get('rows') or [])} read"),
+    "square_pay": ("payments", lambda: {"since": _since()}, lambda r: (lambda ok: f"{_n(len(ok), 'payment')} this week ({_sum_by_cur(ok)})")(
+                   [x for x in r.get("payments") or [] if x.get("status") == "COMPLETED"])),
+    "mailchimp": ("list_audiences", dict, lambda r: f"{sum(int(a.get('members') or 0) for a in r.get('audiences') or []):,} subscribers across {_n(len(r.get('audiences') or []), 'audience')}"),
+    "klaviyo": ("list_lists", dict, lambda r: _n(len(r.get("lists") or []), "list")),
+    "pipedrive": ("deals", dict, lambda r: f"{_n(len(r.get('deals') or []), 'open deal')} ({_sum_by_cur(r.get('deals') or [], 'value')})"),
+    "close": ("find_leads", lambda: {"query": ""}, lambda r: _n(len(r.get("leads") or []), "lead") + ("+" if len(r.get("leads") or []) >= 25 else "")),
+    "salesforce": ("query", lambda: {"soql": "SELECT Id, Amount FROM Opportunity WHERE IsClosed = false LIMIT 200"},
+                   lambda r: f"{_n(int(r.get('total') or len(r.get('records') or [])), 'open opportunity')}".replace("opportunitys", "opportunities")),
+    "kit": ("list_tags", dict, lambda r: _n(len(r.get("tags") or []), "tag")),
+    "typeform": ("list_forms", dict, lambda r: _n(len(r.get("forms") or []), "form")),
+    "whop": ("list_memberships", dict, lambda r: _n(sum(1 for m in r.get("memberships") or [] if m.get("status") in ("active", "trialing")), "active membership")),
+}
+
+def weekly_lines(user=None):
+    """K-8: for each integration that is connected and live here, one plain line from a read of it, or 'connected, nothing to report'.
+    Nothing is written anywhere; a read that fails says so instead of guessing."""
+    hub.load_areas(); user = user or {"role": "owner", "username": "weekly-report"}
+    out = []
+    for aid in sorted(set(chat_areas()) | {"stripe_pay"}):
+        if aid not in hub.AREAS or hub.AREAS[aid].get("hidden") or hub.mode(aid) != "live": continue
+        label = hub.AREAS[aid]["label"]; d = DIGEST.get(aid)
+        if not d or d[0] not in hub.AREAS[aid]["ops"]: out.append({"area": aid, "line": f"{label}: connected, nothing to report."}); continue
+        try:
+            a = hub.propose(aid, d[0], d[1](), user, None)
+            line = f"{label}: {d[2](a['result'])}." if a["status"] == "done" else f"{label}: connected, but I couldn't read it this week ({(a.get('error') or {}).get('message') or 'no answer'})."
+        except Exception as e:
+            line = f"{label}: connected, but I couldn't read it this week ({str(e)[:80] or type(e).__name__})."
+        out.append({"area": aid, "line": line})
+    return out
+
+# ------------------------------------------------------------------ router
+def fast(t, tid, user):
+    """Only explicit asks about an integration that has a card. Writing requests that mention a platform are not ours."""
+    if not t or len(t) > 600 or "[Attached " in t or (user or {}).get("role") not in ("owner", "coach"): return None
+    aid = named_area(t)
+    if not aid: return None
+    if re.search(r"\b(?:connect|hook up|link up|disconnect|reconnect)\b", t, re.I) and not intent(aid, t): return None   # agent_exec's connect card
+    hit = intent(aid, t)
+    if hit:
+        if WRITING.search(t) and not (aid == "microsoft_mail" and hit[0] == "draft"):
+            if not re.search(r"\b(?:add|create|post|publish|send|subscribe|pause|charge|bill|upload|save)\b", t, re.I): return None   # "write a LinkedIn post about…"
+        return {"action": "tools", "say": "", "calls": [{"tool": "area_do", "area": aid}]}, "fast"
+    if WRITING.search(t) or not ACTION.search(t): return None
+    if not re.search(rf"\b(?:my|our|the|in|into|to|on|from|with|via|using)\s+(?:my\s+)?(?:{dict(NAMES)[aid]})", t, re.I): return None
+    return {"action": "tools", "say": "", "calls": [{"tool": "area_do", "area": aid}]}, "fast"
+
+def chat_areas():
+    """Every visible area chat can reach (its own chat tool or this router): used by the K-8 coverage test and the Connections page."""
+    hub.load_areas()
+    return sorted(k for k in INTENTS if k in hub.AREAS)
+
+def register(X):
+    X.TOOLS["area_do"] = t_area_do; X.LABELS["area_do"] = "Connections"
+    doc = ("- area_do: do one thing in a connected outside tool the owner named (Notion, Airtable, ClickUp, Asana, monday, Dropbox, Mailchimp, Klaviyo, Kit, "
+           "Typeform, Close, Salesforce, Pipedrive, Keap, ActiveCampaign, ClickFunnels, Discord, Pinterest, LinkedIn, PayPal, Square, QuickBooks, Xero, Whop, "
+           "Canva, Vimeo, TikTok, Figma, Outlook mail/calendar, OneDrive, Teams): reads run, writes/sends wait for approval; not connected shows its Connect card. args: {\"area\": \"notion\"}")
+    if doc not in X.TOOL_DOC: X.TOOL_DOC += "\n" + doc

@@ -16,6 +16,9 @@ import json, time
 from . import db
 
 INCLUDE_EXAMPLES = "followups_include_examples"
+# P-1 (round on 0811935b): a contact the owner tagged for a follow-up in the CRM is drafted whatever its recency (do-not-disturb,
+# suppression, booked, closed and an already-waiting draft still hold it). Still a draft for approval; nothing is sent.
+FOLLOWUP_TAGS = {"needs-follow-up", "needs follow-up", "needs followup", "follow-up", "follow up", "followup", "no reply", "no-reply"}
 LOOK_BACK_DAYS, LOOK_AHEAD_DAYS = 30, 90
 REASONS = {"do_not_disturb": "do not disturb", "example_contact": "GoHighLevel example contact", "booked": "booked", "no_contact_detail": "no email on file",
            "recent_contact": "contacted recently", "never_contacted": "added recently, no first message yet", "followup_waiting": "a follow-up is already waiting",
@@ -88,10 +91,11 @@ def sweep(p, n_days=None, now=None, owner=None):
         if _waiting(c["id"]): skip(c, "followup_waiting"); continue
         try: last = p.last_outbound(c["id"]) or 0
         except Exception: last = 0
-        if last and last > cut: skip(c, "recent_contact"); continue
+        asked = bool({str(t).strip().lower() for t in (c.get("tags") or [])} & FOLLOWUP_TAGS)   # P-1: the owner tagged it for a follow-up
+        if last and last > cut and not asked: skip(c, "recent_contact"); continue
         from .adapters.ghl import _ts
         added = _ts(c["dateAdded"]) if c.get("dateAdded") else 0
-        if not last and added > cut: skip(c, "never_contacted"); continue
+        if not last and added > cut and not asked: skip(c, "never_contacted"); continue
         name = p.display(c)
         first = (c.get("firstName") or name).replace("MBANG-TEST", "").strip().split(" ")[0] or "there"
         meta = {"crm": p.name, "crm_source": p.label, "crm_contact_id": c["id"], "no_reply_days": n_days, "scheduled": True, "owner": owner,

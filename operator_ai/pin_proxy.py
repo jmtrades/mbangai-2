@@ -112,11 +112,24 @@ class _Handler(socketserver.BaseRequestHandler):
         try:
             if method.upper() == "CONNECT":
                 host, port = _split_host(target, 443)
-                if port != 443: raise ValueError("only https on port 443 may be tunnelled")
+                if port not in (443, 80): raise ValueError("only https on port 443 (or http on 80) may be tunnelled")
                 ip = resolve_pinned(host, port)
+                if port == 80:
+                    # N-3: Playwright's own fetch tunnels plain http too. The tunnel is plaintext, so the read-only rule still applies:
+                    # the request inside is read BEFORE anything outside is dialled, and only GET / HEAD / OPTIONS go on.
+                    c.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
+                    inner = rest
+                    while b"\r\n\r\n" not in inner and len(inner) < MAX_HEAD:
+                        chunk = c.recv(8192)
+                        if not chunk: return
+                        inner += chunk
+                    if inner.split(b" ", 1)[0].decode("latin-1").upper() not in READ_ONLY:
+                        LOG.append((host, port, None, "read-only: that request method is refused"))
+                        return _refuse(c, "read-only: that request method is refused")
+                    rest = inner
                 up = connect_upstream(ip, port)
                 LOG.append((host, port, ip, "ok"))
-                c.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
+                if port != 80: c.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
                 if rest: up.sendall(rest)
             else:
                 if method.upper() not in READ_ONLY: raise ValueError("read-only: that request method is refused")
@@ -169,6 +182,18 @@ def chrome_args():
     and WebRTC cannot open a UDP path around it."""
     return [f"--proxy-server={url()}", "--proxy-bypass-list=<-loopback>", "--dns-prefetch-disable",
             "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--disable-quic"]
+
+
+def playwright_proxy():
+    """N-3 (round on 0811935b): Playwright's own fetch (route.fetch in browser_service and agentpc/browser_session) runs in the
+    driver, not in Chrome, so Chrome's --proxy-server flag never reached it and the driver looked the name up again. Playwright
+    gives the launch / context `proxy` option to BOTH Chrome and that fetch, so this one setting pins every request."""
+    return {"server": url()}
+
+
+def hardening_args():
+    """The chrome_args() flags other than --proxy-server (Playwright sets that from playwright_proxy(), with loopback not exempt)."""
+    return [a for a in chrome_args() if not a.startswith("--proxy-server=")]
 
 
 def ytdlp_args():

@@ -28,6 +28,8 @@ INTERNAL_OK = {
     ("clickfunnels", "list_contacts"), ("community_discord", "list_channels"), ("pinterest", "list_boards"), ("pinterest_ads", "list_campaigns"),
     ("linkedin_ads", "list_campaigns"), ("whop", "list_memberships"), ("canva", "list_brand_templates"), ("canva", "job_status"), ("vimeo", "list_videos"),
     ("tiktok_content", "list_videos"), ("tiktok_content", "post_status"), ("figma", "get_file"), ("figma", "export_nodes"),
+    # K-8 / K-9 (round on 0811935b): GET-only reads for chat and the weekly report; titles/times, payment amounts and deal values only
+    ("microsoft_calendar", "events"), ("square_pay", "payments"), ("pipedrive", "deals"),
 }
 OUTWARD_NAMES = re.compile(r"send|sequence|reply|message|post|publish|domain|book|invite|enroll|tag|launch|budget|scale|pause|duplicate|invoice|refund|charge|hook_test|resume")
 
