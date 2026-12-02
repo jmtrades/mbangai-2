@@ -113,6 +113,7 @@ class Index:
 
 _INDEX = None
 _SIG = {"t": 0.0, "v": None}
+_DOCS = {"sig": None, "n": None}   # documents behind the last signature (B-02: decides whether a cold start may build in this process)
 def signature():
     if time.time() - _SIG["t"] < 30: return _SIG["v"]
     _SIG["v"] = _signature(); _SIG["t"] = time.time(); return _SIG["v"]
@@ -122,11 +123,12 @@ def _signature():
     while only the original course corpus is enabled, so adding the KB never silently changes a running demo."""
     import hashlib, os
     docs = corpus.list_documents()
-    if all(d.get("corpus") in ("course", "sops") for d in docs): return None
+    if all(d.get("corpus") in ("course", "sops") for d in docs): _DOCS.update(sig=None, n=len(docs)); return None
     h = hashlib.sha1(str(config.KB_THIRD_PARTY_PUBLIC).encode()); h.update(content_policy.version().encode())   # policy change -> rebuild
     for d in docs:
         # the path is part of the key (datacenter-v1): moving reads into the knowledge store rebuilds once; embeddings are reused
         st = os.stat(d["path"]); h.update(f"{d['doc_id']}|{d['path']}|{st.st_size}|{int(st.st_mtime)}".encode())
+    _DOCS.update(sig=h.hexdigest()[:12], n=len(docs))
     return h.hexdigest()[:12]
 
 from . import content_policy
@@ -164,6 +166,33 @@ import os as _os, threading as _threading
 _OWNER_LK = _threading.Lock()
 PACK_ON = lambda: _os.environ.get("OPERATOR_KB_PACK", "1") != "0"
 INLINE_MAX = lambda: int(_os.environ.get("OPERATOR_KB_INLINE_MAX", "20000"))   # corpora this small are packed/embedded in-process (tests, sandboxes)
+# B-02: a cold start (no index in this process, no pack for the signature) may build in-process only when the corpus has at most this many
+# documents (~18 chunks each, so about INLINE_MAX chunks). Bigger: serve the newest existing pack, or an empty "warming up" index, and let
+# scripts/kb_pack.py build in its own process. The live store (8,727+ docs, ~158k chunks) is never built inside a web worker again.
+INLINE_MAX_DOCS = lambda: int(_os.environ.get("OPERATOR_KB_INLINE_MAX_DOCS", "1000"))
+
+class WarmingIndex:
+    """B-02: what a cold web process answers with while the first pack for a big corpus is built out of process. Empty, never raises;
+    callers that need the library check warming() and say "Library is warming up" in plain words."""
+    warming = True; pinned_from = None; emb_key = None; tf = None
+    def __init__(self, sig): self.sig = "warming"; self.for_sig = sig; self.chunks = []; self.N = 0; self.avg = 0.0; self.k1 = 1.4; self.b = 0.75; self.len = []; self.df = {}; self.built = time.time()
+    def idf(self, w): return 0.0
+    def search(self, query, k=8, kinds=None, doc_ids=None, min_quality=None): return []
+
+def warming():
+    """True when the owner library in this process is still the empty warming-up index (never for a client tenant's own index)."""
+    from . import tenancy
+    if tenancy.is_client(): return False
+    try: return bool(getattr(get_index(), "warming", False))
+    except Exception: return False
+
+_STATE = {"kind": None, "sig": None, "served_sig": None, "chunks": None, "at": None, "took_s": None}
+def state():
+    """For the boot line and the library health check: what the owner index in this process is and why."""
+    return dict(_STATE)
+
+def _note(kind, sig, ix, t0):
+    _STATE.update(kind=kind, sig=sig, served_sig=getattr(ix, "sig", None), chunks=getattr(ix, "N", None), at=time.time(), took_s=round(time.time() - t0, 2))
 
 def _pinned_index(pin):
     """Review of 5f971863, item 14: OPERATOR_KB_PACK_PATH=<directory of an existing built pack> opens THAT pack as it is, read-only, under
@@ -193,7 +222,7 @@ def _owner_index(rebuild=False):
     sig = signature()
     if _INDEX is not None and not rebuild and getattr(_INDEX, "sig", None) == sig: return _INDEX
     with _OWNER_LK:
-        sig = signature()
+        sig = signature(); t0 = time.time()
         if _INDEX is not None and not rebuild and getattr(_INDEX, "sig", None) == sig: return _INDEX
         if PACK_ON() and not rebuild:
             from . import kbstore
@@ -201,9 +230,22 @@ def _owner_index(rebuild=False):
             if pk is not None:
                 old = _INDEX; _INDEX = pk; pk.sig = sig
                 if old is not None and not isinstance(old, kbstore.PackedIndex): del old; kbstore.trim()
+                _note("pack", sig, pk, t0)
                 return _INDEX
             if _INDEX is not None:   # new signature, no pack yet: keep answering from the current index, build out of process
                 kbstore.request_build(config.DATA_DIR); return _INDEX
+            ndocs = _DOCS["n"] if _DOCS["sig"] == sig and _DOCS["n"] is not None else len(corpus.list_documents())
+            if ndocs > INLINE_MAX_DOCS():
+                # B-02: a cold process and a big corpus with no pack for this signature (a knowledge-store change, or a fresh disk).
+                # Never build it here: serve the newest pack there is (the previous signature) or, with none at all, the empty
+                # warming-up index, and ask ONE separate low-memory process (scripts/kb_pack.py) to build the new pack.
+                prev = kbstore.newest_pack(config.DATA_DIR)
+                kbstore.request_build(config.DATA_DIR, why="cold start: no pack for this signature")
+                if prev is not None:
+                    try:
+                        _INDEX = kbstore.PackedIndex(prev); _note("previous_pack", sig, _INDEX, t0); return _INDEX
+                    except Exception as e: print("index: previous pack unreadable:", prev.name, type(e).__name__, e, flush=True)
+                _INDEX = WarmingIndex(sig); _note("warming", sig, _INDEX, t0); return _INDEX
         ix = _owner_index_heap(sig, rebuild)
         if PACK_ON():
             from . import kbstore
@@ -214,7 +256,7 @@ def _owner_index(rebuild=False):
                     if pk is not None: pk.sig = sig; ix = pk
                 except Exception as e: print("kbpack inline write failed:", type(e).__name__, e)
             else: kbstore.request_build(config.DATA_DIR)
-        _INDEX = ix; return _INDEX
+        _INDEX = ix; _note("pack" if PACK_ON() and getattr(ix, "dir", None) else "heap", sig, ix, t0); return _INDEX
 
 def _emb_key(ix):
     from . import embeddings

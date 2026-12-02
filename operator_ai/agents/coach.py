@@ -194,6 +194,13 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             r.note("Not a business question: answered plainly, no lessons searched, no citations.")
             return r.finish({**(lang or {}), "answer": plain, "covered": "no", "best_practice": True, "coverage_signal": "off_topic", "provenance": "general",
                              "general_advice": True, "label": GENERAL_LABEL, "citations": [], "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
+    from .. import index as _index
+    if _index.warming():   # B-02: the first knowledge pack for this store is still being built out of process: say so plainly, no fake answer
+        r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")
+        if _started: _started(r.id)
+        r.note("The lesson library is still warming up after an update: answered with the plain try-again message, no lessons searched.")
+        return r.finish({**(lang or {}), "answer": LIBRARY_WARMING, "covered": "no", "coverage_signal": "library_warming", "provenance": "general",
+                         "citations": [], "related": [], "queries": [], "excluded": [], "cost_credits": 0, "ai": False})
     mem = member_context(student, question, history)   # Package 20: this member's own memory only
     r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student, **({"memory": True} if (mem["block"] or mem["rules"]) else {}), **({"ai": "DEMO pass on the owner's budget"} if demo_ai else {"ai": "off: budget 0"} if note else {}), **({"original_question": lang["language"]["original_question"]} if lang else {})}, subject=student or "")
     if note: r.note(note)
@@ -744,6 +751,7 @@ def tenancy_client():
 BP_LABEL = "_Not from the lessons — best practice._"
 # Fix 13 Nov (coach P1): visible labels for an unsourced answer and for figures nobody gave us.
 GENERAL_LABEL = "General advice"
+LIBRARY_WARMING = "The lesson library is warming up after an update. Try again in a minute."   # B-02: plain words, no internals
 GENERAL_NOTE = "_General advice: not taken from your course materials._"
 FIG_NOTE_MARK = "general rules of thumb"
 FIG_NOTE = "_The figures here ({figs}) are general rules of thumb, not from your course materials or your own numbers. Check them against yours._"

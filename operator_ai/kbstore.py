@@ -85,6 +85,136 @@ def write(ix, data_dir, sig, emb_key=None, blocked=None):
         shutil.rmtree(tmp, ignore_errors=True)
     return final
 
+def write_stream(chunks, data_dir, sig, k1=1.4, b=0.75, log=None):
+    """B-02: write the pack for `chunks` (any iterable, read ONCE) without ever holding them all. Same files and the same BM25 numbers
+    as write(Index(list(chunks))) (tests/test_b02_index_memory.py compares them file by file), but the builder keeps only flat
+    postings arrays, one code per short column value and the text going straight to disk: no Chunk list, no Counter per chunk. That
+    Counter-per-chunk heap was what took the 2 GiB box down when a cold start built the 158k-chunk index. Returns (path, chunks, emb_key);
+    emb_key is embeddings._key over the same chunks (id + text length), computed as they pass."""
+    import hashlib
+    from array import array
+    from collections import Counter
+    from .corpus import Chunk
+    from . import index as _ix
+    final = pack_dir(data_dir, sig)
+    tmp = final.with_name(f"{final.name}.{os.getpid()}.tmp")
+    shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir(parents=True)
+    names = _chunk_fields(); types = {f.name: f.type for f in fields(Chunk)}
+    numeric = {n: ("bool" if types[n] is bool else "int") for n in names if types[n] in (bool, int)}
+    strs = [n for n in names if n not in numeric and n != "text"]
+    num = {n: array("q") for n in numeric}
+    codes = {n: array("i") for n in strs}; table = {n: {} for n in strs}
+    toff = array("q", [0]); tbin = open(tmp / "c_text.bin", "wb")
+    post = {}; lens = array("I"); blocked = bytearray()
+    want_blocked = os.environ.get("OPERATOR_KB_BLOCKED", "0") == "1"
+    if want_blocked: from . import content_policy
+    h = hashlib.sha1(); n = 0
+    try:
+        for c in chunks:
+            t = Counter(_ix.tokens(c.title + " " + c.text)); lens.append(sum(t.values()))
+            for w, f in t.items():
+                p = post.get(w)
+                if p is None: p = post[w] = (array("I"), array("I"))
+                p[0].append(n); p[1].append(f)
+            for name in numeric: num[name].append(int(getattr(c, name, getattr(Chunk, name, 0)) or 0))
+            for name in strs:
+                v = getattr(c, name, getattr(Chunk, name, None)); v = "" if v is None else str(v)
+                tb = table[name]; code = tb.get(v)
+                if code is None: code = tb[v] = len(tb)
+                codes[name].append(code)
+            e = ("" if c.text is None else str(c.text)).encode(); tbin.write(e); toff.append(toff[-1] + len(e))
+            blocked.append(1 if want_blocked and content_policy.blocked_chunk(c) else 0)
+            h.update(c.id.encode()); h.update(str(len(c.text)).encode())
+            n += 1
+            if log and n % 25000 == 0: log(f"  streamed {n} chunks, {len(post)} words")
+    finally: tbin.close()
+    if not want_blocked and log: log(f"  blocked bitmap: deferred ({n} False; runtime filter active)")
+    words = sorted(post)
+    width = max([len(w.encode()) for w in words] or [1])
+    np.save(tmp / "vocab.npy", np.array([w.encode() for w in words], dtype=f"S{width}"))
+    off = np.zeros(len(words) + 1, dtype=np.int64)
+    for j, w in enumerate(words): off[j + 1] = off[j] + len(post[w][0])
+    ids = np.empty(int(off[-1]), dtype=np.uint32); tf = np.empty(int(off[-1]), dtype=np.uint32)
+    for j, w in enumerate(words):
+        a, bb = post.pop(w)   # free each word's arrays as soon as they are copied
+        ids[off[j]:off[j + 1]] = np.frombuffer(a, dtype=np.uint32); tf[off[j]:off[j + 1]] = np.frombuffer(bb, dtype=np.uint32)
+    del post
+    np.save(tmp / "post_off.npy", off); np.save(tmp / "post_ids.npy", ids); np.save(tmp / "post_tf.npy", tf)
+    del ids, tf
+    np.save(tmp / "len.npy", np.frombuffer(lens, dtype=np.uint32) if n else np.zeros(0, dtype=np.uint32))
+    cols = {}
+    for name in names:   # same column kinds as write(): an empty corpus has every column "bool" there (all() of nothing)
+        if n == 0:
+            np.save(tmp / f"c_{name}.npy", np.zeros(0, dtype=np.uint8)); cols[name] = "bool"
+            if name == "text": (tmp / "c_text.bin").unlink(missing_ok=True)
+        elif name in numeric:
+            k = numeric[name]
+            np.save(tmp / f"c_{name}.npy", np.frombuffer(num[name], dtype=np.int64).astype(np.uint8 if k == "bool" else np.int64)); cols[name] = k
+        elif name == "text":
+            np.save(tmp / "c_text.off.npy", np.frombuffer(toff, dtype=np.int64)); cols[name] = "blob"
+        else:
+            tb = table.pop(name); cd = np.frombuffer(codes.pop(name), dtype=np.int32)
+            byid = [None] * len(tb)
+            for v, i in tb.items(): byid[i] = v
+            del tb
+            if len(byid) <= max(1, int(n * _STR_CAT_MAX)):
+                order = sorted(range(len(byid)), key=byid.__getitem__); rank = np.empty(len(byid), dtype=np.int32); rank[order] = np.arange(len(byid), dtype=np.int32)
+                np.save(tmp / f"c_{name}.npy", rank[cd]); (tmp / f"c_{name}.json").write_text(json.dumps([byid[i] for i in order])); cols[name] = "cat"
+            else:
+                o = np.zeros(n + 1, dtype=np.int64)
+                with open(tmp / f"c_{name}.bin", "wb") as f:
+                    for j, i in enumerate(cd.tolist()):
+                        e = byid[i].encode(); f.write(e); o[j + 1] = o[j] + len(e)
+                np.save(tmp / f"c_{name}.off.npy", o); cols[name] = "blob"
+            del byid, cd
+    np.save(tmp / "blocked.npy", np.frombuffer(bytes(blocked), dtype=np.uint8))
+    total = int(sum(lens)); key = h.hexdigest()[:12]
+    meta = dict(version=VERSION, sig=sig, N=n, avg=total / max(1, n), k1=k1, b=b, built=time.time(), cols=cols,
+                emb_key=key, words=len(words), postings=int(off[-1]), written=time.time())
+    (tmp / "meta.json").write_text(json.dumps(meta))
+    if (final / "meta.json").exists(): shutil.rmtree(tmp, ignore_errors=True); return final, n, key
+    try: os.replace(tmp, final)
+    except OSError: shutil.rmtree(tmp, ignore_errors=True)   # another writer won the race: theirs is complete, drop ours
+    return final, n, key
+
+def peak_rss_mb():
+    """This process's peak resident memory in MB (Linux/macOS ru_maxrss; Windows peak working set), or None."""
+    try:
+        import resource, sys
+        r = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        return round(r / (1024 * 1024 if sys.platform == "darwin" else 1024), 1)
+    except Exception: pass
+    try:
+        import ctypes
+        from ctypes import wintypes
+        class PMC(ctypes.Structure):
+            _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD), ("PeakWorkingSetSize", ctypes.c_size_t),
+                        ("WorkingSetSize", ctypes.c_size_t), ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t), ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                        ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t)]
+        pmc = PMC(); pmc.cb = ctypes.sizeof(PMC)
+        ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.windll.kernel32.GetCurrentProcess(), ctypes.byref(pmc), pmc.cb)
+        return round(pmc.PeakWorkingSetSize / (1024 * 1024), 1)
+    except Exception: return None
+
+def rss_mb():
+    """This process's current resident memory in MB (Linux /proc), or None elsewhere."""
+    try:
+        with open("/proc/self/statm") as f: return round(int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / (1024 * 1024), 1)
+    except Exception: return None
+
+def newest_pack(data_dir):
+    """The most recently written complete pack under data_dir (any signature), or None. B-02: a cold start whose signature has no
+    pack yet serves this one while scripts/kb_pack.py builds the new one in its own process."""
+    best = None
+    for d in data_dir.glob("kbpack_*"):
+        m = d / "meta.json"
+        if d.name.endswith(".tmp") or not m.exists(): continue
+        try: w = json.loads(m.read_text()).get("written") or m.stat().st_mtime
+        except Exception: continue
+        if best is None or w > best[0]: best = (w, d)
+    return None if best is None else best[1]
+
 class _Col:
     """One per-chunk column, read straight from the mmap."""
     def __init__(self, d, name, kind):

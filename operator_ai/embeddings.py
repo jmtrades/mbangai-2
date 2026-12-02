@@ -68,6 +68,7 @@ def _vectors_locked(ix, build):
     global _mat, _ids, _for
     if True:
         if _mat is not None and _for is ix: return _mat, _ids
+        if getattr(ix, "warming", False): return None, None   # B-02: the library is still warming up: nothing to embed or load yet
         chunks = ix.chunks
         key = getattr(ix, "emb_key", None) or _key(chunks)
         p = EMB_DIR / f"emb_{key}.npy"

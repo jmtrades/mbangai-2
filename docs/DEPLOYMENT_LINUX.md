@@ -107,8 +107,13 @@ missed `/health` answers 30 seconds apart, so a start that kept the port closed 
 `OPERATOR_ENV=production` the build now runs on a background thread: the port opens at once, `/health` answers (so the timer counts no
 miss), and `/ready` answers 503 with `"status": "building_index"` and a reason that starts "building index" until the build is done,
 then 200. A request that needs the index before then waits for it. `OPERATOR_INDEX_BACKGROUND=1` / `0` forces this on / off; unset it
-is on in production except on Render (Render keeps traffic on the previous instance until the new one opens its port, so there the
-start still waits for the index unless the variable is set to 1 and the health check path is `/ready`). `/ready` also answers 503 while
+is on in production and on Render (B-02, 2 Dec 2026). A start no longer builds the big index inside the web process: with no pack for
+the store's signature it serves the newest pack there is (the previous signature) or, on a disk with no pack at all, an empty index that
+makes chat say "The lesson library is warming up after an update. Try again in a minute." and `/ready` answer 503 `"warming_index"`,
+while `scripts/kb_pack.py` builds the new pack in its own low-memory process (it streams the documents; no Counter per chunk). Stores of
+at most `OPERATOR_KB_INLINE_MAX_DOCS` documents (default 1000: tests, sandboxes) are still built in-process. The start prints one line,
+`INFO index ready: kind=... sig=... chunks=... rss_mb=... peak_rss_mb=...`. On Render, a health check path of `/ready` keeps traffic on
+the previous instance until the library is loaded. `/ready` also answers 503 while
 free space in the data directory is below `THROTTLE_MIN_FREE_MB` (`"status": "storage_low"`), and in production while
 `OPERATOR_DRAFT_PREVIEW_OPEN` or `OPERATOR_LLM_STUB` is on (`"status": "test_switch_on"`). Not run on a Linux host.
 

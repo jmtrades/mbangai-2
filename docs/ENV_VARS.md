@@ -51,13 +51,14 @@ How to read the tables:
 | `OPERATOR_READY_MIN_DISK_MB` | `500` | `/readyz` is 503 below this much free disk in the data directory; also the `/ready` floor when `THROTTLE_MIN_FREE_MB` is unset. |
 | `OPERATOR_READY_MIN_MEM_MB` | `300` | `/readyz` is 503 below this much available memory (not measured on Windows). |
 | `OPERATOR_STORAGE_FULL_MB` | `16` | Below this much free disk the data directory counts as full: POST / PUT / PATCH requests answer 507 "storage full" before writing (`storage_guard.py`). |
-| `OPERATOR_INDEX_BACKGROUND` | unset | `1` builds the knowledge index on a thread at start (port opens first, `/ready` 503 "building index"); `0` keeps the blocking start. Unset: on in production except on Render. |
+| `OPERATOR_INDEX_BACKGROUND` | unset | `1` builds the knowledge index on a thread at start (port opens first, `/ready` 503 "building index"); `0` keeps the blocking start. Unset: on in production and on Render (B-02: the load is a pack open, never an in-process build). |
 | `OPERATOR_READY_NO_GIT` | unset | `1` skips `git rev-parse` when identifying the running candidate (tests, images without git). |
 | `OPERATOR_PROBE_MAX_AGE_S` | `600` | A cached `/ready` or `/readyz` answer older than this whose refresh is not returning is answered 503 "stale". |
 | `OPERATOR_KB_BUILDER` | `spawn` | `off` stops a worker from starting `scripts/kb_pack.py` for a new KB signature or missing embeddings. The builder it starts is ended when the app stops. |
 | `OPERATOR_KB_PACK` | `1` | `0` turns the shared memory-mapped index pack off (each worker holds its own heap index). |
 | `OPERATOR_KB_PACK_PATH` | unset | Proof runs only: open one existing built pack directory as-is and never rebuild. Leave unset on a serving deploy. |
 | `OPERATOR_KB_INLINE_MAX` | `20000` | Corpora up to this many chunks are packed and embedded inside the worker; larger ones go to the separate builder. |
+| `OPERATOR_KB_INLINE_MAX_DOCS` | `1000` | B-02: a cold start with no pack for the store's signature builds in-process only up to this many documents; above it the newest existing pack (or a "warming up" empty index) answers while `scripts/kb_pack.py` builds. |
 | `OPERATOR_KB_BLOCKED` | `0` | `1` scores with the packed index's full block bitmap (default: the bitmap is only a pre-filter). |
 | `OPERATOR_INDEX_MIGRATE` | `1` | `0` reads a legacy pickle index in memory only; nothing is converted or renamed. |
 | `OPERATOR_TENANT_IX_MAX` | `256` | How many member-workspace indexes are kept in memory at once. |

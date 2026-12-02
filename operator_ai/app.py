@@ -56,7 +56,7 @@ def _start():
     bg_index = index_in_background()
     if bg_index: _INDEX_BUILD.update(state="building", error=None, since=time.time())   # audit 596 item 28: the port opens first; /ready says "building index"
     else:
-        index.get_index(); _INDEX_BUILD.update(state="ready", error=None, since=time.time())
+        index.get_index(); _INDEX_BUILD.update(state="ready", error=None, since=time.time()); _index_boot_line()
     try:   # member computers: sessions orphaned by the last restart become failed/runtime_lost_restart now, never 'running'
         from .agentpc import browser_session as _bsn; _bsn.MANAGER.reconcile_restart()
     except Exception as e: print("browser session reconcile:", type(e).__name__, e)
@@ -86,24 +86,36 @@ def _start():
 # apart) restarted the service at about five, so a cold box could loop. In production the build now runs on its own thread: the port
 # opens at once, /health answers (liveness), and /ready answers 503 "building index" until the index is there. A request that needs
 # the index before then waits for it (index._OWNER_LK), as it always did. Outside production the start still waits for the index (the
-# tests and local scripts rely on it). On Render the old behaviour is kept unless OPERATOR_INDEX_BACKGROUND=1: Render holds traffic on
-# the previous instance until the new one opens its port, so opening it early would send members to an instance still building.
+# tests and local scripts rely on it). B-02 (2 Dec 2026): Render too. A start no longer builds the big index in this process at all
+# (index._owner_index serves the newest pack, or "warming up", while scripts/kb_pack.py builds), so the load is seconds, and the port
+# opening first means a slow disk can never hold the new instance closed past Render's port timeout.
 _INDEX_BUILD = {"state": "idle", "error": None, "since": None}
 def index_in_background():
     """True when the startup index load runs on a thread. OPERATOR_INDEX_BACKGROUND=1 / 0 forces it on / off; unset: on in
-    production (OPERATOR_ENV=production|prod|live) except on Render."""
+    production (OPERATOR_ENV=production|prod|live), on Render too (B-02), and on any Render service (RENDER is set there)."""
     v = (os.environ.get("OPERATOR_INDEX_BACKGROUND") or "").strip().lower()
     if v in ("1", "true", "on", "yes"): return True
     if v in ("0", "false", "off", "no"): return False
     from . import live_ops as _lo
-    return _lo.production() and not os.environ.get("RENDER")
+    return bool(_lo.production() or os.environ.get("RENDER"))
 def index_build_state():
     out = dict(_INDEX_BUILD)
     if out["state"] == "building" and out.get("since"): out["for_s"] = int(time.time() - out["since"])
     return out
+def _index_boot_line():
+    """B-02 (d): one INFO line on stdout (Render shows it) with what the knowledge index is after this start, and memory."""
+    try:
+        from . import kbstore
+        st = index.state()
+        line = (f"INFO index ready: kind={st.get('kind')} sig={st.get('sig')} served_sig={st.get('served_sig')} chunks={st.get('chunks')} "
+                f"load_s={st.get('took_s')} rss_mb={kbstore.rss_mb()} peak_rss_mb={kbstore.peak_rss_mb()}")
+        if st.get("kind") in ("previous_pack", "warming"): line += " (the pack for this signature is being built in a separate process)"
+        print(line, flush=True); return line
+    except Exception as e:
+        print("INFO index ready: (boot line failed:", type(e).__name__, ")", flush=True); return None
 def _build_index_now():
     try:
-        index.get_index(); _INDEX_BUILD.update(state="ready", error=None); return True
+        index.get_index(); _INDEX_BUILD.update(state="ready", error=None); _index_boot_line(); return True
     except Exception as e:
         _INDEX_BUILD.update(state="failed", error=type(e).__name__)
         print("index build failed:", type(e).__name__, e, flush=True); return False
@@ -857,6 +869,9 @@ def _ready_blockers():
                                       "The app is up and /health answers; /ready turns 200 when the build is done."))
     elif b["state"] == "failed":
         out.append(("index_failed", f"the knowledge index failed to build at start ({b.get('error')}); see the service log, fix the cause and restart"))
+    elif index.state().get("kind") == "warming" and index.warming():
+        out.append(("warming_index", "library warming up: no knowledge pack exists yet for this store, a separate process is building it. "
+                                     "The app is up and /health answers; chat says the library is warming up; /ready turns 200 when it is built."))
     try:
         from . import storage_guard as _sg
         why = _sg.low_reason()
@@ -2028,6 +2043,7 @@ async def _threads():
     try:   # FINAL A1: the licensed library (ads_library + visual notes) must be in the read view; say so loudly when it is not
         from . import library_licences as _ll; _h = _ll.library_health()
         __import__("logging").getLogger("operator_ai.library").log(30 if _h["problems"] else 20, "library health: %s", _h)
+        print(("WARNING" if _h["problems"] else "INFO") + f" library health: {_h} index={index.state()}", flush=True)   # B-02 (d): on stdout, so Render's log shows it
     except Exception as e: __import__("logging").getLogger("operator_ai.library").warning("library health failed: %s", e)
     try:   # R13 / B6: a checkout without `git lfs install` leaves pointer files in the store; say so at startup with the fix
         from . import lfs_check as _lfs0; _l = _lfs0.state(fresh=True)

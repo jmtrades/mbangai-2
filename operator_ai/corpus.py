@@ -110,9 +110,9 @@ def chunk_document(doc, target_words=180, overlap_lines=2):
     flush()
     return chunks
 
-def build_chunks(third_party=None):
+def iter_chunks(third_party=None):
+    """The indexed chunks one document at a time (B-02: the pack builder streams these instead of holding all ~158k at once)."""
     from . import content_policy
-    out = []
     for d in list_documents(third_party=third_party):
         # A knowledge-store view swap can move a file after list_documents() saw it. Skip rather than
         # abort the whole pack (that left the live app on a stale index while new Haynes packs sat unused).
@@ -121,9 +121,11 @@ def build_chunks(third_party=None):
         except FileNotFoundError:
             print("build_chunks: skip missing", d.get("doc_id"), d.get("path"))
             continue
-        out.extend(c for c in chunks if not (content_policy.drug_promo(c.text) or content_policy.flags(c.text)   # never indexed
-                                             or content_policy.segment_drop(c.doc_id, c.path, c.line_start, c.line_end, c.text)))
-    return out
+        yield from (c for c in chunks if not (content_policy.drug_promo(c.text) or content_policy.flags(c.text)   # never indexed
+                                              or content_policy.segment_drop(c.doc_id, c.path, c.line_start, c.line_end, c.text)))
+
+def build_chunks(third_party=None):
+    return list(iter_chunks(third_party))
 
 def stats():
     import os
