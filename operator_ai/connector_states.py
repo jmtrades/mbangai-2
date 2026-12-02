@@ -73,13 +73,39 @@ def record_rejected(p, err):
     if c: _put(p, c[0], c[1])
     return c
 
-_PROBE_BAD = ("redirect_uri_mismatch", "invalid_client", "invalid_request", "unauthorized_client", "invalid_scope",
-              "nonce is required", "redirect uri", "redirect_uri")
+# bot-fix (oauth-wiring NOTES 2): the probe used to flag "redirect_not_registered" whenever the bare text "redirect_uri" appeared in the
+# Location or page, and almost every working sign-in page echoes redirect_uri in a hidden field or script. That put ~16 working providers
+# (Calendly, Slack, Microsoft 365, Notion...) into Coming soon, and a later clean probe never cleared it. Now only a REAL provider error
+# counts: an error= / error_description= on the redirect, an HTTP 4xx, or a known error phrase on the page. A clean probe clears a
+# rejection an earlier PROBE recorded (a rejection recorded by a real token exchange stays until a real sign-in succeeds).
+_PROBE_REDIRECT_PHRASES = ("redirect_uri_mismatch", "is not supported by client", "redirect uri is not registered", "redirect_uri is not registered",
+                           "redirect uri mismatch", "aadsts50011", "invalid redirect uri", "invalid redirect_uri", "invalid_redirect_uri",
+                           "redirect uri is invalid", "redirect_uri is invalid")
+_PROBE_CODES = ("invalid_client_id", "invalid_client", "unauthorized_client", "invalid_scope", "invalid_request", "access_denied", "nonce is required")
+PROBE_REASON_PREFIX = "The provider's sign-in page"
+
+def _probe_verdict(status, loc, body):
+    """(state, reason) for a real provider error in an authorize-page answer, else None."""
+    import urllib.parse as up
+    q = {}
+    try: q = up.parse_qs(up.urlparse(loc).query) if loc else {}
+    except Exception: q = {}
+    err = " ".join((q.get("error") or []) + (q.get("error_description") or [])).lower()
+    page = (body or "").lower()
+    redir = next((k for k in _PROBE_REDIRECT_PHRASES if k in err or k in page), None)
+    if redir: return "redirect_not_registered", f"{PROBE_REASON_PREFIX} says the redirect address isn't registered ({redir})."
+    if err:
+        code = next((k for k in _PROBE_CODES if k in err), err.split()[0][:40])
+        return "provider_rejected", f"{PROBE_REASON_PREFIX} rejects our app ({code})."
+    if 400 <= status < 500:
+        code = next((k for k in _PROBE_CODES if k in page), None)
+        return "provider_rejected", f"{PROBE_REASON_PREFIX} rejects our app ({code})." if code else f"{PROBE_REASON_PREFIX} answered HTTP {status}."
+    return None
 
 def probe(p, request=None, *, get=None):
-    """Launch FINAL A-4: GET the provider's authorize URL server-side (no member, no state row, no redirects followed) and record
-    provider_rejected / redirect_not_registered when the provider answers redirect_uri_mismatch, invalid_client, invalid_request or a 4xx.
-    A clean answer never marks the provider ok: only a real sign-in does (record_ok). Returns (state, reason) or None when not probed."""
+    """Launch FINAL A-4: GET the provider's authorize URL server-side (no member, no state row, no redirects followed). A real provider
+    error (see _probe_verdict) records provider_rejected / redirect_not_registered. A clean answer clears a rejection an earlier probe
+    recorded (state probe_ok), but never marks the provider ok: only a real sign-in does (record_ok). Returns (state, reason) or None."""
     from . import oauth_connect as oc
     if p not in oc.PROV or p == "meta" or oc.missing(p): return None
     try: url = oc.probe_url(p, request)
@@ -90,17 +116,17 @@ def probe(p, request=None, *, get=None):
             get = lambda u: requests.get(u, allow_redirects=False, timeout=10, headers={"User-Agent": "Mozilla/5.0 (MBang AI connector check)"})
         r = get(url)
     except Exception: return None
-    loc = str((getattr(r, "headers", None) or {}).get("location") or (getattr(r, "headers", None) or {}).get("Location") or "")
+    hd = getattr(r, "headers", None) or {}
+    loc = str(hd.get("location") or hd.get("Location") or "")
     body = ""
     try: body = (r.text or "")[:20000]
     except Exception: pass
-    blob = (loc + " " + body).lower()
-    hit = next((k for k in _PROBE_BAD if k in blob), None)
-    status = int(getattr(r, "status_code", 0) or 0)
-    if not hit and not (400 <= status < 500): return None
-    if hit and "redirect" in hit: out = ("redirect_not_registered", f"The provider's sign-in page says the redirect address isn't registered ({hit}).")
-    elif hit: out = ("provider_rejected", f"The provider's sign-in page rejects our app ({hit}).")
-    else: out = ("provider_rejected", f"The provider's sign-in page answered HTTP {status}.")
+    out = _probe_verdict(int(getattr(r, "status_code", 0) or 0), loc, body)
+    if out is None:
+        old = _row(p)
+        if old and old.get("state") in _SOON and str(old.get("reason") or "").startswith(PROBE_REASON_PREFIX):
+            _put(p, "probe_ok", "")   # an earlier probe's verdict is replaced by this clean one
+        return None
     _put(p, out[0], out[1])
     return out
 

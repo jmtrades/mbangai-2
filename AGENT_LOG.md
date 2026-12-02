@@ -2705,3 +2705,8 @@ Not done in this round: K-8..K-13, N-2, N-3, N-8, N-9, P-1, P-4, move_stage word
 ## 2026-12-02 HEAD on health probes (Grok Bot for Junior)
 - /ready, /readyz and /api/health accept HEAD like /health and /healthz (uptime monitors got 405). Reviewed in tests/public_routes_reviewed.txt.
 - Test: tests/test_botfix_head_probes.py (inner app and behind the public edge; fails on old code, passes now).
+
+## 2026-12-02 OAuth startup probe false positive (Grok Bot for Junior) - top priority from the parent
+- Bug (live dc1138f6): connector_states.probe() flagged redirect_not_registered whenever the bare text "redirect_uri" appeared in the authorize page or Location (almost every working login page echoes it), and a later clean probe never cleared it. ~16 working providers (Calendly, Slack, Microsoft 365, Notion, Airtable, Asana, Mailchimp, Klaviyo, Typeform, ClickFunnels, Pinterest, Whop, QuickBooks, Xero, Vimeo, TikTok posting) showed Coming soon and refused Connect.
+- Fix: only real provider errors count: error=/error_description= on the redirect, HTTP 4xx, or a known error phrase (redirect_uri_mismatch, "is not supported by client", AADSTS50011, "redirect URI is not registered", "invalid redirect uri"...). A clean probe replaces an earlier probe-recorded rejection (state probe_ok); a rejection recorded by a real token exchange stays until a real sign-in succeeds.
+- Test: tests/test_botfix_oauth_probe_false_positive.py (6 of 7 fail on dc1138f6's connector_states.py, all pass now). 84 OAuth/connector files: 2,259 tests, 0 failures.
