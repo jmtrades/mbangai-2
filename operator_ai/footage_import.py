@@ -121,7 +121,8 @@ def _download_page(url, dest_dir):
                            " (Vimeo: Download button; Loom: ⋯ → Download) and upload the file here.", 501)
     d = Path(tempfile.mkdtemp(prefix="fi-", dir=dest_dir))
     try:
-        r = subprocess.run([exe, "-q", "--no-playlist", "--no-warnings", "--ignore-config", "--no-exec", "--max-filesize", "1G",
+        from . import pin_proxy   # round on 53d72055, C-7: same pin as the audio downloader (video_links.download_audio)
+        r = subprocess.run([exe, "-q", "--no-playlist", "--no-warnings", "--ignore-config", "--no-exec", *pin_proxy.ytdlp_args(), "--max-filesize", "1G",
                             "-f", "bv*[height<=1080]+ba/b[height<=1080]/b", "--merge-output-format", "mp4", "-o", f"{d}/v.%(ext)s", "--", url],
                            capture_output=True, text=True, timeout=600)
         fs = sorted(d.glob("v.*"))

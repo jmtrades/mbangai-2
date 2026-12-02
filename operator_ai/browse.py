@@ -1,6 +1,9 @@
 """The agent's own read-only browser. Opens a public page in a fresh headless Chrome (no cookies, no logins, no storage, no downloads,
 no form submits), reads the visible text and takes desktop + phone screenshots so the reviewers can work on the real page.
 SSRF guard: http(s) on 80/443 only, public addresses only, every request the page makes is re-checked; one browser at a time.
+Round on 53d72055, C-7: Chrome no longer resolves any name itself. Every request goes through pin_proxy, which resolves the name once,
+refuses a non-public answer and connects to the address it checked, so a name cannot answer "public" for the check and "127.0.0.1"
+for the connect (DNS rebinding). The per-request route check stays as the first line; its verdicts now expire after HOST_OK_TTL.
 Also: plain web research (DuckDuckGo HTML results), read-only."""
 import hashlib, html, os, re, threading, time, urllib.parse
 from . import settings, workspace
@@ -11,7 +14,8 @@ from .chrome_bin import path as _chrome_path
 CHROME = _chrome_path()   # /usr/bin/google-chrome on Linux (unchanged); Chrome/Edge install path on Windows
 MAX_TEXT = 20000
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 MBangAI-reader/1.0 (read-only)"
-_HOST_OK = {}
+_HOST_OK = {}          # host -> (verdict, checked at)
+HOST_OK_TTL = 30.0     # seconds a verdict is reused (it had no expiry: one public answer covered every later request to that name)
 
 class BrowseError(Exception): pass
 
@@ -42,11 +46,18 @@ def _host_ok(url):
     if u.scheme in ("data", "blob", "about"): return True
     if u.scheme not in ("http", "https"): return False
     h = u.hostname or ""
-    if h in _HOST_OK: return _HOST_OK[h]
+    hit = _HOST_OK.get(h)
+    if hit is not None and time.time() - hit[1] < HOST_OK_TTL: return hit[0]
     try: check(url); ok = True
     except Exception: ok = False
     if len(_HOST_OK) > 2000: _HOST_OK.clear()
-    _HOST_OK[h] = ok; return ok
+    _HOST_OK[h] = (ok, time.time()); return ok
+
+def launch_args(tag):
+    """Chrome's flags for one page read. The pin proxy is not optional: if it cannot start, the read fails rather than run unpinned."""
+    from . import pin_proxy
+    return ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--mute-audio", "--disable-extensions",
+            "--js-flags=--max-old-space-size=256", *pin_proxy.chrome_args(), "--" + tag]
 
 def read(url, shots=True, timeout_s=25, charge=True):
     """-> {url, final_url, title, text, words, shots: {desk, phone}, links, ms}. charge=False: the caller holds the page's credits
@@ -65,8 +76,7 @@ def read(url, shots=True, timeout_s=25, charge=True):
     try:
         from playwright.sync_api import sync_playwright
         with sync_playwright() as p:
-            b = p.chromium.launch(executable_path=CHROME, headless=True, args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--mute-audio",
-                                  "--disable-extensions", "--js-flags=--max-old-space-size=256", "--" + tag])
+            b = p.chromium.launch(executable_path=CHROME, headless=True, args=launch_args(tag))   # C-7: all traffic through the pin proxy
             wd.start()
             try:
                 ctx = b.new_context(viewport={"width": 1366, "height": 900}, user_agent=UA, accept_downloads=False, java_script_enabled=True,

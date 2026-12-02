@@ -105,7 +105,8 @@ def download_audio(url, user=None, max_secs=600):
     max_secs = max(1, int(max_secs or 600))
     d = tempfile.mkdtemp(prefix="vl-")
     try:
-        cmd = [x, "-q", "--no-playlist", "--no-warnings", "--ignore-config", "--no-exec", "--no-cookies",
+        from . import pin_proxy   # round on 53d72055, C-7: the downloader resolves nothing itself; every request is pinned to a checked public address
+        cmd = [x, "-q", "--no-playlist", "--no-warnings", "--ignore-config", "--no-exec", "--no-cookies", *pin_proxy.ytdlp_args(),
                "-f", "ba", "-x", "--max-filesize", "200M", "--download-sections", f"*0-{max_secs}", "-o", f"{d}/a.%(ext)s", "--", str(url).strip()]
         r = RUN(cmd, capture_output=True, text=True, timeout=240)
         fs = sorted(Path(d).glob("a.*"))
