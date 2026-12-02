@@ -41,11 +41,11 @@ class SetupNeeded(ExError):
                          f"say 'connect {a['label']}' and I'll show you exactly what to paste.", connections.needs(a["conn"]), "setup")
 
 # ------------------------------------------------------------------ registry
-def area(aid, label, conn, ops, practice, live_note="", spend=False, test=None, mode_fn=None, hidden=False):
+def area(aid, label, conn, ops, practice, live_note="", spend=False, test=None, mode_fn=None, hidden=False, live_needs_test=False):
     """ops: {op: {"gate": None|send|spend|post|publish, "run": fn(h, payload, ctx) -> dict, "describe": fn(payload) -> str, "money": fn(payload)->float|None}}
     practice: fn(method, url, body) -> provider-shaped JSON for the simulator."""
     AREAS[aid] = {"id": aid, "label": label, "conn": conn, "ops": ops, "practice": practice, "live_note": live_note, "spend": spend, "test": test,
-                  "mode_fn": mode_fn, "hidden": hidden}   # mode_fn: area follows another switch (ads fixes follow the analysis source); hidden: not a card of its own
+                  "mode_fn": mode_fn, "hidden": hidden, "live_needs_test": live_needs_test}   # mode_fn: area follows another switch (ads fixes follow the analysis source); hidden: not a card of its own
 
 def _init():
     db.x("""CREATE TABLE IF NOT EXISTS ex_actions(id TEXT PRIMARY KEY, area TEXT, op TEXT, status TEXT, mode TEXT, payload TEXT, summary TEXT,
@@ -86,7 +86,13 @@ def live_on(aid):
     """Demo/legacy: OFF until the owner switches it on. Real workspaces: a connected area is live unless the owner switched it
     off (sends/spends/posts still wait for the owner's approval tap)."""
     v = settings.get(f"ex_live_{aid}", None)
+    if v is None and _real() and AREAS[aid].get("live_needs_test"):   # N-5: never live by default on an untested (or failing) connection
+        return _test_passed(aid)
     return (v is not False) if _real() else bool(v)
+def _test_passed(aid):
+    c = AREAS[aid].get("conn")
+    if c is None: return True
+    t = connections.last_test(c); return bool(t and t.get("ok"))
 def practice_on(aid): return settings.get(f"ex_practice_{aid}", False) is True
 def mode(aid):
     """live | practice | setup. Real workspaces never fall back to the simulator silently: an unconnected area is 'setup'
@@ -110,6 +116,11 @@ def set_practice(aid, on, user):
 def set_live(aid, on, user):
     if not can_approve(user): raise PermissionError("Only the workspace owner can switch an area live.")
     if on and not connected(aid): raise SetupNeeded(aid)
+    if on and AREAS[aid].get("conn") is not None:   # N-5 / K-6: live only on a connection whose test passed (a failing test always blocks it)
+        t = connections.last_test(AREAS[aid]["conn"])
+        if (t and not t.get("ok")) or (AREAS[aid].get("live_needs_test") and not (t and t.get("ok"))):
+            raise ExError(f"Test the {AREAS[aid]['label']} connection first: live can only be switched on after a test passes against "
+                          f"{AREAS[aid]['label']} itself." + (f" Last test: {t.get('message')}" if t else ""), "Press Test connection on the card.", "setup")
     settings.put(f"ex_live_{aid}", bool(on), _who(user)); db.audit(_who(user), "ex_live", aid, "ON" if on else "OFF"); return area_status(aid)
 
 LOCK_MSG = ("Locked to approval: anything that sends to a person, posts, books, or touches ad spend or money always waits "

@@ -566,7 +566,7 @@ def OWNER_REAL(request: Request):
 @router.get("/api/owner/connections")
 def conns(u=Depends(OWNER_REAL)):
     from . import connections
-    return {"connections": connections.status(), "storage": "Saved values are encrypted and never shown again, logged or exported.",
+    return {"connections": connections.status(for_member=None), "groups": connections.GROUP_ORDER, "storage": "Saved values are encrypted and never shown again, logged or exported.",
             "tests": "Each test is a single read (who-am-I or account lookup). Nothing is sent, posted or bought."}
 @router.post("/api/owner/connections/{cid}")
 def conn_save(cid: str, p: dict = Body(...), u=Depends(OWNER_REAL)):

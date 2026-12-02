@@ -297,15 +297,130 @@ def needs(cid):
     """'needs <exact login>' text for empty states."""
     c = CONN[canon(cid)]; return f"needs {c['login']}"
 
-def status(cid=None):
+def status(cid=None, *, for_member=False):
+    """Every card with the fields the Connections page shows. Bot fix on 0811935b:
+    K-2 'badge': exactly one of Not connected / Saved, not tested yet / Connected · tested <time> / Error: <plain reason>;
+    K-5 field 'display_label' says "(optional)" once; K-7 'title' tells look-alike cards apart, 'group' sorts them, and a client
+    workspace (for_member, default: the current tenant is a client) doesn't list platform-only cards; K-6 'areas' carries each
+    executor area's live / practice state for the switch on the page."""
     v = _load(); out = []; cid = canon(cid) if cid else cid
+    member = _member_scope() if for_member is None else bool(for_member)   # None: decide from the current tenant
     for k, c in CONN.items():
         if cid and k != cid: continue
+        if member and not cid and k in PLATFORM_ONLY: continue
         have = v.get(k, {}); tested = v.get("_tests", {}).get(k)
-        out.append({"id": k, "label": c["label"], "rows": c["rows"], "login": c["login"], "how": c["how"], "needs": needs(k),
-                    "fields": [{**{x: f[x] for x in ("id", "label", "secret", "required")}, "set": bool(have.get(f["id"]))} for f in c["fields"]],
-                    "ready": has(k), "last_test": tested, "vault_blocked": key_blocked()})
+        out.append({"id": k, "label": c["label"], "title": TITLES.get(k, c["label"]), "group": group_of(k), "platform": k in PLATFORM_ONLY,
+                    "rows": c["rows"], "login": c["login"], "how": c["how"], "needs": needs(k),
+                    "fields": [{**{x: f[x] for x in ("id", "label", "secret", "required")}, "display_label": display_label(f), "set": bool(have.get(f["id"]))} for f in c["fields"]],
+                    "ready": has(k), "last_test": tested, "badge": badge(k, have, tested), "vault_blocked": key_blocked(), "areas": _areas_for(k)})
     return out
+
+# ---- bot fix on 0811935b: the Connections page (K-2, K-3, K-4, K-5, K-6, K-7) -------------------------------------------------
+PLATFORM_ONLY = ("hosting", "mailbox", "drive", "voice", "hubspot", "stripe")   # MBang's own plumbing: never a client workspace's card
+TITLES = {
+    "stripe": "Stripe: member billing and webhooks for MBang (platform)",
+    "stripe_pay": "Stripe: your payment links and invoices",
+    "notify": "Notifications to you (Slack, Telegram or WhatsApp alerts)",
+    "slack": "Slack app (members chat with the coach)",
+    "telegram": "Telegram bot (members chat with the coach)",
+    "whatsapp": "WhatsApp Cloud API (members message the coach)",
+    "community": "Community group (Telegram or Slack)",
+    "hubspot": "HubSpot (read-only export for migration, platform)",
+}
+GROUPS = (
+    ("CRM", ("ghl", "hubspot", "close", "salesforce", "pipedrive", "keap", "activecampaign", "clickfunnels")),
+    ("Ads", ("meta_ads", "google_ads", "tiktok_ads", "pinterest_ads", "linkedin_ads")),
+    ("Payments", ("stripe_pay", "stripe", "paypal_pay", "square_pay", "whop", "quickbooks", "xero")),
+    ("Calendar", ("google_calendar", "calendly", "microsoft_calendar")),
+    ("Messaging", ("twilio", "whatsapp", "notify", "slack", "telegram", "community", "discord", "microsoft_teams")),
+    ("Email", ("email_send", "mailchimp", "klaviyo", "kit", "microsoft_mail", "mailbox")),
+    ("Social", ("social_meta", "pinterest", "linkedin", "tiktok_content")),
+    ("Files and work", ("sheets", "notion", "airtable", "clickup", "asana", "monday", "dropbox", "microsoft_files", "typeform", "canva", "figma", "vimeo", "drive")),
+    ("Publishing", ("netlify", "porkbun")),
+    ("Platform", ("hosting", "voice")),
+)
+GROUP_ORDER = [g for g, _ in GROUPS] + ["Other"]
+def group_of(cid):
+    for g, ids in GROUPS:
+        if cid in ids: return g
+    return "Other"
+def display_label(f):
+    lab = str(f.get("label") or "")
+    return lab if f.get("required", True) or "optional" in lab.lower() else lab + " (optional)"
+def _member_scope():
+    try:
+        from . import tenancy
+        t = tenancy.current(); return bool(t) and t.get("kind") == "client"
+    except Exception: return False
+def _hhmm(t):
+    try: return time.strftime("%d %b %H:%M", time.localtime(float(t.get("ts")))) if t.get("ts") else str(t.get("at") or "")[:16].replace("T", " ")
+    except Exception: return ""
+def badge(cid, have=None, tested=None):
+    """K-2: the one status a card shows. A test that ran always changes it: never 'not tested' after a test."""
+    if tested is None and have is None:
+        v = _load(); have = v.get(canon(cid), {}); tested = (v.get("_tests") or {}).get(canon(cid))
+    if not has(cid):
+        return {"state": "not_connected", "tone": "warn", "text": f"Not connected: {needs(cid)}"}
+    if not tested:
+        return {"state": "untested", "tone": "neutral", "text": "Saved, not tested yet"}
+    if tested.get("ok"):
+        return {"state": "connected", "tone": "ok", "text": f"Connected · tested {_hhmm(tested)}".strip()}
+    return {"state": "error", "tone": "warn", "text": f"Error: {tested.get('message') or 'the test failed'} · {_hhmm(tested)}".strip(" ·")}
+def _areas_for(cid):
+    """K-6: the executor areas that act through this connection, with the state chat will use (live / practice / setup)."""
+    try:
+        from . import exec_hub as hub
+        return [{"id": aid, "label": a["label"], "mode": hub.mode(aid), "live_on": hub.live_on(aid), "practice_on": hub.practice_on(aid)}
+                for aid, a in hub.AREAS.items() if a.get("conn") == cid and not a.get("hidden")]
+    except Exception: return []
+
+TEST_DEADLINE_S = float(os.environ.get("OPERATOR_CONNECTION_TEST_DEADLINE_S", "20"))   # K-4: every test answers within this
+_BARE = __import__("re").compile(r"^\s*[A-Za-z_][\w.]*(?:Error|Exception|Refused|Timeout)\s*$")
+def provider_name(cid):
+    return str(CONN[canon(cid)]["label"]).split(" (")[0].strip()
+def _scrub(text, values):
+    """A detail string with every stored value and anything token-shaped removed (an exception can carry the key)."""
+    import re as _re
+    t = str(text or "")
+    for val in (values or {}).values():
+        if isinstance(val, str) and len(val.strip()) >= 4: t = t.replace(val.strip(), "•••")
+    t = _re.sub(r"(?i)\bbearer\s+\S+", "Bearer •••", t)
+    t = _re.sub(r"(?i)\b(token|key|secret|password|signature|access_token|client_secret)\s*[:=]\s*\S+", r"\1=•••", t)
+    t = _re.sub(r"[A-Za-z0-9_\-]{28,}", "•••", t)
+    return " ".join(t.split())[:180]
+HTTP_WORDS = {401: "rejected these details (HTTP 401). Check the token or key you pasted, or paste a new one",
+              403: "accepted the login but refused access (HTTP 403). Give the account the permissions listed on this card",
+              404: "couldn't find that account or id (HTTP 404). Check the id you pasted",
+              429: "is rate-limiting this server (HTTP 429). Wait a minute and test again"}
+def plain_test_message(cid, ok, msg, exc=None, values=None):
+    """K-3 (N-6): a plain sentence for every test outcome: what failed, the provider's status code if any, and the next step.
+    Never a bare exception class name; never a stored value."""
+    prov = provider_name(cid)
+    if exc is not None:
+        import socket
+        name = type(exc).__name__
+        detail = _scrub(getattr(exc, "public", lambda: {})().get("message") if hasattr(exc, "public") else str(exc), values)
+        low = (name + " " + detail).lower()
+        if isinstance(exc, TimeoutError) or "timeout" in low or "timed out" in low:
+            return f"No answer from {prov} in time. Try the test again; if it keeps happening, {prov} may be down."
+        if isinstance(exc, (ConnectionError, socket.gaierror)) or "connection" in low or "resolve" in low or "unreachable" in low or "refused" in low and "guard" not in low:
+            return f"Couldn't reach {prov} from this server (the connection failed). Check the server's internet access, then test again."
+        if isinstance(exc, KeyError):
+            return f"{prov} test couldn't run: a required field is missing ({detail or 'see the card'}). Fill it in and save."
+        if detail and not _BARE.match(detail) and detail.lower() != name.lower():
+            return f"{prov} test failed: {detail.rstrip('.')}. Check the details on this card and test again."
+        return f"{prov} test failed ({name.replace('Error', ' error').strip()}). Check the details on this card and test again."
+    text = _scrub(msg, values) if msg else ""
+    if ok: return text or f"{prov} answered: connected."
+    import re as _re
+    m = _re.fullmatch(r"HTTP (\d{3})", text)
+    if m:
+        code = int(m.group(1))
+        if code in HTTP_WORDS: return f"{prov} {HTTP_WORDS[code]}."
+        if code >= 500: return f"{prov} had an error on its side (HTTP {code}). Try the test again in a few minutes."
+        return f"{prov} answered HTTP {code}. Check the details on this card and test again."
+    if not text or _BARE.match(text): return f"{prov} test failed. Check the details on this card and test again."
+    return text
 
 GHL_CARDS = ("ghl", "ghl_full")   # both names of the one card
 def _ghl_location_gate(cid, values, by):
@@ -316,6 +431,8 @@ def _ghl_location_gate(cid, values, by):
     if TA.ghl_location_reason(loc.strip()):
         from .live import ghl_http
         db.audit(by, "ghl_location_refused", f"location:{ghl_http.digest(loc.strip())}", f"connection:{cid} save")   # digest only
+        if not TA.ghl_allowed():   # K-5 (N-7): the server has no sandbox location configured; say that, not "wrong location"
+            raise ConnValueError(f"The test location isn't configured on this server ({TA.GHL_LOCATION}). Ask your admin to set it. Nothing was saved.")
         raise ConnValueError(TA.SANDBOX_ONLY_MSG)
 
 def save(cid, values, by, platform=False, bump=True):
@@ -357,15 +474,32 @@ def clear(cid, by):
     return status(cid)[0]
 
 def test(cid, by):
-    """Runs the read-only connection test, only when every required field is set."""
+    """Runs the read-only connection test, only when every required field is set. K-4: it answers within TEST_DEADLINE_S, and
+    K-3: the message is always a plain sentence (never a bare exception name, never a stored value)."""
     cid = canon(cid)
-    if not has(cid): return {"ok": False, "ran": False, "message": needs(cid)}
-    try: ok, msg = CONN[cid]["test"](get(cid))
-    except Exception as e: ok, msg = False, f"{type(e).__name__}"      # never echo request details (they can carry the key)
+    if not has(cid): return {"ok": False, "ran": False, "message": needs(cid), "badge": badge(cid)}
+    vals = get(cid)
+    import concurrent.futures as _cf, contextvars as _cv
+    ex = _cf.ThreadPoolExecutor(max_workers=1, thread_name_prefix=f"conn-test-{cid}")
+    fut = ex.submit(_cv.copy_context().run, CONN[cid]["test"], vals)
+    try:
+        ok, msg = fut.result(timeout=TEST_DEADLINE_S); msg = plain_test_message(cid, ok, msg, values=vals)
+    except _cf.TimeoutError:
+        ok, msg = False, f"No answer from {provider_name(cid)} in {int(TEST_DEADLINE_S)} s. Try the test again; if it keeps happening, {provider_name(cid)} may be down."
+    except Exception as e:
+        ok, msg = False, plain_test_message(cid, False, None, exc=e, values=vals)
+    finally:
+        ex.shutdown(wait=False)
     v = _load(); v.setdefault("_tests", {})[cid] = {"ok": bool(ok), "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "ts": time.time(), "message": msg,
                                                    "gen": int((v.get(GEN_KEY) or {}).get(cid) or 0)}; _save(v)   # readiness binds a pass to this time and generation
     db.audit(by, "connection_test", f"connection:{cid}", "ok" if ok else "failed")
-    return {"ok": bool(ok), "ran": True, "message": msg}
+    return {"ok": bool(ok), "ran": True, "message": msg, "badge": badge(cid)}
+
+def last_test(cid):
+    """The stored result of the last test of this connection at its CURRENT generation, or None."""
+    v = _load(); cid = canon(cid); t = (v.get("_tests") or {}).get(cid)
+    if not t or int(t.get("gen") or 0) != int((v.get(GEN_KEY) or {}).get(cid) or 0): return None
+    return dict(t)
 
 # ---------------------------------------------------------------- connection lifecycle (Package 46)
 # Reserved keys inside the encrypted vault blob (never connection ids; every connection id is a plain name):

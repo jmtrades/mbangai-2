@@ -32,6 +32,13 @@ def net(monkeypatch):
 OWNER = {"role": "owner", "username": "boss"}
 COACH = {"role": "coach", "username": "coach"}
 
+def _mark_tested(cid):
+    import time
+    v = connections._load(); cid = connections.canon(cid)
+    v.setdefault("_tests", {})[cid] = {"ok": True, "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "ts": time.time(), "message": "test fixture: passed",
+                                       "gen": int((v.get(connections.GEN_KEY) or {}).get(cid) or 0)}
+    connections._save(v)
+
 def tenant(conn=None, values=None, live=False, area=None, practice=True, fund=False):
     """A real client workspace. Real workspaces never simulate unless the owner opts an area into practice, so these
     executor tests opt every area in (practice=True); pass practice=False to see the honest 'setup' default."""
@@ -42,6 +49,8 @@ def tenant(conn=None, values=None, live=False, area=None, practice=True, fund=Fa
             for aid in hub.AREAS: hub.set_practice(aid, True, OWNER)
         if conn:
             connections.save(conn, values, "test")
+            if live and hub.AREAS.get(area or conn, {}).get("live_needs_test"):   # N-5: such areas go live only after a passing test;
+                _mark_tested(conn)                                                 # stand in for the owner's earlier Test press
             hub.set_live(area or conn, bool(live), OWNER)
         if fund:   # a paying member (Growth, 40,000 credits): funnel/webinar builds are billed at their fixed price since Phase 2
             from operator_ai import credits

@@ -50,10 +50,17 @@ def _email(p, key="email"):
 
 
 def _t(c):
-    m = str(c.get("merchant_id") or "")
-    if not m: return (False, "Square didn't return a merchant id: press Connect again")
-    loc = "" if c.get("location_id") else "; pick a location"
-    return (True, f"Square merchant {m} connected ({'live' if live_mode() else 'sandbox'}){loc}")
+    """Bot fix on 0811935b, N-5: the test used to pass any pasted token without calling Square ("connected (sandbox)"). It now asks
+    Square itself (GET /v2/locations, read-only) and passes only on a 200."""
+    tok = str(c.get("token") or "").strip()
+    if not tok: return (False, "No Square access token yet: press Connect, or paste one from Developer Dashboard > Credentials.")
+    code, j = connections._http("GET", f"{api()}/v2/locations", {"Authorization": f"Bearer {tok}", "Square-Version": version(), "Accept": "application/json"})
+    if code == 401:
+        return (False, "Square rejected this token (401). Paste an access token from Developer Dashboard > Credentials, or press Connect again.")
+    if code != 200: return (False, f"HTTP {code}")
+    locs = [l for l in (j or {}).get("locations") or [] if (l or {}).get("status", "ACTIVE") == "ACTIVE"]
+    pick = "" if c.get("location_id") or len(locs) == 1 else "; pick a location on this card"
+    return (True, f"Square answered: {len(locs)} active location{'s' if len(locs) != 1 else ''} ({'live' if live_mode() else 'sandbox'}){pick}")
 
 
 connections.CONN.setdefault("square_pay", dict(label="Square", rows=[], login="Your Square seller account",
@@ -127,4 +134,5 @@ hub.area("square_pay", "Square", "square_pay", {
     "create_customer": {"gate": "write", "run": run_customer, "describe": lambda p: f"Add {p.get('email')} as a Square customer"},
     "create_invoice": {"gate": "send", "run": run_invoice, "describe": lambda p: f"Email a Square invoice for {p.get('currency') or 'USD'} {p.get('amount')} to customer {p.get('customer_id')}, due {p.get('due_date')}"},
     "refund_payment": {"gate": "spend", "run": run_refund, "money": _amt, "describe": lambda p: f"Refund {p.get('currency') or 'USD'} {p.get('amount')} on Square payment {p.get('payment_id')}"},
-}, practice, spend=True, live_note="Sandbox until the owner switches Square to live. Refunds wait for your approval at the exact amount.", test=_t)
+}, practice, spend=True, live_note="Sandbox until the owner switches Square to live. Refunds wait for your approval at the exact amount.", test=_t,
+   live_needs_test=True)   # N-5: live only after a test passed against Square itself

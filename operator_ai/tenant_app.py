@@ -188,7 +188,7 @@ def live(tid: str, request: Request):
 @router.get("/{tid}/connections")
 def conns(tid: str, request: Request):
     with tenancy.use(_tenant(tid)):
-        _need(request, tid, "owner"); return {"connections": connections.status()}      # which fields are set; never values
+        _need(request, tid, "owner"); return {"connections": connections.status(for_member=True)}      # which fields are set; never values
 @router.post("/{tid}/connections/{cid}")
 def conn_save(tid: str, cid: str, request: Request, p: dict = Body(...)):
     with tenancy.use(_tenant(tid)):
