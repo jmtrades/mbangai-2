@@ -81,6 +81,7 @@ request that touches a module migrates that database. Found with
 | `credit_ledger` | ADD `entry_id` TEXT (unique index: idempotency key), `lot_id`, `price_book_version`, `action`, `hold_id` TEXT, `provider_cost_usd` REAL, `stripe_object`, `tenant_id`, `actor`, `reason` TEXT; append-only (no UPDATE/DELETE anywhere) | credit_lots.py | billing B2 |
 | `credit_holds` | ADD `parts` TEXT (lot split), `action` TEXT, `job_id` TEXT, `est_qty` REAL, `settled` REAL, `provider_cost_usd` REAL | credit_lots.py | billing B2/B3 |
 | `users` | ADD `last_login` REAL (last sign-in, shown on the owner's member list; guarded ALTER on start) | auth.py, db.py | master P1-10 (addendum c87a9f85) |
+| `agent_client_msgs` | ADD `th` TEXT (digest of the message a chat client_id was first used for; a different message with the same id is refused with 409; guarded ALTER at first use, older rows have none and behave as before) | agent.py | round on 53d72055, D-2 |
 | `credit_wallet` | ADD `interval` TEXT, `term_end` REAL, `billing_state` TEXT, `price_book_version` TEXT | credit_lots.py | billing B2 |
 | `credit_grants` | ADD `recurrence` TEXT DEFAULT 'none' (monthly recurring owner grants; registry database, guarded ALTER on start); NEW tables `credit_grant_applications`, `credit_grant_cycles` (one row per grant per member, and per monthly cycle) | credit_grants.py | PART 4 groups 4a+4b |
 

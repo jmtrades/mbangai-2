@@ -90,7 +90,7 @@ def route(text, tid, user):
     if not a:
         # round on 53d72055, C-3: "Make the second one shorter" when this chat has made nothing. The planner used to answer "Editing the
         # second follow-up draft ... Which piece do you want me to change?". Nothing exists, so say so (no model call, nothing claimed).
-        return ({"action": "tools", "say": "", "calls": [{"tool": "nothing_to_edit"}]}, "followup") if bare_edit(t) and _has_reply(tid) else None
+        return ({"action": "tools", "say": "", "calls": [{"tool": "nothing_to_edit"}]}, "followup") if bare_edit(t) and _has_reply(tid) and not made_anything(tid) else None
     go = lambda call: ({"action": "tools", "say": "", "calls": [call]}, "followup")
     if a["type"] == "schedule":
         if PAUSE.search(t) or RECUR.search(t) or TIMEY.search(t): return go({"tool": "schedule_change", "sid": a["id"]})
@@ -441,6 +441,23 @@ def bare_edit(text):
     if not t or len(t.split()) > 16 or PASTED.search(t): return False
     # "Make post 2 a carousel" / "turn it into a thread" asks for a new thing to be made from what was discussed: the planner's job
     return not re.search(r"\b(?:make|turn|convert)\b[^.?!]*?\b(?:into|as|an?)\s+(?!bit\b|little\b|lot\b|touch\b|tad\b)[a-z]", t, re.I)
+
+
+_NOT_MADE = {"nav", "sources", "memory", "scaling_form", "ex_connect", "connect", "suggest", "question", "consent"}
+def made_anything(tid):
+    """True when this chat has produced anything a follow-up could mean: a piece, a page, a schedule, a draft card, an action card.
+    last_artefact() knows only some kinds (a hosted page is not one), so 'nothing to edit' is said only when this is False."""
+    try: rows = db.q("SELECT meta FROM messages WHERE thread_id=? AND role='assistant' ORDER BY id DESC LIMIT 40", (tid,))
+    except Exception: return True   # unknown: never claim there is nothing
+    for r in rows:
+        try: m = json.loads(r["meta"] or "{}")
+        except Exception: continue
+        if m.get("deliverables"): return True
+        for e in m.get("events") or []:
+            if not isinstance(e, dict): continue
+            if e.get("t") == "deliverable": return True
+            if e.get("t") == "card" and e.get("kind") not in _NOT_MADE: return True
+    return False
 
 
 def _has_reply(tid):

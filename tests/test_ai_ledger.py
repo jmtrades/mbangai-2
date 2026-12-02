@@ -308,10 +308,17 @@ def test_chat_timeout_after_send_is_unknown_and_not_retried(fresh, monkeypatch, 
     assert s["unknown_usd"] > 0 and s["reserved_usd"] == 0 and len(s["unknown"]) == 1
     ops = F.ops(fresh / "data")
     assert "release" not in ops and ops.count("unknown") == 1
-    # the failure un-verified the supplier: the next call is refused BEFORE send, with no new entry
+    # the failure un-verified the supplier. Round on 53d72055, C-1: the next call re-checks the provider itself, once (a 1-token call,
+    # reserved like any other; here it times out too, so it is UNKNOWN), and the member's call is still refused BEFORE send...
     with pytest.raises(llm.SpendBlocked, match="supplier unverified"):
         llm.chat("sys", "hello", max_tokens=100)
-    assert F.ops(fresh / "data") == ops
+    ops2 = F.ops(fresh / "data")
+    assert ops2 == ops + ["reserve", "unknown"] and len(calls) == 2, (ops2, calls)
+    # ...and while the provider stays down, later calls inside the wait are refused with no new entry and no request
+    with pytest.raises(llm.SpendBlocked, match="supplier unverified"):
+        llm.chat("sys", "hello", max_tokens=100)
+    assert F.ops(fresh / "data") == ops2 and len(calls) == 2
+    ops = ops2
     # a 402 rejection (after the supplier is verified again), by contrast, was never billed and is released
     llm._ST.update(last_ok=time.time() + 1)
     class R402:

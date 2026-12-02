@@ -2059,6 +2059,9 @@ def t_edit(turn, sid, c, user):
         if alt:
             call = {"tool": alt, **({"aid": a["id"]} if a["type"] == "assistant" else {}), **({"parent": a} if a["type"] == "creative" else {})}
             return _tfe.TOOLS[alt](turn, sid, call, user)
+        if turn.tid and _tfe.made_anything(turn.tid):   # the chat has made something this tool can't place (a page, a card): ask which, as before
+            turn.question("Which piece do you want me to change? Name it (e.g. 'make the webinar more direct') or open it in Deliverables and use Customise with AI.", [])
+            return {"tool": "edit", "needs": "deliverable", "final": True}
         turn.step(sid, label="Nothing to change yet", status="done")
         return {**_tfe.nothing_to_edit(turn, user), "tool": "edit", "needs": "deliverable"}
     d = mbang.deliverable(d0["id"], _ownf(user))

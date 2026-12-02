@@ -194,7 +194,7 @@ def test_a19_qualify_stores_answers_and_propose_time_is_a_pending_draft_not_a_se
     item = db.q("SELECT * FROM queue WHERE id=?", (p["draft"]["id"],), one=True)
     meta = json.loads(item["meta"]) if isinstance(item["meta"], str) else item["meta"]
     assert meta["booking"]["start"] == "2030-01-08T15:00:00+00:00" and item["recipient"] == "lead.q@example.invalid"
-    assert "Wed 09 Jan 2030 10:00 UTC" in item["body"] and db.q("SELECT COUNT(*) n FROM queue WHERE status='sent'", one=True)["n"] == sends
+    assert "Wed 09 Jan 2030 10:00 UK time" in item["body"] and db.q("SELECT COUNT(*) n FROM queue WHERE status='sent'", one=True)["n"] == sends
     assert c.post(f"/api/leads/{lid}/propose-time", json={"slots": ["2020-01-01T10:00:00+00:00"]}).status_code == 400
     assert c.post(f"/api/leads/{lid}/propose-time", json={"slots": ["2030-01-01T10:00:00"]}).status_code == 400   # no time zone
 
