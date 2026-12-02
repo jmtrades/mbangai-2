@@ -253,7 +253,8 @@ class LiveGHL:
                                                               **({"status": status} if status else {}), "limit": 100})
         return [{"id": o["id"], "name": o.get("name"), "contactId": o.get("contactId") or (o.get("contact") or {}).get("id"),
                  "pipelineId": o.get("pipelineId"), "pipelineStageId": o.get("pipelineStageId"), "status": o.get("status"),
-                 "monetaryValue": float(o.get("monetaryValue") or 0), "contact": o.get("contact") or {}} for o in j.get("opportunities", [])]
+                 "monetaryValue": float(o.get("monetaryValue") or 0), "contact": o.get("contact") or {},
+                 "lastChange": o.get("lastStageChangeAt") or o.get("lastStatusChangeAt") or o.get("updatedAt")} for o in j.get("opportunities", [])]
     def events(self, calendar_id, start, end):
         """Appointments on one calendar between two datetimes (GET /calendars/events; times in epoch milliseconds)."""
         j = self._req("GET", "/calendars/events", params={"locationId": self.loc, "calendarId": calendar_id,

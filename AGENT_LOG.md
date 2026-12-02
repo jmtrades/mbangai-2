@@ -2681,3 +2681,8 @@ Not done in this round: K-8..K-13, N-2, N-3, N-8, N-9, P-1, P-4, move_stage word
 - K-12 (batch 2): the workspace's own name is never brand-scrubbed ("MBANG-TEST Clinic" stays as typed). tests/test_botfix_k12_tenant_name.py
 - OAuth plan step 1: Connections page cards with OAuth are one 'Connect with <Provider>' button (no key fields); missing app credentials -> member 'Coming soon', owner 'Setup needed: <env names>'; Disconnect kept; key-only cards are a guided form; SMTP/SendGrid and Telegram/WhatsApp alerts keep a guided key option beside Connect. tests/test_botfix_oauth_connect_page.py
 - Member Home wording: no 'course SOPs' / 'labelled demo mark' / 'Stock avatar'; the coach card still says it is an AI. tests/test_botfix_member_home_wording.py
+
+## 2026-12-02 N-9 / N-8 (Grok Bot for Junior)
+- N-9: "Summarise my GoHighLevel week in three bullet points" now answers with exactly three plain-English bullets (new contacts, calls, deals) read live from HighLevel; nothing is changed.
+- N-8: "Which deal should I focus on and why?" picks one open deal (furthest stage, then value) and gives reasons (stage, value, days since it last moved). GHL adapter maps lastStageChangeAt -> lastChange.
+- Test: tests/test_botfix_n9_n8_ghl.py (fails on old code, passes now). Related sets: 127 + 149 tests, 0 failures.

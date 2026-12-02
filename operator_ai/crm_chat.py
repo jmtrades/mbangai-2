@@ -23,6 +23,9 @@ R_CAL = re.compile(r"\b(?:calendar|slots?|appointments?)\b", re.I)
 R_BOOK = re.compile(r"\b(?:book|schedule|arrange|set up)\b", re.I)
 R_CONTACTS = re.compile(r"\b(?:contacts?|leads?)\b", re.I)
 R_NEXT = re.compile(r"\b(?:next|first|earliest|soonest)\s+(?:free|available|open)?\s*(?:slot|time|opening)\b", re.I)
+R_WEEK = re.compile(r"\b(?:week|weekly|recap|summary|summari[sz]e|bullets?)\b", re.I)   # N-9: "summarise my GoHighLevel week in three bullets"
+R_FOCUS = re.compile(r"\bwhich\s+(?:deal|opportunit\w*)\b[^?]{0,60}\b(?:focus|prioriti[sz]e|work on|chase|close|first)\b"
+                     r"|\b(?:focus|prioriti[sz]e)\b[^?]{0,30}\b(?:on\s+)?(?:which|what|one)\s+deal\b", re.I)   # N-8
 EMAIL = re.compile(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+")
 NO_SEND = "Nothing was sent or booked."
 
@@ -167,6 +170,70 @@ def t_contacts(turn, p, text):
     return True
 
 
+def _n(k, word):
+    return f"{k} {word}{'' if k == 1 else 's'}"
+
+
+def t_week(turn, p, text):
+    """N-9: exactly three plain bullets built from this week's GoHighLevel reads: new contacts, appointments, deals."""
+    from . import crm
+    s, e = crm.week_bounds()
+    turn.step("crm", label=f"Reading this week from {p.label}", tool="crm_week", status="running")
+    w = p.week(s, e)
+    turn.step("crm", label=f"Read contacts, calendar events and deals from {p.label}", status="done")
+    cal = ", ".join(f"{k} {v}" for k, v in w["by_calendar"].items() if v)
+    open_rows = [r for r in w["by_stage"] if r["deals"]]
+    top = max(open_rows, key=lambda r: r["deals"]) if open_rows else None
+    bullets = [
+        f"New contacts: {_n(w['new_contacts'], 'person')} added this week." if w["new_contacts"] != 1 else "New contacts: 1 person added this week.",
+        f"Calls: {_n(w['appointments'], 'appointment')} booked" + (f" ({cal})" if cal else "") + f", {w['showed']} showed up.",
+        f"Deals: {_n(w['won'], 'deal')} won worth {_money(w['won_value'])}; {_n(sum(r['deals'] for r in w['by_stage']), 'open deal')}"
+        + (f", most of them at {top['stage']} ({top['deals']})." if top else "."),
+    ]
+    bullets[0] = bullets[0].replace("persons", "people")
+    turn.say(f"Your week in {p.label} ({s.strftime('%d %b')} to {e.strftime('%d %b')}):\n\n" + "\n".join("- " + b for b in bullets) + "\n\nNothing was changed.")
+    return True
+
+
+def t_focus(turn, p, text):
+    """N-8: one deal to focus on, with 1-3 reasons taken from recorded facts (stage, value, last change). Nothing invented."""
+    turn.step("crm", label=f"Reading open deals from {p.label}", tool="crm_pipeline", status="running")
+    ops = p.opportunities(status="open"); names = p.stage_names()
+    order = {s["id"]: i for pl in p.pipelines() for i, s in enumerate(pl.get("stages", []))}
+    live = [o for o in ops if not p.stage_is(names.get(o.get("pipelineStageId"), ""), crm_closed())]
+    turn.step("crm", label=f"{len(live)} open deal{'s' if len(live) != 1 else ''} in {p.label}", status="done")
+    if not live:
+        turn.say(f"From {p.label}: there are no open deals right now, so there's nothing to prioritise. Nothing was changed."); return True
+    best = max(live, key=lambda o: (order.get(o.get("pipelineStageId"), 0), float(o.get("monetaryValue") or 0)))
+    stage = names.get(best.get("pipelineStageId"), "an open stage"); val = float(best.get("monetaryValue") or 0)
+    why = []
+    furthest = max(order.get(o.get("pipelineStageId"), 0) for o in live)
+    if order.get(best.get("pipelineStageId"), 0) == furthest and len(live) > 1: why.append(f"it's at {stage}, the furthest along of your {len(live)} open deals")
+    else: why.append(f"it's at {stage}")
+    if val > 0:
+        top_val = max(float(o.get("monetaryValue") or 0) for o in live)
+        why.append(f"it's worth {_money(val)}" + (" (your largest open deal)" if val == top_val and len(live) > 1 else ""))
+    if best.get("lastChange"):
+        try:
+            from .adapters.ghl import _ts
+            days = int((dt.datetime.now(dt.timezone.utc).timestamp() - _ts(best["lastChange"])) // 86400)
+            why.append("it moved today" if days <= 0 else f"it last moved {days} day{'s' if days != 1 else ''} ago")
+        except Exception: pass
+    name = best.get("name") or GHLName(best)
+    turn.say(f"From {p.label}: focus on **{name}**. Why: " + "; ".join(why[:3]) + ". Nothing was changed.")
+    return True
+
+
+def crm_closed():
+    from . import crm
+    return crm.CLOSED_WORDS
+
+
+def GHLName(o):
+    c = o.get("contact") or {}
+    return " ".join(x for x in (c.get("firstName"), c.get("lastName")) if x).strip() or c.get("name") or "this deal"
+
+
 def route(turn, text, user, tid=None):
     """True when the turn was answered from the connected CRM; None when it isn't a CRM read (the in-app routes take it)."""
     t = (text or "").strip()
@@ -179,14 +246,21 @@ def route(turn, text, user, tid=None):
     is_slots = bool(R_SLOTS.search(t)) and (bool(R_CAL.search(t)) or named) and not is_book
     is_pipe = bool(R_PIPE.search(t)) and bool(ASK.search(t)) and not NOT_READ.search(t)
     is_contacts = about_crm and bool(R_CONTACTS.search(t)) and bool(ASK.search(t)) and not NOT_READ.search(t) and not is_pipe
-    if not (is_book or is_slots or is_pipe or is_contacts): return None
+    is_focus = bool(R_FOCUS.search(t)) and not is_book
+    is_week = about_crm and bool(R_WEEK.search(t)) and bool(ASK.search(t) or re.search(r"\bbullets?\b", t, re.I)) and not is_book and not is_slots and not is_focus and not R_PIPE.search(t) \
+        and not re.search(r"\b(?:build|make|create|design|template|draft|post|email)\b", t, re.I)
+    if is_week: is_pipe = is_contacts = False
+    if not (is_book or is_slots or is_pipe or is_contacts or is_week or is_focus): return None
     from . import crm
     p = crm.provider()
     if p is None:
         if not named: return None   # no CRM connected and none named: the in-app pipeline / calendar area answers, as before
-        return _not_connected(turn, "bookings" if is_book else ("calendar" if is_slots else ("pipeline" if is_pipe else "contacts")))
+        if is_focus and not named: return None
+        return _not_connected(turn, "bookings" if is_book else ("calendar" if is_slots else ("pipeline" if (is_pipe or is_focus) else ("week" if is_week else "contacts"))))
     if is_book and not named and p.calendar() is None: return None   # no single CRM calendar and the CRM was not named: the in-app calendar area takes it
     try:
+        if is_week: return t_week(turn, p, t)
+        if is_focus: return t_focus(turn, p, t)
         if is_book: return t_book(turn, p, t, user)
         if is_slots: return t_slots(turn, p, t)
         if is_pipe: return t_pipeline(turn, p, t)
