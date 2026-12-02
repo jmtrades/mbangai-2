@@ -186,3 +186,8 @@ main table tbody tr:hover { background: color-mix(in oklab, var(--foreground) 2.
   body:has([data-stuck-button]) main { padding-bottom: 4.5rem; }
   input, select, textarea { min-width: 0; max-width: 100%; }
 }
+
+/* t858u simple layout: the chat rail is a quiet light panel (like the chat itself), not an ink sidebar. Re-points the sidebar tokens for
+   everything inside it (chat list, thread items), so the same components read dark-on-light here. */
+.rail-light { --sidebar: var(--card); --sidebar-foreground: var(--foreground); --sidebar-muted: var(--muted-foreground); --sidebar-hover: var(--muted); --sidebar-border: var(--border); }
+.dark .rail-light { --sidebar: var(--card); }

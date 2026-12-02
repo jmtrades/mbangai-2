@@ -1,0 +1,96 @@
+/* t858u: the ONE menu of the simple layout. Everything that isn't the chat lives here, in plain words, so the chat screen itself stays empty.
+   Only screens this role can open are listed (can()). Agentic features that aren't proven end to end yet are listed as "Coming soon" and can't
+   be clicked from here (their #/routes still open if typed or linked, so nothing that worked before is broken). */
+import * as React from "react";
+import { Bot, ChevronRight, CreditCard, Gauge, Inbox, LayoutGrid, Library, LifeBuoy, LogOut, MonitorSmartphone, PanelLeft, Phone, PhoneCall, PlugZap, Rocket, Settings2, Volume2, VolumeX, Workflow, type LucideIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { setSimple } from "@/lib/layout";
+
+type Item = { key: string; label: string; icon: LucideIcon; hint?: string; onClick?: () => void };
+/** Agentic features not yet proven end to end on live (all-agentic run: goals don't finish their cycles, pause/resume 409, no speech engine on the server). */
+export const COMING_SOON: { label: string; icon: LucideIcon; hint: string }[] = [
+  { label: "Autopilot goals", icon: Workflow, hint: "Runs a goal on its own, start to finish" },
+  { label: "Your computer", icon: MonitorSmartphone, hint: "The assistant works in a browser for you" },
+  { label: "Voice and video calls", icon: PhoneCall, hint: "Talk to the assistant out loud" },
+  { label: "Phone line", icon: Phone, hint: "An AI line that answers your calls" },
+];
+
+export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk, speak, className }: {
+  can: (k: string) => boolean; name: string; onLogout?: () => void; place?: "up" | "down";
+  onLibrary?: () => void; onAsk?: (t: string) => void; speak?: { on: boolean; set: (v: boolean) => void }; className?: string;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const box = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    addEventListener("mousedown", down); addEventListener("keydown", key);
+    return () => { removeEventListener("mousedown", down); removeEventListener("keydown", key); };
+  }, [open]);
+  const nav = (k: string) => { setOpen(false); location.hash = `#/${k}`; };
+  const ask = (t: string) => { setOpen(false); if (onAsk) onAsk(t); else location.hash = `#/agent?ask=${encodeURIComponent(t)}`; };
+  const work: Item[] = [
+    { key: "_lib", label: "Everything I've made", icon: Library, onClick: () => { setOpen(false); if (onLibrary) onLibrary(); else location.hash = "#/agent?lib=1"; } },
+    { key: "queue", label: "Approvals", icon: Inbox, hint: "Drafts waiting for your OK" },
+    { key: "_sched", label: "Schedules and reports", icon: Gauge, onClick: () => ask("Show my schedules") },
+    { key: "_asst", label: "My assistants", icon: Bot, onClick: () => ask("Show my assistants") },
+  ];
+  const account: Item[] = [
+    { key: "connections", label: "Connections", icon: PlugZap, hint: "Connect your apps in one click" },
+    { key: "settings", label: "Settings", icon: Settings2 },
+    { key: "setup", label: "Finish setup", icon: Rocket },
+    { key: "credits", label: "Credits and plan", icon: CreditCard },
+    { key: "help", label: "Help and guides", icon: LifeBuoy },
+    { key: "start", label: "All tools", icon: LayoutGrid, hint: "Every screen, the long list" },
+  ];
+  const row = (i: Item) => (
+    <button key={i.key} type="button" role="menuitem" onClick={i.onClick ?? (() => nav(i.key))}
+      className="flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-[13.5px] text-foreground hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
+      <i.icon size={15} className="shrink-0 text-muted-foreground" aria-hidden />
+      <span className="min-w-0 flex-1"><span className="block truncate">{i.label}</span>{i.hint && <span className="block truncate text-[11.5px] text-muted-foreground">{i.hint}</span>}</span>
+    </button>
+  );
+  const ok = (i: Item) => i.key.startsWith("_") || can(i.key);
+  return (
+    <div ref={box} className={cn("relative", className)}>
+      <button type="button" data-testid="simple-menu" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+        className={cn("flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13.5px] transition", "text-foreground hover:bg-muted", open && "bg-muted")}>
+        <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-medium", "bg-foreground/[0.08]")}>{(name || "?").slice(0, 1).toUpperCase()}</span>
+        <span className="min-w-0 flex-1 truncate">{place === "up" ? name : <span className="sr-only">{name}</span>}{place === "up" && <span className="block text-[11px] text-muted-foreground">Menu · settings · connections</span>}</span>
+        {place === "up" ? <ChevronRight size={15} className={cn("shrink-0 text-muted-foreground transition", open && "-rotate-90")} aria-hidden /> : <span className="hidden text-[13px] sm:inline">Menu</span>}
+      </button>
+      {open && (
+        <div role="menu" aria-label="Menu" className={cn("absolute z-50 max-h-[min(78vh,640px)] w-[300px] overflow-y-auto rounded-[14px] border border-border bg-card p-1.5 text-foreground shadow-[0_18px_48px_rgba(23,22,15,0.18)]",
+          place === "up" ? "bottom-full left-0 mb-2" : "top-full right-0 mt-2")}>
+          {work.filter(ok).map(row)}
+          <div className="my-1.5 h-px bg-border" />
+          {account.filter(ok).map(row)}
+          {speak && (
+            <button type="button" role="menuitemcheckbox" aria-checked={speak.on} onClick={() => speak.set(!speak.on)} className="flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-[13.5px] hover:bg-muted">
+              {speak.on ? <Volume2 size={15} className="text-signal" aria-hidden /> : <VolumeX size={15} className="text-muted-foreground" aria-hidden />}
+              <span className="min-w-0 flex-1"><span className="block">Read replies aloud</span><span className="block text-[11.5px] text-muted-foreground">A standard voice, not a copy of anyone's</span></span>
+              <span className="text-[11.5px] text-muted-foreground">{speak.on ? "On" : "Off"}</span>
+            </button>
+          )}
+          <div className="my-1.5 h-px bg-border" />
+          <p className="px-3 pt-1 pb-1 text-[10.5px] font-medium tracking-[0.12em] text-muted-foreground uppercase">Coming soon</p>
+          {COMING_SOON.map((c) => (
+            <div key={c.label} role="menuitem" aria-disabled="true" data-testid="coming-soon" className="flex items-center gap-3 rounded-[8px] px-3 py-2 text-[13.5px] text-muted-foreground">
+              <c.icon size={15} className="shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1"><span className="block truncate">{c.label}</span><span className="block truncate text-[11.5px]">{c.hint}</span></span>
+              <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10.5px]">Coming soon</span>
+            </div>
+          ))}
+          <div className="my-1.5 h-px bg-border" />
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); setSimple(false); }} className="flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
+            <PanelLeft size={15} aria-hidden /> Classic layout (more menus)
+          </button>
+          {onLogout && <button type="button" role="menuitem" onClick={() => { setOpen(false); onLogout(); }} className="flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
+            <LogOut size={15} aria-hidden /> Sign out
+          </button>}
+        </div>
+      )}
+    </div>
+  );
+}

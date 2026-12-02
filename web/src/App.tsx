@@ -114,6 +114,9 @@ import { VslFunnelsScreen } from "@/components/VslFunnelCard";
 import { WebinarsScreen } from "@/components/WebinarRunCard";
 import { setCurrency } from "@/lib/currency";
 import { ConnectionsView } from "@/views/ConnectionsView";
+import { SimpleMenu } from "@/components/SimpleMenu";
+import { isSimple, useSimpleLayout } from "@/lib/layout";
+import { ArrowLeft } from "lucide-react";
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
@@ -324,7 +327,9 @@ export default function App() {
   const base = SCREENS.filter((s) => me.features.includes(s.feature) && (s.key !== "credits" || !!me.tenant) && !(me.tenant && MEMBER_HIDDEN.includes(s.key)) && !(s.key === "my-channels" && !me.tenant && me.features.includes("channels")));   // d3: the owner keeps the simulator screen
   // Members reads every real member workspace (/api/buyers/overview is the real owner account only), so a practice/demo owner never gets a menu item that can only show "Owner account only"
   const allowed = me.tenant ? base : [...base, ...OWNER_WS.filter((o) => me.features.includes(o.feature) && !base.some((b) => b.key === o.key) && !(o.key === "members" && me.user.demo))];
-  const first = me.tenant && me.features.includes("setup") ? allowed.find((s) => s.key === "setup") : me.tenant && me.user.role === "student" ? allowed.find((s) => s.key === "home") : undefined;
+  // t858u: in the simple layout (the default) everyone lands on the one chat; setup and the rest open from its menu. Classic keeps the old landing.
+  const first = isSimple() && allowed.some((s) => s.key === "agent") ? allowed.find((s) => s.key === "agent")
+    : me.tenant && me.features.includes("setup") ? allowed.find((s) => s.key === "setup") : me.tenant && me.user.role === "student" ? allowed.find((s) => s.key === "home") : undefined;
   // fix3 #2: an unknown or role-hidden hash used to land silently on Get started (members) or the first screen, with the address bar
   // still showing the asked-for screen. Now: known aliases forward to the real screen; anything else goes to the AI chat, which does the job.
   const has = (k: string) => allowed.some((s) => s.key === k.split("?")[0]);
@@ -347,7 +352,7 @@ export default function App() {
     {alias && <Forward to={alias} />}
     <OnboardGate me={me}>
     {cur?.key === "agent"
-      ? <ScreenBoundary name="AI chat" full><React.Suspense fallback={<div className="h-dvh bg-background" />}><AgentScreen me={me} go={go} logout={logout} /></React.Suspense></ScreenBoundary>
+      ? <ScreenBoundary name="AI chat" full><React.Suspense fallback={<div className="h-dvh bg-background" />}><AgentScreen me={me} go={go} logout={logout} can={has} /></React.Suspense></ScreenBoundary>
       : <Shell me={me} allowed={allowed} cur={cur} go={go} logout={logout} />}
     {showsSupport(me) && <>{cur?.key === "agent" && <StatusBanner floating />}<SupportDock page={cur?.key} /></>}
     </OnboardGate>
@@ -413,20 +418,14 @@ function notHere(h: string): Screen {
 
 function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cur?: Screen; go: (k: string) => void; logout: () => void }) {
   const [find, setFind] = React.useState(false);
+  const [simple] = useSimpleLayout();
   useFinderHotkey(setFind);
   useTheme();
   const brand = me.tenant && !me.tenant.programme ? NEUTRAL_BRAND : OWNER_BRAND;   // both are the product name, "MBang AI" (lib/brand.ts)
   const metered = !!me.tenant && !me.tenant.sample && me.features.includes("usage");
   const cr = useCredits(metered);
   React.useEffect(() => { document.title = cur ? `${cur.label} · ${brand}` : brand; window.scrollTo({ top: 0 }); }, [cur, brand]);
-  return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
-      <Sidebar items={allowed.filter((s) => s.key !== "ask")} cur={cur?.key}
-        brand={<div className="flex items-center gap-3"><BrandMark size={30} /><div><p className="text-[15px] font-semibold tracking-[-0.02em] text-sidebar-foreground">{brand}</p><p className="text-[12px] text-sidebar-muted">{me.tenant ? me.tenant.name : "Coaching operations"}</p></div></div>}
-        footer={<UserBlock name={me.user.display} demo={!!me.user.demo} onLogout={logout} classic={!me.tenant && me.user.role === "owner" && !me.user.demo} />} mobile={<MobileUser demo={!!me.user.demo} onLogout={logout} />} />
-      <div className="relative isolate min-w-0 bg-background">
-        <TopBar group={cur?.group} label={cur?.label} onFind={() => setFind(true)} ask={me.features.includes(ASK_FEATURE) && cur?.key !== "ask"}
-          extra={metered ? <CreditsChip credits={cr.credits} onOpen={() => go("credits")} /> : undefined} />
+  const page = (
         <main className="mx-auto w-full max-w-[1200px] px-6 pt-8 pb-16 lg:px-14 lg:pt-14 lg:pb-24">
           {me.view_as && <div role="note" data-testid="view-as-banner" className="mb-6 flex flex-wrap items-center gap-3 border-l-2 border-warn py-1 pl-4 text-[13px]"><span className="font-medium text-warn">Viewing as {me.view_as.name} (read-only).</span><span className="text-muted-foreground">Nothing can be changed from here.</span><button type="button" className="underline" onClick={async () => { await fetch("/api/owner/view-as/end", { method: "POST", credentials: "same-origin" }); location.hash = "#/members"; location.reload(); }}>End view</button></div>}
           {me.tenant?.sample && <div role="note" className="mb-8 border-l-2 border-warn py-1 pl-4 text-[13px]"><span className="font-medium text-warn">EXAMPLE DATA.</span> <span className="text-muted-foreground">This is a shared sample workspace for a made-up business. Every person, lead and number here is fictional; other visitors can see what you type. Settings, knowledge and team are read-only.</span></div>}
@@ -436,6 +435,28 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
           {cur ? <React.Suspense fallback={<div aria-busy className="grid gap-4"><div className="h-10 w-1/3 animate-pulse rounded-[10px] bg-muted" /><div className="h-52 animate-pulse rounded-[16px] bg-muted" /></div>}><div key={cur.key} className="page-enter"><ScreenBoundary key={cur.key} name={cur.label}><cur.el me={me} go={go} /></ScreenBoundary></div></React.Suspense> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
           {me.tenant && <p className="mt-16 border-t border-rule pt-5 text-[11.5px] leading-[1.5] text-muted-foreground">{AI_DISCLOSURE} <a className="underline" href="#/help">Help</a></p>}
         </main>
+  );
+  if (simple) return (   // t858u: no second sidebar. A slim bar: back to the chat, this page's name, and the same one menu.
+    <div className="min-h-screen bg-background" data-testid="simple-shell">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border/60 bg-background/90 px-4 backdrop-blur lg:px-8">
+        <a href="#/agent" className="inline-flex items-center gap-2 rounded-full px-2.5 py-1.5 text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground"><ArrowLeft size={15} aria-hidden /> Back to chat</a>
+        <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{cur?.label}</p>
+        {metered && <CreditsChip credits={cr.credits} onOpen={() => go("credits")} />}
+        <SimpleMenu can={(k) => allowed.some((s) => s.key === k)} name={me.user.display || me.user.username} onLogout={logout} place="down" className="w-auto" />
+      </header>
+      <div className="relative isolate min-w-0">{page}</div>
+      <Finder open={find} onClose={() => setFind(false)} items={allowed.filter((s) => s.key !== "ask")} go={go} />
+    </div>
+  );
+  return (
+    <div className="min-h-screen lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
+      <Sidebar items={allowed.filter((s) => s.key !== "ask")} cur={cur?.key}
+        brand={<div className="flex items-center gap-3"><BrandMark size={30} /><div><p className="text-[15px] font-semibold tracking-[-0.02em] text-sidebar-foreground">{brand}</p><p className="text-[12px] text-sidebar-muted">{me.tenant ? me.tenant.name : "Coaching operations"}</p></div></div>}
+        footer={<UserBlock name={me.user.display} demo={!!me.user.demo} onLogout={logout} classic={!me.tenant && me.user.role === "owner" && !me.user.demo} />} mobile={<MobileUser demo={!!me.user.demo} onLogout={logout} />} />
+      <div className="relative isolate min-w-0 bg-background">
+        <TopBar group={cur?.group} label={cur?.label} onFind={() => setFind(true)} ask={me.features.includes(ASK_FEATURE) && cur?.key !== "ask"}
+          extra={metered ? <CreditsChip credits={cr.credits} onOpen={() => go("credits")} /> : undefined} />
+        {page}
       </div>
       <Finder open={find} onClose={() => setFind(false)} items={allowed.filter((s) => s.key !== "ask")} go={go} />
     </div>
