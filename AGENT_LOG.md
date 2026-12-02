@@ -2686,3 +2686,8 @@ Not done in this round: K-8..K-13, N-2, N-3, N-8, N-9, P-1, P-4, move_stage word
 - N-9: "Summarise my GoHighLevel week in three bullet points" now answers with exactly three plain-English bullets (new contacts, calls, deals) read live from HighLevel; nothing is changed.
 - N-8: "Which deal should I focus on and why?" picks one open deal (furthest stage, then value) and gives reasons (stage, value, days since it last moved). GHL adapter maps lastStageChangeAt -> lastChange.
 - Test: tests/test_botfix_n9_n8_ghl.py (fails on old code, passes now). Related sets: 127 + 149 tests, 0 failures.
+
+## 2026-12-02 N-2 schedule dates (Grok Bot for Junior)
+- Schedules now understand "the 15th of each month", "every month on the 3rd", "the 31st" (runs on the last day in shorter months), "the last Friday / first Monday of the month", and one-off dates "on 15 December at 5pm", "December 15th", "the last day of February". "30 February" is refused rather than moved. Labels read e.g. "Last Friday of each month at 16:00 (UK time)".
+- Storage stays backwards compatible: new optional key 'week' (1-4 or -1) for weekday-of-month; 'dom' now holds 1-31. Schedule edits carry 'week'.
+- Test: tests/test_botfix_n2_schedule_dates.py (4 fail on old code, pass now). 77 schedule-related files, 1100 tests, 0 failures.

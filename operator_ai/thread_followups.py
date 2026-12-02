@@ -245,6 +245,8 @@ def t_schedule_change(turn, sid, c, user):
                 x["freq"], x["dow"], x["dom"] = p["freq"], p["dow"], p.get("dom", 1)
                 if p.get("dows"): x["dows"] = p["dows"]
                 else: x.pop("dows", None)
+                if p.get("week"): x["week"] = p["week"]
+                else: x.pop("week", None)
             elif x.get("freq") == "once": x["freq"] = "weekly"
             if named_time: x["hour"], x["minute"] = p["hour"], p["minute"]
             if p.get("assumed") and named_time: x["assumed"] = p["assumed"]

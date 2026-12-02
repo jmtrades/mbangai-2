@@ -30,7 +30,38 @@ def _save(user, xs):   # agentichard: atomic replace, so a crash or a concurrent
 
 # grokparity2-v1: one-off reminders/tasks ("remind me tomorrow at 3pm to call Sam", "in 2 hours remind me to stretch",
 # "on Friday at 10am give me 3 hook ideas"). Same in-app delivery as the recurring ones; the schedule switches itself off after it runs.
-_WHEN = (r"(?:in\s+(?:an?|\d{1,3})\s*(?:min(?:ute)?s?|hours?|hrs?|days?)\b|tomorrow(?:\s+(?:morning|afternoon|evening|night))?|tonight|later today|this (?:afternoon|evening)|"
+# bot-fix N-2: calendar dates and monthly ordinals. "on 15 December at 5pm" / "December 15th" / "the last day of February" are one-off dates;
+# "the 15th of each month", "every month on the 3rd", "the last Friday of the month", "the first Monday of every month" are monthly cadences.
+MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
+_MON = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+_DATE_NC = (r"(?:on\s+)?(?:the\s+)?last\s+day\s+of\s+" + _MON + r"\b|(?:on\s+)?(?:the\s+)?\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?" + _MON + r"\b|"
+            r"(?:on\s+)?" + _MON + r"\s+\d{1,2}(?:st|nd|rd|th)?\b(?!\s*(?:am|pm|[:.]\d))")
+DATE = re.compile(r"\blast\s+day\s+of\s+(" + _MON + r")\b|\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(" + _MON + r")\b|\b(" + _MON + r")\s+(\d{1,2})(?:st|nd|rd|th)?\b(?!\s*(?:am|pm|[:.]\d))", re.I)
+_OF_MONTH = r"\s+(?:day\s+)?of\s+(?:each|every|the)\s+month\b"
+NTH_DOM = re.compile(r"\b(?:on\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)" + _OF_MONTH + r"|\b(?:every|each)\s+month\s+on\s+the\s+(\d{1,2})(?:st|nd|rd|th)?\b|\bmonthly\s+on\s+the\s+(\d{1,2})(?:st|nd|rd|th)?\b", re.I)
+_WK = {"first": 1, "1st": 1, "second": 2, "2nd": 2, "third": 3, "3rd": 3, "fourth": 4, "4th": 4, "last": -1}
+NTH_DOW = re.compile(r"\b(?:on\s+)?(?:the\s+)?(first|1st|second|2nd|third|3rd|fourth|4th|last)\s+(" + "|".join(DAYS) + r"|mon|tue|wed|thu|fri|sat|sun)" + _OF_MONTH, re.I)
+
+def _month_no(w): return [m[:3] for m in MONTHS].index(w.lower()[:3]) + 1
+
+def date_in(low, now_dt):
+    """The calendar day a one-off names ("15 December", "December 15th", "the last day of February"), the next one from today, or None.
+    A day that doesn't exist ("30 February") is None."""
+    import calendar
+    dm = DATE.search(low)
+    if not dm: return None
+    if dm.group(1): mo = _month_no(dm.group(1)); dd = None
+    elif dm.group(3): mo, dd = _month_no(dm.group(3)), int(dm.group(2))
+    else: mo, dd = _month_no(dm.group(4)), int(dm.group(5))
+    for y in (now_dt.year, now_dt.year + 1):
+        last = calendar.monthrange(y, mo)[1]
+        d = last if dd is None else dd
+        if not 1 <= d <= last: continue
+        c = now_dt.replace(year=y, month=mo, day=d)
+        if c.date() >= now_dt.date(): return c
+    return None
+
+_WHEN = (r"(?:" + _DATE_NC + r"|in\s+(?:an?|\d{1,3})\s*(?:min(?:ute)?s?|hours?|hrs?|days?)\b|tomorrow(?:\s+(?:morning|afternoon|evening|night))?|tonight|later today|this (?:afternoon|evening)|"
          r"(?:on\s+|next\s+)?(?:" + "|".join(DAYS) + r")\b|(?:today\s+)?at\s+\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?\b|\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)\b)")
 ONCE = re.compile(r"\bremind me\b|^\s*(?:" + _WHEN + r")[^.?!\n]{0,40}\b(?:send me|give me|show me|tell me|remind me|run|check)\b", re.I)
 ONCE_WHEN = re.compile(_WHEN, re.I)
@@ -43,8 +74,10 @@ def once_at(t, now=None):
         n = 1 if m.group(1) in ("a", "an") else int(m.group(1)); u = m.group(2)[0]
         d = timedelta(minutes=n) if u == "m" else timedelta(hours=n) if u == "h" else timedelta(days=n)
         return (now_dt + d).replace(second=0, microsecond=0).timestamp() if timedelta(minutes=1) <= d <= timedelta(days=60) else None
-    day = None
-    if "tomorrow" in low: day = now_dt + timedelta(days=1)
+    day = date_in(low, now_dt)
+    if day is not None: pass
+    elif DATE.search(low): return None   # a date that does not exist (30 February) is never moved to another day
+    elif "tomorrow" in low: day = now_dt + timedelta(days=1)
     elif re.search(r"\btonight\b|later today|this (?:afternoon|evening)|\btoday\b", low): day = now_dt
     else:
         dm = re.search(r"\b(" + "|".join(DAYS) + r")\b", low)
@@ -67,7 +100,7 @@ def once_at(t, now=None):
     return c.timestamp()
 
 def parse_once(t, now=None):
-    if not ONCE.search(t) or not ONCE_WHEN.search(t) or SCHEDULE.search(t) or LAST_DOM.search(t): return None   # "the last day of the month" recurs: never a one-off
+    if not ONCE.search(t) or not ONCE_WHEN.search(t) or SCHEDULE.search(t) or LAST_DOM.search(t) or NTH_DOM.search(t) or NTH_DOW.search(t): return None   # "the last day of the month" recurs: never a one-off
     if t.endswith("?") and not re.match(r"(?i)\s*(?:can|could|will|would) you\b", t): return None
     at = once_at(t, now)
     if not at: return None
@@ -108,9 +141,16 @@ def parse(text):
         return None   # fix4 hunt: "a weekly report template I can fill in each Friday" is a writing request, not a job for me to run
     if t.endswith("?") and not re.match(r"(?i)\s*(?:can|could|will|would) you\b", t): return None
     low = t.lower()
-    freq, dow, dom, dows, assumed = "weekly", 0, 1, None, None
+    freq, dow, dom, dows, assumed, week = "weekly", 0, 1, None, None, None
     m = re.search(r"\b(" + "|".join(DAYS) + r"|mon|tue|wed|thu|fri|sat|sun)s?\b", low)
-    if re.search(r"\bweekdays?\b|every weekday", low): freq = "weekdays"
+    nw, nd = NTH_DOW.search(low), NTH_DOM.search(low)
+    if nw: freq, dow, week = "monthly", [d[:3] for d in DAYS].index(nw.group(2)[:3]), _WK[nw.group(1)]   # N-2: "the last Friday of the month"
+    elif nd:   # N-2: "the 15th of each month"
+        dom = int(next(g for g in nd.groups() if g))
+        if not 1 <= dom <= 31:
+            return {"error": f"A month has no day {dom}, so I haven't scheduled anything. Pick a day from the 1st to the 31st (for example \"the 15th of each month\").", "outside_asked": bool(OUTSIDE.search(t))}
+        freq = "monthly"
+    elif re.search(r"\bweekdays?\b|every weekday", low): freq = "weekdays"
     elif m:
         freq, dow = "weekly", [d[:3] for d in DAYS].index(m.group(1)[:3])
         dl = DAY_LIST.search(low)   # audit 596 item 20: "every Monday and Thursday" is both days, not the first one named
@@ -148,6 +188,7 @@ def parse(text):
         if nm: hh, mm = (0, 0) if nm.group(1) == "midnight" else (12, 0)
     what = re.split(r"\b(?:send me|give me|show me|remind me(?: to)?|email me|text me|post me|write me|make me|draft me|tell me)\b", t, maxsplit=1, flags=re.I)
     body = what[1] if len(what) > 1 else t
+    body = NTH_DOW.sub(" ", NTH_DOM.sub(" ", body))
     body = LAST_DOM.sub(" ", body); body = DAY_LIST.sub(" ", body) if dows else body
     body = SCHEDULE.sub(" ", body)
     body = re.sub(r"\b(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\bat\s+\d{1,2}(?::\d{2})?\b|\b(?:on|every|each)\s+(?:" + "|".join(DAYS) + r")s?\b|\b(?:in the )?(?:morning|evening)\b|\bplease\b|\b(?:at\s+)?(?:noon|midday|midnight)\b", " ", body, flags=re.I)
@@ -181,12 +222,30 @@ def parse(text):
     # 'dows' is added ONLY when more than one weekday was named; 'dom' -1 means the last day of the month; 'assumed' is the sentence
     # about a bare hour read as pm. Records written before this have none of the new keys and mean what they always meant.
     return {"freq": freq, "dow": dow, "dom": dom, "hour": hh, "minute": mm, "kind": kind, "title": title, "prompt": prompt, "outside_asked": bool(OUTSIDE.search(t)),
-            **({"dows": dows} if dows else {}), **({"assumed": assumed} if assumed else {})}
+            **({"dows": dows} if dows else {}), **({"assumed": assumed} if assumed else {}), **({"week": week} if week else {})}
 
 def _days_of(s):
     """The weekdays a weekly schedule runs on: 'dows' when it has several, else its one 'dow'."""
     ds = [d for d in (s.get("dows") or []) if isinstance(d, int) and 0 <= d <= 6]
     return sorted(set(ds)) or [s["dow"]]
+
+def _ordinal(n): return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+def _month_label(s):
+    wk = s.get("week")
+    if wk: return f"{'Last' if wk == -1 else {1: 'First', 2: 'Second', 3: 'Third', 4: 'Fourth'}.get(wk, 'First')} {DAYS[s.get('dow', 0)].title()} of each month"
+    d = s.get("dom", 1)
+    if d == -1: return "Last day of each month"
+    return f"{_ordinal(d)} of each month" + (" (the last day in shorter months)" if d > 28 else "")
+
+def _monthly_ok(s, c):
+    import calendar
+    wk = s.get("week")
+    if wk:
+        if c.weekday() != s.get("dow", 0): return False
+        return (c + timedelta(days=7)).month != c.month if wk == -1 else (c.day - 1) // 7 + 1 == wk
+    d, last = s.get("dom", 1), calendar.monthrange(c.year, c.month)[1]
+    return c.day == last if d == -1 else c.day == min(d, last)
 
 def label(s):
     if s.get("error"): return "Not scheduled"
@@ -195,7 +254,7 @@ def label(s):
     names = [DAYS[d].title() for d in _days_of(s)] if s["freq"] not in ("daily", "weekdays", "monthly") else []
     weekly = "Every " + (", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else (names[0] if names else ""))
     out = {"daily": f"Every day at {at}", "weekdays": f"Weekdays at {at}",
-           "monthly": ("Last day of each month" if s.get("dom") == -1 else "1st of each month") + f" at {at}"}.get(s["freq"], f"{weekly} at {at}") + " (UK time)"
+           "monthly": _month_label(s) + f" at {at}"}.get(s["freq"], f"{weekly} at {at}") + " (UK time)"
     if s.get("assumed") and s["hour"] >= 13:   # the assumption stays visible wherever the schedule is shown
         said = f"{s['hour'] - 12}{(':%02d' % s['minute']) if s['minute'] else ''}"
         out += f" (\"at {said}\" read as {said}pm)"
@@ -209,7 +268,7 @@ def next_run(s, after=None):
     days = _days_of(s) if s["freq"] == "weekly" else ()
     for _ in range(400):
         ok = c > now and (s["freq"] == "daily" or (s["freq"] == "weekdays" and c.weekday() < 5) or (s["freq"] == "weekly" and c.weekday() in days)
-                          or (s["freq"] == "monthly" and ((c + timedelta(days=1)).day == 1 if s.get("dom", 1) == -1 else c.day == s.get("dom", 1))))
+                          or (s["freq"] == "monthly" and _monthly_ok(s, c)))
         if ok and s.get("skip"):   # audit 596 item 2: a run inside a pause window ("pause it for Christmas week") is stepped over
             from . import thread_followups as _tf
             if _tf.in_skip(s, c.timestamp()): ok = False
