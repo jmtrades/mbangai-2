@@ -1030,6 +1030,11 @@ def plan(text, tid, user):
         ar = _apc.route(text, tid, user)
         if ar: return ar
     except ImportError: pass
+    try:   # system-builder: the same asks, when this server has no member computer (Render): files, decks, sheets, safe calculations
+        from . import system_builder as _sbld
+        sr = _sbld.route(text, tid, user)
+        if sr: return sr
+    except ImportError: pass
     if not (tid and _latest_deliverable(tid)) and "[Attached " not in t0:   # capmap: a course play named word for word builds that play
         try:
             from . import capmap as _cmn
@@ -2669,6 +2674,10 @@ def _register_plus():
     try:
         from .agentpc import chat as _apc   # agentpc-v1: the member's own computer
         _apc.register()
+    except ImportError: pass
+    try:
+        from . import system_builder as _sbld   # system-builder: real files on hosts without the member computer
+        _sbld.register()
     except ImportError: pass
     try:
         from . import agent_general   # grokparity: general chat on any topic

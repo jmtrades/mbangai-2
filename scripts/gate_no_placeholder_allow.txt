@@ -46,3 +46,6 @@ web/src/components/ExecCards.tsx:[Cc]oming soon  # excluded seam: connection car
 web/src/components/SimpleMenu.tsx:Coming soon  # Junior t854u/t858u: agentic features not yet proven on live are listed in the one menu as "Coming soon" (not clickable); honest label, not unfinished UI
 web/src/views/Channels.tsx:Coming soon  # excluded seam: points at Settings for channels awaiting external review (W3 rewords it)
 web/src/views/OwnerWorkspace.tsx:say "Coming soon"  # excluded seam: owner setup hint naming the state of providers awaiting external review (W3 rewords it)
+operator_ai/member_features.py:Coming soon  # B-06g: the allow-list of capabilities shown as Coming soon, with Junior's decision t854u/t858u recorded in the file
+operator_ai/connections.py:Coming soon  # ui-search-fixes: a provider not usable yet shows a "Coming soon" row with a one-line reason (B-05 (5)); honest label, not unfinished UI
+operator_ai/system_builder.py:Coming soon  # system-builder: a database web app needs the member computer, not installed on this server; chat says so plainly (B-06g build.webapp)
