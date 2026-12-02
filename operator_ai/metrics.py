@@ -217,6 +217,12 @@ def system(sysm):
     from . import ai_ledger as _L   # B1: name the value that actually sets the cap
     _why = (" Members get the built-in (no AI) versions of answers and builds once it is used up. The lifetime cap is OPERATOR_AI_STANDING_LIFETIME_USD"
             f" on Render (now ${float(_L.standing_max_total()):.2f}, never above ${float(_L.TOTAL_CAP_USD):.0f}); existing approvals follow it after a restart. Your decision.")
+    _ov = bud.get("overrun")   # round on 53d72055, C-9: a call that cost more than was held for it is the owner's to know about
+    if _ov and _ov.get("count"):
+        _l = _ov.get("last") or {}
+        al("red", "ai_overrun", f"An AI call cost more than was reserved for it ({_ov['count']} time(s); last: held ${float(_l.get('held_usd') or 0):.4f}, cost ${float(_l.get('cost_usd') or 0):.4f}). "
+                               f"The true cost is recorded and every later call now holds {float(_ov['ratio']):.2f}x its worst case, so the cap is respected. "
+                               "Check the price table against the provider's prices: your decision.")
     if th["100"]: al("red", "ai_budget", f"AI budget used up: ${bud['used_usd']:.2f} of ${bud['cap_usd']:.2f} (spent + reserved + unknown)." + _why)
     elif th["80"]: al("red", "ai_budget", f"AI budget over 80%: ${bud['used_usd']:.2f} of ${bud['cap_usd']:.2f} (spent + reserved + unknown)." + _why)
     elif th["50"]: al("amber", "ai_budget", f"AI budget over 50%: ${bud['used_usd']:.2f} of ${bud['cap_usd']:.2f} (spent + reserved + unknown).")

@@ -120,6 +120,30 @@ def test_member_brand_and_identity_sweep(monkeypatch):
     finally:
         with db.use(db.DB): settings.put(source_names.SETTING, True, "test")
 
+    # 3b. round on 53d72055, C-10: the OWNER COACH (the coach tool, not a plain reply), with the sentence the tester quoted.
+    # Names on (the J7 default): the sentence is left as written. Names off: whole phrases are rewritten, in the answer, in the
+    # turn's events and in the sources card, with no noun-swap artefact ("section on programme").
+    OWNER_COACH = "It's from the Ultimate Fulfillment Guide, in the Inner Circle section on Kajabi. Pull your last 30 days of data from Kajabi first."
+    OQ = "Where is the follow-up checklist from?"
+    oplan = {"action": "tools", "say": "", "calls": [{"tool": "coach", "question": OQ}]}
+    model(monkeypatch, chat=_script(OWNER_COACH, plan=oplan))
+    _, m = turn(o, OQ)
+    assert not ARTEFACT.search(m["text"]) and not BC.artefacts(m["text"]), m["text"]
+    with db.use(db.DB): settings.put(source_names.SETTING, False, "test")
+    try:
+        for ask, script in ((OQ, _script(OWNER_COACH, plan=oplan)), ("Where is that checklist from again?", _script(OWNER_COACH))):
+            model(monkeypatch, chat=script)
+            _, m = turn(o, ask)
+            blob = m["text"] + " " + json.dumps(m["meta"])
+            assert "kajabi" not in blob.lower(), (ask, blob[:1500])
+            assert not ARTEFACT.search(blob) and not BC.artefacts(m["text"]), (ask, m["text"])
+            if "Inner Circle" in m["text"]: assert "Inner Circle section on your course platform" in m["text"], (ask, m["text"])
+            if "last 30 days" in m["text"]: assert "data from your course platform" in m["text"], (ask, m["text"])
+        with db.use(db.DB): assert BC.platform_hidden() is True
+    finally:
+        with db.use(db.DB): settings.put(source_names.SETTING, True, "test")
+    with db.use(db.DB): assert BC.platform_hidden() is False
+
     # 4. a deliverable written by a model that names them: what the member reads back is clean
     writer = {"title": "Follow-up plan", "summary": "Jeremy Haynes teaches this. He runs the Kajabi programme. A follow-up plan for your clinic.",
               "sections": [{"heading": "Where to start", "body": "Open the Inner Circle section on Kajabi. As Jeremy Haynes says, lead with value.\n\n- Message each enquiry within a day.\n- Offer one clear next step."}],
@@ -242,6 +266,42 @@ def test_coach_currency_and_markers(monkeypatch):
     assert kept and "[S1]" in text                                                         # the claim its passage states gets the marker
     text, kept = CF.ensure_markers("Paint the fence blue on a Tuesday afternoon in the garden shed.", cites)
     assert kept == [] and "[S1]" not in text                                               # no claim cited: no card, and no invented marker
+
+    # 3c. round on 53d72055, C-11: the quick-answer path (the one answer in 20 that had citations and no inline marker: the streamed
+    # answer skipped its markers and only a "Sources: [S1] [S2]" line was put under it). Twenty coach prompts, answered the way the
+    # real model did (markers inline, on their own line, or left out), through both coach tools: every answer that shows citations
+    # has at least one [S#] INSIDE the answer, not only in a line under it.
+    from operator_ai import agent_plus as AP
+    ev = [{"ref": "S1", "title": "Value follow-up", "file": "sops/value_follow_up.txt", "lines": "1-4", "kind": "sop", "method": None, "quality": "ok",
+           "quote": "Selfish follow-up is everywhere and nobody responds to it. Follow up with value every time and ask one clear question."},
+          {"ref": "S2", "title": "Short messages", "file": "sops/short_messages.txt", "lines": "5-9", "kind": "sop", "method": None, "quality": "ok",
+           "quote": "Keep the message short and personal. A long message reads like a pitch and gets ignored."}]
+    monkeypatch.setattr(AP, "retrieve", lambda q: ({"ev": ev, "covered": True}, False))
+    SHAPES = ["Follow up with value every time and ask one clear question. Keep the message short and personal.\n\nYour move today: send one value follow-up.",
+              "Follow up with value every time and ask one clear question. [S1] Keep the message short and personal. [S2]\n\nYour move today: send one.",
+              "Selfish follow-up is everywhere and nobody responds to it, so follow up with value every time.\n\nYour move today: write the message.",
+              "Keep the message short and personal, because a long message reads like a pitch and gets ignored.\n[S2]\n\nYour move today: cut it in half."]
+    PROMPTS = ["How do I follow up with a lead who went quiet?", "What should my second follow-up say?", "How long should a follow-up message be?",
+               "A lead stopped replying after the call, what now?", "How often should I follow up?", "What do I say when someone ghosts me?",
+               "How do I follow up without sounding pushy?", "What is a value follow-up?", "Should my follow-up ask a question?", "How do I restart a cold conversation?",
+               "What makes a follow-up get ignored?", "How personal should a follow-up be?", "Is a long follow-up message a mistake?", "How do I follow up after a no-show?",
+               "What is the first line of a good follow-up?", "How do I follow up on a proposal?", "What should I avoid in a follow-up?", "How do I get a reply to my follow-up?",
+               "When is a follow-up selfish?", "How do I follow up with an old lead?"]
+    assert len(PROMPTS) == 20
+    with_cites = 0
+    for i, pq in enumerate(PROMPTS):
+        a = SHAPES[i % len(SHAPES)]
+        tool = "quick_answer" if i % 2 == 0 else "coach"
+        model(monkeypatch, chat=_script(a, plan={"action": "tools", "say": "", "calls": [{"tool": tool, "question": pq}]}, coach=a))
+        _, m = turn(o, pq)
+        if not cards(m, "sources"): continue
+        with_cites += 1
+        body = "\n".join(l for l in m["text"].split("\n") if not l.strip().lower().startswith("sources:"))
+        assert MARK.search(body), (i, tool, "citations shown but no inline marker in the answer", m["text"])
+        refs = {x.get("ref") for c in cards(m, "sources") for x in c.get("items") or [] if isinstance(x, dict) and x.get("ref")}
+        assert CF.refs_in(body) & refs, (i, tool, refs, m["text"])
+    assert with_cites >= 8, with_cites                                                     # the sweep really exercised answers with citations
+    monkeypatch.undo()
 
     # 4. app-state answers carry no [S#] and no sources card (the guarantee is only for coach answers with a card)
     for stateq in ("What is this app called?", "What drafts did you make today?"):

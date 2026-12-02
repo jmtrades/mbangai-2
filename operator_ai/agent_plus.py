@@ -306,8 +306,18 @@ def t_quick_answer(turn, sid, c, user):
     if not (got or "").strip():
         turn.text = turn.text[:start]
         return agent.t_coach(turn, sid, {"question": q}, user)
-    if ev and not any(f"[{e['ref']}]" in got for e in ev):   # model skipped inline markers: say which passages it was given, after the answer
-        turn.say("Sources: " + " ".join(f"[{e['ref']}]" for e in ev[:2]), pace=False)
+    if ev and not any(f"[{e['ref']}]" in got for e in ev):   # model skipped inline markers
+        # round on 53d72055, C-11: 1 coach answer in 20 had citations and no inline [S#], only a "Sources: [S1] [S2]" line under it.
+        # Each sentence a cited passage supports now gets that passage's marker inline (coach.mark_claims: word overlap, no AI, a
+        # marker is never invented). Only when no sentence is supported does the line under the answer name the passages it was given.
+        marked = got
+        try: marked = _co.mark_claims(got, ev)
+        except Exception: traceback.print_exc()
+        if marked != got and any(f"[{e['ref']}]" in marked for e in ev) and turn.text[start:].strip() == got.strip():
+            turn.text = turn.text[:start] + marked; got = marked
+            cited.update(e["ref"] for e in ev if f"[{e['ref']}]" in marked)
+        else:
+            turn.say("Sources: " + " ".join(f"[{e['ref']}]" for e in ev[:2]), pace=False)
     used = cited or {e["ref"] for e in ev}
     cites = [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote", "method", "kind")} for e in ev if e["ref"] in used][:6]
     agent.append_build_offer(turn, q)   # capmap: "how do I set up X?" ends with an offer to build X now

@@ -1293,6 +1293,7 @@ def begin(body, purpose="chat", images=0) -> str:
     model = body.get("model")
     est = estimate_request(model, body.get("messages"), body.get("max_tokens"), images=images)
     worst = worst_case_request(model, body.get("messages"), body.get("max_tokens"), images=images)   # item 23: hold the worst case, not the guess
+    worst = tightened_hold(worst)   # round on 53d72055, C-9: after an OVERRUN the hold is the worst case times the worst overrun seen
     return reserve(purpose, est, {"model": model, "max_tokens": body.get("max_tokens")}, provider=PROVIDER, model=model, unit="tokens", hold_usd=worst)
 
 
@@ -1305,8 +1306,56 @@ def finish(rid, body, usage) -> dict:
         if held is not None and _dx(cost) > _dx(held):
             print(f"[ai_ledger] OVERRUN: reservation {rid} held ${_dx(held):.6f} but the call cost ${_dx(cost):.6f} (model {body.get('model')}); "
                   "the true cost is committed. Check the pricing table and the worst-case bound.", flush=True)
+            note_overrun(rid, held, cost, body.get("model"))   # C-9: later holds are tightened and the owner is told; a log line alone hid it
     except Exception: _sw.note("ai_ledger.finish")
     return commit(rid, cost, usage)
+
+
+# ---- round on 53d72055, C-9: a provider that reports more usage than the reservation held ------------------------------------
+# The true cost was committed with only a log line, and the next calls were held at the same (too small) bound, so the total could
+# pass the cap ($0.3318 used on a $0.30 cap against a fake provider). Now the worst overrun ratio seen is kept beside the ledger and
+# every later hold is the worst case times that ratio (never below the worst case), and the owner sees an alert until it is cleared.
+OVERRUN_RATIO_MAX = Decimal("20")
+def _overrun_path() -> Path: return _dir() / "overrun.json"
+
+
+def overrun_state() -> dict:
+    """{"ratio": float >= 1, "count": int, "last": {...}} from the file beside the ledger; ratio 1.0 when no overrun was ever seen."""
+    try:
+        d = json.loads(_overrun_path().read_text(encoding="utf-8"))
+        r = float(d.get("ratio") or 1.0)
+        return {"ratio": r if r > 1.0 else 1.0, "count": int(d.get("count") or 0), "last": d.get("last") or None}
+    except Exception:
+        return {"ratio": 1.0, "count": 0, "last": None}
+
+
+def note_overrun(rid, held, cost, model=None) -> dict:
+    """Records one overrun (cost > hold): keeps the largest ratio seen, counts it, audits it for the owner. Never raises."""
+    try:
+        h, c = _dx(held), _dx(cost)
+        ratio = min(OVERRUN_RATIO_MAX, (c / h) if h > 0 else OVERRUN_RATIO_MAX)
+        st = overrun_state()
+        new = {"ratio": float(max(Decimal(str(st["ratio"])), ratio)), "count": st["count"] + 1,
+               "last": {"rid": rid, "held_usd": float(h), "cost_usd": float(c), "model": model, "at": _now()}}
+        p = _overrun_path(); p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(new), encoding="utf-8"); os.replace(tmp, p)
+        try:
+            from . import db as _db
+            _db.audit("system", "ai_overrun", f"reservation:{rid}", f"held ${float(h):.6f}, cost ${float(c):.6f} (x{float(ratio):.2f}); later holds are tightened")
+        except Exception: _sw.note("ai_ledger.note_overrun.audit")
+        return new
+    except Exception:
+        _sw.note("ai_ledger.note_overrun"); return overrun_state()
+
+
+def tightened_hold(worst):
+    """The amount to hold for the next call: max(worst case, worst case x the worst overrun ratio seen). None stays None."""
+    if worst is None: return None
+    try:
+        r = Decimal(str(overrun_state()["ratio"]))
+        return float(_dx(worst) * r) if r > 1 else worst
+    except Exception: return worst
 
 
 def failed(rid, http_status=None, error=None, sent=True) -> dict:
@@ -1344,9 +1393,11 @@ def budget_status() -> dict:
     anything: with no ledger it returns before taking the file lock, so it creates no file. state is HELD unless the ledger is healthy
     AND activated. Amounts and flags are None (not 0) when the ledger is missing or fails its check, because then they are not known.
     A flag is True once spent + reserved + unknown reaches that percentage. This reads the gate's numbers; it does not affect the gate."""
-    out = {"state": "HELD", "health": "ledger_missing", "reason": "the spend ledger is not set up", "cap_usd": TOTAL_CAP_USD, "spent_usd": None,
-           "reserved_usd": None, "unknown_usd": None, "unknown_count": None, "used_usd": None, "used_pct": None,
-           "thresholds": {str(t): None for t in BUDGET_THRESHOLDS}}
+    # round on 53d72055, C-9: with no ledger there is no cap in force. cap_usd used to be TOTAL_CAP_USD (the $40 evaluation ceiling),
+    # which read as this deployment's budget. Unknown is None, and the block says "no ledger" in words.
+    out = {"state": "HELD", "health": "ledger_missing", "ledger": "none", "reason": "no ledger: the spend ledger is not set up, so no cap is in force and no paid AI call can be made",
+           "cap_usd": None, "spent_usd": None, "reserved_usd": None, "unknown_usd": None, "unknown_count": None, "used_usd": None, "used_pct": None,
+           "thresholds": {str(t): None for t in BUDGET_THRESHOLDS}, "overrun": None}
     try:
         if not (_id_path().exists() or _ledger_path().exists() or _head_path().exists()):
             return out
@@ -1361,6 +1412,9 @@ def budget_status() -> dict:
                    spent_usd=s["committed_usd"], reserved_usd=s["reserved_usd"], unknown_usd=s["unknown_usd"], unknown_count=len(s["unknown"]),
                    used_usd=_usd(used), used_pct=float(round(used * 100 / cap, 2)),
                    thresholds={str(t): used * 100 >= cap * t for t in BUDGET_THRESHOLDS})
+        out["ledger"] = "present"
+        ov = overrun_state()
+        out["overrun"] = ov if ov["count"] else None
         return out
     except Exception as ex:   # status must never raise into a page: unreadable means HELD and unknown, never "fine"
         out.update(health="unavailable", reason=type(ex).__name__)
