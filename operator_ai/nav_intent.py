@@ -80,6 +80,14 @@ def thing_of(text):
     m = re.match(r"I tried to open '(.+?)', which has no screen", text or "")
     return re.sub(r"\s+(?:screen|page|tab|section|area)$", "", m.group(1), flags=re.I) if m else None
 
+def is_prefilled(text):
+    """Round on 53d72055, C-8: the ask an unknown '#/hash' pre-fills into the chat box ("I tried to open '<thing>' ..."), in the URL
+    form or typed. It is navigation help only: the member did not write a build request, the app did."""
+    return bool(re.match(r"\s*I tried to open\b", text or "", re.I))
+def prefilled_thing(text):
+    m = re.match(r"\s*I tried to open\s+['\"<‘“]?(.+?)['\">’”]?(?:\s*,|\s*…|\.\.\.|\s+which\b|\s+(?:and\s+)?do it\b|[.?!]|$)", text or "", re.I)
+    return re.sub(r"\s+(?:screen|page|tab|section|area)$", "", m.group(1).strip(), flags=re.I)[:60] if m else None
+
 def is_do_instead(text): return (text or "").startswith("I tried to open '") and "which has no screen of its own. Do it for me here instead" in text
 
 def unknown(text):

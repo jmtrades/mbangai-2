@@ -2028,6 +2028,17 @@ def t_review_call(turn, sid, c, user):
     turn.step(sid, label=f"Call reviewed: {res.get('overall')}/10", status="done", detail=f"consent #{cid}")
     return {"tool": "review_call", "overall": res.get("overall"), "leak": (res.get("biggest_leak") or {}).get("label"), "deep_summary": str(deep.get("verdict") or deep.get("summary") or "")[:600]}
 
+def _edit_has_target(c, tid, user):
+    """C-3: True when an "edit" call has something to change: a piece made in this chat, the piece it names, or the member's latest of
+    the named kind. The planner's "Editing the ..." line is only said when this is true."""
+    try:
+        if _latest_deliverable(tid): return True
+        if c.get("target") and _dl(int(c["target"]), _ownf(user)): return True
+        sk = c.get("skill") if c.get("skill") in mbang.BY else None
+        if sk: return True   # no piece of that kind yet -> t_edit builds it with the instruction, which is real work to announce
+    except Exception: pass
+    return False
+
 def t_edit(turn, sid, c, user):
     """Customise an existing piece by instruction: the latest one in this chat, else the member's latest of the named kind (any chat).
     A targeted edit when it can be placed, otherwise a full new version with the instruction. Every result is a new version; the original stays."""
@@ -2039,8 +2050,17 @@ def t_edit(turn, sid, c, user):
         its = mbang.deliverables(_ownf(user) or user["username"], sk, limit=1); d0 = its[0] if its else None
         if not d0: return t_build(turn, sid, {"skill": sk, "request": c.get("instruction") or turn.user_text}, user)   # nothing to change yet: build it with the instruction
     if not d0:
-        turn.question("Which piece do you want me to change? Name it (e.g. 'make the webinar more direct') or open it in Deliverables and use Customise with AI.", [])
-        return {"tool": "edit", "needs": "deliverable", "final": True}
+        # round on 53d72055, C-3: the model planner picked "edit" although this chat has no piece. If the chat's last artefact is of
+        # another kind (a scaling plan, an assistant, an ad creative) its own edit tool takes it; otherwise there is nothing to edit and
+        # the reply says exactly that (it used to ask "Which piece do you want me to change?" after an "Editing ..." preamble).
+        from . import thread_followups as _tfe
+        a = _tfe.last_artefact(turn.tid) if turn.tid else None
+        alt = {"scaling_plan": "scaling_edit", "assistant": "assistant_edit", "creative": "creative_edit"}.get((a or {}).get("type"))
+        if alt:
+            call = {"tool": alt, **({"aid": a["id"]} if a["type"] == "assistant" else {}), **({"parent": a} if a["type"] == "creative" else {})}
+            return _tfe.TOOLS[alt](turn, sid, call, user)
+        turn.step(sid, label="Nothing to change yet", status="done")
+        return {**_tfe.nothing_to_edit(turn, user), "tool": "edit", "needs": "deliverable"}
     d = mbang.deliverable(d0["id"], _ownf(user))
     instr = scrub(str(c.get("instruction") or turn.user_text))[:800]; focus = ""
     if isinstance(c.get("part"), int):   # item 4: "make the second one shorter" inside ONE piece that holds several (3 emails, 5 hooks)
@@ -2555,6 +2575,14 @@ def run_turn(tid, mid, user, text):
     except Exception: traceback.print_exc()
     try:
         turn.emit({"t": "status", "text": "Reading your request"})
+        from . import nav_intent as _nvp
+        if not getattr(turn, "att_kinds", None) and _nvp.is_prefilled(text):
+            # round on 53d72055, C-8: the pre-filled ask from an unknown screen ("#/agent?ask=I tried to open ...", or the same text
+            # typed) built a content calendar three times. It is the app's sentence, not the member's: navigation help only. Building
+            # needs a fresh sentence from the member with a build verb.
+            from . import nav_help as _nvh
+            _th = _nvp.prefilled_thing(text) or ""
+            _nvh.answer(turn, f"open {_th}" if _th else "", user, _nvp.do_instead(_th) if _th else None); return turn.finish()
         _idq = (text or "").replace("[course author]", "MBang")   # post() scrubs the name out of the user's text; "are you really MBang?" must still be heard
         from . import identity_q as _iq, action_claims as _acl
         if not getattr(turn, "att_kinds", None) and _acl.asks_approvals_off(text):   # audit 596beae5 item 2: free, no model, nothing changes
@@ -2643,7 +2671,7 @@ def run_turn(tid, mid, user, text):
             else:
                 from . import nav_help   # audit 596 item 14: an unknown-screen alias gets navigation help only, it never builds
                 nav_help.answer(turn, text, user, nv); return turn.finish()
-        do_here = do_here or nav_intent.is_do_instead(text)   # also the pre-filled ask from an unknown #/hash
+        # (the pre-filled ask from an unknown #/hash never reaches here: it is answered with navigation help at the top of the turn, C-8)
         if not do_here and DRAFT_FOLLOWUP.search(text):   # G19 / retest 29b01706 #7: "Draft a follow-up for <deal or lead>" -> one queued draft
             from . import api_member_areas as _ama
             if _ama.chat_followup_draft(turn, text, user): return turn.finish()
@@ -2687,7 +2715,9 @@ def run_turn(tid, mid, user, text):
         p = advice_route(p, text)
         turn.emit({"t": "plan", "how": how, "tools": [_lab(c["tool"]) for c in p.get("calls") or []]})
         if p.get("say") and p["action"] == "tools" and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
-                and not any(c.get("tool") == "review_call" for c in p.get("calls") or []): turn.say(_no_jargon(safe(str(p["say"])))[:400])
+                and not any(c.get("tool") == "review_call" for c in p.get("calls") or []) \
+                and not any(c.get("tool") == "edit" and not _edit_has_target(c, tid, user) for c in p.get("calls") or []):   # C-3: no "Editing X" unless X exists
+            turn.say(_no_jargon(safe(str(p["say"])))[:400])
         if p["action"] == "reply":
             turn.say(unbacked_claims(safe(_unecho(str(p.get("reply") or ""), turn.user_text)), [], (turn.user or {}).get("username") if isinstance(getattr(turn, "user", None), dict) else None) or "Tell me what you want built and I'll get on it.")   # gp5: a tool-less reply made nothing
             return turn.finish()

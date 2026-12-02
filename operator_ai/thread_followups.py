@@ -87,7 +87,10 @@ def route(text, tid, user):
     if cm: return {"action": "tools", "say": "", "calls": [{"tool": "crm_tag", "who": cm.group("who").strip(), "tag": cm.group("tag").strip()}]}, "followup"
     if not tid or not is_followup(t): return None
     a = last_artefact(tid)
-    if not a: return None
+    if not a:
+        # round on 53d72055, C-3: "Make the second one shorter" when this chat has made nothing. The planner used to answer "Editing the
+        # second follow-up draft ... Which piece do you want me to change?". Nothing exists, so say so (no model call, nothing claimed).
+        return ({"action": "tools", "say": "", "calls": [{"tool": "nothing_to_edit"}]}, "followup") if bare_edit(t) and _has_reply(tid) else None
     go = lambda call: ({"action": "tools", "say": "", "calls": [call]}, "followup")
     if a["type"] == "schedule":
         if PAUSE.search(t) or RECUR.search(t) or TIMEY.search(t): return go({"tool": "schedule_change", "sid": a["id"]})
@@ -429,7 +432,66 @@ def t_crm_tag(turn, sid, c, user):
     return {"tool": "crm_tag", "status": "tagged", "lead": lead["id"], "tag": tag, "final": True}
 
 
-TOOLS = {"schedule_change": t_schedule_change, "schedule_from_parent": t_schedule_from_parent, "assistant_edit": t_assistant_edit, "scaling_edit": t_scaling_edit,
+# ------------------------------------------------------------------------------------------------ nothing to edit (C-3)
+PASTED = re.compile(r"[:\n\"\u201c\u2018]|'[^']{12,}'")
+def bare_edit(text):
+    """A short edit instruction that carries no material of its own ("make the second one shorter and friendlier"). One that pastes
+    the text to change ("make this shorter: ...") is a job for the planner, not a follow-up on something missing."""
+    t = (text or "").strip()
+    return bool(t) and len(t.split()) <= 16 and not PASTED.search(t)
+
+
+def _has_reply(tid):
+    try: return bool(db.q("SELECT id FROM messages WHERE thread_id=? AND role='assistant' AND COALESCE(text,'')<>'' LIMIT 1", (tid,), one=True))
+    except Exception: return False
+
+
+def _last_reply(tid, before=None):
+    """The first sentence of the last finished reply in this chat (what was said when nothing was made), or ''."""
+    try:
+        rows = db.q("SELECT id, text FROM messages WHERE thread_id=? AND role='assistant' AND COALESCE(text,'')<>'' ORDER BY id DESC LIMIT 3", (tid,))
+    except Exception: return ""
+    for r in rows:
+        if before and r["id"] >= before: continue
+        t = re.sub(r"[*_`#>]+", "", str(r["text"] or "")).strip()
+        first = re.split(r"(?<=[.!?])\s+|\n", t, maxsplit=1)[0].strip()
+        if first: return first[:220]
+    return ""
+
+
+def what_was_asked(text):
+    """The noun the member used for the thing they want changed ("the second follow-up", "month 3"), for the plain no."""
+    low = (text or "").lower()
+    for rx, noun in ((r"follow[- ]?ups?", "follow-up draft"), (r"emails?", "email draft"), (r"posts?|captions?|carousel", "post draft"), (r"hooks?", "hook"),
+                     (r"ads?\b", "ad draft"), (r"plan|month\s+\d|week\s+\d", "plan"), (r"page|headline", "page"), (r"scripts?", "script")):
+        if re.search(r"\b(?:" + rx + r")", low): return noun
+    return "draft"
+
+
+def nothing_to_edit(turn, user, noun=None):
+    """Says plainly that there is nothing to change yet and why, and offers the next step. Never "Editing X", never "Which piece?"."""
+    tid = getattr(turn, "tid", None); t = (getattr(turn, "user_text", "") or "").strip()
+    noun = noun or what_was_asked(t)
+    if noun == "draft" and tid:   # "make the second one shorter": the thing is named in the ask before it ("Follow up the leads who haven't booked")
+        try:
+            prev = db.q("SELECT text FROM messages WHERE thread_id=? AND role='user' ORDER BY id DESC LIMIT 2", (tid,))
+            if len(prev) > 1: noun = what_was_asked(prev[1]["text"])
+        except Exception: pass
+    last = _last_reply(tid, getattr(turn, "mid", None)) if tid else ""
+    lines = [f"There's no {noun} in this chat yet, so I haven't changed anything."]
+    if last: lines.append(f"Nothing was drafted last time. My reply then was: \u201c{last}\u201d")
+    lines.append("Next step: tell me what to make and who or what it is for (for example 'draft a follow-up email for Jane Smith' or "
+                 "'build my 90-day scaling plan'), and once it exists I'll change any part of it you name.")
+    turn.say("\n\n".join(lines))
+    return {"tool": "nothing_to_edit", "status": "none", "final": True}
+
+
+def t_nothing_to_edit(turn, sid, c, user):
+    turn.step(sid, label="Nothing to change yet", status="done")
+    return nothing_to_edit(turn, user)
+
+
+TOOLS = {"nothing_to_edit": t_nothing_to_edit, "schedule_change": t_schedule_change, "schedule_from_parent": t_schedule_from_parent, "assistant_edit": t_assistant_edit, "scaling_edit": t_scaling_edit,
          "creative_edit": t_creative_edit, "booking_change": t_booking_change, "crm_tag": t_crm_tag}
-LABELS = {"schedule_change": "Change the schedule", "schedule_from_parent": "Schedule it", "assistant_edit": "Update the assistant", "scaling_edit": "Update the scaling plan",
+LABELS = {"nothing_to_edit": "Nothing to change yet", "schedule_change": "Change the schedule", "schedule_from_parent": "Schedule it", "assistant_edit": "Update the assistant", "scaling_edit": "Update the scaling plan",
           "creative_edit": "Remake the creative", "booking_change": "Change the booking request", "crm_tag": "Tag the lead"}

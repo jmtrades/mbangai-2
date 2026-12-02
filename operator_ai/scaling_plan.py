@@ -53,7 +53,10 @@ def parse(text, prof=None):
     if "price" not in out and prof and prof.get("price"):
         v = _num(re.sub(r"[^\d.,k]", "", str(prof["price"]).lower()))
         if v: out["price"] = v
-    m = re.search(r"\b(\d{1,4})\s*(?:new\s+|paying\s+)?(?:clients?|sales|customers?|students?|deals)\s*(?:a|per|each|every)\s*month", t, re.I)
+    # round on 53d72055, C-3: "we do 40 assessments a month at \u00a375" is the same statement for a clinic as "12 clients a month at \u00a32k"
+    # is for an agency. The unit a business sells in (assessments, sessions, patients, jobs ...) counts as its sales.
+    m = re.search(r"\b(\d{1,4})\s*(?:new\s+|paying\s+|initial\s+)?(?:clients?|sales|customers?|students?|deals|patients?|assessments?|appointments?|sessions?|consultations?|"
+                  r"treatments?|bookings?|jobs?|orders?|projects?|installs?|lessons?|classes|memberships?|members?|sign-?ups?)\s*(?:a|per|each|every)\s*month", t, re.I)
     if m and int(m.group(1)) > 0:
         out["sales"] = float(m.group(1))
         pm = re.match(r"\s*(?:at|for|paying|@)\s*£?\$?([\d.,]+\s*k?)", t[m.end():], re.I)

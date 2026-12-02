@@ -388,11 +388,13 @@ const ALIASES: Record<string, string[]> = {
 };
 const LAST = ["start", "today", "agent"];   // a known destination this role lacks still opens a real screen, never "Choose where to go"
 function aliasFor(h: string, has: (k: string) => boolean) { const k = h.toLowerCase(); return (ALIASES[k] ?? []).find(has) ?? (k in ALIASES ? LAST.find(has) : undefined); }
-/** "#/content-calendar" -> "#/agent?ask=…": the chat works out what that should be for their business and builds it. */
+/** "#/some-unknown-screen" -> "#/agent?ask=…": the chat says there is no such screen and links the nearest real ones. It never builds. */
 export function askFor(h: string) {
   const thing = decodeURIComponent(h.split("?")[0]).replace(/[-_/+.]+/g, " ").replace(/[^\p{L}\p{N} '&]/gu, "").trim().slice(0, 60);
   if (!thing) return undefined;
-  const ask = `I tried to open '${thing}', which has no screen of its own. Do it for me here instead: work out what '${thing}' should be for my business the way the method would, and build it now (the plan, page, asset or drafts), outgoing messages stay drafts until I approve them.`;
+  // Round on 53d72055, C-8: the pre-filled ask is a navigation question. It used to say "build it now", and the chat built a content
+  // calendar from a mistyped link. The server answers any "I tried to open ..." with navigation help only; building takes the member's own words.
+  const ask = `I tried to open '${thing}', which has no screen of its own. Where do I find it?`;
   return `agent?ask=${encodeURIComponent(ask)}`;
 }
 function Forward({ to }: { to: string }) { React.useEffect(() => { location.replace(`#/${to}`); }, [to]); return null; }
