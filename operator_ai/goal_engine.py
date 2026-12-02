@@ -712,6 +712,8 @@ def approve_plan(user, gid, version):
     if not _is_owner(user): raise PermissionError("Only the workspace owner can approve a plan.")
     if g["status"] in FINAL: raise TransitionError("This goal has ended.")
     p = _plan(gid, version)
+    if int(version) == int(g["version"]) and p["state"] == "finished":   # B-06a: the run already stopped part-way; say what to do instead
+        raise TransitionError("This plan has already run and stopped part-way. Use Replan to make a fresh plan, or Cancel to end the goal.")
     if int(version) != int(g["version"]) or p["state"] not in ("proposed", "approved"): raise TransitionError("Only the current plan version can be approved.")
     a = GA.get(g["adapter"]); b = p["plan"]["binding"]
     why = binding_drift(a, b, _j(g["decisions"]))
@@ -2311,7 +2313,7 @@ def view(user, gid, secret=False):
     needs = []
     if cur:
         ok, why = _approved(g, cur)
-        if not ok and any(s["boundary"] == "plan_approval" for s in cur["plan"]["steps"]):
+        if not ok and cur.get("state") in ("proposed", "approved") and any(s["boundary"] == "plan_approval" for s in cur["plan"]["steps"]):   # B-06a: never ask to approve a plan that can't be
             needs.append({"kind": "plan", "version": cur["version"], "why": why, "covers": "internal work and prepared drafts for this version only"})
         if cur["run_id"]:
             for r in db.q("SELECT id, kind, subject, status FROM queue WHERE agent=? AND status IN ('pending','blocked_guardrail')", (f"goal:{cur['run_id']}",)):
@@ -2327,6 +2329,13 @@ def view(user, gid, secret=False):
                     except Exception: _sw.note("goal_engine.view")
                     needs.append({"kind": "owner_action", "subject": "Review, publish and switch on the qualification flow (it stays off until you do)",
                                   "where": "Flows", "flow_id": o.get("flow_id")})
+            # B-06a: a step that stopped with a named next step (an ads goal with no finished creative: "Make me ads" in chat, then a
+            # fresh plan) is listed too, so a goal that ended part-way says what unblocks it instead of only "partial".
+            for r in db.q("SELECT output FROM goal_steps WHERE run_id=? AND status='blocked' ORDER BY idx", (cur["run_id"],)):
+                ns = (_j(r["output"], None) or {}).get("next_step")
+                if isinstance(ns, dict) and ns.get("say"):
+                    needs.append({"kind": "owner_action", "subject": f"Say \"{ns['say']}\" in {ns.get('where') or 'chat'}, then {ns.get('then') or 'ask for a fresh plan'} here",
+                                  "where": str(ns.get("where") or "chat").capitalize(), "offer": ns.get("offer")})
     try:
         from . import task_events as te
         evs = [e for e in te.events(None, g["member"], task_id=f"goal:{gid}", limit=200)]
