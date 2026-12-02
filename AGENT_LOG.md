@@ -2701,3 +2701,7 @@ Not done in this round: K-8..K-13, N-2, N-3, N-8, N-9, P-1, P-4, move_stage word
 - K-9: "what's on my calendar tomorrow / this week / on Friday", "what meetings do I have" read the connected Google Calendar (new ungated read op booking.events: events.list, times and titles only, attendee emails never shown). Not connected: the Connect card and a plain sentence, nothing invented. The OAuth Google connection (refresh token) is what it reads.
 - K-10: "text Jane that ..." puts a PENDING text in the approval queue addressed to the mobile number on her lead record (UK 07... normalised to +44), with the STOP line; never sent from chat. Texts not connected: the draft still waits, with the Connect card. No number on file: draft shown, number asked for, nothing queued. Several Janes: asks which. WhatsApp to a contact: a draft to copy, said plainly (no sending route).
 - Tests: tests/test_botfix_k9_k10_chat.py (5 fail on old code, pass now); booking.events added to the reviewed read-only ops. 203 routing/booking/sms files: 4,363 tests, the only failures were the two repairs above and LFS environment.
+
+## 2026-12-02 HEAD on health probes (Grok Bot for Junior)
+- /ready, /readyz and /api/health accept HEAD like /health and /healthz (uptime monitors got 405). Reviewed in tests/public_routes_reviewed.txt.
+- Test: tests/test_botfix_head_probes.py (inner app and behind the public edge; fails on old code, passes now).

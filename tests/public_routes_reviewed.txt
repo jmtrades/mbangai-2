@@ -89,6 +89,9 @@ GET /w/{eid}/me
 GET /w/{eid}/room
 HEAD /health
 HEAD /healthz
+HEAD /ready
+HEAD /readyz
+HEAD /api/health
 HEAD /p/{tok}
 HEAD /p/{tok}/
 HEAD /p/{tok}/{rel:path}

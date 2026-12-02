@@ -877,7 +877,7 @@ def _blocked_answer(bl):
     except Exception: pass
     return {"ready": False, "status": bl[0][0], "reason": " | ".join(r for _, r in bl), "reasons": [r for _, r in bl],
             "blocked_by": [c for c, _ in bl], "index_build": index_build_state()["state"], **st}
-@app.get("/ready")
+@app.api_route("/ready", methods=["GET", "HEAD"])   # bot-fix: uptime monitors probe with HEAD (was 405)
 async def ready_route():   # P0-07: answers on the event loop from the last "ready"; only a miss computes in the threadpool
     bl = _ready_blockers()
     if bl:
@@ -979,7 +979,7 @@ def _readyz_compute():
     try: dbok = bool(db.q("SELECT 1 x", one=True))
     except Exception: dbok = False
     return _rd.ready_report(m, dbok, app=app)
-@app.get("/readyz")
+@app.api_route("/readyz", methods=["GET", "HEAD"])   # bot-fix: uptime monitors probe with HEAD (was 405)
 async def readyz():   # section 17: exact candidate, configuration (secret NAMES only), unavailable capabilities; 503 + reasons when not ready
     # C-24: async so a cached answer never waits for a threadpool slot behind page requests; the work runs in the pool only on a miss
     hit = _READYZ["body"]; age = time.time() - _READYZ["at"]
@@ -1006,7 +1006,7 @@ def _health_detail_allowed(request):
     if not (_lo.production() or _pe.public_host()): return True
     try: return _pe._platform_owner(request)
     except Exception: return False
-@app.get("/api/health")
+@app.api_route("/api/health", methods=["GET", "HEAD"])   # bot-fix: HEAD probes
 async def api_health(request: Request = None):   # C-24: async; a cache hit answers on the event loop, a miss computes in the threadpool
     from . import tenancy as _tn
     if request is not None and not _health_detail_allowed(request): return {"ok": True}   # no session cookie = no database read (public_edge does the same check)
