@@ -41,7 +41,8 @@ operator_ai/api_v5.py:coming soon  # excluded seam: live phone calls need the ow
 operator_ai/chat_howto.py:coming soon  # comments describing the rule that members never see the phrase
 operator_ai/connector_states.py:[Cc]oming soon|Coming soon  # excluded seam: Google consent-screen verification / TikTok app review; state is renamed in W3 (conn_state)
 operator_ai/exec_hub.py:Coming soon  # comment on the member view of a connection awaiting external review (W3)
-operator_ai/member_features.py:coming soon  # docstrings stating the rule that members never see the phrase
+operator_ai/member_features.py:[Cc]oming soon  # Junior t854u decision record and COMING_SOON, the only agentic capabilities allowed the label (B-06; tests/test_b06_coming_soon_allow_list.py)
+operator_ai/connections.py:[Cc]oming soon  # connector cards awaiting a provider or a one-click sign-in show connector_states.COMING_SOON with one plain reason (B-05 (2)/(5), ui-search-fixes); honest label, not unfinished work
 web/src/components/ExecCards.tsx:[Cc]oming soon  # excluded seam: connection card for a provider awaiting external review (W3 rewords it)
 web/src/components/SimpleMenu.tsx:Coming soon  # Junior t854u/t858u: agentic features not yet proven on live are listed in the one menu as "Coming soon" (not clickable); honest label, not unfinished UI
 web/src/views/Channels.tsx:Coming soon  # excluded seam: points at Settings for channels awaiting external review (W3 rewords it)
