@@ -32,7 +32,7 @@ export default function Start({ go }: { me: Me; go: (k: string) => void }) {
     <div className="mx-auto max-w-[980px]">
       <p className="eyebrow flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-signal" />{brand}</p>
       <h1 className="mt-4 font-display text-[44px] leading-[1.02] text-balance sm:text-[60px]">What are we <em className="text-signal">building</em> today?</h1>
-      <p className="mt-4 max-w-[56ch] text-[15px] leading-[1.55] text-muted-foreground">Pick a job. It plans the work, pulls the playbook from the course SOPs and lessons, and builds the whole thing while you watch.</p>
+      <p className="mt-4 max-w-[56ch] text-[15px] leading-[1.55] text-muted-foreground">Pick a job. It plans the work with a proven coaching playbook and builds the whole thing while you watch.</p>
 
       <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {JOBS.map((j) => {
@@ -49,7 +49,7 @@ export default function Start({ go }: { me: Me; go: (k: string) => void }) {
       </div>
 
       <form onSubmit={(e) => { e.preventDefault(); run(text); }} className="mt-8 rounded-[18px] bg-card p-2 ring-1 ring-[color-mix(in_oklab,var(--foreground)_10%,transparent)] focus-within:ring-2 focus-within:ring-ring">
-        <label htmlFor="start-q" className="block px-3 pt-2 text-[11.5px] font-medium tracking-[0.12em] text-muted-foreground uppercase">{sel.label}: edit the request if you like</label>
+        <label htmlFor="start-q" className="block px-3 pt-2 text-[11.5px] font-medium tracking-[0.12em] text-muted-foreground uppercase">{sel.label}: change the request if you like</label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input id="start-q" value={text} onChange={(e) => setText(e.target.value)} className="h-12 flex-1 bg-transparent px-3 text-[16px] outline-none" />
           <button type="submit" disabled={busy} className="h-12 rounded-[12px] bg-signal px-6 text-[15px] font-semibold text-[var(--signal-foreground,white)] transition-opacity hover:opacity-90 disabled:opacity-60">{busy ? "Starting…" : "Build it and watch"}</button>
@@ -62,7 +62,7 @@ export default function Start({ go }: { me: Me; go: (k: string) => void }) {
           onBook={() => { location.hash = "/agent?ask=" + encodeURIComponent("Book a real coaching call with a human (not the AI)"); }}
         />
       </div>
-      <p className="mt-6 border-t border-rule pt-5 text-[12px] text-muted-foreground">Practice mode: nothing is sent. Anything addressed to a real person waits in the approval queue. The AI coach avatar is a labelled demo mark — not a real person.</p>
+      <p className="mt-6 border-t border-rule pt-5 text-[12px] text-muted-foreground">Nothing goes out without you: anything addressed to a real person waits for your approval. The coach is an AI, not a real person.</p>
     </div>
   );
 }

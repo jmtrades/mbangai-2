@@ -98,8 +98,8 @@ export function AiCoachCall({
     <aside aria-label="AI coach" className={cn("flex flex-wrap items-center gap-3 rounded-[16px] border border-border bg-card px-4 py-3", className)}>
       <CoachMark size={40} />
       <div className="min-w-0 flex-1">
-        <p className="text-[13.5px] font-medium tracking-[-0.01em]">AI coach <span className="ml-1 rounded-md bg-muted px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">Demo · AI</span></p>
-        <p className="text-[12px] leading-[1.4] text-muted-foreground">Stock avatar and voice. Not a real person. Answers from your material, labelled as AI.</p>
+        <p className="text-[13.5px] font-medium tracking-[-0.01em]">AI coach <span className="ml-1 rounded-md bg-muted px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">AI</span></p>
+        <p className="text-[12px] leading-[1.4] text-muted-foreground">Not a real person. It answers from your own material in about 10 seconds.</p>
       </div>
       <div className="flex flex-wrap gap-2">
         {onAsk && <button type="button" onClick={onAsk} className="rounded-full bg-foreground px-3.5 py-1.5 text-[12.5px] font-medium text-background">Ask the AI coach</button>}

@@ -2680,3 +2680,4 @@ Rollback tag: rollback-pre-bot-fix-20261202 -> 0811935b. Each change has a test 
 Not done in this round: K-8..K-13, N-2, N-3, N-8, N-9, P-1, P-4, move_stage wording. Not deployed; no Render/env changes. Not launch-ready.
 - K-12 (batch 2): the workspace's own name is never brand-scrubbed ("MBANG-TEST Clinic" stays as typed). tests/test_botfix_k12_tenant_name.py
 - OAuth plan step 1: Connections page cards with OAuth are one 'Connect with <Provider>' button (no key fields); missing app credentials -> member 'Coming soon', owner 'Setup needed: <env names>'; Disconnect kept; key-only cards are a guided form; SMTP/SendGrid and Telegram/WhatsApp alerts keep a guided key option beside Connect. tests/test_botfix_oauth_connect_page.py
+- Member Home wording: no 'course SOPs' / 'labelled demo mark' / 'Stock avatar'; the coach card still says it is an AI. tests/test_botfix_member_home_wording.py
