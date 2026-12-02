@@ -15,6 +15,22 @@ export const COMING_SOON: { label: string; icon: LucideIcon; hint: string }[] = 
   { label: "Phone line", icon: Phone, hint: "An AI line that answers your calls" },
 ];
 
+/** B-06g: the one greyed, not-clickable "Coming soon" list (simple menu and the classic rail show the same four). */
+export function ComingSoonList({ dark }: { dark?: boolean }) {
+  return (
+    <div data-testid="coming-soon-list">
+      <p className={cn("px-3 pt-1 pb-1 text-[10.5px] font-medium tracking-[0.12em] uppercase", dark ? "text-sidebar-muted" : "text-muted-foreground")}>Coming soon</p>
+      {COMING_SOON.map((c) => (
+        <div key={c.label} role="menuitem" aria-disabled="true" data-testid="coming-soon" className={cn("flex items-center gap-3 rounded-[8px] px-3 py-2 text-[13.5px]", dark ? "text-sidebar-muted" : "text-muted-foreground")}>
+          <c.icon size={15} className="shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1"><span className="block truncate">{c.label}</span><span className="block truncate text-[11.5px]">{c.hint}</span></span>
+          <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10.5px]">Coming soon</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk, speak, className }: {
   can: (k: string) => boolean; name: string; onLogout?: () => void; place?: "up" | "down";
   onLibrary?: () => void; onAsk?: (t: string) => void; speak?: { on: boolean; set: (v: boolean) => void }; className?: string;
@@ -75,14 +91,7 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk
             </button>
           )}
           <div className="my-1.5 h-px bg-border" />
-          <p className="px-3 pt-1 pb-1 text-[10.5px] font-medium tracking-[0.12em] text-muted-foreground uppercase">Coming soon</p>
-          {COMING_SOON.map((c) => (
-            <div key={c.label} role="menuitem" aria-disabled="true" data-testid="coming-soon" className="flex items-center gap-3 rounded-[8px] px-3 py-2 text-[13.5px] text-muted-foreground">
-              <c.icon size={15} className="shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1"><span className="block truncate">{c.label}</span><span className="block truncate text-[11.5px]">{c.hint}</span></span>
-              <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10.5px]">Coming soon</span>
-            </div>
-          ))}
+          <ComingSoonList />
           <div className="my-1.5 h-px bg-border" />
           <button type="button" role="menuitem" onClick={() => { setOpen(false); setSimple(false); }} className="flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
             <PanelLeft size={15} aria-hidden /> Classic layout (more menus)

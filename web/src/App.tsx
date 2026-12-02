@@ -115,7 +115,7 @@ import { VslFunnelsScreen } from "@/components/VslFunnelCard";
 import { WebinarsScreen } from "@/components/WebinarRunCard";
 import { setCurrency } from "@/lib/currency";
 import { ConnectionsView } from "@/views/ConnectionsView";
-import { SimpleMenu } from "@/components/SimpleMenu";
+import { ComingSoonList, SimpleMenu } from "@/components/SimpleMenu";
 import { useSimpleLayout } from "@/lib/layout";
 import { ArrowLeft } from "lucide-react";
 
@@ -326,7 +326,7 @@ export default function App() {
   if (err) return <main className="p-8"><ErrorBox error={err} /></main>;
   if (me === undefined) return <main className="p-8 text-[13px] text-muted-foreground">Loading…</main>;
   if (me === null) return <SignedOut onDone={load} />;
-  const base = SCREENS.filter((s) => me.features.includes(s.feature) && (s.key !== "credits" || !!me.tenant) && !(me.tenant && MEMBER_HIDDEN.includes(s.key)) && !(s.key === "my-channels" && !me.tenant && me.features.includes("channels")));   // d3: the owner keeps the simulator screen
+  const base = SCREENS.filter((s) => me.features.includes(s.feature) && (s.key !== "credits" || !!me.tenant) && !(me.tenant && (MEMBER_HIDDEN.includes(s.key) || MEMBER_COMING_SOON.includes(s.key))) && !(s.key === "my-channels" && !me.tenant && me.features.includes("channels")));   // d3: the owner keeps the simulator screen
   // Members reads every real member workspace (/api/buyers/overview is the real owner account only), so a practice/demo owner never gets a menu item that can only show "Owner account only"
   const allowed = me.tenant ? base : [...base, ...OWNER_WS.filter((o) => me.features.includes(o.feature) && !base.some((b) => b.key === o.key) && !(o.key === "members" && me.user.demo))];
   // t858u: everyone lands on the one chat; setup and the rest open from its menu.
@@ -366,7 +366,11 @@ export default function App() {
 
 /** F-149: platform tools a member workspace never sees (simulators, the owner console, go-live scorecard, quality checks, migration).
  *  screens.py reads this list too, so the headless sweep follows it. */
-export const MEMBER_HIDDEN = ["channels", "scorecard", "console", "evals", "migration", "voice"];   // B11: the voice agent is unfinished (provider voice not live)
+export const MEMBER_HIDDEN = ["channels", "scorecard", "console", "evals", "migration", "voice"];
+// B-06g (Junior t854u): Autopilot goals are "Coming soon" for members: Goals is not in their rail, finder or a deep link (an old
+// #/goal-engine link opens the chat) and the rail shows the greyed Coming soon list. Voice is in MEMBER_HIDDEN above. "computer" stays:
+// that screen is the member's own files and task history (chat links to it); only its browser agent is the Coming soon part.
+export const MEMBER_COMING_SOON = ["goal-engine"];   // B11: the voice agent is unfinished (provider voice not live)
 /** Old, guessed or chat-made hashes that mean a real screen. Tried in order; the first one this role can open wins. */
 const ALIASES: Record<string, string[]> = {
   connectors: ["connections", "settings"], connect: ["connections", "settings"],   // K-1 (was the channel simulator / Get started)
@@ -458,7 +462,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
     <div className="min-h-screen lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
       <Sidebar items={allowed.filter((s) => s.key !== "ask")} cur={cur?.key}
         brand={<div className="flex items-center gap-3"><BrandMark size={30} /><div><p className="text-[15px] font-semibold tracking-[-0.02em] text-sidebar-foreground">{brand}</p><p className="text-[12px] text-sidebar-muted">{me.tenant ? me.tenant.name : "Coaching operations"}</p></div></div>}
-        footer={<UserBlock name={me.user.display} demo={!!me.user.demo} onLogout={logout} classic={!me.tenant && me.user.role === "owner" && !me.user.demo} />} mobile={<MobileUser demo={!!me.user.demo} onLogout={logout} />} />
+        footer={<>{me.tenant && <ComingSoonList dark />}<UserBlock name={me.user.display} demo={!!me.user.demo} onLogout={logout} classic={!me.tenant && me.user.role === "owner" && !me.user.demo} /></>} mobile={<MobileUser demo={!!me.user.demo} onLogout={logout} />} />
       <div className="relative isolate min-w-0 bg-background">
         <TopBar group={cur?.group} label={cur?.label} onFind={() => setFind(true)} ask={me.features.includes(ASK_FEATURE) && cur?.key !== "ask"}
           extra={metered ? <CreditsChip credits={cr.credits} onOpen={() => go("credits")} /> : undefined} />
