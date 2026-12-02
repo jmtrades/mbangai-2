@@ -160,7 +160,7 @@ def test_scenario_a_physio_inbound_qualification_end_to_end():
                               "account": "cal-riverside-DEMO", "generation": "g1"}, "e7", source="calendar", at=t0 + 120)
         GE.drive(gid, at=t0 + 120)
         bk = B.list_bookings(); assert len(bk) == 1 and B.is_confirmed(bk[0]) and J.state_of(GE._subject(gid, "sam.demo@example.test")) == "booking_confirmed"
-        assert GE.view(OWNER, gid)["status"] in ("waiting", "executing")            # Ana is still unanswered: not settled yet
+        assert GE.view(OWNER, gid)["status"] in ("waiting", "executing", "awaiting_approval")   # B-06b: an open card reads awaiting_approval; Ana is still unanswered: not settled yet
         # Ana never answers: after the reply window she goes to a person (never read as yes or no)
         t1 = t0 + 49 * 3600
         _publish_and_switch_on(tagged_flows(gid, "qualification")[0]["id"])

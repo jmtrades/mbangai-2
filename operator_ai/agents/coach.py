@@ -13,7 +13,7 @@ grounded prompt as context (never as a source), the rules-only answer (AI off) a
 their opt-outs / limits are protected clauses: meaning_guard.honour replaces any sentence that recommends what they ruled out.
 Another member's memory is never read (rows are keyed by username in the bound workspace database)."""
 from .. import mbang_method as _mm
-import os, re, time, traceback
+import json, os, re, time, traceback
 from .. import llm, tools, guardrails, db, meaning_guard as _mg, fallback as _fb
 from ..runtime import Run
 
@@ -1277,6 +1277,69 @@ def deattribute(a):
     out = re.sub(r"(^|[.!?]\s+|\n\s*(?:[-*]\s+|\d+\.\s+)?)([a-z])", lambda m: m.group(1) + m.group(2).upper(), out)
     return re.sub(r"[ \t]{2,}", " ", out)
 
+# system-builder (live 2 Dec, "In two sentences, what is the first step to land a growth partner client?"): the writer's draft was
+# thrown away whole (twice) for one rule hit, most often a 9-word run that echoes a lesson note (the notes are raw call transcripts, so a
+# short answer echoes them easily), a claim word, or "the Prospecting lesson says". The member then saw "couldn't write the answer up".
+# Now: bp_reject names the rule, the retry tells the model exactly which rule, and bp_repair drops only the offending sentences when the
+# rest still answers. A draft that is nothing but rule breaks is still refused (no claim, name or copied wording ever reaches a member).
+BP_RETRY = {"copied": "it repeated a phrase word for word from a note; say every idea in your own words.",
+            "attribution": "it attributed the advice ('the lesson says', 'the course covers'); state the method plainly.",
+            "name": "it named a person; never name anyone.", "first_person": "it told a first-person story; speak to the member as 'you'.",
+            "claim": "it made an income, results or guarantee claim; give the method, never a promised result.",
+            "fake_proof": "it claimed proof you don't have ('helped hundreds'); drop it.", "profanity": "it used profanity.",
+            "vis_leak": "it named a platform or person from a screenshot.", "empty": "it was empty or not valid JSON.", "other": "it broke a member wording rule."}
+_LESSON_SAYS = re.compile(r"\b(?:the\s+|this\s+|that\s+|your\s+)?(?:[A-Z][\w&'-]*\s+){0,6}(?:lesson|module|training|course|programme|program)\s+(?:says?|teach(?:es)?|explains?|recommends?|shows?)(?:\s+(?:you|us))?(?:\s+that)?\s*,?\s*", re.I)
+
+def bp_answer_text(out):
+    """The answer string from the writer's JSON. A reply that is plain text or a truncated JSON object (max_tokens hit mid-string) still
+    yields its answer text instead of an empty draft."""
+    if isinstance(out, dict):
+        a = out.get("answer")
+        if isinstance(a, str) and a.strip(): return a.strip()
+        raw = out.get("_raw") or out.get("text") or ""
+    else: raw = str(out or "")
+    if not raw: return ""
+    m = re.search(r'"answer"\s*:\s*"((?:[^"\\]|\\.)*)', raw, re.S)
+    if m:
+        try: return json.loads('"' + m.group(1).rstrip("\\") + '"').strip()
+        except Exception: return m.group(1).replace("\\n", "\n").strip()
+    return raw.strip() if not raw.lstrip().startswith("{") else ""
+
+def bp_reject(a, ns, client, vis_used, question, cite):
+    """'' when the member may see draft `a`, else the rule it breaks ('copied', 'attribution', 'name', 'claim:<rule>', ...)."""
+    from .. import member_method, voice_style
+    a = tools.REF.sub("", a or "") if cite else (a or "")   # refs are checked separately (verify_citations); the rules still apply to the words
+    if not a.strip(): return "empty"
+    if ns and member_method.copied(a, ns): return "copied"
+    m = _BP_BAD.search(a) or (client and _CLIENT_BP_BAD.search(a))
+    if m: return "name" if re.search(r"bang|haynes|fladlien|devin", m.group(0), re.I) else "attribution"
+    if voice_style.first_person_claims(a): return "first_person"
+    if voice_style.profanity(a): return "profanity"
+    if vis_used and _VIS_LEAK.search(a): return "vis_leak"
+    if client and _FAKE_PROOF.search(a): return "fake_proof"
+    fl = [f for f in guardrails.scan(voice_style.brand_safe(a)) if f["group"] in ("claims", "identity")
+          and not (CLAIM_Q.search(question) and f.get("rule") == "guarantee")]   # fix4: "can I say 'guaranteed'?" has to be able to answer no
+    if fl: return "claim:" + str(fl[0].get("rule") or fl[0]["group"])
+    return ""
+
+def bp_repair(a, reject):
+    """Remove 'the X lesson says' phrasing, then drop the sentences (or list lines) `reject` still refuses on their own. Returns the
+    repaired answer only when at least one real sentence survives and the whole passes; else ''."""
+    a = _LESSON_SAYS.sub("", a or "")
+    a = re.sub(r"(^|[.!?]\s+|\n\s*(?:[-*]\s+|\d+\.\s+)?)([a-z])", lambda m: m.group(1) + m.group(2).upper(), a)
+    if not reject(a): return a.strip()
+    keep_lines = []
+    for line in a.split("\n"):
+        if not line.strip(): keep_lines.append(line); continue
+        parts = re.split(r"(?<=[.!?])\s+", line)
+        ok = [p for p in parts if p.strip() and not reject(p)]
+        if ok: keep_lines.append(" ".join(ok))
+    out = re.sub(r"\n{3,}", "\n\n", "\n".join(keep_lines)).strip()
+    words = len(re.findall(r"[A-Za-z']+", re.sub(r"(?im)^your move today:.*$", "", out)))
+    if words < 8 or reject(out): return ""
+    return out
+
+
 def _best_practice(question, r=None, history=None):
     from .. import tenancy, voice_style
     if not llm.available(): return None
@@ -1322,18 +1385,16 @@ def _best_practice(question, r=None, history=None):
                     if r is not None: r.note("Vision skipped (" + ("spend blocked" if isinstance(e, llm.SpendBlocked) else "AI error") + "); answered from the text notes instead.")
                 except Exception:
                     if r is not None: r.note("Vision skipped (error); answered from the text notes instead.")
-            return llm.chat(tools.persona() + sysp + extra, f"QUESTION: {question}{biz}{mtxt}", json_mode=True, max_tokens=750, temperature=temp)
-        def bad(a):
-            a = tools.REF.sub("", a) if cite else a   # refs are checked separately (verify_citations); the rules still apply to the words
-            return (not a or (ns and member_method.copied(a, ns)) or _BP_BAD.search(a) or (client and _CLIENT_BP_BAD.search(a)) or voice_style.first_person_claims(a) or voice_style.profanity(a) or
-                    (vstate["used"] and _VIS_LEAK.search(a)) or
-                    (client and _FAKE_PROOF.search(a)) or
-                    [f for f in guardrails.scan(voice_style.brand_safe(a)) if f["group"] in ("claims", "identity")
-                     and not (CLAIM_Q.search(question) and f.get("rule") == "guarantee")])   # fix4: "can I say 'guaranteed'?" has to be able to answer no   # pricing wording is an outreach rule; coaching advice may say "costs"/"fee"
-        ans = None
-        for attempt in range(2):   # one automatic retry with a stricter reminder before falling back to the not-covered line
-            extra = "" if attempt == 0 else ("\nYOUR LAST DRAFT BROKE A HARD RULE (a name, an attribution, a first-person story or an income/results claim). "
-                                             "Rewrite cleanly: no names, no 'the course/lessons', no results promises, no 'I' stories.")
+            try: return llm.chat(tools.persona() + sysp + extra, f"QUESTION: {question}{biz}{mtxt}", json_mode=True, max_tokens=750, temperature=temp)
+            except llm.LLMError as e:   # system-builder: a reply that isn't valid JSON (cut off at the token limit) still has its answer text
+                if getattr(e, "raw", None) and bp_answer_text({"_raw": e.raw}): return {"_raw": e.raw}, 0.0
+                raise
+        def bad(a):   # system-builder (live 2 Dec): one reason, so the retry says what to fix and a repairable draft is repaired, not dropped
+            return bp_reject(a, ns, client, vstate["used"], question, cite)
+        ans = None; why = None
+        for attempt in range(2):   # one automatic retry that names the rule the draft broke, before any fallback
+            extra = "" if attempt == 0 else ("\nYOUR LAST DRAFT BROKE A HARD RULE: " + BP_RETRY.get((why or "").split(":")[0], BP_RETRY["other"])
+                                             + " Rewrite cleanly: no names, no 'the course/lessons', no results promises, no 'I' stories, every idea in your own words.")
             try:   # a transient model error gets the second attempt instead of dropping straight to the not-covered line
                 if r is None: out, _ = call(extra)
                 else:
@@ -1342,24 +1403,33 @@ def _best_practice(question, r=None, history=None):
             except Exception:
                 if attempt == 0: continue
                 raise
-            a = (out.get("answer") or "").strip()
+            a = bp_answer_text(out)
             a = _FILLER_OPEN.sub("", a).lstrip()
             a = _renumber(a)
             a, red = guardrails.redact_deceptive(a)
             a = voice_style.depersonalise(a)
             if client: a = deattribute(a)   # ui-search-fixes: "the programme teaches..." is reworded, not a reason to drop the lessons
-            if not bad(a):
+            why = bad(a)
+            if why and a:   # system-builder: drop only the sentences that break a rule (a copied run, a claim, a name); keep the rest when it still answers
+                fixed = bp_repair(a, lambda x: bad(x))
+                if fixed and not bad(fixed):
+                    if r is not None: r.note(f"Writer draft repaired ({why}): the offending sentence(s) removed, the rest kept.")
+                    a, why = fixed, None
+            if why:
+                if r is not None: r.note(f"Writer draft rejected ({why}); attempt {attempt + 1} of 2.")
+            if not why:
                 if _HEDGE.search(a) and attempt == 0:   # hedged: one retry asking for the specific call
                     hedged = a; out = None
                     try:
                         out, _ = call("\nYOUR LAST DRAFT HEDGED ('rule of thumb', 'it depends'). Rewrite it committing to ONE specific recommendation for their "
                                       "business, worked out from the METHOD NOTES, BUSINESS INFO or their own numbers. Same rules otherwise.")
                     except Exception: pass
-                    b2 = _renumber(_FILLER_OPEN.sub("", ((out or {}).get("answer") or "").strip()).lstrip()) if out else ""
+                    b2 = _renumber(_FILLER_OPEN.sub("", bp_answer_text(out)).lstrip()) if out else ""
                     b2 = voice_style.depersonalise(guardrails.redact_deceptive(b2)[0]) if b2 else ""
                     if client and b2: b2 = deattribute(b2)
                     a = b2 if (b2 and not bad(b2)) else hedged
                 ans = _dehedge(a) if _HEDGE.search(a) else a; break
+        if r is not None and not ans: r.writer_reject = why
     except Exception:
         if r is not None: r.method_n = 0; r.method_used = False   # P0-3: no answer was built on the notes
         _nm = locals().get("nm") or []

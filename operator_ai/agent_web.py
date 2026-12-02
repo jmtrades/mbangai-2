@@ -107,8 +107,21 @@ def t_browse(turn, sid, c, user):
     return {"tool": "browse", "url": pg.get("final_url"), "title": pg.get("title"), "words": pg.get("words"), "design": pg.get("design"),
             "page_text": (pg.get("text") or "")[:3500], "videos": pg.get("videos"), "forms": pg.get("forms"), "wall": pg.get("wall")}
 
+def md_link(title, url):
+    """system-builder (live 2 Dec): a source as a markdown link the chat renders as a clickable link ([title](https://...)); the chat's
+    link pattern takes https only, titles up to 80 characters with no brackets, and URLs with no spaces or ')'."""
+    from . import whitelabel as WL
+    t = re.sub(r"\s{2,}", " ", re.sub(r"[\[\]\n]+", " ", str(title or ""))).strip() or re.sub(r"^https?://(?:www\.)?", "", str(url or "")).split("/")[0] or "source"
+    t = WL.cited(t[:78] + ("…" if len(t) > 78 else ""))
+    u = str(url or "").strip().replace(" ", "%20").replace(")", "%29").replace("(", "%28")
+    if u.startswith("http://"): u = "https://" + u[7:]
+    return f"[{t}]({u})" if u.startswith("https://") else t
+
+def source_lines(src, safe, n=40):
+    return "\n".join(f"[{s['n']}] {md_link(safe(s['title'])[:100], s['url'])}" for s in src[:n])
+
 def t_research(turn, sid, c, user):
-    from . import research
+    from . import research, whitelabel as WL
     A = _agent()
     q = re.sub(r"^\s*(?:please\s+|can you\s+)?(?:deep\s+)?(?:research|look up|search(?: the web)?(?: for)?|google|find out|investigate)\s*", "", str(c.get("query") or turn.user_text), flags=re.I).strip() or turn.user_text
     turn.step(sid, label=f"Searching the web: {q[:80]}", status="running")
@@ -118,11 +131,11 @@ def t_research(turn, sid, c, user):
             lr = bs.run_in_thread(grok_web.ask, str(c.get("query") or turn.user_text or q))
             src = lr["sources"]
             if src:
-                turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + A.safe(s["title"])[:150], "url": s["url"], "snippet": ""} for s in src]})
+                turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + WL.cited(A.safe(s["title"])[:150]), "url": s["url"], "snippet": ""} for s in src]})
             k = lr["counts"]
             turn.step(sid, label=f"Searched the live web{' and X' if k.get('x_posts') else ''}: {k.get('web_search', 0)} searches, {len(src)} sources", status="done", detail="cited answer")
-            refs = "\n".join(f"[{s['n']}] {A.safe(s['title'])[:100]} — {s['url']}" for s in src)
-            turn.say(A.safe(lr["text"]) + (f"\n\nSources:\n{refs}" if refs else ""))
+            refs = source_lines(src, A.safe)
+            turn.say(WL.cited(A.safe(lr["text"])) + (f"\n\nSources:\n{refs}" if refs else ""))
             return {"tool": "research", "query": q, "sources": [{"n": s["n"], "title": s["title"], "url": s["url"]} for s in src], "summary": lr["text"][:4000], "mode": "live_web", "final": True}
         except Exception as e:   # falls back to the search engine + headless reader below
             turn.step(sid, label="Live web didn't answer, using the search engine", status="running", detail=A.safe(str(e))[:120])
@@ -131,7 +144,7 @@ def t_research(turn, sid, c, user):
     except bs.BrowseError as e:
         turn.step(sid, label="Research didn't run", status="blocked", detail=A.safe(str(e))[:140]); turn.say(A.safe(str(e)) if "minute" in str(e) else f"{A.safe(str(e))} Try again in a minute."); return {"tool": "research", "final": True}
     src = r["sources"]
-    turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + A.safe(s["title"])[:150], "url": s["url"], "snippet": A.safe(s["snippet"])[:240]} for s in src]
+    turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + WL.cited(A.safe(s["title"])[:150]), "url": s["url"], "snippet": WL.cited(A.safe(s["snippet"])[:240])} for s in src]
                or [{"title": A.safe(h["title"]), "url": h["url"], "snippet": A.safe(h["snippet"])} for h in r["results"][:6]]})
     if src and src[0].get("shots"):
         turn.emit({"t": "card", "kind": "page", "url": src[0]["url"], "title": A.safe(src[0]["title"])[:200], "shots": src[0]["shots"], "words": len(src[0]["text"].split()),
@@ -139,8 +152,8 @@ def t_research(turn, sid, c, user):
     turn.step(sid, label=f"{len(r['results'])} results, {len(src)} read in full" + (f", {len(r['skipped'])} skipped (walls/robots/blocked)" if r["skipped"] else ""), status="done",
               detail="cited summary" if r["mode"] == "llm" else "extractive summary (AI off)")
     if src:
-        refs = "\n".join(f"[{s['n']}] {A.safe(s['title'])[:100]} — {s['url']}" for s in src)
-        turn.say(f"{A.safe(r['summary'])}\n\nSources:\n{refs}")
+        refs = source_lines(src, A.safe)
+        turn.say(f"{WL.cited(A.safe(r['summary']))}\n\nSources:\n{refs}")
     elif r["results"]: turn.say("I couldn't read any of the results in full (login walls, bot checks or robots.txt). The search results are above.")
     else: turn.say("The web search came back empty (the search engine may be rate-limiting, or nothing matched). Give it a minute and ask again, or paste a link and I'll read that page.")
     return {"tool": "research", "query": q, "sources": [{"n": s["n"], "title": s["title"], "url": s["url"]} for s in src], "summary": r["summary"], "final": True}

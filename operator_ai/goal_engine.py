@@ -56,12 +56,13 @@ TRANSITIONS = {
     "executing": _WORK | {"paused", "completed", "incomplete", "partial", "cancelled", "expired", "failed"},
     "awaiting_approval": _WORK | {"paused", "completed", "incomplete", "partial", "cancelled", "expired", "failed"},
     "waiting": _WORK | {"paused", "completed", "incomplete", "partial", "cancelled", "expired", "failed"},
-    "paused": {"executing", "awaiting_approval", "waiting", "needs_input", "cancelled", "expired"},
-    "incomplete": {"executing", "needs_input", "cancelled", "expired"},       # a replan from evidence may continue the goal
-    "partial": {"executing", "needs_input", "cancelled", "expired", "completed", "incomplete"},
+    "paused": {"executing", "awaiting_approval", "waiting", "needs_input", "incomplete", "partial", "cancelled", "expired"},
+    "incomplete": {"executing", "needs_input", "paused", "cancelled", "expired"},       # a replan from evidence may continue the goal; B-06d: pausable
+    "partial": {"executing", "needs_input", "paused", "cancelled", "expired", "completed", "incomplete"},
     "completed": set(), "cancelled": set(), "expired": set(), "failed": set(),
 }
 PLAN_STATES = ("proposed", "approved", "superseded", "finished")
+ENDED_WORDS = {"completed": "finished (all its checks were met)", "cancelled": "been cancelled", "expired": "reached its time limit", "failed": "stopped after an error"}
 FACT_CLASSES = ("measured", "member_reported", "member_instruction", "source_method", "forecast", "hypothesis")
 OUTCOMES = {"inbound_qualification": "Consented inbound enquiry qualification and appointment preparation",
             "webinar_funnel": "Audience-appropriate webinar funnel and fulfilment plan", **GJ.OUTCOMES}   # one outcome + plan per job (goal_jobs.py)
@@ -739,7 +740,7 @@ def _approved(g, p):
 def control(user, gid, action):
     g = _goal_for(user, gid)
     if action not in ("pause", "resume", "cancel"): raise GoalError("action must be pause, resume or cancel")
-    if g["status"] in FINAL: raise TransitionError(f"This goal is {g['status']}.")
+    if g["status"] in FINAL: raise TransitionError(f"This goal has {ENDED_WORDS.get(g['status'], 'ended')}, so it can't be paused, resumed or cancelled. Nothing more runs.")
     p = db.q("SELECT run_id FROM ge_plans WHERE goal_id=? AND version=?", (gid, g["version"]), one=True)
     rid = p["run_id"] if p else None; actor = {"username": _who(user), "role": "owner" if _is_owner(user) else "coach"}
     if action == "pause":
@@ -754,7 +755,7 @@ def control(user, gid, action):
         if rid:
             try: goals.control(rid, "resume", actor)
             except ValueError: _sw.note("goal_engine.control")
-        back = g.get("why") if g.get("why") in ("executing", "awaiting_approval", "waiting", "needs_input") else "executing"
+        back = g.get("why") if g.get("why") in ("executing", "awaiting_approval", "waiting", "needs_input", "incomplete", "partial") else "executing"
         _status(gid, back, "resumed")
         _emit(g, "milestone", f"Resumed by {_who(user)}. Picking up from what is already recorded; nothing that acted is repeated.", f"resume:{int(now())}", actor=_who(user))
     else:
@@ -805,7 +806,8 @@ def resolve_effect(user, gid, key, resolution):
 
 def replan(user, gid, reason="owner asked for a fresh plan"):
     g = _goal_for(user, gid)
-    if g["status"] in FINAL: raise TransitionError("This goal has ended.")
+    if g["status"] in FINAL:   # B-06e (system-builder, decided): an ended goal is never reopened; the member starts a new one
+        raise TransitionError(f"This goal has {ENDED_WORDS.get(g['status'], 'ended')}, so it can't get a new plan. Start a new goal with the same outcome instead.")
     _new_version(gid, str(reason)[:200]); return view(user, gid)
 
 
@@ -2158,9 +2160,24 @@ def settle(gid):
             _emit(g, "blocker", ("Goal not complete" if to != "partial" else "Goal partly reached") + f": {len(met)} of {len(ev['criteria'])} criteria met. "
                   + (f"Blocked: {'; '.join(str(b['why'])[:80] for b in ev['blocked_branches'][:2])}. " if ev["blocked_branches"] else "")
                   + "Remaining: " + "; ".join(ev["remaining_obligations"][:3]), f"final:{g['version']}:{to}", final=to == "incomplete")
-    elif r["status"] == "waiting_approval" and g["status"] == "executing":
-        _status(gid, "waiting", "waiting on an approval or an update")
+    elif r["status"] == "waiting_approval" and g["status"] in ("executing", "waiting"):
+        # B-06b (system-builder): after the plan was approved, a step that opened an approval card (a CRM write, go-live, an ad spend
+        # card) left the goal "waiting" as if it were waiting on the outside world. With a card open it is awaiting YOUR approval.
+        cards = _open_cards(p["run_id"])
+        to = "awaiting_approval" if cards else "waiting"
+        if g["status"] != to: _status(gid, to, f"waiting on your approval of {len(cards)} card(s)" if cards else "waiting on an approval or an update")
     return _goal(gid)["status"]
+
+def _open_cards(run_id):
+    """Queue ids of approval cards this plan run opened that are still pending (its own agent name, or listed by a waiting step)."""
+    ids = [r["id"] for r in db.q("SELECT id FROM queue WHERE agent=? AND status IN ('pending','blocked_guardrail')", (f"goal:{run_id}",))]
+    for r in db.q("SELECT tool, output FROM goal_steps WHERE run_id=? AND status='waiting_approval'", (run_id,)):
+        o = _j(r["output"], None) or {}
+        if o.get("action_status") == "awaiting": ids.append(f"{r['tool']}:spend_card")   # an ad spend card waiting on your tap
+        for q in o.get("queue") or []:
+            row = db.q("SELECT status FROM queue WHERE id=?", (q,), one=True)
+            if row and row["status"] in ("pending", "blocked_guardrail") and q not in ids: ids.append(q)
+    return ids
 
 
 # ------------------------------------------------------------------------------------------------------------------- events (authenticated)
@@ -2339,7 +2356,7 @@ def view(user, gid, secret=False):
     if secret and _is_owner(user): out["event_secret"] = g["secret"]
     return out
 
-def evaluation_view(user, gid):
+def _evaluation_view(user, gid):
     """GET .../{gid}/evaluation. Audit 596beae5 item 19: while a goal waits on an approval there is no evaluation yet, and the route
     answered with no criteria at all. Now every success criterion of the current plan is listed with met false and the reason
     "waiting on approval of <queue id>" (the cards it waits on; "plan v<n>" when it is the plan itself). It is marked provisional and
@@ -2364,6 +2381,22 @@ def evaluation_view(user, gid):
     return {"status": v["status"], "evaluation": {"status": "waiting", "provisional": True, "criteria": crit, "plan_version": v["version"],
                                                   "waiting_on": {"queue_ids": qids, "plan_version": plan_need["version"] if plan_need else None},
                                                   "remaining_obligations": [why], "at": now()}}
+
+def evaluation_view(user, gid):
+    """B-06c (system-builder): the owner always reads the goal's written success criteria back, at the top level as well as inside
+    'evaluation'. Before the evaluate step has run (and with no approval to wait on) each one is listed met false with the goal's own
+    status as the reason, marked provisional; a goal with no plan yet lists the criteria it was given at intake."""
+    out = _evaluation_view(user, gid)
+    ev = out.get("evaluation") or None
+    crit = (ev or {}).get("criteria") or []
+    if not crit:
+        v = view(user, gid)
+        plan = v.get("plan") or {}
+        src = plan.get("success_criteria") or [{"id": f"intake_{i}", "text": str(t)} for i, t in enumerate((v.get("intake") or {}).get("success_criteria") or [], 1)]
+        why = f"not evaluated yet: the goal is {str(v['status']).replace('_', ' ')}" + (f" ({v.get('why')})" if v.get("why") else "")
+        crit = [{"id": c.get("id"), "text": c.get("text"), "met": False, "reason": why, "evidence": why} for c in src if isinstance(c, dict)]
+        if crit and not ev: out = {**out, "evaluation": {"status": "not_evaluated", "provisional": True, "criteria": crit, "plan_version": v.get("version")}}
+    return {**out, "criteria": crit}
 
 def list_goals(user):
     init()

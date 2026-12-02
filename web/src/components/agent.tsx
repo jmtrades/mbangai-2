@@ -149,11 +149,13 @@ export function NeedsInput({ text, items, flagged }: { text?: string; items?: st
   </div>;
 }
 export function Inline({ text }: { text: string }) {
-  const parts = text.split(/(_\(add [^)\n]{1,120}\)_|\[your story[^\]\n]{0,120}\]|\*\*[^*]+\*\*|\[[^\]\n]{1,80}\]\((?:#\/|\/|https:\/\/)[^\s)]*\)|\[(?:[ESX]\d+(?:\]\[|,\s*)?)+\])/g);
+  // system-builder (live 2 Dec): bare https links (web answer sources, older messages) are clickable too, not plain text.
+  const parts = text.split(/(_\(add [^)\n]{1,120}\)_|\[your story[^\]\n]{0,120}\]|\*\*[^*]+\*\*|\[[^\]\n]{1,80}\]\((?:#\/|\/|https:\/\/)[^\s)]*\)|\[(?:[ESX]\d+(?:\]\[|,\s*)?)+\]|https:\/\/[^\s<>()[\]"']*[^\s<>()[\]"'.,;:!?])/g);
   return <>{parts.map((p, i) => /^_\(add /.test(p) || /^\[your story/.test(p) ? null   // fix-all P0-2: never a chip mid-sentence; the banner lists it
     : /^\*\*/.test(p) ? <strong key={i} className="font-semibold">{p.slice(2, -2)}</strong>
     : /^\[[^\]]+\]\(/.test(p) ? (() => { const m = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(p)!; const ext = m[2].startsWith("https://");
         return <a key={i} href={m[2]} {...(ext ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="font-medium underline decoration-rule underline-offset-2 hover:text-signal">{m[1].replace(/\*\*/g, "")}</a>; })()
+    : /^https:\/\//.test(p) ? <a key={i} href={p} target="_blank" rel="noopener noreferrer" className="break-all underline decoration-rule underline-offset-2 hover:text-signal">{p.replace(/^https:\/\/(?:www\.)?/, "")}</a>
     : /^\[[ESX]\d/.test(p) ? <sup key={i} className="ml-0.5 text-[10px] text-muted-foreground">{p.replace(/\]\[/g, ",").replace(/[[\]]/g, "")}</sup> : p)}</>;
 }
 

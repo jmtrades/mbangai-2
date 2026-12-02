@@ -246,7 +246,7 @@ def test_ads_launch_asks_for_the_budget_holds_at_the_spend_card_and_launches_onl
         assert status(v)["ads_spec"] == "done" and status(v)["ads_card"] == "waiting_approval" and db.q("SELECT COUNT(*) n FROM meta_actions", one=True)["n"] == 0
         GE.approve_plan(OWNER, g2, 1); GE.drive(g2); v = GE.view(OWNER, g2)
         act = db.q("SELECT * FROM meta_actions", one=True)
-        assert status(v)["ads_card"] == "done" and status(v)["ads_follow"] == "waiting_approval" and v["status"] == "waiting" and v["evaluation"] is None
+        assert status(v)["ads_card"] == "done" and status(v)["ads_follow"] == "waiting_approval" and v["status"] == "awaiting_approval" and v["evaluation"] is None   # B-06b: the spend card is open
         assert act["status"] == "awaiting" and db.q("SELECT status FROM queue WHERE id=?", (act["qid"],), one=True)["status"] == "pending"
         summ = json.loads(act["summary"]); assert summ["daily_txt"] == "£20/day" and summ["max_total_txt"] and summ["end_txt"]
         assert fake.requests == []                                                    # the ad account is untouched: the spend gate held

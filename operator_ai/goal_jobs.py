@@ -326,6 +326,10 @@ def h_ads_make(ctx):
     if have: return {"made": 0, "found": len(have), "jobs": [], "note": f"You already have {len(have)} finished ad creative(s), so none was made."}
     try: prof = dict(member_context.profile(_member(ctx)))
     except Exception: prof = {}
+    if not str(prof.get("offer") or "").strip():   # B-06a (system-builder): the offer the goal already read from the business record
+        snap_offer = ((ctx.prior("inspect").get("snapshot") or {}).get("offer") or {})
+        nm = str(snap_offer.get("name") or "").strip() if isinstance(snap_offer, dict) else ""
+        if nm: prof["offer"] = nm
     made = AT.make_for_goal(_user(ctx), _text(ctx.intake), prof)
     _GE()._put(ctx.gid, "ads:made", "ads", {"jobs": made})
     return {"made": len(made), "found": 0, "jobs": made,

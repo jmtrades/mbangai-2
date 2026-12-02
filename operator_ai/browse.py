@@ -165,6 +165,17 @@ def _bing(q, n, hx):
         if len(out) >= n: break
     return out
 
+def search_provider():
+    """B-06f: which engine browse.search uses, decided once from settings, never by falling through after a failure:
+    'brave' / 'serpapi' when that search API is configured (lead_search: OPERATOR_SEARCH_PROVIDER + its key); otherwise 'keyless'
+    (DuckDuckGo, then Bing, scraped) only while OPERATOR_KEYLESS_SEARCH is not '0'; else 'none' (search says it isn't set up).
+    Chat's own live web is the model provider's built-in search (grok_web), separate from this."""
+    try:
+        from . import lead_search as _ls
+        if _ls.connected(): return (_ls.provider()[0] or "brave")
+    except Exception: pass
+    return "keyless" if os.environ.get("OPERATOR_KEYLESS_SEARCH", "1") != "0" else "none"
+
 def search(q, n=6):
     """Read-only web research: DuckDuckGo HTML, then DuckDuckGo Lite, then Bing when an engine comes back empty or rate-limited.
     Results are cached for 30 min per query so a room full of members asking the same thing doesn't get the box throttled."""
@@ -175,6 +186,16 @@ def search(q, n=6):
     key, now = (q.lower(), n), time.time()
     hit = _SCACHE.get(key)
     if hit and now - hit[0] < _SCACHE_TTL: return [dict(x) for x in hit[1]]
+    prov = search_provider()
+    if prov in ("brave", "serpapi"):   # B-06f (system-builder): the configured search API is the ONLY engine; no silent scraping fallback
+        from . import lead_search as _ls
+        try: out = _ls.search(q, n) or []
+        except Exception as e: raise BrowseError("Web search didn't answer just now.") from e
+        if out:
+            if len(_SCACHE) > 500: _SCACHE.clear()
+            _SCACHE[key] = (now, [dict(x) for x in out])
+        return out
+    if prov != "keyless": raise BrowseError("Web search isn't set up in this workspace yet.")
     out, errs = [], 0
     with httpx.Client(timeout=15) as hx:
         for eng in (_ddg_html, _ddg_lite, _bing):

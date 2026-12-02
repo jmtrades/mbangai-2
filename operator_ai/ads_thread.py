@@ -175,7 +175,7 @@ def make_for_goal(user, text, profile, n=2):
     p = dict(profile or {})
     offer = str(p.get("offer") or "").strip()
     if not offer:
-        m = re.search(r"\b(?:for|promot(?:e|ing))\s+(?:my|our|the)\s+([a-z0-9][\w' -]{3,60}?)(?=\s+(?:to|at|with|for|on)\b|\s*[.,;!?]|\s*$)", str(text or ""), re.I)
+        m = re.search(r"\b(?:for|promot(?:e|ing))\s+(?:my|our|the)\s+([a-z0-9][\w' -]{3,60}?)(?=\s+(?:to|at|with|for|on)\b|\s*[.,;!?(\u2013\u2014-]|\s*$)", str(text or ""), re.I)
         offer = m.group(1).strip() if m else ""
     if not offer: return []
     p["offer"] = offer

@@ -77,7 +77,7 @@ def test_chat_research_cited(monkeypatch):
     monkeypatch.setattr(research, "run", lambda *a, **k: fake)
     t = FakeTurn("research what fitness coaches charge")
     out = agent_web.t_research(t, "s1", {}, OWNER)
-    assert out["final"] and t.cards("web")[0]["items"][0]["title"].startswith("[1]") and "Sources:\n[1] Pricing guide" in t.text
+    assert out["final"] and t.cards("web")[0]["items"][0]["title"].startswith("[1]") and "Sources:\n[1] [Pricing guide](https://example.org/p)" in t.text   # system-builder: sources are clickable markdown links
 
 def test_chat_hire_and_screen(monkeypatch):
     monkeypatch.setattr(hiring, "find_candidates", lambda jd, n=8, **k: [{"name": "Lee", "url": "https://www.upwork.com/freelancers/~01", "why": "setter", "source": "upwork.com", "fit": 60}])
