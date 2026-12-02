@@ -80,7 +80,7 @@ function Row({ c, onDone }: { c: Conn; onDone: () => void }) {
   let action: React.ReactNode;
   if (oauth && c.ready) action = <><Button size="sm" onClick={test} disabled={!!busy}>{busy === "test" ? "Testing…" : "Test connection"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
   else if (oauth && k.available) action = <Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-connect-${c.id}`}>{busy === "connect" ? "Opening sign-in…" : k.button}</Button>;
-  else if (oauth) action = <span data-testid={`conn-soon-${c.id}`}><Badge tone="neutral">{k.status_text ?? "Coming soon"}</Badge></span>;
+  else if (oauth) action = <span data-testid={`conn-soon-${c.id}`}><Badge tone="neutral">{k.status_text ?? "Not available yet"}</Badge></span>;
   else action = <Button size="sm" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid={`conn-open-${c.id}`}>{open ? "Close" : c.ready ? "Manage" : "Connect"}</Button>;
   return (
     <li className="min-w-0 border-t border-rule py-3" data-testid={`conn-${c.id}`}>

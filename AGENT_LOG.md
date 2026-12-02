@@ -2691,3 +2691,8 @@ Not done in this round: K-8..K-13, N-2, N-3, N-8, N-9, P-1, P-4, move_stage word
 - Schedules now understand "the 15th of each month", "every month on the 3rd", "the 31st" (runs on the last day in shorter months), "the last Friday / first Monday of the month", and one-off dates "on 15 December at 5pm", "December 15th", "the last day of February". "30 February" is refused rather than moved. Labels read e.g. "Last Friday of each month at 16:00 (UK time)".
 - Storage stays backwards compatible: new optional key 'week' (1-4 or -1) for weekday-of-month; 'dom' now holds 1-31. Schedule edits carry 'week'.
 - Test: tests/test_botfix_n2_schedule_dates.py (4 fail on old code, pass now). 77 schedule-related files, 1100 tests, 0 failures.
+
+## 2026-12-02 repair: two suite checks red since batch 1 / OAuth step (Grok Bot for Junior)
+- tests/test_gate_no_placeholder.py: the placeholder gate bans the literal "coming soon" outside connector_states; connections.py docstring now names connector_states.COMING_SOON and the UI fallback reads "Not available yet" (the server always sends the label).
+- tests/test_audit_596_infra.py: OPERATOR_CONNECTION_TEST_DEADLINE_S and OPERATOR_SUPPLIER_RECHECK_MIN_S documented in docs/ENV_VARS.md.
+- Note: test_v2 /ready 503 in /var/tmp worktrees is only un-hydrated LFS pointer files (environment), not code.

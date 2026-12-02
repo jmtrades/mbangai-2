@@ -337,7 +337,7 @@ def provider_label(p):
     return str((oc.PROV.get(p) or {}).get("label") or p).split(" (")[0].strip()
 def connect_info(cid, wiring, member, v=None):
     """How this card connects. kind 'oauth': one 'Connect with <Provider>' button (no key fields); when the platform's app credentials
-    are missing (or the provider is still review-gated) a member sees 'Coming soon' and the owner 'Setup needed: <env names>'.
+    are missing (or the provider is still review-gated) a member sees the connector_states.COMING_SOON label and the owner 'Setup needed: <env names>'.
     kind 'key': a guided key form (providers with no OAuth for this, e.g. Twilio, Telegram, ActiveCampaign, SMTP)."""
     if not wiring:
         return {"kind": "key", "guided": True}

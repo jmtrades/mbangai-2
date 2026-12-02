@@ -143,6 +143,8 @@ How to read the tables:
 | `OPERATOR_LLM_CACHE_ONLY` | unset | `1` replays saved answers only; no real model call is made or billed. |
 | `OPERATOR_NO_REPLAY` | unset | `1` never replays a saved answer for a repeated question. |
 | `OPERATOR_SUPPLIER_RECHECK_S` | `30` | Minimum seconds between on-demand key checks after a failure. |
+| `OPERATOR_SUPPLIER_RECHECK_MIN_S` | `1` | Shortest wait, in seconds, before chat retries the AI supplier after one failed call (so one hiccup never pauses AI writing for minutes). |
+| `OPERATOR_CONNECTION_TEST_DEADLINE_S` | `20` | A connector's Test button gives up after this many seconds and shows a plain "timed out" reason instead of hanging. |
 | `OPERATOR_AI_DAILY_CAP_USD` | `1.00` | Ceiling in USD per UTC day for the standing member AI approval. |
 | `OPERATOR_AI_TENANT_DAILY_CAP_USD` | `0.25` | The same ceiling for one workspace. |
 | `OPERATOR_AI_STANDING_LIFETIME_USD` | `` (built-in maximum) | Lifetime ceiling in USD for the standing approval. |
