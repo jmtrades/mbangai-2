@@ -740,6 +740,10 @@ def control(user, gid, action):
     g = _goal_for(user, gid)
     if action not in ("pause", "resume", "cancel"): raise GoalError("action must be pause, resume or cancel")
     if g["status"] in FINAL: raise TransitionError(f"This goal is {g['status']}.")
+    if action == "pause" and g["status"] in ("partial", "incomplete"):
+        # B-06d: a goal that stopped part-way has nothing running to pause; this was the raw "partial -> paused is not an allowed
+        # transition" 409 in the all-agentic run. Say what to do instead.
+        raise TransitionError("This goal isn't running right now: it stopped part-way. Use Replan to continue it, or Cancel to end it.")
     p = db.q("SELECT run_id FROM ge_plans WHERE goal_id=? AND version=?", (gid, g["version"]), one=True)
     rid = p["run_id"] if p else None; actor = {"username": _who(user), "role": "owner" if _is_owner(user) else "coach"}
     if action == "pause":
@@ -805,7 +809,8 @@ def resolve_effect(user, gid, key, resolution):
 
 def replan(user, gid, reason="owner asked for a fresh plan"):
     g = _goal_for(user, gid)
-    if g["status"] in FINAL: raise TransitionError("This goal has ended.")
+    # B-06e decision: an ended goal is final (cancel stays final); replan is refused with the next step in plain words.
+    if g["status"] in FINAL: raise TransitionError("This goal has ended. Start a new goal to try again.")
     _new_version(gid, str(reason)[:200]); return view(user, gid)
 
 
