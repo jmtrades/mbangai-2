@@ -121,3 +121,22 @@ def test_b03_chrome_background_traffic_flags_keep_one_disable_features():
         assert a in args, a
     feats = [a for a in pin_proxy.hardening_args() if a.startswith("--disable-features=")]
     assert len(feats) == 1 and "PasswordManagerOnboarding" in feats[0] and "AutofillServerCommunication" in feats[0]
+
+
+def test_b03_pin_proxy_dials_loopback_only_in_tests(monkeypatch, net_guard):
+    """CI run 46976291881: in test_browser_watchdog (no fixture site registered) Chrome's own plain-http background call went out
+    through the pin proxy to a Google address, and the net guard failed the file from the proxy's thread. In tests the proxy now
+    refuses it like an unreachable site, without opening a socket."""
+    import socket
+    from operator_ai import pin_proxy
+    assert pin_proxy.OFFLINE_EXCEPT_LOOPBACK is True                              # set by tests/conftest.py for the whole suite
+    monkeypatch.setattr(pin_proxy, "resolve_pinned", lambda h, p: "142.251.45.14")
+    before = len(net_guard.violations)
+    host, port = pin_proxy.address().split(":")
+    with socket.create_connection((host, int(port)), 10) as c:
+        c.sendall(b"GET http://connectivity.example/generate_204 HTTP/1.1\r\nHost: connectivity.example\r\n\r\n")
+        out = b""
+        while chunk := c.recv(4096): out += chunk
+    assert out.startswith(b"HTTP/1.1 403") and b"could not be reached" in out, out[:200]
+    assert len(net_guard.violations) == before, net_guard.violations[before:]
+    assert pin_proxy.LOG[-1][0] == "connectivity.example" and pin_proxy.LOG[-1][2] is None

@@ -289,6 +289,10 @@ def _install_net_guard():
     _asyncio.base_events.BaseEventLoop.create_connection = _guarded_loop_create
     _socket._opai_net_guard = True
 _install_net_guard()
+# B-03: Chrome's own background requests reach the page reader's pin proxy, which would dial them (and trip the guard above from
+# a proxy thread). In tests the proxy dials loopback only and refuses the rest like any unreachable site.
+from operator_ai import pin_proxy as _pin_proxy
+_pin_proxy.OFFLINE_EXCEPT_LOOPBACK = True
 
 @_pytest.fixture
 def net_guard():

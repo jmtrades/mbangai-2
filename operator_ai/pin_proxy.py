@@ -74,8 +74,16 @@ def _resolve_pinned(host, port):
         raise
 
 
+# Tests only (tests/conftest.py turns it on): the proxy never dials a non-loopback address. B-03 (CI run 46976291881): Chrome's own
+# background calls on a blank page (plain http to a Google address) went out through the proxy in a test that registers no fixture
+# site; the suite's net guard caught it and failed the file. Off in production.
+OFFLINE_EXCEPT_LOOPBACK = False
+
+
 def connect_upstream(ip, port, timeout=20):
     """The only place the proxy opens an outside connection: to the checked ADDRESS, never to a name."""
+    if OFFLINE_EXCEPT_LOOPBACK and not ipaddress.ip_address(ip).is_loopback:
+        raise OSError("offline in tests: the pin proxy dials loopback only")
     return socket.create_connection((ip, port), timeout)
 
 
