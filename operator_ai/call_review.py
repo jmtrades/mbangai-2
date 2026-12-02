@@ -246,6 +246,67 @@ def score(transcript, rep=None):
             "biggest_leak": leak and {"key": leak["key"], "label": leak["label"], "why": why, "lines": leak["lines"], "rules": leak["rules"]},
             "turns": len(turns)}
 
+# ---------- t866u: the six-stage card Junior asked for (opener, discovery, pain, offer/pitch, objections, close), with timestamps ----------
+# Rules-only, additive (score() and its five stages are unchanged). Each stage cites the programme rulebook lines it is judged on
+# (critique.resolve drops any quote that is not really in the file). Discovery, objections and close reuse STAGES' evidence and rules.
+_BY = {k: (lbl, rx, rules) for k, lbl, rx, rules in STAGES}
+STAGE_CARD = [
+ ("opener", "Opener: set the agenda and frame the call", r"\b(?:agenda|the plan for (?:this|the) call|how (?:this|the) call (?:works|will go)|by the end of (?:this|the) call|"
+  r"(?:\d+|few) minutes|before we (?:start|jump in)|does that sound (?:good|fair)|what made you (?:book|reach out|jump on)|tell me (?:a bit )?about you)\b",
+  [C("Frame the call as a partnership the prospect applies for, not a pitch."), C("Do not run sales calls from a rigid script; follow a set agenda or framework.")]),
+ ("discovery",) + _BY["discovery"],
+ ("pain", "Pain: the real problem in their words and what it costs them", r"\b(?:biggest (?:problem|challenge|issue)|what's (?:that|it) costing|cost(?:ing)? you|"
+  r"how (?:does|is) that (?:affect|impact)|what happens if (?:nothing|you don't)|why (?:now|is that important)|how long has|frustrat|stuck)\b",
+  [C("Ask whether that is their biggest problem so they state it in their own words."), C("Name plainly how the problem they described is what keeps their results stuck.")]),
+ ("pitch", "Offer / pitch: the offer tied to their problem and numbers", r"\b(?:here's (?:how|what) (?:we|it|the programme|the program)|the (?:programme|program|offer|package) (?:is|includes)|"
+  r"we (?:would|will|help you)|what you get|investment|price is|it's \$?\d|which means for you|based on what you (?:told|said))\b",
+  [C("Put the math already walked through into the offer so the fee is immediately clear."), C("Ask for an honest budget signal early so neither side wastes a pitch.")]),
+ ("objections",) + _BY["objections"],
+ ("close",) + _BY["close"],
+]
+
+def timeline(transcript, segments, rep=None):
+    """turn number -> {"t": seconds, "ts": "m:ss"} by walking the recording's segments in order next to split_turns()."""
+    turns = split_turns(transcript, rep); out = {}; j = 0
+    segs = [s for s in (segments or []) if isinstance(s, dict) and s.get("text")]
+    for x in turns:
+        key = _norm(x["text"])[:60]
+        for k in range(j, min(j + 6, len(segs))):
+            if key and _norm(segs[k]["text"]).startswith(key[:40]):
+                out[x["n"]] = {"t": float(segs[k].get("t") or 0), "ts": str(segs[k].get("ts") or "")}; j = k + 1; break
+    return out
+
+def stage_card(transcript, rep=None, segments=None):
+    """[{key, label, score 0-10, verdict, lines [{line, ts, text}], rules}] for the six stages, rules-only keyword evidence on the rep's lines."""
+    turns = split_turns(transcript, rep); reps = [x for x in turns if x["rep"]]
+    tl = timeline(transcript, segments, rep) if segments else {}
+    early = reps[: max(2, len(reps) // 5)]
+    card = []
+    for key, label, rx, rules in STAGE_CARD:
+        pool = early if key == "opener" else reps
+        hits = [x for x in pool if re.search(rx, x["text"], re.I)]
+        sc = min(10, 3 * len(hits) + (1 if hits else 0))
+        card.append({"key": key, "label": label, "score": sc, "verdict": "strong" if sc >= 7 else "ok" if sc >= 4 else "weak",
+                     "lines": [{"line": x["n"], "ts": (tl.get(x["n"]) or {}).get("ts", ""), "text": x["text"][:180]} for x in hits[:3]],
+                     "rules": [r for r in (critique.resolve(c) for c in rules) if r]})
+    return card
+
+def _stamp(res, tl):
+    """Put the recording time next to every line number the review points at (moments, objections, leak lines)."""
+    if not tl: return
+    def put(d, k="line"):
+        try: n = int(d.get(k))
+        except (TypeError, ValueError): return
+        if n in tl: d["ts"] = tl[n]["ts"]; d["t"] = tl[n]["t"]
+    for o in res.get("objections") or []: put(o)
+    for l in ((res.get("biggest_leak") or {}).get("lines") or []): put(l)
+    for st in res.get("stages") or []:
+        for l in st.get("lines") or []: put(l)
+    deep = res.get("deep") or {}
+    for m in deep.get("moments") or []: put(m)
+    for o in deep.get("objections") or []: put(o)
+    for m in ((res.get("ai_coach") or {}).get("moments") or []): put(m)
+
 def drills_for(objs, rep, call_id):
     out = []
     for o in objs:
@@ -267,12 +328,14 @@ def transcribe_audio(data: bytes, name="call.mp3"):
         return "\n".join(f"Speaker: {l['text']}" for l in json.loads(p.stdout.strip().splitlines()[-1])["lines"])
 
 @_mm.applies(kind='call_review', text='transcript')
-def review(consent_id, rep, by, transcript=None, audio_b64=None, audio_name="call.mp3", demo=True, _transcribe=None, call_ref=None):
+def review(consent_id, rep, by, transcript=None, audio_b64=None, audio_name="call.mp3", demo=True, _transcribe=None, call_ref=None,
+           segments=None, source_link=None, frames=None):
     c = require_consent(consent_id, by, call_ref)   # FIRST: nothing below runs without valid consent from every party, in this workspace, for this call
     rep = scrub(str(rep or "")).strip()[:60] or "rep"
     if audio_b64:
         transcript = (_transcribe or transcribe_audio)(base64.b64decode(audio_b64), audio_name); source = "audio (local transcription)"
     else: source = "transcript"
+    if source_link: source = f"link ({str(source_link.get('source') or 'page')[:20]})"
     if transcript is not None and not isinstance(transcript, str):
         db.audit(by, "call_refused_bad_transcript", f"consent:{consent_id}", "not text; nothing stored"); raise ValueError("The transcript must be plain text (paste it as text)")
     try: transcript = check_transcript(scrub((transcript or "").strip()))   # short / corrupt / no speaker turns: refused before anything is stored
@@ -287,13 +350,18 @@ def review(consent_id, rep, by, transcript=None, audio_b64=None, audio_name="cal
     except Exception: pass
     res["compliance"] = compliance(transcript, rep)
     res["summary"] = summary(transcript, rep)
+    res["stage_card"] = stage_card(transcript, rep, segments)   # t866u: opener, discovery, pain, offer/pitch, objections, close
+    if source_link:
+        res["recording"] = {k: source_link.get(k) for k in ("source", "url", "title", "duration_s") if source_link.get(k) is not None}
+        if source_link.get("screen_events"): res["recording"]["screen_events"] = list(source_link["screen_events"])[:20]
+    if frames: res["on_screen"] = list(frames)[:6]   # what was on screen at sampled moments (one vision pass; model judgement, labelled)
     cid = db.x("INSERT INTO calls(consent_id,call_ref,rep,source,transcript,result,leak,overall,created,reviewed_by,demo) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                (consent_id, c["call_ref"], rep, source, transcript[:200000], json.dumps(res), (res["biggest_leak"] or {}).get("key"), res["overall"], time.time(), by, int(demo)))
     res["drills"] = drills_for(res["objections"], rep, cid)
     db.x("UPDATE calls SET result=? WHERE id=?", (json.dumps(res), cid))
     try:   # the full review (scorecard, rewritten lines, objection handling, next steps, follow-up draft), personalised to the reviewer's business
         from . import deep_review, mbang
-        deep = deep_review.call(transcript, res, mbang._context(by))
+        deep = deep_review.call(transcript, res, mbang._context(by), **({"on_screen": res["on_screen"]} if res.get("on_screen") else {}))
     except Exception: deep = None
     if deep: res["deep"] = deep
     ai = None if deep else ai_coach(transcript, res)
@@ -304,8 +372,10 @@ def review(consent_id, rep, by, transcript=None, audio_b64=None, audio_name="cal
             res["ai_coach"]["moments"] = [m for m in res["ai_coach"]["moments"] if _norm(m.get("said")) in _norm(transcript)]
             if not res["ai_coach"]["moments"]: res.pop("ai_coach")
     res["quote_check"] = {"verified": not bad, "removed": bad, "note": "Every quoted line was checked against the transcript."}
+    if segments: _stamp(res, timeline(transcript, segments, rep))
     # basis: what came from deterministic rules and what (if anything) is a model judgment, so the two are never read as one
-    res["basis"] = {"stages": "rules", "objections": "rules", "compliance": "rules", "summary": "rules", "speaker": "rules", "sales_line": "rules",
+    res["basis"] = {"stages": "rules", "objections": "rules", "compliance": "rules", "summary": "rules", "speaker": "rules", "sales_line": "rules", "stage_card": "rules",
+                    "on_screen": "model (vision, frames from the recording)" if res.get("on_screen") else None,
                     "deep": "model (screened; quotes verified)" if res.get("deep") else None, "ai_coach": "model (screened; quotes verified)" if res.get("ai_coach") else None}
     if deep or ai or bad: db.x("UPDATE calls SET result=? WHERE id=?", (json.dumps(res), cid))
     db.audit(by, "call_reviewed", f"call:{cid}", f"consent:{consent_id} rep={rep} overall={res['overall']} leak={(res['biggest_leak'] or {}).get('key')}")

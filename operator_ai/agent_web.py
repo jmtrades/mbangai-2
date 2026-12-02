@@ -73,10 +73,21 @@ def t_browse(turn, sid, c, user):
     url = str(c.get("url") or (m.group(0) if m else ""))
     if not url:
         turn.question("Paste the link you want me to open (a landing page, VSL page, ad library page or competitor site).", []); return {"tool": "browse", "needs": "url", "final": True}
+    from . import link_reader as _lr
+    if _lr.kind_of(url) != "page":   # t865u: Fathom, Loom, YouTube, Google Docs/Drive, Read.ai, Zoom: read the words the service publishes
+        return A._browse_link(turn, sid, url)
     turn.step(sid, label="Opening the page in a sandboxed browser", status="running", detail=url[:120])
     try:
         pg = bs.run_in_thread(bs.read_page, url)
     except bs.BrowseError as e:
+        if getattr(e, "kind", "") not in ("blocked", "credits"):   # t865u: no browser free / renderer failed: a guarded plain read still gets the words
+            try: got = _lr.read_page(url)
+            except _lr.LinkError: got = None
+            if got and got.get("words", 0) >= 40:
+                from . import untrusted as _ut
+                turn.step(sid, label=f"Read {got['words']} words (plain read; screenshots weren't available)", status="done", detail=(got.get("title") or "")[:120])
+                return {"tool": "browse", "url": got.get("final_url"), "title": got.get("title"), "words": got.get("words"),
+                        "page_text": _ut.strip_directives(got.get("text") or "")[:6000]}
         turn.step(sid, label="Couldn't open the page", status="blocked", detail=A.safe(str(e))[:160])
         turn.say(f"{A.safe(str(e))} If it's behind a login, paste the copy or drop a screenshot here instead."); return {"tool": "browse", "blocked": True, "final": True}
     design = ""

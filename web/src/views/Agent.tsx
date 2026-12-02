@@ -950,10 +950,21 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "call") {
     const st = (c.stages as { label: string; score: number }[]) ?? [];
     const leak = c.leak as { label: string; why: string } | null;
+    const moms = (c.moments as { ts?: string; said?: string; better?: string; why?: string }[] | null) ?? [];
+    const seen = (c.on_screen as { ts?: string; seen?: string }[] | null) ?? [];
+    const rec = c.recording as { title?: string; url?: string } | null | undefined;
     return (
       <div className={shell}>
         <div className="flex items-center gap-4"><ScoreRing v={Number(c.overall ?? 0)} max={10} /><div className="min-w-0"><p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">Sales call review · out of 10</p>{leak && <p className="mt-0.5 text-[14px] leading-[1.5]"><span className="font-medium">Biggest leak: {leak.label}.</span> {leak.why}</p>}</div></div>
         {st.length > 0 && <div className="mt-4 grid gap-1.5">{st.map((x) => <Bar key={x.label} label={x.label} v={x.score} max={10} />)}</div>}
+        {rec?.url ? <p className="mt-3 text-[12px] text-muted-foreground">Reviewed from <a href={rec.url} target="_blank" rel="noreferrer" className="underline decoration-rule underline-offset-2">{rec.title || "the recording"}</a></p> : null}
+        {moms.length > 0 && <div className="mt-3 grid gap-2" data-testid="call-moments"><p className="text-[10.5px] font-medium tracking-[0.14em] text-muted-foreground uppercase">Key moments</p>{moms.map((m, i) => (
+          <div key={i} className="rounded-[10px] border border-border/70 px-3 py-2 text-[13px] leading-[1.5]">
+            {m.ts ? <span className="mr-2 rounded bg-muted px-1.5 py-0.5 font-mono text-[11.5px]">{m.ts}</span> : null}<span className="text-muted-foreground">Said: </span>“{m.said}”
+            {m.better ? <p className="mt-1"><span className="font-medium">Say instead: </span>{m.better}</p> : null}
+            {m.why ? <p className="mt-0.5 text-[12px] text-muted-foreground">{m.why}</p> : null}
+          </div>))}</div>}
+        {seen.length > 0 && <div className="mt-3 text-[12.5px]" data-testid="call-on-screen"><p className="text-[10.5px] font-medium tracking-[0.14em] text-muted-foreground uppercase">On screen (from the video)</p><ul className="mt-1 grid gap-1">{seen.map((f, i) => <li key={i}><span className="mr-2 font-mono text-[11.5px] text-muted-foreground">{f.ts}</span>{f.seen}</li>)}</ul></div>}
         <p className="mt-3 flex items-center gap-1.5 text-[11.5px] text-muted-foreground"><ShieldCheck size={12} className="text-ok" /> Consent #{String((c.consent as { id?: number })?.id ?? "")} recorded for {((c.consent as { parties?: string[] })?.parties ?? []).join(", ")}</p>
         {c.deep ? <div className="mt-3"><button onClick={() => setMore(!more)} className="text-[12.5px] font-medium underline decoration-rule underline-offset-2">{more ? "Hide the full breakdown" : "Full breakdown: moments, objections, follow-up"}</button>{more && <div className="mt-3"><CallDeep d={c.deep as CallDeepT} /></div>}</div> : null}
       </div>
