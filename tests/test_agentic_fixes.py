@@ -158,6 +158,8 @@ def test_search_falls_back_when_first_engine_is_empty(monkeypatch):
     from operator_ai import browse
     browse._SCACHE.clear()
     monkeypatch.setattr(browse, "enabled", lambda: True)
+    monkeypatch.setenv("OPERATOR_KEYLESS_SEARCH", "1")      # B-06f: the keyless engines run only when the owner opts in
+    monkeypatch.delenv("OPERATOR_SEARCH_PROVIDER", raising=False)
     monkeypatch.setattr(browse, "_ddg_html", lambda q, n, hx: [])
     monkeypatch.setattr(browse, "_ddg_lite", lambda q, n, hx: (_ for _ in ()).throw(RuntimeError("x")))
     monkeypatch.setattr(browse, "_bing", lambda q, n, hx: [{"title": "t", "url": "https://example.com", "snippet": ""}])

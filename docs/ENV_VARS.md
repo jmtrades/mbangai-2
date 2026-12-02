@@ -297,6 +297,7 @@ How to read the tables:
 | `ZOOM_CLIENT_ID` | unset | Zoom client id for webinar hosting. |
 | `YOUTUBE_OAUTH_TOKEN` | unset | **secret**. YouTube token for live webinar hosting. |
 | `OPERATOR_SEARCH_PROVIDER` | unset | Lead search provider name; unset means search is not set up. |
+| `OPERATOR_KEYLESS_SEARCH` | unset (off) | B-06f: `1` lets web research scrape DuckDuckGo / Bing when the built-in live web (`OPERATOR_GROK_WEB`, api.x.ai) does not answer and no search API (`OPERATOR_SEARCH_PROVIDER` brave / serpapi) is set. Off: research uses only those two and says plainly when neither is available. |
 | `OPERATOR_FOREPLAY_API_KEY` | unset | **secret**. Licensed ad-intelligence provider key (funnel research). |
 | `OPERATOR_FUNNEL_PAID_RESEARCH` | unset | `1` allows paid research calls for the funnel engine. |
 | `OPERATOR_FUNNEL_RESEARCH_BUDGET_USD` | unset (0) | USD budget for that paid research. |

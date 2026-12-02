@@ -76,10 +76,16 @@ def test_search_uses_the_configured_api_first_then_keyless(monkeypatch):
     monkeypatch.setattr(lead_search, "connected", lambda: True)
     monkeypatch.setattr(lead_search, "provider", lambda: ("brave", "BRAVE_SEARCH_API_KEY"))
     monkeypatch.setattr(lead_search, "search", lambda q, n: [{"title": "api", "url": "https://a.example/", "snippet": ""}])
-    monkeypatch.setattr(browse, "search", lambda q, n: [{"title": "ddg", "url": "https://d.example/", "snippet": ""}])
+    # B-06f: the API step now lives in browse.search (one place); the keyless engines run only with OPERATOR_KEYLESS_SEARCH=1
+    monkeypatch.setattr(browse, "enabled", lambda: True); browse._SCACHE.clear()
+    monkeypatch.setattr(browse, "_ddg_html", lambda q, n, hx: [{"title": "ddg", "url": "https://d.example/", "snippet": ""}])
     assert bs.search("anything")[0]["title"] == "api"
     monkeypatch.setattr(lead_search, "connected", lambda: False)
-    assert bs.search("anything else")[0]["title"] == "ddg"
+    monkeypatch.delenv("OPERATOR_KEYLESS_SEARCH", raising=False)
+    with pytest.raises(bs.BrowseError): bs.search("anything else")          # no API, no opt-in: no scraping
+    monkeypatch.setenv("OPERATOR_KEYLESS_SEARCH", "1")
+    assert bs.search("anything else again")[0]["title"] == "ddg"
+    browse._SCACHE.clear()
 
 
 def test_research_follows_links_on_the_pages_it_read(monkeypatch):

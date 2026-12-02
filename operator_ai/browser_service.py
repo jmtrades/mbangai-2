@@ -468,13 +468,11 @@ def search(q, n=6, retries=1):
         if gap > 0: time.sleep(gap)
         _SEARCH_LAST[0] = time.time()
         try:
-            out, eng = None, "duckduckgo"
-            try:   # deep-research: the configured search API (Brave / SerpAPI, env names in lead_search) first, keyless engines after
-                from . import lead_search as _ls
-                if _ls.connected():
-                    out = _ls.search(q, n); eng = _ls.provider()[0] or "api"
-            except Exception: out = None
-            if not out: out = browse.search(q, n)
+            # B-06f: browse.search uses the configured search API (Brave / SerpAPI) and scrapes DuckDuckGo / Bing only with the
+            # owner's OPERATOR_KEYLESS_SEARCH=1 (it used to fall back to them silently here).
+            from . import lead_search as _ls
+            eng = (_ls.provider()[0] or "api") if _ls.connected() else "keyless"
+            out = browse.search(q, n)
             try: _meter("search", f"{eng}:" + q[:120], 0)
             except Exception: pass
             return out
