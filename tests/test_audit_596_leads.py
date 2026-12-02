@@ -192,6 +192,31 @@ def test_no_claims_without_member_facts(monkeypatch):
     _, m3 = turn(o, "Make post 2 a carousel", tid3)
     assert "pulls directly from your blog" in m3["text"], m3["text"]
 
+    # (2b) round on 53d72055, C-5, the tester's exact pair: the carousel's caption and steps claimed the blog, in course voice
+    model(monkeypatch, reply=ASKS_FOR_BLOG)
+    tid5, m = turn(o, "Turn my blog post about desk posture into five social posts")
+    assert "paste" in m["text"].lower()
+    d5 = _last_deliverable()
+    C5 = ("Listen. [paste your blog here: this was written without it]\n\nSlide 2: three desk posture fixes.\n\n"
+          "Caption: Turned my blog post on desk posture into this simple carousel for you. Save it for later.\n\n"
+          "Steps:\n1. Add images from the blog post to slides 2 to 4.\n2. Post it on Tuesday morning. Let's go.")
+    model(monkeypatch, reply="Here is the carousel outline for post 2. Turned my blog post on desk posture into this simple carousel for you.",
+          chat=_writer({"title": "Carousel Outline for Post 2", "sections": [{"heading": "Carousel", "body": C5}]}))
+    _, m = turn(o, "Make post 2 a carousel outline.", tid5)
+    made5 = _deliverables_since(d5)
+    assert made5, (kinds(m), m["text"])
+    for text in [m["text"]] + [d["markdown"] for d in made5]:
+        low = text.lower()
+        assert "turned my blog post" not in low and "images from the blog post" not in low, text[:1500]       # never claims the source was used
+    for d in made5:
+        assert "Listen." not in d["markdown"] and "Let's go." not in d["markdown"], d["markdown"][:1500]       # no coach-voice interjections in member copy
+        assert d["markdown"].count("[paste your blog") >= 2, d["markdown"][:1500]                              # placeholders where the claims were
+        assert "Slide 2: three desk posture fixes." in d["markdown"] and "Post it on Tuesday morning." in d["markdown"]   # the rest is kept
+    from operator_ai import member_facts as MF
+    assert MF.coach_voice("Listen. Here is the plan.", "I always open with: Listen. Then the point.") == "Listen. Here is the plan."   # the member's own voice stays
+    keep = "Write a blog post about desk posture and share a link to the blog post in your bio."
+    assert MF.unprovided_material(keep, False, "deliverable") == keep                                         # writing a blog post is not a claim about one
+
     # (3) lead follow-ups: nothing was ever sent to Jane, and there is no "back pain relief programme" on file
     q0 = _qids()
     r = o.post("/api/inbox/draft", json={"lead_id": jane["id"], "subject": "Your back", "body": FOLLOW_UP}); assert r.status_code == 200, r.text

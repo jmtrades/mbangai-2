@@ -438,7 +438,9 @@ def bare_edit(text):
     """A short edit instruction that carries no material of its own ("make the second one shorter and friendlier"). One that pastes
     the text to change ("make this shorter: ...") is a job for the planner, not a follow-up on something missing."""
     t = (text or "").strip()
-    return bool(t) and len(t.split()) <= 16 and not PASTED.search(t)
+    if not t or len(t.split()) > 16 or PASTED.search(t): return False
+    # "Make post 2 a carousel" / "turn it into a thread" asks for a new thing to be made from what was discussed: the planner's job
+    return not re.search(r"\b(?:make|turn|convert)\b[^.?!]*?\b(?:into|as|an?)\s+(?!bit\b|little\b|lot\b|touch\b|tad\b)[a-z]", t, re.I)
 
 
 def _has_reply(tid):

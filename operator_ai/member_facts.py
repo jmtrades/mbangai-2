@@ -90,7 +90,13 @@ MATERIAL_CLAIM = re.compile(
     r"|\b(?:in|from|of)\s+your\s+(?:own\s+|latest\s+|recent\s+|original\s+)?(?P<w2>" + _MAT + r")\b"
     r"|\b(?:the\s+)?(?:\w+\s+){0,3}(?:tips?|points?|stor(?:y|ies)|examples?|quotes?|lines?|ideas?|sections?|content|material|text|copy)\s+(?:that\s+)?you\s+(?:shared|sent|pasted|uploaded|gave me|provided|wrote)\b"
     r"|\byou\s+(?:shared|sent|pasted|uploaded|provided)\s+(?:in it|earlier|above|with me)\b"
-    r"|\bas\s+your\s+(?P<w3>" + _MAT + r")\s+(?:says|said|explains?|mentions?|puts it)\b", re.I)
+    r"|\bas\s+your\s+(?P<w3>" + _MAT + r")\s+(?:says|said|explains?|mentions?|puts it)\b"
+    # round on 53d72055, C-5: the member's own caption, in their voice ("Turned my blog post on desk posture into this simple carousel"),
+    # and a step that takes things "from the blog post" ("images from the blog post"): the same claim that the source was used.
+    r"|\b(?:turn(?:ed|ing)?|repurpos(?:ed|ing)|adapt(?:ed|ing)|rework(?:ed|ing)|made|built|pull(?:ed|ing)?|taken|lifted)\b[^.!?\n]{0,40}?\b(?:from\s+|out of\s+)?(?:my|our)\s+"
+    r"(?:own\s+|latest\s+|recent\s+|original\s+|existing\s+)?(?P<w4>" + _MAT + r")\b"
+    r"|\b(?:images?|photos?|pictures?|screenshots?|quotes?|tips?|points?|lines?|stats?|figures?|examples?|headings?|diagrams?|graphics?)\s+(?:taken\s+|lifted\s+|pulled\s+)?"
+    r"(?:from|in|out of)\s+(?:the|my|our|your)\s+(?:own\s+|latest\s+|recent\s+|original\s+)?(?P<w5>" + _MAT + r")\b", re.I)
 ASK_VERB = re.compile(r"\b(?:paste|send|share|upload|drop|attach|give me|add|need|once you|if you|when you|don't have|do not have|haven't (?:got|seen)|without)\b", re.I)
 
 
@@ -124,9 +130,11 @@ def unprovided_material(text, has_material, mode="reply"):
         keep = []
         for s in _SENT.split(para):
             m = MATERIAL_CLAIM.search(s)
-            if not m or ASK_VERB.search(s[:m.start()]) or s.rstrip().endswith("?"): keep.append(s); continue
+            am = ASK_VERB.search(s[:m.start()]) if m else None
+            if am and am.group(0).lower() == "add" and (m.groupdict().get("w4") or m.groupdict().get("w5")): am = None   # "Add images from the blog post" is a step that uses it, not an ask for it
+            if not m or am or s.rstrip().endswith("?"): keep.append(s); continue
             hit = True
-            w = next((g for g in (m.groupdict().get("w1"), m.groupdict().get("w2"), m.groupdict().get("w3")) if g), None)
+            w = next((g for g in (m.groupdict().get(k) for k in ("w1", "w2", "w3", "w4", "w5")) if g), None)
             what = what or (w.lower() if w else None)
             if mode == "deliverable": keep.append(SLOT_MATERIAL.format(what=w.lower() if w else "source material"))
         out.append(" ".join(keep))
@@ -344,8 +352,21 @@ def guard_reply(text, turn):
     return t
 
 
+# ------------------------------------------------------------------ C-5: the course's spoken interjections are not the member's copy
+COACH_VOICE = re.compile(r"(?:(?<=^)|(?<=\n)|(?<=[.!?:]\s)|(?<=[*_>#\-]\s))(?:Listen(?:\s+up)?|Let(?:'|’)?s\s+go|Here(?:'|’)?s\s+the\s+deal|Real\s+talk)\s*[.!]+(?:[ \t]+|(?=\n)|$)", re.M)
+def coach_voice(md, said_text=""):
+    """Takes the coach's own interjections ("Listen.", "Let's go.") out of a piece written for the member's audience. A member who
+    writes that way themselves (it is in their request or profile) keeps it."""
+    if not md or not COACH_VOICE.search(md): return md
+    keep = {m.group(0).strip().lower().rstrip(".!") for m in COACH_VOICE.finditer(said_text or "")}
+    out = COACH_VOICE.sub(lambda m: m.group(0) if m.group(0).strip().lower().rstrip(".!") in keep else "", md)
+    return re.sub(r"\n{3,}", "\n\n", re.sub(r"[ \t]+\n", "\n", out))
+
+
 def guard_deliverable(title, md, owner=None, request="", skill=""):
     t, m = title, md
+    try: m = coach_voice(m, f"{request}\n{member_text()}")
+    except Exception: pass
     try:
         names = lead_names(f"{title}\n{md}\n{request}")
         if names: t = lead_as_business(title, owner, names=names); m = lead_as_business(md, owner, names=names)

@@ -2575,6 +2575,9 @@ def run_turn(tid, mid, user, text):
     except Exception: traceback.print_exc()
     try:
         turn.emit({"t": "status", "text": "Reading your request"})
+        if getattr(turn, "assistant_test", None) and not getattr(turn, "att_kinds", None):   # C-4: "Test it: ..." is answered by that assistant, from its own rules
+            from . import assistant_test as _astt
+            _astt.answer(turn, turn.assistant_test, getattr(turn, "raw_text", None) or text); return turn.finish()
         from . import nav_intent as _nvp
         if not getattr(turn, "att_kinds", None) and _nvp.is_prefilled(text):
             # round on 53d72055, C-8: the pre-filled ask from an unknown screen ("#/agent?ask=I tried to open ...", or the same text
@@ -3393,7 +3396,13 @@ def post(tid, user, text, attachments=None, regen=False):
     if not text: text = "Review this call." if any(a["kind"] in ("recording", "transcript") for a in atts) else "Review this."
     t = get_thread(tid, user)
     from . import agent_assistants
-    helper, run_text = agent_assistants.resolve(user["username"], tid, text)
+    helper, run_text = agent_assistants.resolve(user["username"], tid, text); _hit = None
+    if not helper:   # round on 53d72055, C-4: "Test it: ..." right after an assistant was made or changed here runs THAT assistant, this turn only
+        try:
+            from . import assistant_test as _ast
+            _hit = _ast.resolve(user["username"], tid, text)
+            if _hit: helper, run_text = {**_hit[0], "instructions": f"{_hit[0].get('instructions') or ''} {_ast.rules_note(_hit[0])}".strip()}, _hit[1]
+        except Exception: traceback.print_exc()
     busy = [m for m in db.q("SELECT id FROM messages WHERE thread_id=? AND role='assistant' ORDER BY id DESC LIMIT 1", (tid,)) if (live(m["id"]) and not live(m["id"]).done)]
     if busy and time.time() - live(busy[0]["id"]).t0 > TURN_MAX_S:   # hardening2: a turn hung past any real step never locks the chat
         _unstick(busy[0]["id"]); busy = []
@@ -3407,6 +3416,7 @@ def post(tid, user, text, attachments=None, regen=False):
     if not atts and not regen: _single_flight_mark(user, tid, text, mid)
     full = run_text + _att_text({"attachments": atts}) if atts else run_text
     turn = Turn(tid, mid, user); turn.user_text = full; turn.raw_text = run_text
+    if _hit: turn.assistant_test = helper
     if typed != text:   # S2: only when the filter changed something
         try: turn.typed_text = agent_assistants.resolve(user["username"], tid, typed)[1] + full[len(run_text):]
         except Exception: turn.typed_text = None

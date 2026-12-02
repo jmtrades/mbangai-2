@@ -100,3 +100,57 @@ def test_scaling_plan_uses_given_numbers(monkeypatch):
     assert (n["sales"], n["price"], n["revenue"]) == (40.0, 75.0, 3000.0) and n.get("goal_assumed") is True and SP.missing(n) == []
     assert SP.parse("12 clients a month at £2k")["revenue"] == 24000.0                    # the agency wording still reads the same
     assert "sales" not in SP.parse("I posted 3 times a month about assessments")          # a count of something else is not sales
+
+
+# ------------------------------------------------------------------------------------------------------------------- C-4
+COACH_SAID = ("Test it with a direct reply that sets the frame: 'Yes you can cancel 2 hours before but only if you've gone through all the pre-call content I send. "
+              "Serious people only. You good with that?'")
+RULE_ANSWER = "No, I'm sorry: cancellations need 24 hours' notice, so 2 hours before is too late to cancel without the fee. If something urgent has come up, call us and we'll help."
+
+
+def test_assistant_test_turn_uses_assistant_rules(monkeypatch):
+    o = client("owner"); uo = me(o)
+    model_off(monkeypatch)
+    tid, m = turn(o, "Create an assistant that answers patient FAQs about parking, prices and cancellations")
+    made = [c["assistant"] for c in cards(m, "assistant")]
+    assert made, (kinds(m), m["text"])
+    name = made[0]["name"]
+    _, m = turn(o, "Add that cancellations need 24 hours notice.", tid)
+    from operator_ai import agent_assistants as AA
+    with db.use(db.DB): assert "24 hours notice" in AA.get(uo["username"], made[0]["id"])["instructions"].lower()
+
+    def chat(system, user, json_mode):
+        """The model answers from what it is given: with the assistant's instructions in the prompt it gives the rule; the coach, which
+        never saw them, said what the audit quoted."""
+        if json_mode: return {"action": "reply", "reply": RULE_ANSWER if "24 hours notice" in (system + user).lower() else COACH_SAID}
+        return RULE_ANSWER if "24 hours notice" in (system + user).lower() else COACH_SAID
+    calls = model(monkeypatch, chat=chat)
+    _, m = turn(o, "Test it: can I cancel 2 hours before?", tid)
+    low = m["text"].lower()
+    assert m["meta"].get("assistant") == name, (m["meta"].get("assistant"), m["text"])           # the assistant answered, not the coach
+    assert "24 hours" in low and "would answer:\n\nno, " in low, m["text"]                        # its own rule, as the answer
+    assert "sources:" not in low and "card:sources" not in kinds(m) and not tools_run(m), (kinds(m), m["text"])   # not a coaching answer
+    for bad in ("yes you can cancel 2 hours before", "sets the frame", "pre-call content", "serious people", "you good with that"):
+        assert bad not in low, (bad, m["text"])
+    assert calls and all("24 hours notice" in (c["system"] + c["user"]).lower() for c in calls if not c.get("stream") or True), "every model call of the test turn carries the assistant's rules"
+    asked = [c["user"] for c in calls]
+    assert any("can I cancel 2 hours before?" in u for u in asked) and not any("Test it:" in u for u in asked), asked   # the question, not the instruction to test
+
+    # with the model off the same turn quotes the rule it found, still as the assistant
+    model_off(monkeypatch)
+    _, m0 = turn(o, "Test it: can I cancel 2 hours before?", tid)
+    assert m0["meta"].get("assistant") == name and "cancellations need 24 hours notice" in m0["text"].lower(), m0["text"]
+
+    # the chat is not bound to the assistant: the next ordinary message is the main chat again
+    model(monkeypatch, reply="Here is a plain answer.")
+    _, m2 = turn(o, "What should I post this week?", tid)
+    assert not m2["meta"].get("assistant"), m2["meta"].get("assistant")
+    with db.use(db.DB): assert tid not in (AA.get(uo["username"], made[0]["id"]).get("threads") or [])
+
+    # "Test it" with no assistant in the chat is an ordinary message
+    from operator_ai import assistant_test as AT
+    tid2, _ = turn(o, "hello")
+    with db.use(db.DB):
+        assert AT.resolve(uo["username"], tid2, "Test it: can I cancel 2 hours before?") is None
+        hit = AT.resolve(uo["username"], tid, "Now try it with: where do I park?")
+    assert hit and hit[0]["id"] == made[0]["id"] and hit[1] == "where do I park?"
