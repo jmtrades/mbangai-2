@@ -337,6 +337,10 @@ def _wiring_map():
     if "social_meta" in CONN and "social_meta" not in out: out["social_meta"] = ("meta", None)
     return out
 MIXED = {"email_send": "Use SendGrid or SMTP instead", "notify": "Use Telegram or WhatsApp alerts instead"}   # OAuth for one provider, keys for the others
+# B-05 (2), 2 Dec 2026: cards whose provider HAS OAuth but whose one-click Connect cannot ask for what the card needs yet. Members see
+# Coming soon with this one plain line (no token form); owners keep the guided form. Slack: Connect with Slack asks for chat:write +
+# incoming-webhook only, not the event scopes the coach card needs (app_mentions:read, im:history); Junior adds them to the Slack app.
+MEMBER_SOON_KEY_CARDS = {"slack": ("slack", "Chatting with the coach in Slack needs a one-click Slack sign-in we're still finishing.")}
 def provider_label(p):
     from . import oauth_connect as oc
     return str((oc.PROV.get(p) or {}).get("label") or p).split(" (")[0].strip()
@@ -344,6 +348,12 @@ def connect_info(cid, wiring, member, v=None):
     """How this card connects. kind 'oauth': one 'Connect with <Provider>' button (no key fields); when the platform's app credentials
     are missing (or the provider is still review-gated) a member sees the connector_states.COMING_SOON label and the owner 'Setup needed: <env names>'.
     kind 'key': a guided key form (providers with no OAuth for this, e.g. Twilio, Telegram, ActiveCampaign, SMTP)."""
+    if not wiring and member and cid in MEMBER_SOON_KEY_CARDS:
+        # B-05 (2): never a token-paste form for a member when the provider has OAuth; Coming soon until it can be one click.
+        from . import connector_states as cs
+        return {"kind": "oauth", "provider": MEMBER_SOON_KEY_CARDS[cid][0], "provider_label": provider_label(MEMBER_SOON_KEY_CARDS[cid][0]),
+                "area": None, "available": False, "button": "", "connected": has(cid), "start": "oauth",
+                "status_text": cs.COMING_SOON, "reason": MEMBER_SOON_KEY_CARDS[cid][1]}
     if not wiring:
         return {"kind": "key", "guided": True}
     p, aid = wiring

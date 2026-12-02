@@ -35,7 +35,9 @@ def test_meta_row_and_connect_setup():
 
 
 def test_no_stale_uri_in_the_doc():
-    code = {BASE + api_meta.CALLBACK} | {O.redirect_uri(p) for p in O.PROV if p != "meta"} | {f"{BASE}/meta/data-deletion"}
+    from operator_ai import google_signin
+    code = ({BASE + api_meta.CALLBACK} | {O.redirect_uri(p) for p in O.PROV if p != "meta"} | {f"{BASE}/meta/data-deletion"}
+            | {google_signin.redirect_uri()})   # B-05: members' Google sign-in callback (was missing from the doc)
     callbacks = {u for u in _doc_uris() if "callback" in u}
     assert callbacks <= code, sorted(callbacks - code)
 

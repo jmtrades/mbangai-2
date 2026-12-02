@@ -43,6 +43,9 @@ One row per provider. Register the exact URI (no trailing slash, no query) in th
 
 ## Extra URIs
 
+- **Google sign-in (members' "Sign in with Google", not a connector):** `https://mbangai.com/api/auth/google/callback`, in the same Google Cloud OAuth client. If www and the bare domain are both served, also register the twin host's callback; the signed-in owner's `/api/owner/google-oauth-check` lists both. (B-05, 2 Dec 2026: was missing from this file.)
+- **Print the full list from the code:** `python scripts/print_redirect_uris.py` (add `--check` to see which credential setting names are not set on that machine; values are never printed).
+
 - **Square (local dev):** `http://localhost:8850/oauth/square/callback`, on both the Sandbox and Production tabs.
 - **Canva (local dev):** `http://127.0.0.1:<port>/oauth/canva/callback`. Canva rejects `localhost`.
 - **TikTok:** `/oauth/tiktok/callback` belongs to Content Posting (`tiktok_content`). TikTok Ads stays on `/api/oauth/callback/tiktok`.
