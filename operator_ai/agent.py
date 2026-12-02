@@ -595,7 +595,8 @@ def tool_doc(owner):
 - review_call: review a sales call transcript the user pasted. args: parties [{{name, role}}], consent_confirmed (true ONLY if the user clearly said every person on the call agreed to it being recorded and reviewed)
 - edit: change the latest deliverable in this chat (follow-ups like "make the hook punchier", "shorter", "add a guarantee section"). args: instruction
 - browse: open a public web page in a sandboxed read-only browser (no logins), screenshot it on desktop and phone, and summarise it. Use for "open/look at/check this page" with a URL and no ask to review. args: url
-- research: search the web and read the top results, then answer with sources. Use for "research X", "look up", "what are competitors doing", market questions that need current info. args: query
+- research: the built-in live web: searches the whole open web (and X), opens and reads public pages, follows links, answers with inline sources. Use it on your own whenever the answer depends on anything current, named (a person, brand, company, product, site, handle) or outside the training: news, prices, "who/what is", reviews, competitors, market numbers, "look up". args: query
+- deep_research: a full cited research brief on a client, prospect, brand or competitor (website, offer, pricing, funnel, tech stack, Instagram/TikTok/YouTube/X/LinkedIn/Facebook, ad library, podcasts, press, reviews, Reddit, registry, competitors) through the course lens. Use for "research @handle / brand.com before my call", "deep dive on <brand>". args: target
 - creative: generate one REAL ad image or 5-second 4K ad video on Higgsfield (spends credits; renders inline). If Higgsfield has no credits, hits its daily limit or fails, it's built in-house automatically (designed static ad in 3 sizes and 4 layouts, or a 12-second 9:16 captioned motion ad) and labelled as made in-house. Use for "make me a video ad", "image ad", "generate a creative",
   "make it a video", "another one". args: kind (image|video), prompt (what the creative should show / the angle), aspect (1:1|9:16|16:9; video default 9:16)
 - ads_check: read-only practice check of the DEMO ad account against the course ad rules (never a real account). args: none
@@ -928,6 +929,34 @@ def _no_jargon(t: str) -> str:
     return re.sub(r"(^|[.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), t)
 
 
+CALL_WORDS = re.compile(r"\b(?:sales call|discovery call|closing call|strategy call|consult(?:ation)? call|setter call|triage call|call review|review (?:my|this|the) call|"
+                        r"(?:my|this|the|that) (?:call|recording|meeting)|call recording|calls?\b.{0,20}\b(?:review|score|feedback|critique|grade|break ?down))\b", re.I)
+SUMMARY_WORDS = re.compile(r"\b(?:summar\w*|recap|notes|action items|key points|what (?:was|did) (?:said|we|they|he|she)|tl;?dr|transcri(?:be|pt))\b", re.I)
+EMBED_WORDS = re.compile(r"\b(?:add|embed|swap|replace|put|use|change)\b[^.?!\n]{0,30}\b(?:video|loom|vsl|link)\b", re.I)
+
+def link_route(text):
+    """t865u / t866u: deterministic routes for links the general planner kept sending to the wrong reader.
+    - a call recording link (Fathom, Read.ai, Zoom; Loom or YouTube when the message says it's a call) with a call/review ask, or a bare
+      Fathom / Read.ai / Zoom link -> review_call (consent first, then the transcript is read from the link);
+    - asked for a summary / notes / transcript, or a shared Google Doc / Drive file -> browse (link_reader reads the words)."""
+    from . import link_reader as LR
+    t = text or ""
+    if len(t) > 1500 or "[Attached " in t: return None
+    url = LR.first_url(t)
+    if not url: return None
+    k = LR.kind_of(url)
+    if k == "page": return None
+    rest = URL.sub(" ", t).strip()
+    if k in ("youtube", "loom") and EMBED_WORDS.search(rest) and not REVIEW_INTENT.search(rest): return None   # 'add my video <link>' is a funnel embed
+    callish = bool(CALL_WORDS.search(rest)) or (bool(REVIEW_INTENT.search(rest)) and k in ("fathom", "readai", "zoom"))
+    if SUMMARY_WORDS.search(rest) and not REVIEW_INTENT.search(rest) and not re.search(r"\b(?:score|feedback|critique|grade)\b", rest, re.I):
+        return {"action": "tools", "calls": [{"tool": "browse", "url": url}]}
+    if LR.is_recording_link(url) and (callish or (k in ("fathom", "readai", "zoom") and len(rest.split()) < 6)):
+        return {"action": "tools", "calls": [{"tool": "review_call", "url": url, "parties": [], "consent_confirmed": bool(CONSENT_YES.search(t))}]}
+    if k in ("fathom", "readai", "zoom", "gdoc", "gdrive") and not REVIEW_INTENT.search(rest):
+        return {"action": "tools", "calls": [{"tool": "browse", "url": url}]}
+    return None
+
 def plan(text, tid, user):
     owner = user.get("role") == "owner" and not client()
     if tid and _awaiting_consent(tid):
@@ -936,6 +965,8 @@ def plan(text, tid, user):
         if NO.search(text or ""):
             return {"action": "reply", "reply": "No problem. Nothing was scored or stored. Get everyone's OK on the recording first, then paste it back here and I'll review it."}, "consent"
     t0 = (text or "").strip()
+    lr = link_route(t0)   # t865u / t866u: a pasted call recording or shared doc goes to the tool that can really read it
+    if lr: return lr, "link"
     try:   # B9: an objection role-play chat (started from Practice calls) keeps the AI in the prospect's role, turn after turn
         from . import agent_roleplay as _rp
         rp = _rp.fast(t0, tid, user)
@@ -968,6 +999,11 @@ def plan(text, tid, user):
         from . import chat_howto as _howto
         hw = _howto.route(t0)
         if hw: return hw, "fast"
+    except Exception: traceback.print_exc()
+    try:   # deep-research (t877u-t880u): the web is built in. A client/brand research ask runs the deep research job; anything that needs
+        from . import agent_deep_research as _adr   # current, named or outside-the-training facts goes to live web research on its own
+        dr = _adr.fast(t0, tid, user)
+        if dr: return dr
     except Exception: traceback.print_exc()
     cg = _claim_guard(t0, owner)
     if cg: return cg
@@ -1961,15 +1997,55 @@ def t_browse(turn, sid, c, user):
     url = str(c.get("url") or (URL.search(turn.user_text).group(0) if URL.search(turn.user_text) else ""))
     if not url:
         turn.question("Paste the link you want me to open (a landing page, VSL page, ad library page or competitor site).", []); return {"tool": "browse", "needs": "url", "final": True}
+    from . import link_reader as _lr
+    if _lr.kind_of(url) != "page":   # t865u: Fathom, Loom, YouTube, Google Docs/Drive, Read.ai, Zoom: read the words the service publishes
+        return _browse_link(turn, sid, url)
     turn.step(sid, label="Opening the page in a sandboxed browser", status="running", detail=url[:120])
     try: pg = _open_page(turn, url)
     except browse.BrowseError as e:
+        try:   # t865u: the browser couldn't open it (busy, no Chrome, renderer crash): a guarded plain read still gets the words
+            got = _lr.read_page(url) if "public web pages" not in str(e) and "login" not in str(e).lower() else None
+        except _lr.LinkError: got = None
+        if got and got.get("words", 0) >= 40:
+            turn.step(sid, label=f"Read {got['words']} words (plain read; screenshots weren't available)", status="done", detail=(got.get("title") or "")[:120])
+            from . import untrusted as _ut
+            return {"tool": "browse", "url": got.get("final_url"), "title": got.get("title"), "words": got.get("words"), "page_text": _ut.strip_directives(got.get("text") or "")[:6000]}
         turn.step(sid, label="Couldn't open the page", status="blocked", detail=safe(str(e))[:160])
         turn.say(f"{safe(str(e))} If it's behind a login, paste the copy or drop a screenshot here instead. Nothing was charged for it.")   # AJ-10
         return {"tool": "browse", "blocked": True, "credits": 0, "final": True}
     turn.step(sid, label=f"Read {pg.get('words', 0)} words and took desktop + phone screenshots", status="done", detail=(pg.get("title") or "")[:120])
     return {"tool": "browse", "url": pg.get("final_url"), "title": pg.get("title"), "words": pg.get("words"), "design": pg.get("design"),
             "page_text": (pg.get("text") or "")[:3500], "videos": pg.get("videos"), "forms": pg.get("forms")}
+
+_LINK_LABEL = {"fathom": "Fathom recording", "loom": "Loom video", "youtube": "YouTube video", "gdoc": "Google file", "gdrive": "Google Drive file",
+               "readai": "Read.ai report", "zoom": "Zoom recording"}
+
+def _browse_link(turn, sid, url):
+    """t865u: read a shared recording or document by link (link_reader) and hand its words to the answer. Nothing is charged when it can't open."""
+    from . import link_reader as _lr, untrusted as _ut
+    k = _lr.kind_of(url); what = _LINK_LABEL.get(k, "link")
+    turn.step(sid, label=f"Opening the {what}", status="running", detail=url[:120])
+    try: got = _lr.read(url)
+    except _lr.LinkError as e:
+        try:
+            from . import fallback as _fb; _fb.void_charge()
+        except Exception: pass
+        turn.step(sid, label=f"Couldn't open the {what}", status="blocked", detail=e.reason[:80])
+        turn.say(e.msg + " Nothing was charged for it.")
+        return {"tool": "browse", "blocked": True, "unfetchable": True, "reason": e.reason, "credits": 0, "final": True}
+    segs = got.get("segments") or []
+    mins = round((got.get("duration_s") or 0) / 60)
+    label = (f"Read the transcript: {len(segs)} turns" + (f", {mins} min" if mins else "") + f", {got['words']} words") if got.get("recording") else f"Read {got['words']} words"
+    turn.step(sid, label=label, status="done", detail=(got.get("title") or "")[:120])
+    turn.emit({"t": "card", "kind": "page", "url": got.get("final_url") or url, "title": safe(got.get("title") or what)[:200], "shots": None, "words": got.get("words"),
+               "videos": 1 if got.get("recording") else 0, "forms": 0, "design": "", "ms": None, "label": safe(got.get("note") or "Opened read-only.")[:200]})
+    if got.get("recording"):
+        turn.emit({"t": "suggest", "items": ["Review this sales call", "Summarise this call", "Write the follow-up message"]})
+    body = _lr.transcript_text(got) if got.get("recording") else got.get("text") or ""
+    if segs:   # timestamps for the answer ("at 12:40 they said...")
+        body = "\n".join(f"[{x.get('ts')}] {x.get('speaker')}: {x.get('text')}" for x in segs)
+    return {"tool": "browse", "url": got.get("final_url") or url, "title": got.get("title"), "words": got.get("words"), "source": got.get("source"),
+            "recording": bool(got.get("recording")), "page_text": _ut.strip_directives(body)[:14000], "note": got.get("note")}
 
 def t_research(turn, sid, c, user):
     q = re.sub(r"^\s*(?:please\s+|can you\s+)?(?:research|look up|search(?: the web)?(?: for)?|google|find out)\s*", "", str(c.get("query") or turn.user_text), flags=re.I).strip() or turn.user_text
@@ -1990,9 +2066,38 @@ def t_research(turn, sid, c, user):
     return {"tool": "research", "query": q, "sources": [{"title": h["title"], "url": h["url"], "snippet": h["snippet"]} for h in hits],
             "read": [{"title": r["title"], "url": r["url"], "excerpt": r["text"][:2500]} for r in reads]}
 
+def _call_source(turn, c):
+    """(transcript, link): the pasted transcript or the call recording link to review, whichever the member gave most recently."""
+    from . import link_reader as _lr
+    def link_in(t):
+        u = _lr.first_url(t or "")
+        return u if u and (_lr.is_recording_link(u) or _lr.kind_of(u) in ("gdoc", "gdrive")) else None
+    if c.get("url") and link_in(str(c["url"])): return None, link_in(str(c["url"]))
+    if len(turn.user_text.split()) >= 80: return turn.user_text, None
+    if link_in(turn.user_text): return None, link_in(turn.user_text)
+    for h in reversed(_hist(turn.tid, 8)):
+        if h["role"] != "user": continue
+        if len(URL.sub(" ", h["text"]).split()) >= 80: return h["text"], None
+        if link_in(h["text"]): return None, link_in(h["text"])
+    return None, None
+
+def _watch_call(turn, sid, got):
+    """t866u: 'watch' the recording: a few still frames at the key moments (screen shares first), described by one vision pass."""
+    from . import link_reader as _lr
+    if not (got.get("media") or {}).get("video") or not llm.real_available() or not _lr.ffmpeg_ok(): return []
+    times = _lr.pick_times(got.get("duration_s"), [e.get("t") for e in (got.get("screen_events") or [])], n=4)
+    if not times: return []
+    turn.step(sid, label=f"Watching the recording ({len(times)} moments)", status="running", detail="still frames, to see what was on screen")
+    fr = _lr.sample_frames(got["media"]["video"], times, max_frames=4)
+    seen = _lr.describe_frames(fr)
+    turn.step(sid, label=f"Watched {len(seen)} moments" if seen else "Couldn't read frames from the video (the review uses the transcript)", status="done")
+    return seen
+
 def t_review_call(turn, sid, c, user):
     from . import call_review
-    tr = turn.user_text if len(turn.user_text.split()) >= 80 else _pasted(turn.tid, 80)
+    tr, link = _call_source(turn, c)
+    if link: return _review_call_link(turn, sid, c, user, link)
+    tr = tr or (turn.user_text if len(turn.user_text.split()) >= 80 else _pasted(turn.tid, 80))
     if not tr and len(re.findall(r"(?:^|[\s'\"])(?:me|them|rep|prospect|lead|client|i|she|he|[A-Z][a-z]{1,14})\s*:", turn.user_text, re.I)) >= 3:
         # a short excerpt the member typed themselves: coach it straight from the training (no scorecard, nothing stored)
         ex = re.sub(r"^.*?(?=['\"]?\b(?:me|them|rep|prospect|lead|i)\s*:)", "", turn.user_text, count=1, flags=re.I | re.S)[:1500]
@@ -2002,7 +2107,8 @@ def t_review_call(turn, sid, c, user):
                 "Mention once, briefly, that a full transcript (80+ words) gets a scored review. Do not ask for the transcript first."}
     if not tr:
         turn.step(sid, label="Waiting for the transcript", status="blocked")
-        turn.question("Paste the call transcript here (80+ words, speaker labels help). And tell me: did everyone on the call agree to it being recorded and reviewed?", [])
+        turn.question("Paste the call recording link (Fathom, Loom, Zoom, Read.ai, YouTube) or the transcript here (80+ words, speaker labels help), or attach the recording. "
+                      "And tell me: did everyone on the call agree to it being recorded and reviewed?", [])
         return {"tool": "review_call", "needs": "transcript", "final": True}
     said = " ".join(h["text"] for h in _hist(turn.tid, 6) if h["role"] == "user")
     if not (c.get("consent_confirmed") is True and (CONSENT_YES.search(said) or (c.get("consent_answer") and YES.search(turn.user_text)))) and not CONSENT_YES.search(turn.user_text):
@@ -2027,6 +2133,76 @@ def t_review_call(turn, sid, c, user):
                "deep": safe_obj(deep) if deep else None, "consent": {"id": cid, "parties": [p["name"] for p in names]}})
     turn.step(sid, label=f"Call reviewed: {res.get('overall')}/10", status="done", detail=f"consent #{cid}")
     return {"tool": "review_call", "overall": res.get("overall"), "leak": (res.get("biggest_leak") or {}).get("label"), "deep_summary": str(deep.get("verdict") or deep.get("summary") or "")[:600]}
+
+def _consent_given(turn, c):
+    said = " ".join(h["text"] for h in _hist(turn.tid, 6) if h["role"] == "user")
+    return (c.get("consent_confirmed") is True and (CONSENT_YES.search(said) or (c.get("consent_answer") and YES.search(turn.user_text)))) or bool(CONSENT_YES.search(turn.user_text)), said
+
+def _review_call_link(turn, sid, c, user, link):
+    """t865u / t866u: review a call from its recording link. Consent first (nothing is opened, scored or stored before it), then the
+    transcript is read from the link (free: no download, no speech-to-text), a few frames are watched when AI is on, and the call is
+    scored by call_review (six-stage card, timestamps, training citations, rewritten lines, next steps)."""
+    from . import call_review, link_reader as _lr, fallback as _fb
+    ok, said = _consent_given(turn, c)
+    if not ok:
+        turn.step(sid, label="Consent check", status="blocked", detail="Nothing is opened, scored or stored until every person on the call has agreed")
+        turn.question("I can review that call from the link. First: did everyone on the call agree to it being recorded and reviewed? Nothing gets opened, scored or stored until they have.",
+                      ["Yes, everyone agreed on the recording", "Not yet"])
+        return {"tool": "review_call", "needs": "consent", "final": True}
+    what = _LINK_LABEL.get(_lr.kind_of(link), "recording")
+    turn.step(sid, label=f"Opening the {what}", status="running", detail=link[:120])
+    try: got = _lr.read(link)
+    except _lr.LinkError as e:
+        _fb.void_charge()
+        turn.step(sid, label=f"Couldn't open the {what}", status="blocked", detail=e.reason[:80])
+        turn.say(e.msg + " Nothing was scored, stored or charged.")
+        return {"tool": "review_call", "blocked": "link", "unfetchable": True, "reason": e.reason, "credits": 0, "final": True}
+    tr = _lr.transcript_text(got)
+    if len(tr.split()) < 80:
+        _fb.void_charge()
+        turn.step(sid, label="Not enough words to review", status="blocked", detail=f"{len(tr.split())} words")
+        turn.say("That link opened, but there are fewer than 80 words of conversation in it, so there's nothing to score yet. Paste the full transcript, or share the full recording. Nothing was charged.")
+        return {"tool": "review_call", "blocked": "short", "credits": 0, "final": True}
+    segs = got.get("segments") or []
+    turn.step(sid, label=f"Read the transcript: {len(segs)} turns" + (f", {round((got.get('duration_s') or 0) / 60)} min" if got.get("duration_s") else ""), status="done",
+              detail=(got.get("title") or "")[:120])
+    seen = _watch_call(turn, sid, got)
+    speakers = list(dict.fromkeys(re.sub(r"\s*\(.*?\)", "", str(x.get("speaker") or "")).strip() for x in segs if x.get("speaker")))
+    speakers = [n for n in speakers if n and n != "Speaker"][:6]
+    names = [p for p in (c.get("parties") or []) if isinstance(p, dict) and str(p.get("name") or "").strip()]
+    if len(names) < 2: names = [{"name": n, "role": "party"} for n in speakers] if len(speakers) >= 2 else [{"name": "Rep", "role": "rep"}, {"name": "Prospect", "role": "prospect"}]
+    method = "written" if re.search(r"\bwritten|in writing\b", said, re.I) else "form" if re.search(r"\bform\b", said, re.I) else "verbal_on_recording"
+    at = time.strftime("%Y-%m-%dT%H:%M")
+    cid = call_review.record_consent(f"{what} {time.strftime('%d %b %H:%M')}"[:80], [{"name": str(p["name"])[:60], "role": str(p.get("role") or "party")[:30], "consented": True, "method": method, "at": at} for p in names[:6]],
+                                     user["username"], note=f"confirmed by the user in the agent chat; source {what}")
+    me = str((user or {}).get("name") or "").strip().lower()
+    rep = next((p["name"] for p in names if str(p.get("role", "")).lower() in ("rep", "closer", "setter", "me")), None) \
+        or next((n for n in speakers if me and (me == n.lower() or me.split()[0] == n.lower().split()[0])), None) or (speakers[0] if speakers else names[0]["name"])
+    turn.step(sid, label="Reviewing the call (six-stage scorecard, moments with timestamps, better lines)", status="running", detail=f"consent #{cid}; rep: {rep}")
+    res = call_review.review(cid, rep, user["username"], transcript=tr, demo=bool(db.is_demo_db()), segments=segs,
+                             source_link={k: got.get(k) for k in ("source", "url", "title", "duration_s", "screen_events")}, frames=seen)
+    deep = res.get("deep") or {}
+    card_stages = res.get("stage_card") or res.get("stages") or []
+    moments = [{"ts": m.get("ts"), "said": m.get("said"), "better": m.get("better"), "why": m.get("why")} for m in (deep.get("moments") or (res.get("ai_coach") or {}).get("moments") or [])][:6]
+    if deep.get("score"): overall = round(float(deep["score"]) / 10, 1)   # the model's full review, when AI is on
+    elif res.get("stage_card"): overall = round(sum(s.get("score") or 0 for s in res["stage_card"]) / len(res["stage_card"]), 1)   # the six stages shown
+    else: overall = res.get("overall")
+    res["overall_card"] = overall
+    turn.emit({"t": "card", "kind": "call", "overall": overall, "call_id": res.get("call_id"),
+               "leak": {"label": safe((res.get("biggest_leak") or {}).get("label", "")), "why": safe((res.get("biggest_leak") or {}).get("why", ""))[:500]} if res.get("biggest_leak") else None,
+               "stages": [{"label": s.get("label"), "score": s.get("score")} for s in card_stages][:10],
+               "moments": safe_obj(moments) if moments else None, "on_screen": safe_obj(seen) if seen else None,
+               "recording": {"title": safe(got.get("title") or "")[:160], "url": got.get("final_url") or link, "source": got.get("source")},
+               "deep": safe_obj(deep) if deep else None, "consent": {"id": cid, "parties": [p["name"] for p in names]}})
+    turn.step(sid, label=f"Call reviewed: {overall}/10", status="done", detail=f"consent #{cid}")
+    weak = [s for s in card_stages if (s.get("score") or 0) < 4][:3]
+    return {"tool": "review_call", "overall": overall, "leak": (res.get("biggest_leak") or {}).get("label"), "source": got.get("source"),
+            "stage_card": [{"stage": s.get("label"), "score": s.get("score"), "evidence": [f"[{l.get('ts') or 'turn ' + str(l.get('line'))}] {l.get('text')}" for l in s.get("lines") or []][:2],
+                            "training": [r.get("quote") for r in s.get("rules") or []][:2]} for s in card_stages],
+            "weakest": [s.get("label") for s in weak], "moments": moments, "on_screen": seen,
+            "deep_summary": str(deep.get("verdict") or deep.get("summary") or "")[:900], "next_steps": deep.get("next_steps") or [],
+            "note": "Reviewed from the recording link. Quote timestamps as given. Cite the training lines given, never invent quotes. "
+                    "End with 3 next actions for the rep." + ("" if deep else " The AI full review was unavailable; the scores are rules-only keyword evidence.")}
 
 def _edit_has_target(c, tid, user):
     """C-3: True when an "edit" call has something to change: a piece made in this chat, the piece it names, or the member's latest of
@@ -2477,6 +2653,10 @@ def _register_plus():
     try:
         from . import agent_web   # w5: guarded browser, cited research, prospects, hiring
         if hasattr(agent_web, "register"): agent_web.register()
+    except ImportError: pass
+    try:
+        from . import agent_deep_research   # deep-research: built-in live web + the client research brief
+        agent_deep_research.register()
     except ImportError: pass
     try:
         from . import agent_video
@@ -3066,7 +3246,7 @@ def _wrap(turn, results, locked=None):
         elif r.get("tool") == "creative" and r.get("status") == "rendering":
             fb.append("Your video ad is rendering on Higgsfield now (Kling 3.0, 4K, 5 seconds, silent). It usually takes a few minutes and will play right here when it's done; keep chatting meanwhile."
                       if r.get("kind") == "video" else "Your image ad is rendering on Higgsfield now (4K, top quality). It usually takes a minute or two and appears right here when it's done; keep chatting meanwhile.")
-        if r.get("tool") == "browse" and r.get("words") is not None: fb.append(f"Opened {r.get('title') or 'the page'} read-only: {r['words']} words, screenshots above.")
+        if r.get("tool") == "browse" and r.get("words") is not None: fb.append(f"Opened {r.get('title') or 'the page'} read-only: {r['words']} words" + (" of transcript. Ask me to review the call, summarise it or draft the follow-up." if r.get("recording") else ", screenshots above." if r.get("design") is not None or r.get("videos") is not None else "."))
         if r.get("tool") == "research" and r.get("sources"): fb.append("Sources are listed above; I only used what they say.")
         if r.get("tool") == "find_leads": fb.append(r["message"] if r.get("message") else f"{r['count']} prospects from the verified public list ({r['label']}). Nobody has been contacted.")
     for r in cred:
@@ -3283,8 +3463,15 @@ def list_threads(user, q="", project=None, show_test=False):
     if not show_test:
         from . import workers as _wk; rows = [r for r in rows if not _wk.is_test_row(r["title"])]   # G34: QA/seed-titled chats hidden on read
     ten = _bk(0)[0]
-    with _BL: busy = {t.tid for k, t in _BUS.items() if not t.done and k[0] == ten}
+    with _BL: busy = {t.tid for k, t in _BUS.items() if _busy(t) and k[0] == ten}
     return [{**r, "status": "running" if r["id"] in busy else "idle"} for r in rows]
+
+def _busy(t):
+    """ui-search-fixes: a turn whose "done" event is already out is finished for the chat list, even in the moment before finish() sets
+    t.done (the client refreshes the list as soon as it reads "done", and that refresh used to see the turn as still running)."""
+    if t.done: return False
+    try: return not (t.events and t.events[-1].get("t") == "done")
+    except Exception: return True
 
 def get_thread(tid, user):
     """Agent threads are private to the person who started them (owners included: no cross-user reads here)."""

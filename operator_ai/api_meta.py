@@ -30,7 +30,8 @@ def status(u=Depends(R("ads"))): return {**meta_ads.status(), "can_edit": u["rol
 
 @router.post(P + "/oauth/start")
 def oauth_start(request: Request, u=Depends(R("ads"))):
-    try: return {"url": meta_ads.oauth_start(_base(request) + CALLBACK, _user(u), write=request.query_params.get("access") == "write")}
+    acc = request.query_params.get("access")
+    try: return {"url": meta_ads.oauth_start(_base(request) + CALLBACK, _user(u), write=acc == "write", social=acc == "social")}
     except Exception as e: _err(e)
 
 @router.get(P + "/oauth/callback")

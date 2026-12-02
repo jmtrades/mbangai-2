@@ -78,7 +78,7 @@ def _ctx_block(ctx_line, seller=False):
 
 # ---------------- call review ----------------
 CALL_JSON = ('Return JSON: {"verdict": "4-6 short lines: claim, reason, example from the call, right?, the move", '
-             '"score": 0-100 overall, "scorecard": [{"stage": "Discovery|Qualification|Value|Objections|Close|Tone and control", "score": 0-10, '
+             '"score": 0-100 overall, "scorecard": [{"stage": "Opener|Discovery|Pain|Qualification|Offer/Pitch|Objections|Close|Tone and control", "score": 0-10, '
              '"why": "1-2 lines with [S#]", "best_line": "the rep\'s best line here (quote) or empty", "missed": "what was missing"}], '
              '"working": ["2-3 things the rep did well, each quoting the line"], '
              '"moments": [{"line": int turn number, "said": "exact rep words", "better": "what to say instead", "why": "with [S#]"}] (4-6, biggest cost first), '
@@ -89,14 +89,14 @@ CALL_JSON = ('Return JSON: {"verdict": "4-6 short lines: claim, reason, example 
              '"practice": ["2-3 role-play prompts to drill"]}')
 
 @_mm.applies(kind='call_review', text=0)
-def call(transcript, res, ctx_line=""):
+def call(transcript, res, ctx_line="", on_screen=None):
     """res = call_review.score() output (rules-only evidence). Returns the deep review dict, or None when the AI is off."""
     if not llm.available(): return None
     from .call_review import split_turns
     turns = split_turns(transcript)
     objs = sorted({o["type"] for o in res.get("objections", [])})
-    q = ["sales call discovery questions", "qualify the prospect decision timeline", "handle objections on a sales call", "close the sale next steps",
-         "show rate sales call"] + [f"{o} objection sales call" for o in objs]
+    q = ["sales call opener agenda frame the call", "sales call discovery questions", "find the prospect's biggest problem pain", "qualify the prospect decision timeline",
+         "pitch the offer on a sales call", "handle objections on a sales call", "close the sale next steps", "show rate sales call"] + [f"{o} objection sales call" for o in objs]
     ev = _ground(q, k=10)
     rules = []
     for st in res.get("stages", []):
@@ -106,6 +106,8 @@ def call(transcript, res, ctx_line=""):
             f"\n\nRULES-ONLY CHECKS: overall {res.get('overall')}/10, rep talk share {res.get('talk_share_pct')}%, biggest leak: "
             f"{(res.get('biggest_leak') or {}).get('label')}; objections raised: {json.dumps([{k: o[k] for k in ('type', 'line', 'isolated')} for o in res.get('objections', [])])}; "
             f"compliance flags: {json.dumps(res.get('compliance', []))[:600]}\n\nPROGRAMME SALES RULES:\n- " + "\n- ".join(rules[:12]) +
+            (("\n\nON SCREEN (still frames from the recording, described by a vision pass; use only to judge what was shown, never quote it as speech):\n- "
+              + "\n- ".join(f"{f.get('ts')}: {f.get('seen')}" for f in on_screen[:6] if isinstance(f, dict))) if on_screen else "") +
             f"\n\nSOURCES:\n{tools.fmt_evidence(ev, 600)}" + _ctx_block(ctx_line, seller=True))
     try:
         out, _ = llm.chat(tools.persona("coach") + "\n\nYou are reviewing a recorded sales call (every party consented) for the rep, against the programme's "

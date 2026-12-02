@@ -168,7 +168,8 @@ def _get(url, check_robots=True, max_bytes=MAX_BYTES, timeout=12, accept="text/h
                     for chunk in r.iter_bytes():
                         body += chunk
                         if len(body) >= max_bytes: break
-                    return {"url": url, "final_url": cur, "status": r.status_code, "headers": dict(r.headers), "text": body[:max_bytes].decode(r.encoding or "utf-8", "replace"), "hops": hop}
+                    return {"url": url, "final_url": cur, "status": r.status_code, "headers": dict(r.headers), "text": body[:max_bytes].decode(r.encoding or "utf-8", "replace"), "hops": hop,
+                            **({"raw": body[:max_bytes]} if "pdf" in (r.headers.get("content-type") or "").lower() or body[:5] == b"%PDF-" else {})}
         except BrowseError: raise
         except Exception as e: raise BrowseError("That page didn't answer.", "network") from e
     raise BrowseError("Too many redirects.", "redirects")
@@ -186,6 +187,12 @@ def fetch(url, tenant=None, max_bytes=MAX_BYTES, timeout=12, main_only=False):
     _charge(tenant, 1)
     t0 = time.time()
     r = _get(url, max_bytes=max_bytes, timeout=timeout)
+    if r.get("raw"):   # deep-research: a public PDF (report, deck, price list) is read as text, never run
+        text = pdf_text(r["raw"])
+        _meter(tenant, "fetch", r["final_url"], int((time.time() - t0) * 1000))
+        first = next((ln.strip() for ln in text.splitlines() if ln.strip()), "")
+        return {"url": url, "final_url": r["final_url"], "status": r["status"], "title": first[:120] or r["final_url"].rsplit("/", 1)[-1], "text": text[:MAX_TEXT],
+                "meta": {}, "links": [], "hops": r["hops"], "wall": None, "pdf": True}
     title, text, meta, links = parse_html(r["text"], r["final_url"])
     if main_only:
         mt = parse_html(main_html(r["text"]), r["final_url"])[1]
@@ -193,6 +200,17 @@ def fetch(url, tenant=None, max_bytes=MAX_BYTES, timeout=12, main_only=False):
     _meter(tenant, "fetch", r["final_url"], int((time.time() - t0) * 1000))
     return {"url": url, "final_url": r["final_url"], "status": r["status"], "title": title, "text": text[:MAX_TEXT], "meta": meta, "links": links, "hops": r["hops"],
             "wall": wall_kind(title, text, r["final_url"])}
+
+def pdf_text(raw, pages=40):
+    """Text of a PDF with poppler's pdftotext (first `pages` pages, 30 s cap); '' when it can't be read."""
+    import tempfile
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, "in.pdf")
+            with open(src, "wb") as f: f.write(raw)
+            r = subprocess.run(["pdftotext", "-layout", "-l", str(pages), src, "-"], capture_output=True, timeout=30)
+            return re.sub(r"[ \t]+", " ", r.stdout.decode("utf-8", "replace")).strip()
+    except Exception: return ""
 
 def parse_html(htm, base=""):
     t = re.search(r"<title[^>]*>(.*?)</title>", htm or "", re.S | re.I)
@@ -444,13 +462,20 @@ SEARCH_GAP_S = 1.5
 def search(q, n=6, retries=1):
     """Polite web search (DuckDuckGo HTML via browse.search): paced between calls, one gentle retry, metered as a 'search'."""
     from . import browse
+    if hasattr(browse, "enabled") and not browse.enabled(): raise BrowseError("Web research is switched off in this workspace.", "search")
     for i in range(retries + 1):
         gap = SEARCH_GAP_S - (time.time() - _SEARCH_LAST[0])
         if gap > 0: time.sleep(gap)
         _SEARCH_LAST[0] = time.time()
         try:
-            out = browse.search(q, n)
-            try: _meter("search", "duckduckgo:" + q[:120], 0)
+            out, eng = None, "duckduckgo"
+            try:   # deep-research: the configured search API (Brave / SerpAPI, env names in lead_search) first, keyless engines after
+                from . import lead_search as _ls
+                if _ls.connected():
+                    out = _ls.search(q, n); eng = _ls.provider()[0] or "api"
+            except Exception: out = None
+            if not out: out = browse.search(q, n)
+            try: _meter("search", f"{eng}:" + q[:120], 0)
             except Exception: pass
             return out
         except Exception as e:

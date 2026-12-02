@@ -23,7 +23,7 @@ _CTX = contextvars.ContextVar("opai_usage", default=None)
 # above (tokens, tool steps, renders...) are counted for cost only and charge 0 credits: the action price covers them.
 ACTIONS = ("chat_quick", "coach_answer", "vsl_script", "ad_review", "funnel_review", "video_review", "footage_ad", "funnel_build", "webinar_build",
            "image", "video_1080p", "video_4k", "voice_minute", "voice_realtime_minute", "browser_minute", "followup_message",
-           "report_weekly", "human_call_participant_minute", "board_pack")
+           "report_weekly", "human_call_participant_minute", "board_pack", "deep_research")
 _ACTION = contextvars.ContextVar("opai_action", default=None)
 _ready = set(); _rl = threading.Lock()
 _cache = {}; CACHE_S = 5.0

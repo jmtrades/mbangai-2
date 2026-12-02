@@ -16,7 +16,8 @@ def test_simple_is_the_default_and_classic_is_reversible():
 
 def test_everyone_lands_on_the_chat_in_simple_mode():
     a = read("App.tsx")
-    assert re.search(r'const first = isSimple\(\) && allowed\.some\(\(s\) => s\.key === "agent"\) \? allowed\.find\(\(s\) => s\.key === "agent"\)', a)
+    # ui-search-fixes (2 Dec): the chat is the landing page in BOTH layouts (a stale "classic" choice landed members on #/start)
+    assert re.search(r'const first = allowed\.some\(\(s\) => s\.key === "agent"\) \? allowed\.find\(\(s\) => s\.key === "agent"\)', a)
     assert 'data-testid="simple-shell"' in a and "Back to chat" in a   # other screens: a slim bar, no second sidebar
     assert "can={has}" in a   # the menu only lists screens this role can open
 

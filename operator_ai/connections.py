@@ -5,7 +5,7 @@ Storage: data/secrets/vault.bin, encrypted at rest with a local key (data/secret
 plus an HMAC-SHA256 tag. Directory 700, files 600, both gitignored (data/). Values are never returned by the API, never logged,
 never printed: the API only says which fields are set. Nothing here sends a message, posts, buys or writes to any account:
 every test is a read (who-am-I / account lookup). Demo accounts cannot read or write the vault."""
-import base64, hashlib, hmac, json, logging, os, secrets, time
+import base64, hashlib, hmac, json, logging, os, re, secrets, time
 from pathlib import Path
 from . import config, db
 
@@ -330,6 +330,11 @@ def _wiring_map():
             if c and aid in oc.AREA_PROVIDER and c not in out and oc.AREA_PROVIDER[aid] in oc.EXCH: out[c] = (oc.AREA_PROVIDER[aid], aid)
     except Exception: pass
     if "meta_ads" in CONN: out["meta_ads"] = ("meta", None)   # Meta Ads has its own Facebook Login for Business flow (api_meta)
+    # connectors-live (2 Dec, t867u "no add-key forms"): the same Facebook login also saves the Page token for Instagram + Facebook
+    # posting (meta_ads._store_token). The card showed only a paste-the-token form; it now gets the one-click button (asking for the
+    # Page posting + inbox permissions, access=social) like every other OAuth card. (The "Slack app" coach card stays a guided form:
+    # Connect with Slack asks for chat:write + incoming-webhook only, not the event scopes that card needs.)
+    if "social_meta" in CONN and "social_meta" not in out: out["social_meta"] = ("meta", None)
     return out
 MIXED = {"email_send": "Use SendGrid or SMTP instead", "notify": "Use Telegram or WhatsApp alerts instead"}   # OAuth for one provider, keys for the others
 def provider_label(p):
@@ -344,16 +349,61 @@ def connect_info(cid, wiring, member, v=None):
     p, aid = wiring
     from . import oauth_connect as oc, connector_states as cs
     miss = oc.missing(p) if p in oc.PROV else []
-    blocked = bool(miss) or (p != "meta" and cs.start_blocked(p))
+    rolling = bool(aid) and oc.google_rolling_out(aid)   # ui-search-fixes: Gmail/Calendar/Sheets/Ads need Google's verification first (start would 409)
+    blocked = bool(miss) or rolling or (p != "meta" and cs.start_blocked(p))
     label = provider_label(p)
     out = {"kind": "oauth", "provider": p, "provider_label": label, "area": aid, "available": not blocked,
            "button": f"Connect with {label}", "connected": has(cid),
            "start": "meta" if p == "meta" else "oauth"}
     if cid in MIXED: out["alt_key"] = MIXED[cid]
+    if cid == "social_meta": out["access"] = "social"   # connectors-live: Page posting + inbox permissions, not the ads set
     if blocked:
-        if member: out.update({"status_text": cs.COMING_SOON})
+        out["reason"] = soon_reason(p, miss, rolling, label)   # ui-search-fixes: every "Coming soon" row says why, in one line
+        if rolling: out["rolling_out"] = True; out["alternative"] = oc.GOOGLE_ALTERNATIVE.get(aid, "")
+        if member or rolling: out.update({"status_text": cs.COMING_SOON})
         else: out.update({"status_text": ("Setup needed: " + ", ".join(miss)) if miss else f"Setup needed: waiting on {label} app review (set OPERATOR_PROVIDERS_READY once approved)",
                           "missing_env": miss})
+    return out
+
+def soon_reason(p, miss, rolling, label):
+    """One plain line for a Coming soon row. Member-safe: no env names, no redirect addresses, no raw provider errors."""
+    if rolling: return "Waiting on Google to verify the app for this access (Gmail, Calendar, Sheets and Ads); signing in with Google already works."
+    if miss: return f"{label} isn't set up on this platform yet."
+    from . import connector_states as cs
+    st, _why = cs.provider_state(p)
+    if st == "pending_provider_review": return f"Waiting on {label} to approve the app."
+    if st in ("provider_rejected", "redirect_not_registered"): return f"We're finishing the app setup with {label}."
+    return f"{label} isn't available yet."
+
+# ---- ui-search-fixes (2 Dec live check): one row per provider ----------------------------------------------------------------
+# Pinterest and LinkedIn showed under both Ads and Social, Microsoft 365 five times, Google four times. The cards stay separate
+# connections (each OAuth area keeps its own scopes and its own Connect: the OAuth logic is unchanged); the page lists each
+# provider once with what it unlocks.
+UNLOCKS = {
+    "meta_ads": "Ads (launch, monitor, pause)", "social_meta": "Instagram and Facebook Page posts and DMs",
+    "pinterest_ads": "Pinterest ads", "pinterest": "Pins and boards", "linkedin_ads": "LinkedIn ads", "linkedin": "Posts",
+    "microsoft_calendar": "Outlook calendar", "microsoft_teams": "Teams", "microsoft_mail": "Outlook mail", "microsoft_files": "OneDrive and SharePoint files",
+    "google_calendar": "Calendar bookings", "google_ads": "Google Ads", "sheets": "Sheets", "email_send": "Gmail sending", "drive": "Drive",
+    "tiktok_ads": "TikTok ads", "tiktok_content": "TikTok posting",
+}
+def _unlock(c):
+    if c["id"] in UNLOCKS: return UNLOCKS[c["id"]]
+    t = str(c.get("title") or c.get("label") or "")
+    m = re.search(r"\(([^)]+)\)\s*$", t)
+    return (m.group(1) if m else t).strip()
+def providers(cards):
+    """[{key, title, group, unlocks, ids}] in page order: one entry per OAuth provider (its cards merged), one per key-only card."""
+    out, by = [], {}
+    for c in cards:
+        k = c.get("connect") or {}
+        key = f"oauth:{k['provider']}" if k.get("kind") == "oauth" and k.get("provider") else f"card:{c['id']}"
+        if key in by: by[key]["ids"].append(c["id"]); by[key]["unlocks"].append(_unlock(c)); continue
+        by[key] = {"key": key, "group": c.get("group") or "Other", "title": c.get("title") or c.get("label"), "ids": [c["id"]], "unlocks": [_unlock(c)],
+                   "provider_label": k.get("provider_label")}
+        out.append(by[key])
+    for r in out:
+        if len(r["ids"]) > 1: r["title"] = r.pop("provider_label") or r["title"]
+        else: r.pop("provider_label", None)
     return out
 
 # ---- bot fix on 0811935b: the Connections page (K-2, K-3, K-4, K-5, K-6, K-7) -------------------------------------------------

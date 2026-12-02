@@ -28,6 +28,9 @@ SCOPES = ["ads_management", "ads_read", "business_management", "pages_show_list"
 # member starts an approved action that needs it (access=write). OPERATOR_META_LOGIN_CONFIG_ID_READ (a read-only Login for Business
 # configuration) is used for the first connect when set; with only the full config id, Meta decides the permissions from that config.
 READ_SCOPES = ["ads_read", "pages_show_list", "pages_read_engagement", "instagram_basic", "read_insights"]
+# connectors-live (2 Dec): the Instagram + Facebook Page card's Connect (access=social) asks for the read set plus Page posting + inbox,
+# never ad spend (ads_management / pages_manage_ads stay behind access=write). The same login also saves the Meta Ads read token.
+SOCIAL_SCOPES = READ_SCOPES + ["pages_manage_posts", "pages_messaging", "instagram_content_publish", "instagram_manage_messages"]
 SYNC = False                     # tests: run approved launches inline
 MAX_SCALE = 0.20
 APPROVAL_TTL = 2 * 3600   # hardening2: a spend card lasts 2 hours (spend_guard.REQUEST_TTL), then ask again
@@ -120,18 +123,18 @@ def target_cpr():
 # ------------------------------------------------------------------ connect
 class SetupNeeded(Exception): pass
 
-def oauth_start(redirect_uri, by, write=False):
+def oauth_start(redirect_uri, by, write=False, social=False):
     a = app_config()
     if not a["ready"]: raise SetupNeeded("Meta app id/secret are not set on the server")
     init(); st = secrets.token_urlsafe(24)
     db.x("DELETE FROM meta_oauth WHERE created<?", (time.time() - 900,))
     db.x("INSERT INTO meta_oauth(state,by,redirect,created) VALUES(?,?,?,?)", (st, by, redirect_uri, time.time()))
     p = {"client_id": a["app_id"], "redirect_uri": redirect_uri, "state": st, "response_type": "code"}
-    scopes = SCOPES if write else READ_SCOPES
-    cfg = a["config_id"] if write else (a.get("config_id_read") or a["config_id"])
+    scopes = SCOPES if write else SOCIAL_SCOPES if social else READ_SCOPES
+    cfg = a["config_id"] if (write or social) else (a.get("config_id_read") or a["config_id"])
     if cfg: p["config_id"] = cfg
     else: p["scope"] = ",".join(scopes)
-    db.audit(by, "meta_oauth_started", "meta", ("write" if write else "read-only") + ": " + ("Facebook Login for Business" if cfg else "scopes: " + ",".join(scopes)))
+    db.audit(by, "meta_oauth_started", "meta", ("write" if write else "social" if social else "read-only") + ": " + ("Facebook Login for Business" if cfg else "scopes: " + ",".join(scopes)))
     return f"https://www.facebook.com/{VERSION}/dialog/oauth?" + urllib.parse.urlencode(p)
 
 def oauth_callback(code, state, by, transport=None):

@@ -248,6 +248,26 @@ def quick_question(t, tid=None):
 
 _CACHE, _CL, CACHE_TTL, CACHE_MAX = OrderedDict(), threading.Lock(), 3600, 256
 def _norm(q): return re.sub(r"\s+", " ", re.sub(r"[^\w\s%£']", " ", q.lower())).strip()
+def programme_retrieve(q):
+    """ui-search-fixes (2 Dec live check): a programme member's quick answer is grounded in the programme's licensed training.
+    Before this, retrieve() searched only the member's own workspace index, which is empty for a new member, so every course question
+    ("what is the first step to land a client?") was judged not covered here and again in the coach, and the training was only reached
+    through the coach's last-resort writer. Evidence = member_method.notes_meta() (licensed sources only, names scrubbed); coverage =
+    the same BM25 gate the owner path uses, measured over licensed hits only. Returns None when this is not a programme member."""
+    from . import member_method, index, library_licences as _LL
+    from .agents import coach
+    if not member_method.cites_on() or not member_method.is_business(q): return None
+    nm = member_method.notes_meta(q)
+    try:
+        roots = _LL.roots()
+        bm = [h for h in index.course_index().search(q, k=12) if _LL.allowed(getattr(h["chunk"], "path", ""), roots)][:3]
+    except Exception:
+        traceback.print_exc(); bm = []
+    top = max([x["score"] for x in bm] or [0]); cov = max([x.get("coverage", 1) for x in bm] or [0])
+    ev = [{"ref": f"S{i}", "title": member_method.neutral_title(n.get("title")) or "Programme lesson", "quote": n["text"], "kind": n.get("kind"),
+           "method": "MBang's programme", "_note": n} for i, n in enumerate(nm, 1)]
+    return {"ev": ev, "covered": bool(ev) and top >= coach.WEAK_SCORE * 0.6 and cov >= 0.34, "programme": True}
+
 def retrieve(q):
     """Hybrid recall (no LLM decompose/rerank) + a coverage signal, cached per tenant + normalised question for an hour."""
     from . import tenancy, retrieval, tools, index
@@ -257,6 +277,12 @@ def retrieve(q):
     with _CL:
         hit = _CACHE.get(key)
         if hit and time.time() - hit[0] < CACHE_TTL: _CACHE.move_to_end(key); return hit[1], True
+    pr = programme_retrieve(q) if tenancy.is_client() else None
+    if pr is not None and pr["covered"]:
+        with _CL:
+            _CACHE[key] = (time.time(), pr)
+            while len(_CACHE) > CACHE_MAX: _CACHE.popitem(last=False)
+        return pr, False
     pool = retrieval.recall(q, [q])
     from . import guardrails
     res, _ex = guardrails.screen_results(pool[:8])
@@ -280,6 +306,10 @@ QUICK_SYS = ("Speak to the operator as 'you'; when a source talks about a prospe
              "If SAVED BUSINESS INFO is given and it bears on the question, use it to make the answer specific to them and flag it once as 'from your saved business info' "
              "(those facts get no [S] ref; everything else still needs one).")
 
+PROG_QUICK = ("\nThe SOURCES are lessons from the member's own training programme. Explain the method in your own words as plain practical steps: "
+              "never quote a sentence, never name any person, brand or platform owner, never write 'the course says', 'the programme teaches' or 'the lesson'. "
+              "If the member asks for a set length (\"in two sentences\"), keep to it, then the 'Your move today:' line.")
+
 def t_quick_answer(turn, sid, c, user):
     from . import llm, config, tools, guardrails, voice_style
     q = agent.scrub(turn.user_text)[:600]
@@ -297,7 +327,9 @@ def t_quick_answer(turn, sid, c, user):
     if not r["covered"] or not llm.available():   # thin material or no AI: the full coach pipeline gives the honest not-covered / extractive answer
         turn.step(sid, label="Thinking it through" if _ten.is_client() else "Checking the programme's lessons more deeply", status="running")
         return agent.t_coach(turn, sid, {"question": q}, user)
-    turn.step(sid, label=f"Found {len(ev)} passages" + (" (cached)" if cached else ""), status="done", detail="Answering from your docs" if _ten.is_client() else "Answering from the lessons")
+    prog = bool(r.get("programme"))
+    turn.step(sid, label=f"Found {len(ev)} {'lessons' if prog else 'passages'}" + (" (cached)" if cached else ""), status="done",
+              detail="Answering from your playbook" if prog else "Answering from your docs" if _ten.is_client() else "Answering from the lessons")
     src = "\n\n".join(f"[{e['ref']}] {e['title']}\n{(e.get('quote') or '')[:700]}" for e in ev)
     start = len(turn.text)
     mem = agent_memory.block(user["username"], q)
@@ -308,8 +340,9 @@ def t_quick_answer(turn, sid, c, user):
         try:
             x, _used, _bad = tools.verify_citations(x, ev); cited.update(_used or [])
         except Exception: cited.update(e["ref"] for e in ev)
+        if prog: x = _co.deattribute(x)   # a programme member's answer never says "the course teaches" or names a person
         return agent._no_invented_deadline(x, q)   # fix7: no made-up day-count window or past close date here either
-    got = turn.stream(tools.persona() + QUICK_SYS, f"QUESTION: {q}\n\n" + (mem + "\n\n" if mem else "") + f"SOURCES:\n{src}", "", max_tokens=340, model=config.FAST_MODEL, post=_post)
+    got = turn.stream(tools.persona() + QUICK_SYS + (PROG_QUICK if prog else ""), f"QUESTION: {q}\n\n" + (mem + "\n\n" if mem else "") + f"SOURCES:\n{src}", "", max_tokens=340, model=config.FAST_MODEL, post=_post)
     if not (got or "").strip():
         turn.text = turn.text[:start]
         return agent.t_coach(turn, sid, {"question": q}, user)
@@ -326,7 +359,14 @@ def t_quick_answer(turn, sid, c, user):
         else:
             turn.say("Sources: " + " ".join(f"[{e['ref']}]" for e in ev[:2]), pace=False)
     used = cited or {e["ref"] for e in ev}
-    cites = [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote", "method", "kind")} for e in ev if e["ref"] in used][:6]
+    if prog:   # programme member: lesson names only (neutral titles), never the passage, a path or a person
+        from . import member_method as _mmx
+        nm = [e["_note"] for e in ev]
+        cites = _mmx.public_cites(nm, sorted(used, key=lambda x: int(x[1:]) if x[1:].isdigit() else 99), turn.text[start:])[:6]
+        pl = _mmx.playbook_line([e["_note"] for e in ev if e["ref"] in used])
+        if pl and pl not in turn.text: turn.say("\n\n" + pl, pace=False)
+    else:
+        cites = [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote", "method", "kind")} for e in ev if e["ref"] in used][:6]
     agent.append_build_offer(turn, q)   # capmap: "how do I set up X?" ends with an offer to build X now
     if cites: turn.emit({"t": "card", "kind": "sources", "items": [{**x, "title": agent.safe(x.get("title") or ""), "quote": agent.safe((x.get("quote") or "")[:400])} for x in cites], "covered": "yes"})
     if mem and "saved business info" in (got or "").lower():   # P0-6: was the undefined name ans (NameError after the answer streamed)

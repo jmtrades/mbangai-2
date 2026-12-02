@@ -73,10 +73,21 @@ def t_browse(turn, sid, c, user):
     url = str(c.get("url") or (m.group(0) if m else ""))
     if not url:
         turn.question("Paste the link you want me to open (a landing page, VSL page, ad library page or competitor site).", []); return {"tool": "browse", "needs": "url", "final": True}
+    from . import link_reader as _lr
+    if _lr.kind_of(url) != "page":   # t865u: Fathom, Loom, YouTube, Google Docs/Drive, Read.ai, Zoom: read the words the service publishes
+        return A._browse_link(turn, sid, url)
     turn.step(sid, label="Opening the page in a sandboxed browser", status="running", detail=url[:120])
     try:
         pg = bs.run_in_thread(bs.read_page, url)
     except bs.BrowseError as e:
+        if getattr(e, "kind", "") not in ("blocked", "credits"):   # t865u: no browser free / renderer failed: a guarded plain read still gets the words
+            try: got = _lr.read_page(url)
+            except _lr.LinkError: got = None
+            if got and got.get("words", 0) >= 40:
+                from . import untrusted as _ut
+                turn.step(sid, label=f"Read {got['words']} words (plain read; screenshots weren't available)", status="done", detail=(got.get("title") or "")[:120])
+                return {"tool": "browse", "url": got.get("final_url"), "title": got.get("title"), "words": got.get("words"),
+                        "page_text": _ut.strip_directives(got.get("text") or "")[:6000]}
         turn.step(sid, label="Couldn't open the page", status="blocked", detail=A.safe(str(e))[:160])
         turn.say(f"{A.safe(str(e))} If it's behind a login, paste the copy or drop a screenshot here instead."); return {"tool": "browse", "blocked": True, "final": True}
     design = ""
@@ -100,9 +111,23 @@ def t_research(turn, sid, c, user):
     from . import research
     A = _agent()
     q = re.sub(r"^\s*(?:please\s+|can you\s+)?(?:deep\s+)?(?:research|look up|search(?: the web)?(?: for)?|google|find out|investigate)\s*", "", str(c.get("query") or turn.user_text), flags=re.I).strip() or turn.user_text
-    turn.step(sid, label=f"Researching: {q[:80]}", status="running")
+    turn.step(sid, label=f"Searching the web: {q[:80]}", status="running")
+    from . import grok_web   # deep-research (t880u): the model's own live web first; it decides how many searches and which pages to open
+    if grok_web.enabled():
+        try:
+            lr = bs.run_in_thread(grok_web.ask, str(c.get("query") or turn.user_text or q))
+            src = lr["sources"]
+            if src:
+                turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + A.safe(s["title"])[:150], "url": s["url"], "snippet": ""} for s in src]})
+            k = lr["counts"]
+            turn.step(sid, label=f"Searched the live web{' and X' if k.get('x_posts') else ''}: {k.get('web_search', 0)} searches, {len(src)} sources", status="done", detail="cited answer")
+            refs = "\n".join(f"[{s['n']}] {A.safe(s['title'])[:100]} — {s['url']}" for s in src)
+            turn.say(A.safe(lr["text"]) + (f"\n\nSources:\n{refs}" if refs else ""))
+            return {"tool": "research", "query": q, "sources": [{"n": s["n"], "title": s["title"], "url": s["url"]} for s in src], "summary": lr["text"][:4000], "mode": "live_web", "final": True}
+        except Exception as e:   # falls back to the search engine + headless reader below
+            turn.step(sid, label="Live web didn't answer, using the search engine", status="running", detail=A.safe(str(e))[:120])
     step = lambda kind, d: turn.step(sid, label="Searching the web" if kind == "search" else "Reading sources", status="running", detail=A.safe(d)[:140])
-    try: r = bs.run_in_thread(research.run, q, 4, 5, True, None, step)
+    try: r = bs.run_in_thread(research.run, q, 4, 5, True, None, step, None, 1)
     except bs.BrowseError as e:
         turn.step(sid, label="Research didn't run", status="blocked", detail=A.safe(str(e))[:140]); turn.say(A.safe(str(e)) if "minute" in str(e) else f"{A.safe(str(e))} Try again in a minute."); return {"tool": "research", "final": True}
     src = r["sources"]

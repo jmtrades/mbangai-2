@@ -20,8 +20,9 @@ KNOWN = {
     "whop": ("provider_rejected", "Whop rejects the token exchange (invalid_client): the client secret lacks the oauth:token_exchange permission. "
                                   "Turn that permission on in the Whop developer app; no code change is needed."),
     "salesforce": ("provider_rejected", "Salesforce answers invalid_client_id: re-copy the consumer key from the Connected App."),
-    "square": ("provider_rejected", "Square answers 401 SERVICE.NOT_AUTHORIZED: register https://mbangai.com/oauth/square/callback "
-                                    "(and http://localhost:8850/oauth/square/callback for dev) in the Square sandbox app."),
+    "square": ("provider_rejected", "Square sandbox only signs in after the seller test account is launched from the Developer Console, so "
+                                    "members can't connect in sandbox. Register https://mbangai.com/oauth/square/callback in the Square production "
+                                    "app and set OPERATOR_SQUARE_MODE=live (production keys are already saved)."),
     "stripe": ("redirect_not_registered", "Register https://mbangai.com/api/oauth/callback/stripe in Stripe Connect settings (test mode)."),
     "close": ("redirect_not_registered", "Register https://mbangai.com/oauth/close/callback in the Close OAuth app."),
     # Launch FINAL A-4: Google stays "Coming soon" until O-2 (consent screen verified + redirect registered); TikTok Ads until its app review.
@@ -83,45 +84,103 @@ _PROBE_REDIRECT_PHRASES = ("redirect_uri_mismatch", "is not supported by client"
                            "redirect uri is invalid", "redirect_uri is invalid")
 _PROBE_CODES = ("invalid_client_id", "invalid_client", "unauthorized_client", "invalid_scope", "invalid_request", "access_denied", "nonce is required")
 PROBE_REASON_PREFIX = "The provider's sign-in page"
+# connectors-live (2 Dec): three more misses found by loading every authorize URL in a real browser.
+#  - Google answers 302 to /signin/oauth/error?authError=<base64 proto> (redirect_uri_mismatch was inside the base64, so it passed);
+#  - PayPal answers 200 with an error page ("We're sorry ... (invalid scope)"), so a 2xx page with an error title + an OAuth code counts;
+#  - Square sandbox only errors one redirect later (400 "first launch the seller test account"), so up to 2 provider redirects are followed.
+# And one false alarm: a bot wall (Cloudflare "Cf-Mitigated: challenge" / "Just a moment..." / "Verify it's you") is not the provider
+# rejecting our app (Canva's real sign-in page loads fine in a browser), so it is inconclusive: nothing is recorded against the provider.
+_ERROR_TITLE = ("sorry", "error", "went wrong", "not supported", "invalid", "denied", "problem", "can't sign in", "cannot sign in", "blocked")
+_SQUARE_SANDBOX = "first launch the seller test account"
+_BOT_WALL = ("just a moment", "verify it’s you", "verify it's you", "unusual traffic", "captcha", "attention required", "checking your browser")
+PROBE_MAX_HOPS = 2
+PROBE_UA = "Mozilla/5.0 (MBang AI connector check)"
+PROBE_ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
 
-def _probe_verdict(status, loc, body):
-    """(state, reason) for a real provider error in an authorize-page answer, else None."""
+def _google_auth_error(q):
+    """Google's /signin/oauth/error carries the error code inside a base64 protobuf in authError."""
+    import base64
+    raw = "".join(q.get("authError") or [])
+    if not raw: return ""
+    try: return base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)).decode("utf-8", "ignore")[:400].lower()
+    except Exception: return ""
+
+def _title(page):
+    import re
+    m = re.search(r"<title[^>]*>([^<]{0,160})", page or "", re.I)
+    return (m.group(1) if m else "").strip().lower()
+
+def bot_wall(status, headers, body):
+    """True when the answer is an anti-bot challenge in front of the provider (inconclusive, never a rejection)."""
+    hd = {str(k).lower(): str(v).lower() for k, v in (headers or {}).items()}
+    if hd.get("cf-mitigated") == "challenge": return True
+    page = (body or "").lower()
+    if status in (403, 429, 503) and not any(k in page for k in _PROBE_CODES) and (any(k in _title(page) for k in _BOT_WALL) or any(k in page[:20000] for k in _BOT_WALL)): return True
+    return False
+
+def _probe_verdict(status, loc, body, hop=0):
+    """(state, reason) for a real provider error in an authorize-page answer, else None. A bare HTTP 4xx counts only on the authorize
+    endpoint itself (hop 0): later hops are the provider's login pages, which answer 401/406 to a script (Pipedrive, monday) and load fine
+    in a browser, so there only an explicit error (error=, a known phrase, an error page naming an OAuth code) counts."""
     import urllib.parse as up
-    q = {}
-    try: q = up.parse_qs(up.urlparse(loc).query) if loc else {}
+    q = {}; path = ""
+    try:
+        if loc: u = up.urlparse(loc); q = up.parse_qs(u.query); path = u.path.lower()
     except Exception: q = {}
     err = " ".join((q.get("error") or []) + (q.get("error_description") or [])).lower()
+    gerr = _google_auth_error(q)
+    if gerr or "/oauth/error" in path: err = (err + " " + (gerr or "oauth error")).strip()
     page = (body or "").lower()
     redir = next((k for k in _PROBE_REDIRECT_PHRASES if k in err or k in page), None)
     if redir: return "redirect_not_registered", f"{PROBE_REASON_PREFIX} says the redirect address isn't registered ({redir})."
+    if _SQUARE_SANDBOX in page:
+        return "provider_rejected", (f"{PROBE_REASON_PREFIX} (Square sandbox) only opens after the seller test account is launched from the Square "
+                                     "Developer Console, so members can't connect in sandbox. Use the Square production app (OPERATOR_SQUARE_MODE=live).")
     if err:
         code = next((k for k in _PROBE_CODES if k in err), err.split()[0][:40])
         return "provider_rejected", f"{PROBE_REASON_PREFIX} rejects our app ({code})."
     if 400 <= status < 500:
         code = next((k for k in _PROBE_CODES if k in page), None)
-        return "provider_rejected", f"{PROBE_REASON_PREFIX} rejects our app ({code})." if code else f"{PROBE_REASON_PREFIX} answered HTTP {status}."
+        if code: return "provider_rejected", f"{PROBE_REASON_PREFIX} rejects our app ({code})."
+        if hop == 0: return "provider_rejected", f"{PROBE_REASON_PREFIX} answered HTTP {status}."
+        return None
+    if 200 <= status < 300 and any(k in _title(page) for k in _ERROR_TITLE):
+        code = next((k for k in _PROBE_CODES if k in page), None) or ("invalid_scope" if "invalid scope" in page else None)
+        if code: return "provider_rejected", f"{PROBE_REASON_PREFIX} shows an error page ({code})."
     return None
 
 def probe(p, request=None, *, get=None):
-    """Launch FINAL A-4: GET the provider's authorize URL server-side (no member, no state row, no redirects followed). A real provider
-    error (see _probe_verdict) records provider_rejected / redirect_not_registered. A clean answer clears a rejection an earlier probe
-    recorded (state probe_ok), but never marks the provider ok: only a real sign-in does (record_ok). Returns (state, reason) or None."""
+    """Launch FINAL A-4: GET the provider's authorize URL server-side (no member, no state row). Up to PROBE_MAX_HOPS redirects that stay
+    off our own site are followed (each hop is checked). A real provider error (see _probe_verdict) records provider_rejected /
+    redirect_not_registered. A clean or inconclusive answer (bot wall) clears a rejection an earlier probe recorded (state probe_ok), but
+    never marks the provider ok: only a real sign-in does (record_ok). Returns (state, reason) or None."""
     from . import oauth_connect as oc
+    import urllib.parse as up
     if p not in oc.PROV or p == "meta" or oc.missing(p): return None
     try: url = oc.probe_url(p, request)
     except Exception: return None
-    try:
-        if get is None:
-            import requests
-            get = lambda u: requests.get(u, allow_redirects=False, timeout=10, headers={"User-Agent": "Mozilla/5.0 (MBang AI connector check)"})
-        r = get(url)
-    except Exception: return None
-    hd = getattr(r, "headers", None) or {}
-    loc = str(hd.get("location") or hd.get("Location") or "")
-    body = ""
-    try: body = (r.text or "")[:20000]
-    except Exception: pass
-    out = _probe_verdict(int(getattr(r, "status_code", 0) or 0), loc, body)
+    if get is None:
+        import requests
+        # Accept: text/html like a browser. Without it Pipedrive answers 401 JSON "unauthorized access" to the very URL that opens its
+        # login page in a browser: that one header was the whole of live's Pipedrive "provider_rejected" (connectors-live, 2 Dec).
+        get = lambda u: requests.get(u, allow_redirects=False, timeout=10, headers={"User-Agent": PROBE_UA, "Accept": PROBE_ACCEPT, "Accept-Language": "en-GB,en;q=0.8"})
+    ours = up.urlparse(oc.public_base(request)).netloc.lower()
+    out = None
+    for hop in range(PROBE_MAX_HOPS + 1):
+        try: r = get(url)
+        except Exception: return None if hop == 0 else out
+        hd = getattr(r, "headers", None) or {}
+        loc = str(hd.get("location") or hd.get("Location") or "")
+        body = ""
+        try: body = (r.text or "")[:20000]
+        except Exception: pass
+        st = int(getattr(r, "status_code", 0) or 0)
+        if bot_wall(st, hd, body): break   # inconclusive: the provider's page is behind an anti-bot check
+        out = _probe_verdict(st, loc, body, hop)
+        if out is not None or not (300 <= st < 400 and loc): break
+        nxt = up.urljoin(url, loc)
+        if up.urlparse(nxt).netloc.lower() in ("", ours) or nxt == url: break   # back to us (or nowhere new): nothing more to learn
+        url = nxt
     if out is None:
         old = _row(p)
         if old and old.get("state") in _SOON and str(old.get("reason") or "").startswith(PROBE_REASON_PREFIX):

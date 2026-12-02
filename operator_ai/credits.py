@@ -651,7 +651,7 @@ ROW_LABEL = {"coach": "Coach answer", "coach_answer": "Coach answer", "chat": "C
              "ad_review": "Ad review", "funnel_review": "Funnel page review", "vsl_script": "VSL script", "video_review": "Video review",
              "footage_ad": "Ad from your footage", "video_1080p": "Video", "video_4k": "Video (4K)", "voice_realtime_minute": "Live voice minutes",
              "browser_minute": "Web research", "followup_message": "Follow-up message", "report_weekly": "Weekly report", "board_pack": "Board pack",
-             "human_call_participant_minute": "Call minutes", "hold": "Credits set aside", "settle": "Credits given back", "release": "Credits given back",
+             "human_call_participant_minute": "Call minutes", "deep_research": "Deep research brief", "hold": "Credits set aside", "settle": "Credits given back", "release": "Credits given back",
              "expire": "Unused allowance expired", "rollover": "Credits rolled over", "cycle": "Monthly allowance", "adjust": "Adjustment",
              "plan": "Plan changed", "welcome": "Welcome credits", "pack": "Credit top-up"}
 # fix-all P0-9: one_charge() details written as these plain names are labelled by them (usage.plain_what)
