@@ -35,3 +35,48 @@ def test_b03_search_model_is_fetched_and_cached_before_the_tests():
     assert pytest_job.index("Fetch the local search model") < pytest_job.index("pytest (one file per process")
     from operator_ai import embeddings
     assert embeddings.MODEL == "BAAI/bge-small-en-v1.5", "cache key names the model: change both together"
+
+
+ROOT = WF.parents[2]
+
+
+def test_b03_gitleaks_allowlists_are_narrow_data_paths_only():
+    """Run 46940549988 had 147 gitleaks findings, all false positives (reviewed from the redacted report, values never printed).
+    The path allowlists cover only data that holds no secret of this project, only for generic-api-key; code and tests are never
+    allowlisted by path (their reviewed false positives are single fingerprints in .gitleaksignore)."""
+    import tomllib
+    cfg = tomllib.loads((ROOT / ".gitleaks.toml").read_text(encoding="utf-8"))
+    assert cfg["extend"]["useDefault"] is True
+    pats = []
+    for al in cfg["allowlists"]:
+        assert al["targetRules"] == ["generic-api-key"] and al["description"]
+        pats += [re.compile(p) for p in al["paths"]]
+    allowed = lambda path: any(p.search(path) for p in pats)
+    for ok in ("data/knowledge_store/views/c0032482/.view.json", "prospects/audit/rod.html", "research/sources/x/a_2026-10-17.json.txt"):
+        assert allowed(ok), ok
+    for no in ("operator_ai/app.py", "tests/test_v2.py", ".env", "secrets.env", "data/knowledge_store/views/c1/course/x.txt",
+               "deploy/scale.env", "research/sources/x/notes.md", "operator_ai/prospects/audit/x.py"):
+        assert not allowed(no), no
+
+
+def test_b03_gitleaksignore_has_a_reason_for_every_fingerprint():
+    lines = (ROOT / ".gitleaksignore").read_text(encoding="utf-8").splitlines()
+    fps = [(i, l) for i, l in enumerate(lines) if l.strip() and not l.startswith("#")]
+    assert fps
+    for i, fp in fps:
+        commit, path, rule, line = fp.rsplit(":", 3)
+        assert re.fullmatch(r"[0-9a-f]{40}", commit) and rule in ("generic-api-key", "stripe-access-token") and line.isdigit(), fp
+        assert path.startswith(("tests/", "operator_ai/")), fp
+        assert lines[i - 1].startswith(f"# {rule}: ") and len(lines[i - 1]) > len(rule) + 15, f"no reason above {fp}"
+
+
+def test_b03_gitleaks_scans_new_commits_on_push_and_everything_nightly():
+    text = WF.read_text(encoding="utf-8")
+    job = text[text.index("  gitleaks:"):]
+    assert "--config /repo/.gitleaks.toml" in job and "--gitleaks-ignore-path /repo/.gitleaksignore" in job and "--redact" in job
+    assert '--log-opts="$BEFORE..$AFTER"' in job and "scanning the whole history" in job
+    assert r"grep -qE '^\.gitleaks(\.toml|ignore)$'" in job   # a config change rescans everything
+    assert re.search(r"schedule:\s*\n\s*- cron:", text)
+    for name in ("pytest", "web", "lint"):   # a scheduled run is the secret scan only
+        j = text[text.index(f"  {name}:"):]
+        assert j.splitlines()[1].strip() == "if: github.event_name != 'schedule'", name

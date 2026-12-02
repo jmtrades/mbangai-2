@@ -1,0 +1,31 @@
+# gitleaks fingerprints reviewed 2 Dec 2026 (B-03, Claude for Junior). Each is a false positive; reason on the line above.
+# Values were never printed: reviewed from the redacted report (rule, file, line, value shape and fake markers only).
+
+# generic-api-key: cookie attribute arguments (auth.COOKIE_SECURE, ...), no value
+7739261691b626f066903f093b850f43c4da41ed:operator_ai/view_as.py:generic-api-key:97
+# generic-api-key: cookie attribute arguments (auth.COOKIE_SECURE, ...), no value
+7739261691b626f066903f093b850f43c4da41ed:operator_ai/view_as.py:generic-api-key:98
+# generic-api-key: settings key NAME (whop_...), not a value (file since deleted)
+ac278cc5c6b14a77adc5fc9d72e95fd1c0830685:operator_ai/whop_billing.py:generic-api-key:22
+# stripe-access-token: fake sk_live_ string (alphabet run) used to prove log redaction
+81b7931794c26cad788994c10ff399cd25b321bd:tests/test_addendum_g_security_ops.py:stripe-access-token:201
+# generic-api-key: test-only password for a temporary local owner account
+d796f5cea82d7be68bdb54ae6d9adc3b375f6477:tests/test_brand_surfaces.py:generic-api-key:136
+# generic-api-key: test-only password for a temporary local owner account
+d796f5cea82d7be68bdb54ae6d9adc3b375f6477:tests/test_brand_surfaces.py:generic-api-key:208
+# generic-api-key: made-up Figma file_key in a mocked response
+31ab6ca0005bc7e5bdce2867938f941da0967c41:tests/test_exec_figma.py:generic-api-key:25
+# stripe-access-token: fake sk_test_ value to exercise billing-mode detection; no Stripe call
+aaefafa66fdcf6c03c8cd27f9e608ea46b7669ae:tests/test_final_b5_billing_mode.py:stripe-access-token:35
+# generic-api-key: test-only password for a temporary local owner account
+16836613ac873b367384f8a4e77f4f47a0546002:tests/test_launch_signup.py:generic-api-key:22
+# generic-api-key: test-only password for a temporary local owner account
+16836613ac873b367384f8a4e77f4f47a0546002:tests/test_launch_signup.py:generic-api-key:82
+# stripe-access-token: fake key-shaped string to prove the migration validator rejects keys
+082b507ea8b2009f64cf4ad1a6a97db0cf87add2:tests/test_migration_plan.py:stripe-access-token:122
+# generic-api-key: made-up bearer token for a local test client
+fe04f19df01161a0f7fc86b4a52ee225f00046c3:tests/test_observability.py:generic-api-key:14
+# stripe-access-token: fake sk_live_ string (alphabet run) used to prove the playbook key filter rejects keys
+203658d828f27b759491e87589f9ffea054bc82d:tests/test_viktor_office.py:stripe-access-token:50
+# generic-api-key: ws_test webhook secret fixture (file since deleted)
+ac278cc5c6b14a77adc5fc9d72e95fd1c0830685:tests/test_whop_billing.py:generic-api-key:9

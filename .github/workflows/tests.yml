@@ -9,6 +9,8 @@ on:
   push:
     branches: [windows-local-setup, master, staging]   # G7: staging is tested before it is promoted to master
   workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * *"   # B-03: nightly whole-history secret scan (gitleaks only; the other jobs skip scheduled runs)
 
 env:
   PY: "3.13"
@@ -16,6 +18,7 @@ env:
 
 jobs:
   pytest:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
@@ -85,6 +88,7 @@ jobs:
             pytest-${{ matrix.shard }}.txt
 
   web:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -104,6 +108,7 @@ jobs:
   # Launch list P0-07: the lint rules that catch real bugs (late-bound loop closures, duplicate definitions, mutable defaults,
   # bad except clauses, unused names/imports, undefined names, syntax errors). Any finding fails the job. Config: ruff.toml.
   lint:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -123,9 +128,22 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: gitleaks (whole history, values redacted)
+      # B-03: a push scans only the commits it brings (about a minute); the whole history (~20 min) runs nightly and on a manual run.
+      # Config: .gitleaks.toml (default rules + reviewed data-path allowlists); reviewed one-off false positives: .gitleaksignore.
+      - name: gitleaks (new commits on push, whole history nightly; values redacted)
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
         run: |
-          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo \
+          RANGE=()
+          # a push that changes the scan's own config or ignore list is checked against the whole history
+          if [ "$EVENT" = "push" ] && [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -qE '^0+$' && git cat-file -e "$BEFORE^{commit}" 2>/dev/null \
+             && ! git diff --name-only "$BEFORE" "$AFTER" | grep -qE '^\.gitleaks(\.toml|ignore)$'; then
+            RANGE=(--log-opts="$BEFORE..$AFTER"); echo "scanning $BEFORE..$AFTER"
+          else echo "scanning the whole history"; fi
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo "${RANGE[@]}" \
+            --config /repo/.gitleaks.toml --gitleaks-ignore-path /repo/.gitleaksignore \
             --redact --report-format json --report-path /repo/gitleaks.json --exit-code 1 || echo "GITLEAKS_FINDINGS=1" >> "$GITHUB_ENV"
           python3 - <<'EOF'
           import json, collections
