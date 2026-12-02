@@ -17,7 +17,7 @@ interface Plan { version: number; state: string; outcome_label: string; authorit
   steps: Step[]; success_criteria: { id: string; text: string; source: string }[]; risks: string[]; stop_conditions: string[];
   cost_envelope: { ai: { estimate_usd: string; gate: string; gate_reason?: string | null; currency: string }; external_spend: { amount_minor: number; currency: string; authority: string } };
   adapter?: { name: string; controlled: boolean; label: string } }
-interface Need { kind: string; version?: number; why?: string; covers?: string; queue_id?: number; subject?: string }
+interface Need { kind: string; version?: number; why?: string; covers?: string; queue_id?: number; subject?: string; where?: string; flow_id?: string }
 interface Question { id: string; text: string; options: { id: string; label: string }[]; why: string }
 interface Progress { seq: number; kind: string; phase: string; summary: string; occurred: number; effect?: string | null }
 interface Evaluation { status: string; criteria: { id: string; text: string; met: boolean | null; evidence: string }[];
@@ -142,7 +142,8 @@ function Detail({ id, me, reload }: { id: string; me: Me; reload: () => void }) 
                   <span>Plan v{n.version}: {n.why}. Approval covers {n.covers}.</span>
                   {owner && <Button size="sm" variant="primary" disabled={!!busy} onClick={() => act("approve", { version: n.version }, "Plan approved.")}>Approve plan v{n.version}</Button>}
                   {!owner && <span className="text-muted-foreground">The workspace owner approves plans.</span>}
-                </> : <span>Approval card #{n.queue_id}: {n.subject} (decide it in your approval queue)</span>}
+                </> : n.kind === "owner_action" ? <span>{n.subject} (in {n.where})</span>
+                  : <span>Approval card #{n.queue_id}: {n.subject} (decide it in your approval queue)</span>}
               </div>
             ))}
           </div>

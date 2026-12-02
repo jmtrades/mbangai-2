@@ -1252,7 +1252,8 @@ def h_await_go_live(ctx):
     if dl and now() >= float(dl):
         return {"flow_state": st, "not_switched_on": True, "note": "The deadline passed with the qualification flow still off; it was never switched on by me."}
     ctx.emit("approval_requested", "The qualification flow is ready for your review in Flows. It stays off until you review, publish and switch it on yourself.", "golive", phase="waiting")
-    raise goals.Wait({"waiting": True, "needs": "your review and switch-on in Flows", "flow_state": st}, now() + float(ctx.plan["limits"]["check_every_s"]))
+    raise goals.Wait({"waiting": True, "needs": "your review and switch-on in Flows", "flow_state": st, "flow_id": fid, "owner_action": "flow_switch_on"},
+                     now() + float(ctx.plan["limits"]["check_every_s"]))
 
 def v_await_go_live(ctx, out): return {"ok": True, "findings": []}
 
@@ -2315,6 +2316,17 @@ def view(user, gid, secret=False):
         if cur["run_id"]:
             for r in db.q("SELECT id, kind, subject, status FROM queue WHERE agent=? AND status IN ('pending','blocked_guardrail')", (f"goal:{cur['run_id']}",)):
                 needs.append({"kind": "item", "queue_id": r["id"], "subject": r["subject"], "card": r["kind"]})
+            # B-06b: a step waiting on the OWNER's own action (not an approval card) is listed too, or the goal looked stuck in
+            # "waiting" with nothing to do. Today: review, publish and switch on the drafted qualification flow in Flows.
+            for r in db.q("SELECT output FROM goal_steps WHERE run_id=? AND status='waiting_approval' ORDER BY idx", (cur["run_id"],)):
+                o = _j(r["output"], None) or {}
+                if o.get("owner_action") == "flow_switch_on" and o.get("flow_state") != "active":
+                    try:   # the step re-checks on its own timer; the owner's switch-on shows here at once
+                        from . import flows as F
+                        if o.get("flow_id") and F.get_flow(_user_of(g), o["flow_id"]).get("state") == "active": continue
+                    except Exception: _sw.note("goal_engine.view")
+                    needs.append({"kind": "owner_action", "subject": "Review, publish and switch on the qualification flow (it stays off until you do)",
+                                  "where": "Flows", "flow_id": o.get("flow_id")})
     try:
         from . import task_events as te
         evs = [e for e in te.events(None, g["member"], task_id=f"goal:{gid}", limit=200)]
