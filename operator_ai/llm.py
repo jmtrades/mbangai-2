@@ -134,8 +134,16 @@ def _probe_bg():
         finally: _probe["running"] = False
     threading.Thread(target=go, daemon=True).start()
 
-SUPPLIER_RECHECK = float(os.environ.get("OPERATOR_SUPPLIER_RECHECK_S", "30"))   # min seconds between on-demand key checks after a failure
-_sup = {"at": 0.0}; _sup_lock = threading.Lock()
+SUPPLIER_RECHECK = float(os.environ.get("OPERATOR_SUPPLIER_RECHECK_S", "30"))   # max seconds between on-demand key checks after a failure
+# bot fix on 0811935b, P-2 (C-1): when the in-turn re-check also failed (the provider was still down that second), every turn for the
+# next 30 s was held with "re-checking", even after the provider was healthy again. The wait now starts at
+# SUPPLIER_RECHECK_MIN and doubles with each key check that fails in a row, up to SUPPLIER_RECHECK: a one-off blip recovers on the
+# next turn (a second or two later), and a provider that stays down is still not re-checked on every call.
+SUPPLIER_RECHECK_MIN = float(os.environ.get("OPERATOR_SUPPLIER_RECHECK_MIN_S", "1"))
+_sup = {"at": 0.0, "fails": 0}; _sup_lock = threading.Lock()
+def _recheck_wait():
+    n = int(_sup.get("fails") or 0)
+    return min(SUPPLIER_RECHECK, SUPPLIER_RECHECK_MIN * (2 ** max(0, n - 1)))
 def _ensure_supplier():
     """Launch v2 (12 Nov): the spend ledger refuses every paid call until a real call has succeeded since the last failure (supplier
     verified). That check only ran from the status line, which never probes on a workspace whose own budget is 0 (the DEMO
@@ -155,7 +163,7 @@ def _ensure_supplier():
             # newer than the last check means nothing has re-checked it yet, so this turn does (one 1-token call, reserved as
             # usual): the member's next turn after one provider error reaches the provider instead of waiting for the timer.
             with _stl: _err_at = max(_ST.get("last_err_at") or 0, 0)
-            if _sup["at"] >= _err_at and time.time() - _sup["at"] < SUPPLIER_RECHECK: return
+            if _sup["at"] >= _err_at and time.time() - _sup["at"] < _recheck_wait(): return
         except Exception: return
         _sup["at"] = time.time()
         try: chat("Reply with OK.", "OK", max_tokens=1, _probe=True)
@@ -167,8 +175,10 @@ def _ensure_supplier():
                 except Exception as e2: print(f"[llm] key check on backup failed: {redact(e2)[:160]}", flush=True)
         finally:
             # C-1: a check that fails records its own failure. Stamp the check AFTER it, so that failure is not "newer than the last
-            # check": while the provider stays down, checks are SUPPLIER_RECHECK apart, not one per turn.
+            # check": while the provider stays down, checks back off (P-2) up to SUPPLIER_RECHECK apart, not one per turn.
             _sup["at"] = time.time()
+            try: _sup["fails"] = 0 if ai_ledger.supplier()["verified"] else int(_sup.get("fails") or 0) + 1
+            except Exception: _sup["fails"] = int(_sup.get("fails") or 0) + 1
 
 def status(probe=True):
     """Live AI status for the header: checking | connected | degraded | out_of_credits | disabled.
